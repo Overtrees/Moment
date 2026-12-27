@@ -45,9 +45,9 @@ for (let i = 0; i < 20 && !diagText.includes('panel open'); i++) {
 await page.click('#mn-plugin-panel [data-act=close]');
 
 const tagAudit = fs.readFileSync(
-  'bridge/plugins/examples/tag-audit.moment-plugin.js', 'utf8');
+  'bridge/plugins/examples/tag-audit.mplugin', 'utf8');
 const batchTag = fs.readFileSync(
-  'bridge/plugins/examples/batch-tag.moment-plugin.js', 'utf8');
+  'bridge/plugins/examples/batch-tag.mplugin', 'utf8');
 
 const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   const res = {};
@@ -383,12 +383,12 @@ ui.installedNoSideload = await page.$(
 ui.checkBtn = await page.$(
   '#mn-plugin-panel [data-act=check-updates]') !== null;
 await page.click('#mn-plugin-panel [data-act=check-updates]');
-ui.badge = await waitPanel('可更新至 1.0.0');
+ui.badge = await waitPanel('可更新至 ' + tagM.version);
 ui.updateBtnCount = await page.$$eval(
   '#mn-plugin-panel [data-update]', (els) => els.length);
 await page.click('#mn-plugin-panel [data-update]');
 ui.updated = await waitPanel('已更新')
-  && await storedVersion(tagM.id) === '1.0.0';
+  && await storedVersion(tagM.id) === tagM.version;
 ui.badgeGone = !(await panelText()).includes('可更新至');
 await page.click('#mn-plugin-panel [data-tab=store]');
 ui.storeLoaded = await waitPanel(tagM.name);
@@ -403,7 +403,7 @@ ui.chips = await page.$$eval('#mn-plugin-panel [data-cat]',
   (els) => els.map((e) => e.dataset.cat));
 await page.click('#mn-plugin-panel [data-cat=diag]');
 await new Promise((r) => setTimeout(r, 300));
-ui.chipFilterEmpty = !(await panelText()).includes(tagM.name);
+ui.chipFilterEmpty = !(await page.$eval('#mn-plugin-panel [data-role=list]', (e) => e.innerText)).includes(tagM.name);
 await page.click('#mn-plugin-panel [data-cat=all]');
 ui.chipFilterAll = await waitPanel(tagM.name);
 // 侧载只在商店段：展开其他安装方式后链接/文件在位
@@ -426,6 +426,9 @@ ui.linkTooLarge = await waitPanel('超过 256KB 上限');
 await linkInstall('https://example.test/'
   + 'tag-audit.moment-plugin.js#sha256=' + sha256(tagAudit));
 ui.linkOk = await waitPanel('已安装 ' + tagM.name);
+// 链接安装后落已安装段；文件导入回商店段侧载区
+await page.click('#mn-plugin-panel [data-tab=store]');
+await page.click('#mn-plugin-panel [data-act=other-install]');
 const fileInput = '#mn-plugin-panel [data-role=file-input]';
 await page.setInputFiles(fileInput, { name: 'x.txt',
   mimeType: 'text/plain', buffer: Buffer.from(batchTag) });

@@ -102,7 +102,14 @@
       manifest.author, manifest.publicKey,
       [...manifest.tools].sort().join(",")].join("\n")
       + ((manifest.uiDrive || []).length
-        ? "\nui:" + [...manifest.uiDrive].sort().join(",") + "\n"
+        ? "\nui:" + [...manifest.uiDrive].sort().join(",")
+        : "")
+      + ((manifest.network || []).length
+        ? "\nnet:" + [...manifest.network].sort().join(",")
+        : "")
+      + (manifest.icon
+        ? "\nicon=" + manifest.icon.symbol + ":"
+          + manifest.icon.tint + "\n"
         : "\n");
     const hb = enc.encode(head); const bb = enc.encode(body);
     const out = new Uint8Array(hb.length + bb.length);
