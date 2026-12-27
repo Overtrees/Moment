@@ -21,6 +21,7 @@ on:
       - 'scripts/verify_rustweb.sh'
       - 'scripts/verify_docs.sh'
       - 'scripts/verify_gate_hygiene.py'
+      - 'scripts/worktree_guard.sh'
       - 'scripts/gen_docs_index.py'
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
@@ -46,6 +47,7 @@ on:
       - 'scripts/verify_rustweb.sh'
       - 'scripts/verify_docs.sh'
       - 'scripts/verify_gate_hygiene.py'
+      - 'scripts/worktree_guard.sh'
       - 'scripts/gen_docs_index.py'
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
@@ -115,6 +117,19 @@ jobs:
         if: steps.faces.outputs.rust == 'true'
         working-directory: rust
         run: cargo test --workspace
+      # 污染暂存硬门（2026-12-27 三次复发根治）：回退形态提交
+      # （树与祖先逐字相同/大批删除无标记）在此红。agent 运行时
+      # 注入 hooksPath=/dev/null 且剥离 config 该键，本地 hook
+      # 对 agent 不触发，本步是不可绕后盾；判据单源在守卫脚本。
+      - name: worktree guard（污染暂存回退形态拦截）
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE" 2>/dev/null; then
+            bash scripts/worktree_guard.sh ci "$BEFORE..HEAD"
+          else
+            bash scripts/worktree_guard.sh ci HEAD
+          fi
       - name: gate hygiene（密钥扫描 + 退役残留段内扫）
         run: python3 scripts/verify_gate_hygiene.py
       - name: install wasm-bindgen CLI (版本与 Cargo.lock 对齐)

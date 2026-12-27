@@ -280,6 +280,24 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
   分支只读保留）。判定：git 账无分线 worktree/
   分支新增，同文件占用不重叠。验证：git worktree
   list 与提交账判读。
+- **污染暂存守卫（2026-12-27 三次复发后根治）**：
+  多树同挂 `main` 或索引停旧快照时，旧树暂存 diff
+  恰成合入的整体反向回退（coldstart 113 / websafe
+  127 / websafe 209 三例），误提交即整批回滚。硬机制
+  单源 `scripts/worktree_guard.sh` 三模式：`check`
+  盘点全部 worktree（>1 棵挂 main、任一树暂存呈回退
+  形态即红，进度报执行清单每轮跑）；`pre-commit`
+  拦非指定落码树在 main 提交与回退形态暂存（指定树
+  记共享 `.git/moment-main-tree`，合法大批清理设
+  `MOMENT_ALLOW_MASS_DELETE=1` 并在提交信息说明）；
+  `ci` 为不可绕后盾（agent 运行时注入
+  `core.hooksPath=/dev/null` 且剥离 config 该键，本地
+  hook 对 agent 不触发，`scripts/git-hooks/pre-commit`
+  只拦普通 shell），回退形态提交（树与祖先逐字相同、
+  或删除 >40 文件且净删 >3000 行无 `[mass-delete-ok]`
+  标记）在 CI 红。陈旧 worktree 定期清：已合入且
+  干净且无在跑线即 `git worktree remove`（分支保留），
+  未合入或 dirty 的只登记不删。
 - **改坏单向恢复后根治**：某批改动改坏既有
   行为时，先直接从 git 改前版本（该批父提交）
   拉回改坏项的改前形态单向恢复（按文件/机制

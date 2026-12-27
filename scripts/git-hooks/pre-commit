@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# 入仓 hook：判据单源在 scripts/worktree_guard.sh。
+# 安装：git config core.hooksPath scripts/git-hooks（共享 config 一次，
+# 全部 worktree 生效）。注意 agent 运行时注入 hooksPath=/dev/null，
+# 本 hook 只拦普通 shell；agent 面靠进度报 check + CI 步后盾。
+exec bash "$(git rev-parse --show-toplevel)/scripts/worktree_guard.sh" pre-commit
