@@ -29,11 +29,12 @@ enum EmptyNote {
         title: String, doc: [[String: Any]],
         bgColor: String?, bgImageFileId: String?,
         layout: [String: Any]?, pinned: Bool,
-        avatar: String?
+        avatar: String?, locked: Bool = false
     ) -> String {
         let payload: [String: Any] = [
             "title": title,
             "pinned": pinned,
+            "locked": locked,
             "doc": canonicalDoc(stripIds(doc)),
             "bgColor": bgColor ?? NSNull(),
             "bgImage": bgImageFileId ?? NSNull(),
@@ -76,7 +77,7 @@ enum EmptyNote {
             layout: item.raw["layout"]
                 as? [String: Any],
             pinned: item.pinned,
-            avatar: avatar)
+            avatar: avatar, locked: item.locked)
     }
 
     private static func stripIds(_ v: Any) -> Any {
@@ -174,7 +175,7 @@ extension EditorModel {
             layout: layout,
             pinned: pinned,
             avatar: library.avatarDataURL(
-                for: item.id))
+                for: item.id), locked: locked)
     }
 
     /// 标题提交记账（commitTitle 单点调用）：

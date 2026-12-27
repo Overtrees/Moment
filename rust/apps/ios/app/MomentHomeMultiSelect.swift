@@ -216,7 +216,10 @@ extension ListView {
     /// 构建（不构造 EditorModel），产物形态按
     /// format × package 分派到现行出口；完成后置
     /// 呈现分享（UIKit 呈现链）+ 记 manifest + 退出多选。
-    func runMultiExport(package: MultiPackage) {
+    // 入口 runMultiExport 在 MomentNoteLock
+    // （锁定守卫包装），本点为验证后生成管线。
+    func runMultiExportVerified(
+        package: MultiPackage) {
         let memos = multiSelectedMemos
         guard !memos.isEmpty else { return }
         let format = multiSelect.format

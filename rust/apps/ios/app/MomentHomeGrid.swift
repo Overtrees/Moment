@@ -506,6 +506,18 @@ struct HomeMemoCard: View {
     var expandHint: (Int, () -> Void)? = nil
     var collapseHint: (() -> Void)? = nil
     @ObservedObject private var fontHub = FontHub.shared
+    // 锁定会话观察：解锁/重锁即时翻转遮蔽态
+    // （派生口现判 + 本观察驱动重演算）。
+    @ObservedObject private var lockSession =
+        NoteLockSession.shared
+    /// 遮蔽态（锁定且未会话解锁）：同格同布局
+    /// 只换遮蔽内容——封面区锁占位、摘要锁定
+    /// 文案（派生口）、标签空集（派生口）、标
+    /// 题保留 + 锁标。列数/格高公式零变更，各
+    /// 形态（竖/横/Duo/iPad）同卡同路。
+    private var masked: Bool {
+        lockSession.isMasked(memo)
+    }
     // Lang 消费面观察（IL197：卡面 Lang.t 随语言即时刷新，根注入）。
     @EnvironmentObject private var langStore: LangStore
     private var f10: CGFloat {
@@ -531,17 +543,32 @@ struct HomeMemoCard: View {
     }
 
     var body: some View {
-        if square {
-            Group {
-                if isImage {
-                    squareImageCard
-                } else {
-                    squareTextCard
+        Group {
+            if square {
+                Group {
+                    if isImage {
+                        squareImageCard
+                    } else {
+                        squareTextCard
+                    }
                 }
+                .aspectRatio(1, contentMode: .fit)
+            } else {
+                rowCard
             }
-            .aspectRatio(1, contentMode: .fit)
-        } else {
-            rowCard
+        }
+        // 锁定标 overlay（不占布局格）：遮蔽态
+        // 右上锁形，同族图标单源。
+        .overlay(alignment: .topTrailing) {
+            if masked {
+                Image(systemName: Icons.lockFill)
+                    .font(FontFactory.font(
+                        size: f11, weight: .semibold))
+                    .foregroundStyle(T.glassSubtitle)
+                    .padding(8)
+                    .accessibilityLabel(
+                        Lang.t("lock.masked"))
+            }
         }
     }
 
@@ -559,17 +586,24 @@ struct HomeMemoCard: View {
                         .shared.cover(for: memo,
                                       library: library)
                     GeometryReader { geo in
-                        ItemImageView(
-                            fileId: pair.0,
-                            urlString: pair.1,
-                            library: library,
-                            glassFace: true,
-                            coverFace: true,
-                            anchorScope: "cover")
-                            .frame(width: geo.size.width,
-                                   height: geo.size.height)
+                        if masked {
+                            NoteLockCoverFace()
+                                .frame(width: geo.size.width,
+                                       height: geo.size.height)
+                        } else {
+                            ItemImageView(
+                                fileId: pair.0,
+                                urlString: pair.1,
+                                library: library,
+                                glassFace: true,
+                                coverFace: true,
+                                anchorScope: "cover")
+                                .frame(width: geo.size.width,
+                                       height: geo.size.height)
+                        }
                     }
-                    .id(pair.0 ?? pair.1 ?? "-")
+                    .id(masked ? "locked"
+                        : (pair.0 ?? pair.1 ?? "-"))
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipped()
                     VStack(alignment: .leading, spacing: 3) {
@@ -656,17 +690,24 @@ struct HomeMemoCard: View {
             let pair = HomeCardDerivations.shared
                 .cover(for: memo, library: library)
             GeometryReader { geo in
-                ItemImageView(
-                    fileId: pair.0,
-                    urlString: pair.1,
-                    library: library,
-                    glassFace: true,
-                    coverFace: true,
-                    anchorScope: "cover")
-                    .frame(width: geo.size.width,
-                           height: geo.size.height)
+                if masked {
+                    NoteLockCoverFace()
+                        .frame(width: geo.size.width,
+                               height: geo.size.height)
+                } else {
+                    ItemImageView(
+                        fileId: pair.0,
+                        urlString: pair.1,
+                        library: library,
+                        glassFace: true,
+                        coverFace: true,
+                        anchorScope: "cover")
+                        .frame(width: geo.size.width,
+                               height: geo.size.height)
+                }
             }
-            .id(pair.0 ?? pair.1 ?? "-")
+            .id(masked ? "locked"
+                : (pair.0 ?? pair.1 ?? "-"))
             .frame(maxHeight: .infinity)
             // 图区子面按位取角（贴顶只圆上角、与文
             // 区交界直角，内角规矩）。

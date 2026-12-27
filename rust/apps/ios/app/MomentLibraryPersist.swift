@@ -96,6 +96,7 @@ extension Library {
                 ?? Self.derivedId(for: m),
             title: m["title"] as? String ?? "",
             pinned: m["pinned"] as? Bool ?? false,
+            locked: m["locked"] as? Bool ?? false,
             createdAt: m["createdAt"] as? String ?? "",
             updatedAt: m["updatedAt"] as? String ?? "",
             blocks: (m["doc"] as? [[String: Any]] ?? [])
@@ -139,6 +140,13 @@ extension Library {
         memo["id"] = it.id
         memo["title"] = it.title
         memo["pinned"] = it.pinned
+        // locked 同 pinned 形落盘：true 落键、
+        // false 摘键（缺失=未锁定，存量字节不变）。
+        if it.locked {
+            memo["locked"] = true
+        } else {
+            memo.removeValue(forKey: "locked")
+        }
         memo["createdAt"] = it.createdAt
         memo["updatedAt"] = it.updatedAt
         memo["doc"] = it.blocks.map { $0.flushedNode() }

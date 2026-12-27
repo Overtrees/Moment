@@ -26,6 +26,11 @@ extension EditorView {
         @Published var findIndex = 0
         @Published var findTargetKey: String?
         @Published var showExport = false
+        /// 锁定门自动验证已试标记（本编辑会话一
+        /// 次）：失败后只认门上解锁钮手动重试，
+        /// 不循环弹系统提示。切后台重锁后回前台
+        /// 由 EditorView 认会话态变化复位再试。
+        var lockAutoTried = false
         @Published var showBgSheet = false
         /// 背景图选图器呈现（feat_bg_image_option）：
         /// 底表内选/换图直达（门禁豁免面），回程经

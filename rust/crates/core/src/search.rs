@@ -75,6 +75,21 @@ pub fn normalize_search_query(query: &str) -> String {
 
 /// 构造一篇备忘的双形态 haystack（小写）。
 pub fn search_haystack(memo: &Memo) -> SearchHaystack {
+    // 锁定篇（locked=true）：haystack 只收标题——
+    // 正文/标签/meta 一律不入索引面，存储 FTS 列
+    // 与双端列表搜索同源遮蔽；标题仍可搜（卡面
+    // 保标题口径）。解锁不改本口径：会话解锁态
+    // 不落盘，索引面恒按锁定态收口。
+    if memo.locked == Some(true) {
+        return SearchHaystack {
+            spaced: memo
+                .title
+                .clone()
+                .unwrap_or_default()
+                .to_lowercase(),
+            plain: String::new(),
+        };
+    }
     let mut fields: Vec<String> =
         vec![memo.title.clone().unwrap_or_default()];
     for node in &memo.doc {
@@ -311,5 +326,27 @@ mod tests {
         assert!(search_matches(&m, "100%"));
         assert!(search_matches(&m, "a_b"));
         assert!(!search_matches(&m, "axb"));
+    }
+    /// 锁定篇零泄漏：正文词不命中（负对照）、
+    /// 标题词仍命中；未锁定同文正文命中（对照
+    /// 组证明遮蔽由 locked 驱动、非取材失效）。
+    #[test]
+    fn locked_memo_body_not_searchable_title_is() {
+        let doc = serde_json::json!([
+            para("p1", "秘密正文松针 #隐秘标签"),
+        ]);
+        let mut m = memo(doc.clone(), "公开标题");
+        assert!(search_matches(&m, "松针"));
+        m.locked = Some(true);
+        assert!(!search_matches(&m, "松针"));
+        assert!(!search_matches(&m, "隐秘标签"));
+        assert!(search_matches(&m, "公开标题"));
+        // 往返：locked 键落盘同 pinned 形，
+        // 缺失不落键。
+        let v = serde_json::to_value(&m).unwrap();
+        assert_eq!(v["locked"], serde_json::json!(true));
+        m.locked = None;
+        let v = serde_json::to_value(&m).unwrap();
+        assert!(v.get("locked").is_none());
     }
 }
