@@ -36,7 +36,12 @@
   };
   const LIMITS = { timeoutMs: 5000, maxCalls: 200,
     scriptBytes: 262144, resultBytes: 262144,
-    exportBytes: 524288 };
+    exportBytes: 524288,
+    // confirm/log 统一语义（同 iOS）：confirm
+    // 等待不计执行超时、单次上限 180s、单次运行
+    // 限次；log 单次运行限速 + 单条截断。
+    confirmMaxMs: 180000, confirmMaxPerRun: 20,
+    logMaxPerRun: 100, logMaxChars: 512 };
   // 宿主 API 实现版本（capabilities.hostVersion；
   // 与 apiVersion 同步演进，非 App 营销版本）。
   const HOST_VERSION = "1.0";
@@ -235,7 +240,11 @@
         dataMaxKeys: DATA_MAX_KEYS,
         dataValueBytes: DATA_VALUE_BYTES,
         queuePendingMax: QUEUE_PENDING_MAX,
-        eventQueueCap: EVENT_QUEUE_CAP },
+        eventQueueCap: EVENT_QUEUE_CAP,
+        confirmMaxMs: LIMITS.confirmMaxMs,
+        confirmMaxPerRun: LIMITS.confirmMaxPerRun,
+        logMaxPerRun: LIMITS.logMaxPerRun,
+        logMaxChars: LIMITS.logMaxChars },
       features: { call: true, confirm: true, log: true,
         uiDrive: uiUsable, data: true, events: true,
         queue: true, queueDrain: true,
@@ -2854,17 +2863,38 @@
     const worker = new Worker(URL.createObjectURL(
       new Blob([workerSource()], { type: "text/javascript" })));
     running = true;
+    // 执行超时账：confirm 等待期暂停计时（用户
+    // 思考不计执行超时，同 iOS deadline 顺延），
+    // 其余时间照常累计强杀。
+    let remainMs = LIMITS.timeoutMs;
+    let armStart = 0;
+    let timer = null;
+    let rejectDone = null;
+    let confirmCount = 0;
+    let logCount = 0;
+    let logDropped = 0;
+    const armTimer = () => {
+      armStart = Date.now();
+      timer = setTimeout(() => {
+        worker.terminate();
+        if (rejectDone) rejectDone(err("plugin_timeout"));
+      }, Math.max(0, remainMs));
+    };
+    const pauseTimer = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      remainMs -= Date.now() - armStart;
+    };
     try {
       const done = new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          worker.terminate();
-          reject(err("plugin_timeout"));
-        }, LIMITS.timeoutMs);
+        rejectDone = reject;
+        armTimer();
         worker.onmessage = (e) => {
-          clearTimeout(timer); resolve(e.data);
+          if (timer) clearTimeout(timer);
+          resolve(e.data);
         };
         worker.onerror = (e) => {
-          clearTimeout(timer);
+          if (timer) clearTimeout(timer);
           reject(err("plugin_script_error",
             String(e.message || e)));
         };
@@ -2892,11 +2922,43 @@
               value = dispatcher.data(
                 pkg.manifest, req.op, req.key,
                 req.value);
-            else if (req.kind === "confirm")
-              value = await hooks.confirm(
-                pkg.manifest, req.title, req.message);
-            else if (req.kind === "log") {
-              hooks.log(pkg.manifest, req.message);
+            else if (req.kind === "confirm") {
+              if (++confirmCount
+                  > LIMITS.confirmMaxPerRun)
+                throw err("plugin_quota_exceeded",
+                  "confirm limit "
+                  + LIMITS.confirmMaxPerRun
+                  + " per run exceeded");
+              pauseTimer();
+              try {
+                // 单次上限 180s、无呈现面回 false
+                // （默认拒绝，同 iOS）；标题/正文
+                // 截断防冒充刷屏（80/2000 同 iOS）。
+                value = typeof hooks.confirm
+                    === "function"
+                  ? await Promise.race([
+                      Promise.resolve(hooks.confirm(
+                        pkg.manifest,
+                        String(req.title || "")
+                          .slice(0, 80),
+                        String(req.message || "")
+                          .slice(0, 2000))),
+                      new Promise((r) => setTimeout(
+                        () => r(false),
+                        LIMITS.confirmMaxMs)),
+                    ])
+                  : false;
+              } finally {
+                armTimer();
+              }
+              value = !!value;
+            } else if (req.kind === "log") {
+              if (++logCount > LIMITS.logMaxPerRun)
+                logDropped++;
+              else if (typeof hooks.log === "function")
+                hooks.log(pkg.manifest,
+                  String(req.message)
+                    .slice(0, LIMITS.logMaxChars));
               value = null;
             }
             resp = { value: value === undefined ? null : value };
@@ -2904,7 +2966,14 @@
             resp = { __error: { code: ex.code || "internal",
               message: String(ex.message || ex) } };
           }
-          const bytes = enc.encode(JSON.stringify(resp));
+          let bytes = enc.encode(JSON.stringify(resp));
+          // 回包超 SAB 容量回码不静默截断/不挂泵。
+          if (bytes.length > 1048576)
+            bytes = enc.encode(JSON.stringify({
+              __error: {
+                code: "plugin_result_too_large",
+                message: "tool result exceeds host "
+                  + "channel capacity" } }));
           u8.set(bytes, 8);
           Atomics.store(i32, 1, bytes.length);
           Atomics.store(i32, 0, 2);
@@ -2918,6 +2987,10 @@
           pkg.manifest, grants, hooks) });
       const out = await done;
       pumping = false;
+      if (logDropped > 0
+          && typeof hooks.log === "function")
+        hooks.log(pkg.manifest,
+          "log rate limited dropped=" + logDropped);
       await pumpDone.catch(() => {});
       if (!out.ok) throw err(out.code, out.message);
       if (enc.encode(JSON.stringify(out.result)).length

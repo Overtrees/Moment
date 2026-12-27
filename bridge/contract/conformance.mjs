@@ -572,6 +572,30 @@ for (const entry of index.plugins || []) {
       && r.code === "scope_denied")
     && !drainRevoked.memos
         .some((m) => m.title === "不应创建"));
+  // 超限回码不静默：export 内容 300KiB 在
+  // exportBytes 内、超 resultBytes，插件面必回
+  // plugin_result_too_large（不截断报成功）；
+  // capabilities limits 暴露双上限供插件预判。
+  const bigSnap = { memos: [{ id: "big", title: "大",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z", doc: [] }],
+    md: { big: "x".repeat(300000) }, html: {}, diag: [] };
+  const dBig = H.makeDispatcher(bigSnap,
+    { read: true }, {});
+  let bigCode = "ok";
+  try {
+    await dBig.call({ id: "x.big",
+      tools: ["export_note"] }, "export_note",
+      { id: "big", format: "md" });
+  } catch (e) { bigCode = e.code; }
+  const capLimits = H.capabilities(capMan,
+    { read: true }, {}).limits;
+  check("超限回码不静默截断 + limits 双上限暴露",
+    bigCode === "plugin_result_too_large"
+    && capLimits.exportBytes > capLimits.resultBytes
+    && capLimits.confirmMaxMs === 180000
+    && capLimits.confirmMaxPerRun > 0
+    && capLimits.logMaxPerRun > 0);
 }
 
 // 批量打标签确认行为锁（2026-12-27 补确认）：

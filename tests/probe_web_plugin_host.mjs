@@ -292,6 +292,42 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   const capRun = await H.runPlugin(capPkg, snap,
     { read: true }, hooks);
   res.capabilities = capRun.result;
+  // confirm/log/超限统一语义（宿主API一期）：
+  // confirm 等待 6s 超执行超时 5s 仍可完成
+  // （等待不计超时）；confirm 限次；log 限速；
+  // 返回值超限回码不静默截断。
+  const slowConfirmPkg = { manifest: { id: 'x.cf',
+      name: 'cf', tools: [] },
+    body: '(function(){var ok=moment.confirm("t","m");'
+      + 'return {ok:ok};})()' };
+  const cfT0 = Date.now();
+  const cfRun = await H.runPlugin(slowConfirmPkg, snap,
+    { read: true }, { confirm: () => new Promise(
+      (r) => setTimeout(() => r(true), 6000)),
+      log: () => {} });
+  res.confirmPause = cfRun.result.ok === true
+    && Date.now() - cfT0 >= 6000;
+  const manyConfirmPkg = { manifest: { id: 'x.cf2',
+      name: 'cf2', tools: [] },
+    body: '(function(){for(var i=0;i<25;i++)'
+      + 'moment.confirm("t","m");return 1;})()' };
+  res.confirmLimit = await codeOf(H.runPlugin(
+    manyConfirmPkg, snap, { read: true },
+    { confirm: () => true, log: () => {} }));
+  let logSeen = 0;
+  const logPkg = { manifest: { id: 'x.log',
+      name: 'log', tools: [] },
+    body: '(function(){for(var i=0;i<150;i++)'
+      + 'moment.log("line"+i);return 1;})()' };
+  await H.runPlugin(logPkg, snap, { read: true },
+    { confirm: () => true,
+      log: () => { logSeen++; } });
+  res.logSeen = logSeen;
+  const bigPkg = { manifest: { id: 'x.big',
+      name: 'big', tools: [] },
+    body: '(function(){return "x".repeat(300000);})()' };
+  res.bigResult = await codeOf(H.runPlugin(bigPkg, snap,
+    { read: true }, hooks));
   // 面板在位（商店/已安装/授权）
   const p = await (await fetch('./plugin-panel.js')).text();
   (0, eval)(p);
@@ -568,6 +604,14 @@ ok('queue seeded entry list/result owner-isolated',
     && !('result' in out.queueSeeded.items[0])
     && out.queueResult.status === 'done'
     && out.queueCrossOwner === 'queue_not_found');
+ok('confirm wait excluded from execution timeout',
+  out.confirmPause === true);
+ok('confirm per-run limit errors',
+  out.confirmLimit === 'plugin_quota_exceeded');
+ok('log rate limited per run',
+  out.logSeen <= 101);
+ok('oversize result errors not truncated',
+  out.bigResult === 'plugin_result_too_large');
 ok('capabilities events/queue web-local unsealed',
   out.capabilities.events.transport === 'web-local'
     && out.capabilities.events.sealed === false
