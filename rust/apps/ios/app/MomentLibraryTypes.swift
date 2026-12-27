@@ -737,6 +737,15 @@ struct MemoItem: Identifiable {
         (raw["deletedAt"] as? NSNumber)?.int64Value
     }
 
+    /// 笔记锁定标记（Memo JSON locked 可选布尔，
+    /// 访问门非加密）：仅 true 为锁定，缺失/
+    /// false 未锁定。桥/插件读面据此拒绝正文
+    /// （note_locked），列表只回标题与锁定标记。
+    var locked: Bool {
+        (raw["locked"] as? NSNumber)?.boolValue
+            == true
+    }
+
     var snippet: String {
         // 展开面：原子占位字不入摘要（plainText
         // 单点展开原子正文）。

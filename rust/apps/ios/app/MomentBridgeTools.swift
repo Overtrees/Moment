@@ -830,7 +830,7 @@ final class BridgeDispatcher {
             }
         case "editor_focus_block":
             switch BridgeEditorTools.focusBlock(
-                args) {
+                args, library: library) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }

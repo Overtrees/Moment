@@ -230,8 +230,29 @@ enum BridgeReadTools {
         return out
     }
 
+    /// 锁定拒绝单点（桥/插件默认不可读锁定
+    /// 正文）：正文读取/导出/写面统一回明确
+    /// 拒绝码 note_locked，不回正文/摘要/哈希。
+    static func lockedError(
+        _ id: String) -> BridgeToolError {
+        BridgeToolError(
+            code: "note_locked",
+            message: "note \(id) is locked; "
+                + "bridge/plugin access to its "
+                + "body is refused until the "
+                + "user unlocks it in the app")
+    }
+
     static func memoSummary(
         _ item: MemoItem) -> [String: Any] {
+        // 锁定篇列表面只回 id+标题+锁定标记
+        // （保标题遮正文）：摘要/标签/块数/哈希/
+        // 时间戳一律不回，防正文侧信道。
+        if item.locked {
+            return ["id": item.id,
+                    "title": item.title,
+                    "locked": true]
+        }
         var s: [String: Any] = [
             "id": item.id,
             "title": item.title,
@@ -250,6 +271,7 @@ enum BridgeReadTools {
             // 与 home.row 面 tags 状态键同源同值。
             "tags": item.tags,
             "docHash": BridgeDocHash.of(item) ?? "",
+            "locked": false,
         ]
         if let d = item.deletedAtMs {
             s["deletedAt"] = d
@@ -296,8 +318,11 @@ enum BridgeReadTools {
                 > BridgeProto.maxPayloadBytes
         else { return item }
         var out = item
-        out["snippet"] = ""
-        out["tags"] = [String]()
+        // 锁定最小形不补摘要/标签键（只截标题）。
+        if (out["locked"] as? Bool) != true {
+            out["snippet"] = ""
+            out["tags"] = [String]()
+        }
         out["truncated"] = true
         var title = out["title"] as? String ?? ""
         while !title.isEmpty,
@@ -388,20 +413,32 @@ enum BridgeReadTools {
         let byId = Dictionary(
             uniqueKeysWithValues: allMemos(library)
                 .map { ($0.id, $0) })
-        let items = ids.dropFirst(offset).prefix(limit)
+        // 锁定篇搜索只认标题命中：正文命中不回
+        // （否则查询词可探正文内容侧信道），
+        // 标题命中回最小形（memoSummary 单点）。
+        let visibleIds = ids.filter { id in
+            guard let m = byId[id] else { return false }
+            if !m.locked { return true }
+            return m.title.localizedCaseInsensitiveContains(
+                query.trimmingCharacters(
+                    in: .whitespaces))
+        }
+        let items = visibleIds.dropFirst(offset)
+            .prefix(limit)
             .compactMap { byId[$0] }
         let summaries = items.map {
             memoSummary(library.persistedView($0))
         }
         let page = trimSummaryPage(summaries) { pg in
-            ["items": pg, "totalMatched": ids.count,
+            ["items": pg,
+             "totalMatched": visibleIds.count,
              "nextCursor": String(offset + pg.count)]
         }
         var payload: [String: Any] = [
             "items": page,
-            "totalMatched": ids.count,
+            "totalMatched": visibleIds.count,
         ]
-        if offset + page.count < ids.count {
+        if offset + page.count < visibleIds.count {
             payload["nextCursor"] =
                 String(offset + page.count)
         }
@@ -420,6 +457,10 @@ enum BridgeReadTools {
             return .failure(BridgeToolError(
                 code: "note_not_found",
                 message: "no memo with id \(id)"))
+        }
+        // 锁定篇正文读取明确拒绝（note_locked）。
+        if rawItem.locked {
+            return .failure(lockedError(id))
         }
         // 读面口径（fix_persist_premutation_
         // leak）：摘要 / docHash / 块回读一律取
@@ -553,6 +594,11 @@ enum BridgeReadTools {
             return .failure(BridgeToolError(
                 code: "note_not_found",
                 message: "no memo with id \(id)"))
+        }
+        // 锁定篇导出明确拒绝（note_locked，
+        // metaOnly 亦拒：不回正文字节数/哈希）。
+        if rawItem.locked {
+            return .failure(lockedError(id))
         }
         let item = library.persistedView(rawItem)
         let ctx = ExportContextBuilder.build(

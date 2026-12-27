@@ -345,11 +345,13 @@
     return bad;
   }
   // 安全面注册表（uiDrive 不可驱动面单源）：
-  // 安装/配对/吊销/配置/分享以 data-safety=
-  // moment.safety.<id> 标记 DOM，驱动钩子命中
-  // 即拒（plugin_host.rs）；确认面为原生
-  // confirm() 对话框，DOM 驱动无从命中、注册
-  // 登记其形态。conformance 静态扫描标记在位。
+  // 安装/配对/吊销/配置/分享/笔记锁定验证面
+  // 以 data-safety=moment.safety.<id> 标记
+  // DOM，驱动钩子命中即拒（plugin_host.rs）；
+  // 确认面为原生 confirm() 对话框，DOM 驱动
+  // 无从命中、注册登记其形态。conformance
+  // 静态扫描标记在位。锁定验证面整面标记，
+  // 界面操控不得代点验证面（与 iOS 同 id）。
   const SAFETY_SURFACES = [
     { id: "install", kind: "dom",
       marker: "moment.safety.install" },
@@ -363,6 +365,8 @@
       marker: "moment.safety.share" },
     { id: "confirm", kind: "native",
       marker: "moment.safety.confirm" },
+    { id: "note-lock-verify", kind: "dom",
+      marker: "moment.safety.note-lock-verify" },
   ];
 
   // ── 分发器（快照面，写面记录 ops 待宿主落盘）──
@@ -1139,13 +1143,30 @@
         throw err("invalid_params",
           "idempotencyKey required");
     }
+    // 笔记锁定（Memo JSON locked 可选布尔，
+    // 访问门非加密）：桥/插件默认不可读锁定
+    // 正文，列表只回 id+标题+锁定标记，正文
+    // 读取/导出/写面统一拒 note_locked。
+    const isLocked = (m) => m?.locked === true;
+    function requireUnlocked(m) {
+      if (isLocked(m))
+        throw err("note_locked",
+          "note " + m.id + " is locked; "
+          + "bridge/plugin access to its body "
+          + "is refused until the user "
+          + "unlocks it in the app");
+    }
     async function summary(m) {
+      if (isLocked(m))
+        return { id: m.id, title: m.title || "",
+          locked: true };
       const s = { id: m.id, title: m.title || "",
         pinned: !!m.pinned, createdAt: m.createdAt,
         updatedAt: m.updatedAt,
         blockCount: (m.doc || []).length,
         snippet: plainText(m).slice(0, 120),
-        tags: tagsOf(m), docHash: await docHashOf(m) };
+        tags: tagsOf(m), docHash: await docHashOf(m),
+        locked: false };
       if (m.deletedAt) s.deletedAt = m.deletedAt;
       return s;
     }
@@ -1154,8 +1175,10 @@
     function fitSummary(item) {
       if (jsonBytes(item) <= LIMITS.payloadBytes)
         return item;
-      const out = { ...item, snippet: "", tags: [],
-        truncated: true };
+      const out = item.locked === true
+        ? { ...item, truncated: true }
+        : { ...item, snippet: "", tags: [],
+            truncated: true };
       let title = out.title || "";
       while (title && jsonBytes(out)
           > LIMITS.payloadBytes) {
@@ -1292,6 +1315,7 @@
     async function guardedMemo(args) {
       const m = byId(args.memoId || args.id);
       if (!m) throw err("note_not_found");
+      requireUnlocked(m);
       if (m.deletedAt)
         throw err("invalid_params",
           "memo is soft-deleted: " + m.id);
@@ -1346,6 +1370,7 @@
       async notes_get(args) {
         const m = byId(args.id);
         if (!m) throw err("note_not_found");
+        requireUnlocked(m);
         const s = fitSummary(await summary(m));
         const all = m.doc || [];
         const offset = Math.max(0,
@@ -1401,6 +1426,7 @@
             "format must be md or html");
         const m = byId(args.id);
         if (!m) throw err("note_not_found");
+        requireUnlocked(m);
         const content = format === "html"
           ? (html[m.id] ?? null) : (md[m.id] ?? null);
         if (content === null)
@@ -1562,6 +1588,7 @@
       async notes_soft_delete(args) {
         const m = byId(args.memoId || args.id);
         if (!m) throw err("note_not_found");
+        requireUnlocked(m);
         await checkHash(m, args);
         if (idemOnce(args)) return { deduped: true };
         m.deletedAt = Date.now();
@@ -1574,9 +1601,13 @@
         if (!query)
           throw err("invalid_params", "query required");
         const needle = query.toLowerCase();
+        // 锁定篇只认标题命中，正文命中不回
+        // （防查询词探正文侧信道）。
         const matched = memos.filter((m) => !m.deletedAt
           && ((m.title || "").toLowerCase().includes(needle)
-            || plainText(m).toLowerCase().includes(needle)));
+            || (!isLocked(m)
+              && plainText(m).toLowerCase()
+                  .includes(needle))));
         const limit = Math.min(100, Math.max(1,
           args.limit || 20));
         const offset = Math.max(0,
@@ -1811,6 +1842,7 @@
       async notes_restore_deleted(args) {
         const m = byId(args.memoId || args.id);
         if (!m) throw err("note_not_found");
+        requireUnlocked(m);
         if (!m.deletedAt)
           throw err("invalid_params",
             "memo is not soft-deleted: " + m.id);
@@ -1870,7 +1902,11 @@
         };
       },
       async editor_get_state(args) {
+        if (args.memoId) requireUnlocked(
+          byId(args.memoId));
         const seat = snapshot.editor || null;
+        if (seat?.memoId) requireUnlocked(
+          byId(seat.memoId));
         if (!seat?.memoId) {
           if (args.memoId)
             throw err("nav_unavailable",
@@ -2545,6 +2581,7 @@
             "confirmMemoId must repeat memoId verbatim");
         const m = byId(id);
         if (!m) throw err("note_not_found");
+        requireUnlocked(m);
         if (!m.deletedAt)
           throw err("invalid_params",
             "memo is active; permanent delete only "
@@ -2577,6 +2614,7 @@
           throw err("memo_not_found",
             "no memo with id " + memoId
             + " (or soft-deleted / pending)");
+        requireUnlocked(m);
         const seat = snapshot.editor || null;
         if (seat?.memoId === memoId)
           return handlers.editor_get_state({ memoId });
@@ -2608,6 +2646,7 @@
           throw err("invalid_params", "memoId required");
         if (!args.blockId)
           throw err("invalid_params", "blockId required");
+        requireUnlocked(byId(memoId));
         const seat = requireEditorSeat(memoId);
         const caretEnd = args.caret === undefined
             || args.caret === "end" ? true
@@ -2641,6 +2680,7 @@
         const memoId = args.memoId;
         if (!memoId)
           throw err("invalid_params", "memoId required");
+        requireUnlocked(byId(memoId));
         const seat = requireEditorSeat(memoId);
         const m = byId(memoId);
         if (!m) throw err("memo_not_found",

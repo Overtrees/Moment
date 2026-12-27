@@ -15,7 +15,7 @@ import UIKit
 /// 双向一致（漏标/未登记标记即红）。
 enum BridgeSafetySurface {
     /// 标记面 id 全集（安装/配对/吊销/配置/
-    /// 确认/横幅）。
+    /// 确认/横幅/笔记锁定验证面）。
     static let markedIds: Set<String> = [
         "moment.safety.plugin-install-confirm",
         "moment.safety.pairing-scopes",
@@ -25,12 +25,25 @@ enum BridgeSafetySurface {
         "moment.safety.plugin-detail-actions",
         "moment.safety.client-key",
         "moment.safety.uidrive-banner",
+        "moment.safety.note-lock-verify",
     ]
     /// 系统呈现安全面类名（确认/分享）。
     static let presentedClassNames: Set<String> = [
         "UIAlertController",
         "UIActivityViewController",
     ]
+}
+
+/// 笔记锁定验证面标记（安全面注册表双端同
+/// id）：锁定验证呈现（生物识别/PIN 入口整
+/// 面）套此修饰，界面操控 tap/scroll/input
+/// 命中即拒，不得代点验证面。验证面 UI 落
+/// 地时整面套用，不得只标按钮。
+extension View {
+    func noteLockVerifySafetySurface() -> some View {
+        accessibilityIdentifier(
+            "moment.safety.note-lock-verify")
+    }
 }
 
 final class BridgeUIDriveEngine: ObservableObject {

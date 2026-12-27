@@ -49,6 +49,9 @@ enum GuideCatalog {
             .init(id: "recycle", icon: Icons.trash,
                   titleKey: "guide.recycle_title",
                   bodyKey: "guide.recycle_body"),
+            .init(id: "note-lock", icon: Icons.lock,
+                  titleKey: "guide.lock_title",
+                  bodyKey: "guide.lock_body"),
         ]),
         ("guide.g3_title", "guide.g3_sub", [
             .init(id: "extensions", icon: Icons.link,

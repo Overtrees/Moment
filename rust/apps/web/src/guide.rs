@@ -46,6 +46,7 @@ pub(crate) fn GuideView(
                 ("export-card", "export", "guide.s5_title", "guide.s5_web_body"),
                 ("backup", "export", "guide.backup_title", "guide.backup_body"),
                 ("recycle", "del", "guide.recycle_title", "guide.recycle_body"),
+                ("note-lock", "lock", "guide.lock_title", "guide.lock_body"),
             ],
         ),
         (

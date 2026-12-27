@@ -138,13 +138,24 @@ moment.data               // 双端隔离区同语义同配额
   256KB 回 `plugin_result_too_large` 不静默
   截断（export_note 512KiB 上限与回包上限双
   值经 capabilities.limits 暴露供预判）。
-- 安全面注册表：安装/配对/吊销/配置/分享以
+- 安全面注册表：安装/配对/吊销/配置/分享/
+  笔记锁定验证面以
   `data-safety="moment.safety.<id>"` 标记 DOM
-  （面板 + 导出面），uiDrive 坐标落点命中即
-  `ui_drive_safety` 拒；确认面为原生 confirm
-  对话框登记在册。注册表单源 host.js
-  SAFETY_SURFACES，conformance 静态扫描标记
-  在位（删标记负对照）。
+  （面板 + 导出面 + 锁定验证面，验证面双端
+  同 id `note-lock-verify`），uiDrive 坐标
+  落点命中即 `ui_drive_safety` 拒，不得代点
+  验证面；确认面为原生 confirm 对话框登记
+  在册。注册表单源 host.js SAFETY_SURFACES，
+  conformance 静态扫描标记在位（删标记负
+  对照）。
+- 笔记锁定（Memo JSON `locked` 可选布尔，
+  访问门非加密）：桥/插件默认不可读锁定
+  正文——列表只回 id/标题/`locked:true`，
+  搜索只认标题命中，正文读取/导出（含
+  metaOnly）/写面/编辑器代开统一回
+  `note_locked`；未锁定篇摘要带
+  `locked:false`。备份不加密，锁定不改变
+  备份内容形态。
 - 索引对账全字段：条目与 manifest 共有字段
   （id/name/version/apiVersion/author/
   publicKey/tools/uiDrive/network/icon）逐项

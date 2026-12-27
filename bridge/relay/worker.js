@@ -176,7 +176,7 @@ const TOOLS = [
   },
   {
     name: "notes_list",
-    description: "笔记摘要列表（id/标题/置顶/时间/块数/docHash），游标分页。",
+    description: "笔记摘要列表（id/标题/置顶/时间/块数/docHash/locked），游标分页；锁定篇只回 id/标题/locked=true，不回摘要与哈希。",
     inputSchema: {
       type: "object",
       properties: {
@@ -189,7 +189,7 @@ const TOOLS = [
   },
   {
     name: "notes_search",
-    description: "按 App 内搜索口径（FTS + 补充扫描）搜笔记，回摘要数组。",
+    description: "按 App 内搜索口径（FTS + 补充扫描）搜笔记，回摘要数组；锁定篇只认标题命中，正文命中不回。",
     inputSchema: {
       type: "object",
       properties: {
@@ -203,7 +203,7 @@ const TOOLS = [
   },
   {
     name: "notes_get",
-    description: "读一篇笔记全量元信息与块（按块游标分页）；原子块只回类型与 attrs 元信息。",
+    description: "读一篇笔记全量元信息与块（按块游标分页）；原子块只回类型与 attrs 元信息。锁定篇拒 note_locked。",
     inputSchema: {
       type: "object",
       properties: {
@@ -694,7 +694,7 @@ const TOOLS = [
   },
   {
     name: "export_note",
-    description: "导出一篇笔记（read 级）：参数 {id,format?:md|html|pdf|card（缺省 md）,metaOnly?,offset?,maxBytes?}；md/html 回文本（不带分块上限 512KiB，offset+maxBytes 分块续读逐块有界、nextOffset 续达全集），pdf/card 与 metaOnly 只回元数据；可选 _e2e 加密帧（真参数加密于内、回包同帧加密），不带 _e2e 时明文调用口径不变。",
+    description: "导出一篇笔记（read 级）：参数 {id,format?:md|html|pdf|card（缺省 md）,metaOnly?,offset?,maxBytes?}；md/html 回文本（不带分块上限 512KiB，offset+maxBytes 分块续读逐块有界、nextOffset 续达全集），pdf/card 与 metaOnly 只回元数据；可选 _e2e 加密帧（真参数加密于内、回包同帧加密），不带 _e2e 时明文调用口径不变。锁定篇拒 note_locked（含 metaOnly）。",
     inputSchema: { type: "object", properties: { id: { type: "string" }, format: { type: "string", enum: ["md", "html", "pdf", "card"] }, metaOnly: { type: "boolean" }, offset: { type: "integer", minimum: 0 }, maxBytes: { type: "integer", minimum: 1024, maximum: 262144 }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, anyOf: [{ required: ["id"] }, { required: ["_e2e"] }], additionalProperties: false },
   },
   {

@@ -94,6 +94,22 @@ enum BridgeEditorSeat {
 // 裁认口径，见 impl_uitest_u1.md）。
 enum BridgeEditorTools {
 
+    /// 锁定篇编辑器面拒绝（note_locked）：桥/
+    /// 插件不得代开/代读在席结构/代聚焦/代存
+    /// 锁定篇，用户在 App 内验证解锁后亦不经
+    /// 桥放行（默认不可读口径）。
+    static func lockedRefusal(
+        memoId: String, library: Library?
+    ) -> BridgeToolError? {
+        guard let library,
+              let item = BridgeReadTools
+                .allMemos(library)
+                .first(where: { $0.id == memoId }),
+              item.locked
+        else { return nil }
+        return BridgeReadTools.lockedError(memoId)
+    }
+
     static func navError(
         _ e: BridgeNavError) -> BridgeToolError {
         switch e {
@@ -172,6 +188,11 @@ enum BridgeEditorTools {
                 "memoId required")))
             return
         }
+        if let e = lockedRefusal(
+            memoId: memoId, library: library) {
+            completion(.failure(e))
+            return
+        }
         BridgeNavigationChannel.shared.requestOpen(
             memoId: memoId) { result in
             switch result {
@@ -187,6 +208,12 @@ enum BridgeEditorTools {
     static func getState(
         _ args: [String: Any], library: Library
     ) -> Result<[String: Any], BridgeToolError> {
+        if let want = args["memoId"] as? String,
+           !want.isEmpty,
+           let e = lockedRefusal(
+               memoId: want, library: library) {
+            return .failure(e)
+        }
         let seat = EditorSeatRegistry.shared
         guard let snap = seat.snapshot() else {
             if let want = args["memoId"] as? String,
@@ -204,6 +231,10 @@ enum BridgeEditorTools {
                 message: "memo \(snap.memoId) is "
                     + "open in the editor, not "
                     + "\(want)"))
+        }
+        if let e = lockedRefusal(
+            memoId: snap.memoId, library: library) {
+            return .failure(e)
         }
         return .success(seatDict(
             snap, library: library))
@@ -230,7 +261,8 @@ enum BridgeEditorTools {
     }
 
     static func focusBlock(
-        _ args: [String: Any]
+        _ args: [String: Any],
+        library: Library? = nil
     ) -> Result<[String: Any], BridgeToolError> {
         guard let memoId = args["memoId"]
                 as? String, !memoId.isEmpty else {
@@ -241,6 +273,10 @@ enum BridgeEditorTools {
                 as? String, !blockId.isEmpty else {
             return .failure(.invalidParams(
                 "blockId required"))
+        }
+        if let e = lockedRefusal(
+            memoId: memoId, library: library) {
+            return .failure(e)
         }
         if let e = requireSeat(memoId) {
             return .failure(e)
@@ -280,6 +316,10 @@ enum BridgeEditorTools {
                 as? String, !memoId.isEmpty else {
             return .failure(.invalidParams(
                 "memoId required"))
+        }
+        if let e = lockedRefusal(
+            memoId: memoId, library: library) {
+            return .failure(e)
         }
         if let e = requireSeat(memoId) {
             return .failure(e)
