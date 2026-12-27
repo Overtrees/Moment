@@ -711,6 +711,11 @@ struct MemoItem: Identifiable {
     let id: String
     var title: String
     var pinned: Bool
+    /// 笔记锁定（Memo JSON `locked` 可选布尔同
+    /// pinned 形，缺失=false）：遮蔽判据认
+    /// NoteLockSession.isMasked 单点（会话解锁
+    /// 态不入本字段、不落盘）。
+    var locked: Bool = false
     var createdAt: String
     var updatedAt: String
     var blocks: [BlockState]

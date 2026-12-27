@@ -259,8 +259,11 @@ struct NoteEntity: AppEntity {
         set.textContent = bodyText
         set.contentDescription =
             bodyText.isEmpty ? snippet : bodyText
-        set.keywords = Self.spotlightKeywords(
+        let kws = Self.spotlightKeywords(
             title: title, body: bodyText)
+        // 短标题（锁定篇正文为空时尤甚）分词可
+        // 为空：标题本体兜底，属性面恒非空。
+        set.keywords = kws.isEmpty ? [title] : kws
         set.contentCreationDate = createdDate
         set.contentModificationDate = modifiedDate
         // 新鲜度信号（线 CQ 外部分析④规避并
@@ -336,13 +339,24 @@ struct NoteEntity: AppEntity {
 
     init(memo: MemoItem) {
         id = memo.id
-        bodyText = String(
-            memo.systemPlainText.prefix(2000))
         createdDate = Clock.parseISO(memo.createdAt)
         modifiedDate = memo.updatedDate
-        title = memo.systemTitle
-        snippet = String(
-            memo.systemPlainText.prefix(120))
+        if memo.locked {
+            // 锁定篇系统面零正文：body/snippet 空、标题只认真标题
+            // （空标题不回退正文首行）、keywords 只剩标题词。
+            // 索引/捐赠/实体查询同经本构造，单点遮蔽。
+            bodyText = ""
+            snippet = ""
+            let t = memo.title.trimmingCharacters(
+                in: .whitespacesAndNewlines)
+            title = t.isEmpty ? "Moment" : t
+        } else {
+            bodyText = String(
+                memo.systemPlainText.prefix(2000))
+            title = memo.systemTitle
+            snippet = String(
+                memo.systemPlainText.prefix(120))
+        }
     }
 
     /// 搜索关键词单源（线 CF）：标题整词+分词+
@@ -457,10 +471,15 @@ struct NoteEntityQuery: EntityQuery,
         let q = string.lowercased()
         let hits = await SystemNoteBridge.shared
             .snapshotLoaded().filter {
-                $0.systemTitle.lowercased()
-                    .contains(q)
-                    || $0.systemPlainText
-                        .lowercased().contains(q)
+                // 锁定篇只认标题命中（正文不入系统
+                // 搜索面，与索引遮蔽同口径）。
+                $0.title.lowercased().contains(q)
+                    || (!$0.locked
+                        && ($0.systemTitle.lowercased()
+                            .contains(q)
+                            || $0.systemPlainText
+                                .lowercased()
+                                .contains(q)))
             }
         DiagLog.shared.log(.info,
             "SYS27 intent search q=\(string) "

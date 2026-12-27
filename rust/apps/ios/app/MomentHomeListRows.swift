@@ -623,7 +623,11 @@ extension ListView {
                 multiSelect.active ? "true" : "false"
             },
             "coverFileId": {
-                liveMemo(id).map {
+                // 锁定遮蔽：封面源不回读。
+                liveMemo(id).flatMap {
+                    NoteLockSession.shared.isMasked($0)
+                        ? nil : $0
+                }.map {
                     // 落盘态口径（fix_persist_
                     // premutation_leak）：与 row-
                     // sync 呈报同源取账本封面对。
@@ -749,7 +753,11 @@ extension ListView {
     func syncRowRegistry() {
         let shown = shownRows
         let coverSources: [ImageSourceKey] =
-            shown.filter { $0.isImage }
+            shown.filter {
+                // 锁定遮蔽：封面不预取不驻留。
+                $0.isImage && !NoteLockSession.shared
+                    .isMasked($0.memo)
+            }
                 .compactMap { row in
                     // 呈报口径（fix_persist_
                     // premutation_leak）：封面源

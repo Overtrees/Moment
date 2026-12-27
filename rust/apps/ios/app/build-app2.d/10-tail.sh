@@ -25,7 +25,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/bridge_scenarios_engine.o" "$OUT/bridge_scenarios_cleanup.o" \
   "$OUT/liveops_attr.o" "$OUT/bridge_qr.o" \
   "$OUT/bridge_restore.o" \
-  "$OUT/svg_raster.o" "$OUT/permissions.o" \
+  "$OUT/svg_raster.o" "$OUT/permissions.o" "$OUT/notelock.o" \
   "$OUT/font_factory.o" "$OUT/undo.o" \
   "$OUT/drag_target.o" "$OUT/uitest_drag_cross.o" \
   "$OUT/pendingdeletion.o" \

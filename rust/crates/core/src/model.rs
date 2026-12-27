@@ -77,6 +77,13 @@ pub struct Memo {
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned: Option<bool>,
+    /// 笔记锁定标记（同 pinned 形：可选布尔，缺失
+    /// = 未锁定）：在位为 true 时各呈现面遮蔽正文
+    /// 与缩略图、搜索 haystack 只收标题（search
+    /// 单源），解锁只认设备验证的单篇会话态、不落
+    /// 盘。core 只承载与搜索口径，验证在平台层。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked: Option<bool>,
     #[serde(rename = "createdAt")]
     pub created_at: Timestamp,
     #[serde(rename = "updatedAt")]

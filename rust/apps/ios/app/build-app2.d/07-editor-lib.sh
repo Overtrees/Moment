@@ -29,6 +29,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -105,6 +106,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -182,6 +184,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -260,6 +263,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -336,6 +340,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -412,6 +417,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -488,6 +494,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -566,6 +573,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -642,6 +650,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -720,6 +729,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -798,6 +808,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -876,6 +887,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -953,6 +965,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1030,6 +1043,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1108,6 +1122,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1186,6 +1201,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1263,6 +1279,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1341,6 +1358,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1421,6 +1439,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1499,6 +1518,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1579,6 +1599,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1655,6 +1676,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1732,6 +1754,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1809,6 +1832,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1886,6 +1910,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1963,6 +1988,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2041,6 +2067,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2116,6 +2143,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2193,6 +2221,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2270,6 +2299,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2347,6 +2377,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2424,6 +2455,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2501,6 +2533,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2578,6 +2611,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2655,6 +2689,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2733,6 +2768,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2810,6 +2846,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2887,6 +2924,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2964,6 +3002,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3041,6 +3080,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3118,6 +3158,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3196,6 +3237,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3275,6 +3317,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3351,6 +3394,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3428,6 +3472,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \

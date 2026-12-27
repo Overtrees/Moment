@@ -402,6 +402,10 @@ struct MomentApp: App {
             }
         }
             .onChange(of: scenePhase) { phase in
+                // 笔记锁定：inactive 遮屏、background
+                // 重锁全部会话解锁（单点收口）。
+                NoteLockSession.shared
+                    .noteScenePhase(phase)
                 // G2 哨兵收尾：退后台=正常收尾清哨兵，
                 // 回前台续上——只有前台进程终止留痕。
                 if phase == .background {

@@ -915,6 +915,9 @@ extension EditorModel {
         var it = item
         it.title = title
         it.blocks = blocks
+        // 锁定态认模型现值（菜单翻转后任一落盘
+        // 点不回退打开时快照）。
+        it.locked = locked
         // 背景落盘认暂存意图（线 N）：暂存生效时
         // 色与清图按 apply 语义写（选色恒清图），
         // 渲染仍认 bgColor 至生效时点——落盘面与

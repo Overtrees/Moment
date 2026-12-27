@@ -36,6 +36,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -108,6 +109,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -194,6 +196,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -279,6 +282,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentInputLatency.swift" \
   -primary-file "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentStatusBarRoot.swift" \
@@ -316,6 +320,84 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeRows.swift" \
 "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeGridEmpty.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentHomeMultiExportOptions.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryMdImport.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorHeaderCapsule.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorMdBar.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelMdEnter.swift" "$HERE/MomentScalarGrapheme.swift" "$HERE/MomentEditorMdPreviewMap.swift" "$HERE/MomentMdTextGroupView.swift" "$HERE/MomentMdPreviewView.swift" "$HERE/MomentSimLineXB.swift" "$HERE/MomentEditorModelMdHandoff.swift" "$HERE/MomentEditorModelMixMap.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelHistorySlash.swift" "$HERE/MomentEditorBg.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashDetect.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestHashtag.swift" "$HERE/MomentBridgeUITestTapFocus.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentUserGuide.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeCrypto.swift" "$HERE/MomentBridgeBodyTools.swift" "$HERE/MomentBridgeBatch.swift" "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgeEvents.swift" "$HERE/MomentBridgePluginIndex.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorPanelFocus.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentEditorCaretFollow.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestEnterSplit.swift" "$HERE/MomentBridgeUITestMdDualState.swift" "$HERE/MomentBridgeUITestMdDualStateCycles.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentNavSwipeBack.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestBgSheet.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentMdWidthCappedLayout.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" "$HERE/MomentBridgeScenariosWriteSelect.swift" "$HERE/MomentEditorInline.swift" "$HERE/MomentEditorInlineHighlight.swift" "$HERE/MomentEditorRunMap.swift" "$HERE/MomentEditorRunView.swift" "$HERE/MomentEditorRunCoordinator.swift" "$HERE/MomentEditorRunPaste.swift" "$HERE/MomentEditorRunSpan.swift" "$HERE/MomentEditorRunKeys.swift" "$HERE/MomentEditorRunLayout.swift" "$HERE/MomentEditorRunLayoutFill.swift" "$HERE/MomentEditorRunSig.swift" "$HERE/MomentEditorRunDecor.swift" "$HERE/MomentEditorRunRow.swift" "$HERE/MomentHomeGridSwipe.swift" "$HERE/MomentSimHomeGridSwipe.swift" "$HERE/MomentSimHomeListSwipe.swift" \
   $COMMON -o "$OUT/permissions.o"
+# 笔记锁定批新文件（feat/note-lock-ios）：同拆分例，
+# 以 -primary-file 出一个 .o；其余各遍已把它作次级输入。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" "$HERE/MomentDragLift.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgeAdvanced.swift" \
+  "$HERE/MomentPermissionsView.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentContinuedProcessing.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentNoteLock.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportImageOptions.swift" "$HERE/MomentExportPanel.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentExportSharePreview.swift" "$HERE/MomentBridgeExportProbe.swift" "$HERE/MomentBridgeExportProbeFixture.swift" "$HERE/MomentBridgeExportProbePdf.swift" "$HERE/MomentExportPdfDraw.swift" "$HERE/MomentExportPdfDrawBlocks.swift" "$HERE/MomentExportPdfDrawFlow.swift" "$HERE/MomentExportPdfDrawMedia.swift" "$HERE/MomentExportPdfDrawMd.swift" "$HERE/MomentBridgeExportProbeBg.swift" "$HERE/MomentBridgeExportProbeBand.swift" "$HERE/MomentBridgeExportProbePixel.swift" "$HERE/MomentBridgeExportProbeHeader.swift" "$HERE/MomentBridgeExportFailProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentIOS27.swift" "$HERE/MomentSpotlight.swift" "$HERE/MomentSpotlightScene.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" "$HERE/MomentEditorTextView.swift" "$HERE/MomentEditorHashtag.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" "$HERE/MomentLibraryWatchdog.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
+  "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+"$HERE/MomentHome.swift" "$HERE/MomentSimScenes.swift" "$HERE/MomentSimKbScenes.swift" "$HERE/MomentSimHomeGrid.swift" "$HERE/MomentSimKbCornerScenes.swift" "$HERE/MomentSimKbCornerDump.swift" "$HERE/MomentSimSearchRotate.swift" "$HERE/MomentSimAuditMd.swift" "$HERE/MomentSimSlashSeq.swift" "$HERE/MomentSimAuditPlain.swift" "$HERE/MomentSimSettle.swift" "$HERE/MomentSimNext.swift" "$HERE/MomentSimExistingBlock.swift" "$HERE/MomentSimCaretEnter.swift" "$HERE/MomentSimCaretAnchor.swift" "$HERE/MomentSimKbAvoid.swift" "$HERE/MomentSimKbEmptyTail.swift" "$HERE/MomentSimWatchdog.swift" "$HERE/MomentSimKbSlashInsert.swift" "$HERE/MomentSimMixHeadBold.swift" "$HERE/MomentSimLineXA.swift" "$HERE/MomentSimLineXC1.swift" "$HERE/MomentSimUndoBlocks.swift" "$HERE/MomentSimLineXC2.swift" "$HERE/MomentSimCaretJump.swift" "$HERE/MomentSimBgColorHold.swift" "$HERE/MomentSimBgPopFlush.swift" "$HERE/MomentSimCalloutParity.swift" "$HERE/MomentEmptyNote.swift" "$HERE/MomentSimEmptyNote.swift" "$HERE/MomentSimSelfVerify.swift" "$HERE/MomentSimBridgeScenes.swift" "$HERE/MomentSimSubpageAudit.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+"$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeGridEmpty.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentHomeMultiExportOptions.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryMdImport.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorHeaderCapsule.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorMdBar.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelMdEnter.swift" "$HERE/MomentScalarGrapheme.swift" "$HERE/MomentEditorMdPreviewMap.swift" "$HERE/MomentMdTextGroupView.swift" "$HERE/MomentMdPreviewView.swift" "$HERE/MomentSimLineXB.swift" "$HERE/MomentEditorModelMdHandoff.swift" "$HERE/MomentEditorModelMixMap.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelHistorySlash.swift" "$HERE/MomentEditorBg.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashDetect.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestHashtag.swift" "$HERE/MomentBridgeUITestTapFocus.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentUserGuide.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeCrypto.swift" "$HERE/MomentBridgeBodyTools.swift" "$HERE/MomentBridgeBatch.swift" "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgeEvents.swift" "$HERE/MomentBridgePluginIndex.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorPanelFocus.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentEditorCaretFollow.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestEnterSplit.swift" "$HERE/MomentBridgeUITestMdDualState.swift" "$HERE/MomentBridgeUITestMdDualStateCycles.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentNavSwipeBack.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestBgSheet.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentMdWidthCappedLayout.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" "$HERE/MomentBridgeScenariosWriteSelect.swift" "$HERE/MomentEditorInline.swift" "$HERE/MomentEditorInlineHighlight.swift" "$HERE/MomentEditorRunMap.swift" "$HERE/MomentEditorRunView.swift" "$HERE/MomentEditorRunCoordinator.swift" "$HERE/MomentEditorRunPaste.swift" "$HERE/MomentEditorRunSpan.swift" "$HERE/MomentEditorRunKeys.swift" "$HERE/MomentEditorRunLayout.swift" "$HERE/MomentEditorRunLayoutFill.swift" "$HERE/MomentEditorRunSig.swift" "$HERE/MomentEditorRunDecor.swift" "$HERE/MomentEditorRunRow.swift" "$HERE/MomentHomeGridSwipe.swift" "$HERE/MomentSimHomeGridSwipe.swift" "$HERE/MomentSimHomeListSwipe.swift" \
+  $COMMON -o "$OUT/notelock.o"
 # 字体工厂批新文件（fix_dynamic_type_follow：类
 # 别中枢 FontHub + 缩放工厂 FontFactory）：同拆
 # 分例，以 -primary-file 出一个 .o；其余 22 遍
@@ -345,6 +427,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeQR.swift" \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -425,6 +508,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -503,6 +587,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -583,6 +668,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -671,6 +757,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   \
   "$HERE/MomentImageLoad.swift" \
@@ -749,6 +836,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   \
   "$HERE/MomentImageLoad.swift" \
@@ -816,6 +904,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -893,6 +982,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -970,6 +1060,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1047,6 +1138,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1124,6 +1216,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1201,6 +1294,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1276,6 +1370,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1351,6 +1446,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1426,6 +1522,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1501,6 +1598,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1576,6 +1674,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1651,6 +1750,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1726,6 +1826,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1801,6 +1902,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1876,6 +1978,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -1951,6 +2054,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2026,6 +2130,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2101,6 +2206,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2176,6 +2282,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2251,6 +2358,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2326,6 +2434,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2401,6 +2510,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2476,6 +2586,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2551,6 +2662,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2626,6 +2738,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2701,6 +2814,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2776,6 +2890,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2851,6 +2966,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -2926,6 +3042,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3001,6 +3118,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -3077,6 +3195,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentNoteLock.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
