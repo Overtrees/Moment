@@ -290,6 +290,33 @@ final class EditorHostingController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        // 承载帧原点自愈（2026-12-27 真机横
+        // 屏整页上移 32.5pt=横屏 compact 导航
+        // 栏高 32+分隔线、返回钮入栏区短暂无
+        // 反应定因）：栏恒隐口径下承载帧原点
+        // 恒为导航视图原点；旋转/栏隐动画残
+        // 留把原点顶到负值时，无转场在飞即当
+        // 拍归位并记决策行（src=editor-host，
+        // L1 编辑面），不靠下一次布局偶然自愈。
+        if let nav = navigationController,
+           view.window != nil,
+           nav.transitionCoordinator == nil,
+           abs(view.frame.origin.y
+               - nav.view.bounds.origin.y) > 0.5 {
+            DiagLog.shared.log(.info,
+                "EDIT hostframe heal y="
+                + "\(Int(view.frame.origin.y))"
+                + " barHidden="
+                + "\(nav.isNavigationBarHidden ? 1 : 0)"
+                + " safeT="
+                + "\(Int(view.safeAreaInsets.top))"
+                + " src=editor-host")
+            if !nav.isNavigationBarHidden {
+                nav.setNavigationBarHidden(
+                    true, animated: false)
+            }
+            view.frame = nav.view.bounds
+        }
         // 背景专层帧恒 = 容器 bounds（autoresizing 之
         // 外的确定性同步：转场宿主 push 前以 view.
         // frame 预置帧、布局遍在此把两托管帧对齐落定

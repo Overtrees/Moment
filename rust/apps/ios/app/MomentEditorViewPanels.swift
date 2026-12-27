@@ -412,28 +412,25 @@ struct BgSheetView: View {
 
 extension EditorView {
 
-    /// 菜单/导出面板锚位单点（方案 A）：认
-    /// moreBtnFrame 实测帧——面板顶 = 钮底
-    /// +6、右缘与钮右缘齐；旧写死顶 59/右
-    /// 16 在竖栏态与钮脱锚约 197。帧为
-    /// window 坐标，面板在安全区内 ZStack，
-    /// 顶距扣安全区顶；右距以 viewW 换算、
-    /// 下限 16（系统竖栏钮探入安全区外，
-    /// 面板右缘止于内容区内距）。帧未量得
-    /// 回落旧值 59/16，inline 态逐值不变
-    /// （钮底 = 安全区顶+7+46，顶距 59）。
+    /// 菜单/导出面板锚位单点：认钮在编辑
+    /// ZStack 命名系的实测帧——面板顶 = 钮
+    /// 底+6、右缘与钮右缘齐，insets 不入公
+    /// 式。旧式认 window 帧减根探针 insets，
+    /// 两量分属根树与编辑承载树，整页原点
+    /// 上移时面板随 ZStack 移一次、公式认
+    /// 已移钮帧再移一次（2026-12-27 真机
+    /// 横屏菜单多移约 36pt 定因）。帧未量
+    /// 得回落 59/16（inline 钮底 7+46+6）。
     var menuPanelTopPad: CGFloat {
-        guard let f = ui.moreBtnFrame else {
+        guard let f = ui.moreBtnLocalFrame else {
             return 59
         }
-        return max(0, f.maxY
-            - duoChrome.insets.top + 6)
+        return max(0, f.maxY + 6)
     }
     var menuPanelTrailingPad: CGFloat {
-        guard let f = ui.moreBtnFrame,
+        guard let f = ui.moreBtnLocalFrame,
               ui.viewW > 0 else { return 16 }
-        return max(16, ui.viewW
-            - (f.maxX - duoChrome.insets.leading))
+        return max(16, ui.viewW - f.maxX)
     }
 
     // ••• 面板（Web .editor-menu-panel 度量：宽 246、radius

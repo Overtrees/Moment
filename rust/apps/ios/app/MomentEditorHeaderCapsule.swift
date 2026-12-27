@@ -89,11 +89,17 @@ var moreCapsule: some View {
                     .onAppear {
                         ui.moreBtnFrame =
                             geo.frame(in: .global)
+                        ui.moreBtnLocalFrame =
+                            geo.frame(in: .named(
+                                "editorChain"))
                     }
                     .onChange(
                         of: geo.frame(in: .global)
                     ) { f in
                         ui.moreBtnFrame = f
+                        ui.moreBtnLocalFrame =
+                            geo.frame(in: .named(
+                                "editorChain"))
                     }
             }
         }

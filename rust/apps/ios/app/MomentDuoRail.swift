@@ -133,10 +133,30 @@ final class DuoChrome: ObservableObject {
     }
     func twoPaneVisibleNow(
         _ size: CGSize) -> Bool {
-        Self.twoPaneVisible(
-            width: size.width,
-            height: size.height,
+        // 阈值认窗口长边（6.1 档 844 为窗宽口
+        // 径）：调用方传的是编辑 ZStack 安全区
+        // 尺寸，横屏左右安全区各扣约 59 后
+        // 874→756，恒低于 844 致菜单双栏行永
+        // 不出现（2026-12-27 真机横屏菜单无双
+        // 栏项定因）。窗尺寸单源在本类 winSize
+        // （根探针满幅还原），在位时恒认它，
+        // 入参只作探针未报时回落。
+        let s = winSize.width > 0 ? winSize : size
+        return Self.twoPaneVisible(
+            width: s.width,
+            height: s.height,
             form: twoPaneForm)
+    }
+    /// 双栏设备能力单点（设置通用-编辑组开
+    /// 关显隐）：长边达 6.1 档或大屏形态即
+    /// 可设默认，竖屏亦显（默认偏好与横屏
+    /// 菜单即时开关分工）；6.1 以下与 Duo
+    /// 折叠恒不显，与菜单口径同源。
+    var twoPaneCapable: Bool {
+        if twoPaneForm == .duoFolded { return false }
+        if twoPaneForm == .duoPad { return true }
+        return max(winSize.width, winSize.height)
+            >= 844
     }
     /// 网格列数单点（2026-12-18 平滑公式，
     /// 取代 950 四列阈值的 −26% 卡宽台阶）：

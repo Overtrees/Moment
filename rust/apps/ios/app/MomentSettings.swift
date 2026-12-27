@@ -202,6 +202,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var nav = SettingsNav()
+    @ObservedObject private var duo = DuoChrome.shared
     @AppStorage("lastExportTs") private var lastExportTs: Double = 0
     @AppStorage("lastEditTs") private var lastEditTs: Double = 0
     // 字体代次观察 + hub 派生喂点（fix_home_font_
@@ -501,9 +502,12 @@ struct SettingsView: View {
     }
 
     // 设置五组（扩展融合批，2026-12-27 定名）：
-    // 通用[文字大小→语言→天气]→扩展→数据→
-    // 权限→其他[指南/诊断/关于]。双栏开关在
-    // 编辑页更多菜单首行，设置不重复放。
+    // 通用[文字大小→语言→天气+编辑组双栏默
+    // 认]→扩展→数据→权限→其他[指南/诊断/
+    // 关于]。双栏：设置通用-编辑组管形态默
+    // 认偏好，编辑页更多菜单首行管当前篇即
+    // 时开关，两面同认形态分键默认、单篇
+    // layout mode 优先（冲突点见回报待裁）。
     private var generalSection: some View {
         VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(
@@ -548,6 +552,85 @@ struct SettingsView: View {
                         }
                     }
                     .glassCard(radius: Radius.panel)
+                    // 编辑组（通用组内）：双栏默认
+                    // 开关认形态分键偏好，与编辑页
+                    // 菜单即时开关同键；6.1 以下与
+                    // Duo 折叠不显（twoPaneCapable
+                    // 单点），竖屏可设默认。
+                    if duo.twoPaneCapable {
+                        VStack(spacing: 0) {
+                            HStack(spacing: 11) {
+                                Image(systemName:
+                                    Icons.rectangleSplit2x1)
+                                    .foregroundStyle(
+                                        T.catCreate)
+                                    .frame(width: 24,
+                                           height: 24)
+                                VStack(alignment: .leading,
+                                       spacing: 1) {
+                                    Text(Lang.t(
+                                        "menu.twopane"))
+                                        .font(FontFactory
+                                            .font(size: f14,
+                                                  weight: .bold))
+                                        .foregroundStyle(
+                                            T.textMain)
+                                    Text(Lang.t(
+                                        "menu.twopane_sub"))
+                                        .font(FontFactory
+                                            .font(size: f12,
+                                                  weight: .regular))
+                                        .foregroundStyle(
+                                            T.textSecondary)
+                                }
+                                Spacer()
+                                Toggle("", isOn: Binding(
+                                    get: {
+                                        let form = duo
+                                            .twoPaneForm
+                                        let key =
+                                            "editorIndependentScroll."
+                                            + form.rawValue
+                                        if let v =
+                                            UserDefaults
+                                            .standard
+                                            .object(forKey: key)
+                                            as? Bool {
+                                            return v
+                                        }
+                                        return DuoChrome
+                                            .twoPaneDefaultOn(
+                                                form)
+                                    },
+                                    set: { v in
+                                        UserDefaults
+                                            .standard.set(
+                                                v,
+                                                forKey:
+                                                "editorIndependentScroll."
+                                                + duo.twoPaneForm
+                                                    .rawValue)
+                                        DiagLog.shared.log(
+                                            .info,
+                                            "EDIT twoPane default="
+                                            + "\(v ? 1 : 0)"
+                                            + " form="
+                                            + duo.twoPaneForm
+                                                .rawValue
+                                            + " src=settings-general")
+                                    }))
+                                    .labelsHidden()
+                                    .tint(T.accent)
+                                    .accessibilityLabel(
+                                        Lang.t(
+                                            "menu.twopane"))
+                            }
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 56)
+                        }
+                        .glassCard(radius: Radius.panel)
+                        .padding(.top, 12)
+                    }
         }
     }
 

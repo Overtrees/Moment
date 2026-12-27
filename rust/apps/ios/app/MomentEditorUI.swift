@@ -548,6 +548,13 @@ extension EditorView {
         /// 布局安全区脱钩，估式落空实证 CI
         /// 50030099753）。
         var moreBtnFrame: CGRect? = nil
+        /// ••• 钮帧（编辑 ZStack 命名坐标系，
+        /// 面板锚单源）：与面板同树同原点，整
+        /// 页原点位移时钮与面板同移、间隙恒
+        /// 6；旧锚认 window 帧减根探针 insets，
+        /// 跨托管树替代原点，整页上移被计两
+        /// 次（2026-12-27 真机菜单多移定因）。
+        var moreBtnLocalFrame: CGRect? = nil
         /// 菜单背景行/导出返回钮帧（window 坐标，
         /// GeometryReader 回写量测通道）：自检真
         /// 点认实测帧不认面板推算（动画期陈旧

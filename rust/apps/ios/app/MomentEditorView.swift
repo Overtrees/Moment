@@ -453,6 +453,10 @@ struct EditorView: View {
             // 点，本行只挂呈现面。
             GestureHintOverlay()
         }
+        // 面板锚坐标单源：页眉钮与菜单面板同
+        // 在本 ZStack，钮帧认本命名系、面板
+        // pad 同系派生，整页原点位移不双计。
+        .coordinateSpace(name: "editorChain")
         // 非活跃遮屏（任务切换器快照面）：已解锁
         // 锁定篇在 inactive/background 期整页不
         // 透明遮盖；回 active 撤（会话重锁认
@@ -634,6 +638,23 @@ struct EditorView: View {
             // 菜单惰性构建的抢先兜底：预建时点（转场
             // 落定）未到就打开，立即建整树。
             if open && !ui.menuBuilt { ui.menuBuilt = true }
+            if open {
+                // 锚位决策行（L1 编辑面）：钮同系
+                // 帧/面板 pad/窗尺寸/双栏显隐同
+                // 行，横屏布局异常一行分清锚账
+                // 与尺寸账（src=editor-menu）。
+                DiagLog.shared.log(.info,
+                    "EDIT menu anchor btnMaxY="
+                    + "\(Int(ui.moreBtnLocalFrame?.maxY ?? -1))"
+                    + " pad=\(Int(menuPanelTopPad))"
+                    + " win=\(Int(duoChrome.winSize.width))"
+                    + "x\(Int(duoChrome.winSize.height))"
+                    + " viewW=\(Int(ui.viewW))"
+                    + " twoPane="
+                    + "\(duoChrome.twoPaneVisibleNow(CGSize(width: ui.viewW, height: ui.viewH)) ? 1 : 0)"
+                    + " form=\(duoChrome.homeForm.rawValue)"
+                    + " src=editor-menu")
+            }
         }
         .modifier(SurfaceKbDismiss(
             editor: editor, ui: ui))
