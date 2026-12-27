@@ -28,7 +28,12 @@ extension ListView {
         // 等开屏地板+开库种子落定再导航（有界重试）。
         func attempt(_ left: Int) {
             guard left > 0 else { return }
-            if library.memos.isEmpty {
+            // 待删非空同证开库落定（recycle 族前景
+            // 软删可把 memos 删空，旧门恒等 15 次
+            // 后静默放弃、永不导航不发 ready，
+            // run 52143559438 relaunch 实证）。
+            if library.memos.isEmpty
+                && library.pendingDeletions.isEmpty {
                 DispatchQueue.main.asyncAfter(
                     deadline: .now() + 1) {
                     attempt(left - 1)
@@ -128,7 +133,15 @@ extension ListView {
                     // 分组与网格；选择/确认/深色景
                     // 同种子，深色认窗 override
                     // （同 backup-dark 式）。
-                    for m in library.memos.prefix(6) {
+                    // 种子幂等补齐（2026-12-28 定性
+                    // run 52143559438）：同装同数据跨
+                    // 景/重拉累积，旧式每拉再软删 6
+                    // 篇耗尽 memos、偏移相对累加漂移
+                    // 分组——只补齐到 6 篇，登记时刻
+                    // 认绝对偏移单源。
+                    let need = max(0, 6 - library
+                        .pendingDeletions.count)
+                    for m in library.memos.prefix(need) {
                         library.softRemove(m)
                     }
                     let dayMs: Int64 = 86_400_000
@@ -143,7 +156,9 @@ extension ListView {
                         if let e = library
                             .pendingDeletions[id] {
                             library.pendingDeletions[id] =
-                                (e.item, e.atMs + offsets[i])
+                                (e.item, Int64(Date()
+                                    .timeIntervalSince1970
+                                    * 1000) + offsets[i])
                         }
                     }
                     if scene == "subpage-recycle-dark" {

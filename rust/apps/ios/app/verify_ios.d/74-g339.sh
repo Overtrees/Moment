@@ -9,6 +9,8 @@ echo "[339] recycle两态内容落定重截/扫描失败入账本认l1_gate（�
 ord339=$(python3 - <<'PYEOF'
 wf = open("../../../../.github/workflows/ios-simulator.yml",
           encoding="utf-8", errors="ignore").read()
+sc = open("MomentSimScenes.swift",
+          encoding="utf-8", errors="ignore").read()
 checks = {
   "content_retry": "CORE-CONTENT-RETRY" in wf
       and "recycle-select|recycle-confirm" in wf
@@ -24,6 +26,15 @@ checks = {
   "no_exit_bypass":
       'echo "RECYCLE-ACTIONS FAIL"; exit 1' not in wf,
   "selftest_kept": "RECYCLE-ACTIONS SELFTEST PASS" in wf,
+  # 种子幂等（run 52143559438：每拉再软删 6 篇
+  # 耗尽 memos，relaunch 落定门恒等超时）：
+  # 补齐谓词在位、恒删 6 旧形零残留、落定门
+  # 认待删非空、偏移绝对不累加。
+  "seed_topup": "prefix(need)" in sc
+      and "prefix(6)" not in sc,
+  "ready_gate_pending":
+      "pendingDeletions.isEmpty" in sc,
+  "offset_absolute": "e.atMs + offsets" not in sc,
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC339 FAIL " + ",".join(bad) if bad
