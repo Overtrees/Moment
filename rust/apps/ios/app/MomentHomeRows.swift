@@ -260,6 +260,9 @@ enum HomeTitleRowMath {
     static let chipPaddingH: CGFloat = 5
     /// 置顶圆点区（点 6 + 间距 6）。
     static let pinZone: CGFloat = 12
+    /// 锁标区（内联锁标 13 + 间距 6，方案 A
+    /// 标题让位，与 Web lock-badge 同值）。
+    static let lockZone: CGFloat = 19
 
     /// 一枚胶囊的呈现决定：呈现串（标签值
     /// 本体、无 # 前缀——卡面纯展示口径
@@ -283,10 +286,12 @@ enum HomeTitleRowMath {
 
     static func layout(rowWidth w: CGFloat,
                        pinned: Bool,
+                       locked: Bool = false,
                        tags: [String],
                        measure: (String) -> CGFloat)
         -> Layout {
-        let pin = pinned ? pinZone : 0
+        let pin = (pinned ? pinZone : 0)
+            + (locked ? lockZone : 0)
         let shown = Array(tags.prefix(3))
         if shown.isEmpty {
             return Layout(titleWidth: max(0, w - pin),

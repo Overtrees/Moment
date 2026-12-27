@@ -557,19 +557,15 @@ struct HomeMemoCard: View {
                 rowCard
             }
         }
-        // 锁定标 overlay（不占布局格）：遮蔽态
-        // 右上锁形，同族图标单源。
-        .overlay(alignment: .topTrailing) {
-            if masked {
-                Image(systemName: Icons.lockFill)
-                    .font(FontFactory.font(
-                        size: f11, weight: .semibold))
-                    .foregroundStyle(T.glassSubtitle)
-                    .padding(8)
-                    .accessibilityLabel(
-                        Lang.t("lock.masked"))
-            }
-        }
+        // 方案 A 单锁语言：锁标标题前内联占
+        // 布局格（各卡型 titleRow/标题行内），
+        // 右上角 overlay 锁已删；遮蔽态无障碍
+        // 合并单 label 预告点按解锁。
+        .accessibilityElement(
+            children: masked ? .ignore : .contain)
+        .accessibilityLabel(masked
+            ? "\(memo.title.isEmpty ? Lang.t("list.untitled") : memo.title)，\(Lang.t("lock.masked"))"
+            : "")
     }
 
     private var rowCard: some View {
@@ -643,6 +639,10 @@ struct HomeMemoCard: View {
                         .frame(width: 7, height: 7)
                         .padding(.top, 7)
                 }
+                if memo.locked {
+                    NoteLockBadge(masked: masked)
+                        .padding(.top, 3)
+                }
                 Text(memo.title.isEmpty
                      ? Lang.t("list.untitled") : memo.title)
                     // 标题字重 650（Web .item-title
@@ -657,10 +657,18 @@ struct HomeMemoCard: View {
                     .lineLimit(3)
                     .lineSpacing(5.6)
             }
-            squareTags(small: false)
+            if masked {
+                // 方案 A：摘要区 3 条骨架占位同高，
+                // meta 只留时间（锁标已表达锁定）。
+                NoteLockSkeleton(
+                    bars: [0.92, 0.78, 0.54])
+            } else {
+                squareTags(small: false)
+            }
             Spacer(minLength: 0)
             // meta 行：网格不折叠、无折叠药丸。
-            Text("\(metaPrefix)  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
+            Text(masked ? metaPrefix
+                 : "\(metaPrefix)  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
                 .font(FontFactory.font(size: f12, weight: .regular))
                 .foregroundStyle(T.glassLabel)
                 .lineLimit(3)
@@ -714,19 +722,25 @@ struct HomeMemoCard: View {
             .clipShape(CornerRect(tl: Radius.grid,
                                   tr: Radius.grid))
             VStack(alignment: .leading, spacing: 3) {
-                Text(memo.title.isEmpty
-                     ? Lang.t("list.untitled") : memo.title)
+                HStack(spacing: 6) {
+                    if memo.locked {
+                        NoteLockBadge(masked: masked)
+                    }
+                    Text(memo.title.isEmpty
+                         ? Lang.t("list.untitled") : memo.title)
                     // 标题字重 650（Web .img-text
                     // .t 口径，同 squareTextCard
                     // 注，走工厂单点）。
-                    .font(FontFactory.font(
-                        size: f13,
-                        weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    .lineLimit(1)
+                        .font(FontFactory.font(
+                            size: f13,
+                            weight: .bold))
+                        .foregroundStyle(T.textMain)
+                        .lineLimit(1)
+                }
                 squareTags(small: true)
                 // meta 行：网格不折叠、无折叠药丸。
-                Text("\(metaPrefix) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))")
+                Text(masked ? metaPrefix
+                     : "\(metaPrefix) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))")
                     .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.glassLabel)
                     .lineLimit(1)
@@ -850,6 +864,7 @@ struct HomeMemoCard: View {
                     .regular, style: .body))
             let layout = HomeTitleRowMath.layout(
                 rowWidth: w, pinned: memo.pinned,
+                locked: memo.locked,
                 tags: cardTags,
                 measure: { text in
                     (text as NSString).size(
@@ -861,6 +876,9 @@ struct HomeMemoCard: View {
                     Circle()
                         .fill(T.warning)
                         .frame(width: 6, height: 6)
+                }
+                if memo.locked {
+                    NoteLockBadge(masked: masked)
                 }
                 Text(memo.title.isEmpty
                      ? Lang.t("list.untitled") : memo.title)
@@ -931,12 +949,20 @@ struct HomeMemoCard: View {
     /// 格同段截断；图文卡「{ago} · {摘要}」；折叠提示附尾。
     private var metaRow: some View {
         HStack(spacing: 6) {
+            if masked {
+                // 方案 A 行卡：1 条骨架宽 46% +
+                // 右侧时间，与普通行卡摘要行同高。
+                NoteLockSkeleton(bars: [0.46])
+                Spacer(minLength: 8)
+                Text(metaPrefix).lineLimit(1)
+            } else {
             Text(isImage
                  ? "\(metaPrefix) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))"
                  : "\(metaPrefix)  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
                 .lineLimit(1)
             if expandHint != nil || collapseHint != nil {
                 Spacer(minLength: 8)
+            }
             }
             // 展开/收起钮（C-A6，Web .expand-btn）：恒
             // 居 meta 行右端、glass-control 药丸（11 号、

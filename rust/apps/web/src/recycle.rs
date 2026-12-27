@@ -562,8 +562,10 @@ fn RecycleCard(
     let is_image_card = face.is_image_card;
     let cover_el = if face.masked {
         rsx! {
-            div { class: "img-cover img-cover-locked",
-                { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 26, stroke_width: "1.8".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+            div { class: "img-cover img-cover-locked", aria_hidden: "true",
+                span { class: "lock-cover-orb",
+                    { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 18, stroke_width: "1.8".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                }
             }
         }
     } else {
@@ -625,16 +627,21 @@ fn RecycleCard(
                         div { class: "img-text",
                             div { class: "t",
                                 if locked {
-                                    span { class: "lock-badge", aria_hidden: "true",
-                                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                                    span { class: if face.masked { "lock-badge" } else { "lock-badge lock-badge-open" }, aria_hidden: "true",
+                                        { icons::Icon(icons::IconProps { name: if face.masked { "lock".to_string() } else { "lock-open".to_string() }, size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
                                     }
                                 }
                                 span { class: "img-card-title-text", "{title_text}" }
                                 crate::list::TagList { tags: summary.tags.clone() }
                             }
                             div { class: "m",
-                                span { "{meta_prefix}" }
-                                span { class: "glass-label recycle-meta-text", "· {summary.preview}" }
+                                if face.masked {
+                                    span { class: "lock-skel lock-skel-row", aria_hidden: "true", span { class: "lock-skel-bar" } }
+                                    span { "{meta_prefix}" }
+                                } else {
+                                    span { "{meta_prefix}" }
+                                    span { class: "glass-label recycle-meta-text", "· {summary.preview}" }
+                                }
                             }
                         }
                     }
@@ -646,8 +653,8 @@ fn RecycleCard(
                             div { class: "item-title-main",
                                 if pinned { span { class: "pin-dot" } }
                                 if locked {
-                                    span { class: "lock-badge", aria_hidden: "true",
-                                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
+                                    span { class: if face.masked { "lock-badge" } else { "lock-badge lock-badge-open" }, aria_hidden: "true",
+                                        { icons::Icon(icons::IconProps { name: if face.masked { "lock".to_string() } else { "lock-open".to_string() }, size: 13, stroke_width: "2.2".to_string(), stroke: "var(--text-secondary)".to_string() }) }
                                     }
                                 }
                                 span { class: "item-title-text", "{title_text}" }
@@ -655,7 +662,16 @@ fn RecycleCard(
                             crate::list::TagList { tags: summary.tags.clone() }
                         }
                         div { class: "item-meta recycle-card-meta",
-                            span { class: "recycle-meta-text", "{meta_prefix}\u{00a0}\u{00a0}{summary.preview}" }
+                            if face.masked {
+                                span { class: "lock-skel", aria_hidden: "true",
+                                    span { class: "lock-skel-bar" }
+                                    span { class: "lock-skel-bar" }
+                                    span { class: "lock-skel-bar" }
+                                }
+                                span { "{meta_prefix}" }
+                            } else {
+                                span { class: "recycle-meta-text", "{meta_prefix}\u{00a0}\u{00a0}{summary.preview}" }
+                            }
                         }
                     }
                 }

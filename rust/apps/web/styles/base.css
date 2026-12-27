@@ -776,6 +776,8 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         font-size: var(--font-12);
         line-height: 1.4;
     }
+    :is(.container, .recycle-grid) .lock-skel .lock-skel-bar:nth-child(2),
+    :is(.container, .recycle-grid) .lock-skel .lock-skel-bar:nth-child(3) { display: block; }
     :is(.container, .recycle-grid) .item-meta > span:first-child {
         display: -webkit-box;
         -webkit-box-orient: vertical;
@@ -1332,8 +1334,16 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    标题行锁徽标不改卡格/列数公式。验证门复用多选
    底表容器（.multi-sheet-scrim/.multi-sheet），本段
    只补门内字段与锁定屏。 */
-.img-cover-locked { display: flex; align-items: center; justify-content: center; }
+.img-cover-locked { display: flex; align-items: center; justify-content: center; background: var(--fill-accent-08); background-image: repeating-linear-gradient(45deg, var(--fill-accent-08) 0 5px, transparent 5px 28px); }
+.lock-cover-orb { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--glass-control-bg, var(--fill-accent-10)); border: 0.5px solid var(--glass-overlay-border); }
 .lock-badge { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.lock-badge-open { opacity: 0.55; }
+.lock-skel { display: flex; flex-direction: column; gap: 14px; flex: 1; min-width: 0; }
+.lock-skel-bar { display: block; height: 10px; border-radius: 5px; background: var(--fill-subtle); }
+.lock-skel .lock-skel-bar:nth-child(1) { width: 92%; }
+.lock-skel .lock-skel-bar:nth-child(2) { width: 78%; display: none; }
+.lock-skel .lock-skel-bar:nth-child(3) { width: 54%; display: none; }
+.lock-skel-row .lock-skel-bar { width: 46%; }
 .lock-gate { display: flex; flex-direction: column; gap: 12px; }
 .lock-gate-head { display: flex; align-items: center; gap: 10px; }
 .lock-gate-icon { display: inline-flex; align-items: center; justify-content: center; }

@@ -124,10 +124,11 @@ checks = {
       and "return (nil, nil)" in perf
       and 'Lang.t("lock.masked")' in perf
       and "return []" in perf,
-  # 卡面同格：锁占位同帧 + overlay 锁标，
-  # 标题保留（title 文本仍在卡面）。
+  # 卡面同格：锁占位同帧 + 标题前内联锁标
+  # （方案 A 2026-12-27 取代 overlay 锁标，
+  # 断言随变更改判注血统），标题保留。
   "card_face": "NoteLockCoverFace()" in grid
-      and "Icons.lockFill" in grid
+      and "NoteLockBadge(masked: masked)" in grid
       and "memo.title" in grid,
   # 编辑门：gated 时只呈门、正文子树不构建
   # （if/else 分支，非 overlay 盖字）。
