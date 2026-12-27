@@ -57,18 +57,21 @@ extension EditorView {
             // 线 AS：MD/资产包合并入口，点按呈现
             // 系统 sheet 子面板（形态/压缩选项）。
             VStack(spacing: 3) {
-                exportChoice(badge: "MD", label: "Markdown",
+                exportChoice(glyph: .markdown,
+                             label: "Markdown",
                              detail: Lang.t("export.md_detail")) {
                     ui.exportMdFormBundle =
                         ui.exportMdRecommendBundle
                     ui.exportMdFormUser = false
                     ui.exportSheetKind = 1
                 }
-                exportChoice(badge: "<>", label: "HTML",
+                exportChoice(glyph: .html,
+                             label: "HTML",
                              detail: Lang.t("export.html_detail")) {
                     ui.exportSheetKind = 2
                 }
-                exportChoice(badge: "PDF", label: "PDF",
+                exportChoice(glyph: .pdf,
+                             label: "PDF",
                              detail: Lang.t("export.pdf_detail"),
                              chevron: false) {
                     ui.showMenu = false; ui.showExport = false
@@ -87,15 +90,11 @@ extension EditorView {
                 }
                 // 内容卡通道（2026-12-26）：与文件
                 // 三格式并列，图片卡+文本双载社交
-                // 拉起（干净卡图+标题/摘要/来源预
-                // 填，图片失败回落纯文本）；文件不
-                // 变。徽章认图标（Web 同行 export
-                // 图标同口径）：CARD 四字入 f34 徽
-                // 章盒截断成 C…（真机红圈），图标
-                // 与 MD/HTML/PDF 同盒同宽、五语无
-                // 字长面。
+                // 拉起；图标认 ExportGlyph.card
+                // 自绘字形（2026-12-27 格式字形
+                // 重设计去框，四行统一）。
                 exportChoice(
-                    badgeIcon: Icons.squareAndArrowUp,
+                    glyph: .card,
                     label: Lang.t("export.card"),
                     detail: Lang.t(
                         "export.card_detail"),
@@ -286,50 +285,34 @@ extension EditorView {
         if let url { ui.shareURL = url }
     }
 
-    func exportChoice(badge: String = "",
-                      badgeIcon: String? = nil,
+    func exportChoice(glyph: ExportGlyph,
                       label: String,
-                              detail: String,
-                              chevron: Bool = true,
-                              action: @escaping () -> Void)
+                      detail: String,
+                      chevron: Bool = true,
+                      action: @escaping () -> Void)
         -> some View {
         Button(action: action) {
             // 行度量（Web panels.css 最终级联口径）：
-            // min-height 54、padding 6/9、radius 14；徽
-            // 章玻璃控件胶囊底（线 BT：BA 反色块与玻
-            // 璃调性不搭，改 glassTag 控件面+
-            // textMain 字，与同面板返回钮同族，深浅
-            // 对比 17.4/13.7）、字体族 inherit、11
-            // （PDF 小徽章 9）、tracking -0.2；label
-            // 14/650、detail 11 主色（玻璃面小字提对
-            // 比，层级认字号与字重）；chevron 认
-            // RowChevron 小圆包裹单源（272 批）。
-            HStack(spacing: 11) {
-                Group {
-                    if let badgeIcon {
-                        Image(systemName: badgeIcon)
-                            .font(FontFactory.font(
-                                size: f15, weight: .bold))
-                    } else {
-                        Text(badge)
-                            .font(FontFactory.font(
-                                size: badge == "PDF"
-                                    ? f9 : f11,
-                                weight: .bold))
-                            .tracking(-0.2)
-                            .lineLimit(1)
-                    }
-                }
-                    .foregroundStyle(T.textMain)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .glassTag(radius: Radius.pill)
-                    // 徽章盒随徽章字同源缩放
-                    // （impl_dt_layout_resilience）：定
-                    // 尺寸 34 在大字号下「PDF」字宽溢出
-                    // 盒外压标签——盒改 f34（caption2
-                    // 同源、默认档恒 34）。
-                    .frame(width: f34, height: f34)
+            // min-height 54、padding 6/9、radius 14；
+            // 图标认 ExportGlyph 格式字形无框
+            // （2026-12-27 重设计去框：旧 MD/<>/PDF
+            // 文字胶囊与内容卡圆框退役）；字形盒
+            // 22 居中于 IconToken 行档槽 28、行
+            // 间距认 rowSpacing 12 与其他页面行
+            // 档收敛（用户同日裁定统一收敛，标题
+            // 与副标题共同左缘随之左移 5）；
+            // label 14/650、detail 11 主色；chevron
+            // 认 RowChevron 小圆包裹单源（272 批）。
+            HStack(spacing: IconToken.rowSpacing(
+                scale: duoChrome.chromeScale)) {
+                ExportFormatIcon(glyph: glyph)
+                    .frame(
+                        width: IconToken.row.slotSize(
+                            scale: duoChrome
+                                .chromeScale),
+                        height: IconToken.row.slotSize(
+                            scale: duoChrome
+                                .chromeScale))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label)
                         .font(FontFactory.font(size: f14,

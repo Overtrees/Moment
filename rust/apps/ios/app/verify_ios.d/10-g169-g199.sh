@@ -1479,11 +1479,11 @@ _outlet_want = {
     "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
     "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
     "MomentEditorViewContent.swift": 2, "MomentEditorViewPanels.swift": 11,
-    "MomentExportPanel.swift": 9,  # 272批E分享内容卡徽章图标化+1
+    "MomentExportPanel.swift": 7,  # 2026-12-27格式字形去框退徽章粗体字-2
     "MomentHomeGrid.swift": 11,
     "MomentHomeGridEmpty.swift": 2, "MomentHomeGridSwipe.swift": 1,
     "MomentHomeHeader.swift": 3, "MomentHomeListRows.swift": 3,
-    "MomentHomeMultiSelect.swift": 5, "MomentMdBlockViews.swift": 2,
+    "MomentHomeMultiSelect.swift": 4, "MomentMdBlockViews.swift": 2,  # 多选-1: 2026-12-27格式字形去框退徽章粗体字
     "MomentMdFace.swift": 2, "MomentPermissionsView.swift": 3,  # 272批chevron小圆单源删 f12 bold 裸字形出口 −1
     "MomentRecycleBin.swift": 8,  # 272批G回收瘦条计数+1
     "MomentRescue.swift": 6,

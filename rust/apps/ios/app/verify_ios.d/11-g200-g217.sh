@@ -9821,13 +9821,14 @@ need("BA-6 primary-glass", ".dialogButtonGlass(tint: T.accent)" in panel
      and ".presentationBackground" in panel and ".background(T.bg)" not in panel)
 need("BA-7 fit-detent", ".height(detentH)" in panel
      and "contentH + 68" in panel)
-need("BA-8 badge-glass", ".glassTag(radius: Radius.pill)" in panel.split("func exportChoice")[1].split("RowPressStyle")[0]
-     and "foregroundStyle(T.bg)" not in panel
-     and "T.accent" not in panel.split("func exportChoice")[1].split("RowPressStyle")[0])
+need("BA-8 badge-glass", "ExportFormatIcon(glyph: glyph)" in panel.split("func exportChoice")[1].split("RowPressStyle")[0]
+     and ".glassTag(radius: Radius.pill)" not in panel
+     and "foregroundStyle(T.bg)" not in panel)
 need("BA-9 detail-main-rowchevron", "foregroundStyle(T.textMain)" in panel.split("func exportChoice")[1]
      and "RowChevron()" in panel.split("func exportChoice")[1]
      and "T.placeholderStrong" not in panel.split("func exportChoice")[1])
-need("BA-10 multi-same-class", ".glassTag(radius: Radius.pill)" in msel
+need("BA-10 multi-same-class", "ExportFormatIcon(glyph: glyph)" in msel
+     and ".glassTag(radius: Radius.pill)" not in msel
      and "foregroundStyle(T.bg)" not in msel
      and "foregroundStyle(T.panelIcon)" in msel
      and "foregroundStyle(T.panelIconDanger)" in msel)
