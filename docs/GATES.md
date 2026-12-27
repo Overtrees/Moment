@@ -280,6 +280,7 @@ workflow 登记 EVIDENCE-ONLY 行、level 恒 NL，
 
 | 32fe4aa6 ios 轮 52064717786 scenes-gate sim-build 红 3 错（2026-12-27 定因根治） | 构建配套真红（非产品）：AppIntents 元数据抽取单编桩漏 locked/sourcedTitle（IOS27:344/477/624），主编译全集与缓存键均无恙；270 桩漂移同型第二度 | 桩补两成员签名镜像真身；静态对账锁 check_appintents_stub_parity.py+verify [345] 入 CI 静态段，漏补桩静态门即红；本机同参复现 3 错、修复后桩单编 exit 0，待新头判定轮复证 | 主线 | 2026-12-29 |
 | 23b13fa7 rust 轮 verify_ios_static 抽取红（2026-12-27 定因根治） | 静态门真红（非产品）：组号撞号 [342]×2（宿主 API 一期 iOS 先到保号、推送开关后到）+[344]×3（锁定桥保号、锁定遮蔽、扩展融合），抽取器 duplicate group numbers [342, 344] 失败、静态段整体未跑 | 后到组顺延现最大组号 [345] 之后：推送开关 [342]→[346]（76-g346）、锁定遮蔽 [344]→[347]、扩展融合 [344]→[348]（78-g344-g348），文件/echo/标识/文档引用同批改齐注血统、断言内容不变；本地 verify_ios_static 复证见提交账，待新头判定轮复证 | 主线 | 2026-12-29 |
+| 275 封包红族与 276 未出包（2026-12-27 登记） | 构建配套/静态门真红连串（非单点产品红）：build 名单转义引号与同行重复、链接名单漏 pluginai/aiui 两 .o、AppIntents 抽取桩漏 TriggerScheduler/RunPluginTriggerIntent、配置锁撞号顺延 372、rustweb 体积预算与 §151 硬编计数；宿主二三期已合入 main 随 276 | 逐项根治已落码（static 整档绿、conformance 1173 绿负对照恰红，见提交账）；**276 未出包**（源码 build 仍 275），L1 判定终态与真机终判未取得前不记出包、不记已验；判定卡死三型与守望口径见本节上文、教训 `docs/LESSONS-THEMES.md` 98–103 | 主线 | 2026-12-29 |
 
 登记纪律：
 

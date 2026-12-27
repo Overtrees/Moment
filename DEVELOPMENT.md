@@ -279,7 +279,7 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
     执行，禁回读自写值充门禁。验证：断言口径评审。见
     六.6.5 第 28 条。
 
-**现行机制口径。**
+**现行机制口径。** 诊断分类单源认 DESIGN 六（同一引擎分视图、导出恒全量）；笔记锁定 authEpoch 代次防护 stale 丢弃记 Diag，断言 [360][361][363] 与 Web §159/§160；宿主二三期真源认 `docs/HOST-API-UPGRADE.md` 与 `bridge/contract/PHASE3.md`，有效集=声明∩授权、features 缺面回 false 不虚报；插件件数认索引真源不硬编。
 - MD 双态模型、hashtag 双面、工具栏悬浮形态、字数口径：`DESIGN.md` 四。
 - 游程单文本视图：`ARCHITECTURE.md` 四（原生文本层游程化 / Web 编辑器游程宿主化）。
 

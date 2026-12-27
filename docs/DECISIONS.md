@@ -34,3 +34,5 @@
 - [2026-12-23] 文档体系三档优化逐一推进。正文：`docs/DOCS.md`。取代：无。
 - [2026-12-27] 宿主 API 升级按建议分期执行，网络第五维、密钥永不同步、声明式命令位、后台预授权边界、AI 端侧优先与死循环隔离远期口径定版。正文：`docs/HOST-API-UPGRADE.md`。取代：定时外发预授权口径。
 - [2026-12-27] 宿主 API 一期 iOS 路批准（data/capabilities/超时停用/幂等/索引换钥降级/owner 与 diag-ops/安全面/confirm-log-result/吊销单点），进程隔离登记远期未批准不开，锁 [342]（契约路锁撞号顺延 [343]）。正文：`docs/HOST-API-UPGRADE.md`。取代：无。
+- [2026-12-27] 宿主 API 二期（配置/密钥、net、share、附件）与三期（命令位 slash、触发调度、AI 端侧/BYOK、作者工具链）实现合入 main，随 276 合批；276 未出包（源码 build 仍 275），真机与 Web 生产终判未验，不记已交付。正文：`docs/HOST-API-UPGRADE.md` 1/4/5。取代：无。
+- [2026-12-27] 并行线锁号先到保号、后到顺延，引用同批改齐注血统；多树同检 main 由守卫脚本三模式拦截，不靠约定。正文：`docs/LESSONS-THEMES.md` 101/102、`docs/WORKFLOW.md` 3.1。取代：无。

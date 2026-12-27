@@ -13,6 +13,8 @@
 
 ## 未发布
 
+- 宿主 API 二期（配置/密钥双端原生渲染与安全存储、moment.net 第五维默认关逐次确认、moment.share 双端默认开、附件句柄 Web 注入/iOS 未落地如实分端）与三期（命令位 slash 双端渲染运行、触发调度运行账、AI 端侧/BYOK 独立授权用量账、作者工具链 plugin-cli init/simulate/publish）实现已合入 main，随 276 合批；**276 未出包**（源码 build 仍 275），conformance 1173 绿负对照恰红，真机终判与 Web 生产实跑未验，不记已交付。状态真源 `docs/HOST-API-UPGRADE.md`。
+- 273 图标空白根治（build 274 起）：tree 未 patch accord 吞 legacy 三外观，打包步 inspect 硬门 FATAL、verify [8] 跳过改红、car 下限与 doctor 试编判 patch。多树同检 main 守卫三模式入仓（check/pre-commit/CI 后盾，负对照五格实跑）。
 - Web 锁定过渡批二：锁定屏同编辑页 280ms 滑入、解锁揭示 180ms 交叉淡入零位移、验证门 160ms 淡入/120ms 淡出；遮屏真 button + 背景 inert 键盘可达，仅会话解锁集非空才 blur/idle 遮，idle 前 30s 预警横幅续期不丢滚动位，揭屏后自动开门；错误槽预留高不推布局、PIN 展开 180ms 高度过渡、设置底表 max-height 滚动；PIN autofocus/Enter/数字过滤/清错，冷却 1s tick + 钮禁用、文案按有无平台凭据分型；门焦点陷阱/Escape 取消/关门焦点归还，平台自动调起延迟至淡入后 160ms，门头副题带场景与 N 篇。验证门拆 note_lock_gate.rs（单文件 1000 行限）。verify §159 新增、438 ✓ 全绿，cargo check（wasm）绿，锁定单测 15 绿。
 - Web 锁定批三：编辑菜单「立即锁定」入口（免验证回锁定门、不自动开门）+ 菜单图标分态（移除开锁形/锁定与立即锁定闭锁形）；导出免二次与 iOS 同档（会话解锁 ≤30s 或 60s 票据覆盖，单篇与多选同接，验证成功发票据）；备份验证取消保留确认表态可重试；平台取消中性色 status 播报并展开 PIN、失败 alert；已解锁入卡面/锁定屏 label、揭示 status 播报；减动效全局熔断与页面过渡令牌归零核保持。verify §160 新增、439 ✓ 全绿。
 
