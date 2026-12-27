@@ -3861,9 +3861,19 @@ else:
     elif "background" in hm.group(1):
         bad("根段 html 规则指定了 background（html 不指定、传播门保持开）")
     # 深浅三档改判（feat_web_theme_toggle）：浅 +
-    # 守卫深 media + 强制深版恰 3 处，色值仍单源。
-    if seg.count("background-color") != 3:
-        bad(f"根段 background-color 应恰 3 处（浅 + 守卫深 + 强制深，现 {seg.count('background-color')} 处）")
+    # 守卫深 media + 强制深版三形态逐一在位且无第四处，
+    # 色值仍单源。相对判据认形态清单长，不硬编计数。
+    forms = [
+        f"body {{ background-color: {COLOR_L}; }}",
+        f'html:where(:not([data-theme="light"])) body '
+        f"{{ background-color: {COLOR_D}; }}",
+        f'html:where([data-theme="dark"]) body '
+        f"{{ background-color: {COLOR_D}; }}",
+    ]
+    if (any(f not in seg for f in forms)
+            or seg.count("background-color") != len(forms)):
+        bad("根段 background-color 应恰浅/守卫深/强制深三形态"
+            f"（现 {seg.count('background-color')} 处）")
 if 'id="mn-splash-static"' not in html:
     bad("index 缺静态开屏片段 #mn-splash-static（背板首帧承载）")
 # ② SVG 无场：场形态零在位（splash.rs + index + splash.css）

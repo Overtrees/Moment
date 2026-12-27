@@ -156,3 +156,4 @@ zh-TW:settings.diag_summary
 ja-JP:bridge.scope_save
 ja-JP:editor.saving
 zh-TW:recycle.group_earlier
+zh-TW:settings.theme_dark
