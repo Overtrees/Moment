@@ -6,7 +6,7 @@
 
 | 项 | 现行状态 |
 |---|---|
-| iOS 现行包 | 2.2.0/275（源码 build；已交付包 274，276 未出包） |
+| iOS 现行包 | 2.2.0/276（源码 build；已交付包 275，276 出包中） |
 | Web 生产戳 | `ec6b1cf6d9` |
 | L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
@@ -97,7 +97,7 @@ iOS 第三、四章）；入口：构建
 ## 当前状态（2026-12-27）
 
 
-- **iOS**：现行包 2.2.0/275（源码 build，已交付包 274）（图标根治、锁定卡面与三批、横屏三根治、扩展融合差项）；275 设置/扩展 12 条与宿主二三期实现已合入 main、随 276 出包，276 未出包不得记已发布，判定与包账交付时回填 `docs/reports/v2.2.md`。官方插件索引 41 件全官方、示例退役，准备态边界认 `bridge/plugins/OFFICIAL.md`。宿主二三期真源认 `docs/HOST-API-UPGRADE.md`，分端未落地如实标注。交付口径见 `docs/WORKFLOW.md` 3.8。
+- **iOS**：现行包 2.2.0/276（源码 build，已交付包 275）（图标根治、锁定卡面与三批、横屏三根治、扩展融合差项）；275 设置/扩展 12 条与宿主二三期实现已合入 main、随 276 出包，276 交付前不得记已发布，判定与包账交付时回填 `docs/reports/v2.2.md`。官方插件索引 41 件全官方、示例退役，准备态边界认 `bridge/plugins/OFFICIAL.md`。宿主二三期真源认 `docs/HOST-API-UPGRADE.md`，分端未落地如实标注。交付口径见 `docs/WORKFLOW.md` 3.8。
 - **Web**：生产戳 `ec6b1cf6d9`（2026-12-27 部署：Web 磨砂玻璃根治单支，构建源 `c6b8153b`；main 已合入宿主 API 一期与磨砂至 `2ad76559`，源码领先生产戳待整批部署同步），部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/GATES.md` 5.3。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
 
