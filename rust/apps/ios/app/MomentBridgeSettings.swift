@@ -34,6 +34,11 @@ struct BridgeSettingsView: View {
         }
         #endif
         @Published var wideSub: Sub = .plugins
+        /// 插件段商店/已安装行直达分段请求：
+        /// nonce 使右栏/push 每次认新请求重建。
+        @Published var pluginTab:
+            BridgePluginSectionView.Tab = .installed
+        @Published var pluginTabNonce = 0
         func open(_ sub: Sub) {
             withAnimation { route = sub }
         }
@@ -353,12 +358,21 @@ struct BridgeSettingsView: View {
         .padding(.top, 12)
     }
 
-    /// 控制面组（方案 A 状态优先；272 批合
-    /// 并页）：hero 连接唯一入口 + 安全卡
-    /// （指纹/断开吊销/回执）+ 入口卡（插件/
-    /// 高级/权限行，入口只此三行）。
+    /// 控制面组（四段差项批）：页副标题 +
+    /// 连接（hero 唯一入口 + 安全卡）→ 权限
+    /// 2×2 → 插件段 → 高级段；入口三行
+    /// （权限段头/插件/高级）作各段段首行，
+    /// 不另设重复入口卡。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
+                    Text(Lang.t(
+                        "bridge.page_subtitle"))
+                        .font(FontFactory.font(
+                            size: f13,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                        .padding(.top, 12)
                     heroCard
 
                     // 客户端密钥一次性显示（内存不落盘），
@@ -413,40 +427,9 @@ struct BridgeSettingsView: View {
                         securityCard
                     }
 
-                    // 入口卡（方案 A；272 批合并页
-                    // 入口只剩三行）：插件/
-                    // 高级（摘要含首条调用）/权限行，
-                    // 每行带可决策摘要；宽屏选中态。
-                    VStack(spacing: 0) {
-                        SetRow(
-                            title: Lang.t(
-                                Sub.plugins.pageTitleKey),
-                            meta: pluginsSummary,
-                            icon: Icons.puzzlePiece,
-                            iconColor: T.catConnector,
-                            chevron: !wide,
-                            selected: wide
-                                && nav.wideSub == .plugins) {
-                            openSub(.plugins)
-                        }
-                        entryDivider
-                        SetRow(
-                            title: Lang.t(
-                                Sub.status.pageTitleKey),
-                            meta: statusSummary,
-                            warnSuffix: queueWarnSuffix,
-                            icon: "", glyph: .wrench,
-                            iconColor: T.catDiag,
-                            chevron: !wide,
-                            selected: wide
-                                && nav.wideSub == .status) {
-                            openSub(.status)
-                        }
-                    }
-                    .glassCard(radius: Radius.panel)
-                    .padding(.top, 12)
-
                     permissionGrid
+                    pluginSection
+                    advancedSection
 
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -583,6 +566,123 @@ struct BridgeSettingsView: View {
         // 未授格弱化（半屏审计补差）：整格降
         // 透明，已授格保持全强度对照。
         .opacity(granted ? 1 : 0.55)
+    }
+    /// 插件段（四段差项批）：段首入口行
+    /// 插件（摘要）+ 三行天气（已安装呈现，
+    /// 配置 secret 不先行，点按入天气页）/
+    /// 插件商店件数/已安装件数，直达对应
+    /// 分段。
+    private var pluginSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(text: Lang.t(
+                Sub.plugins.pageTitleKey))
+            VStack(spacing: 0) {
+                SetRow(
+                    title: Lang.t(
+                        Sub.plugins.pageTitleKey),
+                    meta: pluginsSummary,
+                    icon: Icons.puzzlePiece,
+                    iconColor: T.catConnector,
+                    chevron: !wide,
+                    selected: wide
+                        && nav.wideSub == .plugins) {
+                    openPlugins(.installed)
+                }
+                entryDivider
+                SetRow(
+                    title: Lang.t("settings.weather"),
+                    meta: Lang.t(
+                        "bridge.weather_installed_note"),
+                    icon: Icons.cloudSun,
+                    iconColor: T.catCreate,
+                    chevron: !wide,
+                    selected: wide
+                        && nav.wideSub == .weather) {
+                    openSub(.weather)
+                }
+                entryDivider
+                SetRow(
+                    title: Lang.t(
+                        "bridge.plugin_store_title"),
+                    meta: Lang.tf(
+                        "bridge.store_count_row",
+                        ["count":
+                            "\(pluginStore.indexEntries.count)"]),
+                    icon: Icons.puzzlePiece,
+                    iconColor: T.catConnector,
+                    chevron: !wide) {
+                    openPlugins(.index)
+                }
+                entryDivider
+                SetRow(
+                    title: Lang.t(
+                        "bridge.plugin_tab_installed"),
+                    meta: Lang.tf(
+                        "bridge.installed_count_row",
+                        ["count":
+                            "\(pluginStore.installed.count)"]),
+                    icon: Icons.checklist,
+                    iconColor: T.catConnector,
+                    chevron: !wide) {
+                    openPlugins(.installed)
+                }
+            }
+            .glassCard(radius: Radius.panel)
+        }
+    }
+    /// 高级段（四段差项批）：段首入口行
+    /// 高级（队列+首条调用摘要）+ 两行
+    /// 自动化（入运行状态面）/记录与诊断
+    /// （入诊断页扩展面 .ext）。
+    private var advancedSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(text: Lang.t(
+                "bridge.advanced_title"))
+            VStack(spacing: 0) {
+                SetRow(
+                    title: Lang.t(
+                        "bridge.advanced_title"),
+                    meta: statusSummary,
+                    warnSuffix: queueWarnSuffix,
+                    icon: "", glyph: .wrench,
+                    iconColor: T.catDiag,
+                    chevron: !wide,
+                    selected: wide
+                        && nav.wideSub == .status) {
+                    openSub(.status)
+                }
+                entryDivider
+                SetRow(
+                    title: Lang.t(
+                        "bridge.adv_automation"),
+                    meta: Lang.t(
+                        "bridge.adv_shortcuts_list"),
+                    icon: Icons.shortcuts,
+                    iconColor: T.catOps,
+                    chevron: !wide) {
+                    openSub(.status)
+                }
+                entryDivider
+                SetRow(
+                    title: Lang.t(
+                        "bridge.records_diag_title"),
+                    meta: Lang.t("diag.entry_sub"),
+                    icon: Icons.stethoscope,
+                    iconColor: T.catDiag,
+                    chevron: !wide,
+                    selected: wide
+                        && nav.wideSub == .diag) {
+                    openSub(.diag)
+                }
+            }
+            .glassCard(radius: Radius.panel)
+        }
+    }
+    private func openPlugins(
+        _ tab: BridgePluginSectionView.Tab) {
+        nav.pluginTab = tab
+        nav.pluginTabNonce += 1
+        openSub(.plugins)
     }
     private var queueWarnSuffix: String? {
         guard let q = bridge.queueStatus,
@@ -751,29 +851,56 @@ private func openSub(_ sub: Sub) {
         switch sub {
         case .plugins:
             BridgePluginSectionView(
-                containerW: subContainerW)
+                containerW: subContainerW,
+                initialTab: nav.pluginTab)
+                .id("plugins-\(nav.pluginTabNonce)")
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
         case .status:
             statusGroup
+        case .weather:
+            WeatherView()
+        case .diag:
+            // 诊断入口归扩展高级段：同一引擎
+            // 扩展面 .ext；library 未接线时回落
+            // 运行状态记录面，不假入口。
+            if let library = bridge.library {
+                DiagView(library: library,
+                         initialFilter: .ext)
+            } else {
+                statusGroup
+            }
         }
     }
 
+    @ViewBuilder
     private func subPage(_ sub: Sub) -> some View {
-        BridgeSubPage(title: Lang.t(sub.pageTitleKey)) {
+        // 天气/诊断页自带 ChromeView，不再套
+        // 子页壳免双页头。
+        if sub == .weather || sub == .diag {
             subContent(sub)
+        } else {
+            BridgeSubPage(
+                title: Lang.t(sub.pageTitleKey)) {
+                subContent(sub)
+            }
         }
     }
 
-    /// 子页只剩插件/高级（272 批合并页撤
-    /// 配对子页，路由零残留）。
+    /// 子页：插件/运行状态/天气/诊断
+    /// （四段差项批天气与诊断入口入扩展页；
+    /// 配对子页已撤、路由零残留）。
     enum Sub: Identifiable, Hashable {
         case plugins
         case status
+        case weather
+        case diag
         var id: String {
             switch self {
             case .plugins: return "plugins"
             case .status: return "status"
+            case .weather: return "weather"
+            case .diag: return "diag"
             }
         }
         var pageTitleKey: String {
@@ -782,6 +909,10 @@ private func openSub(_ sub: Sub) {
                 return "bridge.plugins_title"
             case .status:
                 return "bridge.adv_status"
+            case .weather:
+                return "settings.weather"
+            case .diag:
+                return "bridge.records_diag_title"
             }
         }
     }

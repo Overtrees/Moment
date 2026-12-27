@@ -246,14 +246,17 @@ checks = {
           '"openAdvanced"',
           "advancedTwoColumn",
           "subpage-advanced")),
-  # 入口单一：诊断行恰一、DiagView 构造恰一
+  # 入口双面同引擎（四段差项批改判，原单
+  # 入口口径退役）：设置其他组 + 扩展高级
+  # 段记录与诊断行，DiagView 构造恰二、
+  # 扩展面认 .ext，状态面不另设诊断入口。
   "diag_entry_single": (
       root.count("nav.open(.diag)") == 2
-      and allswift.count("DiagView(library:") == 1
+      and allswift.count("DiagView(library:") == 2
       and "DiagView(library:" in shared
-      and "settings.diag" not in bridge
+      and "initialFilter: .ext" in bridge
+      and "bridge.records_diag_title" in bridge
       and "settings.diag" not in status
-      and "DiagView(" not in bridge
       and "DiagView(" not in status),
   # 权限分面：应用面在设置、AI 四层 2x2 在扩展
   "perm_split":

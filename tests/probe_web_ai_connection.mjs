@@ -138,10 +138,15 @@ text = await connText();
 ok('one-time client key shown once card',
   text.includes('mb1.probe.key')
     && text.includes('只显示这一次'));
-ok('permission line reflects granted set',
-  text.includes('查看 ✓') && text.includes('修改 ✓')
-    && text.includes('维护 —')
-    && text.includes('界面操控 ✓'));
+// 四段差项：连接槽无权限摘要重复行，授权
+// 只认主页 2×2 格已授予/未授予。
+ok('permission grid reflects granted set, no dup line',
+  await page.$('#mn-plugin-panel [data-role=permission-line]')
+    === null
+  && await page.$eval('#mn-plugin-panel [data-cap="write"]',
+    (e) => e.textContent.includes('已授予'))
+  && await page.$eval('#mn-plugin-panel [data-cap="ops"]',
+    (e) => e.textContent.includes('未授予')));
 st = await relayState();
 ok('paired effective scopes from pairing',
   st.paired && JSON.stringify(st.scopes)
@@ -151,17 +156,10 @@ ok('key dismissed after saved',
   await page.$('#mn-plugin-panel [data-role=client-key]')
     === null);
 
-// 原地调整：收回界面操控、补维护超上限不生效
-await page.click('#mn-plugin-panel [data-act=perm-adjust]');
-await page.waitForSelector(
-  '#mn-plugin-panel [data-moment-safety=scope-editor]');
-await page.uncheck(
-  '#mn-plugin-panel [data-moment-safety=scope-editor] '
-  + '[data-grant="ui"]');
-await page.check(
-  '#mn-plugin-panel [data-moment-safety=scope-editor] '
-  + '[data-grant="ops"]');
-await page.click('#mn-plugin-panel [data-act=perm-save]');
+// 原地调整认 2×2 点格：收回界面操控、
+// 补维护超配对上限不生效（有效集交集）。
+await page.click('#mn-plugin-panel [data-cap="ui"]');
+await page.click('#mn-plugin-panel [data-cap="ops"]');
 st = await relayState();
 ok('scope adjust effective is desired intersect cap',
   JSON.stringify(st.scopes)

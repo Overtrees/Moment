@@ -63,8 +63,8 @@
       errIndex: "商店索引拉取或解析失败",
       errMismatch: "插件与商店条目不一致，已拒绝",
       ui: "界面操控", relay: "连接 AI 助手",
-      readDesc: "读取笔记与附件", writeDesc: "新建与编辑笔记",
-      opsDesc: "备份、清理与诊断", uiDesc: "代为点击与输入",
+      readDesc: "查看笔记与状态", writeDesc: "新建与编辑笔记",
+      opsDesc: "备份、清理与诊断", uiDesc: "代为点击与输入，确认面除外",
       runStatus: "运行状态",
       permScopeNote: "四层授权只约束 AI 与插件；应用权限在设置「权限」中。",
       relayPaired: "已配对", relayUnpaired: "未配对",
@@ -107,6 +107,10 @@
       shortcutsNote: "快捷指令自动化是 iOS 系统独有能力，Web 端无对应入口；在 iPhone/iPad 上可用定时、充电或到达地点触发运行运维套件、拉取离线指令或运行指定插件。",
       continuedNote: "持续处理（前台发起、切后台续跑）是 iOS 系统独有能力；Web 端长任务在页面打开期间运行，关闭标签页即中断。",
       pluginsSummary: "已安装 {installed} · 已启用 {enabled} · 可更新 {updates} · 商店 {store} 件",
+      subtitle: "连接 AI 助手、插件与自动化",
+      weather: "天气", weatherNote: "已安装 · 首页天气数据源",
+      recordsDiag: "记录与诊断", advanced: "高级",
+      storeCount: "商店 {count} 件", installedCount: "已安装 {count} 件",
       advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
       firstCall: "最近：{source} · {tool} · {result}",
       runDisabled: "已停用，先启用再运行" },
@@ -139,8 +143,8 @@
       errIndex: "商店索引拉取或解析失敗",
       errMismatch: "外掛與商店條目不一致，已拒絕",
       ui: "介面操控", relay: "連接 AI 助手",
-      readDesc: "讀取筆記與附件", writeDesc: "新建與編輯筆記",
-      opsDesc: "備份、清理與診斷", uiDesc: "代為點擊與輸入",
+      readDesc: "查看筆記與狀態", writeDesc: "新建與編輯筆記",
+      opsDesc: "備份、清理與診斷", uiDesc: "代為點擊與輸入，確認面除外",
       runStatus: "運行狀態",
       permScopeNote: "四層授權只約束 AI 與外掛；應用權限在設定「權限」中。",
       relayPaired: "已配對", relayUnpaired: "未配對",
@@ -183,6 +187,10 @@
       shortcutsNote: "捷徑自動化是 iOS 系統獨有能力，Web 端無對應入口；在 iPhone/iPad 上可用定時、充電或到達地點觸發執行維運套件、拉取離線指令或執行指定外掛。",
       continuedNote: "持續處理（前景發起、切背景續跑）是 iOS 系統獨有能力；Web 端長任務在頁面開啟期間執行，關閉分頁即中斷。",
       pluginsSummary: "已安裝 {installed} · 已啟用 {enabled} · 可更新 {updates} · 商店 {store} 件",
+      subtitle: "連接 AI 助手、外掛與自動化",
+      weather: "天氣", weatherNote: "已安裝 · 首頁天氣資料源",
+      recordsDiag: "記錄與診斷", advanced: "進階",
+      storeCount: "商店 {count} 件", installedCount: "已安裝 {count} 件",
       advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
       firstCall: "最近：{source} · {tool} · {result}",
       runDisabled: "已停用，先啟用再執行" },
@@ -223,10 +231,10 @@
       errMismatch:
         "Plugin does not match the store entry, rejected",
       ui: "UI control", relay: "Connect AI assistant",
-      readDesc: "Read notes and attachments",
+      readDesc: "View notes and status",
       writeDesc: "Create and edit notes",
       opsDesc: "Backup, cleanup and diagnostics",
-      uiDesc: "Tap and type for you",
+      uiDesc: "Tap and type for you, except confirmation screens",
       runStatus: "Running status",
       permScopeNote: "These four layers bind AI and plugins only; app permissions live in Settings.",
       relayPaired: "Paired", relayUnpaired: "Not paired",
@@ -274,6 +282,10 @@
       shortcutsNote: "Shortcuts automation is iOS-only and has no Web entry; on iPhone/iPad it can run the ops suite, pull offline commands, or run a plugin on schedule, charging, or arrival.",
       continuedNote: "Continued processing (start in foreground, keep running in background) is iOS-only; on Web long tasks run while the page stays open and stop when the tab closes.",
       pluginsSummary: "Installed {installed} · Enabled {enabled} · {updates} to update · Store {store}",
+      subtitle: "Connect AI assistants, plugins and automation",
+      weather: "Weather", weatherNote: "Installed · home weather source",
+      recordsDiag: "Records & diagnostics", advanced: "Advanced",
+      storeCount: "Store · {count}", installedCount: "Installed · {count}",
       advSummaryQueue: "Queue {pending} pending · {failed} failed",
       firstCall: "Latest: {source} · {tool} · {result}",
       runDisabled: "Disabled; enable it before running" },
@@ -308,8 +320,8 @@
       errIndex: "ストア索引の取得または解析に失敗",
       errMismatch: "ストア項目と一致しません。拒否しました",
       ui: "UI 操作", relay: "AI アシスタントを接続",
-      readDesc: "ノートと添付を読む", writeDesc: "ノートを作成・編集",
-      opsDesc: "バックアップ・整理・診断", uiDesc: "代わりにタップと入力",
+      readDesc: "ノートと状態を表示", writeDesc: "ノートの作成と編集",
+      opsDesc: "バックアップ、整理、診断", uiDesc: "確認画面を除き、タップと入力を代行",
       runStatus: "実行状態",
       permScopeNote: "四層は AI とプラグインのみを制限し、アプリ権限は設定にあります。",
       relayPaired: "ペアリング済み",
@@ -356,6 +368,10 @@
       shortcutsNote: "ショートカット自動化は iOS 専用で Web には入口がありません。iPhone/iPad ではスケジュール・充電・到着で運用スイート、オフライン指令取得、指定プラグイン実行ができます。",
       continuedNote: "継続処理（前面で開始し背景で続行）は iOS 専用です。Web ではページを開いている間だけ実行され、タブを閉じると中断します。",
       pluginsSummary: "インストール済み {installed} · 有効 {enabled} · 更新 {updates} · ストア {store} 件",
+      subtitle: "AI アシスタント、プラグイン、自動化を接続",
+      weather: "天気", weatherNote: "インストール済み · ホーム天気ソース",
+      recordsDiag: "記録と診断", advanced: "詳細",
+      storeCount: "ストア {count} 件", installedCount: "インストール済み {count} 件",
       advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
       firstCall: "最新：{source} · {tool} · {result}",
       runDisabled: "無効です。有効化してから実行してください" },
@@ -388,8 +404,8 @@
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
       errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
       ui: "UI 조작", relay: "AI 어시스턴트 연결",
-      readDesc: "노트와 첨부 읽기", writeDesc: "노트 생성과 편집",
-      opsDesc: "백업, 정리와 진단", uiDesc: "대신 탭하고 입력",
+      readDesc: "노트와 상태 보기", writeDesc: "노트 생성 및 편집",
+      opsDesc: "백업, 정리 및 진단", uiDesc: "확인 화면을 제외하고 대신 탭하고 입력",
       runStatus: "실행 상태",
       permScopeNote: "네 단계는 AI와 플러그인만 제한하며, 앱 권한은 설정에 있습니다.",
       relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
@@ -435,6 +451,10 @@
       shortcutsNote: "단축어 자동화는 iOS 전용이며 Web에는 진입점이 없습니다. iPhone/iPad에서는 일정·충전·도착 시 운영 도구 실행, 오프라인 명령 가져오기, 지정 플러그인 실행이 가능합니다.",
       continuedNote: "지속 처리(전경에서 시작해 배경에서 계속)는 iOS 전용입니다. Web에서는 페이지가 열려 있는 동안만 실행되며 탭을 닫으면 중단됩니다.",
       pluginsSummary: "설치됨 {installed} · 사용 중 {enabled} · 업데이트 {updates} · 스토어 {store}개",
+      subtitle: "AI 어시스턴트, 플러그인, 자동화 연결",
+      weather: "날씨", weatherNote: "설치됨 · 홈 날씨 소스",
+      recordsDiag: "기록 및 진단", advanced: "고급",
+      storeCount: "스토어 {count}개", installedCount: "설치됨 {count}개",
       advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
       firstCall: "최근: {source} · {tool} · {result}",
       runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요" },
@@ -1141,7 +1161,25 @@
     }
     function wireNav(scope) {
       scope.querySelectorAll("[data-nav]").forEach((el) =>
-        el.onclick = () => { view = el.dataset.nav; render(); });
+        el.onclick = () => {
+          // 插件段商店/已安装行直达对应分段。
+          if (el.dataset.tabTarget) tab = el.dataset.tabTarget;
+          view = el.dataset.nav; render();
+        });
+    }
+    // 主页段行（四段差项批）：标题+摘要+箭头，
+    // 插件/高级段行共用，data-home-row 供断言。
+    function homeRow(nav, tabTarget, title, meta) {
+      return `<button data-nav="${nav}"`
+        + (tabTarget
+          ? ` data-tab-target="${tabTarget}"` : "")
+        + ` data-home-row="${title}"
+            style="width:100%;text-align:left;background:none;
+              border:none;color:inherit;font:inherit;cursor:pointer;
+              padding:10px 0;display:flex;align-items:center;gap:10px">
+            <span style="flex:1"><strong>${esc(title)}</strong>
+            ${note(meta)}</span><span aria-hidden="true">›</span>
+          </button>`;
     }
     function renderHome() {
       if (connectionEl && connectionEl.parentNode)
@@ -1165,8 +1203,13 @@
       const { counts } = queueCounts();
       const first = mergedCalls()[0];
       bodyEl.innerHTML =
+        // 页副标题（四段差项批）+ 连接段。
+        `<div data-role="page-subtitle"
+            style="font-size:13px;opacity:.7;margin:2px 0 4px">
+            ${esc(lt("bridge.page_subtitle", t.subtitle))}</div>`
         // 连接面在位认 hero 唯一入口（connection
-        // 单点呈现状态/配对/安全卡/权限行）；
+        // 单点呈现状态/配对/安全卡，权限只认
+        // 下方 2×2，连接槽不复述摘要行）；
         // 未注入连接文案时回落状态摘要卡（配对/
         // 吊销安全面标记在位、动作认 opts.relay）。
         (connEl ? `<div data-role="connection-slot"></div>`
@@ -1226,32 +1269,44 @@
               </span>
               <span style="display:block;margin-top:6px;
                 font-size:12px;opacity:.75">
-                ${esc(t[layer + "Desc"])}</span>
+                ${esc(lt("bridge.pair_cap_" + { read: "view",
+                  write: "edit", ops: "maintain",
+                  ui: "uidrive" }[layer] + "_note",
+                  t[layer + "Desc"]))}</span>
             </button>`; }).join("")
           + `</div>`
           + note(t.permNote) + note(t.permScopeNote))
-        + card(`<button data-nav="plugins"
-            style="width:100%;text-align:left;background:none;
-              border:none;color:inherit;font:inherit;cursor:pointer;
-              padding:0">
-            ${head(t.plugins)}
-            ${note(tf(t.pluginsSummary, {
+        // 插件段三行：天气（已安装呈现，配置
+        // secret 不先行）/商店件数/已安装件数。
+        + card(head(t.plugins)
+          + note(tf(t.pluginsSummary, {
               installed: ids.length, enabled: enabledN,
               updates: Object.keys(updates).length,
-              store: storeEntries ? storeEntries.length : "…" }))}
-          </button>`)
-        + card(`<button data-nav="advanced"
-            style="width:100%;text-align:left;background:none;
-              border:none;color:inherit;font:inherit;cursor:pointer;
-              padding:0">
-            ${head(t.runStatus)}
-            ${note(tf(t.advSummaryQueue, counts)
-              + (first ? " · " + tf(t.firstCall, {
+              store: storeEntries ? storeEntries.length : "…" }))
+          + `<div data-home-row="${esc(t.weather)}"
+              style="padding:10px 0;display:flex;gap:10px">
+              <span style="flex:1"><strong>${esc(t.weather)}</strong>
+              ${note(t.weatherNote)}</span></div>`
+          + homeRow("plugins", "store", t.store,
+              tf(t.storeCount, { count: storeEntries
+                ? storeEntries.length : "…" }))
+          + homeRow("plugins", "installed", t.installed,
+              tf(t.installedCount, { count: ids.length })
+              + (Object.keys(updates).length
+                ? " · " + Object.keys(updates).length
+                  + " " + t.update : "")))
+        // 高级段两行：自动化 / 记录与诊断，
+        // 均入运行状态面（队列/通知/最近调用）。
+        + card(head(t.advanced)
+          + note(tf(t.advSummaryQueue, counts))
+          + homeRow("advanced", "", t.automationTitle,
+              t.shortcutsNote)
+          + homeRow("advanced", "", t.recordsDiag,
+              first ? tf(t.firstCall, {
                   source: first.source,
                   tool: toolLabel(first.tool),
                   result: first.ok ? t.callOk : t.callFailed })
-                : ""))}
-          </button>`);
+                : t.callsEmpty));
       wireNav(bodyEl);
       if (connEl) {
         const slot = bodyEl.querySelector(

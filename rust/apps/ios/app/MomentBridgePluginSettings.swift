@@ -13,6 +13,9 @@ struct BridgePluginSectionView: View {
     /// 所在面实际容器内容宽（272 批：右栏
     /// 分栏宽单列、全宽 push 达阈值双列）。
     var containerW: CGFloat
+    /// 主页插件段行直达分段（四段差项批）：
+    /// 非空认请求分段，空认已装空落商店。
+    var initialTab: Tab? = nil
     /// 卡内可用宽（外层卡横垫 2×16）。
     private var innerW: CGFloat {
         max(0, containerW - 32)
@@ -234,6 +237,10 @@ struct BridgePluginSectionView: View {
         }
         .onAppear {
             store.reload()
+            if let initialTab {
+                ui.tab = initialTab
+                ui.tabChosen = true
+            }
             if !ui.tabChosen {
                 ui.tab = store.installed.isEmpty
                     ? .index : .installed

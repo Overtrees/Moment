@@ -492,7 +492,7 @@ pub(crate) fn SettingsView(
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }
                             }
-                            div { class: "item-meta", "{i18n::t(\"bridge.subtitle\")}" }
+                            div { class: "item-meta", "{i18n::t(\"bridge.page_subtitle\")}" }
                         }
                         crate::icons::RowChevron {}
                     }

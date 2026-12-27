@@ -2,9 +2,10 @@
 // 状态合成句 + 启用开关 + 配对（App 内确认 /
 // 二维码扫码同一 pending 会话二选一）+ 一次性
 // 客户端密钥卡 + 安全卡（指纹/断开吊销/回执）
-// + 权限行（四层 ✓/—，授权只认此行，原地调整
-// 认配对上限交集）。与 iOS BridgeSettingsView
-// hero/securityCard/permissionRow 同语义；主页
+// 权限只认主页 2×2 格（点格调整认配对上限
+// 交集），连接槽不复述权限摘要行（四段差项
+// 批删重复行）。与 iOS BridgeSettingsView
+// hero/securityCard 同语义；主页
 // 不设最近动态行（记录归高级面，relay-client
 // recentCalls 供数）。文案由主线经 opts.strings
 // 注入五语单源（lang bridge.*），本文件不另立
@@ -355,8 +356,6 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;",
       '"': "&quot;" }[c]));
-  const SCOPES = ["read", "write", "ops", "ui"];
-
   function mount(el, opts) {
     const S = (opts && opts.strings) || {};
     const t = (key, vars) => {
@@ -376,8 +375,6 @@
     let showQR = false;
     let confirmRevoke = false;
     let keyCopied = false;
-    let editorOpen = false;
-    let draft = { write: false, ops: false, ui: false };
     let busy = false;
 
     const scopeName = (s) => t("bridge.cap_"
@@ -630,48 +627,6 @@
       }
       return card(inner);
     }
-    function permissionHtml(st) {
-      const line = SCOPES.map((s) =>
-        scopeName(s) + ((st.scopes.includes(s)
-          || (s === "read" && st.paired)) ? " ✓" : " —"))
-        .join(" · ");
-      let inner = `<div style="display:flex;align-items:center;`
-        + `gap:12px"><div style="flex:1">`
-        + `<div style="font-weight:700">`
-        + `${esc(t("bridge.group_permissions"))}</div>`
-        + `<div data-role="permission-line" style="font-size:12px;`
-        + `opacity:.75;margin-top:4px">${esc(line)}</div></div>`
-        + (st.paired
-          ? `<button data-act="perm-adjust" style="min-height:44px;`
-            + `background:none;border:0;font-weight:700;`
-            + `color:var(--color-accent,#2379dc)">`
-            + `${esc(t("bridge.permission_adjust"))}</button>` : "")
-        + `</div>`;
-      if (editorOpen && st.paired) {
-        inner += `<div data-moment-safety="scope-editor" `
-          + `style="margin-top:10px">`
-          + `<div style="font-weight:700">`
-          + `${esc(t("bridge.permission_adjust_title"))}</div>`
-          + `<div style="font-size:12px;opacity:.65;margin:4px 0">`
-          + `${esc(t("bridge.scope_editor_note"))}</div>`
-          + scopeRow("read", "bridge.scope_read_locked",
-              true, true, "", false)
-          + ["write", "ops", "ui"].map((s) =>
-              scopeRow(s, "bridge.pair_cap_"
-                + { write: "edit", ops: "maintain",
-                    ui: "uidrive" }[s] + "_note",
-                draft[s], false, "", s === "ui")).join("")
-          + `<div style="display:flex;gap:16px;align-items:center">`
-          + `<button data-act="perm-save" style="min-height:44px;`
-          + `background:none;border:0;font-weight:700;`
-          + `color:var(--color-accent,#2379dc)">`
-          + `${esc(t("bridge.scope_save"))}</button>`
-          + `<button data-act="perm-cancel" style="min-height:44px;`
-          + `background:none;border:0">`
-          + `${esc(t("bridge.plugin_cancel"))}</button></div></div>`;
-      }
-      return card(inner);
-    }
     function render(st) {
       st = st || relay.getState();
       const pid = st.pending ? st.pending.id : null;
@@ -682,9 +637,9 @@
         grant = { write: false, ops: false, ui: false };
         showQR = false;
       }
-      if (!st.paired) { confirmRevoke = false; editorOpen = false; }
+      if (!st.paired) { confirmRevoke = false; }
       el.innerHTML = heroHtml(st) + keyHtml(st)
-        + securityHtml(st) + permissionHtml(st);
+        + securityHtml(st);
       wire(st);
     }
     async function act(fn) {
@@ -703,10 +658,7 @@
       el.querySelectorAll("[data-grant]").forEach((input) => {
         input.onchange = () => {
           const scope = input.dataset.grant;
-          if (editorOpen && st.paired
-              && input.closest("[data-moment-safety=scope-editor]"))
-            draft[scope] = input.checked;
-          else if (scope !== "read")
+          if (scope !== "read")
             grant[scope] = input.checked;
         };
       });
@@ -761,23 +713,6 @@
         confirmRevoke = false;
         act(() => relay.revoke());
       });
-      on("perm-adjust", () => {
-        const base = st.desiredScopes || st.scopes;
-        draft = { write: base.includes("write"),
-          ops: base.includes("ops"),
-          ui: base.includes("ui") };
-        editorOpen = true;
-        render();
-      });
-      on("perm-save", () => {
-        const sel = ["read"];
-        for (const s of ["write", "ops", "ui"])
-          if (draft[s]) sel.push(s);
-        relay.updateScopes(sel);
-        editorOpen = false;
-        render();
-      });
-      on("perm-cancel", () => { editorOpen = false; render(); });
     }
     relay.configure({
       onState: (st) => {

@@ -9281,7 +9281,12 @@ from pathlib import Path
 panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
 probe = Path("tests/probe_web_plugin_host.mjs").read_text(encoding="utf-8")
 fail = []
-for needle in ("data-nav=\"plugins\"", "data-nav=\"advanced\"",
+# 四段差项改判：段行经 homeRow 单源生成
+# data-nav，认调用点目标不认字面属性。
+for needle in ('homeRow("plugins", "store"',
+               'homeRow("plugins", "installed"',
+               'homeRow("advanced", "", t.automationTitle',
+               'homeRow("advanced", "", t.recordsDiag',
                "data-cat=", "data-enable=", "data-view-installed",
                "recordCall", "moment_web_recent_calls_v1",
                "bridge.plugin_cat_", "toolLabel"):
@@ -9496,7 +9501,6 @@ for needle in ("data-role=\"status-text\"", "pair-qr",
                "data-moment-safety=\"pairing-scopes\"",
                "data-moment-safety=\"pairing-confirm\"",
                "data-moment-safety=\"revoke\"",
-               "data-moment-safety=\"scope-editor\"",
                "moment_web_plugin_grants_v1",
                "qrMatrix"):
     if needle not in conn:
@@ -9528,6 +9532,19 @@ if "plugin-connection.js" not in build:
 if "MomentConnection.mount" not in panel \
         or "liveGrants" not in panel:
     fail.append("panel 缺连接面挂载/实时授权")
+# 四段差项负对照：连接槽权限摘要重复行/
+# 重复编辑器回潮即红；主页副标题+插件三行
+# +高级两行+2x2 说明认 pair_cap 单源。
+for bad in ("permission-line", "permissionHtml",
+            "perm-adjust", "scope-editor"):
+    if bad in conn:
+        fail.append("connection 权限重复面残留 " + bad)
+for needle in ("page-subtitle", "bridge.page_subtitle",
+               "data-home-row", "weatherNote",
+               "recordsDiag", "storeCount",
+               "installedCount", "bridge.pair_cap_"):
+    if needle not in panel:
+        fail.append("panel 四段差项缺 " + needle)
 # 负对照：旧形态回潮即红（独立 grants 账、read
 # 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
 for bad, src, name in (
