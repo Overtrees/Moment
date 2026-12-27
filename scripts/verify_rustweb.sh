@@ -265,7 +265,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4124412
+WASM_BUDGET=4127541
+# 2026-12-27 Siri变体扩围五语短语键入语言包 CI
+# 实测主 wasm 4,124,541 B（较前实测+3,129，46短语
+# +三Intent本地化键入 wasm）；预算取实测+3,000。
 # 2026-12-27 页内查找+外观三档合入272基线合并构建
 # 本地实测（rustc 1.99.0 钉版）主 wasm 4,121,412 B
 # （272实测4,117,469 + 查找/主题入链增量）；预算取实测+3,000。
