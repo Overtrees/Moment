@@ -37,7 +37,7 @@ num_keys = {
     # 改判：双栏口径认 6.1 寸机型（旧
     # 768/1100 宽度档文案已整替）。
     "guide.s4_body": ["6.1"],
-    "guide.s6c_body": ["27"],
+    "guide.s6c_body": ["41"],  # 官方插件索引实数41（f2f09541六件入册）
     "guide.recycle_body": ["30"],
     "guide.queue_body": ["24", "50"],
 }

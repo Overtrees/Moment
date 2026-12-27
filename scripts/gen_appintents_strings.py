@@ -136,6 +136,12 @@ LOCALIZABLE = [
     ("Run an installed plugin by id.",
      "intent.plugin.desc"),
     ("Plugin ID", "intent.plugin.param_id"),
+    # 三期触发 Intent（2026-12-27 static清账补齐）：
+    # 标题/描述/参数名不入表即系统面回落英文。
+    ("Run Plugin Trigger", "intent.trigger.title"),
+    ("Run a plugin shortcut trigger by id.",
+     "intent.trigger.desc"),
+    ("Trigger ID", "intent.trigger.param_id"),
     ("Open Note from Search",
      "intent.open_search.title"),
     ("Open a note from system search.",

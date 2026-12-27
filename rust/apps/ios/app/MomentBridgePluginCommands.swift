@@ -266,6 +266,7 @@ enum BridgePluginCommands {
 /// 标记 moment.safety.commands，界面操控
 /// 不可代勾。无声明不呈现。
 struct BridgePluginCommandGrantView: View {
+    @EnvironmentObject private var langStore: LangStore
     let manifest: BridgePluginManifest
     final class GrantUI: ObservableObject {
         @Published var on = false

@@ -515,6 +515,7 @@ enum BridgePluginConfigStore {
 // 已存只显「已设置」与清除入口，永不回显明文；非密 default 预填。保存认
 // BridgePluginConfigStore.save 单点，值校验失败明示不静默。
 struct BridgePluginConfigForm: View {
+    @EnvironmentObject private var langStore: LangStore
     let manifest: BridgePluginManifest
     // 工具链无 @State 宏插件，表单态走 ObservableObject 盒（全仓纪律）。
     final class FormUI: ObservableObject {

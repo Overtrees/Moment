@@ -15,6 +15,7 @@ import SwiftUI
 // 记 moment.safety.ai-grant，界面操控不可
 // 代勾。文案 bridge.plugin_ai_* 五语。
 struct BridgePluginAISection: View {
+    @EnvironmentObject private var langStore: LangStore
     let item: BridgePluginInstalled
     final class AISectionUI: ObservableObject {
         @Published var revision = 0

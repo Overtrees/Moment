@@ -932,8 +932,13 @@ struct BridgePluginSectionView: View {
                     ok: true)
             } else {
                 ui.notice = result.detail
+                // required 配置未填给可行动文案
+                // （补填路），余失败认通用句。
                 showToast(Lang.t(
-                    "bridge.plugin_run_failed"),
+                    result.detail
+                        == "plugin_config_missing"
+                        ? "bridge.plugin_config_missing"
+                        : "bridge.plugin_run_failed"),
                     ok: false)
             }
         }

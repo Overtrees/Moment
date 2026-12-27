@@ -11,7 +11,27 @@ import SwiftUI
 import UIKit
 
 // ── 详情页触发段（授权勾选/策略/待跑/账）──
+// 触发运行账行模型（自 Triggers 迁入，SZ216 体量锁；账落盘/调度仍在 Triggers）。
+struct BridgeTriggerEntry: Codable, Identifiable {
+    var runId: String
+    var pluginId: String
+    var triggerId: String
+    var kind: String
+    var slot: Double?
+    var policy: String
+    var status: String
+    var reason: String = ""
+    var at: Double
+    var finishedAt: Double?
+    var catchUp: Bool = false
+    var expiresAt: Double?
+    var eventMemoId: String = ""
+    var eventChangeKind: String = ""
+    var id: String { runId }
+}
+
 struct BridgePluginTriggerSection: View {
+    @EnvironmentObject private var langStore: LangStore
     let item: BridgePluginInstalled
     @ObservedObject private var scheduler =
         BridgePluginTriggerScheduler.shared
@@ -70,6 +90,8 @@ struct BridgePluginTriggerSection: View {
                         }))
                         .labelsHidden()
                         .tint(T.accent)
+                        .accessibilityLabel(Lang.t(
+                            "bridge.plugin_trigger_grant"))
                         .accessibilityIdentifier(
                             "moment.safety.config")
                 }

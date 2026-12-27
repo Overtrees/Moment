@@ -216,25 +216,7 @@ enum BridgePluginTriggers {
     }
 }
 
-// ── 本地账（授权/运行账/待跑/槽位基线）──
-struct BridgeTriggerEntry: Codable, Identifiable {
-    var runId: String
-    var pluginId: String
-    var triggerId: String
-    var kind: String
-    var slot: Double?
-    var policy: String
-    var status: String
-    var reason: String = ""
-    var at: Double
-    var finishedAt: Double?
-    var catchUp: Bool = false
-    var expiresAt: Double?
-    var eventMemoId: String = ""
-    var eventChangeKind: String = ""
-    var id: String { runId }
-}
-
+// ── 本地账（授权/运行账/待跑/槽位基线；账行模型随呈现面迁 TriggerUI 守体量锁）──
 enum BridgePluginTriggerStore {
     private static let key =
         "bridgePluginTriggersV1"

@@ -10,7 +10,7 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-host = strip("MomentBridgePluginHost.swift")
+host = strip("MomentBridgePluginHost.swift") + strip("MomentBridgePluginHostOps.swift")  # HostOps拆分合读（confirm实现迁Ops）
 root = "../../../.."
 idx = json.load(open(root + "/bridge/plugins/index.json"))
 by_id = {e["id"]: e for e in idx["plugins"]}
