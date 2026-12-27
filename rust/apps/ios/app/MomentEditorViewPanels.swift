@@ -525,8 +525,8 @@ extension EditorView {
                                  : Lang.t(
                                      "menu.export_sub"),
                              chevron: true,
-                             iconColor: T.iconData,
-                             dimmed: ui.lockVerifying) {
+                             dimmed: ui.lockVerifying,
+                             iconColor: T.iconData) {
                         // 导出/分享先验证（锁定篇，
                         // 批二）：30s 内会话解锁/60s
                         // 票据免二次，否则验证过才进
