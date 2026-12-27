@@ -64,6 +64,15 @@ const QUEUE_ENTRIES_MAX = 100;
 const QUEUE_TTL_DEFAULT_MS = 24 * 60 * 60 * 1000;
 const QUEUE_TTL_MIN_MS = 5 * 60 * 1000;
 const QUEUE_TTL_MAX_MS = 7 * 24 * 60 * 60 * 1000;
+// 一期契约死信：attempts 封顶 5、无回包指数
+// 退避（30s 起、封顶 30min）不堵 FIFO，达限
+// 转 dead 终态；isError 回包记 failed。
+const QUEUE_MAX_ATTEMPTS = 5;
+const QUEUE_BACKOFF_BASE_MS = 30 * 1000;
+const QUEUE_BACKOFF_MAX_MS = 30 * 60 * 1000;
+// 帧上限 1MiB 双向同值：超限回
+// frame_too_large，不静默丢（一期契约）。
+const MAX_FRAME_BYTES = 1048576;
 
 // 工具清单（M1 只读集 + M2 落地集：设置写、删除
 // 系、块级结构写、ops_validate、rescue 动作；
@@ -186,6 +195,7 @@ const TOOLS = [
       properties: {
         query: { type: "string" },
         limit: { type: "integer", minimum: 1, maximum: 100 },
+        cursor: { type: "string" },
       },
       required: ["query"],
       additionalProperties: false,
@@ -200,6 +210,7 @@ const TOOLS = [
         id: { type: "string" },
         blockCursor: { type: "integer", minimum: 0 },
         maxBlocks: { type: "integer", minimum: 1, maximum: 100 },
+        blockTextOffset: { type: "integer", minimum: 0 },
       },
       required: ["id"],
       additionalProperties: false,
@@ -683,8 +694,8 @@ const TOOLS = [
   },
   {
     name: "export_note",
-    description: "导出一篇笔记为 MD/HTML 文本（read 级）：参数 {id,format?:md|html（缺省 md）}；可选 _e2e 加密帧（真参数 {id,format} 加密于内、回包同帧加密），不带 _e2e 时明文调用口径不变。",
-    inputSchema: { type: "object", properties: { id: { type: "string" }, format: { type: "string", enum: ["md", "html"] }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, anyOf: [{ required: ["id"] }, { required: ["_e2e"] }], additionalProperties: false },
+    description: "导出一篇笔记（read 级）：参数 {id,format?:md|html|pdf|card（缺省 md）,metaOnly?,offset?,maxBytes?}；md/html 回文本（不带分块上限 512KiB，offset+maxBytes 分块续读逐块有界、nextOffset 续达全集），pdf/card 与 metaOnly 只回元数据；可选 _e2e 加密帧（真参数加密于内、回包同帧加密），不带 _e2e 时明文调用口径不变。",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, format: { type: "string", enum: ["md", "html", "pdf", "card"] }, metaOnly: { type: "boolean" }, offset: { type: "integer", minimum: 0 }, maxBytes: { type: "integer", minimum: 1024, maximum: 262144 }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, anyOf: [{ required: ["id"] }, { required: ["_e2e"] }], additionalProperties: false },
   },
   {
     name: "events_subscribe",
@@ -717,7 +728,7 @@ const TOOLS = [
   },
   {
     name: "queue_list",
-    description: "指令队列状态（read 级，中继执行）：回离线排队条目摘要 {queueId,tool,status:pending|done|failed|expired,enqueuedAt,expiresAt,executedAt?} 与计数；不含参数与结果明文。入队方式：任意工具调用 arguments 带 _queue:true（或 {ttlMs}），App 离线时入队回 {queued,queueId,expiresAt}，在线时照常即时执行。",
+    description: "指令队列状态（read 级，中继执行）：回离线排队条目摘要 {queueId,tool,status:pending|done|failed|expired|dead,enqueuedAt,expiresAt,executedAt?} 与计数；不含参数与结果明文。入队方式：任意工具调用 arguments 带 _queue:true（或 {ttlMs}），App 离线时入队回 {queued,queueId,expiresAt}，在线时照常即时执行。",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -1252,6 +1263,28 @@ export class BridgeRoom {
   }
 
   async webSocketMessage(ws, message) {
+    const rawText = typeof message === "string"
+      ? message : new TextDecoder().decode(message);
+    if (new TextEncoder().encode(rawText).length
+        > MAX_FRAME_BYTES) {
+      // 超帧不静默丢：能取 id 时以
+      // frame_too_large 结清等待者。
+      const m = rawText.slice(0, 4096)
+        .match(/"id"\s*:\s*"([^"]+)"/);
+      if (m) {
+        const entry = this.pending.get(m[1]);
+        if (entry) {
+          this.pending.delete(m[1]);
+          clearTimeout(entry.timer);
+          entry.resolve({ jsonrpc: "2.0", id: m[1],
+            error: { code: -32000,
+              message: "frame exceeds "
+                + MAX_FRAME_BYTES + " bytes",
+              data: { code: "frame_too_large" } } });
+        }
+      }
+      return;
+    }
     let msg;
     try {
       msg = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
@@ -1603,6 +1636,15 @@ export class BridgeRoom {
         ? WRITE_TIMEOUT_MS
         : OPS_SCOPE_TOOLS.has(name) ? CONTROL_TIMEOUT_MS : READ_TIMEOUT_MS;
       const deviceRpc = { jsonrpc: "2.0", id: relayId, method: "tools/call", params: { name, arguments: args } };
+      const deviceText = JSON.stringify(deviceRpc);
+      if (new TextEncoder().encode(deviceText).length
+          > MAX_FRAME_BYTES) {
+        return jsonResponse({
+          jsonrpc: "2.0", id: rpc.id,
+          result: toolErrorResult("frame_too_large",
+            "frame exceeds " + MAX_FRAME_BYTES + " bytes"),
+        }, 200, sessionHeaders);
+      }
       const response = await new Promise((resolve) => {
         const timer = setTimeout(() => {
           this.pending.delete(relayId);
@@ -1610,7 +1652,7 @@ export class BridgeRoom {
         }, timeout);
         this.pending.set(relayId, { resolve, timer, ws });
         try {
-          ws.send(JSON.stringify(deviceRpc));
+          ws.send(deviceText);
         } catch {
           clearTimeout(timer);
           this.pending.delete(relayId);
@@ -1743,6 +1785,9 @@ export class BridgeRoom {
         queueId: e.queueId, tool: e.tool,
         status: e.status, enqueuedAt: e.enqueuedAt,
         expiresAt: e.expiresAt,
+        attempts: e.attempts || 0,
+        ...(e.nextAttemptAt
+          ? { nextAttemptAt: e.nextAttemptAt } : {}),
         ...(e.executedAt
           ? { executedAt: e.executedAt } : {}),
       }));
@@ -1776,6 +1821,9 @@ export class BridgeRoom {
         queueId: e.queueId, tool: e.tool,
         status: e.status, enqueuedAt: e.enqueuedAt,
         expiresAt: e.expiresAt,
+        attempts: e.attempts || 0,
+        ...(e.nextAttemptAt
+          ? { nextAttemptAt: e.nextAttemptAt } : {}),
         ...(e.executedAt
           ? { executedAt: e.executedAt } : {}),
         ...(e.result !== undefined
@@ -1792,6 +1840,7 @@ export class BridgeRoom {
     return {
       pending: count("pending"), done: count("done"),
       failed: count("failed"), expired: count("expired"),
+      dead: count("dead"),
     };
   }
 
@@ -1807,10 +1856,12 @@ export class BridgeRoom {
       for (;;) {
         const next = await this.withEventLock(async () => {
           const entries = await this.queueEntries();
-          const changed = this.queueExpire(
-            entries, Date.now());
+          const now = Date.now();
+          const changed = this.queueExpire(entries, now);
+          // 退避中条目跳过不堵 FIFO（一期契约）。
           const e = entries.find(
-            (x) => x.status === "pending");
+            (x) => x.status === "pending"
+              && (x.nextAttemptAt || 0) <= now);
           if (e) e.attempts = (e.attempts || 0) + 1;
           if (changed || e) {
             await this.state.storage.put("queue", entries);
@@ -1820,10 +1871,40 @@ export class BridgeRoom {
         if (!next) break;
         if (this.deviceSocket() !== ws) break;
         const relayId = "q-" + next.queueId;
-        const timeout = WRITE_SCOPE_TOOLS.has(next.tool)
-          ? WRITE_TIMEOUT_MS
-          : OPS_SCOPE_TOOLS.has(next.tool)
-            ? CONTROL_TIMEOUT_MS : READ_TIMEOUT_MS;
+        const timeout = this._queueTimeoutOverrideMs
+          || (WRITE_SCOPE_TOOLS.has(next.tool)
+            ? WRITE_TIMEOUT_MS
+            : OPS_SCOPE_TOOLS.has(next.tool)
+              ? CONTROL_TIMEOUT_MS : READ_TIMEOUT_MS);
+        const frameText = JSON.stringify({
+          jsonrpc: "2.0", id: relayId,
+          method: "tools/call",
+          params: {
+            name: next.tool,
+            arguments: {
+              ...next.args, _queueId: next.queueId,
+            },
+          },
+        });
+        if (new TextEncoder().encode(frameText).length
+            > MAX_FRAME_BYTES) {
+          // 毒丸帧：超帧上限永不可下发，直接死信。
+          await this.withEventLock(async () => {
+            const entries = await this.queueEntries();
+            const e = entries.find(
+              (x) => x.queueId === next.queueId);
+            if (e && e.status === "pending") {
+              e.status = "dead";
+              e.executedAt = Date.now();
+              e.error = { code: "frame_too_large",
+                message: "queued frame exceeds "
+                  + MAX_FRAME_BYTES + " bytes" };
+              await this.state.storage.put(
+                "queue", entries);
+            }
+          });
+          continue;
+        }
         const response = await new Promise((resolve) => {
           const timer = setTimeout(() => {
             this.pending.delete(relayId);
@@ -1831,29 +1912,51 @@ export class BridgeRoom {
           }, timeout);
           this.pending.set(relayId, { resolve, timer, ws });
           try {
-            ws.send(JSON.stringify({
-              jsonrpc: "2.0", id: relayId,
-              method: "tools/call",
-              params: {
-                name: next.tool,
-                arguments: {
-                  ...next.args, _queueId: next.queueId,
-                },
-              },
-            }));
+            ws.send(frameText);
           } catch {
             clearTimeout(timer);
             this.pending.delete(relayId);
             resolve(null);
           }
         });
-        if (!response) break; // 留 pending 下次再试
+        if (!response) {
+          // 无回包：退避或死信，不堵 FIFO 后续
+          // 到期条目（一期契约）。
+          await this.withEventLock(async () => {
+            const entries = await this.queueEntries();
+            const e = entries.find(
+              (x) => x.queueId === next.queueId);
+            if (!e || e.status !== "pending") return;
+            if ((e.attempts || 0) >= QUEUE_MAX_ATTEMPTS) {
+              e.status = "dead";
+              e.executedAt = Date.now();
+              e.error = { code: "queue_dead_letter",
+                message: "no device response after "
+                  + e.attempts + " attempts" };
+              delete e.nextAttemptAt;
+            } else {
+              const base = this._queueBackoffBaseMs
+                || QUEUE_BACKOFF_BASE_MS;
+              const backoff = Math.min(
+                QUEUE_BACKOFF_MAX_MS,
+                base * Math.pow(2,
+                  Math.max(0, (e.attempts || 1) - 1)));
+              e.nextAttemptAt = Date.now() + backoff;
+              e.lastError = { code: "app_offline",
+                message: "device did not answer in time" };
+            }
+            await this.state.storage.put("queue", entries);
+          });
+          if (this.deviceSocket() !== ws) break;
+          continue;
+        }
         await this.withEventLock(async () => {
           const entries = await this.queueEntries();
           const e = entries.find(
             (x) => x.queueId === next.queueId);
           if (!e || e.status !== "pending") return;
           e.executedAt = Date.now();
+          delete e.nextAttemptAt;
           if (response.error) {
             e.status = "failed";
             e.error = {
@@ -1863,6 +1966,20 @@ export class BridgeRoom {
               message: response.error.message
                 || "device error",
             };
+          } else if (response.result
+              && response.result.isError) {
+            // isError 回包记 failed 不记 done。
+            e.status = "failed";
+            let code = "device_error";
+            let message = "device returned isError";
+            try {
+              const payload = JSON.parse(
+                response.result.content[0].text);
+              code = payload.code || code;
+              message = payload.message || message;
+            } catch { /* 非 JSON 错误载荷保留缺省 */ }
+            e.error = { code, message };
+            e.result = response.result;
           } else {
             e.status = "done";
             e.result = response.result;
