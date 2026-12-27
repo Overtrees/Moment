@@ -234,6 +234,8 @@ enum BridgeToolDeclaration {
             }
             if BridgeDispatcher.opsScopeTools
                 .contains(name)
+                || BridgeDispatcher.diagOpsTools
+                    .contains(name)
                 || BridgeDispatcher.uiTestScopeTools
                     .contains(name) {
                 return scopes.contains("ops")
@@ -256,6 +258,8 @@ enum BridgeToolDeclaration {
         if declared.contains(where: {
             BridgeDispatcher.opsScopeTools
                 .contains($0)
+                || BridgeDispatcher.diagOpsTools
+                    .contains($0)
                 || BridgeDispatcher.uiTestScopeTools
                     .contains($0) }) {
             out.append("ops")
