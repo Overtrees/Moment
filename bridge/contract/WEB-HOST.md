@@ -413,7 +413,7 @@ mismatch/batch 子声明/queue-events owner
 | 6 | 签名篡改 | 改 manifest 任一字段/正文一字节验签必拒；索引条目与 manifest 不一致必拒；sha256 对账不等必拒；未签名非开发者模式必拒、开发者模式常驻标记 |
 | 7 | 超时配额 | 死循环插件 5s 回 `plugin_timeout` 且宿主不崩、后续插件可跑；call 超 200 回 `plugin_quota_exceeded`；脚本/回包超 256KB 拒绝；单并发闸占位语义双端一致 |
 | 8 | 事件 seq/背压/断线恢复 | seq 单调续增不回退（含跨进程）；队列超 200 丢最旧且 `dropped` 计数准；seq 跳变触发全量重同步；断线重连 flush 不丢不重（或重复可由 seq 去重）；吊销清订阅且不再产事件 |
-| 9 | export_note 形态 | read 层单篇 MD/HTML 回传 `{id,title,format,content,bytes,docHash,missingFiles}`；不带分块参数上限 512KiB 超限回 `export_too_large`；`offset`+`maxBytes` 分块续读逐块有界、`nextOffset` 续达全集、码点内偏移拒；pdf/card/metaOnly 口径见导出线；加密帧可选覆盖 |
+| 9 | export_note 形态 | read 层单篇四格式 md/html/pdf/card，与生产导出同链同口径（区别于测试面 export_probe）；md/html 回传 `{id,title,format,content,bytes,docHash,missingFiles}`，pdf/card 只回元数据，`metaOnly` 只回字节/缺失附件/docHash 与 audit 完整性标记；不带分块参数上限 512KiB 超限回 `export_too_large` 不截断冒充完整；`offset`+`maxBytes` 分块续读逐块有界、`nextOffset` 续达全集、码点内偏移拒（metaOnly/pdf/card 不分块）；失败回 note_not_found/invalid_params/export_failed；加密帧可选覆盖 |
 | 10 | 字节守卫与帧 | list/search/get 载荷 ≤261120B 裁页回游标、续读达全集，单件/单块超预算明示截断或文本分片；帧超 1MiB 回 `frame_too_large` 不静默丢 |
 | 11 | 幂等 | 作用域=来源+工具+键；同参回放首次结果+`idempotentReplay`、异参 `idempotency_conflict`、异工具/异来源不干扰、失败不烧键、落盘 200 条/7 天 |
 | 12 | owner 与子声明 | batch 子 op 逐件认声明；events/queue 跨插件不可见（poll 空/unsubscribe removed:false/queue 他人不可见） |
@@ -492,5 +492,5 @@ events seq/dropped、queue 空态），conformance
 | 加密帧 | 无 E2E 密钥对、无 `_e2e` 帧编解码 | relay 面 requiredTools 七件强制加密帧在位（本地插件豁免同 iOS localCall） |
 | 事件订阅 | 本地形态在位（localStorage 订阅/seq/200 背压 dropped/双主题，未知主题拒） | relay 封帧与 diag.stream（ops 门）在位；本地形态常驻实时监听仍无（宿主运行时刻差分） |
 | 离线队列 | 本地闭环在位（owner 隔离/封存落盘/排空重核/破坏性 fresh confirm） | 面板开页排空；常驻后台排空无（Web 形态如实） |
-| export_note | MD 形态在位（core 导出同源快照，512KiB 上限）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传 | Rust 快照供 html（最近 50 篇/4MiB 截断标注）+settings/rescue/ops/backup 供数；editor 在席信号未暴露恒 null |
+| export_note | MD 形态在位（core 导出同源快照，512KiB 上限，含 metaOnly audit 标记）；HTML 形态在 `snapshot.html`（id→html 映射）在位时回传；pdf/card 无对应生产链回 `tool_unavailable_on_web` 不冒充；md/html 带 `offset`/`maxBytes` 分块续读（metaOnly 时忽略分块参数） | Rust 快照供 html（最近 50 篇/4MiB 截断标注）+settings/rescue/ops/backup 供数；editor 在席信号未暴露恒 null |
 | 一致性测试 | conformance 四方对账 + 一期向量 + 实跑 Web 宿主本体（28 件验签/篡改负对照/capabilities/read 门/events·queue owner/排空/索引变异/安全面扫描）+ Web 探针 + dual-script 机制（Web 腿实跑） | iOS 腿待设备/模拟器运行器实跑，未跑不记通过；探针待 dist 实跑 |

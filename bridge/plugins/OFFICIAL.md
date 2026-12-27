@@ -144,3 +144,32 @@ nameI18n/descriptionI18n，双端宿主按当前
 confirm 预览确认升 1.2.0，两件新钥重签、
 私钥丢弃，已装用户经更新提示全量确认后
 升级（换钥不沿用旧授权静默更新）。
+
+## 导出核对升级（2026-12-27 用户裁定）
+
+导出探针数据层做成官方插件升级：探针检查
+名去重 147 项（含 export_fail_probe 10 项，
+旧账「127 项」已过期）分类——数据层 65
+（MD/HTML 内容完整性、PDF 制成/页数/文本层/
+图片对象）、渲染界面层 41（几何/像素/视觉/
+页眉 chrome/背景采样）、测试专用 41（失败
+注入、合成大文件/合并夹具、对照控件、图片
+优化夹具）。界面层与测试专用仍留模拟器判定
+门，不进插件、不开放测试 scope。
+
+宿主面扩面：`export_note`（read 层）四格式
+md/html/pdf/card，`metaOnly` 只回字节/缺失
+附件/docHash 与 audit 完整性标记（非空/死
+引用/BOM/页眉/PDF 页数与标题命中/卡尺寸），
+pdf/card 二进制不出桥；失败诚实回码
+note_not_found/invalid_params/export_failed/
+export_too_large。Web 宿主 md/html 同形态，
+pdf/card 无对应生产链回
+tool_unavailable_on_web 不冒充。
+
+导出核对升 1.2.0：最近 50 篇 MD、10 篇
+HTML、3 篇 PDF、3 篇内容卡抽样核对，另自
+检失败路径两码；只读不写，平台不可用记
+unavailable、超限记 oversize、异常逐项点
+名。新钥签名、私钥丢弃；索引五语描述同步。
+真机生产包实跑待下一包终判。

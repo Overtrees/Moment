@@ -1511,23 +1511,38 @@
         if (!args.id)
           throw err("invalid_params", "id required");
         const format = args.format || "md";
-        if (format !== "md" && format !== "html")
+        if (!["md", "html", "pdf", "card"]
+            .includes(format))
           throw err("invalid_params",
-            "format must be md or html");
+            "format must be md, html, pdf or card");
         const m = byId(args.id);
         if (!m) throw err("note_not_found");
         requireUnlocked(m);
+        // pdf/card 宿主面 Web 无对应生产链（打印/
+        // 原生合成），诚实回平台不可用不冒充核对。
+        if (format === "pdf" || format === "card")
+          throw err("tool_unavailable_on_web",
+            "export " + format
+            + " not available on web host");
         const content = format === "html"
           ? (html[m.id] ?? null) : (md[m.id] ?? null);
         if (content === null)
           throw err("tool_unavailable_on_web",
             "export " + format + " not in snapshot");
         const bytes = enc.encode(content).length;
+        const metaOnly = !!args.metaOnly;
+        const audit = {
+          nonEmpty: content.trim().length > 0,
+          noDeadRef:
+            !content.includes("attachment://"),
+          hasBom: content.charCodeAt(0) === 0xFEFF,
+          hasChrome: content.includes(
+            "moment-export-header"),
+        };
         // 分块续读（一期契约）：带 offset/maxBytes
         // 逐块有界、总长不受 512KiB 单回上限；
-        // metaOnly（导出线）时不回 content，
-        // 分块参数忽略——本面 md/html 先行同形。
-        const chunkArgs = args.metaOnly
+        // metaOnly 时不回 content，分块参数忽略。
+        const chunkArgs = metaOnly
           ? null : parseChunkArgs(args);
         if (chunkArgs) {
           const chunk = utf8Slice(content,
@@ -1537,17 +1552,17 @@
             offset: chunkArgs.offset,
             returnedBytes: chunk.returnedBytes,
             docHash: await docHashOf(m),
-            missingFiles: [] };
+            missingFiles: [], audit };
           if (chunk.nextOffset !== null)
             out.nextOffset = chunk.nextOffset;
           return out;
         }
-        if (!args.metaOnly && bytes > LIMITS.exportBytes)
+        if (!metaOnly && bytes > LIMITS.exportBytes)
           throw err("export_too_large");
         const out = { id: m.id, title: m.title || "",
           format, bytes, docHash: await docHashOf(m),
-          missingFiles: [] };
-        if (!args.metaOnly) out.content = content;
+          missingFiles: [], audit };
+        if (!metaOnly) out.content = content;
         return out;
       },
       async app_state() {

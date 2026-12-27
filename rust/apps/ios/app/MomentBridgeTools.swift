@@ -968,10 +968,12 @@ final class BridgeDispatcher {
             guard let library else {
                 fail(.libraryUnavailable); return
             }
-            switch BridgeReadTools.exportNote(
-                args, library: library) {
-            case .success(let p): ok(p)
-            case .failure(let e): fail(e)
+            BridgeReadTools.exportNote(
+                args, library: library) { result in
+                switch result {
+                case .success(let p): ok(p)
+                case .failure(let e): fail(e)
+                }
             }
         case "events_subscribe":
             switch BridgeEventHub.shared.subscribe(

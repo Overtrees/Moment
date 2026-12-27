@@ -2,6 +2,7 @@
 // 上帝文件第二轮·纯搬移、行为等价；自
 // MomentBridgeTools.swift 迁出，分发器留在原文件。
 import Foundation
+import PDFKit
 import UIKit
 
 
@@ -565,123 +566,254 @@ enum BridgeReadTools {
         return .success(payload)
     }
 
+    /// PDF 制面自持（异步完成即清，同探针口径）。
+    private static var retainedPdfMaker: PdfMaker?
+
     /// 导出生产化（阶段五 export_note，read
-    /// 层）：单篇 MD/HTML 文本回传，走生产导出
-    /// 同链（ExportContextBuilder 自备忘构建 +
-    /// ExportMarkdown/ExportHtml 出口，与首页多
-    /// 选导出同口径，区别于测试面 export_probe
-    /// 夹具断言）。读落盘态视图（与 notes_get
-    /// 同口径）；回传上限 512KiB（帧上限 1MiB
-    /// 内），超限回 export_too_large 不截断冒充
-    /// 完整。加密帧可选覆盖（读面同口径），正
-    /// 文敏感场景客户端应带 _e2e。
+    /// 层；2026-12-27 导出探针数据层插件化扩面）：
+    /// 单篇四格式走生产导出同链（ExportContext-
+    /// Builder 自备忘构建 + ExportMarkdown/
+    /// ExportHtml/PdfMaker/ShareCard 出口，与导出
+    /// 菜单同口径，区别于测试面 export_probe 夹具
+    /// 断言）。md/html 回文本；pdf/card 只回元数据
+    /// （字节/页数/尺寸/标题命中），二进制不出桥。
+    /// metaOnly=true 时 md/html 亦只回元数据 +
+    /// audit 完整性标记（非空/死引用/BOM/页眉），
+    /// 供官方导出核对插件逐篇核对不撞回包上限。
+    /// 读落盘态视图；文本回传上限 512KiB，超限回
+    /// export_too_large 不截断冒充完整（metaOnly
+    /// 不受此限；md/html 带 offset/maxBytes 分块
+    /// 续读逐块有界，metaOnly/pdf/card 不分块）。
+    /// 失败诚实回码：note_not_found /
+    /// invalid_params / export_failed。加密帧可选
+    /// 覆盖，正文敏感场景客户端应带 _e2e。
     static func exportNote(
-        _ args: [String: Any], library: Library
-    ) -> Result<[String: Any], BridgeToolError> {
+        _ args: [String: Any], library: Library,
+        completion: @escaping (
+            Result<[String: Any], BridgeToolError>
+        ) -> Void
+    ) {
         guard let id = args["id"] as? String,
               !id.isEmpty else {
-            return .failure(.invalidParams("id required"))
+            completion(.failure(
+                .invalidParams("id required")))
+            return
         }
         let format = (args["format"] as? String)
             ?? "md"
-        guard format == "md" || format == "html"
-        else {
-            return .failure(.invalidParams(
-                "format must be md or html"))
+        guard ["md", "html", "pdf", "card"]
+            .contains(format) else {
+            completion(.failure(.invalidParams(
+                "format must be md, html, pdf or card")))
+            return
         }
+        let metaOnly =
+            (args["metaOnly"] as? NSNumber)?.boolValue
+            ?? false
         guard let rawItem = allMemos(library)
             .first(where: { $0.id == id }) else {
-            return .failure(BridgeToolError(
+            completion(.failure(BridgeToolError(
                 code: "note_not_found",
-                message: "no memo with id \(id)"))
+                message: "no memo with id \(id)")))
+            return
         }
         // 锁定篇导出明确拒绝（note_locked，
         // metaOnly 亦拒：不回正文字节数/哈希）。
         if rawItem.locked {
-            return .failure(lockedError(id))
+            completion(.failure(lockedError(id)))
+            return
         }
         let item = library.persistedView(rawItem)
         let ctx = ExportContextBuilder.build(
             memo: item, library: library)
-        let content = format == "md"
-            ? ExportMarkdown.document(ctx: ctx)
-            : ExportHtml.document(ctx: ctx)
-        let bytes = content.utf8.count
-        // 分块续读（一期契约，与导出线四格式/
-        // metaOnly 衔接：metaOnly 时不回 content
-        // 分块忽略，pdf/card 只回元数据不分块；
-        // 本面 md/html 先行同形，合并时 chunk
-        // 逻辑移入 md/html 支复用本 helper）。
-        let metaOnly =
-            (args["metaOnly"] as? NSNumber)?.boolValue
-            ?? false
-        if !metaOnly,
-           args["maxBytes"] != nil
-            || args["offset"] != nil {
-            let maxBytes =
-                (args["maxBytes"] as? NSNumber)?
-                    .intValue ?? 131072
-            let offset =
-                (args["offset"] as? NSNumber)?
-                    .intValue ?? 0
-            guard (1024...262144).contains(maxBytes),
-                  offset >= 0 else {
-                return .failure(.invalidParams(
-                    "maxBytes must be 1024...262144 "
-                    + "and offset >= 0"))
-            }
-            guard let chunk = utf8Slice(
-                content, offset: offset,
-                maxBytes: maxBytes) else {
-                return .failure(.invalidParams(
-                    "offset out of range or inside "
-                    + "a UTF-8 code point"))
-            }
-            var out: [String: Any] = [
+        func base(_ bytes: Int) -> [String: Any] {
+            [
                 "id": item.id,
                 "title": item.title,
                 "format": format,
-                "content": chunk.text,
                 "bytes": bytes,
-                "offset": offset,
-                "returnedBytes": chunk.returnedBytes,
                 "docHash": BridgeDocHash.of(item) ?? "",
                 "missingFiles": ctx.missingFiles,
             ]
-            if let next = chunk.nextOffset {
-                out["nextOffset"] = next
-            }
+        }
+        func logDone(
+            _ bytes: Int, chunk: String? = nil
+        ) {
             DiagLog.shared.log(.info,
                 "BRIDGE export_note id=\(id) "
                 + "format=\(format) bytes=\(bytes) "
-                + "chunk=\(offset)+"
-                + "\(chunk.returnedBytes) "
+                + "meta=\(metaOnly ? 1 : 0) "
+                + (chunk.map { "chunk=\($0) " } ?? "")
                 + "src=bridge-export")
-            return .success(out)
         }
-        guard metaOnly
-            || bytes <= BridgeProto.maxExportBytes else {
-            return .failure(BridgeToolError(
-                code: "export_too_large",
-                message: "export is \(bytes) bytes, "
-                    + "over the 512KiB bridge "
-                    + "return cap; use offset/maxBytes "
-                    + "chunked read or in-app export"))
+        switch format {
+        case "md", "html":
+            let content = format == "md"
+                ? ExportMarkdown.document(ctx: ctx)
+                : ExportHtml.document(ctx: ctx)
+            let bytes = content.utf8.count
+            let audit: [String: Any] = [
+                "nonEmpty": !content.trimmingCharacters(
+                    in: .whitespacesAndNewlines).isEmpty,
+                "noDeadRef":
+                    !content.contains("attachment://"),
+                "hasBom": content.utf8.starts(
+                    with: [0xEF, 0xBB, 0xBF]),
+                "hasChrome": content.contains(
+                    "moment-export-header"),
+            ]
+            // 分块续读（一期契约）：metaOnly 时不回
+            // content、分块参数忽略；pdf/card 只回
+            // 元数据不分块（switch 另支）。
+            if !metaOnly,
+               args["maxBytes"] != nil
+                || args["offset"] != nil {
+                let maxBytes =
+                    (args["maxBytes"] as? NSNumber)?
+                        .intValue ?? 131072
+                let offset =
+                    (args["offset"] as? NSNumber)?
+                        .intValue ?? 0
+                guard (1024...262144).contains(maxBytes),
+                      offset >= 0 else {
+                    completion(.failure(.invalidParams(
+                        "maxBytes must be 1024...262144 "
+                        + "and offset >= 0")))
+                    return
+                }
+                guard let chunk = utf8Slice(
+                    content, offset: offset,
+                    maxBytes: maxBytes) else {
+                    completion(.failure(.invalidParams(
+                        "offset out of range or inside "
+                        + "a UTF-8 code point")))
+                    return
+                }
+                var out = base(bytes)
+                out["content"] = chunk.text
+                out["offset"] = offset
+                out["returnedBytes"] =
+                    chunk.returnedBytes
+                if let next = chunk.nextOffset {
+                    out["nextOffset"] = next
+                }
+                out["audit"] = audit
+                logDone(bytes, chunk:
+                    "\(offset)+\(chunk.returnedBytes)")
+                completion(.success(out))
+                return
+            }
+            if !metaOnly,
+               bytes > BridgeProto.maxExportBytes {
+                completion(.failure(BridgeToolError(
+                    code: "export_too_large",
+                    message: "export is \(bytes) bytes, "
+                        + "over the 512KiB bridge "
+                        + "return cap; use offset/maxBytes "
+                        + "chunked read or in-app export")))
+                return
+            }
+            var out = base(bytes)
+            out["audit"] = audit
+            if !metaOnly { out["content"] = content }
+            logDone(bytes)
+            completion(.success(out))
+        case "pdf":
+            let maker = PdfMaker()
+            retainedPdfMaker = maker
+            maker.make(
+                ctx: ctx,
+                fileName: "export-audit.pdf"
+            ) { url in
+                retainedPdfMaker = nil
+                guard let url,
+                      let data = try? Data(
+                        contentsOf: url),
+                      !data.isEmpty else {
+                    DiagLog.shared.log(.error,
+                        "BRIDGE export_note pdf failed "
+                        + "id=\(id) src=bridge-export")
+                    completion(.failure(BridgeToolError(
+                        code: "export_failed",
+                        message: "pdf export failed")))
+                    return
+                }
+                try? FileManager.default
+                    .removeItem(at: url)
+                let doc = PDFDocument(data: data)
+                let text = doc?.string ?? ""
+                var out = base(data.count)
+                out["audit"] = [
+                    "nonEmpty": data.count > 1000,
+                    "pages": doc?.pageCount ?? 0,
+                    "hasTitle": item.title.isEmpty
+                        || text.contains(item.title),
+                ]
+                logDone(data.count)
+                completion(.success(out))
+            }
+        default: // card
+            let title = item.title.trimmingCharacters(
+                in: .whitespacesAndNewlines)
+            let resolved = title.isEmpty
+                ? Lang.t("editor.untitled") : title
+            let texts = ctx.blocks.map {
+                EditorModel.plainText(of: $0)
+            }
+            let sections = ShareCardCore.cardSections(
+                from: texts, title: resolved)
+            var firstImage: UIImage?
+            for block in ctx.blocks {
+                guard ["image", "gallery",
+                       "imgTextCard", "imageTextRow"]
+                    .contains(block.type),
+                      let fid = block.fileId
+                        ?? (ExportFiles
+                            .galleryItems(block).first?[
+                                "fileId"] as? String),
+                      let entry = ctx.files[fid],
+                      entry.isImage,
+                      let comma = entry.dataURL
+                        .firstIndex(of: ","),
+                      let data = Data(base64Encoded:
+                        String(entry.dataURL[
+                            entry.dataURL.index(
+                                after: comma)...])),
+                      let decoded = MediaDecode.decode(
+                        data, maxPixel: nil)
+                else { continue }
+                firstImage = decoded
+                break
+            }
+            let image = ShareCardImageComposer.compose(
+                title: resolved,
+                summary: sections.summary,
+                body: sections.body,
+                source: Lang.t("share.source"),
+                dark: ctx.dark, image: firstImage)
+            guard let image,
+                  let png = image.pngData(),
+                  !png.isEmpty else {
+                DiagLog.shared.log(.error,
+                    "BRIDGE export_note card failed "
+                    + "id=\(id) src=bridge-export")
+                completion(.failure(BridgeToolError(
+                    code: "export_failed",
+                    message: "card export failed")))
+                return
+            }
+            var out = base(png.count)
+            out["audit"] = [
+                "nonEmpty": png.count > 1000,
+                "width": Int(image.size.width),
+                "height": Int(image.size.height),
+                "hasImage": firstImage != nil,
+                "summaryChars": sections.summary.count,
+                "bodyChars": sections.body.count,
+            ]
+            logDone(png.count)
+            completion(.success(out))
         }
-        DiagLog.shared.log(.info,
-            "BRIDGE export_note id=\(id) "
-            + "format=\(format) bytes=\(bytes) "
-            + "src=bridge-export")
-        var out: [String: Any] = [
-            "id": item.id,
-            "title": item.title,
-            "format": format,
-            "bytes": bytes,
-            "docHash": BridgeDocHash.of(item) ?? "",
-            "missingFiles": ctx.missingFiles,
-        ]
-        if !metaOnly { out["content"] = content }
-        return .success(out)
     }
 
     /// 块回读形态：文本块回正文/runs/勾选；列表块
