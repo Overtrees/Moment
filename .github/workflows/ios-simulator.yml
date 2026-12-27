@@ -2261,6 +2261,28 @@ jobs:
             # run 49987401976 实锤）：重试带
             # --display=1（primary LCD）兜底。
             bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || { sleep 3; bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot --display=1 "sim-iphone-${scene}.png" || bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png"; }
+            # 像素扫描消费景内容落定（2026-12-27 定性
+            # run 51975563043）：ready 只认驻留+窗帧
+            # 稳定、无内容锚，recycle 两态图可截到纯
+            # 页底空页（nonbg frac=0.0001）致底栏扫描
+            # 假红。截图后认 launch 内容扫描，纯底色
+            # 有界重截等内容落定；耗尽记景失败入账本
+            # 认 l1_gate 分流，不以文件非空冒充 PASS。
+            case "$scene" in recycle-select|recycle-confirm)
+              SHOT_OK=0
+              for _shot in 1 2 3 4; do
+                if "$PYBIN" scripts/launch_content_scan.py "sim-iphone-${scene}.png"; then SHOT_OK=1; break; fi
+                echo "CORE-CONTENT-RETRY scene=$scene try=$_shot pure-page-bg"
+                sleep 5
+                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
+              done
+              if [ "$SHOT_OK" != "1" ]; then
+                scene_fail_record "$scene" core-content-empty
+                scene_summary "$scene" "$SCENE_T0" FAIL
+                continue
+              fi
+              ;;
+            esac
             if test -s "sim-iphone-${scene}.png"; then scene_summary "$scene" "$SCENE_T0" PASS; else scene_summary "$scene" "$SCENE_T0" FAIL; fi
           done
           # B1′/B2′ 复用扫描（2026-12-17 入册）：核心景现成截图
@@ -2300,7 +2322,10 @@ jobs:
           # confirm 态底栏隐藏；负对照以 select 图冒
           # 充 confirm 须红（判定失效自测）。
           phase core-recycle-actions
-          "$PYBIN" scripts/recycle_actions_scan.py sim-iphone-recycle-select.png sim-iphone-recycle-confirm.png || { echo "RECYCLE-ACTIONS FAIL"; exit 1; }
+          # 扫描失败入景账本认 l1_gate 分流（2026-12-27：
+          # 旧 exit 1 绕过判定门，L1-GATE PASS 后仍整步
+          # 红且账本无此红）；自测失效仍 exit（判定失效）。
+          "$PYBIN" scripts/recycle_actions_scan.py sim-iphone-recycle-select.png sim-iphone-recycle-confirm.png || { echo "RECYCLE-ACTIONS FAIL"; scene_fail_record recycle-select recycle-actions-fail; }
           if "$PYBIN" scripts/recycle_actions_scan.py sim-iphone-recycle-select.png sim-iphone-recycle-select.png; then echo "RECYCLE-ACTIONS SELFTEST FAIL select-as-confirm-not-red"; exit 1; else echo "RECYCLE-ACTIONS SELFTEST PASS"; fi
           ;; esac;; esac
           phase core-done
