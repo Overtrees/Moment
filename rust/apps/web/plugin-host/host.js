@@ -451,11 +451,16 @@
     out.set(hb); out.set(bb, hb.length);
     return out;
   }
-  async function verifyPackage(pkg) {
+  // 开发模式（插件页已安装组下方开关）开启时
+  // 未签名包放行并由面板常驻标记；默认（无
+  // opts/关）恒拒，已签名包恒验签不降级。
+  async function verifyPackage(pkg, opts) {
     const m = pkg.manifest;
-    if (!m.publicKey || !m.signature)
+    if (!m.publicKey || !m.signature) {
+      if (opts && opts.allowUnsigned) return;
       throw err("plugin_signature_required",
         "unsigned plugin requires developer mode");
+    }
     let pub, sig;
     try {
       pub = b64ToBytes(m.publicKey);

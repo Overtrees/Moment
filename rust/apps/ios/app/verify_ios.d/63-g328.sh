@@ -3,7 +3,7 @@
 # →删高级页五组归位）。负对照：高级页/旧
 # 路由回潮、天气不在通用、权限不在权限组、
 # 诊断不在其他组、五语键缺失即红。
-echo "[328] 设置五组归位（负对照：高级页回潮/天气权限诊断错组即红）"
+echo "[328] 设置四卡归位（负对照：高级页回潮/天气权限诊断错位即红）"
 ord328=$(python3 - <<'PYEOF'
 import json
 def strip(p):
@@ -19,23 +19,26 @@ checks = {
       and '"openAdvanced"' not in root
       and "advancedTwoColumn" not in strip(
           "MomentSubpageLayout.swift"),
-  # 改判（354 设置分组差项）：天气归扩展、
-  # 设置根不重复入口；扩展页承天气行+子页。
+  # 2026-12-27 重构改判：天气归扩展插件
+  # 卡、应用权限只在扩展分组、诊断不在设
+  # 置（扩展后台任务面）、无分组标题键。
   "weather_in_general":
       '"settings.weather"' not in root
-      and root.rfind('"settings.general"')
-          < root.rfind('"settings.extensions_group"')
+      and '"settings.general"' not in root
+      and '"settings.extensions_group"'
+          not in root
       and '"settings.weather"' in strip(
           "MomentBridgeSettings.swift"),
   "perm_in_permissions":
-      root.rfind("dataSection")
-      < root.rfind("permissionsSection")
-      < root.rfind("otherSection")
-      and '"perm.app_title"' in root,
+      root.find("extensionsSection")
+      < root.find('"perm.app_title"')
+      < root.find("dataSection")
+      and "permissionsSection" not in root,
   "diag_in_other":
-      root.rfind('"settings.other"')
-      < root.rfind('"guide.title"')
-      < root.rfind('"settings.diag"'),
+      '"settings.diag"' not in root
+      and '"bridge.records_diag_title"' in strip(
+          "MomentBridgeSettings.swift")
+      and '"settings.visual"' in root,
   "routes": all(s in adv for s in (
       "WeatherView()", "PermissionsView()",
       "DiagView(library:"))
@@ -48,12 +51,16 @@ for code in ("zh-CN", "zh-TW", "en-US",
     pack = json.load(open(
         "../../web/lang/%s.json" % code))
     if any(k not in pack for k in (
-            "settings.general", "settings.other",
-            "perm.app_title", "diag.entry_sub")):
+            "settings.visual",
+            "settings.background",
+            "settings.version",
+            "bridge.background_tasks",
+            "perm.app_title")) or \
+            "diag.entry_sub" in pack:
         checks["lang_" + code] = False
 print(",".join(k for k, v in checks.items()
                if not v))
 PYEOF
 )
-[ -z "$ord328" ] && ok "CC328 设置五组归位在位" \
+[ -z "$ord328" ] && ok "CC328 设置四卡归位在位" \
   || bad "CC328 缺项：$ord328"

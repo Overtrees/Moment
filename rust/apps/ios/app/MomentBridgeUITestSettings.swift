@@ -69,9 +69,9 @@ enum UITestScenarioSettings {
                     "sections_present",
                     ctx.state("settings.view",
                               "sections")
-                        == "general,extensions,"
-                        + "data,permissions,other",
-                    "5 sections",
+                        == "visual,extensions,"
+                        + "data,other",
+                    "4 cards",
                     ctx.state("settings.view",
                         "sections") ?? "none"))
                 out.assertions.append(a(

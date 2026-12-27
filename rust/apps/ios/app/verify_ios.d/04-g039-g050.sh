@@ -529,10 +529,15 @@ fi
 # slashRow 段内前景/底恒令牌（accent/textMain/glassSubtitle/fillHover 四锚齐）且无
 # W5 改判：斜杠面板为浮动玻璃面，副标题随线 K 切 glassSubtitle 单源（浅同
 # textSecondary/深提亮），锚改认新令牌、旧令牌回潮即红（GLASSSUB 同账）。
-SLASHROW=$(awk '/private func slashRow/,/private func linkFormPanel/' "$EVIEWALL")
-if census @f "$EMODELALL" 'static let all' P @e SLASHROW "$SLASHROW" 'T\.panelIcon' P 'T\.textMain' P \
+# 语义色改判（2026-12-27）：斜杠行图标色自统一 panelIcon 改 slashIconColor
+# 按命令语义派生（创作粉/插件紫/连接橙/诊断青/安全绿五别名），段锚前扩含
+# 派生函数、五别名逐名在位 + 行内认派生调用，旧统一色回潮即红（负对照腿）。
+SLASHROW=$(awk '/private func slashIconColor/,/private func linkFormPanel/' "$EVIEWALL")
+if census @f "$EMODELALL" 'static let all' P @e SLASHROW "$SLASHROW" 'slashIconColor(cmd.act)' PF \
+   'T\.iconCreate' P 'T\.iconPlugin' P 'T\.iconConnect' P 'T\.iconDiag' P 'T\.iconSafe' P \
+   'T\.panelIcon' A 'T\.textMain' P \
    'T\.glassSubtitle' P 'T\.textSecondary' A 'T\.fillHover' P 'Color(red:' A @f "$EVIEWALL" '.overlayCard()' P; then
-  ok "DM45-6 斜杠 24 项单点 slashRow 全令牌 + 面板 overlayCard"
+  ok "DM45-6 斜杠 24 项单点 slashRow 语义色派生全令牌 + 面板 overlayCard"
 else
   bad "DM45-6 斜杠行令牌锚缺失或裸字面回潮"
 fi
@@ -650,8 +655,8 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "BackupView": 1, "UserGuideView": 1,
             "WeatherView": 1, "LanguageView": 1,
             "SettingsContactRow": 1,
-            "SettingsAboutRow": 1,
-            "HomeMemoCard": 1}  # 272批G：卡面抽 HomeMemoCard 单源（回收复用）自持 FontHub 观察；设置五组重组联系/关于行自持观察（2026-12-27 改判）
+            "SettingsVersionRow": 1,
+            "HomeMemoCard": 1}  # 272批G：卡面抽 HomeMemoCard 单源（回收复用）自持 FontHub 观察；设置五组重组联系/版本行自持观察（2026-12-27 改判：「关于」行改版本号项、SettingsAboutRow 更名 SettingsVersionRow、观察恰一不变）
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
 WIDGET_ONLY = {"MomentLiveOpsWidget.swift"}

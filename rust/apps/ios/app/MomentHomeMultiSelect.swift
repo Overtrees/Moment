@@ -815,7 +815,7 @@ struct MultiListRowTail: ViewModifier {
                           systemImage: memo.pinned
                             ? Icons.pinSlash : Icons.pin)
                 }
-                .tint(.orange)
+                .tint(T.iconWarn)
                 // 左滑锁定钮（锁定批三）：锁定/
                 // 移除先验证（swipeLockToggle
                 // 单点），钮序删除/置顶/锁定。

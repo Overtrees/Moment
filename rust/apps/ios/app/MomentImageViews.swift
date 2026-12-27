@@ -408,7 +408,7 @@ struct ItemImageView: View {
                     Image(systemName: loader.failed
                         ? Icons.photoBadgeExclamationmark
                         : Icons.photo)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(T.textSecondary)
                 }
                 .overlay(alignment: .bottom) {
                     // 接缝分割线（fix_card_
@@ -567,7 +567,7 @@ struct ImageBlockView: View {
                         : Lang.t("media.edit_add_hint"))
                         .font(FontFactory.font(size: f15, weight: .regular))
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(T.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(24)
                 .contentCard(radius: Radius.cardL)
@@ -616,7 +616,7 @@ struct ImageBlockView: View {
                     Text(Lang.t("media.image_unavailable"))
                         .font(FontFactory.font(size: f15, weight: .regular))
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(T.textSecondary)
                 .padding(.vertical, 10)
                 // 面宽恒满行（内容保持左对齐）：
                 // 旧形态面宽随字形条收缩、面根命

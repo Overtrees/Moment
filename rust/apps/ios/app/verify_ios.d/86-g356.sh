@@ -69,7 +69,7 @@ checks = {
       "LAError.userCancel",
       "LAError.systemCancel",
       "case .cancelled, .busy",
-      "T.panelIconDanger",
+      "T.iconSafeDanger",  # 改判（2026-12-27 B族清账）：危险色认语义别名 iconSafeDanger
       '"lock.open_settings"',
       "openSettingsURLString",
       "ProgressView()",

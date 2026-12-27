@@ -233,7 +233,7 @@ struct MultiGridCardFace<Content: View>: View {
                         : Lang.t("action.pin"),
                     icon: memo.pinned
                         ? Icons.pinSlash : Icons.pin,
-                    color: .orange,
+                    color: T.iconWarn,
                     progress: pinProgress) {
                     closeReveal()
                     onPin()

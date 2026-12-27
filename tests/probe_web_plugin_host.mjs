@@ -523,9 +523,11 @@ ui.homeStatusFirst = await page.$('#mn-plugin-panel [data-role=status]') !== nul
     === null;
 await page.click('#mn-plugin-panel [data-nav=plugins]');
 ui.installedNoSideload = await page.$(
-  '#mn-plugin-panel [data-role=link-url]') === null
-  && await page.$('#mn-plugin-panel [data-act=file-import]')
-    === null;
+  '#mn-plugin-panel [data-role=installed-col] [data-role=link-url]') === null
+  && await page.$('#mn-plugin-panel [data-role=installed-col] [data-act=file-import]')
+    === null
+  && await page.$('#mn-plugin-panel [data-act=dev-mode]')
+    !== null;
 ui.checkBtn = await page.$(
   '#mn-plugin-panel [data-act=check-updates]') !== null;
 await page.click('#mn-plugin-panel [data-act=check-updates]');
@@ -536,7 +538,6 @@ await page.click('#mn-plugin-panel [data-update]');
 ui.updated = await waitPanel('已更新')
   && await storedVersion(tagM.id) === tagM.version;
 ui.badgeGone = !(await panelText()).includes('可更新至');
-await page.click('#mn-plugin-panel [data-tab=store]');
 ui.storeLoaded = await waitPanel(tagM.name);
 ui.badSemverSkipped = !(await panelText())
   .includes('BadSemverEntry');
@@ -544,12 +545,12 @@ ui.storeInstalledState = await page.$(
   '#mn-plugin-panel [data-view-installed]') !== null;
 // 负对照：商店段无更新执行入口（只在已安装段）
 ui.storeNoUpdateExec = await page.$$eval(
-  '#mn-plugin-panel [data-update]', (els) => els.length) === 0;
+  '#mn-plugin-panel [data-role=store-col] [data-update]', (els) => els.length) === 0;
 ui.chips = await page.$$eval('#mn-plugin-panel [data-cat]',
   (els) => els.map((e) => e.dataset.cat));
 await page.click('#mn-plugin-panel [data-cat=diag]');
 await new Promise((r) => setTimeout(r, 300));
-ui.chipFilterEmpty = !(await page.$eval('#mn-plugin-panel [data-role=list]', (e) => e.innerText)).includes(tagM.name);
+ui.chipFilterEmpty = !(await page.$eval('#mn-plugin-panel [data-role=store-col]', (e) => e.innerText)).includes(tagM.name);
 await page.click('#mn-plugin-panel [data-cat=all]');
 ui.chipFilterAll = await waitPanel(tagM.name);
 // 侧载只在商店段：展开其他安装方式后链接/文件在位
@@ -573,9 +574,7 @@ ui.linkTooLarge = await waitPanel('超过 256KB 上限');
 await linkInstall('https://example.test/'
   + 'tag-audit.moment-plugin.js#sha256=' + sha256(tagAudit));
 ui.linkOk = await waitPanel('已安装 ' + tagM.name);
-// 链接安装后落已安装段；文件导入回商店段侧载区
-await page.click('#mn-plugin-panel [data-tab=store]');
-await page.click('#mn-plugin-panel [data-act=other-install]');
+// 链接安装后双组重渲染、侧载区保持展开
 const fileInput = '#mn-plugin-panel [data-role=file-input]';
 await page.setInputFiles(fileInput, { name: 'x.txt',
   mimeType: 'text/plain', buffer: Buffer.from(batchTag) });
@@ -602,7 +601,6 @@ await page.evaluate((batchId) => {
     onClose: () => {} });
 }, batchM.id);
 await page.click('#mn-plugin-panel [data-nav=plugins]');
-await page.click('#mn-plugin-panel [data-tab=store]');
 await page.click('#mn-plugin-panel [data-act=other-install]');
 await page.setInputFiles(fileInput, {
   name: 'batch-tag.moment-plugin.js',
@@ -624,7 +622,7 @@ ui.advEmpty = await page.$(
     '#mn-plugin-panel [data-role=queue-empty]') !== null
   && await page.$('#mn-plugin-panel [data-role=calls-empty]')
     !== null
-  && (await panelText()).includes('iOS 系统独有');
+  && !(await panelText()).includes('自动化');
 await page.evaluate(() => {
   localStorage.setItem('moment_web_plugin_queue_v1',
     JSON.stringify([{ queueId: 'q9', tool: 'notes_list',
@@ -673,8 +671,7 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
       onLog: () => {}, onApply: async () => {},
       onClose: () => {} }), lang);
   await page.click('#mn-plugin-panel [data-nav=plugins]');
-  await page.click('#mn-plugin-panel [data-tab=store]');
-  await page.click('#mn-plugin-panel [data-act=other-install]');
+    await page.click('#mn-plugin-panel [data-act=other-install]');
   await new Promise((r) => setTimeout(r, 400));
   const text = await panelText();
   const linkBtn = await page.$eval(
@@ -854,19 +851,19 @@ ok('file import tampered signature rejected', ui.fileTamper);
 ok('file import .mplugin succeeds', ui.fileOk);
 ok('file import downgrade rejected, old kept',
   ui.fileDowngrade);
-ok('home status-first with plugin/advanced entries',
+ok('home status-first with plugin/background entries',
   ui.homeStatusFirst);
-ok('installed segment has no sideload entry',
+ok('installed group has no sideload entry, dev mode below',
   ui.installedNoSideload);
-ok('store segment has no update execution',
+ok('store group has no update execution',
   ui.storeNoUpdateExec);
 ok('category chips filter store list',
   JSON.stringify(ui.chips)
     === JSON.stringify(['all','ops','diag','create','connector'])
   && ui.chipFilterEmpty && ui.chipFilterAll);
-ok('advanced queue/calls empty + iOS-only notes',
+ok('background queue/calls empty, no automation',
   ui.advEmpty);
-ok('advanced queue detail + recent calls seeded',
+ok('background queue detail + recent calls seeded',
   ui.advSeeded);
 ok('disable plugin blocks run, enable restores',
   ui.runDisabledWhenOff && ui.runEnabledWhenOn);

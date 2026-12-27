@@ -142,7 +142,7 @@ struct LanguageView: View {
                 LangCodeBadge(code: badge)
             } else {
                 Image(systemName: Icons.globe)
-                    .iconToken(.row, color: T.catCreate)
+                    .iconToken(.row, color: T.iconConnect)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)

@@ -75,12 +75,15 @@ def check(overrides=None):
          "bridge subfaces missing container width")
     # 272 批 H 线：入口三行图标+安全卡锁图标
     # （动态行 timer 随行退役）。
+    # 2026-12-27 改判：权限组头盾形随分
+    # 组标签退役，应用权限盾形在设置扩展
+    # 卡；扩展入口图标认插件/后台任务/锁。
     for icon in ("Icons.puzzlePiece",
-                 "glyph: .wrench",
-                 "glyph: .shield", "Icons.lock"):
+                 "glyph: .wrench", "Icons.lock"):
         need(icon in bridge, f"entry icon missing {icon}")
-    need("PermGlyphIcon(glyph: .shield" in bridge,
-         "permission grid shield glyph missing")
+    need("PermGlyphIcon(glyph: .shield" not in bridge
+         and "permCell(.eye" in bridge,
+         "permission grid header glyph back")
 
     adv = read("MomentBridgeAdvanced.swift", overrides)
     # 272 批 F 线改判：调用卡退役后状态组单
@@ -125,10 +128,18 @@ def check(overrides=None):
          "chips tint/surface tokens missing")
 
     perm = read("MomentPermissionsView.swift", overrides)
-    need("BridgeSettingsView(\n                    containerW:"
-         in perm or "containerW: max(0, geo.size.width"
-         in perm,
-         "permissions sheet not passing container width")
+    # 改判（2026-12-27 19:43 权限三条）：互链
+    # sheet 退役、AI 描述只留摘要卡文本，权限
+    # 页不再呈 BridgeSettingsView sheet，无
+    # containerW 传参面；判据改认 sheet/跳转
+    # 零残留 + 请求/已声明双列谓词在位。
+    need("BridgeSettingsView" not in perm
+         and "showBridge" not in perm,
+         "permissions interlink sheet back")
+    need("settingsTwoColumn" in perm
+         and "requestKinds" in perm
+         and "declaredKinds" in perm,
+         "permissions two-column groups missing")
 
     rescue = read("MomentRescue.swift", overrides)
     need(".padding(.horizontal, 20)" not in rescue,
@@ -164,6 +175,11 @@ def self_test():
             base["MomentBridgePluginSettings.swift"].replace(
                 "? T.accent : T.textSecondary",
                 "? T.onAccent : T.textSecondary")),
+        "permissions sheet back": (
+            "MomentPermissionsView.swift",
+            base["MomentPermissionsView.swift"].replace(
+                "ChromeView(", "BridgeSettingsView( ChromeView(",
+                1)),
         "rescue padding literal": (
             "MomentRescue.swift",
             base["MomentRescue.swift"].replace(

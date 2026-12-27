@@ -14,6 +14,17 @@ pub(super) type SlashCmd = moment_core::SlashSpec;
 pub(super) const SLASH_CMDS: &[SlashCmd] = moment_core::SLASH_SPECS;
 
 /// Web 图标名映射（act → icons.rs 图形名）。
+/// 斜杠命令语义色类（与 iOS slashIconColor 同账，
+/// 类名单源 base.css .icon-tone-*，不走内联 style）。
+pub(super) fn slash_icon_color(act: &'static str) -> &'static str {
+    match act {
+        "image" | "gallery" | "music" | "video" => "icon-tone-plugin",
+        "link" | "embed" => "icon-tone-connect",
+        "formula" | "mathBlock" | "code" | "table" => "icon-tone-diag",
+        "todo" | "checklist" => "icon-tone-safe",
+        _ => "icon-tone-create",
+    }
+}
 pub(super) fn slash_icon(act: &'static str) -> &'static str {
     // 多数项图标名与 act 同名，只列例外（未知 act
     // 回落同名，icons.rs 无此名时呈现空图形——规格
@@ -1570,7 +1581,7 @@ pub(super) fn SlashPanel(
                                 }
                             }
                         },
-                        span { class: "slash-row-icon",
+                        span { class: "slash-row-icon {slash_icon_color(c.act)}",
                             crate::icons::Icon { name: slash_icon(c.act).to_string(), size: 20, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
                         }
                         span { class: "slash-row-copy",

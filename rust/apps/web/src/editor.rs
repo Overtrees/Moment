@@ -208,7 +208,7 @@ pub fn Editor(
         if revealing {
             div { class: "lock-reveal-veil", aria_hidden: "true",
                 span { class: "lock-screen-icon",
-                    { crate::icons::Icon(crate::icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--color-accent)".to_string() }) }
+                    { crate::icons::Icon(crate::icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--icon-safe)".to_string() }) }
                 }
             }
             div { class: "lock-sr-status", role: "status",

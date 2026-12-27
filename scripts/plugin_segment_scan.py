@@ -24,7 +24,6 @@ NEW_KEYS = (
     "bridge.plugin_tab_installed_updates",
     "bridge.plugin_badge_updatable",
     "bridge.plugin_view_installed",
-    "bridge.plugin_view_installed_name",
 )
 SIDELOAD_KEYS = (
     "bridge.plugin_other_install",
@@ -113,18 +112,20 @@ def check(overrides=None):
          and ext.count("bridge.plugin_index_update\"") == 0,
          "update execution surface not unique")
 
-    # 商店已装只显徽章 + 点按跳已安装；
+    # 商店已装只显静态徽章（2026-12-27
+    # tab 退役，同页已安装组在下方）；
     # 未装保留安装（获得面）
     need("BridgeCapsule(" in store_row
          and "bridge.plugin_badge_updatable" in store_row
-         and "ui.tab = .installed" in store_row,
-         "store installed badge/jump missing")
+         and "ui.tab" not in store_row,
+         "store installed badge missing")
     need("if installed == nil {" in store_row
          and "bridge.plugin_index_install" in store_row,
          "store install for uninstalled missing")
     need("bridge.plugin_view_installed" in detail_index
-         and "ui.tab = .installed" in detail_index,
-         "store detail jump-to-installed missing")
+         and "ui.detail = nil" in detail_index
+         and "ui.tab" not in detail_index,
+         "store detail view-installed missing")
 
     # 五语新键齐全且占位符同账
     for code in LANGS:
@@ -136,8 +137,9 @@ def check(overrides=None):
         need("{count}" in data.get(NEW_KEYS[0], "")
              and "{updates}" in data.get(NEW_KEYS[0], ""),
              f"{code}: tab updates placeholders drift")
-        need("{name}" in data.get(NEW_KEYS[3], ""),
-             f"{code}: view installed name placeholder drift")
+        need("bridge.plugin_view_installed_name"
+             not in data,
+             f"{code}: retired view-installed-name back")
 
     return fails
 
@@ -153,7 +155,7 @@ def self_test():
             "MomentBridgePluginSettings.swift",
             plug.replace(
                 'Lang.t(updatable\n'
-                '                            ? "bridge.plugin_badge_updatable"',
+                '                        ? "bridge.plugin_badge_updatable"',
                 'Lang.t(updatable\n'
                 '                            ? "bridge.plugin_index_update"')),
         "sideload back in shared body": (
@@ -162,13 +164,11 @@ def self_test():
                 "            if store.developerMode,",
                 "            otherInstallSection\n"
                 "            if store.developerMode,", 1)),
-        "badge jump removed": (
+        "badge removed": (
             "MomentBridgePluginSettings.swift",
             plug.replace(
-                "                Button {\n"
-                "                    ui.tab = .installed\n",
-                "                Button {\n"
-                "                    ui.tab = .index\n")),
+                "bridge.plugin_badge_updatable",
+                "bridge.plugin_tab_installed", 1)),
         "segment update badge removed": (
             "MomentBridgePluginSettings.swift",
             plug.replace(

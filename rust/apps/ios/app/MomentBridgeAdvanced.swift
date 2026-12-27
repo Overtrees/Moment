@@ -1,11 +1,10 @@
-// ── Moment 扩展「运行状态」页五组（2026-12-27
-// 定名，沿用 bridge.adv_status）：运行状态
-// 只承队列执行面、最近调用只在记录组、自动化
-// 只承快捷指令、未配对/未开启状态只认扩展页
-// hero（本页无 blocked 横幅）。SectionHeader+
-// SetRow 同设置页体例；机制只消费既有状态机
-// （队列计数、持续处理快照、通知授权态），
-// 无接口不假接。
+// ── Moment 扩展「后台任务」页（2026-12-27
+// 高级改名、开发者组迁插件页已安装下）：
+// 运行状态只承队列执行面、最近调用只在记
+// 录组、自动化只承快捷指令（扩展页无自动
+// 化入口）、未配对/未开启状态只认扩展页
+// hero。二级子页保留分组标题标签；机制只
+// 消费既有状态机，无接口不假接。
 import SwiftUI
 import UIKit
 
@@ -17,7 +16,6 @@ struct BridgeStatusView: View {
         @Published var failedOnly = false
         @Published var expanded = false
         @Published var selectedCall: BridgeCallRecord?
-        @Published var confirmDevMode = false
         @Published var guideAnchor: String?
         @Published var notifyOn =
             MomentLiveOps.notifyEnabled
@@ -59,7 +57,6 @@ struct BridgeStatusView: View {
             automationGroup
             notifyGroup
             recordsGroup
-            developerGroup
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { refreshNotifyState() }
@@ -77,18 +74,6 @@ struct BridgeStatusView: View {
         }
         .sheet(item: $ui.selectedCall) { call in
             callDetail(call)
-        }
-        .confirmationDialog(
-            Lang.t("bridge.adv_dev_confirm_title"),
-            isPresented: $ui.confirmDevMode,
-            titleVisibility: .visible) {
-            Button(Lang.t("bridge.adv_dev_confirm_title")) {
-                store.developerMode = true
-            }
-            Button(Lang.t("bridge.plugin_cancel"),
-                   role: .cancel) {}
-        } message: {
-            Text(Lang.t("bridge.adv_dev_confirm_note"))
         }
     }
     // ── 运行状态 ──────────────────────────
@@ -186,14 +171,16 @@ struct BridgeStatusView: View {
                         "bridge.adv_shortcuts"),
                     meta: Lang.t(
                         "bridge.adv_shortcuts_list"),
-                    icon: Icons.shortcuts) {
+                    icon: Icons.shortcuts,
+                    iconColor: T.iconConnect) {
                     ui.guideAnchor = "shortcuts"
                 }
                 divider
                 SetRow(
                     title: Lang.t(
                         "bridge.adv_open_shortcuts"),
-                    icon: Icons.shortcuts) {
+                    icon: Icons.shortcuts,
+                    iconColor: T.accent) {
                     if let url = URL(
                         string: "shortcuts://") {
                         UIApplication.shared.open(url)
@@ -204,8 +191,7 @@ struct BridgeStatusView: View {
         }
     }
     // ── 通知与灵动岛 ──────────────────────
-    // 桥通知偏好归扩展；系统授权归设置权限
-    // 组应用面，本页不复述授权行。
+    // 桥通知偏好归扩展，本页不复述授权行。
     private func refreshNotifyState() {
         ui.notifyOn = MomentLiveOps.notifyEnabled
         ui.liveOn = MomentLiveOps.liveActivityEnabled
@@ -279,7 +265,8 @@ struct BridgeStatusView: View {
                     meta: bridge.recentCalls.first.map {
                         timeText($0.atMs)
                     },
-                    icon: Icons.list) {
+                    icon: Icons.list,
+                    iconColor: T.iconData) {
                     ui.failedOnly = false
                     SubpageTransition.perform { ui.expanded.toggle() }
                 }
@@ -288,7 +275,8 @@ struct BridgeStatusView: View {
                     title: Lang.t(
                         "bridge.adv_failed_records"),
                     meta: "\(failedCalls.count)",
-                    icon: Icons.warning) {
+                    icon: Icons.warning,
+                    iconColor: T.iconWarn) {
                     ui.failedOnly = true
                     ui.expanded = true
                 }
@@ -404,71 +392,6 @@ struct BridgeStatusView: View {
                 .font(FontFactory.font(
                     size: f13, weight: .bold))
                 .foregroundStyle(T.textSecondary)
-        }
-    }
-    // ── 开发者 ────────────────────────────
-    private var developerGroup: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: Lang.t("bridge.adv_developer"))
-            VStack(spacing: 0) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading,
-                           spacing: 4) {
-                        HStack(spacing: 8) {
-                            Text(Lang.t(
-                                "bridge.plugin_devmode"))
-                                .font(FontFactory.font(
-                                    size: f16,
-                                    weight: .bold))
-                                .foregroundStyle(
-                                    T.textMain)
-                            if store.developerMode {
-                                BridgeCapsule(
-                                    text: Lang.t(
-                                        "bridge.adv_dev_on"),
-                                    color: T.warning)
-                            }
-                        }
-                        Text(Lang.tf(
-                            "bridge.adv_unsigned_count",
-                            ["count": "\(store.installed.filter { $0.unsigned }.count)"]))
-                            .font(FontFactory.font(
-                                size: f12,
-                                weight: .regular))
-                            .foregroundStyle(
-                                T.textSecondary)
-                    }
-                    Spacer()
-                    Toggle("", isOn: Binding(
-                        get: { store.developerMode },
-                        set: { on in
-                            if on {
-                                ui.confirmDevMode = true
-                            } else {
-                                store.developerMode = false
-                            }
-                        }))
-                        .labelsHidden()
-                        .tint(T.accent)
-                        .accessibilityLabel(Lang.t(
-                            "bridge.plugin_devmode"))
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                if store.developerMode {
-                    Text(Lang.t(
-                        "bridge.plugin_devmode_note"))
-                        .font(FontFactory.font(
-                            size: f12, weight: .regular))
-                        .foregroundStyle(T.warning)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 14)
-                        .frame(maxWidth: .infinity,
-                               alignment: .leading)
-                }
-            }
-            .glassCard(radius: Radius.panel)
         }
     }
     private var divider: some View {

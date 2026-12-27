@@ -151,13 +151,10 @@ struct DiagArchive: Codable, Identifiable {
     var lines: [String] { entries.map { $0.line } }
 }
 
-/// 失败 toast（用户 2026-12-08 裁定）：原错误徽章
-/// （原 Web 移植的橙色浮点 + 计数 + 面板）
-/// 彻底去除——常驻浮点对用户是噪音，失败改瞬时
-/// 底部条呈现：只留最新一条、新失败覆盖旧条、
-/// 约 4 秒自动消失、不累积不计数无面板。Diag 保
-/// 留：每次投递以 FAILTOAST 行记 kind/消息/detail
-/// （detail 原面板堆栈块的去向，排查证据不丢）。
+/// 失败 toast（用户 2026-12-08 裁定）：原错误徽章（橙色浮点 + 计数 + 面板）
+/// 彻底去除——常驻浮点对用户是噪音，失败改瞬时底部条呈现：只留最新一条、
+/// 新失败覆盖旧条、约 4 秒自动消失、不累积不计数无面板。Diag 保留：每次
+/// 投递以 FAILTOAST 行记 kind/消息/detail（原面板堆栈块去向，证据不丢）。
 final class FailToast: ObservableObject {
     static let shared = FailToast()
     struct Item: Equatable {

@@ -406,7 +406,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     overscroll-behavior-x: contain;
 }
 .markdown-render .math-source,
-.editor-body .math-source { white-space: pre-wrap; overflow-wrap: anywhere; color: #cc0000; }
+.editor-body .math-source { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--icon-danger); }
 /* 字号口径（实证）：原版 katex.min.css 的 .katex 名义字号为
    1.21em，但原版自身 editor.css 有更高优先级的
    .editor-body/.markdown-render .katex{font-size:1em} 覆盖，
@@ -793,7 +793,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
       flex: 0 0 var(--editor-menu-icon-slot-size);
       display: grid;
       place-items: center;
-      color: var(--editor-menu-icon-color);
     }
     .slash-row-icon svg { display: block; width: var(--editor-menu-icon-size); height: var(--editor-menu-icon-size); }
     .slash-row-copy { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }

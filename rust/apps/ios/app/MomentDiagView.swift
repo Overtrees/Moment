@@ -273,7 +273,7 @@ struct DiagView: View {
                                 Image(systemName:
                                     Icons.squareAndArrowUp)
                                     .iconToken(.row,
-                                               color: T.catDiag)
+                                               color: T.iconData)
                                 Text(Lang.t("diag.export_all"))
                                     .font(FontFactory.font(size: f16,
                                                    weight: .bold))
@@ -330,7 +330,7 @@ struct DiagView: View {
                                 Image(systemName:
                                     Icons.stethoscope)
                                     .iconToken(.row,
-                                        color: T.catDiag)
+                                        color: T.iconDiag)
                                 Text(Lang.tf(
                                     "diag.today_summary",
                                     ["count":
@@ -426,7 +426,7 @@ struct DiagView: View {
                         HStack(spacing: 6) {
                             Image(systemName: Icons.archivebox)
                                 .font(FontFactory.font(size: f13, weight: .bold))
-                                .foregroundStyle(T.accent)
+                                .foregroundStyle(T.iconData)
                             Text("\(Lang.t("diag.store_memos")) \(library.memos.count) · \(Lang.t("diag.store_attachments")) \(library.attachmentCount())")
                                 .font(FontFactory.font(size: f13, weight: .regular))
                                 .foregroundStyle(T.textMain)

@@ -103,13 +103,17 @@ PYEOF
 partA() { python3 -c "$_partA_py" "$@"; }
 echo "[1] 版本串三处一致"
 v_sh=$(grep -o 'CFBundleShortVersionString</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
-# 取值锚定 settings.about 标签之后首个数字 Text（分组差项批关于行并卡改锚）（AUD-C-06 改锚：旧法取全文件首个数字 Text、
-# 仅因现行文件恰一处而偶合正确，属锁文本不锁机制）。
+# 取值锚定版本号行构件段（2026-12-27 改判：「关于」行改版本号项、settings.about 键退役，
+# 旧锚 settings.about 恒不命中致 bundle读=0 假红；改锚 SettingsVersionRow 段界、段内认
+# settings.version 标签 + bundle 读，段外数字 Text 不入账）（AUD-C-06 改锚血统：旧法取全文件
+# 首个数字 Text、仅因现行文件恰一处而偶合正确，属锁文本不锁机制）。
 # 设置页版本认包内 Info.plist 单源（bundle 读），禁数字字面第二源（1.3.9 出包根治：字面与版本源脱节）。
-v_sw=$(awk '/settings\.about/{f=1} f' "$SETALL" | grep -c 'CFBundleShortVersionString')
-v_lit=$(awk '/settings\.about/{f=1} f' "$SETALL" | grep -o 'Text("[0-9][0-9.]*")' | head -1)
+VROW=$(awk '/struct SettingsVersionRow/{f=1} f&&/^}/{print; exit} f' "$SETALL")
+v_sw=$(printf '%s\n' "$VROW" | grep -c 'CFBundleShortVersionString')
+v_lab=$(printf '%s\n' "$VROW" | grep -c 'settings\.version')
+v_lit=$(printf '%s\n' "$VROW" | grep -o 'Text("[0-9][0-9.]*")' | head -1)
 b_sh=$(grep -o 'CFBundleVersion</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
-if [ -n "$v_sh" ] && [ "$v_sw" -ge 1 ] && [ -z "$v_lit" ]; then
+if [ -n "$v_sh" ] && [ "$v_sw" -ge 1 ] && [ "$v_lab" -ge 1 ] && [ -z "$v_lit" ]; then
   ok "版本 $v_sh（设置页认包内单源，build $b_sh）"
 else
   bad "版本单源漂移：脚本=$v_sh bundle读=$v_sw 字面=$v_lit"
@@ -1242,7 +1246,7 @@ fi
 echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
 # G 分组序（扩展融合改判 2026-12-27）：通用→扩展→数据→权限→其他，
 # 定义序认组函数、展示序由 [348] 锁 body 组装（原 [344] 撞号顺延）。
-ln_app=$(grep -n 'generalSection' "$SETALL" | head -1 | cut -d: -f1)
+ln_app=$(grep -n 'visualSection' "$SETALL" | head -1 | cut -d: -f1)
 ln_ext=$(grep -n 'extensionsSection' "$SETALL" | head -1 | cut -d: -f1)
 ln_dat=$(grep -n 'dataSection' "$SETALL" | head -1 | cut -d: -f1)
 ln_oth=$(grep -n 'otherSection' "$SETALL" | head -1 | cut -d: -f1)
@@ -1251,30 +1255,32 @@ if [ -n "$ln_app" ] && [ -n "$ln_ext" ] \
    && [ "$ln_app" -lt "$ln_ext" ] \
    && [ "$ln_ext" -lt "$ln_dat" ] \
    && [ "$ln_dat" -lt "$ln_oth" ]; then
-  ok "G 设置组序 通用<扩展<数据<其他（权限展示序见348）"
+  ok "G 设置四卡序 视觉<扩展<数据<其他（2026-12-27重构改判）"
 else
-  bad "G 设置组序不对：通用=$ln_app 扩展=$ln_ext 数据=$ln_dat 其他=$ln_oth"
+  bad "G 设置四卡序不对：视觉=$ln_app 扩展=$ln_ext 数据=$ln_dat 其他=$ln_oth"
 fi
 SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
-# S1 组距：数据双列4单列32 / 其他32。
-if echo "$SV" | grep -A2 '"settings.data"' | grep -q '? 4 : 32' \
-   && echo "$SV" | grep -A1 '"settings.other"' | grep -q 'topPad: 32'; then
-  ok "S1 组头 topPad 数据双列4单列32/其他32"
+# S1 卡距（2026-12-27 改判）：无组头，
+# 四卡统一 top 12、分组键零消费。
+if [ "$(echo "$SV" | grep -c 'padding(.top, 12)')" -ge 4 ] \
+   && ! echo "$SV" | grep -q '"settings.data"'; then
+  ok "S1 四卡卡距 top12/无组头"
 else
-  bad "S1 组头 topPad 分档缺失"
+  bad "S1 四卡卡距缺失"
 fi
-# SR-1 组头键集恰五组（定义序：通用/扩展/权限/数据/其他）
+# SR-1 根页组头键集为空（2026-12-27：
+# 标题标签只用于二级子页）
 sr_hdrs=$(echo "$SV" | grep -A1 'SectionHeader(' \
   | grep -o 'Lang\.t("[^"]*")' \
   | sed -e 's/Lang\.t("//' -e 's/")$//' | tr '\n' ' ')
-if [ "$sr_hdrs" = "settings.general settings.extensions_group perm.title settings.data settings.other " ]; then
-  ok "SR-1 设置组头键集恰五组"
+if [ -z "$sr_hdrs" ]; then
+  ok "SR-1 设置根页无组头键"
 else
   bad "SR-1 设置组头键序漂移：[$sr_hdrs]"
 fi
 sv_ln() { echo "$SV" | grep -n "$1" | tail -1 | cut -d: -f1; }
 sv_cnt() { echo "$SV" | grep -c "$1"; }
-p_app=$(sv_ln '"settings.general"')
+p_app=$(sv_ln '"settings.visual"')
 p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
 p_wea=$(sv_ln '"settings.weather"') # 分组差项批：天气归扩展，设置行零残留
 p_grow=$(sv_ln '"guide.title"')
@@ -1283,22 +1289,22 @@ if [ -n "$p_app" ] && [ -n "$p_lang" ] \
    && [ "$p_app" -lt "$p_lang" ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
    && [ "$p_lang" -lt "$p_grow" ]; then
-  ok "SR-2 行归属：语言∈通用 / 天气归扩展不在设置 / 指南∈其他"
+  ok "SR-2 行归属：语言∈视觉卡 / 天气归扩展不在设置 / 指南∈其他卡"
 else
-  bad "SR-2 行归属漂移：通用=$p_app 语言=$p_lang 天气=$p_wea 指南=$p_grow"
+  bad "SR-2 行归属漂移：视觉=$p_app 语言=$p_lang 天气=$p_wea 指南=$p_grow"
 fi
 if python3 - "$SETALL" "$UITESTALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
-ok = ('"general,extensions,data,"' in src
-      and '"data,permissions,other"' in uit
+ok = ('"visual,extensions,data,other"' in src
+      and '"visual,extensions,"' in uit
       and "appearance,data,tips,about" not in src
       and "appearance,data,tips,about" not in uit)
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-3 自检 sections 五组串在位"
+  ok "SR-3 自检 sections 四卡串在位"
 else
   bad "SR-3 自检 sections 串未改判或旧串残留"
 fi
@@ -1333,8 +1339,8 @@ then
 else
   bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
-# SR-5 设置五组锁（扩展融合改判 2026-12-27，血统：P-07 高级页收纳→融合删高级页；
-# 通用[外观主题→文字大小→语言/编辑/通知]→扩展→数据→权限→其他[指南/诊断.app/关于]，旧路由零残留）
+# SR-5 设置四卡锁（2026-12-27 12条重构改判，血统：五组→四卡；
+# 视觉[界面视觉/语言]→扩展[扩展/应用权限]→数据→其他[指南/版本号/联系]）
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
@@ -1343,25 +1349,27 @@ ok = True
 vi = root.find("struct SettingsView")
 seg = root[vi:] if vi >= 0 else ""
 for lit, want in (
-    ('"settings.diag")', 1),
+    ('"settings.diag")', 0),
     ('SetRow(title: Lang.t("settings.advanced")', 0),
     ('"openAdvanced"', 0),
     ('"settings.advanced"', 0),
 ):
     if seg.count(lit) != want:
         ok = False
-order = ["generalSection", "extensionsSection",
-         "dataSection", "permissionsSection",
-         "otherSection"]
+order = ["visualSection", "extensionsSection",
+         "dataSection", "otherSection"]
 pos = [seg.rfind(x) for x in order]
 if any(x < 0 for x in pos) or pos != sorted(pos):
     ok = False
 if '"settings.weather"' in seg:
     ok = False
-gen = seg[seg.find("generalSection"):
+gen = seg[seg.find("visualSection"):
           seg.find("extensionsSection")]
-if not (0 <= gen.find("SettingsThemeRow")
+if not (0 <= gen.find('"settings.visual"')
         < gen.find('"settings.language"')):
+    ok = False
+if "generalSection" in seg or \
+        "permissionsSection" in seg:
     ok = False
 if "struct AdvancedView" in adv:
     ok = False
@@ -1369,13 +1377,13 @@ if "DiagView(library:" not in adv:
     ok = False
 if '"openDiag"' not in seg:
     ok = False
-exp = {"zh-CN": "通用", "zh-TW": "通用",
-       "en-US": "General", "ja-JP": "一般",
-       "ko-KR": "일반"}
+exp = {"zh-CN": "界面视觉", "zh-TW": "介面視覺",
+       "en-US": "Display", "ja-JP": "表示",
+       "ko-KR": "화면 표시"}
 d = pathlib.Path(sys.argv[1])
 for code, want in exp.items():
     pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
-    if pack.get("settings.general") != want:
+    if pack.get("settings.visual") != want:
         ok = False
 # 构建接线（PD73 纪律：计数判定在本普查内
 # 行计点、不以 shell 精确计数形态落锁）：
@@ -1404,9 +1412,9 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 设置五组：通用序+扩展/数据/权限/其他、诊断其他组直达、旧高级路由零残留/五语通用值锁/构建接线"
+  ok "SR-5 设置四卡：视觉/扩展/数据/其他、诊断不在设置、旧高级路由零残留/五语视觉值锁/构建接线"
 else
-  bad "SR-5 设置五组结构漂移"
+  bad "SR-5 设置四卡结构漂移"
 fi
 # S8 组头 uppercase 接线（SectionHeader 块内）。
 SHDR=$(awk '/^struct SectionHeader/,/^struct SetRow/' "$SETALL")

@@ -38,7 +38,10 @@ checks = {
   "settings_search_grid":
       "private var searchEmpty" in settings
       and settings.count("LazyVGrid(columns: [") == 2
-      and ".settingsTwoColumn ? 4 : 32" in settings,
+      # 2026-12-27 改判：无组头栏顶分档，
+      # 四卡统一卡距 top 12。
+      and ".settingsTwoColumn ? 4 : 32" not in settings
+      and settings.count("padding(.top, 12)") >= 4,
   "setrow_icon_required":
       "struct SetRow: View" in shared
       and "var icon: String\n" in shared.split(
@@ -62,14 +65,19 @@ checks = {
       "Icons.cloudSun" in weather
       and "全宽豁免（272 批登记）"
           in read("MomentSettingsWeather.swift"),
+  # 改判（2026-12-27 B族清账）：ops 分类色按语义拆 iconDanger/
+  # iconDiag/iconData 三别名，分类色在位判据认新别名。
   "perm_color_top_stack":
       'IconCategory.color("create")' in perm
-      and 'IconCategory.color("ops")' in perm
+      and "T.iconDanger" in perm
+      and "T.iconDiag" in perm
+      and "T.iconData" in perm
       and 'IconCategory.color("diag")' in perm
       and 'IconCategory.color("connector")' in perm
-      # 改判（351 权限两面）：摘要卡在上，
-      # 双/单列栏顶统一 16，不再 16/24 分档。
-      and 'PermKind.activeKinds, 16)' in perm
+      # 改判（19:43 权限请求）：摘要卡在上，
+      # 双列请求/已声明两组栏顶统一 16。
+      and 'requestKinds, 16)' in perm
+      and "PermKind.declaredKinds," in perm
       and ".settingsTwoColumn ? 16 : 24" not in perm
       and "statusWord(kind, status)" in perm
       and "spacing: 11" not in perm
@@ -98,7 +106,7 @@ checks = {
       "语言/天气/指南" in layout
       and "语言/手势" not in layout
       and "天气表单顺序单列" not in layout
-      and "权限页三组" in layout,
+      and "权限页两组" in layout,
   "exemptions_registered":
       all("全宽豁免" in read(f) for f in [
           "MomentUserGuide.swift",
@@ -137,22 +145,35 @@ checks["setrow_no_missing"] = (
     set(missing) <= {"MomentBridgeSettings.swift"}
     and missing.get("MomentBridgeSettings.swift", 0) <= 4)
 import json
-split = {}
+packs337 = {}
 for code in ["zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"]:
-    pack = json.load(open(
+    packs337[code] = json.load(open(
         "../../web/lang/" + code + ".json"))
-    split[code] = pack.get("perm.split_line", "")
-checks["perm_split_copy"] = (
-    all(split.values())
-    and all("›" not in v for v in split.values())
-    and "系统权限在此" not in split["zh-CN"]
-    and "Moment 扩展" in split["zh-CN"]
-    and "splitLineText" in perm
-    and "text.foregroundColor = T.textSecondary"
-        in perm
-    and "text[range].foregroundColor = T.accent"
-        in perm)
+# 改判（19:43 描述保留）：split_line 五语
+# 恢复、分组键五语齐、旧互链分句零残留
+# （adv 两注/note_live/guide 三 body）。
+checks["perm_no_split_copy"] = (
+    all(p.get("perm.split_line")
+        and p.get("perm.group_request")
+        and p.get("perm.group_declared")
+        for p in packs337.values())
+    and "splitLineText" not in perm
+    and "showBridge" not in perm
+    and all(frag not in p.get(k, "")
+        for p in packs337.values()
+        for k in ("bridge.adv_notify_note",
+                  "bridge.adv_live_note",
+                  "perm.note_live_activities",
+                  "guide.weather_body",
+                  "guide.s6b_body",
+                  "guide.notify_body")
+        # 应用权限为现行入口名、指南正当引用
+        # 不禁；只禁旧「系统授权在设置」分句。
+        for frag in ("系统授权在", "系統授權在",
+                     "system access is under",
+                     "システム許可は設定",
+                     "시스템 권한은 설정")))
 risk = {}
 for code in ["zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"]:

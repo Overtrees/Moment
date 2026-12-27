@@ -153,7 +153,7 @@ extension EditorView {
                                hasEdit: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if hasEdit, let block {
-                menuItem(icon: Icons.pencil, title: Lang.t("cardmenu.edit")) {
+                menuItem(icon: Icons.pencil, title: Lang.t("cardmenu.edit"), iconColor: T.iconCreate) {
                     cardMenuEditAction(block)
                 }
             }
@@ -679,6 +679,22 @@ extension EditorView {
         return Text(seg(pre) + m + seg(post))
     }
 
+    /// 斜杠命令语义色：创作粉/媒体插件紫/
+    /// 链接连接橙/公式诊断青/待办安全绿。
+    private func slashIconColor(_ act: String) -> Color {
+        switch act {
+        case "image", "gallery", "music", "video":
+            return T.iconPlugin
+        case "link", "embed":
+            return T.iconConnect
+        case "formula", "code", "table":
+            return T.iconDiag
+        case "todo", "checklist":
+            return T.iconSafe
+        default:
+            return T.iconCreate
+        }
+    }
     private func slashRow(_ cmd: SlashCmd,
                           recent: Bool = false,
                           selected: Bool = false,
@@ -697,7 +713,7 @@ extension EditorView {
                     .font(FontFactory.font(
                         size: min(f20, 24) * cmd.iconScale,
                         weight: .regular))
-                    .foregroundStyle(T.panelIcon)
+                    .foregroundStyle(slashIconColor(cmd.act))
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {

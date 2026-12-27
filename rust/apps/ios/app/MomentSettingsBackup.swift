@@ -189,21 +189,21 @@ struct BackupView: View {
                             // 三行分色分图标（272 批）：
                             // 导出 ops/导入 diag/MD
                             // create，描述压一句。
-                            SetRow(title: Lang.t("backup.export_title"), meta: Lang.t("backup.export_desc"), icon: Icons.squareAndArrowUp, iconColor: T.catOps) {
+                            SetRow(title: Lang.t("backup.export_title"), meta: Lang.t("backup.export_desc"), icon: Icons.squareAndArrowUp, iconColor: T.iconData) {
                                 ui.confirmExport = true
                             }
                             Rectangle()
                                 .fill(T.borderSoft)
                                 .frame(height: 0.5)
                                 .padding(.horizontal, 16)
-                            SetRow(title: Lang.t("backup.import_title"), meta: Lang.t("backup.import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.catDiag) {
+                            SetRow(title: Lang.t("backup.import_title"), meta: Lang.t("backup.import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.iconDiag) {
                                 ui.showImporter = true
                             }
                             Rectangle()
                                 .fill(T.borderSoft)
                                 .frame(height: 0.5)
                                 .padding(.horizontal, 16)
-                            SetRow(title: Lang.t("backup.md_import_title"), meta: Lang.t("backup.md_import_desc"), icon: Icons.docRichtext, iconColor: T.catCreate) {
+                            SetRow(title: Lang.t("backup.md_import_title"), meta: Lang.t("backup.md_import_desc"), icon: Icons.docRichtext, iconColor: T.iconCreate) {
                                 ui.showMdImporter = true
                             }
                         }

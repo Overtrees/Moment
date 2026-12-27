@@ -4714,6 +4714,12 @@ fn App() -> Element {
                 }
             } else if *page.read() == "language" {
                 LanguageView { closing: closing_name == Some("language"), on_back: move |_| nav.go_back("settings") }
+            } else if *page.read() == "visual" {
+                settings::VisualView {
+                    font_size,
+                    closing: closing_name == Some("visual"),
+                    on_back: move |_| nav.go_back("settings"),
+                }
             } else if *page.read() == "backup" {
                 settings::BackupView {
                     data,
@@ -4751,8 +4757,8 @@ fn App() -> Element {
                     on_backup: move |_| nav.go("backup"),
                     on_recycle: move |_| nav.go("recycle"),
                     on_language: move |_| nav.go("language"),
+                    on_visual: move |_| nav.go("visual"),
                     on_guide: move |_| nav.go("guide"),
-                    on_diag: move |_| nav.go("diag"),
                 }
             } else if *page.read() == "image" {
                 // 图片页（与设置等页同级）：内容取当前请
@@ -5705,7 +5711,7 @@ fn App() -> Element {
                                 let f = multi_format.read().clone();
                                 list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "zip", *multi_img_opts.read());
                             },
-                            span { class: "multi-glyph cat-diag", dangerous_inner_html: "{crate::icons::svg_markup(\"export-zip\", 22, \"2\", \"currentColor\")}" }
+                            span { class: "multi-glyph cat-ops", dangerous_inner_html: "{crate::icons::svg_markup(\"export-zip\", 22, \"2\", \"currentColor\")}" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"list.multi_zip\")}" }
                                 span { class: "multi-row-detail",
@@ -5719,7 +5725,7 @@ fn App() -> Element {
                                 let f = multi_format.read().clone();
                                 list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "merge", *multi_img_opts.read());
                             },
-                            span { class: "multi-glyph cat-ops", dangerous_inner_html: "{crate::icons::svg_markup(\"export-merge\", 22, \"2\", \"currentColor\")}" }
+                            span { class: "multi-glyph cat-safe", dangerous_inner_html: "{crate::icons::svg_markup(\"export-merge\", 22, \"2\", \"currentColor\")}" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"list.multi_merge\")}" }
                                 span { class: "multi-row-detail",

@@ -627,12 +627,16 @@ if any(p < 0 for p in pos) or pos != sorted(pos) \
         or ".accessibility" in lad:
     problems.append("ladder drift: %s" % lad[:120])
 # TS95-4
-if stv.count("TextSizeRow()") != 1:
+# 2026-12-27 改判：文字大小行归界面视
+# 觉页独立卡，设置根只留视觉入口行。
+if stv.count("TextSizeRow()") != 0 \
+        or ts.count("TextSizeRow()") != 1 \
+        or '"settings.visual"' not in stv:
     problems.append("settings row anchor != 1")
 if app.count("settings.font_size") != 0 \
         or app.count("settings.font_system_note") != 0:
     problems.append("old static row keys remain in app")
-for anchor in ["withAnimation",
+for anchor in ["SubpageTransition.perform",
                "setTextSizeOverride(nil)",
                "openSettingsURLString",
                "settings.font_app_note",

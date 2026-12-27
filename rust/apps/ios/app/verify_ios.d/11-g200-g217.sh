@@ -206,9 +206,17 @@ chk("flight_push_order",
     < push.find("pushViewController(hc")
     and push.count("setFlight(false") >= 2,
     "clear=%d" % push.count("setFlight(false"))
+# 改判（2026-12-27）：endSession 内 assume-
+# Isolated 重锁段入体，固定字窗截断
+# setFlight；改认函数体界（至下一
+# TRANSITION 注）+ 重锁<closeSession<
+# setFlight(false) 序位，强度不降。
+endsess = seg(tr, "private func endSession(",
+              "/// TRANSITION")
 chk("flight_endsession",
-    "setFlight(false" in seg(
-        tr, "private func endSession(", span=700))
+    0 <= endsess.find("relock(")
+    < endsess.find("closeSession(")
+    < endsess.find("setFlight(false"))
 chk("nav_wiring",
     ho.count("@Published var editorFlight = false") == 1
     and ho.count("editorHost.onFlightChange = {") == 1)
@@ -452,10 +460,12 @@ wseg = seg(wset, "pub(crate) const GESTURE_ROWS",
 # 行数 6->7 改判（2026-12-06 主干合并批）：Web 手势页
 # 随 2026-12-04 头像条定案增至 7 行（长按换头像），
 # 锁随机制更新、序位判据不变。
+# 改判（2026-12-27 B族清账）：行表加第四字段语义色（--icon-*），
+# 判据认行名前三字段+四元行表，序位/行数判据不变。
 need("GM220-3 web-row",
      '("todo", "gestures.multiselect_name", '
-     '"gestures.multiselect_desc")' in wseg
-     and "[(&str, &str, &str); 7]" in wseg
+     '"gestures.multiselect_desc",' in wseg
+     and "[(&str, &str, &str, &str); 7]" in wseg
      and "GESTURE_ROWS" in seg(
          wset, "pub(crate) fn GesturesView",
          "pub(crate) fn BackupView"))
@@ -3864,15 +3874,17 @@ def need(name, cond):
         problems.append(name)
 need("AF225-1 chipcap-in-core",
      rows.count("let chipCap = w * 0.25 - 2") == 1)
+# 改判（2026-12-27 B族清账）：titleRow 加 showLockBadge 参数（图文行卡
+# 遮蔽态单锁），签名/字号判据认参数表首参，两卡字号统一判据不变。
 need("AF225-1 sig-nobranch",
-     re.search(r"titleRow\(size: CGFloat\)",  # 272批G：titleRow 随 HomeMemoCard 抽出认 memo 属性
+     re.search(r"titleRow\(size: CGFloat[,)]",  # 272批G：titleRow 随 HomeMemoCard 抽出认 memo 属性
                grid) is not None
      and "isImage: Bool = false) -> some View" not in grid)
 need("AF225-1 consume-count",
      grid.count("titleRow(size:") - grid.count("func titleRow(size:") == 2)  # 272批G：定义行同含字面，消费计数扣定义
 need("AF225-1 fontsize-unified",
-     grid.count("titleRow(size: 15)") == 2
-     and grid.count("titleRow(size: 16)") == 0)
+     len(re.findall(r"titleRow\(size: 15[,)]", grid)) == 2
+     and grid.count("titleRow(size: 16") == 0)
 residue = []
 for p in glob.glob("*.swift"):
     t = rd(p)

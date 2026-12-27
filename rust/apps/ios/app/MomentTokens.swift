@@ -82,6 +82,19 @@ enum T {
     static var catDiag: Color { dyn(0x008080, 0x64D2FF) }
     static var catCreate: Color { dyn(0xD6336C, 0xFF6482) }
     static var catConnector: Color { dyn(0xC93400, 0xFF9F0A) }
+    /// 子页功能项图标语义色表单源（2026-12-27 用户裁定按功能/模块/语义适配，
+    /// 与 Web --icon-* 同名同值）：创作粉/数据靛/诊断青/连接橙/插件紫/天气黄/
+    /// 安全绿/警告黄/危险红；accent 只表查看/选中/主动作，次级灰只表空态弱项。
+    /// 消费面认语义别名不直认 cat*，同卡撞色由 verify g366/§163 锁。
+    static var iconCreate: Color { catCreate }
+    static var iconData: Color { catOps }
+    static var iconDiag: Color { catDiag }
+    static var iconConnect: Color { catConnector }
+    static var iconPlugin: Color { panelIconPurple }
+    static var iconWeather: Color { warning }
+    static var iconSafe: Color { success }
+    static var iconWarn: Color { warning }
+    static var iconDanger: Color { danger }
     /// 胶囊淡染底透明度单源（状态/必选/签名同
     /// 组件，退役 .12/.14 双档）。
     static let capsuleTintOpacity: Double = 0.12
@@ -497,25 +510,20 @@ extension UIColor {
     }
 }
 
-/// 玻璃面（Web --glass-content：材质模糊+染色+0.5px
-/// 边、无投影）。圆角派生（fix_card_radius 定案）：
-/// 全仓面半径唯一入口、与 Web --radius-* 逐值同源；
-/// 嵌套内面只许 concentric 派生，渲染点不写第二数
-/// （拾起面旧第二表漂移即圆角不配根因）。微装饰
-/// 半径（≤6 单元素）不入表。贴边面用 displayFlush
+/// 玻璃面（Web --glass-content：材质模糊+染色+0.5px 边、无投影）。圆角派生
+/// （fix_card_radius 定案）：全仓面半径唯一入口、与 Web --radius-* 逐值同源；
+/// 嵌套内面只许 concentric 派生，渲染点不写第二数（拾起面旧第二表漂移即圆角
+/// 不配根因）。微装饰半径（≤6 单元素）不入表。贴边面用 displayFlush
 /// + concentric，机型表/SPI 排除（plan_dynamic_radius）。
 enum Radius {
-    /// --radius-22：图文卡/混排卡/gallery 网格与瓦/
-    /// 图片面/视频面、附件文件行宽屏态。
+    /// --radius-22：图文卡/混排卡/gallery 网格与瓦/图片面/视频面、附件文件行宽屏态。
     static let cardS: CGFloat = 22
-    /// --radius-32：内容卡（链接卡与音乐 ready/error
-    /// 态、附件图片与文件行常态、首页行卡）与玻璃卡
-    /// 默认。
+    /// --radius-32：内容卡（链接卡与音乐 ready/error 态、附件图片与文件行常态、
+    /// 首页行卡）与玻璃卡默认。
     static let cardL: CGFloat = 32
     /// --radius-26：首页网格方卡。
     static let grid: CGFloat = 26
-    /// MD 块面半径改归 T.mdFaceRadius 18
-    /// （任务39，quote 10/block 12 分裂退役）。
+    /// MD 块面半径改归 T.mdFaceRadius 18（任务39，quote 10/block 12 分裂退役）。
     /// --radius-10：MD 图片裁切（.markdown-render img）。
     static let mdImage: CGFloat = 10
     /// --radius-999：胶囊面（音乐输入丸/链接输入丸）。
@@ -524,13 +532,11 @@ enum Radius {
     static let titleCapsule: CGFloat = 33
     /// 拾起玻璃框外扩量（Web LIFT_INSET）。
     static let liftInset: CGFloat = 4
-    /// --radius-28：面板卡（设置族/Diag/桥设置/
-    /// 救援各卡、备份行卡、吐司、背景色底表）。
+    /// --radius-28：面板卡（设置族/Diag/桥设置/救援各卡、备份行卡、吐司、背景色底表）。
     static let panel: CGFloat = 28
     /// --radius-30：备份 hero 卡及其内幅面。
     static let panelHero: CGFloat = 30
-    /// --radius-20：小面板（Diag 面板、救援小卡、
-    /// 紧凑标题胶囊、设置小卡、开屏图标）。
+    /// --radius-20：小面板（Diag 面板、救援小卡、紧凑标题胶囊、设置小卡、开屏图标）。
     static let panelS: CGFloat = 20
     /// --radius-14：小方钮（glassControl 方钮面）。
     static let controlS: CGFloat = 14
@@ -543,27 +549,24 @@ enum Radius {
         max(outer - inset, 0)
     }
 
-    /// 拾起框半径：面外扩 liftInset 的同心逆运算
-    /// （玻璃框 = 视觉面 ⊕ LIFT_INSET 等距外扩）。
+    /// 拾起框半径：面外扩 liftInset 的同心逆运算（玻璃框 = 视觉面 ⊕ LIFT_INSET 等距外扩）。
     static func lift(face: CGFloat) -> CGFloat {
         concentric(outer: face, inset: -liftInset)
     }
 
-    /// 附件文件行面半径（Web .attachment-file）：常态 --radius-32；
-    /// 宽屏 spread 段（editor.css:726，(min-width:768 且 min-height:
-    /// 600) 或 min-width:1100）--radius-22。宽屏判据由 EditorView.
-    /// syncWide 同媒体式单点喂入（columnsActive），行面与拾起面
-    /// （cardLiftRadius 同令牌绑此派生）共用恒同值；附件图片面不吃
-    /// 宽屏变值（Web 宽屏段对 .atomic.attachment 只有 break-inside）。
+    /// 附件文件行面半径（Web .attachment-file）：常态 --radius-32；宽屏 spread 段
+    /// （editor.css:726，(min-width:768 且 min-height:600) 或 min-width:1100）
+    /// --radius-22。宽屏判据由 EditorView.syncWide 同媒体式单点喂入
+    /// （columnsActive），行面与拾起面（cardLiftRadius 同令牌绑此派生）共用恒同值；
+    /// 附件图片面不吃宽屏变值（Web 宽屏段对 .atomic.attachment 只有 break-inside）。
     static func attachmentFile(wide: Bool) -> CGFloat {
         wide ? cardS : cardL
     }
 }
 
 extension View {
-    /// 宽屏收窄钳：限宽值改读子页布局令牌单点
-    /// （MomentSubpageLayout，档位随窗宽），本处
-    /// 只留入口名供既有消费方；720 字面退役。
+    /// 宽屏收窄钳：限宽值改读子页布局令牌单点（MomentSubpageLayout，档位随窗宽），
+    /// 本处只留入口名供既有消费方；720 字面退役。
     func wideNarrowClamp() -> some View {
         subpageClamp(.standard)
     }

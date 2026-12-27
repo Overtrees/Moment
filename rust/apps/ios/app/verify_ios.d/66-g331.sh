@@ -44,16 +44,26 @@ num_keys = {
 nums_ok = all(
     all(n in packs[c].get(k, "") for n in ns)
     for k, ns in num_keys.items() for c in packs)
-# 句数对齐：guide 正文键五语句末标点数差 ≤2。
-sent_ok = True
+# 结构对齐（改判 2026-12-27）：旧句末标点
+# 计数锁标点不锁内容——ja/ko 分句写法使
+# s4/s6b 差 4 而行/项结构与内容恒等。改锁
+# guide 正文键五语行数 + 编号项数恒等
+# （漏行/漏项即红；编号认行首「N.」非小
+# 数，排除 6.1 行首、含 ko「1.「」形），
+# 关键数字仍由 nums_ok 锁。
+struct_ok = True
 for k in packs["zh-CN"]:
     if not k.startswith("guide.") \
             or not k.endswith("_body"):
         continue
-    counts = [len(re.findall(r"[。！？.!?]",
-              packs[c].get(k, ""))) for c in packs]
-    if max(counts) - min(counts) > 3:
-        sent_ok = False
+    lines = [packs[c].get(k, "").count("\n")
+             for c in packs]
+    items = [len(re.findall(r"(?m)^\d+\.(?!\d)",
+             packs[c].get(k, "")))
+             for c in packs]
+    if len(set(lines)) > 1 \
+            or len(set(items)) > 1:
+        struct_ok = False
 checks = {
   "components": all(k in setall for k in (
       "struct ToggleRow", "struct SettingsEmptyCard",
@@ -61,9 +71,14 @@ checks = {
       "struct SettingsToast", "settingsToast("))
       and "struct BackupRow" not in setall
       and "struct BackupSectionTitle" not in setall,
+  # 2026-12-27 改判：诊断/权限不入设置
+  # 搜索，界面视觉入目录，diag.entry_sub
+  # 退役清零。
   "home_search": "searchCatalog" in setall
       and "settings.search_placeholder" in setall
-      and "diag.entry_sub" in setall
+      and "diag.entry_sub" not in setall
+      and 'id: "visual"' in setall
+      and 'id: "diag"' not in setall
       # 改判（359 日志分类）：diag_summary
       # 退役，摘要认 diag.summary_detail。
       and "diag.summary_detail" in setall,
@@ -88,7 +103,7 @@ checks = {
   "guide_content": '"first"' in guide
       and "guide.level_beginner" in guide
       and "initialAnchor" in guide
-      and nums_ok and sent_ok,
+      and nums_ok and struct_ok,
   "terminology": all(
       "备忘" not in v and "拓展" not in v
       for v in packs["zh-CN"].values())
@@ -101,7 +116,7 @@ print("CC331 FAIL " + ",".join(bad) if bad
 PYEOF
 )
 if [ "$ord331" = "CC331 OK" ]; then
-  ok "CC331 设置族单源/图标令牌棘轮/指南内容数字句数/术语"
+  ok "CC331 设置族单源/图标令牌棘轮/指南内容数字行项结构/术语"
 else
   bad "CC331 设置族/图标/指南内容漂移：$ord331"
 fi

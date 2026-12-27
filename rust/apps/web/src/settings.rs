@@ -257,15 +257,16 @@ fn push_history(kind: &str, ok: bool, title: &str, detail: &str) {
     diag::log("BACKUP", &format!("history {kind} ok={ok} {title}"));
 }
 
-/// 设置页（扩展融合 2026-12-27，用户裁定与 iOS 同口径）：
-/// 五组 通用[文字大小→语言→天气]→扩展→数据→权限→
-/// 其他。高级页整删：诊断在其他组直达分视图（入口单
-/// 一、副标题今日预览摘要），AI 四层授权
-/// 只在扩展面板 2×2 格，应用权限（通知/定位，浏览器
-/// 真状态）留设置权限组、通知不单独成组，天气行留通
-/// 用组内容段（Web key 部署注入、无自填 UI，不硬搬至
-/// 扩展）。双栏开关只在编辑页更多菜单（窄屏隐藏），
-/// 设置不重复放。Web 无照片/相机等系统面，不假行。
+/// 设置页（2026-12-27 十二条重构，用户裁定与 iOS 同值）：
+/// 无分组标题标签、无副标题描述，只保留卡片状态文本
+/// （标题标签只用于二级子页）。四卡：界面视觉+语言 /
+/// 扩展+应用权限（通知/定位浏览器真状态在扩展项下方，
+/// 无独立通知卡、无应用权限入口行）/ 数据 / 指南+版本
+/// 号+联系。编辑分组卡片去除（双栏开关只在编辑页更多
+/// 菜单、窄屏隐藏，设置不重复放，功能不丢）；诊断日志
+/// 入口去除（诊断页本体保留，扩展面板记录面承接调用
+/// 记录）；AI 四层授权只在扩展面板 2×2 格。Web 无照片/
+/// 相机等系统权限面，不假行（与 iOS 差异登记）。
 /// 浏览器通知权限现值：granted/denied/default/
 /// unavailable（无 Notification API 如实标注）。
 fn notification_permission() -> String {
@@ -299,7 +300,7 @@ fn SetRowIcon(name: &'static str, color: &'static str) -> Element {
 #[component]
 pub(crate) fn SettingsView(
     data: Signal<BackupFile>,
-    mut font_size: Signal<String>,
+    font_size: Signal<String>,
     /// 离页态（Nav::go_back 出场窗口）：为 true 时本实例
     /// 正在出场——内容层挂 slideOut、本页仍为当前页，提
     /// 交与卸载归 App 状态机（页面状态提交前不变）。
@@ -308,20 +309,29 @@ pub(crate) fn SettingsView(
     on_backup: EventHandler<()>,
     on_recycle: EventHandler<()>,
     on_language: EventHandler<()>,
+    on_visual: EventHandler<()>,
     on_guide: EventHandler<()>,
-    on_diag: EventHandler<()>,
 ) -> Element {
     let cur_lang_native = i18n::LANGS
         .iter()
         .find(|l| l.code == i18n::current())
         .map(|l| l.native)
         .unwrap_or("");
-    let fs = font_size.read().clone();
-    // 外观三档（feat_web_theme_toggle）：初值认持久
-    // 单源 crate::theme_pref，切换经 apply_theme_pref
-    // 落地属性+持久+广播（App 根色/玻璃同路重派生）。
-    let mut theme = use_signal(|| crate::theme_pref().to_string());
-    let theme_now = theme.read().clone();
+    // 界面视觉行状态文本：背景色现值 + 文字大小现值
+    // （单源 theme_pref / font_size 信号，改值在二级页）。
+    let visual_sub = format!(
+        "{} · {}",
+        i18n::t(match crate::theme_pref() {
+            "light" => "settings.theme_light",
+            "dark" => "settings.theme_dark",
+            _ => "settings.theme_system",
+        }),
+        i18n::t(match font_size.read().as_str() {
+            "small" => "settings.font_small",
+            "large" => "settings.font_large",
+            _ => "settings.font_medium",
+        })
+    );
     // 回收行计数：与回收页行集同源（回收集派生单点
     // recycle::recycle_count），集空不显数字。
     let recycle_n = crate::recycle::recycle_count(&data.read().memos);
@@ -340,7 +350,7 @@ pub(crate) fn SettingsView(
             &format!("freshness stale shown: {backup_fresh_label} src=settings"),
         );
     }
-    // 应用权限真状态（权限组）：通知认 Notification.
+    // 应用权限真状态（扩展卡扩展项下方）：通知认 Notification.
     // permission 同步现读；定位认 permissions.query
     // 异步现读（无 API 回 unavailable 如实呈现）。
     let mut notif_state = use_signal(notification_permission);
@@ -357,15 +367,7 @@ pub(crate) fn SettingsView(
     });
     let notif_label = perm_state_label(&notif_state.read());
     let geo_label = perm_state_label(&geo_state.read());
-    // 诊断行（其他组）今日预览摘要（同一引擎最近一行）。
-    let diag_sub = match diag::today_summary() {
-        Some((when, level_key)) => i18n::tf(
-            "settings.diag_summary",
-            &[("when", &when), ("level", &i18n::t(level_key))],
-        ),
-        None => i18n::t("settings.diag_sub"),
-    };
-    // 存储占用（数据组）：笔记载荷 JSON 字节
+    // 存储占用（数据卡）：笔记载荷 JSON 字节
     // 合计 + 篇数；附件 IDB 字节不在设置页同
     // 步读（回收页占用认异步尺寸单源）。
     let storage_bytes: usize = data
@@ -425,76 +427,53 @@ pub(crate) fn SettingsView(
             }
             div { class: "{content_class} cq",
                 div { class: "set-groups",
+                // 界面视觉+语言同卡（条12）：深色/文字
+                // 大小合并入界面视觉二级页，本行只呈
+                // 现值状态；语言行状态为当前语言本名。
                 div { class: "set-group set-g-general",
-                div { class: "section-header section-head-tight", "{i18n::t(\"settings.general\")}" }
-                div { class: "section-header section-head-tight set-subhead", "{i18n::t(\"settings.appearance_group\")}" }
-                div { class: "list-group",
-                    div { class: "swipe-wrapper",
-                        div { class: "list-item list-item-static",
-                            div { class: "item-left",
-                                div { class: "item-title",
-                                    span { class: "item-title-text", "{i18n::t(\"settings.theme\")}" }
-                                }
+                div { class: "backup-card",
+                    div { class: "set-row", onclick: move |_| on_visual.call(()),
+                        SetRowIcon { name: "eye", color: "var(--icon-create)" }
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.visual\")}" }
                             }
-                            div { class: "seg-row",
-                                for (key, label) in [("system", "settings.theme_system"), ("light", "settings.theme_light"), ("dark", "settings.theme_dark")] {
-                                    button {
-                                        class: if theme_now == key { "seg-btn sel" } else { "seg-btn" },
-                                        key: "{key}",
-                                        "data-theme-pref": "{key}",
-                                        onclick: move |_| {
-                                            crate::apply_theme_pref(key, true);
-                                            theme.set(key.to_string());
-                                        },
-                                        "{i18n::t(label)}"
-                                    }
-                                }
-                            }
+                            div { class: "item-meta", "{visual_sub}" }
                         }
+                        crate::icons::RowChevron {}
                     }
-                    div { class: "swipe-wrapper",
-                        div { class: "list-item list-item-static",
-                            div { class: "item-left",
-                                div { class: "item-title",
-                                    span { class: "item-title-text", "{i18n::t(\"settings.font_size\")}" }
-                                }
-                                div { class: "item-meta", "{i18n::t(\"settings.font_note\")}" }
+                    div { class: "about-div" }
+                    div { class: "set-row", onclick: move |_| on_language.call(()),
+                        SetRowIcon { name: "globe", color: "var(--icon-connect)" }
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.language\")}" }
                             }
-                            div { class: "seg-row",
-                                for (key, label, lfs) in [("small", "settings.font_small", "0.8125rem"), ("medium", "settings.font_medium", "0.9375rem"), ("large", "settings.font_large", "1.0625rem")] {
-                                    button {
-                                        class: if fs == key { "seg-btn sel" } else { "seg-btn" },
-                                        key: "{key}",
-                                        style: "font-size:{lfs};",
-                                        onclick: move |_| {
-                                            local_set("sj_fontsize", key);
-                                            font_size.set(key.to_string());
-                                            diag::trace("SET", &format!("font size {key}"));
-                                        },
-                                        "{i18n::t(label)}"
-                                    }
-                                }
-                            }
+                            div { class: "item-meta", "{cur_lang_native}" }
                         }
-                    }
-                    // 语言行迁入外观组（fix_settings_reorg，
-                    // 用户 2026-11-28 定案）：行本体与数据
-                    // 卡原行同构（item-left 标题 + 当前语言
-                    // 本名 meta + chevron），只改归属。
-                    div { class: "swipe-wrapper",
-                        div { class: "list-item", onclick: move |_| on_language.call(()),
-                            div { class: "item-left",
-                                div { class: "item-title",
-                                    span { class: "item-title-text", "{i18n::t(\"settings.language\")}" }
-                                }
-                                div { class: "item-meta", "{cur_lang_native}" }
-                            }
-                            crate::icons::RowChevron {}
-                        }
+                        crate::icons::RowChevron {}
                     }
                 }
-                div { class: "section-header section-head-tight set-subhead set-subhead-spaced", "{i18n::t(\"settings.notify_group\")}" }
+                div { class: "page-gap" }
+                }
+                // 扩展卡（条3/4/7）：Moment 扩展项下方
+                // 直接放应用权限行（通知/定位浏览器真
+                // 状态，点行走浏览器授权）；无通知分组
+                // 卡、无应用权限入口行。Web 无照片/相
+                // 机等系统权限面，不假行。
+                div { class: "set-group set-g-extensions",
                 div { class: "backup-card",
+                    div { class: "set-row",
+                        onclick: move |_| crate::plugin_host::open(data),
+                        SetRowIcon { name: "hub", color: "var(--icon-connect)" }
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }
+                            }
+                        }
+                        crate::icons::RowChevron {}
+                    }
+                    div { class: "about-div" }
                     div { class: "set-row",
                         onclick: move |_| {
                             spawn(async move {
@@ -507,50 +486,50 @@ pub(crate) fn SettingsView(
                                 }
                             });
                         },
-                        SetRowIcon { name: "bell", color: "var(--color-danger-bright)" }
+                        SetRowIcon { name: "bell", color: "var(--icon-danger)" }
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"perm.item_notifications\")}" }
                             }
-                            div { class: "item-meta", "{i18n::t(\"perm.notify_source_sub\")}" }
                         }
                         span { class: "set-row-state", "{notif_label}" }
                         crate::icons::RowChevron {}
                     }
-                }
-                div { class: "page-gap" }
-                }
-                // 扩展组：Moment 扩展单行直达面板
-                // （运行状态/AI 四层授权/插件在面板
-                // 内）；诊断在其他组直达分视图。
-                div { class: "set-group set-g-extensions",
-                div { class: "section-header section-head-tight", "{i18n::t(\"settings.extensions_group\")}" }
-                div { class: "backup-card",
+                    div { class: "about-div" }
                     div { class: "set-row",
-                        onclick: move |_| crate::plugin_host::open(data),
-                        SetRowIcon { name: "hub", color: "var(--color-purple)" }
+                        onclick: move |_| {
+                            spawn(async move {
+                                let mut eval = document::eval(
+                                    "(async()=>{try{await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));dioxus.send('granted')}catch(e){try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(_){dioxus.send('unavailable')}}})()",
+                                );
+                                if let Ok(v) = eval.recv::<String>().await {
+                                    diag::log("SET", &format!("geolocation permission {v} src=settings"));
+                                    geo_state.set(v);
+                                }
+                            });
+                        },
+                        SetRowIcon { name: "navigation", color: "var(--icon-diag)" }
                         div { class: "item-left",
                             div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }
+                                span { class: "item-title-text", "{i18n::t(\"perm.item_location\")}" }
                             }
-                            div { class: "item-meta", "{i18n::t(\"settings.extensions_sub_connected\")}" }
                         }
+                        span { class: "set-row-state", "{geo_label}" }
                         crate::icons::RowChevron {}
                     }
                 }
                 div { class: "page-gap" }
                 }
                 div { class: "set-group set-g-data",
-                div { class: "section-header section-head-tight", "{i18n::t(\"settings.data\")}" }
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_backup.call(()),
-                        SetRowIcon { name: "export", color: "var(--color-success)" }
+                        SetRowIcon { name: "export", color: "var(--icon-data)" }
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.backup\")}" }
                             }
-                            // P-U8 备份新鲜度常驻呈现：副文案 =
-                            // 上次成功导出时间 + 距今天数；超
+                            // P-U8 备份新鲜度状态文本：上次
+                            // 成功导出时间 + 距今天数；超
                             // 7 天且期间有编辑时追加警示段。
                             div { class: "item-meta",
                                 "{backup_fresh_label}"
@@ -562,11 +541,11 @@ pub(crate) fn SettingsView(
                         crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
-                    // 回收页入口（feat_web_recycle_bin）：
-                    // 数据区备份行后，meta = 回收集计数
-                    // （集空不显），与原生设置行同位同义。
+                    // 回收页入口：状态文本 = 自动清理
+                    // 开关现值 + 回收集计数（集空不显
+                    // 数字），与原生设置行同位同义。
                     div { class: "set-row", onclick: move |_| on_recycle.call(()),
-                        SetRowIcon { name: "del", color: "var(--text-secondary)" }
+                        SetRowIcon { name: "del", color: "var(--icon-diag)" }
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"recycle.title\")}" }
@@ -580,7 +559,7 @@ pub(crate) fn SettingsView(
                     }
                     div { class: "about-div" }
                     div { class: "set-row", onclick: move |_| lock_manage_open.set(true),
-                        SetRowIcon { name: "lock", color: "var(--color-accent)" }
+                        SetRowIcon { name: "lock", color: "var(--icon-safe)" }
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"lock.manage_title\")}" }
@@ -591,7 +570,7 @@ pub(crate) fn SettingsView(
                     }
                     div { class: "about-div" }
                     div { class: "set-row list-item-static",
-                        SetRowIcon { name: "attach", color: "var(--color-success)" }
+                        SetRowIcon { name: "attach", color: "var(--icon-warn)" }
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.storage_usage\")}" }
@@ -602,73 +581,23 @@ pub(crate) fn SettingsView(
                 }
                 div { class: "page-gap" }
                 }
-                // 权限组（应用面留设置）：定位
-                // 浏览器真状态，点行走浏览器授权；
-                // AI/插件授权不在此（扩展面板）。
-                div { class: "set-group set-g-permissions",
-                div { class: "section-header section-head-tight", "{i18n::t(\"perm.title\")}" }
-                div { class: "backup-card",
-                    div { class: "set-row",
-                        onclick: move |_| {
-                            spawn(async move {
-                                let mut eval = document::eval(
-                                    "(async()=>{try{await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));dioxus.send('granted')}catch(e){try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(_){dioxus.send('unavailable')}}})()",
-                                );
-                                if let Ok(v) = eval.recv::<String>().await {
-                                    diag::log("SET", &format!("geolocation permission {v} src=settings"));
-                                    geo_state.set(v);
-                                }
-                            });
-                        },
-                        SetRowIcon { name: "navigation", color: "var(--color-warning)" }
-                        div { class: "item-left",
-                            div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"perm.item_location\")}" }
-                            }
-                            div { class: "item-meta", "{i18n::t(\"perm.note_location\")}" }
-                        }
-                        span { class: "set-row-state", "{geo_label}" }
-                        crate::icons::RowChevron {}
-                    }
-                    div { class: "diag-note", "{i18n::t(\"perm.split_line\")}" }
-                    div { class: "diag-note", "{i18n::t(\"perm.web_note\")}" }
-                }
-                div { class: "page-gap" }
-                }
+                // 指南+版本号+联系（条5/6）：关于改版
+                // 本号项，诊断日志入口去除。
                 div { class: "set-group set-g-other",
-                div { class: "section-header section-head-tight", "{i18n::t(\"settings.other\")}" }
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_guide.call(()),
-                        SetRowIcon { name: "book", color: "var(--color-accent)" }
+                        SetRowIcon { name: "book", color: "var(--icon-create)" }
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"guide.title\")}" }
                             }
-                            div { class: "item-meta", "{i18n::t(\"guide.settings_sub\")}" }
-                        }
-                        crate::icons::RowChevron {}
-                    }
-                    div { class: "about-div" }
-                    div { class: "set-row", onclick: move |_| {
-                        // 设置其他组诊断行预置应用
-                        // 分类（扩展分类归扩展面板）。
-                        diag::set_category_filter(
-                            diag::CategoryFilter::App);
-                        on_diag.call(());
-                    },
-                        SetRowIcon { name: "activity", color: "var(--cat-diag)" }
-                        div { class: "item-left",
-                            div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"settings.diag\")}" }
-                            }
-                            div { class: "item-meta", "{diag_sub}" }
                         }
                         crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
                     div { class: "about-row",
                         SetRowIcon { name: "info", color: "var(--text-secondary)" }
-                        div { class: "item-title", "{i18n::t(\"settings.about\")}" }
+                        div { class: "item-title", "{i18n::t(\"settings.version\")}" }
                         span { class: "about-val", "{env!(\"MOMENT_VERSION\")}" }
                     }
                     div { class: "about-div" }
@@ -684,6 +613,101 @@ pub(crate) fn SettingsView(
             if *lock_manage_open.read() {
                 crate::note_lock_admin::CredentialManage {
                     on_close: move |_| lock_manage_open.set(false),
+                }
+            }
+        }
+    }
+}
+
+/// 界面视觉二级页（条12）：背景色与文字大小各自
+/// 独立卡片，标题标签只在此二级页出现。背景色三项
+/// 跟随系统/浅色/深色行内选择（单源 theme_pref /
+/// apply_theme_pref，落地属性+持久+广播）；文字大小
+/// 三档行内选择（sj_fontsize 持久 + font_size 信号）。
+#[component]
+pub(crate) fn VisualView(
+    mut font_size: Signal<String>,
+    closing: bool,
+    on_back: EventHandler<()>,
+) -> Element {
+    let fs = font_size.read().clone();
+    let mut theme = use_signal(|| crate::theme_pref().to_string());
+    let theme_now = theme.read().clone();
+    use_hook(move || {
+        if !closing {
+            diag::trace("SET", "visual enter slideIn");
+        }
+    });
+    let content_class = if closing {
+        "page-content page-slide-out"
+    } else {
+        "page-content page-slide-in"
+    };
+    rsx! {
+        div { class: "page-root",
+            button {
+                class: "editor-fab left",
+                aria_label: "{i18n::t(\"editor.back_aria\")}",
+                onclick: move |_| on_back.call(()),
+                span { dangerous_inner_html: "{icons::back_markup()}" }
+            }
+            div {
+                class: "page-title compact page-title-static",
+                "{i18n::t(\"settings.visual\")}"
+            }
+            div { class: "{content_class} cq",
+                div { class: "set-groups",
+                div { class: "set-group set-g-visual-bg",
+                div { class: "backup-card",
+                    div { class: "set-row list-item-static",
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.background\")}" }
+                            }
+                        }
+                        div { class: "seg-row",
+                            for (key, label) in [("system", "settings.theme_system"), ("light", "settings.theme_light"), ("dark", "settings.theme_dark")] {
+                                button {
+                                    class: if theme_now == key { "seg-btn sel" } else { "seg-btn" },
+                                    key: "{key}",
+                                    "data-theme-pref": "{key}",
+                                    onclick: move |_| {
+                                        crate::apply_theme_pref(key, true);
+                                        theme.set(key.to_string());
+                                    },
+                                    "{i18n::t(label)}"
+                                }
+                            }
+                        }
+                    }
+                }
+                div { class: "page-gap" }
+                }
+                div { class: "set-group set-g-visual-font",
+                div { class: "backup-card",
+                    div { class: "set-row list-item-static",
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.font_size\")}" }
+                            }
+                        }
+                        div { class: "seg-row",
+                            for (key, label, cls) in [("small", "settings.font_small", "seg-font-s"), ("medium", "settings.font_medium", "seg-font-m"), ("large", "settings.font_large", "seg-font-l")] {
+                                button {
+                                    class: if fs == key { "seg-btn sel {cls}" } else { "seg-btn {cls}" },
+                                    key: "{key}",
+                                    onclick: move |_| {
+                                        local_set("sj_fontsize", key);
+                                        font_size.set(key.to_string());
+                                        diag::trace("SET", &format!("font size {key}"));
+                                    },
+                                    "{i18n::t(label)}"
+                                }
+                            }
+                        }
+                    }
+                }
+                }
                 }
             }
         }
@@ -707,14 +731,14 @@ pub(crate) fn SettingsView(
 /// 本行只消费不改值）。
 /// 手势行单源（图标名, 名称键, 说明键）：手势速览
 /// 页与使用指南第三组共用，不双写。
-pub(crate) const GESTURE_ROWS: [(&str, &str, &str); 7] = [
-    ("swipe", "gestures.swipe_name", "gestures.swipe_desc"),
-    ("todo", "gestures.multiselect_name", "gestures.multiselect_desc"),
-    ("press", "gestures.longpress_name", "gestures.longpress_desc"),
-    ("avatar", "gestures.avatar_name", "gestures.avatar_desc"),
-    ("keyboard", "gestures.slash_name", "gestures.slash_desc"),
-    ("columns", "gestures.columns_name", "gestures.columns_desc"),
-    ("search", "gestures.search_name", "gestures.search_desc"),
+pub(crate) const GESTURE_ROWS: [(&str, &str, &str, &str); 7] = [
+    ("swipe", "gestures.swipe_name", "gestures.swipe_desc", "icon-tone-connect"),
+    ("todo", "gestures.multiselect_name", "gestures.multiselect_desc", "icon-tone-safe"),
+    ("press", "gestures.longpress_name", "gestures.longpress_desc", "icon-tone-create"),
+    ("avatar", "gestures.avatar_name", "gestures.avatar_desc", "icon-tone-plugin"),
+    ("keyboard", "gestures.slash_name", "gestures.slash_desc", "icon-tone-diag"),
+    ("columns", "gestures.columns_name", "gestures.columns_desc", "icon-tone-data"),
+    ("search", "gestures.search_name", "gestures.search_desc", "icon-tone-diag"),
 ];
 
 #[component]
@@ -750,12 +774,12 @@ pub(crate) fn GesturesView(
             }
             div { class: "{content_class} cq",
                 div { class: "backup-card gesture-grid",
-                    for (i, (icon, name_key, desc_key)) in rows.iter().enumerate() {
+                    for (i, (icon, name_key, desc_key, color)) in rows.iter().enumerate() {
                         if i > 0 {
                             div { class: "about-div" }
                         }
                         div { class: "gesture-row",
-                            span { class: "gesture-icon", dangerous_inner_html: "{crate::icons::svg_markup(*icon, 25, \"2.5\", \"currentColor\")}" }
+                            span { class: "gesture-icon {color}", dangerous_inner_html: "{crate::icons::svg_markup(*icon, 25, \"2.5\", \"currentColor\")}" }
                             div { class: "item-left",
                                 div { class: "gesture-name", "{i18n::t(name_key)}" }
                                 div { class: "gesture-desc", "{i18n::t(desc_key)}" }

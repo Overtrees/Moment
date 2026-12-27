@@ -18,6 +18,19 @@
        深色下不可见。全局 inherit 后各面自有 color
        规则仍胜出（特异性更高），漏设面随主题走。 */
     button, input[type="button"], input[type="submit"], input[type="reset"] { -webkit-appearance: none; appearance: none; color: inherit; }
+    /* 图标语义色类单源（2026-12-27 全页适配清账）：
+       动态语义色认类名不认内联 style（§39 F-2 棘轮
+       只减不增），九档与 tokens --icon-* 同名同值；
+       消费面（斜杠/指南/手势）类名由 Rust 映射表给。 */
+    .icon-tone-create { color: var(--icon-create); }
+    .icon-tone-data { color: var(--icon-data); }
+    .icon-tone-diag { color: var(--icon-diag); }
+    .icon-tone-connect { color: var(--icon-connect); }
+    .icon-tone-plugin { color: var(--icon-plugin); }
+    .icon-tone-weather { color: var(--icon-weather); }
+    .icon-tone-safe { color: var(--icon-safe); }
+    .icon-tone-warn { color: var(--icon-warn); }
+    .icon-tone-danger { color: var(--icon-danger); }
     /* 根背景双写（apply_root_bg）：html/body 内联 background-color 为画布/带区
        权威路径（原版同款直写，内联优先于本规则）；下两条规则是内联未设时的
        默认层，变量 --mn-root-bg 为同值镜像（探针/Diag 量测面）。 */

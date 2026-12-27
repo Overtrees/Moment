@@ -509,14 +509,39 @@ struct UserGuideView: View {
     }
     /// 无框分类色图标（指南图标批）：与拓展页
     /// 插件无框图标同体系，无正方形/椭圆包裹。
-    private func iconBadge(
-        _ icon: String, group: Int = 0) -> some View {
-        let color: Color = switch group {
-        case 1: T.catCreate
-        case 2: T.catOps
-        case 3: T.catDiag
-        default: T.accent
+    /// 条目语义色（2026-12-27 全页适配）：认条目
+    /// 功能本色与设置/扩展页同功能同色，组身份
+    /// 色退役。
+    private func entryColor(_ id: String) -> Color {
+        switch id {
+        case "backup", "queue", "continued",
+             "offline-shortcuts", "columns",
+             "gesture-columns":
+            return T.iconData
+        case "recycle", "slash", "quick",
+             "gesture-slash", "gesture-search":
+            return T.iconDiag
+        case "extensions", "shortcuts", "notify",
+             "gesture-swipe":
+            return T.iconConnect
+        case "official-plugins", "gesture-avatar", "cards":
+            return T.iconPlugin
+        case "weather":
+            return T.iconWeather
+        case "plugin-permissions", "ui-drive",
+             "gesture-longpress":
+            return T.iconWarn
+        case "note-lock", "first",
+             "gesture-multiselect":
+            return T.iconSafe
+        default:
+            return T.iconCreate
         }
+    }
+    private func iconBadge(
+        _ entry: GuideEntry) -> some View {
+        let color = entryColor(entry.id)
+        let icon = entry.icon
         return Image(systemName: icon)
             .iconToken(.row, color: color)
             .accessibilityHidden(true)
@@ -550,7 +575,7 @@ struct UserGuideView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: IconToken.rowSpacing(
                 scale: SubpageLayout.tier.chromeScale)) {
-                iconBadge(entry.icon, group: group)
+                iconBadge(entry)
                 VStack(alignment: .leading, spacing: 6) {
                     // 窄列胶囊纵排（272 批）：双列
                     // 标题独行、胶囊下置成行，不与
@@ -680,7 +705,7 @@ struct GuideHintRow: View {
                         Image(systemName:
                             Icons.lightbulb)
                             .iconToken(.row,
-                                       color: T.catCreate)
+                                       color: T.iconCreate)
                             .accessibilityHidden(true)
                         Text(Lang.t("guide.hint"))
                             .font(FontFactory.font(

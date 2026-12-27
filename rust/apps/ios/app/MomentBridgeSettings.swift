@@ -12,6 +12,8 @@ struct BridgeSettingsView: View {
     /// 时传 sheet 实际容器宽，谓词不认整窗。
     var containerW: CGFloat? = nil
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
     @ObservedObject var bridge =
         BridgeCoordinator.shared
     // 语言观察（fix_i18n_live_refresh，[197]）。
@@ -34,11 +36,6 @@ struct BridgeSettingsView: View {
         }
         #endif
         @Published var wideSub: Sub = .plugins
-        /// 插件段商店/已安装行直达分段请求：
-        /// nonce 使右栏/push 每次认新请求重建。
-        @Published var pluginTab:
-            BridgePluginSectionView.Tab = .installed
-        @Published var pluginTabNonce = 0
         func open(_ sub: Sub) {
             withAnimation { route = sub }
         }
@@ -305,7 +302,7 @@ struct BridgeSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: Icons.lock)
-                    .iconToken(.row, color: T.catDiag)
+                    .iconToken(.row, color: T.iconSafe)
                 Text(Lang.t("bridge.fingerprint"))
                     .font(FontFactory.font(
                         size: f16, weight: .bold))
@@ -358,21 +355,12 @@ struct BridgeSettingsView: View {
         .padding(.top, 12)
     }
 
-    /// 控制面组（四段差项批）：页副标题 +
-    /// 连接（hero 唯一入口 + 安全卡）→ 权限
-    /// 2×2 → 插件段 → 高级段；入口三行
-    /// （权限段头/插件/高级）作各段段首行，
-    /// 不另设重复入口卡。
+    /// 控制面组（2026-12-27 重构）：无页副
+    /// 标题/分组标签，连接（hero 唯一入口 +
+    /// 安全卡）→ 权限 2×2 → 插件卡 → 后台
+    /// 任务卡；特殊项只留状态文本。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-                    Text(Lang.t(
-                        "bridge.page_subtitle"))
-                        .font(FontFactory.font(
-                            size: f13,
-                            weight: .regular))
-                        .foregroundStyle(
-                            T.textSecondary)
-                        .padding(.top, 12)
                     heroCard
 
                     // 客户端密钥一次性显示（内存不落盘），
@@ -427,12 +415,28 @@ struct BridgeSettingsView: View {
                         securityCard
                     }
 
-                    permissionGrid
+                    // AI 权限卡仅配对时出现，未配
+                    // 对自动隐藏不占位；出现/消失
+                    // 淡入上移，减动效纯淡入。
+                    if bridge.isPaired {
+                        permissionGrid
+                            .transition(reduceMotion
+                                ? AnyTransition.opacity
+                                : AnyTransition.asymmetric(
+                                    insertion: .opacity
+                                        .combined(with:
+                                            .offset(y: 8)),
+                                    removal: .opacity
+                                        .combined(with:
+                                            .offset(y: -8))))
+                    }
                     pluginSection
                     advancedSection
 
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.easeOut(duration: 0.22),
+                   value: bridge.isPaired)
     }
 
     /// 本面实际容器内容宽：sheet 传参优先，
@@ -463,48 +467,38 @@ struct BridgeSettingsView: View {
             .frame(height: 0.5)
             .padding(.horizontal, 16)
     }
-    /// AI 插件四层 2×2 格（扩展融合批）：
-    /// 盾形组头 + 眼/铅笔/扳手/点按光标正式
-    /// 符号整组，授予态与一句说明逐格呈现；
-    /// 调整钮原地补授/收回，不换密钥。应用
-    /// 权限不在此面（设置权限组）。
+    /// AI 权限卡片分组（2026-12-27）：单张
+    /// glassCard 内调整钮行在上、2×2 格在下，
+    /// 眼/铅笔/扳手/点按光标正式符号整组，
+    /// 授予态与一句说明逐格呈现；仅配对时由
+    /// controlGroup 呈现，调整原地补授/收回
+    /// 不换密钥。应用权限不在此面。
     private var permissionGrid: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // 调整钮行右对齐居网格上方：卡片
+            // 仅配对时出现，无未配对禁用态；
+            // 与设置应用权限面不共用开关。
             HStack(spacing: 8) {
-                PermGlyphIcon(glyph: .shield)
-                    .frame(width: 28, height: 28)
-                Text(Lang.t(
-                    "bridge.group_permissions"))
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(T.textMain)
                 Spacer()
-                // 调整钮恒在（融合差项批）：未配
-                // 对时禁用呈现，配对后原地补授/
-                // 收回不换密钥；与设置应用权限
-                // 面不共用开关。
                 Button(Lang.t(
                     "bridge.permission_adjust")) {
                     ui.confirmAdjust = true
                 }
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
-                .foregroundStyle(bridge.isPaired
-                    ? T.accent : T.textSecondary)
+                .foregroundStyle(T.accent)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .background(
-                    (bridge.isPaired
-                        ? T.accent : T.textSecondary)
-                        .opacity(T.capsuleTintOpacity),
+                    T.accent.opacity(
+                        T.capsuleTintOpacity),
                     in: Capsule())
                 .bridgeHitTarget()
-                .disabled(!bridge.isPaired)
             }
             LazyVGrid(columns: [
-                GridItem(.flexible(), spacing: 12),
-                GridItem(.flexible(), spacing: 12),
-            ], spacing: 12) {
+                GridItem(.flexible(), spacing: 10),
+                GridItem(.flexible(), spacing: 10),
+            ], spacing: 10) {
                 permCell(.eye, "read",
                          "bridge.pair_cap_view_note")
                 permCell(.pencil, "write",
@@ -514,12 +508,11 @@ struct BridgeSettingsView: View {
                 permCell(.cursor, "ui",
                          "bridge.pair_cap_uidrive_note")
             }
-            Text(Lang.t("bridge.perm_split_note"))
-                .font(FontFactory.font(
-                    size: f12, weight: .regular))
-                .foregroundStyle(T.textSecondary)
         }
-        .padding(.top, 24)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
         .sheet(isPresented: $ui.confirmAdjust) {
             BridgeScopeEditorView(bridge: bridge)
                 .presentationDetents(
@@ -531,17 +524,16 @@ struct BridgeSettingsView: View {
     private func permCell(
         _ glyph: PermGlyph, _ scope: String,
         _ noteKey: String) -> some View {
-        let granted = bridge.isPaired
-            && (scope == "read"
-                || bridge.scopes.contains(scope))
+        let granted = scope == "read"
+            || bridge.scopes.contains(scope)
         return VStack(alignment: .leading,
-                      spacing: 6) {
+                      spacing: 8) {
             HStack(spacing: 8) {
                 PermGlyphIcon(glyph: glyph)
-                    .frame(width: 28, height: 28)
+                    .frame(width: 24, height: 24)
                 Text(scopeName(scope))
                     .font(FontFactory.font(
-                        size: f16, weight: .bold))
+                        size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
                 Text(Lang.t(granted
@@ -560,129 +552,86 @@ struct BridgeSettingsView: View {
         .frame(maxWidth: .infinity,
                maxHeight: .infinity,
                alignment: .topLeading)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .glassCard(radius: Radius.panel)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        // 格内去独立 glassCard：中性淡染底
+        // 圆角，半径认外卡同心派生。
+        .background(
+            T.textSecondary.opacity(
+                T.capsuleTintOpacity),
+            in: RoundedRectangle(
+                cornerRadius: Radius.concentric(
+                    outer: Radius.panel,
+                    inset: 16)))
         // 未授格弱化（半屏审计补差）：整格降
         // 透明，已授格保持全强度对照。
         .opacity(granted ? 1 : 0.55)
     }
-    /// 插件段（四段差项批）：段首入口行
-    /// 插件（摘要）+ 三行天气（已安装呈现，
-    /// 配置 secret 不先行，点按入天气页）/
-    /// 插件商店件数/已安装件数，直达对应
-    /// 分段。
+    /// 插件卡（2026-12-27 重构）：无分组
+    /// 标签/副标题，插件单入口（商店/已安
+    /// 装在插件页内分卡），天气行保留已安
+    /// 装状态文本；状态摘要行尾呈现。
     private var pluginSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(text: Lang.t(
-                Sub.plugins.pageTitleKey))
-            VStack(spacing: 0) {
-                SetRow(
-                    title: Lang.t(
-                        Sub.plugins.pageTitleKey),
-                    meta: pluginsSummary,
-                    icon: Icons.puzzlePiece,
-                    iconColor: T.catConnector,
-                    chevron: !wide,
-                    selected: wide
-                        && nav.wideSub == .plugins) {
-                    openPlugins(.installed)
-                }
-                entryDivider
-                SetRow(
-                    title: Lang.t("settings.weather"),
-                    meta: Lang.t(
-                        "bridge.weather_installed_note"),
-                    icon: Icons.cloudSun,
-                    iconColor: T.catCreate,
-                    chevron: !wide,
-                    selected: wide
-                        && nav.wideSub == .weather) {
-                    openSub(.weather)
-                }
-                entryDivider
-                SetRow(
-                    title: Lang.t(
-                        "bridge.plugin_store_title"),
-                    meta: Lang.tf(
-                        "bridge.store_count_row",
-                        ["count":
-                            "\(pluginStore.indexEntries.count)"]),
-                    icon: Icons.puzzlePiece,
-                    iconColor: T.catConnector,
-                    chevron: !wide) {
-                    openPlugins(.index)
-                }
-                entryDivider
-                SetRow(
-                    title: Lang.t(
-                        "bridge.plugin_tab_installed"),
-                    meta: Lang.tf(
-                        "bridge.installed_count_row",
-                        ["count":
-                            "\(pluginStore.installed.count)"]),
-                    icon: Icons.checklist,
-                    iconColor: T.catConnector,
-                    chevron: !wide) {
-                    openPlugins(.installed)
-                }
+        VStack(spacing: 0) {
+            SetRow(
+                title: Lang.t(
+                    Sub.plugins.pageTitleKey),
+                status: pluginsSummary,
+                icon: Icons.puzzlePiece,
+                iconColor: T.iconPlugin,
+                chevron: !wide,
+                selected: wide
+                    && nav.wideSub == .plugins) {
+                openSub(.plugins)
             }
-            .glassCard(radius: Radius.panel)
+            entryDivider
+            SetRow(
+                title: Lang.t("settings.weather"),
+                status: Lang.t(
+                    "bridge.plugin_tab_installed"),
+                icon: Icons.cloudSun,
+                iconColor: T.iconWeather,
+                chevron: !wide,
+                selected: wide
+                    && nav.wideSub == .weather) {
+                openSub(.weather)
+            }
         }
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
     }
-    /// 高级段（四段差项批）：段首入口行
-    /// 高级（队列+首条调用摘要）+ 两行
-    /// 自动化（入运行状态面）/记录与诊断
-    /// （入诊断页扩展面 .ext）。
+    /// 后台任务卡（原高级段改名，自动化入
+    /// 口退役——快捷指令在后台任务页内）：
+    /// 后台任务行状态认队列摘要，记录与诊
+    /// 断为诊断唯一产品入口面。
     private var advancedSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(text: Lang.t(
-                "bridge.advanced_title"))
-            VStack(spacing: 0) {
-                SetRow(
-                    title: Lang.t(
-                        "bridge.advanced_title"),
-                    meta: statusSummary,
-                    warnSuffix: queueWarnSuffix,
-                    icon: "", glyph: .wrench,
-                    iconColor: T.catDiag,
-                    chevron: !wide,
-                    selected: wide
-                        && nav.wideSub == .status) {
-                    openSub(.status)
-                }
-                entryDivider
-                SetRow(
-                    title: Lang.t(
-                        "bridge.adv_automation"),
-                    meta: Lang.t(
-                        "bridge.adv_shortcuts_list"),
-                    icon: Icons.shortcuts,
-                    iconColor: T.catOps,
-                    chevron: !wide) {
-                    openSub(.status)
-                }
-                entryDivider
-                SetRow(
-                    title: Lang.t(
-                        "bridge.records_diag_title"),
-                    meta: Lang.t("diag.entry_sub"),
-                    icon: Icons.stethoscope,
-                    iconColor: T.catDiag,
-                    chevron: !wide,
-                    selected: wide
-                        && nav.wideSub == .diag) {
-                    openSub(.diag)
-                }
+        VStack(spacing: 0) {
+            SetRow(
+                title: Lang.t(
+                    "bridge.background_tasks"),
+                status: statusSummary,
+                warnSuffix: queueWarnSuffix,
+                icon: "", glyph: .wrench,
+                iconColor: T.iconData,
+                chevron: !wide,
+                selected: wide
+                    && nav.wideSub == .status) {
+                openSub(.status)
             }
-            .glassCard(radius: Radius.panel)
+            entryDivider
+            SetRow(
+                title: Lang.t(
+                    "bridge.records_diag_title"),
+                icon: Icons.stethoscope,
+                iconColor: T.iconDiag,
+                chevron: !wide,
+                selected: wide
+                    && nav.wideSub == .diag) {
+                openSub(.diag)
+            }
         }
-    }
-    private func openPlugins(
-        _ tab: BridgePluginSectionView.Tab) {
-        nav.pluginTab = tab
-        nav.pluginTabNonce += 1
-        openSub(.plugins)
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
     }
     private var queueWarnSuffix: String? {
         guard let q = bridge.queueStatus,
@@ -690,7 +639,7 @@ struct BridgeSettingsView: View {
         return Lang.tf("bridge.queue_failed_suffix",
                        ["count": "\(q.failed)"])
     }
-    /// 首条调用摘要（272 批并入高级行摘要，
+    /// 首条调用摘要（272 批并入后台任务行状态，
     /// 无调用不显、不另设动态行/空态）。
     private var firstCallSummary: String? {
         guard let call = bridge.recentCalls.first
@@ -824,7 +773,7 @@ private func openSub(_ sub: Sub) {
                 "\(pluginStore.indexEntries.count)"])
     }
 
-    /// 高级行摘要：队列一句 + 首条调用一句
+    /// 后台任务行状态：队列一句 + 首条调用一句
     /// （272 批动态行退役后并入此行）。
     private var statusSummary: String {
         let queue: String
@@ -851,9 +800,7 @@ private func openSub(_ sub: Sub) {
         switch sub {
         case .plugins:
             BridgePluginSectionView(
-                containerW: subContainerW,
-                initialTab: nav.pluginTab)
-                .id("plugins-\(nav.pluginTabNonce)")
+                containerW: subContainerW)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
         case .status:
@@ -861,7 +808,7 @@ private func openSub(_ sub: Sub) {
         case .weather:
             WeatherView()
         case .diag:
-            // 诊断入口归扩展高级段：同一引擎
+            // 诊断入口归扩展后台任务卡：同一引擎
             // 扩展面 .ext；library 未接线时回落
             // 运行状态记录面，不假入口。
             if let library = bridge.library {
@@ -887,9 +834,9 @@ private func openSub(_ sub: Sub) {
         }
     }
 
-    /// 子页：插件/运行状态/天气/诊断
-    /// （四段差项批天气与诊断入口入扩展页；
-    /// 配对子页已撤、路由零残留）。
+    /// 子页：插件/后台任务/天气/诊断
+    /// （天气与诊断入口入扩展页；配对子页
+    /// 已撤、路由零残留）。
     enum Sub: Identifiable, Hashable {
         case plugins
         case status
@@ -908,7 +855,7 @@ private func openSub(_ sub: Sub) {
             case .plugins:
                 return "bridge.plugins_title"
             case .status:
-                return "bridge.adv_status"
+                return "bridge.background_tasks"
             case .weather:
                 return "settings.weather"
             case .diag:

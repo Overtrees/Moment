@@ -871,13 +871,15 @@ else
   bad "PU60-3 动作标示形态漂移（文字胶囊/自绘折线回潮或小圆单源漂移）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮（RowPressStyle radius 0）恰一，
-# 胶囊不再自成嵌套钮。改判（2026-12-27 扩展
-# 融合）：暂无功能折叠行退役，Button { 裸形
-# 归零；全文件钮恰二逐名——摘要跳转
-# Button(action: { ui.showBridge 与整行
-# Button(action: act)，新增嵌套钮即红。
+# 胶囊不再自成嵌套钮。改判（2026-12-27 去互
+# 链）：摘要跳转钮退役，Button { 裸形归零；
+# 全文件钮恰一——整行 Button(action: act)，
+# 新增嵌套钮/互链跳转即红。改判（CC368
+# 描述保留）：退役的是 splitLineText 跳转
+# 拼句，perm.split_line 纯文字描述保留恰
+# 一；旧 'split_line'=0 子串过宽误伤语言键。
 if census @f MomentPermissionsView.swift 'func rowAction' =1 'RowPressStyle(radius: 0)' =1 'Button(action: act)' =1 'Button {' \
-   =0 'Button(action:' "=$((1 + $(grep -c 'ui.showBridge = true' MomentPermissionsView.swift)))" 'ui.showBridge = true' P; then
+   =0 'Button(action:' =1 'ui.showBridge' =0 'splitLineText' =0 'perm.split_line' =1; then
   ok "PU60-4 整行命中（动作行整行成钮、无嵌套钮）"
 else
   bad "PU60-4 整行命中形态漂移"
@@ -925,7 +927,7 @@ new = {
     "perm.note_notifications": "长操作、队列与快捷指令自动化完成时提醒",
     "perm.note_location": "天气使用：显示所在城市的天气",
     "perm.note_live_activities":
-        "系统授权在此，偏好开关在扩展「运行状态」",
+        "长操作进度常驻显示",
     "perm.note_background":
         "系统调度中：热修复指令拉取与附件快照清理",
     "perm.note_push_env": "远程提醒需账号配套后才发送"},
@@ -935,7 +937,7 @@ new = {
     "perm.note_location":
         "In use by Weather: your city's weather",
     "perm.note_live_activities":
-        "System access here; the preference is in Extensions, Running status",
+        "Long-task progress stays visible",
     "perm.note_background":
         "System-scheduled: hot-fix fetch and "
         "attachment snapshot cleanup",

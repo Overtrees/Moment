@@ -489,26 +489,30 @@ extension EditorView {
                     menuItem(icon: Icons.arrowUturnBackward,
                              title: Lang.t("menu.undo"),
                              sub: Lang.t("menu.undo_sub"),
-                             dimmed: !editor.canUndo) {
+                             dimmed: !editor.canUndo,
+                             iconColor: T.iconData) {
                         editor.undo()
                     }
                     menuItem(icon: Icons.arrowUturnForward,
                              title: Lang.t("menu.redo"),
                              sub: Lang.t("menu.redo_sub"),
-                             dimmed: !editor.canRedo) {
+                             dimmed: !editor.canRedo,
+                             iconColor: T.iconDiag) {
                         editor.redo()
                     }
                     // 附件行上距 4（Web layers.rs 内联
                     // margin-top:4px，J2-F06）。
                     menuItem(icon: Icons.magnifyingglass,
-                             title: Lang.t("editor.find")) {
+                             title: Lang.t("editor.find"),
+                             iconColor: T.iconDiag) {
                         ui.showMenu = false
                         ui.showFind = true
                     }
                     menuItem(icon: Icons.paperclip,
                              title: Lang.t("menu.attach"),
                              sub: Lang.t("menu.attach_sub"),
-                             chevron: true) {
+                             chevron: true,
+                             iconColor: T.iconWarn) {
                         ui.showMenu = false
                         ui.showAttachChoice = true
                     }
@@ -520,6 +524,7 @@ extension EditorView {
                                      "lock.verifying")
                                  : Lang.t(
                                      "menu.export_sub"),
+                             iconColor: T.iconData,
                              chevron: true,
                              dimmed: ui.lockVerifying) {
                         // 导出/分享先验证（锁定篇，
@@ -558,7 +563,7 @@ extension EditorView {
                              title: Lang.t("menu.bg"),
                              sub: Lang.t("menu.bg_sub"),
                              chevron: true,
-                             iconColor: T.panelIconPurple) {
+                             iconColor: T.iconCreate) {
                         ui.showMenu = false
                         // 进场从出场态起播（Web sheet-wrap
                         // 首帧 is-closing 的等价处理）。

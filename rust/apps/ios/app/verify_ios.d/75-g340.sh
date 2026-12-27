@@ -23,11 +23,15 @@ checks = {
       "struct ExportFormatIcon: View",
       ".frame(width: 22, height: 22)",
       "lineWidth: 2 * k")),
+  # 改判（2026-12-27 B族清账）：分类色认语义别名 icon*（cat* 退役直认），
+  # markdown/zip、card/merge 拆行逐格式钉色，逐行区分判据不变。
   "colors": all(k in icons for k in (
-      "case .markdown, .zip: return T.catDiag",
-      "case .html: return T.catConnector",
-      "case .pdf: return T.catCreate",
-      "case .card, .merge: return T.catOps")),
+      "case .markdown: return T.iconDiag",
+      "case .zip: return T.iconData",
+      "case .html: return T.iconConnect",
+      "case .pdf: return T.iconCreate",
+      "case .card: return T.iconSafe",
+      "case .merge: return T.iconSafe")),
   "panel_rows": all(k in panel for k in (
       "glyph: .markdown", "glyph: .html",
       "glyph: .pdf", "glyph: .card",

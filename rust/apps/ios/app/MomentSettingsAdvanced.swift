@@ -12,6 +12,11 @@ import UIKit
 struct SetRow: View {
     var title: String
     var meta: String? = nil
+    /// 状态文本（2026-12-27 设置/扩展重构）：
+    /// 类 iOS WiFi/蓝牙行尾状态词，右对齐于
+    /// chevron 前；根页只留状态不留副标题
+    /// 描述，meta 只供二级子页说明行。
+    var status: String? = nil
     /// 警示后缀（B3/B4）：主 meta 保持 glass-label
     /// 色，仅后缀段着 warning 色、以空格续接。
     var warnSuffix: String? = nil
@@ -24,7 +29,7 @@ struct SetRow: View {
     var glyph: PermGlyph? = nil
     /// 图标分类色（图标令牌批）：默认 accent，
     /// 入口行按类别给 cat* 色，无框 row 档。
-    var iconColor: Color = T.accent
+    var iconColor: Color? = nil
     /// 危险行（设置族批）：标题 danger 色，
     /// meta 恒为后果一句。
     var danger: Bool = false
@@ -51,7 +56,8 @@ struct SetRow: View {
                 scale: SubpageLayout.tier
                     .chromeScale)) {
                 if let glyph {
-                    PermGlyphIcon(glyph: glyph)
+                    PermGlyphIcon(glyph: glyph,
+                                  colorOverride: iconColor)
                         .frame(width: IconToken.row
                             .slotSize(scale:
                                 SubpageLayout.tier
@@ -63,7 +69,7 @@ struct SetRow: View {
                 } else {
                     Image(systemName: icon)
                         .iconToken(.row,
-                                   color: iconColor)
+                                   color: iconColor ?? T.accent)
                 }
                 // 标题→meta 盒距 6（M1）：Web
                 // .item-left gap 4 + .set-row
@@ -80,7 +86,8 @@ struct SetRow: View {
                         HStack(spacing: 0) {
                             Text(meta)
                                 .foregroundStyle(T.glassLabel)
-                            if let warnSuffix {
+                            if status == nil,
+                               let warnSuffix {
                                 Text(" " + warnSuffix)
                                     .foregroundStyle(T.warning)
                             }
@@ -89,6 +96,26 @@ struct SetRow: View {
                     }
                 }
                 Spacer()
+                if let status {
+                    Text(status)
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                        .multilineTextAlignment(
+                            .trailing)
+                    if let warnSuffix {
+                        Text(warnSuffix)
+                            .font(FontFactory.font(
+                                size: f12,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.warning)
+                            .multilineTextAlignment(
+                                .trailing)
+                    }
+                }
                 if selected {
                     Image(systemName:
                         Icons.checkmarkCircleFill)
@@ -135,6 +162,8 @@ struct SettingsSubPage: View {
                 onOpenWeather: { onRoute?(.weather) })
         case .language:
             LanguageView()
+        case .visual:
+            VisualView()
         case .weather:
             WeatherView()
         case .permissions:
@@ -142,9 +171,10 @@ struct SettingsSubPage: View {
         case .bridge:
             BridgeSettingsView()
         case .diag:
-            // 设置其他组诊断行预置应用筛选
-            // （诊断线 74eb76b9 入口面 API）；
-            // 扩展视图归扩展记录段 .ext。
+            // 设置面无诊断入口（2026-12-27）；
+            // 本路由只供自检/截图场景直达应
+            // 用筛选，产品入口在扩展后台任务
+            // 面记录与诊断（.ext）。
             DiagView(library: library,
                      initialCategory: .app)
         }
@@ -159,7 +189,7 @@ struct ToggleRow: View {
     var meta: String? = nil
     var icon: String? = nil
     var glyph: PermGlyph? = nil
-    var iconColor: Color = T.accent
+    var iconColor: Color? = nil
     @Binding var isOn: Bool
     @ObservedObject private var fontHub = FontHub.shared
     private var f16: CGFloat {
@@ -172,11 +202,12 @@ struct ToggleRow: View {
         HStack(spacing: IconToken.rowSpacing(
             scale: SubpageLayout.tier.chromeScale)) {
             if let glyph {
-                PermGlyphIcon(glyph: glyph)
+                PermGlyphIcon(glyph: glyph,
+                                  colorOverride: iconColor)
                     .frame(width: 28, height: 28)
             } else if let icon {
                 Image(systemName: icon)
-                    .iconToken(.row, color: iconColor)
+                    .iconToken(.row, color: iconColor ?? T.accent)
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
@@ -457,35 +488,9 @@ func diagCategorySummaries(
 }
 
 // ── 设置分组差项行组件（2026-12-27）──────
-/// 主题行（外观子组首行）：原生深浅认系统
-/// （同规异法，Web 外观三档自绘）；meta 显
-/// 当前生效深浅 + 跟随系统，点按去系统设
-/// 置改，不在 App 内造第二主题开关。
-struct SettingsThemeRow: View {
-    @EnvironmentObject private var langStore: LangStore
-    @Environment(\.colorScheme)
-    private var colorScheme
-    var body: some View {
-        SetRow(title: Lang.t("settings.theme"),
-               meta: Lang.t(colorScheme == .dark
-                       ? "settings.theme_dark"
-                       : "settings.theme_light")
-                   + " · " + Lang.t(
-                       "settings.theme_system"),
-               icon: Icons.paintpalette,
-               iconColor: T.catCreate) {
-            if let url = URL(string:
-                UIApplication
-                    .openSettingsURLString) {
-                UIApplication.shared.open(url)
-            }
-        }
-    }
-}
-
 /// 灵动岛与锁屏进度开关行（编辑子组）：偏
 /// 好认 MomentLiveOps 单源（与扩展运行状
-/// 态同键同写点），系统授权在权限页三行。
+/// 态同键同写点）。
 struct SettingsLiveToggleRow: View {
     @EnvironmentObject private var langStore: LangStore
     final class LiveUI: ObservableObject {
@@ -498,7 +503,7 @@ struct SettingsLiveToggleRow: View {
             title: Lang.t("bridge.adv_live"),
             meta: Lang.t("bridge.adv_live_note"),
             icon: Icons.timer,
-            iconColor: T.catOps,
+            iconColor: T.iconConnect,
             isOn: Binding(
                 get: { ui.liveOn },
                 set: {
@@ -589,7 +594,7 @@ private var contactLabel: some View {
     HStack(spacing: IconToken.rowSpacing(
         scale: SubpageLayout.tier.chromeScale)) {
         Image(systemName: Icons.envelope)
-            .iconToken(.row, color: T.catCreate)
+            .iconToken(.row, color: T.iconConnect)
         Text(Lang.t("settings.contact"))
             .font(FontFactory.font(
                 size: f16, weight: .bold))
@@ -640,9 +645,9 @@ private func logContactDecision() {
 
 }
 
-/// 关于行（其他组内与指南/诊断/联系同
-/// 卡，形态对齐 Web：关于标题 + 版本值）。
-struct SettingsAboutRow: View {
+/// 版本号行（2026-12-27：「关于」改版本
+/// 号项，标题版本号 + 版本值状态文本）。
+struct SettingsVersionRow: View {
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var fontHub = FontHub.shared
     private var f16: CGFloat {
@@ -659,8 +664,8 @@ struct SettingsAboutRow: View {
         Image(systemName:
             Icons.infoCircle)
             .iconToken(.row,
-                color: T.catDiag)
-        Text(Lang.t("settings.about"))
+                color: T.iconDiag)
+        Text(Lang.t("settings.version"))
             .font(FontFactory.font(size: f16, weight: .bold))
             .foregroundStyle(T.textMain)
         Spacer()

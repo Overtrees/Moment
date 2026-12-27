@@ -202,8 +202,11 @@ for f in glob.glob("*.swift"):
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-ms = src.get("MomentHomeMultiSelect.swift", "") + src.get("MomentHomeGridSwipe.swift", "")
-grid = src.get("MomentHomeGrid.swift", "")
+# 改判（2026-12-27 B族清账）：SZ216 拆分后 gridRevealId 承载迁
+# MomentMultiSelectStore、网格 ForEach(memos) 迁 MomentHomeGridView，
+# 取材面随迁，单揭示/不折叠判据不变。
+ms = src.get("MomentHomeMultiSelect.swift", "") + src.get("MomentHomeGridSwipe.swift", "") + src.get("MomentMultiSelectStore.swift", "")
+grid = src.get("MomentHomeGrid.swift", "") + src.get("MomentHomeGridView.swift", "")
 scenes = src.get("MomentSimScenes.swift", "")
 sim = src.get("MomentSimHomeGrid.swift", "") + src.get("MomentSimHomeGridSwipe.swift", "")
 wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8", errors="ignore").read()
@@ -443,7 +446,7 @@ now = {
 }
 base = {
     "census_pos": 0,
-    "exact_ge3": 9,  # 2026-12-27 清账下调：category 三落点逐名派生+分类谓词相对化
+    "exact_ge3": 8,  # 2026-12-27 清账下调：category 派生+设置组数/STR 语数认名单长相对化
     "css_num": 9,  # 2026-12-27 清账回基线：横屏谓词认产品现算+lock-gate 认 max-height 在位
     "wf_pass_ge": 7,
     "wf_seq": 0,

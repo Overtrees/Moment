@@ -448,7 +448,7 @@ pub(crate) fn AuthGate(
                 onclick: move |e| e.stop_propagation(),
                 div { class: "lock-gate-head",
                     span { class: "lock-gate-icon", aria_hidden: "true",
-                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 22, stroke_width: "2".to_string(), stroke: "var(--color-accent)".to_string() }) }
+                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 22, stroke_width: "2".to_string(), stroke: "var(--icon-safe)".to_string() }) }
                     }
                     div { class: "lock-gate-head-text",
                         span { class: "multi-sheet-title lock-gate-title",

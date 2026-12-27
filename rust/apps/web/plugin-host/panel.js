@@ -1,13 +1,20 @@
-// Moment Web 扩展面（与 iOS 同语义）：
-// 主页状态优先（AI 连接 hero 唯一入口由
-// connection.js 单点呈现：配对确认/二维码同
-// 会话、四层勾选、安全卡、权限行；四层 2×2
-// 格认同一有效集、插件与高级入口摘要），
-// 插件子面商店管获得（分类 chips、侧载文件/
-// 链接只在商店段）、已安装管生命周期（运行/
-// 启停/卸载、更新徽章与更新执行只在已安装
-// 段），高级子面队列/通知/最近调用单处执行
-// 面 + 快捷指令与持续处理系统独有说明。安装
+// Moment Web 扩展面（与 iOS 同语义，2026-12-27
+// 十二条重构）：主页无卡片分组标签与副标题，只保
+// 留状态文本（AI 连接 hero 唯一入口由
+// connection.js 单点呈现；AI 权限卡仅配对后
+// 出现（淡入上移、reduced-motion 纯淡），卡内
+// 调整行在四层 2×2 格上方、非调整态格只呈授
+// 予状态、调整态点格切换；插件单入口、后台任务与记录
+// 与诊断入口，无商店/已安装分入口、无自动化入
+// 口）。插件页无 tab：商店卡片组在前、已安装卡
+// 片组在后各自独立，开发模式在已安装组下方（开
+// 启后可装未签名、常驻标记）；商店管获得（分类
+// chips、侧载只在商店组）、已安装管生命周期（运
+// 行/启停/卸载、更新执行只在已安装组）。后台任
+// 务子面队列/通知/最近调用单处执行。宽档（视口
+// ≥700，含手机横屏/平板/桌面/宽屏）主页双卡与
+// 插件双组、后台任务卡走双列，窄档单列序不变；
+// 空态卡常驻不折叠。安装
 // 四入口共用同一校验链：sha256 对账→
 // Ed25519 验签→声明校验→用户确认（权限用户
 // 话，不露工具名）→落盘；任一失败逐项五语
@@ -32,6 +39,7 @@
   // moment.share 本机开关（默认关，无远程开启
   // 面，同 iOS bridgePluginShareEnabled）。
   const LS_SHARE = "moment_web_share_enabled_v1";
+  const LS_DEV = "moment_web_dev_mode_v1";
   const LANG_CODES = ["zh-CN", "zh-TW", "en-US",
     "ja-JP", "ko-KR"];
   const CATEGORIES = ["all", "ops", "diag",
@@ -66,10 +74,7 @@
       errIndex: "商店索引拉取或解析失败",
       errMismatch: "插件与商店条目不一致，已拒绝",
       ui: "界面操控", relay: "连接 AI 助手",
-      readDesc: "查看笔记与状态，锁定笔记除外", writeDesc: "新建与编辑笔记，锁定笔记除外",
-      opsDesc: "备份、清理与诊断", uiDesc: "代为点击与输入，确认面除外",
       runStatus: "运行状态",
-      permScopeNote: "四层授权只约束 AI 与插件；应用权限在设置「权限」中。",
       relayPaired: "已配对", relayUnpaired: "未配对",
       relayConnected: "已连接", relayConnecting: "连接中",
       relayUnavailable: "Web 端尚未接入", pair: "开始配对",
@@ -82,8 +87,6 @@
       back: "返回", plugins: "插件",
       fingerprint: "设备指纹",
       disconnectNote: "断开后当前配对立即失效，需要重新配对才能再接入。",
-      heroNote: "在此开始配对，勾选要授予的能力。AI 助手与插件同受此勾选约束；正文端到端加密，中继不可读。",
-      permNote: "查看为必选；此处呈现配对有效集（期望与配对上限的交集），已配对可点格调整期望，未配对须先在上方配对勾选。",
       enabled: "已启用", disabled: "已停用",
       detail: "详情", declaredPerms: "所需权限",
       granted: "已授予", notGranted: "未授予",
@@ -106,17 +109,12 @@
       notifyDenied: "浏览器通知已拒绝，可在浏览器站点设置中开启",
       notifyDefault: "浏览器通知尚未请求",
       notifyAsk: "请求通知授权",
-      automationTitle: "自动化",
-      shortcutsNote: "快捷指令自动化是 iOS 系统独有能力，Web 端无对应入口；在 iPhone/iPad 上可用定时、充电或到达地点触发运行运维套件、拉取离线指令或运行指定插件。",
-      continuedNote: "持续处理（前台发起、切后台续跑）是 iOS 系统独有能力；Web 端长任务在页面打开期间运行，关闭标签页即中断。",
       pluginsSummary: "已安装 {installed} · 已启用 {enabled} · 可更新 {updates} · 商店 {store} 件",
-      subtitle: "连接 AI 助手、插件与自动化",
       weather: "天气", weatherNote: "已安装 · 首页天气数据源",
-      recordsDiag: "记录与诊断", advanced: "高级",
-      storeCount: "商店 {count} 件", installedCount: "已安装 {count} 件",
+      recordsDiag: "记录与诊断",
       advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先启用再运行" },
+      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起", },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
@@ -146,10 +144,7 @@
       errIndex: "商店索引拉取或解析失敗",
       errMismatch: "外掛與商店條目不一致，已拒絕",
       ui: "介面操控", relay: "連接 AI 助手",
-      readDesc: "查看筆記與狀態，鎖定筆記除外", writeDesc: "新建與編輯筆記，鎖定筆記除外",
-      opsDesc: "備份、清理與診斷", uiDesc: "代為點擊與輸入，確認面除外",
       runStatus: "運行狀態",
-      permScopeNote: "四層授權只約束 AI 與外掛；應用權限在設定「權限」中。",
       relayPaired: "已配對", relayUnpaired: "未配對",
       relayConnected: "已連接", relayConnecting: "連接中",
       relayUnavailable: "Web 端尚未接入", pair: "開始配對",
@@ -162,8 +157,6 @@
       back: "返回", plugins: "外掛",
       fingerprint: "裝置指紋",
       disconnectNote: "斷開後目前配對立即失效，需要重新配對才能再接入。",
-      heroNote: "在此開始配對，勾選要授予的能力。AI 助手與外掛同受此勾選約束；正文端到端加密，中繼不可讀。",
-      permNote: "查看為必選；此處呈現配對有效集（期望與配對上限的交集），已配對可點格調整期望，未配對須先在上方配對勾選。",
       enabled: "已啟用", disabled: "已停用",
       detail: "詳情", declaredPerms: "所需權限",
       granted: "已授予", notGranted: "未授予",
@@ -186,17 +179,12 @@
       notifyDenied: "瀏覽器通知已拒絕，可在瀏覽器網站設定中開啟",
       notifyDefault: "瀏覽器通知尚未請求",
       notifyAsk: "請求通知授權",
-      automationTitle: "自動化",
-      shortcutsNote: "捷徑自動化是 iOS 系統獨有能力，Web 端無對應入口；在 iPhone/iPad 上可用定時、充電或到達地點觸發執行維運套件、拉取離線指令或執行指定外掛。",
-      continuedNote: "持續處理（前景發起、切背景續跑）是 iOS 系統獨有能力；Web 端長任務在頁面開啟期間執行，關閉分頁即中斷。",
       pluginsSummary: "已安裝 {installed} · 已啟用 {enabled} · 可更新 {updates} · 商店 {store} 件",
-      subtitle: "連接 AI 助手、外掛與自動化",
       weather: "天氣", weatherNote: "已安裝 · 首頁天氣資料源",
-      recordsDiag: "記錄與診斷", advanced: "進階",
-      storeCount: "商店 {count} 件", installedCount: "已安裝 {count} 件",
+      recordsDiag: "記錄與診斷",
       advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先啟用再執行" },
+      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起", },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
@@ -234,12 +222,7 @@
       errMismatch:
         "Plugin does not match the store entry, rejected",
       ui: "UI control", relay: "Connect AI assistant",
-      readDesc: "View notes and status, except locked notes",
-      writeDesc: "Create and edit notes, except locked notes",
-      opsDesc: "Backup, cleanup and diagnostics",
-      uiDesc: "Tap/type for you, except confirmations",
       runStatus: "Running status",
-      permScopeNote: "These four layers bind AI and plugins only; app permissions live in Settings.",
       relayPaired: "Paired", relayUnpaired: "Not paired",
       relayConnected: "Connected",
       relayConnecting: "Connecting",
@@ -256,8 +239,6 @@
       back: "Back", plugins: "Plugins",
       fingerprint: "Device fingerprint",
       disconnectNote: "Disconnecting revokes this pairing at once; pair again to reconnect.",
-      heroNote: "Start pairing here and tick the capabilities to grant. The AI assistant and plugins share this grant; note bodies are end-to-end encrypted and unreadable to the relay.",
-      permNote: "View is required; this grid shows the paired effective set (desired ∩ pairing cap). When paired, tap a tile to adjust; when unpaired, tick scopes in pairing above.",
       enabled: "Enabled", disabled: "Disabled",
       detail: "Details", declaredPerms: "Permissions needed",
       granted: "Granted", notGranted: "Not granted",
@@ -281,17 +262,12 @@
       notifyDenied: "Browser notifications denied; enable them in site settings",
       notifyDefault: "Browser notifications not requested yet",
       notifyAsk: "Request notification permission",
-      automationTitle: "Automation",
-      shortcutsNote: "Shortcuts automation is iOS-only and has no Web entry; on iPhone/iPad it can run the ops suite, pull offline commands, or run a plugin on schedule, charging, or arrival.",
-      continuedNote: "Continued processing (start in foreground, keep running in background) is iOS-only; on Web long tasks run while the page stays open and stop when the tab closes.",
       pluginsSummary: "Installed {installed} · Enabled {enabled} · {updates} to update · Store {store}",
-      subtitle: "Connect AI assistants, plugins and automation",
       weather: "Weather", weatherNote: "Installed · home weather source",
-      recordsDiag: "Records & diagnostics", advanced: "Advanced",
-      storeCount: "Store · {count}", installedCount: "Installed · {count}",
+      recordsDiag: "Records & diagnostics",
       advSummaryQueue: "Queue {pending} pending · {failed} failed",
       firstCall: "Latest: {source} · {tool} · {result}",
-      runDisabled: "Disabled; enable it before running" },
+      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less", },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
@@ -323,10 +299,7 @@
       errIndex: "ストア索引の取得または解析に失敗",
       errMismatch: "ストア項目と一致しません。拒否しました",
       ui: "UI 操作", relay: "AI アシスタントを接続",
-      readDesc: "ノートと状態を表示（ロック中のメモを除く）", writeDesc: "ノートの作成と編集（ロック中のメモを除く）",
-      opsDesc: "バックアップ、整理、診断", uiDesc: "確認画面を除き、タップと入力を代行",
       runStatus: "実行状態",
-      permScopeNote: "四層は AI とプラグインのみを制限し、アプリ権限は設定にあります。",
       relayPaired: "ペアリング済み",
       relayUnpaired: "未ペアリング",
       relayConnected: "接続済み", relayConnecting: "接続中",
@@ -342,8 +315,6 @@
       back: "戻る", plugins: "プラグイン",
       fingerprint: "デバイス指紋",
       disconnectNote: "切断すると現在のペアリングは即時失効します。再接続には再ペアリングが必要です。",
-      heroNote: "ここでペアリングを開始し、付与する能力にチェックします。AI アシスタントとプラグインは同じ付与に従い、本文はエンドツーエンド暗号化され中継では読めません。",
-      permNote: "表示は必須です。この格子はペアリング有効集（希望∩上限）を示します。ペアリング済みはタップで希望を調整、未ペアリングは上で選択してください。",
       enabled: "有効", disabled: "無効",
       detail: "詳細", declaredPerms: "必要な権限",
       granted: "付与済み", notGranted: "未付与",
@@ -367,17 +338,12 @@
       notifyDenied: "ブラウザ通知は拒否されています。サイト設定で有効化してください",
       notifyDefault: "ブラウザ通知は未リクエスト",
       notifyAsk: "通知許可をリクエスト",
-      automationTitle: "自動化",
-      shortcutsNote: "ショートカット自動化は iOS 専用で Web には入口がありません。iPhone/iPad ではスケジュール・充電・到着で運用スイート、オフライン指令取得、指定プラグイン実行ができます。",
-      continuedNote: "継続処理（前面で開始し背景で続行）は iOS 専用です。Web ではページを開いている間だけ実行され、タブを閉じると中断します。",
       pluginsSummary: "インストール済み {installed} · 有効 {enabled} · 更新 {updates} · ストア {store} 件",
-      subtitle: "AI アシスタント、プラグイン、自動化を接続",
       weather: "天気", weatherNote: "インストール済み · ホーム天気ソース",
-      recordsDiag: "記録と診断", advanced: "詳細",
-      storeCount: "ストア {count} 件", installedCount: "インストール済み {count} 件",
+      recordsDiag: "記録と診断",
       advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
       firstCall: "最新：{source} · {tool} · {result}",
-      runDisabled: "無効です。有効化してから実行してください" },
+      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる", },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
@@ -407,10 +373,7 @@
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
       errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
       ui: "UI 조작", relay: "AI 어시스턴트 연결",
-      readDesc: "노트와 상태 보기, 잠긴 노트 제외", writeDesc: "노트 생성 및 편집, 잠긴 노트 제외",
-      opsDesc: "백업, 정리 및 진단", uiDesc: "확인 화면을 제외하고 대신 탭하고 입력",
       runStatus: "실행 상태",
-      permScopeNote: "네 단계는 AI와 플러그인만 제한하며, 앱 권한은 설정에 있습니다.",
       relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
       relayConnected: "연결됨", relayConnecting: "연결 중",
       relayUnavailable: "Web에서는 아직 지원 안 함",
@@ -425,8 +388,6 @@
       back: "뒤로", plugins: "플러그인",
       fingerprint: "기기 지문",
       disconnectNote: "연결을 해제하면 현재 페어링이 즉시 만료되며 다시 페어링해야 합니다.",
-      heroNote: "여기서 페어링을 시작하고 부여할 기능을 선택하세요. AI 어시스턴트와 플러그인은 같은 부여를 따르며 본문은 종단 간 암호화되어 중계에서 읽을 수 없습니다.",
-      permNote: "보기는 필수이며 이 격자는 페어링 유효 집합(희망∩상한)을 보여줍니다. 페어링 후 탭해 조정하고, 미페어링 시 위에서 선택하세요.",
       enabled: "사용 중", disabled: "사용 안 함",
       detail: "세부 정보", declaredPerms: "필요한 권한",
       granted: "부여됨", notGranted: "부여 안 됨",
@@ -450,17 +411,12 @@
       notifyDenied: "브라우저 알림 거부됨. 사이트 설정에서 켜세요",
       notifyDefault: "브라우저 알림 미요청",
       notifyAsk: "알림 권한 요청",
-      automationTitle: "자동화",
-      shortcutsNote: "단축어 자동화는 iOS 전용이며 Web에는 진입점이 없습니다. iPhone/iPad에서는 일정·충전·도착 시 운영 도구 실행, 오프라인 명령 가져오기, 지정 플러그인 실행이 가능합니다.",
-      continuedNote: "지속 처리(전경에서 시작해 배경에서 계속)는 iOS 전용입니다. Web에서는 페이지가 열려 있는 동안만 실행되며 탭을 닫으면 중단됩니다.",
       pluginsSummary: "설치됨 {installed} · 사용 중 {enabled} · 업데이트 {updates} · 스토어 {store}개",
-      subtitle: "AI 어시스턴트, 플러그인, 자동화 연결",
       weather: "날씨", weatherNote: "설치됨 · 홈 날씨 소스",
-      recordsDiag: "기록 및 진단", advanced: "고급",
-      storeCount: "스토어 {count}개", installedCount: "설치됨 {count}개",
+      recordsDiag: "기록 및 진단",
       advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
       firstCall: "최근: {source} · {tool} · {result}",
-      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요" },
+      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기", },
   };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
@@ -538,10 +494,15 @@
     let storeError = null;
     let busy = false;
     let view = "home"; // home | plugins | advanced
-    let tab = Object.keys(plugins).length
-      ? "installed" : "store";
+    let devMode = load(LS_DEV, false) === true;
     let category = "all";
     let showOther = false;
+    // AI 权限卡：仅配对后出现，调整模式由卡内
+    // 调整钮切换（非调整态格只呈状态）；出现
+    // 动画只在未配对→配对的首次出现播一次，
+    // 重渲染/调整切换不重播，断开后重置。
+    let capAdjusting = false;
+    let capShown = false;
     let detailId = null;
     const log = (msg) => opts.onLog && opts.onLog(msg);
     const ERR_TEXT = {
@@ -587,6 +548,21 @@
         background:rgba(128,128,128,.1);
         border:.5px solid rgba(128,128,128,.35);
         border-radius:10px;padding:6px 10px}
+      #mn-plugin-panel .mn-cols{display:grid;gap:0;
+        align-items:start}
+      @media (min-width:700px){
+        #mn-plugin-panel .mn-cols{
+          grid-template-columns:1fr 1fr;column-gap:12px}}
+      @keyframes mnCapIn{from{opacity:0;
+        transform:translateY(8px)}
+        to{opacity:1;transform:none}}
+      @keyframes mnCapFade{from{opacity:0}
+        to{opacity:1}}
+      #mn-plugin-panel .mn-cap-in{
+        animation:mnCapIn .28s ease-out}
+      @media (prefers-reduced-motion:reduce){
+        #mn-plugin-panel .mn-cap-in{
+          animation-name:mnCapFade}}
       </style><div style="background:var(--primary-bg,#fff);
       color:var(--text-main,#111);width:min(var(--sheet-cap,600px),100%);
       max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;
@@ -704,7 +680,8 @@
             !== H.REGISTRY.apiVersion.split(".")[0])
         throw err("plugin_bad_package",
           "version/tools/apiVersion invalid");
-      await H.verifyPackage(pkg);
+      await H.verifyPackage(pkg,
+        { allowUnsigned: devMode });
       H.declarationCheck(m);
       if (o.entry) {
         const mismatch =
@@ -837,13 +814,13 @@
     // 界面操控 navigation 橙；图标路径与 icons.rs
     // 同源字面，色认令牌回落值。
     const CAP_ICONS = {
-      read: ["var(--color-accent,#007aff)",
+      read: ["var(--color-accent)",
         "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
-      write: ["var(--cat-create,#d6336c)",
+      write: ["var(--icon-create)",
         "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"],
-      ops: ["var(--cat-diag,#008080)",
+      ops: ["var(--icon-diag)",
         "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
-      ui: ["var(--color-warning,#ff9500)",
+      ui: ["var(--icon-connect)",
         "M22 2 11 13|M22 2l-7 20-4-9-9-4z"],
     };
     const capSvg = (layer) => {
@@ -1037,9 +1014,10 @@
       }
       return { memos, forward, notes, receipts };
     }
-    const card = (inner) =>
-      `<div style="border:.5px solid rgba(128,128,128,.3);
-        border-radius:16px;padding:14px;margin-bottom:12px">
+    const card = (inner, attrs, styleExtra) =>
+      `<div ${attrs || ""} style="border:.5px solid
+        rgba(128,128,128,.3);border-radius:16px;
+        padding:14px;margin-bottom:12px;${styleExtra || ""}">
         ${inner}</div>`;
     const note = (s) =>
       `<div style="font-size:12px;opacity:.65;margin-top:6px">
@@ -1165,17 +1143,13 @@
     function wireNav(scope) {
       scope.querySelectorAll("[data-nav]").forEach((el) =>
         el.onclick = () => {
-          // 插件段商店/已安装行直达对应分段。
-          if (el.dataset.tabTarget) tab = el.dataset.tabTarget;
           view = el.dataset.nav; render();
         });
     }
-    // 主页段行（四段差项批）：标题+摘要+箭头，
-    // 插件/高级段行共用，data-home-row 供断言。
-    function homeRow(nav, tabTarget, title, meta) {
+    // 主页行：标题+状态文本+箭头，插件/后台任务/
+    // 记录与诊断行共用，data-home-row 供断言。
+    function homeRow(nav, title, meta) {
       return `<button data-nav="${nav}"`
-        + (tabTarget
-          ? ` data-tab-target="${tabTarget}"` : "")
         + ` data-home-row="${title}"
             style="width:100%;text-align:left;background:none;
               border:none;color:inherit;font:inherit;cursor:pointer;
@@ -1200,27 +1174,30 @@
         : paired ? t.relayPaired
         : st.state === "connecting" || st.state === "pairing"
           ? t.relayConnecting : t.relayUnpaired;
+      if (!paired) { capAdjusting = false; capShown = false; }
+      const capEnter = paired && !capShown;
+      if (paired) capShown = true;
+      const canAdjust = paired
+        && global.MomentRelayClient
+        && global.MomentRelayClient.updateScopes;
       const ids = Object.keys(plugins);
       const enabledN = ids.filter((id) =>
         plugins[id].enabled !== false).length;
       const { counts } = queueCounts();
       const first = mergedCalls()[0];
       bodyEl.innerHTML =
-        // 页副标题（四段差项批）+ 连接段。
-        `<div data-role="page-subtitle"
-            style="font-size:13px;opacity:.7;margin:2px 0 4px">
-            ${esc(lt("bridge.page_subtitle", t.subtitle))}</div>`
-        // 连接面在位认 hero 唯一入口（connection
-        // 单点呈现状态/配对/安全卡，权限只认
-        // 下方 2×2，连接槽不复述摘要行）；
-        // 未注入连接文案时回落状态摘要卡（配对/
-        // 吊销安全面标记在位、动作认 opts.relay）。
+        // 无页副标题、无卡片分组标签（条8）：连接
+        // 面在位认 hero 唯一入口（connection 单点
+        // 呈现状态/配对/安全卡，权限只认下方 2×2，
+        // 连接槽不复述摘要行）；未注入连接文案时
+        // 回落状态摘要卡（配对/吊销安全面标记在
+        // 位、动作认 opts.relay），只留状态文本。
         (connEl ? `<div data-role="connection-slot"></div>`
         : card(`<div style="display:flex;align-items:center;
             gap:10px">
             <span style="width:10px;height:10px;border-radius:50%;
-              background:${connected ? "#34c759"
-                : paired ? "#ff9f0a" : "rgba(128,128,128,.6)"}">
+              background:${connected ? "var(--icon-safe)"
+                : paired ? "var(--icon-warn)" : "rgba(128,128,128,.6)"}">
             </span>
             <strong data-role="status">${esc(status)}</strong>
             <span style="flex:1"></span>
@@ -1230,94 +1207,115 @@
                 : "moment.safety.pairing"}">
               ${esc(paired ? t.unpair : t.pair)}</button>` : ""}
           </div>
-          ${note(t.heroNote)}
           ${st && st.fingerprint
             ? note(t.fingerprint + " · " + st.fingerprint)
             : ""}
           ${paired ? note(t.disconnectNote) : ""}`))
-        // AI 四层 2×2 格（扩展融合）：图标/色认
-        // CAP_ICONS 同源字面，格面认配对有效集
-        // 现值；已配对点格调整期望（updateScopes
-        // 单写者、有效集=期望∩上限），未配对只
-        // 读呈现、勾选只在配对会话内（data-grant
-        // 只属连接面，不在此另立勾选账）。
-        + card(head(t.grants)
-          + `<div data-role="cap-grid"
-              data-safety="moment.safety.config"
-              style="display:grid;
-              grid-template-columns:1fr 1fr;gap:10px;
-              margin-top:8px">`
-          + ["read", "write", "ops", "ui"].map((layer) => {
-            const adjustable = paired && layer !== "read"
-              && global.MomentRelayClient
-              && global.MomentRelayClient.updateScopes;
-            return `<button type="button" data-cap="${layer}"
-              ${adjustable ? "" : "disabled"}
-              aria-pressed="${!!grants[layer]}"
-              style="display:block;padding:12px;text-align:left;
-              border-radius:16px;border:0;font:inherit;
-              color:inherit;
-              background:var(--glass-content-bg,rgba(127,127,127,.12));
-              cursor:${adjustable ? "pointer" : "default"};
-              opacity:1">
-              <span style="display:flex;align-items:center;gap:8px">
-                ${capSvg(layer)}
-                <strong>${esc(t[layer])}</strong>
-                <span style="margin-left:auto;font-size:12px;
-                  color:${grants[layer]
-                    ? "var(--color-success,#34c759)"
-                    : "var(--text-secondary,#888)"}">
-                  ${esc(grants[layer]
-                    ? t.granted : t.notGranted)}</span>
-              </span>
-              <span style="display:block;margin-top:6px;
-                font-size:12px;opacity:.75">
-                ${esc(lt("bridge.pair_cap_" + { read: "view",
-                  write: "edit", ops: "maintain",
-                  ui: "uidrive" }[layer] + "_note",
-                  t[layer + "Desc"]))}</span>
-            </button>`; }).join("")
-          + `</div>`
-          + note(t.permNote) + note(t.permScopeNote))
-        // 插件段三行：天气（已安装呈现，配置
-        // secret 不先行）/商店件数/已安装件数。
-        + card(head(t.plugins)
-          + note(tf(t.pluginsSummary, {
-              installed: ids.length, enabled: enabledN,
-              updates: Object.keys(updates).length,
-              store: storeEntries ? storeEntries.length : "…" }))
-          + `<div data-home-row="${esc(t.weather)}"
+        // AI 权限卡片分组（与 iOS 同值）：仅配对
+        // 后出现、未配对整卡隐藏，首次出现认
+        // mnCapIn 淡入上移（reduced-motion 纯淡）。
+        // 调整入口在卡内网格上方：非调整态格只呈
+        // 授予状态不可点，点调整进调整态后格可
+        // 点切换期望（updateScopes 单写者、有效
+        // 集=期望∩上限），按钮文案变收起；文案认
+        // lang bridge.permission_adjust/
+        // calls_show_less，STR adjust/collapse 回落，
+        // 格注认 pair_cap_*_note 同源。查看层恒锁。
+        + (paired ? card(
+            `<div style="display:flex;align-items:center;
+                margin-bottom:12px">
+              <span style="flex:1"></span>
+              <button type="button" data-act="cap-adjust"
+                ${canAdjust ? "" : "disabled"}
+                aria-pressed="${capAdjusting}">
+                ${esc(capAdjusting
+                  ? lt("bridge.calls_show_less", t.collapse)
+                  : lt("bridge.permission_adjust",
+                      t.adjust))}</button></div>`
+            + `<div data-role="cap-grid"
+                data-safety="moment.safety.config"
+                data-adjusting="${capAdjusting}"
+                style="display:grid;
+                grid-template-columns:1fr 1fr;gap:10px">`
+            + ["read", "write", "ops", "ui"].map((layer) => {
+              const adjustable = capAdjusting && canAdjust
+                && layer !== "read";
+              const capNote = lt("bridge.pair_cap_"
+                + { read: "view", write: "edit",
+                    ops: "maintain", ui: "uidrive" }[layer]
+                + "_note", "");
+              return `<button type="button" data-cap="${layer}"
+                ${adjustable ? "" : "disabled"}
+                aria-pressed="${!!grants[layer]}"
+                style="display:block;padding:12px;
+                text-align:left;border-radius:16px;border:0;
+                font:inherit;color:inherit;
+                background:var(--glass-content-bg,
+                  rgba(127,127,127,.12));
+                cursor:${adjustable ? "pointer" : "default"};
+                opacity:1">
+                <span style="display:flex;align-items:center;
+                  gap:8px">
+                  ${capSvg(layer)}
+                  <strong style="font-size:15px;
+                    font-weight:600">${esc(t[layer])}</strong>
+                  <span style="margin-left:auto;font-size:12px;
+                    color:${grants[layer]
+                      ? "var(--color-success,var(--icon-safe))"
+                      : "var(--text-secondary,#888)"}">
+                    ${esc(grants[layer]
+                      ? t.granted : t.notGranted)}</span>
+                </span>
+                ${capNote ? `<span style="display:block;
+                  font-size:12px;opacity:.65;margin-top:6px">
+                  ${esc(capNote)}</span>` : ""}
+              </button>`; }).join("")
+            + `</div>`,
+            capEnter ? `class="mn-cap-in"` : "",
+            "padding:14px 16px") : "")
+        // 双卡双列（宽档）：插件卡（天气状态行+
+        // 插件单入口，状态摘要在入口行；无商店/
+        // 已安装分入口）与后台任务卡（后台任务+
+        // 记录与诊断，均入运行状态面；无自动化
+        // 入口、高级改后台任务）。
+        + `<div class="mn-cols">`
+        + card(`<div data-home-row="${esc(t.weather)}"
               style="padding:10px 0;display:flex;gap:10px">
               <span style="flex:1"><strong>${esc(t.weather)}</strong>
               ${note(t.weatherNote)}</span></div>`
-          + homeRow("plugins", "store", t.store,
-              tf(t.storeCount, { count: storeEntries
-                ? storeEntries.length : "…" }))
-          + homeRow("plugins", "installed", t.installed,
-              tf(t.installedCount, { count: ids.length })
-              + (Object.keys(updates).length
-                ? " · " + Object.keys(updates).length
-                  + " " + t.update : "")))
-        // 高级段两行：自动化 / 记录与诊断，
-        // 均入运行状态面（队列/通知/最近调用）。
-        + card(head(t.advanced)
-          + note(tf(t.advSummaryQueue, counts))
-          + homeRow("advanced", "", t.automationTitle,
-              t.shortcutsNote)
-          + homeRow("advanced", "", t.recordsDiag,
+          + homeRow("plugins", t.plugins,
+              tf(t.pluginsSummary, {
+                installed: ids.length, enabled: enabledN,
+                updates: Object.keys(updates).length,
+                store: storeEntries
+                  ? storeEntries.length : "…" })))
+        + card(homeRow("advanced", t.backgroundTask,
+              tf(t.advSummaryQueue, counts))
+          + homeRow("advanced", t.recordsDiag,
               first ? tf(t.firstCall, {
                   source: first.source,
                   tool: toolLabel(first.tool),
                   result: first.ok ? t.callOk : t.callFailed })
-                : t.callsEmpty));
+                : t.callsEmpty))
+        + `</div>`;
       wireNav(bodyEl);
       if (connEl) {
         const slot = bodyEl.querySelector(
           "[data-role=connection-slot]");
         if (slot) slot.appendChild(connEl);
       }
+      const capBtn = bodyEl.querySelector(
+        "[data-act=cap-adjust]");
+      if (capBtn) capBtn.onclick = () => {
+        capAdjusting = !capAdjusting;
+        log("plugin scope adjust mode "
+          + (capAdjusting ? "on" : "off")
+          + " src=plugin-panel");
+        renderHome();
+      };
       bodyEl.querySelectorAll("[data-cap]")
         .forEach((el) => el.onclick = () => {
+          if (!capAdjusting) return;
           const layer = el.dataset.cap;
           const cur = relayState();
           const base = (cur && (cur.desiredScopes
@@ -1350,35 +1348,18 @@
         render();
       };
     }
+    // 插件页（条11）：无 tab，商店卡片组在前、
+    // 已安装卡片组在后各自独立（宽档双列、窄档
+    // 单列序不变），开发模式在已安装组下方。
     function renderPlugins() {
-      const ids = Object.keys(plugins);
-      const seg = `<div style="display:flex;gap:8px">
-        <button data-tab="installed" aria-pressed="${tab === "installed"}"
-          style="${tab === "installed" ? "font-weight:700" : ""}">
-          ${esc(lt("bridge.plugin_tab_installed_count",
-            t.installed + " {count}").replace(
-              "{count}", ids.length))
-          }${Object.keys(updates).length
-            ? " · " + Object.keys(updates).length + " "
-              + esc(t.update) : ""}</button>
-        <button data-tab="store" aria-pressed="${tab === "store"}"
-          style="${tab === "store" ? "font-weight:700" : ""}">
-          ${esc(lt("bridge.plugin_tab_store_count",
-            t.store + " {count}").replace("{count}",
-              storeEntries ? storeEntries.length : "…"))}
-        </button></div>`;
-      bodyEl.innerHTML = backBtn() + seg
-        + `<div data-role="list" style="margin-top:8px">
-            ${esc(t.loading)}</div>`;
+      bodyEl.innerHTML = backBtn()
+        + `<div class="mn-cols">
+            <div data-role="store-col"></div>
+            <div data-role="installed-col"></div>
+          </div>`;
       wireNav(bodyEl);
-      bodyEl.querySelectorAll("[data-tab]").forEach((el) =>
-        el.onclick = () => {
-          tab = el.dataset.tab;
-          detailId = null;
-          renderPlugins();
-        });
-      if (tab === "installed") renderInstalled();
-      else renderStore();
+      renderInstalled();
+      renderStore();
     }
     function wireUpdateButtons(scope) {
       scope.querySelectorAll("[data-update]")
@@ -1388,7 +1369,6 @@
             if (!entry) return;
             const m = await updateFromEntry(entry);
             if (m) {
-              tab = "installed";
               renderPlugins();
               showResult(t.updatedOk + " " + m.name
                 + " " + m.version);
@@ -1396,13 +1376,28 @@
           }));
     }
     function renderInstalled() {
-      const listEl = bodyEl.querySelector("[data-role=list]");
+      const colEl = bodyEl.querySelector(
+        "[data-role=installed-col]");
+      if (!colEl) return;
       const ids = Object.keys(plugins);
+      const unsignedN = ids.filter((id) =>
+        !plugins[id].manifest.signature).length;
       const headHtml = `<div style="display:flex;
-        justify-content:flex-end">
+        justify-content:space-between;align-items:center">
+        <strong>${esc(lt(
+          "bridge.plugin_tab_installed_count",
+          t.installed + " {count}").replace(
+            "{count}", ids.length))}${Object
+              .keys(updates).length
+            ? " · " + Object.keys(updates).length + " "
+              + esc(t.update) : ""}</strong>
         <button data-act="check-updates">
           ${esc(t.checkUpdates)}</button></div>`;
-      listEl.innerHTML = headHtml + (ids.length
+      // 已安装卡片组（空态卡常驻）+ 开发模式卡
+      // 在其下方（条11）：开启须确认，开启后可
+      // 装未签名且常驻标记，状态文本呈开关现值
+      // 与未签名件数。
+      colEl.innerHTML = card(headHtml + (ids.length
         ? ids.map((id) => {
           const rec = plugins[id];
           const m = rec.manifest;
@@ -1417,7 +1412,8 @@
           return row(disp ? locName(disp) : m.name,
             disp ? locDesc(disp) : "",
             `${m.version} · ${m.author} · `
-              + (enabled ? t.enabled : t.disabled),
+              + (enabled ? t.enabled : t.disabled)
+              + (m.signature ? "" : " · " + t.unsigned),
             `<button data-run="${esc(id)}"
                ${enabled ? "" : "disabled"}>${esc(t.run)}</button>
              <label style="font-size:13px">
@@ -1438,8 +1434,23 @@
         }).join("")
         : `<div data-role="installed-empty"
             style="padding:16px 0;opacity:.7">
-            ${esc(t.installedEmpty)}</div>`);
-      listEl.querySelector("[data-act=check-updates]")
+            ${esc(t.installedEmpty)}</div>`))
+        + card(`<div data-role="dev-mode"
+            style="display:flex;align-items:center;gap:10px">
+            <span style="flex:1"><strong>${esc(t.devMode)}</strong>
+            ${note((devMode ? t.enabled : t.disabled)
+              + (unsignedN
+                ? " · " + esc(lt(
+                    "bridge.adv_unsigned_count",
+                    t.unsigned + " {count}").replace(
+                      "{count}", unsignedN))
+                : ""))}</span>
+            <input type="checkbox" data-act="dev-mode"
+              data-safety="moment.safety.config"
+              aria-label="${esc(t.devMode)}"
+              ${devMode ? "checked" : ""}>
+          </div>`);
+      colEl.querySelector("[data-act=check-updates]")
         .onclick = () => guarded("check-updates", async () => {
           await loadStore(true);
           if (storeError) throw storeError;
@@ -1451,8 +1462,25 @@
                 + " " + p.version).join("\n")
             : t.upToDate);
         });
-      wireUpdateButtons(listEl);
-      listEl.querySelectorAll("[data-enable]")
+      colEl.querySelector("[data-act=dev-mode]")
+        .onchange = (el) => {
+          const on = el.target.checked;
+          if (on && !confirm(
+              lt("bridge.adv_dev_confirm_title",
+                t.devConfirmTitle) + "\n"
+              + lt("bridge.adv_dev_confirm_note",
+                t.devConfirmNote))) {
+            el.target.checked = false;
+            return;
+          }
+          devMode = on;
+          save(LS_DEV, devMode);
+          log("plugin dev mode " + (on ? "on" : "off")
+            + " src=plugin-panel");
+          renderInstalled();
+        };
+      wireUpdateButtons(colEl);
+      colEl.querySelectorAll("[data-enable]")
         .forEach((el) => el.onchange = () => {
           const id = el.dataset.enable;
           plugins[id].enabled = el.checked;
@@ -1461,13 +1489,13 @@
             + " id=" + id + " src=plugin-panel");
           renderInstalled();
         });
-      listEl.querySelectorAll("[data-detail]")
+      colEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
           detailId = detailId === el.dataset.detail
             ? null : el.dataset.detail;
           renderInstalled();
         });
-      listEl.querySelectorAll("[data-remove]")
+      colEl.querySelectorAll("[data-remove]")
         .forEach((el) => el.onclick = () => {
           const id = el.dataset.remove;
           const name = plugins[id]
@@ -1481,8 +1509,9 @@
           log("plugin remove id=" + id
             + " cleared=" + cleared + " src=plugin-panel");
           renderInstalled();
+          renderStore();
         });
-      listEl.querySelectorAll("[data-run]")
+      colEl.querySelectorAll("[data-run]")
         .forEach((el) => el.onclick = () =>
           runInstalled(el.dataset.run));
     }
@@ -1530,7 +1559,8 @@
         if (opts.snapshotProvider)
           opts.snapshot = await opts.snapshotProvider();
         const pkg = H.parsePackage(rec.source);
-        await H.verifyPackage(pkg);
+        await H.verifyPackage(pkg,
+          { allowUnsigned: devMode });
         const out = await H.runPlugin(pkg, opts.snapshot,
           grants, {
             confirm: (manifest, title, message) =>
@@ -1590,11 +1620,15 @@
       }
     }
     async function renderStore() {
-      const listEl = bodyEl.querySelector("[data-role=list]");
+      const listEl = bodyEl.querySelector(
+        "[data-role=store-col]");
       if (!listEl) return;
-      listEl.textContent = t.loading;
+      if (!storeEntries)
+        listEl.innerHTML = card(esc(t.loading));
       await loadStore(false);
-      if (view !== "plugins" || tab !== "store") return;
+      if (view !== "plugins"
+          || !bodyEl.querySelector(
+            "[data-role=store-col]")) return;
       const entries = storeEntries || [];
       const chips = `<div data-role="chips"
           style="display:flex;gap:8px;overflow-x:auto;
@@ -1630,10 +1664,13 @@
           </div>
           ${note(lt("bridge.plugin_link_note", ""))}
         </div></div>`;
-      listEl.innerHTML =
+      // 商店卡片组（空态/错误态卡常驻）。
+      listEl.innerHTML = card(
         `<div style="display:flex;justify-content:space-between;
             align-items:center">
-          <strong>${esc(t.store)}</strong>
+          <strong>${esc(lt("bridge.plugin_tab_store_count",
+            t.store + " {count}").replace("{count}",
+              entries.length))}</strong>
           <button data-act="refresh-store">${esc(t.refresh)}</button>
         </div>`
         + chips
@@ -1642,8 +1679,8 @@
               ${esc(errText(storeError))}</div>`
           : visible.length ? visible.map((p) => {
             const inst = plugins[p.id];
-            // 商店只显状态徽章（点按跳已安装段），
-            // 更新执行只在已安装段，不留第二入口。
+            // 商店只显状态徽章（点按展开已安装组
+            // 对应详情），更新执行只在已安装组。
             const btn = !inst
               ? `<button data-install="${esc(p.id)}"
                   data-safety="moment.safety.install">
@@ -1668,7 +1705,7 @@
           : `<div data-role="store-empty"
               style="padding:16px 0;opacity:.7">
               ${esc(t.storeEmpty)}</div>`)
-        + other;
+        + other);
       listEl.querySelector("[data-act=refresh-store]")
         .onclick = () => guarded("store-refresh", async () => {
           await loadStore(true);
@@ -1689,9 +1726,12 @@
         });
       listEl.querySelectorAll("[data-view-installed]")
         .forEach((el) => el.onclick = () => {
-          tab = "installed";
           detailId = el.dataset.viewInstalled;
-          renderPlugins();
+          renderInstalled();
+          const col = bodyEl.querySelector(
+            "[data-role=installed-col]");
+          if (col) col.scrollIntoView(
+            { behavior: "smooth", block: "start" });
         });
       listEl.querySelectorAll("[data-install]")
         .forEach((el) => el.onclick = () =>
@@ -1704,7 +1744,6 @@
               expectedSha: entry.sha256, entry,
               src: "store", sourceLabel: entry.url });
             if (m) {
-              tab = "installed";
               renderPlugins();
               showResult(t.installedOk + " " + m.name
                 + " " + m.version);
@@ -1724,7 +1763,6 @@
             "[data-role=link-url]");
           const m = await installFromLink(input.value);
           if (m) {
-            tab = "installed";
             renderPlugins();
             showResult(t.installedOk + " " + m.name
               + " " + m.version);
@@ -1743,7 +1781,6 @@
           guarded("file", async () => {
             const m = await installFromFile(file);
             if (m) {
-              tab = "installed";
               renderPlugins();
               showResult(t.installedOk + " " + m.name
                 + " " + m.version);
@@ -1771,14 +1808,16 @@
             padding:8px 0">${esc(t.queueEmpty)}</div>`;
       const notifyPerm = typeof Notification !== "undefined"
         ? Notification.permission : "denied";
+      // 后台任务面（条10）：队列/通知/最近调用
+      // 卡宽档双列、窄档单列，空态卡常驻；无自
+      // 动化卡。
       bodyEl.innerHTML = backBtn()
+        + `<div class="mn-cols">`
         + card(head(t.queueTitle)
           + note(tf(t.advSummaryQueue, counts)
             + " · " + t.queueDone + " " + counts.done
             + " · " + t.queueExpired + " " + counts.expired)
           + queueDetail + note(t.queueNote))
-        + card(head(t.automationTitle)
-          + note(t.shortcutsNote) + note(t.continuedNote))
         + card(head(t.notifyTitle) + note(t.notifyNote)
           + note(notifyPerm === "granted"
             ? t.notifyGranted
@@ -1798,7 +1837,8 @@
                 c.ts).toLocaleString())}</span>
             </div>`).join("")
             : `<div data-role="calls-empty" style="opacity:.7;
-                padding:8px 0">${esc(t.callsEmpty)}</div>`));
+                padding:8px 0">${esc(t.callsEmpty)}</div>`))
+        + `</div>`;
       wireNav(bodyEl);
       const ask = bodyEl.querySelector("[data-act=notify-ask]");
       if (ask) ask.onclick = async () => {

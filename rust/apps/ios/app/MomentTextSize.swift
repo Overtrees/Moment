@@ -1,9 +1,8 @@
 // ── 文字大小行 + 行内展开调节（feat_text_size，
 // 用户 2026-11-29 裁定）──────────────────────
-// 呈现（用户两方案评估后定行内展开）：设置页
-// 「文字大小」行可点击，调节 UI 在外观卡内、
-// 本行下方原地展开，语言行随 withAnimation 栈
-// 内回流下沉让位；再点收起。展开区自上而下：
+// 呈现（用户两方案评估后定行内展开）：界面
+// 视觉页「文字大小」独立卡行可点击，调节 UI
+// 在卡内本行下方原地展开；再点收起。展开区：
 // 说明一句 / 「跟随系统」归位行 / 滑杆（小/大
 // + 刻度）/ 「无障碍设置中的更多内容…」链接
 // 行。不单设预览行——设置页本身即预览（行文
@@ -82,9 +81,9 @@ final class TextSizeRowModel: ObservableObject {
     @Published var expanded = false
 }
 
-/// 设置页「文字大小」行（行本体 + 行内展开）：
-/// 设置页外观卡内只留一个落点 TextSizeRow()，
-/// 行构造/展开状态/控件全在此文件。
+/// 界面视觉页「文字大小」行（行本体 + 行
+/// 内展开）：独立卡内只留一个落点，行构
+/// 造/展开状态/控件全在此文件。
 struct TextSizeRow: View {
     @ObservedObject private var hub = FontHub.shared
     // 语言观察（fix_i18n_live_refresh）：本行/本
@@ -157,7 +156,7 @@ struct TextSizeRow: View {
                     Image(systemName:
                         Icons.textformatSize)
                         .iconToken(.row,
-                                   color: T.catCreate)
+                                   color: T.iconDiag)
                     // 标题→副文案盒距 4（与原静态
                     // 行同账，Web 外观行口径）。
                     VStack(alignment: .leading,
@@ -426,5 +425,244 @@ struct TextSizeSliderControl: View {
         .frame(height: 58)
         .opacity(hub.textSizeOverride == nil
                      ? 0.55 : 1)
+    }
+}
+
+// ── 界面视觉页（2026-12-27 设置重构）──────
+// 深色改背景色三项行内选择、文字大小各自
+// 独立卡；编辑分组卡退役后双栏默认/灵动岛
+// 开关归位本页编辑卡（功能不丢、键与写点
+// 不变）。背景色偏好单源 BackgroundModeStore，
+// 根面 preferredColorScheme 消费，跟随系统
+// 即不覆盖（nil），不造第二主题机制。
+final class BackgroundModeStore: ObservableObject {
+    static let shared = BackgroundModeStore()
+    @Published var mode: String {
+        didSet {
+            UserDefaults.standard.set(
+                mode, forKey: "backgroundMode")
+        }
+    }
+    private init() {
+        let v = UserDefaults.standard
+            .string(forKey: "backgroundMode")
+        mode = ["system", "light", "dark"]
+            .contains(v ?? "") ? v! : "system"
+    }
+    var colorScheme: ColorScheme? {
+        switch mode {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
+        }
+    }
+    var wordKey: String {
+        switch mode {
+        case "light": return "settings.theme_light"
+        case "dark": return "settings.theme_dark"
+        default: return "settings.theme_system"
+        }
+    }
+    func set(_ v: String) {
+        guard v != mode else { return }
+        mode = v
+        DiagLog.shared.log(.info,
+            "SET background mode=" + v
+            + " src=settings-visual")
+    }
+}
+
+struct VisualView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var bg =
+        BackgroundModeStore.shared
+    @ObservedObject private var duo = DuoChrome.shared
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+
+    private var backgroundCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: IconToken.rowSpacing(
+                scale: SubpageLayout.tier
+                    .chromeScale)) {
+                Image(systemName: Icons.paintpalette)
+                    .iconToken(.row,
+                               color: T.iconCreate)
+                Text(Lang.t("settings.background"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Spacer()
+                Text(Lang.t(bg.wordKey))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+            }
+            Picker("", selection: Binding(
+                get: { bg.mode },
+                set: { bg.set($0) })) {
+                Text(Lang.t("settings.theme_system"))
+                    .tag("system")
+                Text(Lang.t("settings.theme_light"))
+                    .tag("light")
+                Text(Lang.t("settings.theme_dark"))
+                    .tag("dark")
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel(
+                Lang.t("settings.background"))
+        }
+        .padding(.horizontal, 16
+                 * SubpageLayout.tier.rowPadH)
+        .padding(.vertical, 14
+                 * SubpageLayout.tier.rowPadV)
+        .glassCard(radius: Radius.panel)
+    }
+
+    private var textCard: some View {
+        TextSizeRow()
+            .glassCard(radius: Radius.panel)
+    }
+
+    /// 编辑卡：双栏默认开关（形态分键偏好，
+    /// 与编辑页菜单即时开关同键；不可双栏形
+    /// 态不显、卡内只余灵动岛行不空卡）+
+    /// 灵动岛与锁屏进度开关。
+    private var editCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                text: Lang.t("settings.edit_group"),
+                topPad: 24)
+            VStack(spacing: 0) {
+                if duo.twoPaneCapable {
+                    HStack(spacing: 11) {
+                        Image(systemName:
+                            Icons.rectangleSplit2x1)
+                            .foregroundStyle(T.iconData)
+                            .frame(width: 24, height: 24)
+                        VStack(alignment: .leading,
+                               spacing: 1) {
+                            Text(Lang.t("menu.twopane"))
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.textMain)
+                            Text(Lang.t(
+                                "menu.twopane_sub"))
+                                .font(FontFactory.font(
+                                    size: f12,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                        }
+                        Spacer()
+                        Toggle("", isOn: Binding(
+                            get: {
+                                let form =
+                                    duo.twoPaneForm
+                                let key =
+                                    "editorIndependentScroll."
+                                    + form.rawValue
+                                if let v = UserDefaults
+                                    .standard
+                                    .object(forKey: key)
+                                    as? Bool {
+                                    return v
+                                }
+                                return DuoChrome
+                                    .twoPaneDefaultOn(form)
+                            },
+                            set: { v in
+                                UserDefaults.standard
+                                    .set(v, forKey:
+                                        "editorIndependentScroll."
+                                        + duo.twoPaneForm
+                                            .rawValue)
+                                DiagLog.shared.log(
+                                    .info,
+                                    "EDIT twoPane default="
+                                    + "\(v ? 1 : 0)"
+                                    + " form="
+                                    + duo.twoPaneForm
+                                        .rawValue
+                                    + " src=settings-visual")
+                            }))
+                            .labelsHidden()
+                            .tint(T.accent)
+                            .accessibilityLabel(
+                                Lang.t("menu.twopane"))
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 56)
+                    Rectangle().fill(T.borderSoft)
+                        .frame(height: 0.5)
+                        .padding(.horizontal, 16)
+                }
+                SettingsLiveToggleRow()
+            }
+            .glassCard(radius: Radius.panel)
+        }
+    }
+
+    var body: some View {
+        ChromeView(title: Lang.t("settings.visual"),
+                   onBack: { dismiss() },
+                   column: .wide) {
+            ScrollView {
+                // 双列按内容特性：左背景色（短选
+                // 择卡）+编辑开关卡，右文字大小
+                // （展开调节高卡）独占右栏，展开
+                // 不挤左栏；单列背景→文字→编辑。
+                if SubpageLayout.tier
+                    .settingsTwoColumn {
+                    HStack(alignment: .top,
+                           spacing: SubpageTier
+                            .groupGutter) {
+                        VStack(alignment: .leading,
+                               spacing: 12) {
+                            backgroundCard
+                            editCard
+                        }
+                        .frame(maxWidth: .infinity)
+                        textCard
+                            .frame(maxWidth: .infinity)
+                    }
+                    .padding(.top, 12)
+                    .settingsContentFrame(.wide)
+                } else {
+                    VStack(alignment: .leading,
+                           spacing: 12) {
+                        backgroundCard
+                        textCard
+                        editCard
+                    }
+                    .padding(.top, 12)
+                    .settingsContentFrame(.wide)
+                }
+            }
+        }
+        .onAppear {
+            DiagLog.shared.log(.trace,
+                "SET visual enter")
+        }
+        .background(UITestAnchor(
+            providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "settings.visual", kind: "page",
+                instance: "-",
+                state: [
+                    "background": { bg.mode },
+                ])
+        })
     }
 }

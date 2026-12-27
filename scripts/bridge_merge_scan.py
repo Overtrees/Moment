@@ -142,7 +142,9 @@ def check(overrides=None, lang_overrides=None):
     # 只在权限行；已配对授权胶囊面退役。
     perm = section(setv, "private var permissionGrid",
                    "private var queueWarnSuffix")
-    need('"bridge.group_permissions"' in perm
+    # 2026-12-27 改判：分组标签退役，
+    # 授权面只认四格+调整编辑器。
+    need('"bridge.group_permissions"' not in perm
          and "permissionGrid" in setv
          and setv.count("BridgeScopeEditorView(") == 1
          and "BridgeScopeEditorView(" in perm

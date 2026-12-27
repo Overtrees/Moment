@@ -304,17 +304,17 @@ enum IconToken {
 }
 
 /// 分类色映射单源（设置入口与插件共用）：四类
-/// 认 MomentTokens cat* 明暗双值，未知类回落
-/// accent。插件声明 tint 字符串与设置入口类别
-/// 同走本映射，禁各面自写色表。
+/// 认语义别名 icon* 明暗双值，未知类回落次级
+/// 灰（accent 只表选中/主动作）。插件声明
+/// tint 与设置入口类别同走本映射。
 enum IconCategory {
     static func color(_ key: String) -> Color {
         switch key {
-        case "ops": return T.catOps
-        case "diag": return T.catDiag
-        case "create": return T.catCreate
-        case "connector": return T.catConnector
-        default: return T.accent
+        case "ops": return T.iconData
+        case "diag": return T.iconDiag
+        case "create": return T.iconCreate
+        case "connector": return T.iconConnect
+        default: return T.textSecondary
         }
     }
 }
@@ -401,10 +401,12 @@ enum ExportGlyph {
     /// cat* 令牌，深浅双值）。
     var color: Color {
         switch self {
-        case .markdown, .zip: return T.catDiag
-        case .html: return T.catConnector
-        case .pdf: return T.catCreate
-        case .card, .merge: return T.catOps
+        case .markdown: return T.iconDiag
+        case .zip: return T.iconData
+        case .html: return T.iconConnect
+        case .pdf: return T.iconCreate
+        case .card: return T.iconSafe
+        case .merge: return T.iconSafe
         }
     }
 
@@ -517,12 +519,12 @@ enum PermGlyph {
 
     var color: Color {
         switch self {
-        case .hub: return T.catConnector
-        case .shield: return T.catOps
+        case .hub: return T.iconConnect
+        case .shield: return T.iconSafe
         case .eye: return T.accent
-        case .pencil: return T.catCreate
-        case .wrench: return T.catDiag
-        case .cursor: return T.catConnector
+        case .pencil: return T.iconCreate
+        case .wrench: return T.iconDiag
+        case .cursor: return T.iconConnect
         }
     }
 
@@ -589,6 +591,7 @@ enum PermGlyph {
 /// 调用方给行档槽 28 帧居中。
 struct PermGlyphIcon: View {
     let glyph: PermGlyph
+    var colorOverride: Color? = nil
     var body: some View {
         Canvas { ctx, size in
             let k = size.width / 24
@@ -616,7 +619,7 @@ struct PermGlyphIcon: View {
                         width: 2 * r * k,
                         height: 2 * r * k))
                 }
-                ctx.fill(dots, with: .color(glyph.color))
+                ctx.fill(dots, with: .color(colorOverride ?? glyph.color))
             }
             for seg in glyph.segments {
                 guard let first = seg.first

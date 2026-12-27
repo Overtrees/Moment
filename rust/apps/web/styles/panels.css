@@ -223,6 +223,13 @@
 .seg-btn::after { content: ""; position: absolute; inset: -6px 0; }
 .seg-btn.sel { border-color: var(--fill-accent-35); background: var(--fill-accent-10); color: var(--color-accent); font-weight: var(--font-weight-bold); }
 .seg-row { display: flex; gap: 6px; flex-shrink: 0; }
+/* 界面视觉二级页（条12）：页根/静态标题类化（不增
+   内联样式普查），文字大小三档钮字号按档位呈现。 */
+.page-root { background: var(--primary-bg); min-height: 100vh; }
+.page-title-static { visibility: visible; opacity: 1; pointer-events: none; }
+.seg-btn.seg-font-s { font-size: 0.8125rem; }
+.seg-btn.seg-font-m { font-size: 0.9375rem; }
+.seg-btn.seg-font-l { font-size: 1.0625rem; }
 /* 卡片行 chevron 小圆包裹单源（272 批，与 iOS
    RowChevron 同形态）：槽 28 与旧 glyph 档同宽
    同高，圆径 24 弱底居中于槽，箭头次级色且
@@ -246,7 +253,7 @@
 .set-row .item-left, .list-item .item-left { flex: 1; min-width: 0; }
 .set-row-state { color: var(--text-secondary); font-size: var(--font-13); white-space: nowrap; margin-left: 8px; }
 /* 备份页导出/导入行首的蓝色描边图标（原版 BackupView） */
-.backup-row-icon { flex-shrink: 0; width: var(--icon-row-slot); color: var(--cat-ops); display: flex; align-items: center; justify-content: flex-start; }
+.backup-row-icon { flex-shrink: 0; width: var(--icon-row-slot); color: var(--icon-data); display: flex; align-items: center; justify-content: flex-start; }
 .about-div { height: 0.5px; background: var(--border-color); margin-left: 16px; margin-right: 16px; }
 .about-val { color: var(--text-secondary); font-size: 0.875rem; font-weight: var(--font-weight-normal); }
 /* opacity 稀释退役（fix_web_secondary_text_aa）：0.8 稀
@@ -324,7 +331,7 @@
 .guide-search { padding: 4px 0 8px; }
 .guide-search input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: var(--radius-999); border: 0.5px solid var(--glass-content-border); background: var(--glass-content-bg); color: var(--text-main); font: inherit; }
 .guide-count { margin-left: 8px; color: var(--color-accent); }
-.guide-icon-frameless { color: var(--cat-ops); background: transparent; border: none; border-radius: 0; width: var(--icon-row-slot); height: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.guide-icon-frameless { background: transparent; border: none; border-radius: 0; width: var(--icon-row-slot); height: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .guide-gesture-marker { margin-left: 8px; font-size: var(--font-11); color: var(--color-accent); }
 .guide-empty { padding: 14px 16px; color: var(--glass-label-color); text-align: center; }
 /* 语言下载失败提示（旧 .empty-tip 无样式裸文
@@ -412,10 +419,11 @@
    --icon-row-slot（28），行 gap 12 与其他
    页面行档统一收敛。 */
 .export-glyph { flex: 0 0 var(--icon-row-slot); width: var(--icon-row-slot); height: var(--icon-row-slot); display: flex; align-items: center; justify-content: center; }
-.export-glyph.cat-diag, .multi-glyph.cat-diag { color: var(--cat-diag); }
-.export-glyph.cat-connector, .multi-glyph.cat-connector { color: var(--cat-connector); }
-.export-glyph.cat-create, .multi-glyph.cat-create { color: var(--cat-create); }
-.export-glyph.cat-ops, .multi-glyph.cat-ops { color: var(--cat-ops); }
+.export-glyph.cat-diag, .multi-glyph.cat-diag { color: var(--icon-diag); }
+.export-glyph.cat-connector, .multi-glyph.cat-connector { color: var(--icon-connect); }
+.export-glyph.cat-create, .multi-glyph.cat-create { color: var(--icon-create); }
+.export-glyph.cat-ops, .multi-glyph.cat-ops { color: var(--icon-data); }
+.export-glyph.cat-safe, .multi-glyph.cat-safe { color: var(--icon-safe); }
 .export-copy { min-width: 0; flex: 1; }
 .export-label { display: block; font-size: var(--font-14); font-weight: var(--font-weight-bold); }
 .export-detail { display: block; margin-top: 2px; color: var(--text-secondary); font-size: var(--font-11); }
@@ -474,14 +482,6 @@
    .diag-today-head 同值同口径、遵样式立规
    （不用内联样式）。 */
 .section-head-tight { padding-top: 4px; }
-/* 设置通用子组头（2026-12-27 分组差项批外观/通知
-   两子组，清账批内联迁全局表、§39 F-2 回基线）：
-   子组头字号小于节标题，首子组顶距 8、后续子组
-   顶距 16 与卡间距同口径；双类选择器压
-   .section-header:first-child 同级联序（panels
-   后装载）保原内联等价。 */
-.section-header.set-subhead { font-size: 0.75rem; padding-top: 8px; }
-.section-header.set-subhead-spaced { padding-top: 16px; }
 .diag-today { cursor: pointer; transition: transform var(--motion-fade) ease; }
 .diag-today:active { transform: scale(0.975); }
 /* 历史归档日期卡片纵列（feat_diag_archive_date_

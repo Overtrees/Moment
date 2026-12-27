@@ -1,12 +1,14 @@
 # verify_ios 分段 82：组 [351] 权限两面融合
-# 差项（2026-12-27）：设置-权限只留应用权限
-# 三行（通知/定位/灵动岛）+互链句，扩展-权
-# 限 2×2 格+调整 pill+互链句，两面分开不合
+# 差项（2026-12-27 改判）：设置-权限全集两
+# 组（权限请求未授权+已声明2、摘要卡正在
+# 被使用+AI描述保留），扩展
+# -AI 权限单卡分组（调整行在上+2×2 格，仅
+# 配对时显），两面分开不合
 # 并清单不共用开关；半屏四行副标题与格说明
 # 同源、超上限禁用注配对时未授、底部取消灰
 # pill+保存蓝填充 pill、未授格弱化。负对照：
-# 任一面回潮合并/共用开关/三行外组别即红。
-echo "[351] 权限两面（负对照：合并清单/共用开关/三行外组别/半屏形态漂移即红）"
+# 任一面回潮合并/共用开关/全集缺组/互链即红。
+echo "[351] 权限两面（负对照：合并清单/共用开关/全集缺组/描述误删/半屏形态漂移即红）"
 ord351=$(python3 - <<'PYEOF'
 import json
 def code(p):
@@ -22,15 +24,28 @@ packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ["zh-CN", "zh-TW", "en-US",
               "ja-JP", "ko-KR"]}
+cg = bridge[bridge.index("private var controlGroup"):
+            bridge.index("private var pageContainerW")]
+grid = bridge[bridge.index("private var permissionGrid"):
+              bridge.index("private var pluginSection")]
+cell = grid[grid.index("private func permCell"):]
 checks = {
-  # 设置面三行单源 + 互链句在位，无三行外组别。
-  "settings_three_rows":
-      ".notifications, .location, .liveActivities,"
+  # 设置面全集单源（改判19:43：摘要卡
+  # 正在被使用+描述保留），无 sheet 跳转。
+  "settings_full_rows":
+      ".calendar, .reminders, .liveActivities, .siri,"
           in perm
-      and "perm.app_title" in permv
-      and "split_line" in permv
+      and "[.background, .pushEnv]" in perm
+      and "activeKinds" not in perm
+      and "activeKinds" not in permv
+      and '"perm.group_request"' in permv
+      and '"perm.group_declared"' in permv
+      and "PermKind.grantKinds" in permv
+      and "PermKind.declaredKinds" in permv
+      and '"perm.split_line"' in permv
+      and '"perm.in_use_title"' in permv
+      and "showBridge" not in permv
       and "unusedSection" not in permv
-      and "declaredKinds" not in permv
       and "section_unused" not in permv,
   # 两面不合并不共用开关：设置面无 AI 格/调整
   # 编辑器，扩展面无应用权限行清单。
@@ -38,21 +53,74 @@ checks = {
       "permCell" not in permv
       and "BridgeScopeEditorView" not in permv
       and "ToggleRow" not in permv
-      and "PermKind.activeKinds" not in bridge
+      and "PermKind.grantKinds" not in bridge
+      and "PermKind.declaredKinds" not in bridge
       and "permissionGrid" in bridge
-      and "perm_split_note" in bridge,
-  # 扩展 2×2 四格 + 已授予态 + 未授弱化。
+      # 2026-12-27 改判：互链副标题随扩展
+      # 页副标题退役清零，两面靠入口分工。
+      and "perm_split_note" not in bridge,
+  # 扩展 2×2 四格（格距10）+ 已授予态 +
+  # 未授弱化；格内淡染底圆角、无独立
+  # glassCard，图标24/名f14粗/状态注f12、
+  # 格 padding 横12纵10。
   "grid_2x2":
-      all(f"permCell(.{g}" in bridge
+      all(f"permCell(.{g}" in grid
           for g in ("eye", "pencil",
                     "wrench", "cursor"))
-      and "plugin_scope_granted" in bridge
-      and "opacity(granted ? 1 : 0.55)" in bridge,
-  # 调整入口 pill 形态恒在、未配对禁用。
+      and grid.count("spacing: 10") >= 3
+      and "plugin_scope_granted" in cell
+      and "opacity(granted ? 1 : 0.55)" in cell
+      and "glassCard" not in cell
+      and "T.textSecondary.opacity(" in cell
+      and "Radius.concentric(" in cell
+      and "frame(width: 24, height: 24)" in cell
+      and "size: f14, weight: .bold" in cell
+      and cell.count("size: f12") == 2
+      and ".padding(.horizontal, 12)" in cell
+      and ".padding(.vertical, 10)" in cell,
+  # 单张 glassCard 卡片分组：卡 padding
+  # 横16纵14、调整行与网格间距12，sheet
+  # 保留。
+  "card_group":
+      grid.count("glassCard") == 1
+      and "spacing: 12" in grid
+      and ".padding(.horizontal, 16)" in grid
+      and ".padding(.vertical, 14)" in grid
+      and "permission_adjust" in grid
+      and "LazyVGrid" in grid
+      and "glassCard" in grid
+      and grid.index("permission_adjust")
+          < grid.index("LazyVGrid")
+          < grid.index("glassCard")
+      and "BridgeScopeEditorView" in grid
+      and "confirmAdjust" in grid,
+  # 调整入口 pill 右对齐居网格上方；卡片
+  # 仅配对时显，无未配对禁用态。
   "adjust_pill":
-      "permission_adjust" in bridge
-      and "in: Capsule())" in bridge
-      and ".disabled(!bridge.isPaired)" in bridge,
+      "permission_adjust" in grid
+      and "in: Capsule())" in grid
+      and "Spacer()" in grid
+      and "permission_adjust" in grid
+      and "LazyVGrid" in grid
+      and grid.index("Spacer()")
+          < grid.index("permission_adjust")
+          < grid.index("LazyVGrid")
+      and ".disabled(!bridge.isPaired)"
+          not in bridge,
+  # 配对才显：controlGroup 条件呈现，出现/
+  # 消失淡入上移、减动效纯淡入，0.22
+  # easeOut 认 isPaired。
+  "paired_only":
+      cg.count("permissionGrid") == 1
+      and "if bridge.isPaired" in cg
+      and cg.index("if bridge.isPaired")
+          < cg.index("permissionGrid")
+      and ".transition(reduceMotion" in cg
+      and ".offset(y: 8)" in cg
+      and ".offset(y: -8)" in cg
+      and "accessibilityReduceMotion" in bridge
+      and ".easeOut(duration: 0.22)" in cg
+      and "value: bridge.isPaired" in cg,
   # 半屏四行副标题同源格说明 + 超上限禁用注。
   "editor_rows":
       all(k in extux for k in (
@@ -69,19 +137,31 @@ checks = {
       and "background(T.accent, in: Capsule())"
           in extux
       and "HStack(spacing: 12)" in extux,
-  # 设置权限行副标题提 AI 权限去向。
+  # 应用权限只在扩展分组、状态摘要行尾
+  # （2026-12-27 改判，原副标题提 AI 去
+  # 向退役）。
   "root_subtitle_ai":
-      "perm.ai_in_extensions" in root
-      and all(p.get("perm.ai_in_extensions")
+      root.count("perm.app_title") == 1
+      and root.find("extensionsSection")
+          < root.find("perm.app_title")
+          < root.find("permSummary")
+      and "perm.ai_in_extensions" not in root
+      and all("perm.ai_in_extensions" not in p
               for p in packs.values()),
-  # 五语新键齐 + 格说明四句非空。
+  # 五语新键齐 + 格说明四句非空 + 分组/
+  # 描述/正在被使用键齐。
   "lang_five":
       all(all(p.get(k) for k in (
           "bridge.scope_over_cap",
           "bridge.pair_cap_view_note",
           "bridge.pair_cap_edit_note",
           "bridge.pair_cap_maintain_note",
-          "bridge.pair_cap_uidrive_note"))
+          "bridge.pair_cap_uidrive_note",
+          "perm.group_request",
+          "perm.group_declared",
+          "perm.split_line",
+          "perm.in_use_title",
+          "perm.in_use_none"))
           for p in packs.values()),
 }
 bad = [k for k, v in checks.items() if not v]
@@ -90,7 +170,7 @@ print("NL351 FAIL " + ",".join(bad) if bad
 PYEOF
 )
 if [ "$ord351" = "NL351 OK" ]; then
-  ok "NL351 权限两面（三行+互链/2×2+调整 pill/半屏四行双 pill/未授弱化）"
+  ok "NL351 权限两面（请求组未授权+摘要卡正在被使用描述保留/AI权限单卡分组配对才显/半屏四行双 pill/未授弱化）"
 else
   bad "NL351 权限两面漂移：$ord351"
 fi

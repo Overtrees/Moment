@@ -13,9 +13,6 @@ struct BridgePluginSectionView: View {
     /// 所在面实际容器内容宽（272 批：右栏
     /// 分栏宽单列、全宽 push 达阈值双列）。
     var containerW: CGFloat
-    /// 主页插件段行直达分段（四段差项批）：
-    /// 非空认请求分段，空认已装空落商店。
-    var initialTab: Tab? = nil
     /// 卡内可用宽（外层卡横垫 2×16）。
     private var innerW: CGFloat {
         max(0, containerW - 32)
@@ -33,12 +30,6 @@ struct BridgePluginSectionView: View {
         BridgePluginHost.shared
     @EnvironmentObject private var langStore: LangStore
     @StateObject var ui = PluginUI()
-    /// 子页分段（2026-12-26 子页拆分）：
-    /// 已安装/索引两段，默认已安装。
-    enum Tab: Hashable {
-        case installed
-        case index
-    }
     var f12: CGFloat { FontFactory.scaledSize(12, style: .caption1) }
     var f13: CGFloat { FontFactory.scaledSize(13, style: .footnote) }
     var f14: CGFloat { FontFactory.scaledSize(14, style: .body) }
@@ -79,114 +70,35 @@ struct BridgePluginSectionView: View {
         @Published var category = "all"
         /// 其他安装方式展开态（侧载次级区）。
         @Published var showOtherInstall = false
-        /// 默认分段只定一次（已装空落商店）。
-        @Published var tabChosen = false
+        @Published var confirmDevMode = false
         @Published var downloadingId: String?
-        @Published var tab: Tab = .installed
         /// 链接直装输入与下载态（2026-12-26）。
         @Published var linkText = ""
         @Published var linkLoading = false
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // 组头「插件」在桥页五组重组面作标
-            // 题（bridge.plugins_title），卡内
-            // 不再重复标题、只留说明行。
-            Text(Lang.t("bridge.plugins_note"))
-                .font(FontFactory.font(
-                    size: f12, weight: .regular))
-                .foregroundStyle(T.textSecondary)
+        // 商店/已安装拆独立卡组（2026-12-27，
+        // tab 分段退役）：先商店（获得）后已
+        // 安装（生命周期），开发模式在已安装
+        // 分组下面。双列认容器宽：宽屏右栏/
+        // 全宽 push 时组内行双列网格，组序与
+        // 空态（商店空/已安装空各自空卡）不
+        // 随形态跳变。
+        VStack(alignment: .leading, spacing: 0) {
             if let notice = host.timeoutNotice {
                 timeoutBanner(notice)
+                    .padding(.bottom, 12)
             }
             if let toast = ui.toastText {
                 BridgeResultBanner(
                     text: toast, ok: ui.toastOk,
                     retry: ui.toastRetry == nil
                         ? nil : { retryToast() })
+                    .padding(.bottom, 12)
             }
-            // 分段职责（272 批用户裁定）：商店
-            // 管获得、已安装管生命周期；可更新
-            // 计数徽章挂已安装段（更新执行面
-            // 只在已安装段，商店不留第二入口）。
-            Picker("", selection: Binding(
-                get: { ui.tab },
-                set: { tab in
-                    SubpageTransition.perform {
-                        ui.tab = tab
-                    }
-                })) {
-                Text(store.updateCount > 0
-                    ? Lang.tf(
-                        "bridge.plugin_tab_installed_updates",
-                        ["count":
-                            "\(store.installed.count)",
-                         "updates":
-                            "\(store.updateCount)"])
-                    : Lang.tf(
-                        "bridge.plugin_tab_installed_count",
-                        ["count":
-                            "\(store.installed.count)"]))
-                    .tag(Tab.installed)
-                Text(Lang.tf(
-                    "bridge.plugin_tab_store_count",
-                    ["count":
-                        "\(store.indexEntries.count)"]))
-                    .tag(Tab.index)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityLabel(Lang.t(
-                "bridge.plugin_tab_installed"))
-            .onChange(of: ui.tab) { _ in
-                ui.tabChosen = true
-                if ui.tab == .index {
-                    store.refreshIndex()
-                }
-            }
-            Group {
-            if ui.tab == .installed {
-                if store.installed.isEmpty {
-                    SettingsEmptyCard(
-                        icon: Icons.puzzlePiece,
-                        text: Lang.t(
-                            "bridge.plugin_empty"))
-                } else if dualColumn {
-                    LazyVGrid(
-                        columns: [
-                            GridItem(.flexible(),
-                                spacing: SubpageTier
-                                    .cardGutter),
-                            GridItem(.flexible(),
-                                spacing: SubpageTier
-                                    .cardGutter),
-                        ],
-                        alignment: .leading,
-                        spacing: SubpageTier
-                            .cardGutter) {
-                        ForEach(store.installed) {
-                            item in
-                            pluginRow(item)
-                                .padding(12)
-                                .frame(
-                                    maxWidth: .infinity,
-                                    alignment: .leading)
-                                .glassCard(
-                                    radius: Radius.panel)
-                        }
-                    }
-                } else {
-                    ForEach(store.installed) { item in
-                        pluginRow(item)
-                    }
-                }
-            } else {
-                indexSection
-            }
-            }
-            .id(ui.tab)
-            .transition(SubpageTransition.fade)
-            .animation(SubpageTransition.animation,
-                       value: ui.tab)
+            storeGroup
+            installedGroup
+            developerGroup
             if store.developerMode,
                let notice = ui.notice {
                 Text(notice)
@@ -194,23 +106,12 @@ struct BridgePluginSectionView: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                     .textSelection(.enabled)
+                    .padding(.top, 12)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .glassCard(radius: Radius.panel)
-        // 文档选择认 DocumentPicker 桥单点
-        // （ATT 锁：fileImporter 整替零残留，
-        // asCopy 回调 URL 自有无安全域时序）。
         .sheet(isPresented: $ui.importing) {
             DocumentPicker(
                 types: [
-                    // .mplugin 为现行后缀单源；
-                    // js 仅兼容期旧后缀
-                    // .moment-plugin.js 可选，
-                    // plainText 兜未知扩展名
-                    // 类型的可选性，文件名后缀
-                    // 门在 handleImport 单点拒。
                     UTType(filenameExtension:
                         BridgePluginPackageParser
                             .fileExtension)
@@ -227,26 +128,176 @@ struct BridgePluginSectionView: View {
                 onCancel: { ui.importing = false })
         }
         .sheet(item: $ui.detail, onDismiss: {
-            // 待安装详情被下滑关闭即放弃安装，
-            // 不留悬空 pending。
             ui.pending = nil
         }) { target in
             detailSheet(target)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
+        .confirmationDialog(
+            Lang.t("bridge.adv_dev_confirm_title"),
+            isPresented: $ui.confirmDevMode,
+            titleVisibility: .visible) {
+            Button(Lang.t(
+                "bridge.adv_dev_confirm_title")) {
+                store.developerMode = true
+            }
+            Button(Lang.t("bridge.plugin_cancel"),
+                   role: .cancel) {}
+        } message: {
+            Text(Lang.t(
+                "bridge.adv_dev_confirm_note"))
+        }
         .onAppear {
             store.reload()
-            if let initialTab {
-                ui.tab = initialTab
-                ui.tabChosen = true
-            }
-            if !ui.tabChosen {
-                ui.tab = store.installed.isEmpty
-                    ? .index : .installed
-                ui.tabChosen = true
-            }
             store.refreshIndex()
+        }
+    }
+
+    /// 商店卡组：组头计数 + 独立卡（索引/
+    /// 分类/侧载，indexSection 本体）。
+    private var storeGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                text: Lang.tf(
+                    "bridge.plugin_tab_store_count",
+                    ["count":
+                        "\(store.indexEntries.count)"]),
+                topPad: 4)
+            indexSection
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+                .glassCard(radius: Radius.panel)
+        }
+    }
+
+    /// 已安装卡组：组头计数/可更新 + 独立
+    /// 卡；空态空卡常驻不塌组。
+    private var installedGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                text: store.updateCount > 0
+                    ? Lang.tf(
+                        "bridge.plugin_tab_installed_updates",
+                        ["count":
+                            "\(store.installed.count)",
+                         "updates":
+                            "\(store.updateCount)"])
+                    : Lang.tf(
+                        "bridge.plugin_tab_installed_count",
+                        ["count":
+                            "\(store.installed.count)"]))
+            if store.installed.isEmpty {
+                SettingsEmptyCard(
+                    icon: Icons.puzzlePiece,
+                    text: Lang.t(
+                        "bridge.plugin_empty"))
+            } else if dualColumn {
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(),
+                            spacing: SubpageTier
+                                .cardGutter),
+                        GridItem(.flexible(),
+                            spacing: SubpageTier
+                                .cardGutter),
+                    ],
+                    alignment: .leading,
+                    spacing: SubpageTier
+                        .cardGutter) {
+                    ForEach(store.installed) { item in
+                        pluginRow(item)
+                            .padding(12)
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: .leading)
+                            .glassCard(
+                                radius: Radius.panel)
+                    }
+                }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(store.installed) { item in
+                        pluginRow(item)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+                .glassCard(radius: Radius.panel)
+            }
+        }
+    }
+
+    /// 开发模式（自后台任务页开发者组迁入
+    /// 已安装分组下面）：开关/确认/未签名
+    /// 计数/警示注，写点 store.developerMode
+    /// 单源不变。
+    private var developerGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                text: Lang.t("bridge.adv_developer"))
+            VStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        HStack(spacing: 8) {
+                            Text(Lang.t(
+                                "bridge.plugin_devmode"))
+                                .font(FontFactory.font(
+                                    size: f16,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.textMain)
+                            if store.developerMode {
+                                BridgeCapsule(
+                                    text: Lang.t(
+                                        "bridge.adv_dev_on"),
+                                    color: T.warning)
+                            }
+                        }
+                        Text(Lang.tf(
+                            "bridge.adv_unsigned_count",
+                            ["count": "\(store.installed.filter { $0.unsigned }.count)"]))
+                            .font(FontFactory.font(
+                                size: f12,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                    }
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { store.developerMode },
+                        set: { on in
+                            if on {
+                                ui.confirmDevMode = true
+                            } else {
+                                store.developerMode = false
+                            }
+                        }))
+                        .labelsHidden()
+                        .tint(T.accent)
+                        .accessibilityLabel(Lang.t(
+                            "bridge.plugin_devmode"))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                if store.developerMode {
+                    Text(Lang.t(
+                        "bridge.plugin_devmode_note"))
+                        .font(FontFactory.font(
+                            size: f12, weight: .regular))
+                        .foregroundStyle(T.warning)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 14)
+                        .frame(maxWidth: .infinity,
+                               alignment: .leading)
+                }
+            }
+            .glassCard(radius: Radius.panel)
         }
     }
     /// 工具名用户话映射单源（2026-12-26）：
@@ -279,7 +330,7 @@ struct BridgePluginSectionView: View {
         var fingerprint: String = ""
         var previousFingerprint: String = ""
     }
-    /// 可更新判定单点（已安装段生命周期面）：
+    /// 可更新判定单点（已安装组生命周期面）：
     /// 商店索引同 id 且版本更高才算可更新，
     /// 与 store.updateCount 同口径。
     func updateEntry(
@@ -346,7 +397,7 @@ struct BridgePluginSectionView: View {
                     .accessibilityLabel(m.name)
             }
             // 可更新行（272 批）：更新执行面
-            // 只在已安装段——下载对账后入既有
+            // 只在已安装组——下载对账后入既有
             // 待安装确认，机制不变。
             if let entry = updateEntry(item) {
                 HStack(spacing: 12) {
@@ -433,11 +484,9 @@ struct BridgePluginSectionView: View {
     @ViewBuilder
     private var indexSection: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // 组头计数在 storeGroup，卡内只留
+            // 刷新钮行不复述标题。
             HStack(spacing: 16) {
-                Text(Lang.t("bridge.plugin_index_title"))
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(T.textMain)
                 Spacer()
                 Button(Lang.t(
                     "bridge.plugin_index_refresh")) {
@@ -504,15 +553,15 @@ struct BridgePluginSectionView: View {
                     indexRow(entry)
                 }
             }
-            // 侧载收进商店段（272 批）：获得面
-            // 归商店，已安装段不出现导入/链接。
+            // 侧载收进商店组（272 批）：获得面
+            // 归商店，已安装组不出现导入/链接。
             otherInstallSection
         }
         .padding(.top, 4)
     }
-    /// 侧载次级区（商店段内）：导入/链接
+    /// 侧载次级区（商店组内）：导入/链接
     /// 直装收起，不抢商店主路径；开发者
-    /// 模式已移高级页。机制不变，只迁归属。
+    /// 模式在已安装组下。机制不变，只迁归属。
     @ViewBuilder
     private var otherInstallSection: some View {
         Button {
@@ -697,24 +746,15 @@ struct BridgePluginSectionView: View {
                 .bridgeHitTarget()
                 .disabled(ui.downloadingId != nil)
             } else {
-                // 已装只显状态徽章，点按跳已安
-                // 装段（更新在已安装段执行，
-                // 商店不留第二执行入口）。
-                Button {
-                    ui.tab = .installed
-                } label: {
-                    BridgeCapsule(
-                        text: Lang.t(updatable
-                            ? "bridge.plugin_badge_updatable"
-                            : "bridge.plugin_tab_installed"),
-                        color: updatable
-                            ? T.accent : T.success)
-                }
-                .buttonStyle(.plain)
-                .bridgeHitTarget()
-                .accessibilityLabel(Lang.tf(
-                    "bridge.plugin_view_installed_name",
-                    ["name": entry.displayName]))
+                // 已装只显状态徽章（更新在下方
+                // 已安装组执行，商店不留第二执
+                // 行入口）。
+                BridgeCapsule(
+                    text: Lang.t(updatable
+                        ? "bridge.plugin_badge_updatable"
+                        : "bridge.plugin_tab_installed"),
+                    color: updatable
+                        ? T.accent : T.success)
             }
         }
         .padding(.vertical, 4)

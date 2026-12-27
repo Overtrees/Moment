@@ -1,5 +1,6 @@
-// ── 权限页呈现（融合差项批：应用权限三行
-// +摘要+互链句，与扩展 AI 四层分面不合并、
+// ── 权限页呈现（摘要卡含正在被使用项+
+// AI 授权描述，权限请求组只留未授权项、
+// 已声明 2 项；与扩展 AI 四层分面不合并、
 // 不共用开关）：状态真读与请求分发在
 // MomentPermissions.swift。
 import SwiftUI
@@ -11,10 +12,6 @@ import UIKit
 // 行距、状态色分组、胶囊标示、整行命中、切换
 // 过渡——功能与状态口径零改动） ────────────────
 struct PermissionsView: View {
-    final class PermUI: ObservableObject {
-        @Published var showBridge = false
-    }
-    @StateObject var ui = PermUI()
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -50,25 +47,35 @@ struct PermissionsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     summaryCard
-                    // 应用权限三行单卡：通知/定位/
-                    // 灵动岛（activeKinds 单源），
-                    // 不再设暂无功能/已声明组；宽
-                    // 屏卡认左列宽不横贯（右列留
-                    // 白与摘要 hero 分工）。
+                    // 权限请求组只留未授权项（已
+                    // 授权移入摘要卡正在被使用，
+                    // 请求卡自动隐藏对应项）；已
+                    // 声明 2 项。宽屏两组并排（左
+                    // 请求右已声明），窄屏单列纵
+                    // 序；请求组空时只剩已声明。
                     if SubpageLayout.tier.settingsTwoColumn {
                         HStack(alignment: .top,
                                spacing: SubpageTier
                                 .groupGutter) {
+                            if !requestKinds.isEmpty {
+                                permSection(
+                                    "perm.group_request",
+                                    requestKinds, 16)
+                            }
                             permSection(
-                                "perm.app_title",
-                                PermKind.activeKinds, 16)
-                            Spacer()
-                                .frame(maxWidth: .infinity)
+                                "perm.group_declared",
+                                PermKind.declaredKinds,
+                                16)
                         }
                     } else {
-                        permSection("perm.app_title",
-                                    PermKind.activeKinds,
-                                    16)
+                        if !requestKinds.isEmpty {
+                            permSection(
+                                "perm.group_request",
+                                requestKinds, 16)
+                        }
+                        permSection(
+                            "perm.group_declared",
+                            PermKind.declaredKinds, 24)
                     }
                 }
                 .settingsContentFrame(.wide)
@@ -154,75 +161,86 @@ struct PermissionsView: View {
         }
     }
 
+    /// 正在被使用判定单点：已授权类状态
+    /// （含部分授权/仅写入/本地网络可用）
+    /// 入摘要卡，余留权限请求组。
+    private func isInUse(_ kind: PermKind) -> Bool {
+        switch center.statuses[kind] ?? .unknown {
+        case .granted, .enabled, .available,
+             .lanOK, .writeOnly, .limited:
+            return true
+        default:
+            return false
+        }
+    }
+    private var inUseKinds: [PermKind] {
+        PermKind.grantKinds.filter(isInUse)
+    }
+    private var requestKinds: [PermKind] {
+        PermKind.grantKinds.filter { !isInUse($0) }
+    }
+
     /// 摘要 hero 全宽豁免（272 批登记）：
-    /// 总览横贯三组之上、双栏共同页首，
-    /// 入任一列都会使另一栏顶错位。
+    /// 总览横贯两组之上、双栏共同页首，
+    /// 入任一列都会使另一栏顶错位。计数
+    /// 认授权组全集（已声明组无授权面、
+    /// 不入计数）；卡内含 AI 授权描述与
+    /// 正在被使用项（已授权行整行移入，
+    /// 请求组对应项自动隐藏）。
     private var summaryCard: some View {
-        let active = PermKind.activeKinds.map {
+        let grant = PermKind.grantKinds.map {
             center.statuses[$0] ?? .unknown
         }
-        let ok = active.filter {
+        let ok = grant.filter {
             $0.userWordKey == "perm.status_on"
         }.count
-        let denied = active.filter {
+        let denied = grant.filter {
             $0.userWordKey == "perm.status_off_word"
         }.count
-        return VStack(alignment: .leading, spacing: 6) {
+        let total = PermKind.grantKinds.count
+        return VStack(alignment: .leading, spacing: 0) {
             Text(denied > 0
                 ? Lang.tf("perm.summary_denied",
                     ["ok": "\(ok)",
+                     "total": "\(total)",
                      "denied": "\(denied)"])
                 : Lang.tf("perm.summary_ok",
-                    ["ok": "\(ok)"]))
+                    ["ok": "\(ok)",
+                     "total": "\(total)"]))
                 .font(FontFactory.font(
                     size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
-            // 描述次级（用户 2026-12-26 红线）：
-            // 纯文字一句、次级色左对齐，仅跳转
-            // 目的地词认 accent，无箭头符号；标
-            // 题 f16 粗主色、描述 f12 次级不抢级。
-            Button(action: { ui.showBridge = true }) {
-                Text(splitLineText)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+            Text(Lang.t("perm.split_line"))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.glassLabel)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+            SectionHeader(
+                text: Lang.t("perm.in_use_title"),
+                topPad: 16)
+                .padding(.horizontal, 16)
+            if inUseKinds.isEmpty {
+                Text(Lang.t("perm.in_use_none"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity,
-                           alignment: .leading)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(T.textSecondary)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+            } else {
+                ForEach(inUseKinds.indices,
+                        id: \.self) { idx in
+                    if idx > 0 { rowDivider }
+                    row(inUseKinds[idx])
+                }
             }
-            .buttonStyle(.plain)
-            .bridgeHitTarget()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity,
+               alignment: .leading)
         .glassCard(radius: Radius.panel)
         .padding(.top, 4)
-        .sheet(isPresented: $ui.showBridge) {
-            // sheet 实际容器宽喂扩展主页谓词
-            // （272 批：不认整窗，窄 sheet 单列）。
-            GeometryReader { geo in
-                BridgeSettingsView(
-                    containerW: max(0, geo.size.width
-                        - 2 * SubpageLayout.tier
-                            .contentPadH
-                        - SubpageLayout
-                            .railTrailingExtra))
-            }
-        }
-    }
-    /// 摘要描述分色单点：整句次级色，句中
-    /// 目的地名（bridge.title 五语同源）认
-    /// accent；找不到目的地词则整句次级。
-    private var splitLineText: AttributedString {
-        let line = Lang.t("perm.split_line")
-        var text = AttributedString(line)
-        text.foregroundColor = T.textSecondary
-        let dest = Lang.t("bridge.title")
-        if let range = text.range(of: dest) {
-            text[range].foregroundColor = T.accent
-        }
-        return text
     }
     /// 双列窄列判据（行内状态词纵排消费）。
     private var dual: Bool {
@@ -242,11 +260,14 @@ struct PermissionsView: View {
             return IconCategory.color("diag")
         case .siri:
             return IconCategory.color("connector")
-        case .notifications, .location,
-             .calendar, .reminders,
+        case .notifications:
+            return T.iconDanger
+        case .location:
+            return T.iconDiag
+        case .calendar, .reminders,
              .liveActivities, .background,
              .pushEnv:
-            return IconCategory.color("ops")
+            return T.iconData
         }
     }
     private func card(_ kinds: [PermKind]) -> some View {

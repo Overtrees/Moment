@@ -54,7 +54,7 @@ extension EditorView {
                 Text(Lang.tf("editor.find_count", [
                     "n": "\(findMatches.isEmpty ? 0 : ui.findIndex + 1)",
                     "m": "\(findMatches.count)"]))
-                    .foregroundStyle(T.textSecondary)
+                    .foregroundStyle(T.glassSubtitle)
                 Button {
                     findStep(-1)
                 } label: {

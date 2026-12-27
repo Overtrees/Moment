@@ -5,13 +5,15 @@ echo "[320] 插件商店改名（负对照：旧名回潮/五语缺失/内部标
 ord320=$(python3 - <<'PYEOF'
 import json,glob
 langs={p.split("/")[-1][:-5]:json.load(open(p)) for p in glob.glob("../../web/lang/*.json")}
-store={"zh-CN":"插件商店","zh-TW":"外掛商店","en-US":"Plugin store","ja-JP":"プラグインストア","ko-KR":"플러그인 스토어"}
+# 2026-12-27 改判：商店组头认计数键（商店 {count}），插件商店标题键退役
+store={"zh-CN":"商店 {count}","zh-TW":"商店 {count}","en-US":"Store {count}","ja-JP":"ストア {count}","ko-KR":"스토어 {count}"}
 old=["插件索引","外掛索引","Plugin index","プラグイン索引","플러그인 색인"]
 checks={
- "five_lang_store": all(langs[l].get("bridge.plugin_index_title")==v for l,v in store.items()),
+ "five_lang_store": all(langs[l].get("bridge.plugin_tab_store_count")==v for l,v in store.items()) and all("bridge.plugin_index_title" not in d for d in langs.values()),
  "no_old_name_userface": all(not any(o in str(v) for o in old) for d in langs.values() for v in d.values()),
- "guide_store": "插件商店" in langs["zh-CN"].get("guide.s6c_body","") and "27" in langs["zh-CN"].get("guide.s6c_body",""),
- "internal_index_kept": "plugin_index_title" in open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read(),
+ # 改判（2026-12-27 独立卡组定案）：指南认商店卡组/已安装卡组（产品面同词），旧「商店分组」为判据旧词、非指南漂移。
+ "guide_store": "商店卡组" in langs["zh-CN"].get("guide.s6c_body","") and "已安装卡组" in langs["zh-CN"].get("guide.s6c_body","") and "27" in langs["zh-CN"].get("guide.s6c_body",""),
+ "internal_index_kept": "plugin_tab_store_count" in open("MomentBridgePluginSettings.swift").read(),
 }
 print(",".join(k for k,v in checks.items() if not v))
 PYEOF

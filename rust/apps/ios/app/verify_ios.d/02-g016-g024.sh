@@ -462,8 +462,15 @@ for a_name, r_name in [
         ("uiTestScopeTools", "UITEST_SCOPE_TOOLS")]:
     if app_set(a_name) != relay_set(r_name):
         bad.append(f"scope drift {a_name}")
+# 非工具集登记（2026-12-27 改判）：附件句柄 purposes（net/share/ai/read）
+# 与开关注册表 toggleRegistry 同住桥工具合读面、非工具门集，旧普查把
+# 全合读面 Set<String> 一律当门集致 purposes 假红；登记集外新 Set 仍
+# 默认按门集判（新增非工具集须在此登记、不得静默放行）。
+NON_TOOL_SETS = {"purposes", "toggleRegistry"}
 for name in re.findall(
         r"static let (\w+): Set<String>", tools):
+    if name in NON_TOOL_SETS:
+        continue
     if not app_set(name) <= app:
         bad.append(f"gate set {name} carries "
                    "non-manifest names")
@@ -896,10 +903,13 @@ fi
 # W18-5 关于组头组距重推：前置卡为导航行卡时关于组头 topPad 应为 32（.backup-card 口径；前置卡沿革：
 # 天气卡 → fix_settings_reorg 后手势卡，同型同值）。
 SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
-if echo "$SV2" | grep -A1 '"settings.other"' | grep -q 'topPad: 32'; then
-  ok "W18-5 其他组头 topPad 32（融合改判）"
+# 2026-12-27 改判：无组头，其他卡卡距
+# top 12 与四卡统一。
+if echo "$SV2" | grep -A20 'otherSection' | grep -q 'padding(.top, 12)' \
+   && ! echo "$SV2" | grep -q '"settings.other"'; then
+  ok "W18-5 其他卡卡距 top12/无组头（重构改判）"
 else
-  bad "W18-5 其他组头 topPad 缺失"
+  bad "W18-5 其他卡卡距缺失"
 fi
 # W18-6 退役键五包零键 + 新键在位（键集合一致由[9] 守恒，这里只查天气批的增删落点）。
 if python3 - "$LANGDIR" <<'PYEOF'
@@ -1000,7 +1010,9 @@ fi
 # 值）、空态同形态；旧 summaryCard/recycleRow 零
 # 残留。语言页认 cardColumns 同源谓词入网格。负
 # 对照=管理卡回网格、计数自造格式、列数手抄阈值
-# 或卡面另造一套，本锁红。
+# 或卡面另造一套，本锁红。改判（2026-12-27 B族
+# 清账）：TextSize 行图标认下限相对判据（字号/背景
+# 两行），不锁精确计数（[272] 硬编棘轮）。
 if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 \
    'columns: recycleGridColumns' =1 'LazyVGrid(' =1 \
    '.recycleColumns > 1' =1 \
@@ -1016,7 +1028,7 @@ if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 \
    @f MomentSettingsLanguage.swift '.cardColumns > 1' =1 \
    'LazyVGrid(' =1 'followCard' P 'langCard(code)' P \
    @f MomentTextSize.swift 'Icons.textformatSize' =1 \
-   '.iconToken(.row' =1; then
+   '.iconToken(.row' '>1'; then
   ok "SPB-2 回收首页式网格+瘦条置顶+分组（谓词/卡面/计数单源）+语言双列"
 else
   bad "SPB-2 回收改版/语言双列漂移"
@@ -1046,7 +1058,6 @@ if census @f MomentSubpageLayout.swift 'enum SubpageTransition' =1 \
    @f MomentUserGuide.swift 'SubpageTransition.forward' =1 \
    'SubpageTransition.backward' =1 'goingBack' P \
    @f MomentBridgeSettings.swift 'SubpageTransition.fade' =1 \
-   @f MomentBridgePluginSettings.swift 'SubpageTransition.fade' =1 \
    @f MomentTextSize.swift 'SubpageTransition.perform' =1 \
    && [ "$(grep -c 'SubpageTransition.perform' MomentUserGuide.swift)" -ge 3 ]; then
   ok "SPB-4 子页转场单源（指南方向转场+右栏/分段/展开统一）"
@@ -1092,8 +1103,10 @@ fi
 echo "[20] 修复批 J2（浮层 31 + MD 9，定案 plan_batch_j2_specs.md / impl_batch_j2.md）"
 # J20-1 共享 menuItem 度量（F03/F04/F05/F16）：高亮圆角 17、图标 20、标题 tracking -0.1、
 # 图标色参数。沿革：拆分 B13 后 menuItem 随 EditorHeader-View 迁 MomentEditorView.swift，三腿改指
-if census @f "$EVIEWALL" 'RowPressStyle(radius: 17)' P 'iconColor: Color? = nil' P 'iconColor: T.panelIconPurple' P; then
-  ok "J20-1 menuItem 共享度量（radius 17/图标色参/背景行紫面板令牌，线 AT 改判）"
+# 背景行图标色改判（2026-12-27 语义色表单源）：panelIconPurple 直认退役、
+# 背景行认创作粉别名 T.iconCreate，旧令牌回潮即红（负对照腿）。
+if census @f "$EVIEWALL" 'RowPressStyle(radius: 17)' P 'iconColor: Color? = nil' P 'iconColor: T.iconCreate' P 'iconColor: T.panelIconPurple' A; then
+  ok "J20-1 menuItem 共享度量（radius 17/图标色参/背景行创作语义令牌，线 AT 改判）"
 else
   bad "J20-1 menuItem 共享度量缺失"
 fi

@@ -454,6 +454,20 @@
   --icon-chrome-slot: calc(46px * var(--chrome-scale));
   --cat-ops: #5856d6; --cat-diag: #008080;
   --cat-create: #d6336c; --cat-connector: #c93400;
+  /* 子页功能项图标语义色表单源（2026-12-27，
+     与 iOS T.icon* 同名同值）：创作粉/数据靛/
+     诊断青/连接橙/插件紫/天气黄/安全绿/
+     警告黄/危险红；accent 只表查看/选中/
+     主动作。消费面认 --icon-* 不直认 cat*。 */
+  --icon-create: var(--cat-create);
+  --icon-data: var(--cat-ops);
+  --icon-diag: var(--cat-diag);
+  --icon-connect: var(--cat-connector);
+  --icon-plugin: var(--panel-icon-purple);
+  --icon-weather: var(--color-warning);
+  --icon-safe: var(--color-success);
+  --icon-warn: var(--color-warning);
+  --icon-danger: var(--color-danger);
   --editor-column-switch-width: 42px;
   --editor-column-switch-height: 26px;
   --editor-column-switch-inset: 3px;

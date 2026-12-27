@@ -69,6 +69,9 @@ const relayState = () => page.evaluate(
 let text = await connText();
 ok('hero unpaired guide present',
   text.includes('连接 AI 助手') && text.includes('未配对'));
+ok('unpaired cap grid hidden',
+  await page.$('#mn-plugin-panel [data-role=cap-grid]')
+    === null);
 ok('hero start pairing is sole entry',
   await page.$('#mn-plugin-panel [data-act=pair-start]')
     !== null);
@@ -156,8 +159,22 @@ ok('key dismissed after saved',
   await page.$('#mn-plugin-panel [data-role=client-key]')
     === null);
 
-// 原地调整认 2×2 点格：收回界面操控、
+// 原地调整认卡内调整行：非调整态格不可点，
+// 点调整进调整态后 2×2 点格收回界面操控、
 // 补维护超配对上限不生效（有效集交集）。
+ok('cap cells locked until adjust',
+  await page.$eval('#mn-plugin-panel [data-cap="ui"]',
+    (e) => e.disabled)
+  && await page.$eval(
+    '#mn-plugin-panel [data-act=cap-adjust]',
+    (e) => e.textContent.includes('调整')));
+await page.click('#mn-plugin-panel [data-act=cap-adjust]');
+ok('cap adjust mode shows collapse label',
+  await page.$eval('#mn-plugin-panel [data-cap="ui"]',
+    (e) => !e.disabled)
+  && await page.$eval(
+    '#mn-plugin-panel [data-act=cap-adjust]',
+    (e) => e.textContent.includes('收起')));
 await page.click('#mn-plugin-panel [data-cap="ui"]');
 await page.click('#mn-plugin-panel [data-cap="ops"]');
 st = await relayState();
@@ -166,6 +183,13 @@ ok('scope adjust effective is desired intersect cap',
     === JSON.stringify(['read', 'write'])
     && JSON.stringify(st.desiredScopes)
       === JSON.stringify(['read', 'write', 'ops']));
+await page.click('#mn-plugin-panel [data-act=cap-adjust]');
+ok('cap adjust collapse relocks cells',
+  await page.$eval('#mn-plugin-panel [data-cap="ui"]',
+    (e) => e.disabled)
+  && await page.$eval(
+    '#mn-plugin-panel [data-act=cap-adjust]',
+    (e) => e.textContent.includes('调整')));
 
 // 启用开关关：状态合成句已配对未开启
 await page.uncheck(

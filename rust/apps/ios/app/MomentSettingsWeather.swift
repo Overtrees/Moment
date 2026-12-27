@@ -356,7 +356,7 @@ struct WeatherView: View {
                 // 标题前置图标（272 批）：与天气
                 // 入口行同图标同分类色。
                 Image(systemName: Icons.cloudSun)
-                    .iconToken(.row, color: T.catCreate)
+                    .iconToken(.row, color: T.iconWeather)
                 Text(Lang.t(titleKey))
                     .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)

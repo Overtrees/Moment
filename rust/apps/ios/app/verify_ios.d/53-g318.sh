@@ -27,10 +27,14 @@ checks = {
   "sub_content_single":
       b.count("BridgePluginSectionView(") == 1
       and "case .status:" in b,
+  # 2026-12-27 改判：tab 分段退役，商店/
+  # 已安装独立卡组先商店后已安装、开发模
+  # 式在已安装下。
   "plugin_segmented":
-      ".pickerStyle(.segmented)" in pl
-      and "Tab.installed" in pl
-      and "Tab.index" in pl,
+      "pickerStyle(.segmented)" not in pl
+      and 0 <= pl.find("storeGroup")
+      < pl.find("installedGroup")
+      < pl.find("developerGroup"),
   "notify_note_current":
       "队列" in json.load(open(
           "../../web/lang/zh-CN.json"))[

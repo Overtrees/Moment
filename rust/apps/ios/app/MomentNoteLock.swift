@@ -546,7 +546,7 @@ struct NoteLockGateView: View {
                 Image(systemName: Icons.lockFill)
                     .font(FontFactory.font(
                         size: 44, weight: .regular))
-                    .foregroundStyle(T.panelIcon)
+                    .foregroundStyle(T.iconSafe)
                     .accessibilityHidden(true)
                 Text(title.isEmpty
                      ? Lang.t("list.untitled") : title)
@@ -566,8 +566,8 @@ struct NoteLockGateView: View {
                      ? Lang.t("lock.unavailable")
                      : failed ? Lang.t("lock.failed") : " ")
                     .font(FontFactory.font(
-                        size: f13, weight: .semibold))
-                    .foregroundStyle(T.panelIconDanger)
+                        size: f13, weight: .bold))
+                    .foregroundStyle(T.iconSafeDanger)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .opacity(unavailable || failed ? 1 : 0)
@@ -626,7 +626,7 @@ struct NoteLockGateView: View {
                     }
                     .font(FontFactory.font(
                         size: f15Gate, weight: .bold))
-                    .foregroundStyle(T.panelIcon)
+                    .foregroundStyle(T.iconSafe)
                     .buttonStyle(.plain)
                 }
             }
@@ -704,7 +704,7 @@ struct NoteLockBadge: View {
         Image(systemName: masked
               ? Icons.lockFill : Icons.lockOpen)
             .font(FontFactory.font(
-                size: 13, weight: .semibold))
+                size: 13, weight: .bold))
             .foregroundStyle(masked
                 ? T.glassSubtitle
                 : T.glassSubtitle.opacity(0.55))

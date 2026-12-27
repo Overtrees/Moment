@@ -32,9 +32,12 @@ checks = {
       and "indexFailed" in plug
       and "categoryChips" in plug
       and "showOtherInstall" in plug
-      and "developerMode" not in plug.split(
-          "timeoutBanner")[0].split("body")[1]
-      if "body" in plug else False,
+      # 2026-12-27 改判：开发模式移插件页
+      # 已安装组下（原负对照回插件页即红作
+      # 废，用户裁定归位）。
+      and "developerGroup" in plug
+      and plug.find("installedGroup")
+          < plug.find("developerGroup"),
   "toast_detail_icon": "showToast" in plug
       and "iconSymbol: m.iconSymbol" in ext
       and "pluginBadge(symbol: data.iconSymbol"
@@ -42,12 +45,16 @@ checks = {
       and ".indigo" not in ext
       and "opacity(0.14)" not in ext
       and "opacity(0.14)" not in plug,
+  # 后台任务四组（开发者组迁插件页，
+  # adv_developer/confirmDevMode 认 plug）。
   "advanced_five": all(k in adv for k in (
           "statusGroup", "adv_automation",
           "adv_notify_group", "adv_records",
-          "adv_developer", "runningSessions",
-          "cancelSession", "failedOnly",
-          "confirmDevMode")),
+          "runningSessions",
+          "cancelSession", "failedOnly"))
+      and "adv_developer" in plug
+      and "confirmDevMode" in plug
+      and "developerGroup" not in adv,
   "notify_live_split": "livePrefKey" in live
       and "migrateNotifyPrefs" in live
       and "notificationAuthStatus" in live
@@ -58,14 +65,21 @@ checks = {
       and "initialAnchor" in guide
       and "RoundedRectangle" not in guide
       and "%02d\", index" not in guide,
-  # 血统改判（2026-12-27 融合差项批，锁351）：
-  # 三组呈现退役，设置面只留应用权限三行。
-  "perm_three": "activeKinds" in perm
+  # 血统改判（2026-12-27 19:43，锁368）：
+  # 摘要卡正在被使用+AI描述保留，权限请求
+  # 组只留未授权+已声明2。
+  "perm_full": "grantKinds" in perm
+      and "declaredKinds" in perm
+      and "activeKinds" not in perm
       and "unusedKinds" in perm
       and "unusedSection" not in permv
       and "userWordKey" in perm
       and "summaryCard" in permv
-      and "split_line" in permv,
+      and '"perm.group_request"' in permv
+      and '"perm.group_declared"' in permv
+      and '"perm.split_line"' in permv
+      and '"perm.in_use_title"' in permv
+      and "showBridge" not in permv,
   "perm_unused_no_request":
       "!PermKind.unusedKinds.contains(kind)"
           in permv,

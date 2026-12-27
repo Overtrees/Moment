@@ -46,15 +46,7 @@ enum PermKind: String, CaseIterable {
         .calendar, .reminders, .liveActivities, .siri,
     ]
     static let declaredKinds: [PermKind] = [.background, .pushEnv]
-    /// 应用权限三行（融合差项批真源口径）：
-    /// 通知/定位/灵动岛，设置-权限面只留此
-    /// 三行+互链句；Siri/暂无功能/已声明不
-    /// 再入该面呈现（机制与状态真读不动，
-    /// 自检锚仍全集回读）。摘要计数同认此集。
-    static let activeKinds: [PermKind] = [
-        .notifications, .location, .liveActivities,
-    ]
-    /// 暂无功能使用 8 项：折叠只读，不出请求钮。
+    /// 暂无功能使用 8 项：全集呈现中不出请求钮。
     static let unusedKinds: [PermKind] = [
         .camera, .photoRead, .photoAdd, .microphone,
         .faceID, .localNetwork, .calendar, .reminders,

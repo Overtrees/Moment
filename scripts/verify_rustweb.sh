@@ -1661,51 +1661,58 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 上限≤0.66+内容最透（负对照在位）、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
 
-# --- 25) 设置页分区锁（2026-12-27 扩展融合改判，
-# 取代 2026-11-28 外观/数据/使用技巧/关于四区；
-# 同日分组差项批定版通用三子组、清账批随改判）：
-# 通用[外观子组(主题→文字大小→语言)→通知子组]→扩展→
-# 数据→权限→其他[指南→诊断.app→关于]，高级页整删、
-# 天气归扩展。判据锁分组行为序位不锁行号；语言键全
-# 精确键匹配（键名+闭引号）：旧顶层外观区键
-# settings.appearance 须零残留，而通用内外观子组键
-# settings.appearance_group 为定版形态不得子串误判
-# （负对照：真 appearance 键回潮恰红、子组键在位绿）。
+# --- 25) 设置页分区锁（2026-12-27 十二条重构改判，
+# 取代同日扩展融合五组形态）：无分组标题标签、无副
+# 标题描述，只留状态文本；四卡 界面视觉+语言→扩展
+# +应用权限（通知/定位在扩展项下方）→数据→指南+
+# 版本号+联系；编辑卡/通知卡/诊断入口/应用权限入
+# 口去除，关于改版本号，界面视觉二级页背景色三项
+# +文字大小各自独立卡。判据锁行序位与旧形态负对照，
+# 不锁行号；语言键精确匹配（键名+闭引号）。
 SET="$WEB/src/settings.rs"
 SETSPAN=$(awk '/fn SettingsView/,/fn GesturesView/' "$SET")
 sp_ln() { echo "$SETSPAN" | grep -n "$1" | head -1 | cut -d: -f1; }
 sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
-sp_gen=$(sp_ln 'settings\.general\\"')
-sp_appg=$(sp_ln 'settings\.appearance_group\\"')
-sp_font=$(sp_ln 'settings\.font_size\\"')
+sp_vis=$(sp_ln 'settings\.visual\\"')
 sp_lang=$(sp_ln 'settings\.language\\"')
-sp_notg=$(sp_ln 'settings\.notify_group\\"')
-sp_wea=$(sp_ln 'settings\.weather\\"') # 分组差项批：天气归扩展，设置零残留
-sp_ext=$(sp_ln 'settings\.extensions_group\\"')
-sp_dat=$(sp_ln 'settings\.data\\"')
-sp_perm=$(sp_ln 'perm\.title\\"')
-sp_oth=$(sp_ln 'settings\.other\\"')
-sp_diag=$(sp_ln 'on_diag.call')
-sp_abo=$(sp_ln 'settings\.about\\"')
-if [ -n "$sp_gen" ] && [ -n "$sp_appg" ] && [ -n "$sp_font" ] \
-   && [ -n "$sp_lang" ] && [ -n "$sp_notg" ] \
-   && [ -z "$sp_wea" ] && [ -n "$sp_ext" ] && [ -n "$sp_dat" ] \
-   && [ -n "$sp_perm" ] && [ -n "$sp_oth" ] && [ -n "$sp_diag" ] \
-   && [ -n "$sp_abo" ] \
-   && [ "$sp_gen" -lt "$sp_appg" ] && [ "$sp_appg" -lt "$sp_font" ] \
-   && [ "$sp_font" -lt "$sp_lang" ] && [ "$sp_lang" -lt "$sp_notg" ] \
-   && [ "$sp_notg" -lt "$sp_ext" ] \
-   && [ "$sp_ext" -lt "$sp_dat" ] && [ "$sp_dat" -lt "$sp_perm" ] \
-   && [ "$sp_perm" -lt "$sp_oth" ] && [ "$sp_oth" -lt "$sp_diag" ] \
-   && [ "$sp_diag" -lt "$sp_abo" ] \
-   && [ "$(sp_cnt 'settings\.language\\"')" = 1 ] \
-   && [ "$(sp_cnt 'settings\.tips\\"')" = 0 ] \
-   && [ "$(sp_cnt 'settings\.appearance\\"')" = 0 ] \
-   && [ "$(sp_cnt 'on_language')" = 2 ] \
-   && [ "$(sp_cnt 'on_diag')" = 2 ]; then
-  ok "设置分区融合锁：通用[外观子组(主题<文字大小<语言)<通知子组]<扩展<数据<权限<其他[诊断<关于]（高级页删、天气归扩展、旧外观区键零残留）"
+sp_ext=$(sp_ln 'settings\.extensions\\"')
+sp_notif=$(sp_ln 'perm\.item_notifications\\"')
+sp_loc=$(sp_ln 'perm\.item_location\\"')
+sp_bak=$(sp_ln 'settings\.backup\\"')
+sp_guide=$(sp_ln 'guide\.title\\"')
+sp_ver=$(sp_ln 'settings\.version\\"')
+sp_bg=$(sp_ln 'settings\.background\\"')
+sp_font=$(sp_ln 'settings\.font_size\\"')
+if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
+   && [ -n "$sp_notif" ] && [ -n "$sp_loc" ] \
+   && [ -n "$sp_bak" ] && [ -n "$sp_guide" ] \
+   && [ -n "$sp_ver" ] && [ -n "$sp_bg" ] \
+   && [ -n "$sp_font" ] \
+   && [ "$sp_vis" -lt "$sp_lang" ] \
+   && [ "$sp_lang" -lt "$sp_ext" ] \
+   && [ "$sp_ext" -lt "$sp_notif" ] \
+   && [ "$sp_notif" -lt "$sp_loc" ] \
+   && [ "$sp_loc" -lt "$sp_bak" ] \
+   && [ "$sp_bak" -lt "$sp_guide" ] \
+   && [ "$sp_guide" -lt "$sp_ver" ] \
+   && [ "$sp_bg" -lt "$sp_font" ] \
+   && [ "$(sp_cnt 'settings\.general\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.appearance_group\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.notify_group\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.extensions_group\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.edit_group\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.data\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.other\\"')" = 0 ] \
+   && [ "$(sp_cnt 'perm\.title\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.about\\"')" = 0 ] \
+   && [ "$(sp_cnt 'settings\.weather\\"')" = 0 ] \
+   && [ "$(sp_cnt 'section-header')" = 0 ] \
+   && [ "$(sp_cnt 'on_diag')" = 0 ] \
+   && [ "$(sp_cnt 'on_visual')" = 2 ] \
+   && [ "$(sp_cnt 'on_language')" = 2 ]; then
+  ok "设置十二条锁：界面视觉<语言<扩展<通知<定位<备份<指南<版本号+视觉页背景色<文字大小（分组标题/编辑卡/通知卡/诊断入口/应用权限入口/关于旧形态零残留）"
 else
-  bad "设置分区漂移：通用=$sp_gen 外观子组=$sp_appg 字号=$sp_font 语言=$sp_lang 通知子组=$sp_notg 天气=$sp_wea 扩展=$sp_ext 数据=$sp_dat 权限=$sp_perm 其他=$sp_oth 诊断=$sp_diag 关于=$sp_abo"
+  bad "设置分区漂移：视觉=$sp_vis 语言=$sp_lang 扩展=$sp_ext 通知=$sp_notif 定位=$sp_loc 备份=$sp_bak 指南=$sp_guide 版本=$sp_ver 背景=$sp_bg 字号=$sp_font"
 fi
 # §24 附 手势三级命名值锁（与原生 SR-4 同账）：行键
 # settings.gesture_quick_view 五语 = 手势速览组、页标题键
@@ -2495,6 +2502,7 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # panels.css bold 15→16：2.1.0 图标令牌 chevron glyph 档 semibold 入册（2026-12-26）
 # panels.css bold 16→19：回收改版瘦条计数/开关标签/分组头三处粗体入册（2026-12-26）；
 # 19→18：272批 I 线 chevron 小圆单源删文本形 bold（合入实测，2026-12-26）
+# panels.css bold 18→19：语言页代码字标 .lang-badge 粗体入册（7100e0b7 落码未随笔登记，2026-12-27 清账改判）
 # editor.css bold 32→35：任务39 引用引号标三面各 +1；35→36：尾巴4 多行 heading 行放大 +1（2026-12-09）；36→38：行内原子引用/callout 图标标各 +1；export.rs bold 2→4：导出兜底原子面同两标（2026-12-09）
 # base.css bold 14→17、editor.css 42→39：共用面（空状态标题/钮、
 # 分区头三处粗体）随返回钮等整替回 base 内嵌首帧（2026-12-23，
@@ -2503,7 +2511,7 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 16→18、normal 2→3：笔记锁定验证门主钮/锁定屏标题粗体两处+取消钮 normal 一处入册（feat_note_lock）
 # base.css bold 18→19：idle 预警「继续使用」钮粗体入册（锁定过渡批二）
 REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 38},
-       "styles/panels.css": {B: 18, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "styles/panels.css": {B: 19, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
@@ -2627,11 +2635,11 @@ for t in ("--fs-body:", "--launch-bg:", "--launch-border:",
 ceil = {
     "src/blocks.rs": 11,
     "src/editor/layers.rs": 3,
-    "src/editor/render.rs": 2,  # 3->2 选区浮条整删（2026-12-09 用户裁定），余 slash-panel 两处动态几何
+    "src/editor/render.rs": 2,  # 3->2 选区浮条整删（2026-12-09 用户裁定），余 slash-panel 两处动态几何；斜杠语义色认 .icon-tone-* 类不增内联（2026-12-27）
     "src/icons.rs": 1,
     "src/list.rs": 10,  # 13->12 标签胶囊迁 .item-tag（线 AJ）；13->10 锁定卡三处静态内联迁 panels .card-meta-text/.lock-meta（2026-12-27 清账，余动态几何）
     "src/main.rs": 11,
-    "src/settings.rs": 20,  # 通用子组头两处内联迁 panels .set-subhead 回基线 20（2026-12-27 清账，不抬棘轮）
+    "src/settings.rs": 19,  # 十二条重构删字号段内联字号迁 panels .seg-font-*，20->19 随笔下调；手势语义色认 .icon-tone-* 类不回抬（2026-12-27）
 }
 for p in sorted(glob.glob(
         os.path.join(web, "src/**/*.rs"), recursive=True)):
@@ -2644,12 +2652,19 @@ if ".section-head-tight" not in read("styles/panels.css"):
     bad("F-2 section-head-tight 落点缺失")
 # 2026-12-27 清账迁移落点（负对照：删类规则而
 # rsx 仍引用即恰红，防样式静默丢失）：
-for _cls in (".section-header.set-subhead", ".section-header.set-subhead-spaced",
-             ".card-meta-text", ".lock-meta"):
+for _cls in (".card-meta-text", ".lock-meta",
+             ".page-root", ".page-title-static",
+             ".seg-btn.seg-font-s", ".seg-btn.seg-font-l"):
     if _cls not in read("styles/panels.css"):
         bad("F-2 %s 落点缺失" % _cls)
 if ".menu-item-spaced" not in read("styles/editor.css"):
     bad("F-2 menu-item-spaced 落点缺失")
+# 2026-12-27 语义色类单源落点（负对照：删任一档
+# 类规则而 rsx 仍引用即恰红，防图标色静默回落）：
+for _tone in ("create", "data", "diag", "connect", "plugin",
+              "weather", "safe", "warn", "danger"):
+    if f".icon-tone-{_tone} {{ color: var(--icon-{_tone}); }}" not in read("styles/base.css"):
+        bad("F-2 icon-tone-%s 落点缺失" % _tone)
 if not _re39.search(r"\.glass-search-input \{ width: calc\([0-9.]+[a-z%]+ \* var\(--chrome-scale\)\);",
                     read("styles/base.css")):
     bad("F-2 搜索输入全局规则缺失（宽须认 chrome-scale 缩放形态）")
@@ -9168,8 +9183,10 @@ for needle in ("moment_theme_v1", "data-theme", "mn-theme-change",
     if needle not in main:
         fail.append("main.rs 主题单源缺 " + needle)
 settings = rd("rust/apps/web/src/settings.rs")
-if "data-theme-pref" not in settings or "settings.theme" not in settings:
-    fail.append("设置外观深浅行缺失")
+if "data-theme-pref" not in settings or "settings.background" not in settings:
+    fail.append("界面视觉页背景色行缺失")
+if "settings.theme\"" in settings:
+    fail.append("深浅模式旧行回潮（条12 改背景色）")
 build = rd("rust/apps/web/build.rs")
 for needle in ("expand_dark_theme", ':where(:not([data-theme=\\"light\\"]))',
                ':where([data-theme=\\"dark\\"])'):
@@ -9191,7 +9208,8 @@ for needle in ("moment_theme_v1", 'html:where([data-theme="dark"]) body',
         fail.append("index 主题首帧/根段缺 " + needle)
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     lang = json.loads(rd(f"rust/apps/web/lang/{code}.json"))
-    for key in ("menu.find", "menu.find_sub", "settings.theme",
+    for key in ("menu.find", "menu.find_sub", "settings.visual",
+                "settings.background", "settings.version",
                 "settings.theme_system", "settings.theme_light",
                 "settings.theme_dark", "editor.find", "editor.find_count"):
         if key not in lang:
@@ -9242,12 +9260,16 @@ for name in ("export-markdown", "export-html", "export-pdf",
              "export-card", "export-zip", "export-merge"):
     if f'"{name}"' not in icons:
         fail.append("icons 缺字形 " + name)
+# 血统：单篇导出卡行 2026-12-27 语义色改判 cat-ops→
+# cat-safe（卡片归安全绿，与多选合并行同档）；单篇无
+# zip 行故无 cat-ops，cat-ops 只在多选 zip 行。
 for cls in ("export-glyph cat-diag", "export-glyph cat-connector",
-            "export-glyph cat-create", "export-glyph cat-ops"):
+            "export-glyph cat-create", "export-glyph cat-safe"):
     if cls not in layers:
         fail.append("导出菜单缺行 " + cls)
 for cls in ("multi-glyph cat-diag", "multi-glyph cat-connector",
-            "multi-glyph cat-create", "multi-glyph cat-ops"):
+            "multi-glyph cat-create", "multi-glyph cat-ops",
+            "multi-glyph cat-safe"):
     if cls not in main:
         fail.append("多选导出缺行 " + cls)
 # 槽宽认行档 --icon-row-slot（标题左缘统一收敛）；负对照：
@@ -9298,24 +9320,41 @@ print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名
 PYEOF149
 [ $? -ne 0 ] && FAIL=1
 
-echo "§152 Web 扩展面状态优先与分段语义（2026-12-27：主页连接唯一入口、商店管获得/已安装管生命周期、运行状态队列记录单处）"
+echo "§152 Web 扩展面状态优先与双组语义（2026-12-27 十二条：主页无分组标签副标题/插件单入口/后台任务、插件页商店组先已安装组后+开发模式在已安装组下、运行状态队列记录单处）"
 python3 - <<'PYEOF152'
 import sys
 from pathlib import Path
 panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
 probe = Path("tests/probe_web_plugin_host.mjs").read_text(encoding="utf-8")
 fail = []
-# 四段差项改判：段行经 homeRow 单源生成
-# data-nav，认调用点目标不认字面属性。
-for needle in ('homeRow("plugins", "store"',
-               'homeRow("plugins", "installed"',
-               'homeRow("advanced", "", t.automationTitle',
-               'homeRow("advanced", "", t.recordsDiag',
+# 十二条改判：主页行经 homeRow 单源生成
+# data-nav，认调用点目标不认字面属性；插件页
+# 双组容器序位商店<已安装、开发模式在已安装组内。
+for needle in ('homeRow("plugins", t.plugins',
+               'homeRow("advanced", t.backgroundTask',
+               'homeRow("advanced", t.recordsDiag',
                "data-cat=", "data-enable=", "data-view-installed",
                "recordCall", "moment_web_recent_calls_v1",
-               "bridge.plugin_cat_", "toolLabel"):
+               "bridge.plugin_cat_", "toolLabel",
+               'data-role="store-col"',
+               'data-role="installed-col"',
+               'data-act="dev-mode"', "allowUnsigned: devMode",
+               "mn-cols"):
     if needle not in panel:
         fail.append("panel 缺 " + needle)
+if not (panel.find('data-role="store-col"')
+        < panel.find('data-role="installed-col"')):
+    fail.append("插件页双组序位非商店先已安装后")
+_inst = panel.split("function renderInstalled")[1].split(
+    "async function runInstalled")[0]
+if 'data-act="dev-mode"' not in _inst:
+    fail.append("开发模式不在已安装组下方")
+# 负对照：tab/商店已安装分入口/自动化/副标题回潮即红
+for bad in ("data-tab", "data-tab-target", "automationTitle",
+            "page-subtitle", "t.subtitle", "t.advanced",
+            "storeCount", "installedCount"):
+    if bad in panel:
+        fail.append("panel 旧形态残留 " + bad)
 # 负对照：商店更新执行/已安装侧载/确认直显工具名回潮即红
 for bad in ("wireUpdateButtons(listEl);\n      listEl.querySelectorAll(\"[data-cat]\")",
             "m.tools.join", "uiDrive.join(\", \") + \"\\n\""):
@@ -9327,14 +9366,14 @@ if "data-update=" in store_seg:
 inst_seg = panel.split("function renderInstalled")[1].split("async function runInstalled")[0]
 if "link-url" in inst_seg or "file-import" in inst_seg:
     fail.append("已安装段残留侧载入口")
-for needle in ("home status-first", "store segment has no update execution",
+for needle in ("home status-first", "store group has no update execution",
                "category chips filter", "disable plugin blocks run",
-               "advanced queue/calls empty"):
+               "background queue/calls empty"):
     if needle not in probe:
         fail.append("probe 缺断言 " + needle)
 if fail:
     print("§152 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §152 Web 扩展主页状态优先/分段语义/启停/运行状态单处+负对照")
+print("✓ §152 Web 扩展主页无标签副标题/插件单入口/后台任务+插件双组序位/开发模式位/启停/运行状态单处+负对照")
 PYEOF152
 [ $? -ne 0 ] && FAIL=1
 
@@ -9408,7 +9447,7 @@ print('✓ §150 文案符号棘轮')
 PYEOF150
 [ $? -ne 0 ] && FAIL=1
 
-echo "§153 扩展融合 Web（2026-12-27 裁定：设置五组/高级页删/权限分面/诊断分视图；原 §150 与现行 §150 符号棘轮/§152 扩展锁撞号，合入顺延 §153）"
+echo "§153 设置/扩展十二条重构 Web（2026-12-27 用户裁定与 iOS 同值：无分组标题副标题/编辑卡删/应用权限入扩展卡/通知卡删/关于改版本号/诊断入口删/应用权限入口删/扩展无标签副标题/商店已安装分入口删/自动化删高级改后台任务/插件双组+开发模式/界面视觉合并；双列覆盖账同锁）"
 python3 - <<'PYEOF153'
 import json, re, sys
 from pathlib import Path
@@ -9419,94 +9458,215 @@ main = rd("rust/apps/web/src/main.rs")
 diag = rd("rust/apps/web/src/diag.rs")
 icons = rd("rust/apps/web/src/icons.rs")
 panel = rd("rust/apps/web/plugin-host/panel.js")
+host = rd("rust/apps/web/plugin-host/host.js")
 panels = rd("rust/apps/web/styles/panels.css")
-# 设置五组序位：通用<扩展<数据<权限<其他（行为序位锁）
-groups = ["set-g-general", "set-g-extensions", "set-g-data",
-          "set-g-permissions", "set-g-other"]
+# 设置四卡序位（条1-7/12）：视觉语言<扩展权限<
+# 数据<指南版本；视觉页两卡背景色<文字大小。
+groups = ["set-g-general", "set-g-extensions",
+          "set-g-data", "set-g-other",
+          "set-g-visual-bg", "set-g-visual-font"]
 pos = [settings.find(g) for g in groups]
 if any(x < 0 for x in pos) or pos != sorted(pos):
-    fail.append(f"设置五组序位不符 {pos}")
-# 入口单一：诊断行/扩展面板各一处消费
-if settings.count("on_diag.call") != 1:
-    fail.append("诊断入口非单一")
+    fail.append(f"设置四卡+视觉两卡序位不符 {pos}")
+# 组数认 groups 名单长（相对判据，不抄数值）
+if settings.count('class: "set-group ') != len(groups):
+    fail.append("设置组数非四卡+视觉两卡")
+# 入口：扩展面板单一、诊断入口去除、视觉入口单一
 if settings.count("plugin_host::open") != 1:
     fail.append("扩展面板入口非单一")
-# 权限分面：应用权限留设置（通知/定位真状态），
-# AI 四层只在扩展面板 2x2 格
-for needle in ("notification_permission", "perm.item_notifications",
-               "perm.item_location", "perm.split_line", "perm.web_note",
-               "perm.notify_source_sub"):
+if "on_diag" in settings or "on_diag" in main:
+    fail.append("诊断入口残留（条6）")
+if settings.count("on_visual.call") != 1 \
+        or '"visual"' not in main:
+    fail.append("界面视觉入口/路由缺失")
+# 应用权限在扩展卡扩展项下方（条3/4/7）：扩展行
+# <通知<定位<数据卡，且无权限组/通知组/入口行
+_seq = [settings.find(k) for k in
+        ("settings.extensions\\\"", "perm.item_notifications",
+         "perm.item_location", "set-g-data")]
+if any(x < 0 for x in _seq) or _seq != sorted(_seq):
+    fail.append(f"应用权限未在扩展项下方 {_seq}")
+for needle in ("notification_permission",
+               "perm.item_notifications",
+               "perm.item_location"):
     if needle not in settings:
         fail.append("设置权限面缺 " + needle)
-for needle in ('data-role="cap-grid"', "grid-template-columns:1fr 1fr",
-               "CAP_ICONS", "permNote", "readDesc", "uiDesc"):
+# AI 四层只在扩展面板 2x2 格、只呈授予状态
+for needle in ('data-role="cap-grid"',
+               "grid-template-columns:1fr 1fr",
+               "CAP_ICONS", "t.granted", "t.notGranted"):
     if needle not in panel:
         fail.append("扩展面板四层缺 " + needle)
+# AI 权限卡片分组（与 iOS 同值）：仅配对出现、
+# 调整行在网格上方、非调整态格不可点、出现
+# 动画 fade+translateY 且 reduced-motion 纯淡；
+# 文案认 lang 键、STR 五语回落、格注同源。
+_home = panel.split("function renderHome")[1].split(
+    "function renderPlugins")[0]
+if not (0 <= _home.find("paired ? card(")
+        < _home.find('data-act="cap-adjust"')
+        < _home.find('data-role="cap-grid"')):
+    fail.append("权限卡非配对门控/调整行不在网格上方")
+for needle in ("capAdjusting && canAdjust",
+               "if (!capAdjusting) return",
+               "bridge.permission_adjust",
+               "bridge.calls_show_less",
+               "bridge.pair_cap_", "mnCapIn", "mnCapFade",
+               "translateY", "prefers-reduced-motion",
+               "capShown", "data-adjusting"):
+    if needle not in panel:
+        fail.append("权限卡分组缺 " + needle)
+# 语数认 panel LANG_CODES 名单长（相对判据）
+_langs = re.findall(r'"[a-z]{2}-[A-Z]{2}"',
+    panel.split("const LANG_CODES = [")[1].split("]")[0])
+if not _langs \
+        or len(re.findall(r"\badjust: \"", panel)) != len(_langs) \
+        or len(re.findall(r"\bcollapse: \"", panel)) != len(_langs):
+    fail.append("STR adjust/collapse 五语回落不齐")
+# 容量几何相对判据（不抄数值字面）：卡/格
+# padding、格间距、调整行距、名/状态/注字号
+_cap = _home[_home.find("paired ? card("):]
+for pat in (r"padding:[0-9]+px [0-9]+px",
+            r"margin-bottom:[0-9]+px",
+            r"gap:[0-9]+px", r"padding:[0-9]+px;",
+            r"font-weight:600", r"font-size:[0-9]+px"):
+    if not re.search(pat, _cap):
+        fail.append("权限卡容量几何缺 " + pat)
+# 负对照：恒显卡/点格即调整旧形态回潮即红
+for bad in ('+ card(`<div data-role="cap-grid"',
+            "const adjustable = paired && layer"):
+    if bad in panel:
+        fail.append("权限卡旧形态残留 " + bad)
 # 四层图标同路径：panel 与 icons.rs 路径字面一致
-for frag in ("M2 12s3.5-7 10-7", "M14.7 6.3a4.5", "M22 2 11 13"):
+for frag in ("M2 12s3.5-7 10-7", "M14.7 6.3a4.5",
+             "M22 2 11 13"):
     if frag not in panel or frag not in icons:
         fail.append("四层图标路径不同源 " + frag)
-# 诊断分视图同一引擎 + 今日预览摘要
+# 诊断引擎本体保留（入口删、机制不删）
 for needle in ("CategoryFilter", "line_is_extension",
                "filter_lines_category", "today_summary"):
     if needle not in diag:
         fail.append("诊断引擎缺 " + needle)
-if "diag.filter_ext" not in main or "settings.diag_summary" not in settings:
-    fail.append("诊断分视图/今日摘要未接线")
-# 诊断在其他组直达（扩展组之后、其他组之内）
-if not (settings.find("set-g-other") < settings.find("on_diag.call")):
-    fail.append("诊断入口不在其他组")
-# 通用子组序（分组差项批）：外观[主题→文字
-# 大小→语言]→通知[系统授权状态]；编辑子组
-# Web 无双栏/灵动岛对应物不假行。
-_gen = [settings.find(k) for k in
-        ("settings.appearance_group", "settings.theme",
-         "settings.font_size", "settings.language",
-         "settings.notify_group",
-         "perm.item_notifications")]
-if any(x < 0 for x in _gen) or _gen != sorted(_gen):
-    fail.append(f"通用子组序位不符 {_gen}")
-if settings.find("perm.item_notifications") > settings.find("set-g-extensions"):
-    fail.append("通知行不在通用组")
-# 数据三行：回收站自动清理状态 + 存储占用
-for needle in ("autopurge_enabled", "settings.storage_usage",
-               "settings.extensions_sub_connected"):
+# 界面视觉与语言同卡、背景色三项行内（条12）
+_vis = [settings.find(k) for k in
+        ("settings.visual\\\"", "settings.language\\\"",
+         "settings.extensions\\\"")]
+if any(x < 0 for x in _vis) or _vis != sorted(_vis):
+    fail.append(f"界面视觉未与语言同卡序 {_vis}")
+for needle in ("settings.background\\\"",
+               "settings.theme_system",
+               "settings.theme_light",
+               "settings.theme_dark",
+               "data-theme-pref", "settings.font_size\\\""):
     if needle not in settings:
-        fail.append("设置差项缺 " + needle)
-if "bridge.subtitle" in settings:
-    fail.append("死键 bridge.subtitle 回潮")
-# 诊断行预置应用筛选
-if "CategoryFilter::App" not in settings:
-    fail.append("诊断行未预置应用筛选")
-# 原扩展高级页承接面定名「运行状态」
-if "runStatus" not in panel:
-    fail.append("扩展面板缺运行状态面")
-# 天气已归扩展插件段，设置不重复（负对照）
+        fail.append("界面视觉页缺 " + needle)
+# 状态文本保留：备份新鲜度/回收自动清理/存储占用
+for needle in ("autopurge_enabled",
+               "settings.storage_usage",
+               "backup_fresh_label", "visual_sub"):
+    if needle not in settings:
+        fail.append("设置状态文本缺 " + needle)
+# 版本号项（条5）
+if "settings.version\\\"" not in settings \
+        or "MOMENT_VERSION" not in settings:
+    fail.append("版本号项缺失")
+# 扩展主页（条8/9/10）：无副标题/分组标签/商店
+# 已安装分入口/自动化，后台任务在位
+for bad in ("page-subtitle", "t.subtitle",
+            "automationTitle", "t.advanced",
+            'homeRow("plugins", t.store',
+            'homeRow("plugins", t.installed'):
+    if bad in panel:
+        fail.append("扩展主页旧形态残留 " + bad)
+if "t.backgroundTask" not in panel \
+        or "runStatus" not in panel:
+    fail.append("后台任务/运行状态面缺失")
+# 插件双组+开发模式（条11）：商店组<已安装组，
+# 开发模式在已安装组内、未签名放行认开关
+if not (panel.find('data-role="store-col"')
+        < panel.find('data-role="installed-col"')):
+    fail.append("插件双组序位不符")
+_inst = panel.split("function renderInstalled")[1].split(
+    "async function runInstalled")[0]
+if 'data-act="dev-mode"' not in _inst \
+        or "allowUnsigned: devMode" not in panel \
+        or "allowUnsigned" not in host:
+    fail.append("开发模式位/未签名放行缺失")
+# 天气已归扩展插件卡，设置不重复（负对照）
 if "settings.weather" in settings:
     fail.append("天气行回潮设置")
 # 五语新键齐平
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
-packs = {c: json.loads(rd(f"rust/apps/web/lang/{c}.json")) for c in codes}
+packs = {c: json.loads(rd(f"rust/apps/web/lang/{c}.json"))
+         for c in codes}
 keysets = [set(v) for v in packs.values()]
 if any(k != keysets[0] for k in keysets):
     fail.append("五语键集不齐平")
-for k in ("settings.general", "settings.extensions_group",
-          "settings.other", "diag.category", "perm.web_note"):
+for k in ("settings.visual", "settings.background",
+          "settings.version", "diag.category",
+          "bridge.permission_adjust",
+          "bridge.calls_show_less",
+          "bridge.pair_cap_view_note",
+          "bridge.pair_cap_edit_note",
+          "bridge.pair_cap_maintain_note",
+          "bridge.pair_cap_uidrive_note"):
     if any(k not in packs[c] for c in codes):
         fail.append("五语缺键 " + k)
+if packs["zh-CN"].get("settings.visual") != "界面视觉" \
+        or packs["zh-CN"].get("settings.background") != "背景色" \
+        or packs["zh-CN"].get("settings.version") != "版本号":
+    fail.append("十二条新键 zh 值漂移")
 # 新建笔记副标题不动
 if packs["zh-CN"].get("list.new_note_sub") != "点击记录你的瞬间":
     fail.append("新建笔记副标题被改")
-# 负对照：高级页/旧组/双栏入设置/通知单独成组回潮即红
-for bad in ("AdvancedView", "advanced-page", "advanced-groups",
-            "on_advanced", "set-g-appearance", "set-g-tips",
-            "set-g-about", "menu.twopane", "editor-column-mode-toggle"):
+# 负对照：旧组/分组标题/副标题描述/双栏入设置回潮
+for bad in ("AdvancedView", "advanced-page",
+            "advanced-groups", "on_advanced",
+            "set-g-appearance", "set-g-tips",
+            "set-g-about", "set-g-permissions",
+            "menu.twopane", "editor-column-mode-toggle",
+            "settings.general\\\"", "settings.edit_group\\\"",
+            "settings.notify_group\\\"",
+            "settings.extensions_group\\\"",
+            "settings.appearance_group\\\"",
+            "settings.about\\\"", "settings.theme\\\"",
+            "guide.settings_sub", "perm.split_line",
+            "perm.web_note", "perm.notify_source_sub",
+            "settings.extensions_sub_connected",
+            "settings.font_note"):
     if bad in settings or bad in main or bad in panels:
-        fail.append("融合旧形态残留 " + bad)
-if settings.count('class: "set-group ') != 5:
-    fail.append("设置组数非五（通知不得单独成组）")
-# 双栏形态（2026-12-27）：手机横屏默认关手动开、
-# 窄屏竖屏隐藏、Duo/iPad 默认可开；设置不重复放
+        fail.append("十二条旧形态残留 " + bad)
+_setspan = settings.split("fn SettingsView")[1].split(
+    "fn GesturesView")[0]
+if "section-header" in _setspan:
+    fail.append("设置分组标题标签残留（条1）")
+# 双列覆盖账（追加裁定）：设置/界面视觉认
+# set-groups 容器双列（≥432 内容宽：手机横屏/
+# 平板/桌面/宽屏双列、手机竖屏单列）；扩展/
+# 插件/后台任务认 panel mn-cols（视口≥700 双
+# 列、窄档单列），空态卡常驻（商店/已安装/
+# 队列/记录空态在位不折叠）。
+for needle in (".set-groups, .diag-groups { columns: 2;",
+               ".set-groups > *, .diag-groups > * { break-inside: avoid; }"):
+    if needle not in panels:
+        fail.append("设置双列规则缺 " + needle)
+# 改判（2026-12-27 B族清账）：双列断点/列距认相对判据（媒体查询
+# min-width 数值 + 双列模板 + column-gap 数值在位），不抄产品数值
+# 字面（[272] 硬编棘轮 css_num）。
+if not re.search(r"@media \(min-width:[0-9]+[a-z]+\)\{\s*"
+                 r"#mn-plugin-panel \.mn-cols\{\s*"
+                 r"grid-template-columns:1fr 1fr;"
+                 r"column-gap:[0-9]+[a-z]+\}\}", panel):
+    fail.append("扩展双列媒体规则缺失（相对判据）")
+for needle in (".mn-cols{display:grid",
+               'data-role="store-empty"',
+               'data-role="installed-empty"',
+               'data-role="queue-empty"',
+               'data-role="calls-empty"'):
+    if needle not in panel:
+        fail.append("扩展双列/空态缺 " + needle)
+# 双栏形态（条2 归位核）：双栏开关只在编辑页，
+# 手机横屏默认关手动开、窄屏隐藏；设置不重复放
 cols = rd("rust/apps/web/src/editor/hooks/columns.rs")
 edcss = rd("rust/apps/web/styles/editor.css")
 for needle in ("PaneForm::PhoneLandscape", "pane_form",
@@ -9514,8 +9674,6 @@ for needle in ("PaneForm::PhoneLandscape", "pane_form",
                "phone-landscape", "twopane.set(false)"):
     if needle not in cols:
         fail.append("双栏形态缺 " + needle)
-# 谓词阈值认产品 CSS 现算（[272] 硬编清账）：
-# 横屏谓词恰两处且阈值同值（开关+流式栏）。
 _land = re.findall(
     r"\(orientation: landscape\) and "
     r"\(min-width: (\d+)px\) and "
@@ -9526,7 +9684,7 @@ if "editor-column-mode-toggle" in settings:
     fail.append("双栏开关重复入设置")
 if fail:
     print("§153 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §153 设置五组序位+通用子组+入口单一+权限分面+四层2x2同路径+诊断.app预置+天气归扩展+五语齐平+高级页零残留")
+print("✓ §153 十二条：四卡无标签副标题+权限入扩展卡+版本号+诊断入口删+扩展无分入口自动化后台任务+插件双组开发模式+界面视觉同卡背景色三项+双列覆盖账/空态+五语齐平+旧形态零残留")
 PYEOF153
 [ $? -ne 0 ] && FAIL=1
 
@@ -9578,19 +9736,18 @@ if "plugin-connection.js" not in build:
 if "MomentConnection.mount" not in panel \
         or "liveGrants" not in panel:
     fail.append("panel 缺连接面挂载/实时授权")
-# 四段差项负对照：连接槽权限摘要重复行/
-# 重复编辑器回潮即红；主页副标题+插件三行
-# +高级两行+2x2 说明认 pair_cap 单源。
+# 十二条负对照：连接槽权限摘要重复行/重复
+# 编辑器回潮即红；主页无副标题无分组标签，
+# 插件单入口+后台任务/记录两行+2x2 状态格。
 for bad in ("permission-line", "permissionHtml",
             "perm-adjust", "scope-editor"):
     if bad in conn:
         fail.append("connection 权限重复面残留 " + bad)
-for needle in ("page-subtitle", "bridge.page_subtitle",
-               "data-home-row", "weatherNote",
-               "recordsDiag", "storeCount",
-               "installedCount", "bridge.pair_cap_"):
+for needle in ("data-home-row", "weatherNote",
+               "recordsDiag", "backgroundTask",
+               "pluginsSummary", "data-cap"):
     if needle not in panel:
-        fail.append("panel 四段差项缺 " + needle)
+        fail.append("panel 十二条主页缺 " + needle)
 # 负对照：旧形态回潮即红（独立 grants 账、read
 # 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
 for bad, src, name in (
@@ -9608,6 +9765,10 @@ for needle in ("hero unpaired guide present",
                "four layers read locked others default off",
                "qr same session rendered wide",
                "confirm scopes exact read+write+ui",
+               "unpaired cap grid hidden",
+               "cap cells locked until adjust",
+               "cap adjust mode shows collapse label",
+               "cap adjust collapse relocks cells",
                "scope adjust effective is desired intersect cap",
                "uidrive stop rejects subsequent tap",
                "re-pair after revoke reselects from default off"):
@@ -10045,6 +10206,41 @@ if fail:
     print("§162 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §162 扩展枢纽双端同几何+扩展面认枢纽+拼图只归插件零回潮")
 PYEOF162
+[ $? -ne 0 ] && FAIL=1
+
+echo "§163 全页图标语义色（2026-12-27：所有页按功能/模块/语义适配，--icon-* 与 iOS T.icon* 同名同值，首页含）"
+python3 - <<'PYEOF163'
+from pathlib import Path
+tok=Path("rust/apps/web/styles/tokens.css").read_text()
+setr=Path("rust/apps/web/src/settings.rs").read_text()
+guide=Path("rust/apps/web/src/guide.rs").read_text()
+render=Path("rust/apps/web/src/editor/render.rs").read_text()
+layers=Path("rust/apps/web/src/editor/layers.rs").read_text()
+panel=Path("rust/apps/web/plugin-host/panel.js").read_text()
+fail=[]
+for k in ("create","data","diag","connect","plugin","weather","safe","warn","danger"):
+    if f"--icon-{k}:" not in tok: fail.append("缺令牌 "+k)
+if setr.count("var(--icon-")<10: fail.append("设置行语义色不足")
+if "guide_icon_color" not in guide: fail.append("指南语义色缺")
+if "slash_icon_color" not in render: fail.append("斜杠语义色缺")
+# 语义色认类名不认内联（§39 F-2 棘轮）：三消费面须
+# 给 .icon-tone-* 类名，guide/render 内联色回潮即红
+for _nm,_tx in (("guide",guide),("render",render),("settings",setr)):
+    if "icon-tone-" not in _tx: fail.append(_nm+" 语义色类消费缺")
+if 'style: "color:{guide_icon_color' in guide or 'style: "color:{slash_icon_color' in render:
+    fail.append("语义色内联回潮")
+if layers.count("var(--icon-")<6: fail.append("编辑菜单语义色不足")
+if "var(--cat-" in panel or "#34c759" in panel: fail.append("面板直认cat/硬编回潮")
+# 负对照：锁定异色/备份硬编 accent 回潮即红
+for rel in ("rust/apps/web/src/note_lock_gate.rs","rust/apps/web/src/note_lock_admin.rs"):
+    if 'name: "lock"' in Path(rel).read_text() and "var(--icon-safe)" not in Path(rel).read_text():
+        fail.append(rel+" 锁定未认安全绿")
+icons=Path("rust/apps/web/src/icons.rs").read_text()
+if 'stroke=\\"var(--color-accent)\\"' in icons: fail.append("备份图标硬编accent回潮")
+if fail:
+    print("§163 FAIL: "+"; ".join(fail)); raise SystemExit(1)
+print("✓ §163 全页图标语义色令牌+设置/指南/斜杠/菜单/锁定消费在位")
+PYEOF163
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

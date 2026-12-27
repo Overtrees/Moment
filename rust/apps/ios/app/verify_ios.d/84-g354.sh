@@ -1,14 +1,14 @@
-# verify_ios 分段 84：组 [354] 设置分组差项
-# （2026-12-27 用户敲定）：通用子组外观[主
-# 题→文字大小→语言]/编辑[双栏→灵动岛]/
-# 通知[系统授权状态]，扩展组头「扩展」不
-# 与行叠字+已连接副标题，数据[备份→回收
-# 站自动清理状态→存储占用]，其他[指南→
-# 诊断.app 预置→关于版本→联系同卡]；天
-# 气/AI 四层/自动化不在设置重复。负对照：
-# 天气行回通用/组头叠字/诊断未预置 .app/
-# 关于独立卡/回收站旧名任一回潮即红。
-echo "[354] 设置分组（负对照：天气回通用/叠字/诊断未预置/关于独立卡/旧名即红）"
+# verify_ios 分段 84：组 [354] 设置四卡
+# （2026-12-27 重构改判，血统：原设置分组
+# 差项通用三子组/扩展组头/其他诊断关于，
+# 用户 12 条整替）：无分组标题/副标题只留
+# 状态文本，界面视觉+语言同卡、扩展卡含
+# 应用权限、数据三行、指南/版本号/联系；
+# 编辑/通知/诊断入口退役（双栏灵动岛归界
+# 面视觉页、通知状态归应用权限页、诊断归
+# 扩展后台任务）。负对照：组头/副标题/诊
+# 断行/关于旧名任一回潮即红。
+echo "[354] 设置四卡（负对照：组头/副标题/诊断行/关于旧名回潮即红）"
 ord354=$(python3 - <<'PYEOF'
 import json
 def code(p):
@@ -17,77 +17,77 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 root = code("MomentSettings.swift")
 adv = code("MomentSettingsAdvanced.swift")
+tsize = code("MomentTextSize.swift")
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ["zh-CN", "zh-TW", "en-US",
               "ja-JP", "ko-KR"]}
-gen = root[root.find("generalSection"):
+vis = root[root.find("visualSection"):
            root.find("extensionsSection")]
-order = [gen.find(k) for k in (
-    "settings.appearance_group",
-    "SettingsThemeRow",
-    "TextSizeRow",
-    "settings.language",
-    "settings.edit_group",
-    "menu.twopane",
-    "SettingsLiveToggleRow",
-    "settings.notify_group",
-    "perm.item_notifications")]
+ext = root[root.find("extensionsSection"):
+           root.find("dataSection")]
 checks = {
-  # 通用子组序位行为锁（外观/编辑/通知）。
-  "general_subgroups":
-      all(x >= 0 for x in order)
-      and order == sorted(order),
-  # 已归扩展不在设置重复：天气行/搜索条目
-  # 零残留（路由本体保留供扩展/指南指路）。
-  "no_weather_dup":
+  # 界面视觉+语言同卡序位，状态文本行尾。
+  "visual_card":
+      0 <= vis.find("settings.visual")
+      < vis.find("settings.language")
+      and vis.count("status:") == 2
+      and "meta:" not in vis,
+  # 根页无分组标题标签（SectionHeader 只
+  # 供二级子页，根段零消费）。
+  "no_group_headers":
+      "SectionHeader(" not in root[
+          root.find("visualSection"):]
+      and "generalSection" not in root
+      and "permissionsSection" not in root,
+  # 已归扩展不在设置重复：天气/诊断行与
+  # 搜索条目零残留。
+  "no_weather_diag_dup":
       '"settings.weather"' not in root
-      and 'id: "weather"' not in root,
-  # 扩展组头认 extensions_group 不叠字，
-  # 已连接副标题认新键、死键不回潮。
-  "extensions_header":
-      "settings.extensions_group" in root
-      and 'Lang.t("settings.extensions")'
-          not in root
-      and "settings.extensions_sub_connected"
-          in root
-      and all("bridge.subtitle" not in p
-              for p in packs.values()),
-  # 数据三行：回收站副标题自动清理状态 +
-  # 存储占用行在位，旧名回收站改名落定。
+      and 'id: "weather"' not in root
+      and 'id: "diag"' not in root
+      and 'id: "permissions"' not in root
+      and '"settings.diag"' not in root,
+  # 扩展卡：扩展项下应用权限，状态摘要。
+  "extensions_card":
+      0 <= ext.find("settings.bridge")
+      < ext.find("perm.app_title")
+      and "permSummary" in ext
+      and "meta:" not in ext,
+  # 数据三行状态文本 + 回收站名落定。
   "data_rows":
       "settingsRecycleMeta" in root
       and "recycleAutopurgeEnabled" in adv
       and "settings.storage_usage" in root
       and "settingsStorageMeta" in root
       and packs["zh-CN"]["recycle.title"]
-          == "回收站"
-      and packs["zh-TW"]["recycle.title"]
           == "回收站",
-  # 诊断行预置 .app、关于与联系并入其他
-  # 组同卡（无独立 aboutSection）。
-  "other_diag_about":
-      "initialCategory: .app" in adv
-      and "SettingsAboutRow()" in root
+  # 其他卡指南/版本号/联系，关于退役。
+  "other_version":
+      "SettingsVersionRow()" in root
       and "SettingsContactRow()" in root
-      and "aboutSection" not in root,
-  # 灵动岛开关认 LiveOps 单源、主题行认
-  # 系统深浅不造第二开关。
-  "live_theme_single_source":
-      "MomentLiveOps.liveActivityEnabled"
-          in adv
-      and "setLiveActivityEnabled" in adv
-      and "settings.theme_system" in adv,
-  # 五语新键齐平。
+      and "SettingsAboutRow" not in root + adv
+      and "settings.version" in adv,
+  # 编辑功能归位界面视觉页：双栏/灵动岛
+  # 开关与背景色三选、文字大小独立卡。
+  "visual_page":
+      "menu.twopane" in tsize
+      and "SettingsLiveToggleRow()" in tsize
+      and "settings.background" in tsize
+      and "TextSizeRow()" in tsize
+      and "MomentLiveOps.liveActivityEnabled"
+          in adv,
+  # 五语新键齐平、退役键清零。
   "lang_five":
       all(all(p.get(k) for k in (
-          "settings.appearance_group",
-          "settings.edit_group",
-          "settings.notify_group",
-          "settings.extensions_sub_connected",
-          "settings.storage_usage",
-          "settings.storage_usage_sub"))
-          for p in packs.values()),
+          "settings.visual",
+          "settings.background",
+          "settings.version",
+          "settings.storage_usage"))
+          for p in packs.values())
+      and all("diag.entry_sub" not in p
+              and "perm.app_sub" not in p
+              for p in packs.values()),
 }
 bad = [k for k, v in checks.items() if not v]
 print("NL354 FAIL " + ",".join(bad) if bad
@@ -95,7 +95,7 @@ print("NL354 FAIL " + ",".join(bad) if bad
 PYEOF
 )
 if [ "$ord354" = "NL354 OK" ]; then
-  ok "NL354 设置分组（通用三子组/扩展去叠字/数据三行/诊断.app/关于并卡）"
+  ok "NL354 设置四卡（视觉语言同卡/扩展含应用权限/数据三行/版本号/无组头副标题）"
 else
-  bad "NL354 设置分组漂移：$ord354"
+  bad "NL354 设置四卡漂移：$ord354"
 fi

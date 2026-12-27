@@ -994,7 +994,10 @@ fi
 # F30-3 键盘同源：窄屏 List 与宽屏 ScrollView均交互式滚动收键盘（辞焦即胶囊回缩）；状态迁移 Diag
 # 两行在位（展开一行、回缩带 src）。
 # 硬编清理 A 路：认双形态文件集派生（窄屏 List/宽屏网格逐面在位）。
-ha_scrollkb=$(partA eqf - '.scrollDismissesKeyboard(.interactively)' MomentHome.swift MomentHomeGridView.swift MomentHomeGrid.swift)
+# 登记改判（2026-12-27）：MomentHomeGrid.swift 是网格卡面件、无滚动容器，
+# 误登记入 eqf 集致 partA 恒归零假红；双形态滚动容器只在 Home（List）与
+# HomeGridView（ScrollView）两件，登记集收回两件、总数恒等锁不变。
+ha_scrollkb=$(partA eqf - '.scrollDismissesKeyboard(.interactively)' MomentHome.swift MomentHomeGridView.swift)
 if census @e LV "$LV" '.scrollDismissesKeyboard(.interactively)' "=${ha_scrollkb}F" 'APP search capsule open' PF \
    'APP search capsule close src=' PF && [ "$ha_scrollkb" -gt 1 ]; then
   ok "F30-3 滚动收键盘双形态在位 + 迁移打点齐全"

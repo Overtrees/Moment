@@ -11,6 +11,24 @@ use crate::i18n;
 use crate::icons;
 use crate::settings::GESTURE_ROWS;
 
+/// 条目语义色（2026-12-27 全页适配，与 iOS
+/// GuideCatalog entryColor 同账）：认功能本色，
+/// 给语义色类名（base.css .icon-tone-*）不走内联。
+fn guide_icon_color(anchor: &str) -> &'static str {
+    match anchor {
+        "backup" | "queue" | "continued" => "icon-tone-data",
+        "recycle" | "slash" | "quick" => "icon-tone-diag"
+        "note-lock" | "first" => "icon-tone-safe"
+        "cards" => "icon-tone-plugin"
+        "columns" => "icon-tone-data",
+        "extensions" | "shortcuts" | "notify"
+        | "offline-shortcuts" => "icon-tone-connect",
+        "official-plugins" => "icon-tone-plugin",
+        "plugin-permissions" | "uidrive-diag" => "icon-tone-warn",
+        _ => "icon-tone-create",
+    }
+}
+
 #[component]
 pub(crate) fn GuideView(
     closing: bool,
@@ -101,7 +119,7 @@ pub(crate) fn GuideView(
                             .collect();
                         let gesture_visible: Vec<_> = if gi == 3 {
                             GESTURE_ROWS.iter()
-                                .filter(|(_, t, b)| matches(t, b))
+                                .filter(|(_, t, b, _)| matches(t, b))
                                 .collect()
                         } else {
                             Vec::new()
@@ -123,7 +141,7 @@ pub(crate) fn GuideView(
                                                 div { class: "about-div" }
                                             }
                                             div { id: "guide-{anchor}", class: "gesture-row guide-row",
-                                                span { class: "gesture-icon guide-icon-frameless", aria_hidden: "true",
+                                                span { class: "gesture-icon guide-icon-frameless {guide_icon_color(anchor)}", aria_hidden: "true",
                                                     dangerous_inner_html: "{icons::svg_markup(icon, 20, \"2.5\", \"currentColor\")}" }
                                                 div { class: "item-left",
                                                     h3 { class: "gesture-name", "{i18n::t(title_key)}" if *anchor == "first" { span { class: "guide-gesture-marker", "{i18n::t(\"guide.level_beginner\")}" } } }
@@ -131,10 +149,10 @@ pub(crate) fn GuideView(
                                                 }
                                             }
                                         }
-                                        for (icon, name_key, desc_key) in gesture_visible.iter() {
+                                        for (icon, name_key, desc_key, color) in gesture_visible.iter() {
                                             div { class: "about-div" }
                                             div { class: "gesture-row guide-row",
-                                                span { class: "gesture-icon guide-icon-frameless", aria_hidden: "true",
+                                                span { class: "gesture-icon guide-icon-frameless {color}", aria_hidden: "true",
                                                     dangerous_inner_html: "{icons::svg_markup(icon, 20, \"2.5\", \"currentColor\")}" }
                                                 div { class: "item-left",
                                                     div { class: "gesture-name",
@@ -155,7 +173,7 @@ pub(crate) fn GuideView(
                     && groups.iter().all(|(_, rows)| {
                         rows.iter().all(|(_, _, t, b)| !matches(t, b))
                     })
-                    && GESTURE_ROWS.iter().all(|(_, t, b)| !matches(t, b))
+                    && GESTURE_ROWS.iter().all(|(_, t, b, _)| !matches(t, b))
                 {
                     // 搜索空态入卡（双列 S+M）：裸文案
                     // 收进 backup-card，宽档收一列宽。

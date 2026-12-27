@@ -106,6 +106,7 @@ panels = code("MomentEditorViewPanels.swift")
 persist = code("MomentLibraryPersist.swift")
 types = code("MomentLibraryTypes.swift")
 app = code("MomentApp.swift")
+thost = code("MomentEditorTransitionHost.swift")
 checks = {
   # 契约：MemoItem locked + makeItem 读键 +
   # persist 落/摘键（同 pinned 形）。
@@ -139,7 +140,15 @@ checks = {
       and "NoteLockGateView(" in eview
       and "if lockGated {" in eview,
   # 离开/后台重锁 + inactive 遮屏。
-  "relock": "relock(editor.item.id" in eview
+  # 改判（2026-12-27 B族清账）：离开重锁挂 TransitionHost.endSession
+  # 真正离开点（批一，图片页压栈不重锁），判据认该单点+src 标记。
+  # 改判（2026-12-27）：assumeIsolated 包裹
+  # 后实参缩进漂移，判据去缩进字面、认
+  # relock 单点+实参+src 序位。
+  "relock": 0 <= thost.find(
+          "NoteLockSession.shared.relock(")
+      < thost.find("session.editor.item.id")
+      < thost.find('src: "editor-leave"')
       and "noteScenePhase(phase)" in app
       and "setIds([])" in lock
       and "privacyShield = true" in lock,
@@ -218,9 +227,12 @@ packs = {c: json.load(open(
     "../../web/lang/%s.json" % c))
     for c in ("zh-CN", "zh-TW", "en-US",
               "ja-JP", "ko-KR")}
-new_keys = ("settings.general", "settings.other",
-    "perm.app_title", "perm.app_sub",
-    "diag.entry_sub", "diag.filter_app",
+# 2026-12-27 重构改判：分组/副标题键退
+# 役，视觉/背景/版本/后台任务键入清单。
+new_keys = ("settings.visual",
+    "settings.background", "settings.version",
+    "bridge.background_tasks",
+    "perm.app_title", "diag.filter_app",
     "diag.filter_ext", "diag.today_summary",
     # 改判（2026-12-27 日志分类四条）：
     # today_breakdown 退役，分类与摘要明细
@@ -231,20 +243,17 @@ new_keys = ("settings.general", "settings.other",
     "guide.go_weather", "notify.source_ext",
     "notify.source_app")
 checks = {
-  # 五组序 + 通用三行序 + 无双栏开关
+  # 四卡序（2026-12-27 重构改判，原五组
+  # 序退役）+ 根页无天气/双栏开关。
   "five_groups": (
-      [root.rfind(x) for x in (
-          "generalSection", "extensionsSection",
-          "dataSection", "permissionsSection",
-          "otherSection")]
-      == sorted(root.rfind(x) for x in (
-          "generalSection", "extensionsSection",
-          "dataSection", "permissionsSection",
-          "otherSection"))
-      # 改判（354）：天气归扩展，通用组
-      # 语言行在扩展组之前、根页无天气行。
-      and root.rfind('"settings.language"')
-          < root.rfind('"settings.extensions_group"')
+      [root.find(x) for x in (
+          "visualSection", "extensionsSection",
+          "dataSection", "otherSection")]
+      == sorted(root.find(x) for x in (
+          "visualSection", "extensionsSection",
+          "dataSection", "otherSection"))
+      and "generalSection" not in root
+      and "permissionsSection" not in root
       and '"settings.weather"' not in root
       and "toggleTwoPane" not in root
       and "twoPaneRow" not in root),
@@ -256,19 +265,21 @@ checks = {
           '"openAdvanced"',
           "advancedTwoColumn",
           "subpage-advanced")),
-  # 入口双面同引擎（四段差项批改判，原单
-  # 入口口径退役）：设置其他组 + 扩展高级
-  # 段记录与诊断行，DiagView 构造恰二、
-  # 扩展面认 .ext，状态面不另设诊断入口。
+  # 诊断单产品入口（2026-12-27 改判）：
+  # 只在扩展后台任务卡记录与诊断行，设置
+  # 根仅自检锚一处 nav.open(.diag)；DiagView
+  # 构造恰二（自检路由 + 扩展 .ext）。
   "diag_entry_single": (
-      root.count("nav.open(.diag)") == 2
+      root.count("nav.open(.diag)") == 1
       and allswift.count("DiagView(library:") == 2
       and "DiagView(library:" in shared
       and "initialCategory: .ext" in bridge
       and "bridge.records_diag_title" in bridge
       and "settings.diag" not in status
       and "DiagView(" not in status),
-  # 权限分面：应用面在设置、AI 四层 2x2 在扩展
+  # 权限分面：应用面在设置、AI 四层在扩展
+  # 单卡分组（调整行在网格上方、格无独立
+  # glassCard），仅配对时显。
   "perm_split":
       "glyph: .shield" in root
       and "permissionGrid" in bridge
@@ -276,6 +287,23 @@ checks = {
       and all(f"permCell(.{g}" in bridge
               for g in ("eye", "pencil",
                         "wrench", "cursor"))
+      and bridge[bridge.index(
+              "private var permissionGrid"):
+              bridge.index(
+              "private var pluginSection")
+              ].count("glassCard") == 1
+      and bridge.index("permission_adjust")
+          < bridge.index("LazyVGrid")
+      and bridge[bridge.index(
+              "private var controlGroup"):
+              bridge.index(
+              "private var pageContainerW")
+              ].index("if bridge.isPaired")
+          < bridge[bridge.index(
+              "private var controlGroup"):
+              bridge.index(
+              "private var pageContainerW")
+              ].index("permissionGrid")
       and "permCell" not in permv
       and "BridgeScopeEditorView" in bridge,
   # 正式符号整组单源、SF 盾/扳手/光标退役
@@ -290,9 +318,12 @@ checks = {
       and all(f"glyph: .{g}" in extux
               for g in ("eye", "pencil",
                         "wrench", "cursor")),
-  # 运行状态定名 + 通知偏好在扩展、授权不在
+  # 后台任务定名（原运行状态/高级改判）
+  # + 通知偏好在扩展、授权不在
   "status_and_notify":
-      '"bridge.adv_status"' in bridge
+      '"bridge.background_tasks"' in bridge
+      and '"bridge.adv_status"' not in bridge
+      and '"bridge.advanced_title"' not in bridge
       and '"bridge.group_advanced"' not in bridge
       and "setNotifyEnabled" in status
       and "adv_auth" not in status
@@ -353,11 +384,11 @@ checks = {
       and "twoPaneVisibleNow(size)" in edcontent
       and "editor.twoPaneIndependent"
           in edcontent),
-  # 五语新键齐 + 副标题一句（无换行）
+  # 五语新键齐 + 退役副标题键清零
   "five_lang": all(
       all(k in p for k in new_keys)
-      and "\n" not in p["diag.entry_sub"]
-      and "\n" not in p["perm.app_sub"]
+      and "diag.entry_sub" not in p
+      and "perm.app_sub" not in p
       for p in packs.values()),
 }
 print(",".join(k for k, v in checks.items()
@@ -459,7 +490,8 @@ checks = {
   "five_lang_faces": all(
       all(k in p for k in (
           "diag.filter_app", "diag.filter_ext",
-          "diag.category", "diag.entry_sub"))
+          "diag.category"))
+      and "diag.entry_sub" not in p
       and p["diag.filter_app"]
           != p["diag.filter_ext"]
       for p in packs.values()),

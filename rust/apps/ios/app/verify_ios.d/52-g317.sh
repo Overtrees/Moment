@@ -31,7 +31,10 @@ checks = {
       "queueCard" in settings
       and "adv_queue_line" in settings
       and "bridge.queue_title" not in settings
-      and "adv_status" in settings
+      # 2026-12-27 改判：高级改后台任务，
+      # adv_status 退役认 background_tasks。
+      and "background_tasks" in settings
+      and "adv_status" not in settings
       and all("bridge.adv_queue_line" in d
               for d in langs.values()),
   "recent_user_label":

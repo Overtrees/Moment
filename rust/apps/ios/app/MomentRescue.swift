@@ -194,6 +194,7 @@ struct RescueView: View {
                     SetRow(title: Lang.t(
                             "rescue.export_diag"),
                            icon: Icons.docTextMagnifyingglass,
+                           iconColor: T.iconDiag,
                            chevron: false) {
                         exportDiag()
                     }
@@ -201,6 +202,7 @@ struct RescueView: View {
                     SetRow(title: Lang.t(
                             "rescue.check_ops"),
                            icon: Icons.arrowTriangle2Circlepath,
+                           iconColor: T.iconConnect,
                            chevron: false) {
                         checkOps()
                     }
@@ -212,6 +214,7 @@ struct RescueView: View {
                     SetRow(title: Lang.t(
                             "rescue.open_readonly"),
                            icon: Icons.eye,
+                           iconColor: T.iconSafe,
                            chevron: false) {
                         openReadonly()
                     }
@@ -228,6 +231,7 @@ struct RescueView: View {
                             : Lang.t(
                                 "rescue.export_zip_unavailable"),
                            icon: Icons.archivebox,
+                           iconColor: T.iconData,
                            chevron: false) {
                         exportZipAction()
                     }
@@ -239,6 +243,7 @@ struct RescueView: View {
                     SetRow(title: Lang.t(
                             "rescue.cache_clear"),
                            icon: Icons.arrowCounterclockwiseCircle,
+                           iconColor: T.iconWarn,
                            chevron: false) {
                         ui.cacheConfirm = true
                     }

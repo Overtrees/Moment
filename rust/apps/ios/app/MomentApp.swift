@@ -186,6 +186,10 @@ struct MomentApp: App {
     @StateObject private var lockSession =
         NoteLockSession.shared
     @Environment(\.scenePhase) private var scenePhase
+    /// 背景色偏好（2026-12-27 界面视觉页）：
+    /// 根面单点消费，跟随系统不覆盖。
+    @ObservedObject private var backgroundMode =
+        BackgroundModeStore.shared
 
     /// 遮屏武装判据：库内或回收集含锁定篇才
     /// 遮（无锁定篇零行为变更）；会话解锁篇恒
@@ -357,6 +361,8 @@ struct MomentApp: App {
                 }
             }
             .environmentObject(langStore)
+            .preferredColorScheme(
+                backgroundMode.colorScheme)
             .onChange(of: library.didLoad) { ready in
                 // 应用晚到就绪：浮条自撤（S8）。
                 if ready { library.dismissWatchdog() }

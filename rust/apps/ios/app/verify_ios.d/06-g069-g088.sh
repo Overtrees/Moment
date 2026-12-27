@@ -496,7 +496,7 @@ echo "[73] 断言棘轮（补丁债偿还批三，audit_patch_debt §九.3：弱
 # release_0.9.67.md）：CNT 394→406——状态栏
 PD73OUT=$(python3 - "$VERIFYALL" <<'PYEOF'
 import re, sys
-CNT_CAP, PRES_CAP = 19, 85
+CNT_CAP, PRES_CAP = 17, 85
 cnt = floor_ = pres = 0
 # 波次2 罩满（2026-12-07）：旧口径只数 [73] 之前 41% 行数、后段从未入账；
 # 新口径数全门，仅排除 [73] 本段（分类器自身字符串）。帽按全门实测重设，
@@ -515,6 +515,13 @@ for ln in open(sys.argv[1], encoding="utf-8").read().splitlines():
     if in73:
         continue
     if ln.strip().startswith("#"):
+        continue
+    # bad 诊断行不入账（2026-12-27 改判）：bad 行内 $(grep -c …)
+    # 只是失败时打印实测值、非断言本体，旧分类器因模式内含
+    # 「= 数字」（如 CGFloat = 0.45 / += 1）误计 CNT 三条
+    # （SB-13/HG57-1/DP76-4）致存量 20>帽19 假红；剔除后实测
+    # CNT 17、帽随实降 19→17 下调，新增真计数断言仍恰红。
+    if re.match(r'\s*bad\s', ln):
         continue
     has_count_sub = ("$(grep -c" in ln) or \
         ("$(grep -o" in ln and "wc -l" in ln)
@@ -1264,8 +1271,13 @@ BC82OUT=$(python3 - MomentBridgeAdvanced.swift "$DIAGVIEW" "$CAPF" <<'PYEOF'
 import re, sys
 adv = open(sys.argv[1], encoding="utf-8").read()
 problems = []
-a = adv.find("recordsGroup")
-block = adv[a:] if a >= 0 else ""
+# 段界改判（2026-12-27）：开发者组迁插件页、developerGroup
+# 自本文件退役，旧段界 split(developerGroup) 恒不命中致段
+# 吞至文件尾、误把详情 sheet 的 ScrollView 计入记录卡嵌套
+# 滚动假红；段锚改认 recordsGroup 定义至 callRow 定义界。
+a = adv.find("private var recordsGroup")
+b = adv.find("private func callRow", a) if a >= 0 else -1
+block = adv[a:b] if a >= 0 and b > a else ""
 if not block:
     problems.append("records block missing")
 else:
@@ -1275,7 +1287,7 @@ else:
         problems.append("failed filter missing")
     if "BridgeCallLabel.source" not in adv:
         problems.append("source label missing")
-    if "ScrollView" in block.split("developerGroup")[0]:
+    if "ScrollView" in block:
         problems.append("nested scroll residue")
 if problems:
     print("BC82 FAIL: " + "; ".join(problems))

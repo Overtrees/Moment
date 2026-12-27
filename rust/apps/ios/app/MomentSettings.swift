@@ -314,7 +314,7 @@ struct SettingsView: View {
     // (item:) 的 item 型约束；无关联值枚举本
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
-        case backup, guide, language,
+        case backup, guide, language, visual,
              weather, permissions, recycle, bridge,
              diag
         var id: String {
@@ -322,6 +322,7 @@ struct SettingsView: View {
             case .backup: return "backup"
             case .guide: return "guide"
             case .language: return "language"
+            case .visual: return "visual"
             case .weather: return "weather"
             case .permissions: return "permissions"
             case .recycle: return "recycle"
@@ -390,39 +391,37 @@ struct SettingsView: View {
             .init(id: "language",
                   titleKey: "settings.language",
                   metaKey: nil, icon: Icons.globe,
-                  color: T.catCreate, sub: .language),
+                  color: T.iconConnect, sub: .language),
             .init(id: "backup",
                   titleKey: "settings.backup",
                   metaKey: "backup.export_desc",
                   icon: Icons.archivebox,
-                  color: T.catOps, sub: .backup),
+                  color: T.iconData, sub: .backup),
             .init(id: "recycle",
                   titleKey: "recycle.title",
                   metaKey: "recycle.autopurge_note",
                   icon: Icons.trash,
-                  color: T.catDiag, sub: .recycle),
-            .init(id: "diag",
-                  titleKey: "settings.diag",
-                  metaKey: "diag.entry_sub",
-                  icon: Icons.stethoscope,
-                  color: T.catDiag, sub: .diag),
-            .init(id: "permissions",
-                  titleKey: "perm.app_title",
-                  metaKey: "perm.app_sub",
-                  icon: "",
-                  color: T.catOps, sub: .permissions,
-                  glyph: .shield),
+                  color: T.iconDiag, sub: .recycle),
+            // 诊断/应用权限不入设置搜索目录
+            // （2026-12-27：诊断只在扩展后台
+            // 任务面、应用权限只在扩展分组，
+            // 搜索不另开入口）。
+            .init(id: "visual",
+                  titleKey: "settings.visual",
+                  metaKey: "settings.background",
+                  icon: Icons.paintpalette,
+                  color: T.iconCreate, sub: .visual),
             .init(id: "bridge",
                   titleKey: "settings.bridge",
                   metaKey: nil,
                   icon: "",
-                  color: T.catConnector, sub: .bridge,
+                  color: T.iconConnect, sub: .bridge,
                   glyph: .hub),
             .init(id: "guide",
                   titleKey: "guide.title",
                   metaKey: "guide.settings_sub",
                   icon: Icons.lightbulb,
-                  color: T.catCreate, sub: .guide),
+                  color: T.iconCreate, sub: .guide),
         ]
     }
     private var searchResults: [SearchEntry] {
@@ -478,8 +477,9 @@ struct SettingsView: View {
     }
     private func searchRow(
         _ e: SearchEntry) -> some View {
+        // 搜索结果行不显副标题描述（根页
+        // 口径）；metaKey 只作搜索语料。
         SetRow(title: Lang.t(e.titleKey),
-               meta: e.metaKey.map { Lang.t($0) },
                icon: e.icon, glyph: e.glyph,
                iconColor: e.color) {
             if let sub = e.sub { nav.open(sub) }
@@ -503,308 +503,125 @@ struct SettingsView: View {
         }
     }
 
-    // 设置五组（2026-12-27 分组差项批定版）：
-    // 通用[外观：主题→文字大小→语言；编辑：
-    // 双栏→灵动岛与锁屏进度；通知：系统通知
-    // 授权状态]→扩展[入口行]→数据[备份与恢
-    // 复→回收站→存储占用]→权限[应用权限三
-    // 行摘要+AI 互链]→其他[指南→诊断(.app)
-    // →关于与版本→联系]。天气/AI 四层/自动
-    // 化与离线队列已归扩展，设置不重复。双
-    // 栏：设置通用-编辑组管形态默
-    // 认偏好，编辑页更多菜单首行管当前篇即
-    // 时开关，两面同认形态分键默认、单篇
-    // layout mode 优先（冲突点见回报待裁）。
-    private var generalSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-                    SectionHeader(
-                        text: Lang.t("settings.general"),
-                        topPad: 4)
-                    SectionHeader(
-                        text: Lang.t(
-                            "settings.appearance_group"),
-                        topPad: 8, sub: true)
-                    // 外观卡（fix_settings_reorg）：文字
-                    // 大小 + 语言两行同卡——语言行自数据
-                    // 组迁入（用户 2026-11-28 定案：语言
-                    // 归外观栏），行本体/路由/meta 派生
-                    // 零改动、只改归属。
-                    VStack(spacing: 0) {
-                        SettingsThemeRow()
-                        rowDivider
-                        // 文字大小行（feat_text_size，
-                        // 用户 2026-11-29 改判）：默认
-                        // 跟随系统（Dynamic Type）仍是
-                        // 底座，行改为可点击行内展开 +
-                        // 可选 App 自定义档（FontHub 单
-                        // 点覆盖）——行本体/展开/控件全
-                        // 在 MomentTextSize.swift，本处
-                        // 只留落点，行构造与喂点已迁出。
-                        TextSizeRow()
-                        rowDivider
-                        // 语言行 meta = 当前生效语言本
-                        // 名（随 store 解析/选定走，不
-                        // 再写死「简体中文」，立项 I2）。
-                        SetRow(title: Lang.t("settings.language"),
-                               meta: LangStore.nativeName(
-                                   langStore.code),
-                               icon: Icons.globe,
-                               iconColor: T.catCreate) {
-                            nav.open(.language)
-                        }
-                    }
-                    .glassCard(radius: Radius.panel)
-                    SectionHeader(
-                        text: Lang.t(
-                            "settings.edit_group"),
-                        topPad: 16, sub: true)
-                    // 编辑组（通用组内）：双栏默认
-                    // 开关认形态分键偏好，与编辑页
-                    // 菜单即时开关同键；6.1 以下与
-                    // Duo 折叠不显（twoPaneCapable
-                    // 单点），竖屏可设默认。
-                    VStack(spacing: 0) {
-                        if duo.twoPaneCapable {
-                            HStack(spacing: 11) {
-                                Image(systemName:
-                                    Icons.rectangleSplit2x1)
-                                    .foregroundStyle(
-                                        T.catCreate)
-                                    .frame(width: 24,
-                                           height: 24)
-                                VStack(alignment: .leading,
-                                       spacing: 1) {
-                                    Text(Lang.t(
-                                        "menu.twopane"))
-                                        .font(FontFactory
-                                            .font(size: f14,
-                                                  weight: .bold))
-                                        .foregroundStyle(
-                                            T.textMain)
-                                    Text(Lang.t(
-                                        "menu.twopane_sub"))
-                                        .font(FontFactory
-                                            .font(size: f12,
-                                                  weight: .regular))
-                                        .foregroundStyle(
-                                            T.textSecondary)
-                                }
-                                Spacer()
-                                Toggle("", isOn: Binding(
-                                    get: {
-                                        let form = duo
-                                            .twoPaneForm
-                                        let key =
-                                            "editorIndependentScroll."
-                                            + form.rawValue
-                                        if let v =
-                                            UserDefaults
-                                            .standard
-                                            .object(forKey: key)
-                                            as? Bool {
-                                            return v
-                                        }
-                                        return DuoChrome
-                                            .twoPaneDefaultOn(
-                                                form)
-                                    },
-                                    set: { v in
-                                        UserDefaults
-                                            .standard.set(
-                                                v,
-                                                forKey:
-                                                "editorIndependentScroll."
-                                                + duo.twoPaneForm
-                                                    .rawValue)
-                                        DiagLog.shared.log(
-                                            .info,
-                                            "EDIT twoPane default="
-                                            + "\(v ? 1 : 0)"
-                                            + " form="
-                                            + duo.twoPaneForm
-                                                .rawValue
-                                            + " src=settings-general")
-                                    }))
-                                    .labelsHidden()
-                                    .tint(T.accent)
-                                    .accessibilityLabel(
-                                        Lang.t(
-                                            "menu.twopane"))
-                            }
-                            .padding(.horizontal, 10)
-                            .frame(minHeight: 56)
-                            rowDivider
-                        }
-                        SettingsLiveToggleRow()
-                    }
-                    .glassCard(radius: Radius.panel)
-                    SectionHeader(
-                        text: Lang.t(
-                            "settings.notify_group"),
-                        topPad: 16, sub: true)
-                    SetRow(title: Lang.t(
-                               "perm.item_notifications"),
-                           meta: Lang.t(
-                               (permCenter.statuses[
-                                   .notifications]
-                                   ?? .unknown)
-                                   .userWordKey)
-                               + " · " + Lang.t(
-                                   "perm.notify_source_sub"),
-                           icon: Icons.bellBadge,
-                           iconColor: T.catOps) {
-                        nav.open(.permissions)
-                    }
-                    .glassCard(radius: Radius.panel)
+    // 设置四卡（2026-12-27 重构）：无分组
+    // 标题标签、无副标题描述，只留行尾状态
+    // 文本；标题标签只用于二级子页。界面视
+    // 觉+语言同卡→扩展卡（扩展项下应用权
+    // 限）→数据卡→指南/版本号/联系卡。编
+    // 辑卡退役：双栏默认/灵动岛开关归界面
+    // 视觉页编辑卡；通知卡退役：通知授权状
+    // 态在应用权限页全集（grantKinds 含通
+    // 知）；诊断入口退役：只在扩展后台任务
+    // 面记录与诊断。双列按内容特性：左界面
+    // 视觉+扩展（入口/状态卡），右数据+其
+    // 他（记录/信息卡），行数 2+2 对 3+3。
+    @ObservedObject private var backgroundMode =
+        BackgroundModeStore.shared
+    private var visualSection: some View {
+        VStack(spacing: 0) {
+            SetRow(title: Lang.t("settings.visual"),
+                   status: Lang.t(
+                       backgroundMode.wordKey),
+                   icon: Icons.paintpalette,
+                   iconColor: T.iconCreate) {
+                nav.open(.visual)
+            }
+            rowDivider
+            SetRow(title: Lang.t("settings.language"),
+                   status: LangStore.nativeName(
+                       langStore.code),
+                   icon: Icons.globe,
+                   iconColor: T.iconConnect) {
+                nav.open(.language)
+            }
         }
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
     }
 
     private var extensionsSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: Lang.t("settings.extensions_group"),
-                topPad: 32)
+        VStack(spacing: 0) {
             SetRow(title: Lang.t("settings.bridge"),
-                   meta: bridge.linkState
-                       == "connected"
-                       ? Lang.t(
-                           "settings.extensions_sub_connected")
-                       : BridgeStatusSummary
-                           .text(bridge),
+                   status: BridgeStatusSummary
+                       .text(bridge),
                    icon: "", glyph: .hub,
-                   iconColor: T.catConnector) {
+                   iconColor: T.iconConnect) {
                 nav.open(.bridge) }
-                .glassCard(radius: Radius.panel)
-        }
-    }
-
-    private var permissionsSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: Lang.t("perm.title"),
-                topPad: 32)
+            rowDivider
+            // 应用权限只在扩展分组、位于扩展
+            // 项下方（设置其他面无入口）。
             SetRow(title: Lang.t("perm.app_title"),
-                   meta: permSummary + " · "
-                       + Lang.t(
-                           "perm.ai_in_extensions"),
+                   status: permSummary,
                    icon: "", glyph: .shield,
-                   iconColor: T.catOps) {
+                   iconColor: T.iconData) {
                 nav.open(.permissions)
             }
-            .glassCard(radius: Radius.panel)
         }
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
     }
 
     private var permSummary: String {
-        let active = PermKind.activeKinds.map {
+        let grant = PermKind.grantKinds.map {
             permCenter.statuses[$0] ?? .unknown
         }
-        let ok = active.filter {
+        let ok = grant.filter {
             $0.userWordKey == "perm.status_on"
         }.count
-        let denied = active.filter {
+        let denied = grant.filter {
             $0.userWordKey == "perm.status_off_word"
         }.count
+        let total = PermKind.grantKinds.count
         return denied > 0
             ? Lang.tf("perm.summary_denied",
-                ["ok": "\(ok)", "denied": "\(denied)"])
+                ["ok": "\(ok)", "total": "\(total)",
+                 "denied": "\(denied)"])
             : Lang.tf("perm.summary_ok",
-                ["ok": "\(ok)"])
+                ["ok": "\(ok)", "total": "\(total)"])
     }
 
     private var dataSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-                    // 组距账（S1）：单列 40（24+12+4）；
-                    // 双列右栏栏顶收敛 4 与左栏外观
-                    // 组头齐平（272 批，照诊断页
-                    // topPad 谓词式，右栏下沉 36 治）。
-                    SectionHeader(
-                        text: Lang.t("settings.data"),
-                        topPad: SubpageLayout.tier
-                            .settingsTwoColumn ? 4 : 32)
-                    VStack(spacing: 0) {
-                        SetRow(title: Lang.t("settings.backup"),
-                               meta: freshnessMain,
-                               warnSuffix: freshnessWarn,
-                               icon: Icons.archivebox,
-                               iconColor: T.catOps) {
-                            nav.open(.backup)
-                        }
-                        rowDivider
-                        // 回收页行（feat_recycle_bin）：
-                        // 数据区第二行——与备份行语义邻
-                        // 接（数据出库 ↔ 数据删除管
-                        // 理）；meta = 回收集计数，与
-                        // 待删集同源单点派生（集空不
-                        // 显，避免常驻零噪声）。
-                        SetRow(title: Lang.t("recycle.title"),
-                               meta: settingsRecycleMeta(library),
-                               icon: Icons.trash,
-                               iconColor: T.catDiag) {
-                            nav.open(.recycle)
-                        }
-                        rowDivider
-                        SetRow(title: Lang.t(
-                                   "settings.storage_usage"),
-                               meta: settingsStorageMeta(library),
-                               icon: Icons.docRichtext,
-                               iconColor: T.catOps,
-                               chevron: false) {}
-                    }
-                    .glassCard(radius: Radius.panel)
+        VStack(spacing: 0) {
+            SetRow(title: Lang.t("settings.backup"),
+                   status: freshnessMain,
+                   warnSuffix: freshnessWarn,
+                   icon: Icons.archivebox,
+                   iconColor: T.iconData) {
+                nav.open(.backup)
+            }
+            rowDivider
+            SetRow(title: Lang.t("recycle.title"),
+                   status: settingsRecycleMeta(library),
+                   icon: Icons.trash,
+                   iconColor: T.iconDiag) {
+                nav.open(.recycle)
+            }
+            rowDivider
+            SetRow(title: Lang.t(
+                       "settings.storage_usage"),
+                   status: settingsStorageMeta(library),
+                   icon: Icons.docRichtext,
+                   iconColor: T.iconWarn,
+                   chevron: false) {}
         }
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
     }
 
     private var otherSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-                    // 手势评估独立栏
-                    // （fix_settings_reorg，用户
-                    // 2026-11-28 定案单独成栏）：自数
-                    // 据组迁出、栏内只此一行；行本体/
-                    // 路由零改动。组距账（S1）：数据
-                    // 卡 = Web .backup-card 口径
-                    // margin-bottom 16 + page-gap 12
-                    // + 组头内联 4 = 32。命名处置：
-                    // 组头栏标签用 settings.tips
-                    // （「使用技巧」，用户 2026-11-28
-                    // 改判拆键）、入口行原与目标
-                    // 页共用 gestures.title、本笔
-                    // 再拆：行用
-                    // settings.gesture_quick_view
-                    // （「手势速览」，用户
-                    // 2026-11-28 定）、页标题保留
-                    // gestures.title，三键分工。
-                    SectionHeader(
-                        text: Lang.t("settings.other"),
-                        topPad: 32)
-                    VStack(spacing: 0) {
-                        SetRow(title: Lang.t(
-                                   "guide.title"),
-                               meta: Lang.t(
-                                   "guide.settings_sub"),
-                               icon: Icons.lightbulb,
-                               iconColor: T.catCreate) {
-                            nav.open(.guide)
-                        }
-                        rowDivider
-                        // 诊断直达应用视图（其他组
-                        // 入口预置 .app 筛选，扩展
-                        // 视图归扩展记录段 .ext）。
-                        SetRow(title: Lang.t(
-                                   "settings.diag"),
-                               meta: Lang.t(
-                                   "diag.entry_sub"),
-                               icon: Icons.stethoscope,
-                               iconColor: T.catDiag) {
-                            nav.open(.diag)
-                        }
-                        rowDivider
-                        SettingsAboutRow()
-                        rowDivider
-                        SettingsContactRow()
-                    }
-                    .glassCard(radius: Radius.panel)
+        VStack(spacing: 0) {
+            SetRow(title: Lang.t("guide.title"),
+                   icon: Icons.lightbulb,
+                   iconColor: T.iconCreate) {
+                nav.open(.guide)
+            }
+            rowDivider
+            SettingsVersionRow()
+            rowDivider
+            SettingsContactRow()
         }
+        .glassCard(radius: Radius.panel)
+        .padding(.top, 12)
     }
 
     var body: some View {
@@ -814,31 +631,33 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     searchSection
-                    // 大屏双栏：左通用/扩展/其他、
-                    // 右数据/权限；单列五组序不变。
+                    // 大屏双栏按内容特性：左界面
+                    // 视觉/扩展（入口状态卡），右
+                    // 数据/其他（记录信息卡）；
+                    // 单列四卡序不变。槽距认
+                    // groupGutter 单源。
                     if SubpageLayout.tier
                         .settingsTwoColumn {
                         HStack(alignment: .top,
-                               spacing: 28) {
+                               spacing: SubpageTier
+                                .groupGutter) {
                             VStack(alignment: .leading,
                                    spacing: 0) {
-                                generalSection
+                                visualSection
                                 extensionsSection
-                                otherSection
                             }
                             .frame(maxWidth: .infinity)
                             VStack(alignment: .leading,
                                    spacing: 0) {
                                 dataSection
-                                permissionsSection
+                                otherSection
                             }
                             .frame(maxWidth: .infinity)
                         }
                     } else {
-                        generalSection
+                        visualSection
                         extensionsSection
                         dataSection
-                        permissionsSection
                         otherSection
                     }
 
@@ -918,6 +737,9 @@ struct SettingsView: View {
                     "openLanguage": { _ in
                         nav.open(.language)
                     },
+                    "openVisual": { _ in
+                        nav.open(.visual)
+                    },
                     "openGuide": { _ in
                         nav.open(.guide)
                     },
@@ -942,8 +764,7 @@ struct SettingsView: View {
                     "lang": { langStore.code },
                     "bridgeLink": { bridge.linkState },
                     "sections": {
-                        "general,extensions,data,"
-                        + "permissions,other"
+                        "visual,extensions,data,other"
                     },
                     "version": {
                         Bundle.main.object(

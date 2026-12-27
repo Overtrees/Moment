@@ -31,10 +31,16 @@ checks = {
       and "view.frame = nav.view.bounds" in trans
       and "origin: .zero" in trans
       and "viewWillTransition" in trans,
-  # 设置通用-编辑组默认开关同键。
-  "settings_twopane": "twoPaneCapable" in settings
-      and "src=settings-general" in settings
-      and "editorIndependentScroll." in settings,
+  # 界面视觉页编辑卡默认开关同键
+  # （2026-12-27 归位改判）。
+  "settings_twopane":
+      "twoPaneCapable" in code(
+          "MomentTextSize.swift")
+      and "src=settings-visual" in code(
+          "MomentTextSize.swift")
+      and "editorIndependentScroll." in code(
+          "MomentTextSize.swift")
+      and "twoPaneCapable" not in settings,
   # 菜单锚决策行在位。
   "menu_diag": "src=editor-menu" in view
       and "EDIT menu anchor" in view,

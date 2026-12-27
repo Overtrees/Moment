@@ -224,8 +224,8 @@ enum SubpageTier: Equatable {
 
     /// 设置首页双栏：分组彼此独立，左右两栏
     /// 分组（左外观/技巧/关于、右数据），槽
-    /// 距认 groupGutter；权限页三组同谓词（左正在使用、
-    /// 右暂无功能+已声明）。备份/诊断/桥/
+    /// 距认 groupGutter；权限页两组同谓词（左需要授权、
+    /// 右已声明）。备份/诊断/桥/
     /// 高级四页双列谓词见下；天气双卡认
     /// cardColumns、说明卡全宽豁免登记。
     var settingsTwoColumn: Bool {

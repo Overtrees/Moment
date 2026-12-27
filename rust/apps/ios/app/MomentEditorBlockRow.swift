@@ -597,7 +597,7 @@ struct BlockRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(block.type)
                         .font(FontFactory.font(size: f11, weight: .regular))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(T.textSecondary)
                     if !block.text.isEmpty {
                         Text(block.text)
                             .font(FontFactory.font(size: f14, weight: .regular))

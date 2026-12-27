@@ -199,7 +199,7 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
                 onclick: move |e| e.stop_propagation(),
                 div { class: "lock-gate-head",
                     span { class: "lock-gate-icon",
-                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 22, stroke_width: "2".to_string(), stroke: "var(--color-accent)".to_string() }) }
+                        { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 22, stroke_width: "2".to_string(), stroke: "var(--icon-safe)".to_string() }) }
                     }
                     span { class: "multi-sheet-title lock-gate-title",
                         "{i18n::t(\"lock.manage_title\")}"
@@ -378,7 +378,7 @@ pub(crate) fn ShieldOverlay() -> Element {
             aria_label: "{i18n::t(\"lock.shield_note\")}",
             onclick: move |_| set_shield(false, "tap"),
             span { class: "lock-screen-icon", aria_hidden: "true",
-                { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--color-accent)".to_string() }) }
+                { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--icon-safe)".to_string() }) }
             }
             span { class: "lock-screen-note", "{i18n::t(\"lock.shield_note\")}" }
         }
@@ -475,7 +475,7 @@ pub(crate) fn LockScreen(
             }
             div { class: "lock-screen-body",
                 span { class: "lock-screen-icon", aria_hidden: "true",
-                    { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--color-accent)".to_string() }) }
+                    { icons::Icon(icons::IconProps { name: "lock".to_string(), size: 34, stroke_width: "1.8".to_string(), stroke: "var(--icon-safe)".to_string() }) }
                 }
                 div { class: "lock-screen-title", "{title_text}" }
                 p { class: "lock-screen-note", "{i18n::t(\"lock.locked_note\")}" }
