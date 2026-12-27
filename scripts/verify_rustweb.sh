@@ -9634,6 +9634,47 @@ print("✓ §155 locked 同形随同步备份+卡面遮蔽单源（回收直派�
 PYEOF155
 [ $? -ne 0 ] && FAIL=1
 
+echo "§156 锁定批一（取消世代+AbortController/PIN同笔写/整库备份与定删含锁定先验证/自动清理跳过计数）"
+python3 - <<'PYEOF156'
+import sys
+from pathlib import Path
+def read(p): return Path(p).read_text(encoding="utf-8")
+lock = read("rust/apps/web/src/note_lock.rs")
+settings = read("rust/apps/web/src/settings.rs")
+recycle = read("rust/apps/web/src/recycle.rs")
+plugin = read("rust/apps/web/src/plugin_host.rs")
+fail = []
+# 取消世代 + AbortController 双保险
+for needle in ("GenToken", "is_current(captured)", "AbortController",
+               "signal: ac.signal", "abort_inflight", "gen.write().bump()"):
+    if needle not in lock:
+        fail.append("取消世代缺 " + needle)
+if lock.count("signal: ac.signal") < 2:
+    fail.append("WebAuthn create/get 未双挂 AbortSignal")
+# PIN 同笔写：setup 段 save_store 只一次且在 webauthn_create 之后
+setup = lock[lock.index("let submit_setup"):lock.index("let submit_pin")]
+if setup.count("save_store(&next)") != 1:
+    fail.append(f"setup 落盘非同笔单写 n={setup.count('save_store(&next)')}")
+if setup.index("webauthn_create") > setup.index("save_store(&next)"):
+    fail.append("PIN 先于平台登记落盘（旧形态回潮）")
+# 整库备份含锁定先验证 + 文案计数
+for needle in ("count_locked_live", "export_auth.set(true)",
+               "lock.backup_locked_note", "lock.backup_verify_title"):
+    if needle not in settings:
+        fail.append("备份门缺 " + needle)
+# 定删含锁定先验证 + 自动清理跳过计数 + 插件拒锁定
+for needle in ("purge_auth.set(true)", "lock.purge_locked_note",
+               "autopurge_partition", "skipped_locked"):
+    if needle not in recycle:
+        fail.append("定删门缺 " + needle)
+if "locked, auth required" not in plugin:
+    fail.append("插件定删未拒锁定篇")
+if fail:
+    print("§156 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §156 取消世代作废在飞+AbortController双挂+PIN推迟同笔单写（旧序负对照）+备份/定删含锁定先验证带计数文案+自动清理跳过锁定计数+插件定删拒锁定")
+PYEOF156
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

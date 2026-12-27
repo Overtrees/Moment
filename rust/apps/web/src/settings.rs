@@ -721,6 +721,24 @@ pub(crate) fn GesturesView(
     }
 }
 
+/// 整库备份组包启动（确认钮直达与含锁定验证通过
+/// 共用）：导出排除待删项（两态模型口径），回收集
+/// 内的备忘不进 ZIP。
+fn start_backup_export(
+    data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    toast: Toast,
+) {
+    let mut backup = data.read().clone();
+    backup
+        .memos
+        .retain(|m| !crate::list::is_pending_deleted(m));
+    let manifest_json = manifest.read().clone();
+    spawn(async move {
+        handle_export(backup, manifest_json, toast).await;
+    });
+}
+
 #[component]
 pub(crate) fn BackupView(
     data: Signal<BackupFile>,
@@ -784,6 +802,10 @@ pub(crate) fn BackupView(
     let backup_stale = fresh.stale;
     // modal: None | "export" | "import"（导入时已暂存校验过的包）
     let mut modal = use_signal(|| Option::<String>::None);
+    // 整库备份含锁定先验证：锁定计数认 note_lock
+    // 单源，确认导出时含锁定先过验证门再组包。
+    let locked_n = crate::note_lock::count_locked_live(data.read().memos.iter());
+    let mut export_auth = use_signal(|| false);
     let mut pending = use_signal(|| Option::<Vec<u8>>::None);
     // 暂存包的文件名（历史条目 detail 用，原版 restore 条目
     // detail = file.name）
@@ -1183,6 +1205,11 @@ pub(crate) fn BackupView(
                         }
                         div { class: "backup-modal-msg",
                             if m == "export" { "{i18n::t(\"backup.export_msg\")}" } else if m == "md-import" { "{md_import_msg_text}" } else { "{import_msg_text}" }
+                            if m == "export" && locked_n > 0 {
+                                div { class: "backup-locked-note",
+                                    "{i18n::tf(\"lock.backup_locked_note\", &[(\"n\", &locked_n.to_string())])}"
+                                }
+                            }
                         }
                         if m != "export" && !conflict_rows.is_empty() {
                             // 冲突逐篇清单（P-05 差异预览）：
@@ -1204,6 +1231,16 @@ pub(crate) fn BackupView(
                             button {
                                 class: "backup-btn primary",
                                 onclick: move |_| {
+                                    // 整库备份含锁定先验证：门在
+                                    // 确认表之上，取消回确认表、
+                                    // 通过才关表组包。
+                                    if modal.read().as_deref() == Some("export")
+                                        && locked_n > 0
+                                    {
+                                        diag::log("BACKUP", &format!("backup export auth gate locked={locked_n} src=note-lock"));
+                                        export_auth.set(true);
+                                        return;
+                                    }
                                     diag::log_modal("backup", "close");
                                     let kind = modal.read().clone();
                                     modal.set(None);
@@ -1224,18 +1261,7 @@ pub(crate) fn BackupView(
                                             });
                                         }
                                     } else if kind.as_deref() == Some("export") {
-                                        // 导出排除待删项（两态模型
-                                        // 口径）：回收集内的备忘不进
-                                        // ZIP，保持「已删除」语义与
-                                        // 格式口径。
-                                        let mut backup = data.read().clone();
-                                        backup
-                                            .memos
-                                            .retain(|m| !crate::list::is_pending_deleted(m));
-                                        let manifest_json = manifest.read().clone();
-                                        spawn(async move {
-                                            handle_export(backup, manifest_json, toast).await;
-                                        });
+                                        start_backup_export(data, manifest, toast);
                                     } else if let (Some(pkg), Some(plan)) =
                                         (pend_pkg, pend_plan) {
                                         // 合并导入（P-05 主钮）：
@@ -1302,6 +1328,18 @@ pub(crate) fn BackupView(
                             }
                         }
                     }
+                }
+            }
+            if *export_auth.read() {
+                crate::note_lock::AuthGate {
+                    title: i18n::t("lock.backup_verify_title"),
+                    on_success: move |_| {
+                        export_auth.set(false);
+                        diag::log_modal("backup", "close");
+                        modal.set(None);
+                        start_backup_export(data, manifest, toast);
+                    },
+                    on_cancel: move |_| export_auth.set(false),
                 }
             }
             // 确认弹窗呈现期间底栏 toast 隐藏（线 BS

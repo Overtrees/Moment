@@ -319,21 +319,56 @@ pub fn autopurge_at_launch(
     let enabled = autopurge_enabled();
     let entries = registration_order(&data.read().memos);
     let plan = autopurge_plan(&entries, enabled, js_sys::Date::now() as i64);
+    // 自动清理跳过锁定篇（无验证面不真删锁定内容）：
+    // 跳过计数记行，用户在回收页手动定删时先验证。
+    let locked_ids: HashSet<String> = data
+        .read()
+        .memos
+        .iter()
+        .filter(|m| m.is_locked())
+        .map(|m| m.id.to_string())
+        .collect();
+    let (due, skipped_locked) = autopurge_partition(&plan, &locked_ids);
     let mut purged = 0usize;
-    for (id, at) in &plan {
+    for (id, at) in &due {
         if commit_pending_deletion(data, manifest, undo_toast, id, *at) {
             purged += 1;
         }
     }
+    if skipped_locked > 0 {
+        diag::log(
+            "RECYCLE",
+            &format!("autopurge skipped_locked={skipped_locked} src=note-lock"),
+        );
+    }
     diag::trace(
         "RECYCLE",
         &format!(
-            "autopurge check enabled={} due={} purged={}",
+            "autopurge check enabled={} due={} purged={} skipped_locked={}",
             if enabled { 1 } else { 0 },
             plan.len(),
-            purged
+            purged,
+            skipped_locked
         ),
     );
+}
+
+/// 自动清理计划分流：锁定篇跳过并计数，其余照常
+/// 定删。纯函数供断言负对照。
+fn autopurge_partition(
+    plan: &[(String, i64)],
+    locked_ids: &HashSet<String>,
+) -> (Vec<(String, i64)>, usize) {
+    let mut due = Vec::new();
+    let mut skipped = 0usize;
+    for item in plan {
+        if locked_ids.contains(&item.0) {
+            skipped += 1;
+        } else {
+            due.push(item.clone());
+        }
+    }
+    (due, skipped)
 }
 
 /// 定删漏斗（全 Web 唯一真删出口）：值键控裁定通过
@@ -700,6 +735,8 @@ pub(crate) fn RecycleBinView(
     let mut selecting = use_signal(|| false);
     let mut selection = use_signal(|| HashSet::<String>::new());
     let mut confirm_purge = use_signal(|| false);
+    // 定删含锁定先验证（门在确认表之上）。
+    let mut purge_auth = use_signal(|| false);
 
     let entries = recycle_entries(&data.read().memos);
     let entry_count = entries.len();
@@ -762,6 +799,14 @@ pub(crate) fn RecycleBinView(
     );
     let sel_empty = live_selection.is_empty();
     let sel_count = live_selection.len();
+    let sel_locked_n = {
+        let ids: HashSet<String> = live_selection.iter().map(|e| e.id.clone()).collect();
+        data.read()
+            .memos
+            .iter()
+            .filter(|m| ids.contains(&m.id.to_string()) && m.is_locked())
+            .count()
+    };
 
     // 分组呈现预组装：entries 呈现序内按删除时
     // 间分组（今天/本周/更早，core recycle_group
@@ -803,7 +848,8 @@ pub(crate) fn RecycleBinView(
     // 各动作 handler 的目标集快照（闭包各持一份）。
     let all_ids: Vec<String> = entries.iter().map(|e| e.id.clone()).collect();
     let targets_restore = live_selection.clone();
-    let targets_purge = live_selection;
+    let targets_purge = live_selection.clone();
+    let targets_purge_auth = live_selection;
 
     // [218] 容量感知 + 自动清理开关（与原生回收页同位
     // 同规）：占用经纯核 recycle_footprint 对账（待删
@@ -1044,11 +1090,21 @@ pub(crate) fn RecycleBinView(
                         }
                         div { class: "backup-modal-msg",
                             "{i18n::tf(\"recycle.purge_batch_msg\", &[(\"n\", &sel_count.to_string())])}"
+                            if sel_locked_n > 0 {
+                                div { class: "backup-locked-note",
+                                    "{i18n::tf(\"lock.purge_locked_note\", &[(\"n\", &sel_locked_n.to_string())])}"
+                                }
+                            }
                         }
                         div { class: "backup-modal-actions",
                             button {
                                 class: "backup-btn danger-solid",
                                 onclick: move |_| {
+                                    if sel_locked_n > 0 {
+                                        diag::log("RECYCLE", &format!("purge auth gate locked={sel_locked_n} src=note-lock"));
+                                        purge_auth.set(true);
+                                        return;
+                                    }
                                     confirm_purge.set(false);
                                     purge_batch(data, manifest, undo_toast, &targets_purge);
                                     exit_selecting(selection, selecting);
@@ -1064,6 +1120,43 @@ pub(crate) fn RecycleBinView(
                     }
                 }
             }
+            if *purge_auth.read() {
+                crate::note_lock::AuthGate {
+                    title: i18n::t("lock.purge_verify_title"),
+                    on_success: move |_| {
+                        purge_auth.set(false);
+                        confirm_purge.set(false);
+                        purge_batch(data, manifest, undo_toast, &targets_purge_auth);
+                        exit_selecting(selection, selecting);
+                    },
+                    on_cancel: move |_| purge_auth.set(false),
+                }
+            }
         }
+    }
+}
+
+#[cfg(test)]
+mod autopurge_lock_tests {
+    use super::*;
+
+    /// 自动清理跳过锁定并计数；负对照——无锁定全
+    /// 到期、全锁定全跳过。
+    #[test]
+    fn autopurge_skips_locked_with_count() {
+        let plan = vec![
+            ("a".to_string(), 1i64),
+            ("b".to_string(), 2i64),
+            ("c".to_string(), 3i64),
+        ];
+        let locked: HashSet<String> = ["b".to_string()].into_iter().collect();
+        let (due, skipped) = autopurge_partition(&plan, &locked);
+        assert_eq!(due.len(), 2);
+        assert_eq!(skipped, 1);
+        let (due, skipped) = autopurge_partition(&plan, &HashSet::new());
+        assert_eq!((due.len(), skipped), (3, 0));
+        let all: HashSet<String> = plan.iter().map(|p| p.0.clone()).collect();
+        let (due, skipped) = autopurge_partition(&plan, &all);
+        assert_eq!((due.len(), skipped), (0, 3));
     }
 }

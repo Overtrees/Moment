@@ -302,6 +302,16 @@ async fn apply_side_ops(
                 let id = op.get("id")
                     .or_else(|| op.get("memoId"))
                     .and_then(|v| v.as_str()).unwrap_or("");
+                // 锁定篇定删须用户验证，插件面无验证门
+                // ——直接拒绝（回收页手动定删先验证）。
+                if data.read().memos.iter()
+                    .any(|m| m.id.to_string() == id && m.is_locked())
+                {
+                    diag::log_warn("PLUGIN", &format!(
+                        "op delete_permanent rejected \
+                         id={id} (locked, auth required) src=plugin"));
+                    continue;
+                }
                 let armed_at = data.read().memos.iter()
                     .find(|m| m.id.to_string() == id)
                     .and_then(|m| m.deleted_at);

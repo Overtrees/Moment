@@ -81,6 +81,41 @@ pub(crate) fn is_masked(memo: &moment_core::Memo, unlocked: bool) -> bool {
     memo.is_locked() && !unlocked
 }
 
+/// 整库备份锁定计数：在库（未待删）锁定篇数——备份
+/// 含锁定先验证 + 确认文案计数同认此单源。
+pub(crate) fn count_locked_live<'a>(
+    memos: impl Iterator<Item = &'a moment_core::Memo>,
+) -> usize {
+    memos
+        .filter(|m| m.deleted_at.is_none() && m.is_locked())
+        .count()
+}
+
+/// 取消世代令牌：每次发起验证捕获当前世代，取消即
+/// 递增作废——在飞的 WebAuthn/PIN 校验回程时世代
+/// 不符一律丢弃（不解锁、不落盘、不报错），与
+/// AbortController 中止系统提示双保险（Abort 只停
+/// 系统面，世代管回程副作用）。
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+struct GenToken(u64);
+
+impl GenToken {
+    fn bump(&mut self) {
+        self.0 = self.0.wrapping_add(1);
+    }
+    fn is_current(self, captured: GenToken) -> bool {
+        self == captured
+    }
+}
+
+/// 中止在飞的平台凭据系统提示（webauthn_create/get
+/// 挂的 AbortController）；无在飞时零副作用。
+pub(crate) fn abort_inflight() {
+    let _ = document::eval(
+        "try { if (window.__mnLockAbort) { window.__mnLockAbort.abort(); window.__mnLockAbort = null; } } catch (e) {}",
+    );
+}
+
 /// 多选导出验证判定：勾选集中任一篇锁定（不论会话
 /// 解锁与否，导出/分享恒先验证）→ 先过验证门。
 pub(crate) fn selection_needs_auth<'a>(
@@ -191,7 +226,8 @@ async fn webauthn_create(user_handle_hex: &str) -> String {
     let js = format!(
         "(async () => {{ try {{ {B64URL_JS} \
            const handle = unb64u({}); \
-           const cred = await navigator.credentials.create({{ publicKey: {{ \
+           const ac = new AbortController(); window.__mnLockAbort = ac; \
+           const cred = await navigator.credentials.create({{ signal: ac.signal, publicKey: {{ \
              challenge: crypto.getRandomValues(new Uint8Array(32)), \
              rp: {{ name: 'Moment' }}, \
              user: {{ id: handle, name: 'moment-note-lock', displayName: 'Moment' }}, \
@@ -214,7 +250,8 @@ async fn webauthn_create(user_handle_hex: &str) -> String {
 async fn webauthn_get(cred_id: &str) -> String {
     let js = format!(
         "(async () => {{ try {{ {B64URL_JS} \
-           const cred = await navigator.credentials.get({{ publicKey: {{ \
+           const ac = new AbortController(); window.__mnLockAbort = ac; \
+           const cred = await navigator.credentials.get({{ signal: ac.signal, publicKey: {{ \
              challenge: crypto.getRandomValues(new Uint8Array(32)), \
              allowCredentials: [{{ type: 'public-key', id: unb64u({}), transports: ['internal'] }}], \
              userVerification: 'required', timeout: 60000 \
@@ -264,6 +301,15 @@ pub(crate) fn AuthGate(
     let mut pin2 = use_signal(String::new);
     let mut error = use_signal(|| Option::<&'static str>::None);
     let mut busy = use_signal(|| false);
+    // 取消世代：取消钮/点遮罩递增 + AbortController
+    // 中止系统提示，在飞验证回程世代不符即丢弃。
+    let mut gen = use_signal(GenToken::default);
+    let cancel = move |_| {
+        gen.write().bump();
+        abort_inflight();
+        diag::log("APP", "note lock gate cancel src=note-lock");
+        on_cancel.call(());
+    };
     let mut use_platform = use_signal(|| true);
     let mut platform_avail = use_signal(|| Option::<bool>::None);
     use_hook(|| {
@@ -296,13 +342,19 @@ pub(crate) fn AuthGate(
         busy.set(true);
         error.set(None);
         let want_platform = *use_platform.read() && avail;
+        let captured = *gen.read();
         spawn(async move {
+            // PIN 落盘推迟同笔写：盐/摘要/平台登记齐备
+            // 后单次 save_store，中途取消零落盘。
             let salt = random_hex(16).await;
             let hash = if salt.is_empty() {
                 String::new()
             } else {
                 hash_pin(&salt, &p1).await
             };
+            if !gen.read().is_current(captured) {
+                return;
+            }
             if hash.is_empty() {
                 busy.set(false);
                 error.set(Some("lock.web_unavailable"));
@@ -315,6 +367,21 @@ pub(crate) fn AuthGate(
                 cred_id: None,
                 user_handle: random_hex(16).await,
             };
+            let mut register_failed: Option<String> = None;
+            if want_platform {
+                let cred = webauthn_create(&next.user_handle).await;
+                if !gen.read().is_current(captured) {
+                    return;
+                }
+                match cred.strip_prefix("ERR:") {
+                    Some(name) => register_failed = Some(name.to_string()),
+                    None => next.cred_id = Some(cred),
+                }
+            }
+            if !gen.read().is_current(captured) {
+                return;
+            }
+            // 同笔单写：PIN 与平台凭据一次落盘。
             if !save_store(&next) {
                 busy.set(false);
                 error.set(Some("lock.web_unavailable"));
@@ -322,24 +389,21 @@ pub(crate) fn AuthGate(
                 return;
             }
             diag::log("APP", "note lock pin set src=note-lock");
+            if let Some(name) = register_failed {
+                // PIN 同笔已落盘：切验证态明示平台登记
+                // 失败，用户以 PIN 继续，不假装平台启用。
+                diag::log(
+                    "APP",
+                    &format!("note lock platform register failed {name} src=note-lock"),
+                );
+                store.set(Some(next));
+                pin.set(String::new());
+                pin2.set(String::new());
+                busy.set(false);
+                error.set(Some("lock.platform_failed"));
+                return;
+            }
             if want_platform {
-                let cred = webauthn_create(&next.user_handle).await;
-                if let Some(name) = cred.strip_prefix("ERR:") {
-                    // PIN 已落盘：切验证态明示平台登记失败，
-                    // 用户以 PIN 继续，不假装平台已启用。
-                    diag::log(
-                        "APP",
-                        &format!("note lock platform register failed {name} src=note-lock"),
-                    );
-                    store.set(Some(next));
-                    pin.set(String::new());
-                    pin2.set(String::new());
-                    busy.set(false);
-                    error.set(Some("lock.platform_failed"));
-                    return;
-                }
-                next.cred_id = Some(cred);
-                let _ = save_store(&next);
                 diag::log("APP", "note lock platform registered src=note-lock");
             }
             store.set(Some(next));
@@ -358,8 +422,12 @@ pub(crate) fn AuthGate(
         let p = pin.read().clone();
         busy.set(true);
         error.set(None);
+        let captured = *gen.read();
         spawn(async move {
             let hash = hash_pin(&current.pin_salt, &p).await;
+            if !gen.read().is_current(captured) {
+                return;
+            }
             busy.set(false);
             if !hash.is_empty() && hash == current.pin_hash {
                 diag::log("APP", "note lock verify ok route=pin src=note-lock");
@@ -383,8 +451,12 @@ pub(crate) fn AuthGate(
         };
         busy.set(true);
         error.set(None);
+        let captured = *gen.read();
         spawn(async move {
             let outcome = webauthn_get(&cred_id).await;
+            if !gen.read().is_current(captured) {
+                return;
+            }
             busy.set(false);
             if outcome == "ok" {
                 diag::log("APP", "note lock verify ok route=platform src=note-lock");
@@ -403,7 +475,7 @@ pub(crate) fn AuthGate(
     rsx! {
         div {
             class: "multi-sheet-scrim lock-gate-scrim",
-            onclick: move |_| on_cancel.call(()),
+            onclick: cancel,
             div {
                 class: "multi-sheet lock-gate",
                 role: "dialog",
@@ -502,7 +574,7 @@ pub(crate) fn AuthGate(
                 }
                 button {
                     class: "lock-cancel",
-                    onclick: move |_| on_cancel.call(()),
+                    onclick: cancel,
                     "{i18n::t(\"action.cancel\")}"
                 }
             }
@@ -604,6 +676,31 @@ mod tests {
         assert!(selection_needs_auth(memos.iter(), &sel));
         let sel: HashSet<String> = ["c".to_string()].into_iter().collect();
         assert!(!selection_needs_auth(memos.iter(), &sel));
+    }
+
+    /// 取消世代：取消后旧捕获作废、新捕获有效；
+    /// 负对照——未取消时捕获恒当前。
+    #[test]
+    fn cancel_invalidates_inflight_generation() {
+        let mut gen = GenToken::default();
+        let captured = gen;
+        assert!(gen.is_current(captured));
+        gen.bump();
+        assert!(!gen.is_current(captured));
+        assert!(gen.is_current(gen));
+    }
+
+    /// 整库备份锁定计数只认在库锁定篇；负对照——
+    /// 待删锁定篇、未锁定篇不计。
+    #[test]
+    fn locked_live_count_excludes_deleted_and_unlocked() {
+        let memos = [
+            memo("a", Some(true), false),
+            memo("b", Some(true), true),
+            memo("c", None, false),
+        ];
+        assert_eq!(count_locked_live(memos.iter()), 1);
+        assert_eq!(count_locked_live(memos[1..].iter()), 0);
     }
 
     #[test]
