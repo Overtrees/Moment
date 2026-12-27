@@ -298,7 +298,7 @@
       implementedTools: [...IMPLEMENTED].sort(),
       events: { transport: "web-local", sealed: false,
         topics: [...EVENT_TOPICS],
-        queueCap: EVENT_QUEUE_CAP },
+        queueCap: EVENT_QUEUE_CAP, poll: true },
       queue: { transport: "web-local", enqueue: true,
         drain: true, sealedAtRest: true,
         pendingMax: QUEUE_PENDING_MAX,

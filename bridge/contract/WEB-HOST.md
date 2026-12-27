@@ -358,7 +358,7 @@ logMaxChars:512}`（双端同值）/
 events,queue,queueDrain,net,share,config,
 ai,commands,triggers}`（未落地 false）/
 `events{transport,sealed,topics,
-queueCap}` / `queue{transport,enqueue,
+queueCap,poll}` / `queue{transport,enqueue,
 drain,pendingMax,ttlMinMs,ttlMaxMs,
 ttlDefaultMs}` / `data`（隔离区配额对象
 或 null）。数值回实际生效上限。

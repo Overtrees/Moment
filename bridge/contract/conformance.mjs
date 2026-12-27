@@ -785,8 +785,10 @@ check("Web 宿主可直载且导出一期面",
     { id: "x.cap", tools: ["notes_list", "notes_create"],
       uiDrive: ["tap"] },
     { read: true, write: false, ops: false, ui: true });
-  const required = ["apiVersion", "platform", "tools",
-    "implementedTools", "timeoutSeconds", "maxCalls",
+  const required = ["apiVersion", "hostVersion",
+    "platform", "transport", "tools", "declaredTools",
+    "layers", "grants", "implementedTools",
+    "timeoutSeconds", "maxCalls",
     "uiDrive", "limits", "features", "events",
     "queue", "data"];
   check("capabilities Web 键集齐",
@@ -799,7 +801,9 @@ check("Web 宿主可直载且导出一期面",
     && caps.features.data === true
     && caps.queue.enqueue === true);
   const hostSwift = read(
-    "rust/apps/ios/app/MomentBridgePluginHost.swift");
+    "rust/apps/ios/app/MomentBridgePluginHost.swift")
+    + read(
+      "rust/apps/ios/app/MomentBridgePluginIndex.swift");
   const missingIos = required.filter(
     (k) => !hostSwift.includes('"' + k + '":'));
   check("capabilities iOS 键集齐（缺面回 false/null）",
@@ -808,8 +812,19 @@ check("Web 宿主可直载且导出一期面",
     hostSwift.includes("maxResultBytes = 256 * 1024")
     && hostSwift.includes("timeoutSeconds: TimeInterval = 5")
     && hostSwift.includes("maxCallsPerRun = 200")
+    && hostSwift.includes("maxConfirmsPerRun = 10")
+    && hostSwift.includes("maxLogsPerRun = 100")
+    && hostSwift.includes("confirmWaitSeconds: TimeInterval = 180")
     && caps.timeoutSeconds === 5
-    && caps.maxCalls === 200);
+    && caps.maxCalls === 200
+    && caps.limits.confirmMaxPerRun === 10
+    && caps.limits.confirmMaxMs === 180000
+    && caps.limits.logMaxPerRun === 100
+    && caps.limits.logMaxChars === 512
+    && caps.limits.payloadBytes === 261120
+    && caps.features.net === false
+    && caps.features.share === false
+    && caps.features.ai === false);
 }
 
 // entry mismatch 合成负对照：逐字段漂移点名

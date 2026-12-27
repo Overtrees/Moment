@@ -719,6 +719,7 @@ enum BridgePluginCapabilities {
                     .sorted(),
                 "queueCap":
                     BridgeEventHub.queueCap,
+                "poll": false,
             ] as [String: Any],
             "queue": [
                 "transport": "relay",

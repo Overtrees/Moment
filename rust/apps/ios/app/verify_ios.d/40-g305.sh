@@ -97,13 +97,15 @@ checks = {
       and "editor.state" in events,
   # export_note 生产化：生产导出同链、落盘态、
   # 512KiB 上限拒不截断、格式校验
+  # [343] 改判：上限单源迁 BridgeProto
+  # .maxExportBytes，分块续读同面。
   "export_note":
       "ExportContextBuilder.build(" in read
       and "ExportMarkdown.document" in read
       and "ExportHtml.document" in read
       and "persistedView" in read
       and "export_too_large" in read
-      and "512 * 1024" in read
+      and "BridgeProto.maxExportBytes" in read
       and '"export_note"' in disp,
   # Git 索引：https-only、sha256 对账、manifest
   # 与索引一致、复用 preview 验签声明、semver
