@@ -28,7 +28,7 @@ Moment comes in two forms: the **Web app** (opened in a browser at canopies-mome
 - The search at the top finds notes by full text — Chinese and English alike.
 - The layout follows screen width: narrow screens get a single-column timeline, medium widths three columns of square cards, wider screens four, and extra-wide screens five — the Web app follows the browser window width, the iOS app follows the device and its orientation.
 - **Swipe (iOS only)**: on the home screen, swipe left on a card or list row to delete or pin it directly; long-press enters multi-select.
-- **Two-column editing**: wide screens split the editor into two columns. The independent-scroll toggle sits in the first row of the editor more menu. Narrow phones hide the toggle and Settings has no such switch.
+- **Two-column editing**: the independent-scroll toggle sits in the first row of the editor more menu. 6.1-inch phones in landscape keep the toggle, off by default and enabled manually; phones under 6.1 inches stay off in landscape and hide the toggle, as do narrow portrait screens; Duo keeps the toggle when unfolded and hides it, off by default, when folded; iPad can enable it by default. Settings has no such switch.
 
 ## Exporting Notes (one difference)
 
