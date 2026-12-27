@@ -171,14 +171,21 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
     { memoId: 'c', idempotencyKey: 'probe-restore' });
   res.blockOrder = d.memos.find((m) => m.id === 'a')
     .doc.map((b) => b.id + ':' + b.type);
-  // batch 成功：新建 + 删块
-  res.batchOk = await call('notes_batch', {
+  // batch 成功：新建 + 删块（含删块入两段提交，
+  // 与 iOS 同口径：缺令牌必拒、dryRun 令牌执行）
+  const batchArgs = {
     idempotencyKey: 'probe-batch-ok', ops: [
       { tool: 'notes_create', arguments: { title: '新篇',
         blocks: [{ type: 'paragraph', text: 'hi' }] } },
       { tool: 'editor_delete_block',
         arguments: { memoId: 'a', blockId: 'a-b1' } },
-    ] });
+    ] };
+  res.batchNoToken = await codeOf(
+    call('notes_batch', batchArgs));
+  const batchDry = await call('notes_batch',
+    { ...batchArgs, dryRun: true });
+  res.batchOk = await call('notes_batch',
+    { ...batchArgs, actionToken: batchDry.actionToken });
   // batch 回滚负对照：首 op 插块成功、次 op 块不存在
   const bDocBefore = JSON.stringify(
     d.memos.find((m) => m.id === 'b').doc);
@@ -505,19 +512,19 @@ const ui = {};
 ui.checkBtn = await page.$(
   '#mn-plugin-panel [data-act=check-updates]') !== null;
 await page.click('#mn-plugin-panel [data-act=check-updates]');
-ui.badge = await waitPanel('可更新至 1.0.0');
+ui.badge = await waitPanel('可更新至 ' + tagM.version);
 ui.updateBtnCount = await page.$$eval(
   '#mn-plugin-panel [data-update]', (els) => els.length);
 await page.click('#mn-plugin-panel [data-update]');
 ui.updated = await waitPanel('已更新')
-  && await storedVersion(tagM.id) === '1.0.0';
+  && await storedVersion(tagM.id) === tagM.version;
 ui.badgeGone = !(await panelText()).includes('可更新至');
 await page.click('#mn-plugin-panel [data-tab=store]');
 ui.storeLoaded = await waitPanel(tagM.name);
 ui.badSemverSkipped = !(await panelText())
   .includes('BadSemverEntry');
 ui.storeInstalledState = (await panelText())
-  .includes('已安装 1.0.0');
+  .includes('已安装 ' + tagM.version);
 await page.click('#mn-plugin-panel [data-tab=installed]');
 const linkInstall = async (url) => {
   await page.fill('#mn-plugin-panel [data-role=link-url]', url);
@@ -658,7 +665,8 @@ ok('notes_restore_deleted restores',
   out.restore.targetId === 'c' && !out.restore.deletedAt);
 ok('notes_batch success all ops',
   out.batchOk.opCount === 2
-    && out.batchOk.createdIds.length === 1);
+    && out.batchOk.createdIds.length === 1
+    && out.batchNoToken === 'confirmation_required');
 ok('notes_batch rollback negative control',
   out.batchFail === 'batch_rolled_back'
     && out.batchRollbackDocSame === true

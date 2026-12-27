@@ -202,6 +202,19 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin manifest fields invalid"))
         }
+        // version semver 三段（更新判定单源，
+        // 与 Web parsePackage 同口径同回码）。
+        let versionParts = manifest.version
+            .split(separator: ".")
+        guard versionParts.count == 3,
+              versionParts.allSatisfy({
+                  !$0.isEmpty
+                      && $0.allSatisfy(\.isNumber)
+              })
+        else {
+            return .failure(.invalidParams(
+                "plugin version not semver"))
+        }
         // apiVersion 主版本兼容矩阵。
         let major = manifest.apiVersion
             .split(separator: ".").first.map(String.init)
@@ -610,6 +623,10 @@ final class BridgePluginStore: ObservableObject {
             if BridgePluginIndex.compareVersion(
                 package.manifest.version,
                 old.version) < 0 {
+                DiagLog.shared.log(.warn,
+                    "PLUGIN downgrade_rejected "
+                    + "id=\(package.id) "
+                    + "src=plugin:\(package.id)")
                 return .failure(BridgeToolError(
                     code: "plugin_downgrade_rejected",
                     message: "plugin downgrade "
@@ -689,6 +706,9 @@ final class BridgePluginStore: ObservableObject {
     }
 
     func uninstall(_ id: String) {
+        // 数据隔离区随卸载删除（与 Web
+        // clearPluginData 同口径）。
+        BridgePluginDataStore.clear(pluginId: id)
         if let url = fileURL(id: id) {
             try? FileManager.default.removeItem(at: url)
         }
@@ -702,9 +722,6 @@ final class BridgePluginStore: ObservableObject {
         var unsigned = unsignedIds
         unsigned.remove(id)
         unsignedIds = unsigned
-        // 数据隔离区随卸载删（与 Web
-        // clearPluginData 同语义），不留孤儿数据。
-        BridgePluginDataStore.clear(pluginId: id)
         DiagLog.shared.log(.info,
             "PLUGIN uninstall id=\(id) "
             + "src=plugin:\(id)")
@@ -725,9 +742,9 @@ final class BridgePluginStore: ObservableObject {
 // 随删（uninstall 单点调 clear）；升级同 id
 // 保留。调用计入单次运行配额（宿主门）。──
 enum BridgePluginDataStore {
-    static let quotaBytes = 256 * 1024
+    static let quotaBytes = 262144
     static let maxKeys = 256
-    static let valueBytes = 64 * 1024
+    static let valueBytes = 65536
     static let maxKeyChars = 128
     private static let lock = NSLock()
 

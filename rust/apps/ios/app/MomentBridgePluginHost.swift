@@ -447,6 +447,21 @@ private final class PluginRunSession {
             uiBlock,
             forKeyedSubscript: "__momentUI"
                 as NSString)
+        let dataBlock: @convention(block)
+            (String, String, String) -> String = {
+            [weak self] op, key, valueJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.dataOp(
+                op: op, key: key, valueJSON: valueJSON)
+        }
+        context.setObject(
+            dataBlock,
+            forKeyedSubscript: "__momentData"
+                as NSString)
         context.evaluateScript("""
         (function () {
           var call = __momentCall;
@@ -895,3 +910,4 @@ enum BridgeUIDriveCapability {
     /// 即落空。
     static let safetyPrefix = "moment.safety."
 }
+

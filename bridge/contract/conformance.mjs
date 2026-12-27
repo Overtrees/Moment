@@ -667,6 +667,352 @@ for (const entry of index.plugins || []) {
         .includes("hook"));
 }
 
+// ---------- 一致共享行为锁（2026-12-27）----------
+// 静态集对账之外，Web 宿主实跑行为：验签全件、
+// 解析负对照、分发门序回码、两段（含批量删
+// 块）、队列语义、有效集交集。iOS 侧同口径以
+// 集/常量对账钉（safeLimited/twoStage/dataWrite
+// 三集、限额、apiVersion、moment 面键集）。
+{
+  const iosSafe = new Set(
+    swiftSet(toolsSrc, "safeLimitedTools"));
+  const iosTwoStage = new Set(
+    swiftSet(toolsSrc, "twoStageTools"));
+  // dataWriteTools = writeScopeTools ∪ 四件字面
+  const dwSeg = toolsSrc.split(
+    "static let dataWriteTools")[1].split("])")[0];
+  const iosDataWrite = new Set([...iosWrite,
+    ...[...dwSeg.matchAll(/"([a-z0-9_]+)"/g)]
+      .map((m) => m[1])]);
+  checkSetEq("safeLimited 集 iOS == Web", iosSafe,
+    webSet("safeLimited"), "iOS", "Web");
+  checkSetEq("twoStage 集 iOS == Web", iosTwoStage,
+    webSet("twoStage"), "iOS", "Web");
+  checkSetEq("dataWrite 集 iOS == Web", iosDataWrite,
+    webSet("dataWrite"), "iOS", "Web");
+
+  const hostSwift = read(
+    "rust/apps/ios/app/MomentBridgePluginHost.swift");
+  const pluginSwift = read(
+    "rust/apps/ios/app/MomentBridgePlugin.swift");
+  const num = (src, re) => Number(src.match(re)?.[1]);
+  const evalBytes = (s) => s.split("*")
+    .map((x) => Number(x.trim()))
+    .reduce((a, b) => a * b, 1);
+  const iosTimeout = num(hostSwift,
+    /timeoutSeconds: TimeInterval = (\d+)/);
+  const iosMaxCalls = num(hostSwift,
+    /maxCallsPerRun = (\d+)/);
+  const iosResultBytes = evalBytes(hostSwift.match(
+    /maxResultBytes = ([\d *]+)/)[1]);
+  const iosSourceBytes = evalBytes(pluginSwift.match(
+    /maxSourceBytes = ([\d *]+)/)[1]);
+  const iosApi = pluginSwift.match(
+    /hostApiVersion = "([^"]+)"/)[1];
+  // Web 宿主实载（内存账回落，无 localStorage）
+  (0, eval)(webSrc);
+  const H = globalThis.MomentPluginHost;
+  check("限额 timeout/maxCalls iOS == Web",
+    H.LIMITS.timeoutMs === iosTimeout * 1000
+    && H.LIMITS.maxCalls === iosMaxCalls,
+    `${iosTimeout}s/${iosMaxCalls}`);
+  check("限额 script/result 字节 iOS == Web",
+    H.LIMITS.scriptBytes === iosSourceBytes
+    && H.LIMITS.resultBytes === iosResultBytes,
+    `${iosSourceBytes}/${iosResultBytes}`);
+  check("apiVersion/protocolVersion iOS == Web",
+    H.REGISTRY.apiVersion === iosApi
+    && H.REGISTRY.protocolVersion === iosProtoVer,
+    `${iosApi}/${iosProtoVer}`);
+  // 配额常量在存储层（MomentBridgePlugin），
+  // 宿主沙箱文件恒无 FS 原语（CC304）。
+  const iosDataQuota = num(pluginSwift,
+    /static let quotaBytes = (\d+)/);
+  const iosDataKeys = num(pluginSwift,
+    /static let maxKeys = (\d+)/);
+  const iosDataValue = num(pluginSwift,
+    /static let valueBytes = (\d+)/);
+  check("moment.data 配额 iOS == Web",
+    H.DATA_LIMITS.quotaBytes === iosDataQuota
+    && H.DATA_LIMITS.maxKeys === iosDataKeys
+    && H.DATA_LIMITS.valueBytes === iosDataValue,
+    `${iosDataQuota}/${iosDataKeys}/${iosDataValue}`);
+  // moment 面键集双端同面（call/log/confirm/
+  // capabilities/ui/data；ui 三件、data 四件）
+  for (const key of ["call", "log", "confirm",
+      "capabilities", "ui", "data"]) {
+    check(`moment.${key} 双端在位`,
+      hostSwift.includes(key + ": function")
+      && webSrc.includes(key + "(")
+      || (key === "ui" || key === "data")
+        && hostSwift.includes(key + ": Object.freeze")
+        && webSrc.includes(key + ":Object.freeze"));
+  }
+  for (const key of ["tap", "scroll", "input",
+      "get", "set", "delete", "keys"]) {
+    check(`moment 子面 ${key} 双端在位`,
+      hostSwift.includes(key + ": function")
+      && webSrc.includes(key + "("));
+  }
+
+  // Web 验签实跑索引全件（带 icon/network 段
+  // 载荷；旧 Web 载荷缺段全件必拒为负对照血统）
+  let verified = 0;
+  for (const entry of index.plugins || []) {
+    const rel = "bridge/plugins/examples/"
+      + basename(entry.url || "");
+    if (!existsSync(join(ROOT, rel))) continue;
+    const pkg = H.parsePackage(read(rel));
+    await H.verifyPackage(pkg);
+    verified++;
+  }
+  check("Web 验签索引全件通过",
+    verified === (index.plugins || []).length,
+    `${verified} 件`);
+  // 篡改正文一字节必拒；未签名回 required
+  const sample = read(
+    "bridge/plugins/examples/batch-tag.mplugin");
+  const tampered = H.parsePackage(sample + "\n//x");
+  let code = "";
+  try { await H.verifyPackage(tampered); }
+  catch (e) { code = e.code; }
+  check("Web 验签篡改必拒",
+    code === "plugin_signature_invalid", code);
+  const unsignedSrc = sample.replace(
+    /"publicKey":\s*"[^"]*"/, '"publicKey": ""')
+    .replace(/"signature":\s*"[^"]*"/,
+      '"signature": ""');
+  code = "";
+  try {
+    await H.verifyPackage(H.parsePackage(unsignedSrc));
+  } catch (e) { code = e.code; }
+  check("Web 未签名回 plugin_signature_required",
+    code === "plugin_signature_required", code);
+  // 解析负对照（与 iOS parser 同回码）
+  const parseCode = (mutate) => {
+    try { H.parsePackage(mutate(sample)); return ""; }
+    catch (e) { return e.code; }
+  };
+  check("解析 apiVersion 主版本不符拒",
+    parseCode((s) => s.replace(
+      /"apiVersion":\s*"1\.0"/,
+      '"apiVersion": "2.0"'))
+      === "plugin_api_incompatible");
+  check("解析 network 域坏形态拒",
+    parseCode((s) => s.replace(
+      /"tools":/, '"network": ["Bad_Domain"], "tools":'))
+      === "invalid_params");
+  check("解析 icon 半声明拒",
+    parseCode((s) => s.replace(
+      /"tint":\s*"[a-z]+"/, '"tint": ""'))
+      === "invalid_params");
+  check("解析 id 路径字符拒",
+    parseCode((s) => s.replace(
+      /"id":\s*"[^"]*"/, '"id": "../x"'))
+      === "invalid_params");
+  check("解析 version 非 semver 拒",
+    parseCode((s) => s.replace(
+      /"version":\s*"[^"]*"/, '"version": "1.0"'))
+      === "invalid_params");
+  check("解析空正文拒",
+    parseCode((s) => s.slice(0, s.indexOf("*/") + 2))
+      === "invalid_params");
+
+  // 有效集 = 声明 ∩ 授权（read 亦须授、测试
+  // 专用永不入集）
+  const effManifest = { tools: ["notes_list",
+    "notes_create", "notes_delete_permanent",
+    "uitest_run"] };
+  check("有效集 read 未授剔 read 层（层门独立）",
+    JSON.stringify(H.effectiveTools(effManifest,
+      { read: false, write: true, ops: true }))
+      === JSON.stringify(["notes_create",
+        "notes_delete_permanent"]));
+  check("有效集交集且剔测试专用",
+    JSON.stringify(H.effectiveTools(effManifest,
+      { read: true, write: true, ops: false }))
+      === JSON.stringify(
+        ["notes_create", "notes_list"]));
+
+  // 分发门序回码（声明→未知→测试面→安全模式
+  // →层授权→两段），负对照逐门
+  const memo = { id: "m1", title: "甲",
+    createdAt: 1, updatedAt: 1,
+    doc: [{ id: "b1", type: "paragraph",
+      children: [{ text: "正文" }] }] };
+  const snap = () => ({ memos: [structuredClone(memo)],
+    md: {}, html: {}, diag: [] });
+  const hooks = { confirm: async () => true,
+    log: () => {}, onCall: () => {} };
+  const callCode = async (manifest, grants, tool,
+      args = {}, snapshot = snap()) => {
+    const d = H.makeDispatcher(snapshot, grants, hooks);
+    try {
+      const out = await d.call(manifest, tool, args);
+      return { out };
+    } catch (e) { return { code: e.code }; }
+  };
+  const allGrants = { read: true, write: true,
+    ops: true, ui: false };
+  check("门 未声明 scope_denied",
+    (await callCode({ tools: [] }, allGrants,
+      "notes_list")).code === "scope_denied");
+  check("门 未声明未知工具仍 scope_denied（宿主门先行）",
+    (await callCode({ tools: [] }, allGrants,
+      "nope_tool")).code === "scope_denied");
+  check("门 已声明未知工具 unknown_tool",
+    (await callCode({ tools: ["nope_tool"] },
+      allGrants, "nope_tool")).code === "unknown_tool");
+  check("门 测试专用 bridge_tests_disabled",
+    (await callCode({ tools: ["uitest_run"] },
+      allGrants, "uitest_run")).code
+      === "bridge_tests_disabled");
+  check("门 read 未授 scope_denied",
+    (await callCode({ tools: ["notes_list"] },
+      { read: false, write: true, ops: true },
+      "notes_list")).code === "scope_denied");
+  check("门 write 未授 scope_denied",
+    (await callCode({ tools: ["notes_create"] },
+      { read: true, write: false, ops: false },
+      "notes_create", { title: "x" })).code
+      === "scope_denied");
+  const safeSnap = snap();
+  safeSnap.rescue = { safeMode: true };
+  check("门 安全模式集外 safe_mode_limited",
+    (await callCode({ tools: ["notes_list"] },
+      allGrants, "notes_list", {}, safeSnap)).code
+      === "safe_mode_limited");
+  check("门 安全模式集内放行",
+    !!(await callCode({ tools: ["bridge_status"] },
+      allGrants, "bridge_status", {}, safeSnap)).out);
+  const roSnap = snap();
+  roSnap.rescue = { readOnly: true };
+  check("门 只读打开态数据写 read_only_mode",
+    (await callCode({ tools: ["notes_create"] },
+      allGrants, "notes_create", { title: "x" },
+      roSnap)).code === "read_only_mode");
+  // 两段：高危缺令牌必拒、dryRun 令牌执行通、
+  // 令牌复用必拒；批量含删块同门（旧 Web 绕过
+  // 为负对照血统）
+  {
+    const d = H.makeDispatcher(snap(), allGrants, hooks);
+    // 子 op 逐件认声明（一期契约）：批量含删块
+    // 须声明 editor_delete_block 才进两段门，
+    // 未声明先 scope_denied（声明门在两段前）。
+    const man = { tools: ["notes_delete_permanent",
+      "notes_batch", "editor_delete_block"] };
+    let c = "";
+    try {
+      await d.call(man, "notes_delete_permanent",
+        { memoId: "m1" });
+    } catch (e) { c = e.code; }
+    check("两段 高危缺令牌 confirmation_required",
+      c === "confirmation_required", c);
+    const dry = await d.call(man,
+      "notes_delete_permanent",
+      { memoId: "m1", dryRun: true });
+    check("两段 dryRun 回令牌",
+      dry.dryRun === true && !!dry.actionToken);
+    // 首执行过两段门后由 handler 参数门拒
+    // （invalid_params）亦消费令牌；复用必拒。
+    try {
+      await d.call(man, "notes_delete_permanent",
+        { memoId: "m1",
+          actionToken: dry.actionToken });
+    } catch (_) { /* handler 门 */ }
+    c = "";
+    try {
+      await d.call(man, "notes_delete_permanent",
+        { memoId: "m1",
+          actionToken: dry.actionToken });
+    } catch (e) { c = e.code; }
+    check("两段 令牌复用必拒",
+      c === "confirmation_required", c);
+    c = "";
+    try {
+      await d.call(man, "notes_batch", {
+        idempotencyKey: "k1",
+        ops: [{ tool: "editor_delete_block",
+          arguments: { memoId: "m1",
+            blockId: "b1" } }] });
+    } catch (e) { c = e.code; }
+    check("两段 批量含删块缺令牌必拒",
+      c === "confirmation_required", c);
+  }
+  // 队列语义：入队回执/TTL 钳制/未知回码/
+  // queue_result 未知 queue_not_found
+  {
+    const d = H.makeDispatcher(snap(), allGrants, hooks);
+    // 队列 owner 绑 manifest.id（一期契约），
+    // 夹具带 id 与真实 manifest 同形。
+    const man = { id: "conf.queue",
+      tools: ["notes_list",
+      "queue_list", "queue_result"] };
+    const q = await d.call(man, "notes_list",
+      { _queue: { ttlMs: 1 } });
+    check("队列 入队回执+TTL 下钳",
+      q.queued === true && !!q.queueId
+      && q.expiresAt - q.enqueuedAt
+        === H.QUEUE_LIMITS.ttlMinMs,
+      JSON.stringify(q));
+    const list = await d.call(man, "queue_list", {});
+    check("队列 queue_list 见 pending",
+      list.items.some((i) => i.queueId === q.queueId
+        && i.status === "pending"));
+    check("队列 queue_result 未知 queue_not_found",
+      (await callCode(man, allGrants, "queue_result",
+        { queueId: "nope" })).code
+        === "queue_not_found");
+    let c = "";
+    try {
+      await d.enqueue("nope_tool", {}, undefined,
+        "conf.queue");
+    }
+    catch (e) { c = e.code; }
+    check("队列 未知工具 unknown_tool",
+      c === "unknown_tool", c);
+  }
+  // 队列限额 relay == Web（pending/条目/TTL）
+  {
+    const relayNum = (name) => {
+      const m = workerSrc.match(new RegExp(
+        "const " + name + " = ([^;]+);"));
+      return Function("return " + m[1])();
+    };
+    check("队列限额 relay == Web",
+      H.QUEUE_LIMITS.pendingMax
+        === relayNum("QUEUE_PENDING_MAX")
+      && H.QUEUE_LIMITS.entriesMax
+        === relayNum("QUEUE_ENTRIES_MAX")
+      && H.QUEUE_LIMITS.ttlDefaultMs
+        === relayNum("QUEUE_TTL_DEFAULT_MS")
+      && H.QUEUE_LIMITS.ttlMinMs
+        === relayNum("QUEUE_TTL_MIN_MS")
+      && H.QUEUE_LIMITS.ttlMaxMs
+        === relayNum("QUEUE_TTL_MAX_MS"));
+  }
+  // moment.data 行为（Web 面；iOS 同配额常量
+  // 对账在上，行为待模拟器/真机）
+  {
+    const d = H.makeDispatcher(snap(), allGrants, hooks);
+    const man = { id: "conf.data", tools: [] };
+    d.data(man, "set", "k", { v: 1 });
+    check("data get/keys 往返",
+      d.data(man, "get", "k").v === 1
+      && d.data(man, "keys").includes("k"));
+    let c = "";
+    try {
+      d.data(man, "set", "big",
+        "x".repeat(H.DATA_LIMITS.valueBytes));
+    } catch (e) { c = e.code; }
+    check("data 单值超限 plugin_data_quota_exceeded",
+      c === "plugin_data_quota_exceeded", c);
+    check("data delete 回执",
+      d.data(man, "delete", "k").deleted === true);
+    H.clearPluginData("conf.data");
+  }
+}
+
 // 批量打标签确认行为锁（2026-12-27 补确认）：
 // 假宿主实跑插件本体，取消零写、确认才写；
 // 负对照即取消路径本身（旧版无 confirm 直接

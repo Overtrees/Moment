@@ -33,6 +33,13 @@
     ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot"],
     testOnly: ["uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","export_probe","export_fail_probe"],
     implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot"],
+    // 以下三集与 iOS BridgeDispatcher 同名集逐字
+    // 对账（conformance 实读）：安全模式受限集、
+    // 两段提交集、数据写集。分发门认此三集单源，
+    // 不在消费处另抄清单。
+    safeLimited: ["bridge_status","app_state","diag_tail","diag_search","ops_get_effective","ops_refresh","rescue_status","rescue_try_normal_start","rescue_open_readonly"],
+    twoStage: ["notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","uitest_run","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly"],
+    dataWrite: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","notes_delete_permanent","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue"],
   };
   const LIMITS = { timeoutMs: 5000, maxCalls: 200,
     scriptBytes: 262144, resultBytes: 262144,
@@ -50,6 +57,9 @@
   const OPS = new Set(REGISTRY.ops);
   const TESTONLY = new Set(REGISTRY.testOnly);
   const IMPLEMENTED = new Set(REGISTRY.implemented);
+  const SAFE_LIMITED = new Set(REGISTRY.safeLimited);
+  const TWO_STAGE = new Set(REGISTRY.twoStage);
+  const DATA_WRITE = new Set(REGISTRY.dataWrite);
 
   function toolLayer(tool) {
     if (WRITE.has(tool)) return "write";
@@ -126,53 +136,104 @@
   }
 
   // ── 包解析与验签 ──
+  // 与 iOS BridgePluginPackageParser 同口径同回码
+  // （conformance 行为锁逐项负对照）：字段完整性、
+  // 控制字符禁入、id 字符集、apiVersion 主版本、
+  // uiDrive/network/icon 值域、正文非空。未签名
+  // 包可解析（publicKey/signature 空），验签面
+  // 回 plugin_signature_required，不降级放行。
   function parsePackage(source) {
-    if (enc.encode(source).length > LIMITS.scriptBytes)
+    if (typeof source !== "string"
+        || enc.encode(source).length > LIMITS.scriptBytes)
       throw err("plugin_script_too_large");
     const close = source.indexOf("*/");
     if (!source.startsWith("/* moment-plugin") || close < 0)
-      throw err("plugin_bad_package", "missing manifest header");
+      throw err("invalid_params",
+        "plugin manifest header missing");
     const header = source.slice(0, close);
     let manifest;
     try {
       manifest = JSON.parse(header.slice(
         header.indexOf("{"), header.lastIndexOf("}") + 1));
-    } catch (_) { throw err("plugin_bad_package", "manifest json"); }
-    for (const f of ["id","name","version","apiVersion",
-        "author","tools","publicKey","signature"])
-      if (manifest[f] === undefined || manifest[f] === "")
-        throw err("plugin_bad_package", "missing " + f);
-    // 字段形态与 iOS 解析同口径：字符串字段非空、
-    // tools 非空字符串数组、控制字符禁入（签名载荷
-    // 拼接歧义防线）、id 字符集、apiVersion 主
-    // 版本兼容矩阵（仅认主版本 1）。
+    } catch (_) {
+      throw err("invalid_params",
+        "plugin manifest json invalid");
+    }
+    if (!manifest || typeof manifest !== "object"
+        || Array.isArray(manifest))
+      throw err("invalid_params",
+        "plugin manifest json invalid");
+    const str = (k) => typeof manifest[k] === "string"
+      ? manifest[k] : "";
+    const strList = (k) => Array.isArray(manifest[k])
+      ? manifest[k].filter((x) => typeof x === "string")
+      : [];
+    manifest = { ...manifest,
+      id: str("id"), name: str("name"),
+      version: str("version"),
+      apiVersion: str("apiVersion"),
+      author: str("author"),
+      publicKey: str("publicKey"),
+      signature: str("signature"),
+      tools: strList("tools"),
+      uiDrive: strList("uiDrive"),
+      network: strList("network") };
     const fields = [manifest.id, manifest.name,
       manifest.version, manifest.apiVersion,
       manifest.author];
-    if (!fields.every((f) => typeof f === "string" && f
-          && ![...f].some((c) => c.codePointAt(0) < 0x20
-            || c.codePointAt(0) === 0x7f))
-        || !Array.isArray(manifest.tools)
-        || !manifest.tools.length
-        || !manifest.tools.every(
-          (t) => typeof t === "string" && t)
+    const hasControl = (s) => [...s].some((c) => {
+      const v = c.codePointAt(0);
+      return v < 0x20 || v === 0x7f;
+    });
+    if (fields.some((f) => !f || hasControl(f))
+        || manifest.tools.length === 0
         || !/^[\p{L}\p{N}._-]+$/u.test(manifest.id))
-      throw err("plugin_bad_package",
+      throw err("invalid_params",
         "plugin manifest fields invalid");
-    if (String(manifest.apiVersion).split(".")[0]
+    if (!/^\d+\.\d+\.\d+$/.test(manifest.version))
+      throw err("invalid_params",
+        "plugin version not semver");
+    if (manifest.apiVersion.split(".")[0]
         !== REGISTRY.apiVersion.split(".")[0])
       throw err("plugin_api_incompatible",
         "plugin apiVersion " + manifest.apiVersion
         + " not supported by host "
         + REGISTRY.apiVersion);
-    return { manifest, body: source.slice(close + 2) };
+    if (manifest.uiDrive.some(
+        (u) => !["tap","scroll","input"].includes(u)))
+      throw err("invalid_params",
+        "plugin uiDrive capability unknown");
+    if (manifest.network.some((d) =>
+        !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)))
+      throw err("invalid_params",
+        "plugin network domain invalid");
+    const icon = manifest.icon
+      && typeof manifest.icon === "object"
+      ? manifest.icon : null;
+    const iconSymbol = icon
+      && typeof icon.symbol === "string"
+      ? icon.symbol : "";
+    const iconTint = icon
+      && typeof icon.tint === "string" ? icon.tint : "";
+    if ((iconSymbol === "") !== (iconTint === "")
+        || !/^[a-z0-9.]*$/.test(iconSymbol)
+        || (iconTint !== "" && !["ops","diag","create",
+            "connector"].includes(iconTint)))
+      throw err("invalid_params",
+        "plugin icon declaration invalid");
+    manifest.icon = iconSymbol
+      ? { symbol: iconSymbol, tint: iconTint } : null;
+    const body = source.slice(close + 2);
+    if (!body.trim())
+      throw err("invalid_params", "plugin body empty");
+    return { manifest, body };
   }
-  // 签名载荷单点：与 iOS signingPayload / 作者工具
-  // sign-plugin payload 逐字同义——ui/net 段仅在
-  // 声明非空时出现，icon 段在位时以 \n 收尾、
-  // 缺席时单 \n 收尾。漏段即带 icon/network 包
-  // 全拒（2026-12-27 一期修复，conformance 实跑
-  // 本函数验 28 件 + 篡改负对照）。
+  // 签名载荷与 iOS signingPayload / 作者工具
+  // sign-plugin.mjs 逐字同式：ui/net/icon 三段
+  // 非空才追加，尾换行认 icon 段（无 icon 补
+  // 单换行）。缺段即全件带 icon 插件验签必拒
+  // （2026-12-27 一致共享审计定因，conformance
+  // 以 Web 验签实跑索引全件锁此）。
   function signaturePayload(manifest, body) {
     // 载荷与 iOS signingPayload / sign-plugin
     // 同式：ui/net/icon 段在位才入、缺段不
@@ -197,13 +258,31 @@
     return out;
   }
   async function verifyPackage(pkg) {
-    const key = await crypto.subtle.importKey("raw",
-      b64ToBytes(pkg.manifest.publicKey),
-      { name: "Ed25519" }, false, ["verify"]);
-    const ok = await crypto.subtle.verify("Ed25519", key,
-      b64ToBytes(pkg.manifest.signature),
-      signaturePayload(pkg.manifest, pkg.body));
-    if (!ok) throw err("plugin_signature_invalid");
+    const m = pkg.manifest;
+    if (!m.publicKey || !m.signature)
+      throw err("plugin_signature_required",
+        "unsigned plugin requires developer mode");
+    let pub, sig;
+    try {
+      pub = b64ToBytes(m.publicKey);
+      sig = b64ToBytes(m.signature);
+    } catch (_) {
+      throw err("plugin_signature_invalid",
+        "plugin public key or signature malformed");
+    }
+    if (pub.length !== 32 || sig.length !== 64)
+      throw err("plugin_signature_invalid",
+        "plugin public key or signature malformed");
+    let ok = false;
+    try {
+      const key = await crypto.subtle.importKey("raw",
+        pub, { name: "Ed25519" }, false, ["verify"]);
+      ok = await crypto.subtle.verify("Ed25519", key,
+        sig, signaturePayload(m, pkg.body));
+    } catch (_) { ok = false; }
+    if (!ok)
+      throw err("plugin_signature_invalid",
+        "plugin signature verification failed");
     return true;
   }
   // 声明校验：未知/测试专用逐项点名拒绝；超授权不
@@ -236,15 +315,17 @@
       throw err("plugin_declaration_rejected", bad.join(", "));
     return true;
   }
-  // 有效集 = 声明 ∩ 授权（含 read 门：未授 read
-  // 只读工具亦不可调，与 iOS callableTools 同
-  // 口径）∩ 本端真实现集。capabilities.tools
-  // 只回此集，不虚报未实现/未授权件。
+  // 有效集 = 声明 ∩ 授权（四层同门，read 亦须
+  // grants.read，与 iOS callableTools 同口径）
+  // ∩ 本端真实现集；测试专用永不入集、声明去重。
+  // capabilities.tools 只回此集，不虚报。
   function effectiveTools(manifest, grants) {
     grants = grants || {};
-    return (manifest.tools || []).filter((t) =>
-      IMPLEMENTED.has(t)
-      && grants[toolLayer(t)] === true).sort();
+    return [...new Set(manifest.tools || [])]
+      .filter((t) => TOOLSET.has(t) && !TESTONLY.has(t)
+        && IMPLEMENTED.has(t)
+        && grants[toolLayer(t)] === true)
+      .sort();
   }
   // capabilities 单点（Worker 注入与 conformance
   // 同读此函数）：hostVersion/features/limits
@@ -720,9 +801,10 @@
       throw err("invalid_params",
         "queue owner (plugin id) required");
     if (!TOOLSET.has(tool))
-      throw err("invalid_params", "unknown tool: " + tool);
+      throw err("unknown_tool",
+        "tool not in manifest: " + tool);
     if (TESTONLY.has(tool))
-      throw err("invalid_params",
+      throw err("bridge_tests_disabled",
         "test-only tool cannot be queued: " + tool);
     const entries = loadQueueEntries();
     const pending = entries.filter(
@@ -1108,7 +1190,15 @@
       return sha256Hex(enc.encode(canonical(a)));
     }
     async function twoStageGate(tool, args) {
-      if (!TWO_STAGE.has(tool)) return null;
+      // 批量含删块同入两段（与 iOS
+      // containsDestructive 同口径）：dryRun 只
+      // 回令牌不回预览执行面，缺令牌必拒。
+      const batchDestructive = tool === "notes_batch"
+        && Array.isArray(args.ops)
+        && args.ops.some(
+          (o) => o && o.tool === "editor_delete_block");
+      if (!TWO_STAGE.has(tool) && !batchDestructive)
+        return null;
       const hash = await paramsHash(args);
       if (args.dryRun === true) {
         const token = "at-"
@@ -2873,8 +2963,27 @@
       async call(manifest, tool, args) {
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
+        // 门序与 iOS 插件路同序同码：宿主声明门
+        // 先行（未声明一律 scope_denied，含未知
+        // 工具），再分发器未知→测试面隔离→安全
+        // 模式受限集→层授权（read 亦须授）。
         if (!(manifest.tools || []).includes(tool))
           throw err("scope_denied", "undeclared " + tool);
+        if (!TOOLSET.has(tool))
+          throw err("unknown_tool",
+            "tool not in manifest: " + tool);
+        if (TESTONLY.has(tool))
+          throw err("bridge_tests_disabled",
+            "bridge test tools are not compiled "
+            + "into this build");
+        const limited = rescueState.safeMode
+          || mergedOpsSet(
+              opsLayers().cacheSet,
+              activeOpsCommand(opsLedger)).forceSafeMode;
+        if (limited && !SAFE_LIMITED.has(tool))
+          throw err("safe_mode_limited",
+            "safe mode: tool not in the limited "
+            + "dispatcher set");
         const layer = toolLayer(tool);
         // read 门强制（同 iOS callableTools）：未授
         // read 只读工具亦拒，不恒授放行。
@@ -2882,6 +2991,10 @@
           throw err("scope_denied", layer + " not granted");
         if (!IMPLEMENTED.has(tool))
           throw err("tool_unavailable_on_web", tool);
+        if (DATA_WRITE.has(tool) && rescueState.readOnly)
+          throw err("read_only_mode",
+            "library is open read-only; write tools "
+            + "are unavailable");
         const a = args || {};
         // batch 子 op 逐件认声明（一期契约）：
         // 只声明 notes_batch 不扩权到子工具。
