@@ -184,24 +184,41 @@ final class NoteLockSession: ObservableObject {
         if evaluable { cachedAuthIcon = icon }
         return icon
     }
-    /// 首次锁定说明（锁定批三）：首个锁定动作
-    /// 成功后弹一次（标题可见/离开重锁/非加
-    /// 密），UserDefaults 标记落盘、此后永不
-    /// 再弹。呈现挂根视图 alert 认
-    /// firstNoticePending。
-    @Published var firstNoticePending = false
+    /// 首次锁定改锁定前确认（过渡批二）：首
+    /// 个锁定动作验证前弹一次，确认才继续、
+    /// 取消不锁定；确认落标记永不再弹，成功
+    /// 只出 toast 不叠 alert。根 alert 认
+    /// firstConfirmPending，resolve 续行。
+    @Published private(set) var firstConfirmPending = false
+    private var firstConfirmContinuation:
+        CheckedContinuation<Bool, Never>?
     private static let firstNoticeKey =
         "noteLockFirstNoticeShown"
-    func noteFirstLockIfNeeded(src: String) {
-        let d = UserDefaults.standard
-        guard !d.bool(
-            forKey: Self.firstNoticeKey) else {
-            return
-        }
-        d.set(true, forKey: Self.firstNoticeKey)
-        firstNoticePending = true
+    func confirmFirstLockIfNeeded(src: String) async -> Bool {
+        if UserDefaults.standard.bool(
+            forKey: Self.firstNoticeKey) { return true }
+        guard firstConfirmContinuation == nil
+        else { return false }
         DiagLog.shared.log(.info,
-            "LOCK first notice src=\(src)")
+            "LOCK first confirm ask src=\(src)")
+        return await withCheckedContinuation { cont in
+            firstConfirmContinuation = cont
+            firstConfirmPending = true
+        }
+    }
+    func resolveFirstConfirm(_ ok: Bool) {
+        guard let cont = firstConfirmContinuation else {
+            firstConfirmPending = false; return
+        }
+        firstConfirmContinuation = nil
+        firstConfirmPending = false
+        if ok {
+            UserDefaults.standard.set(true,
+                forKey: Self.firstNoticeKey)
+        }
+        DiagLog.shared.log(.info,
+            "LOCK first confirm ok=\(ok ? 1 : 0)")
+        cont.resume(returning: ok)
     }
     /// 设备验证（系统口径）：Face ID 优先、失败
     /// 回退设备密码。逐态记 Diag 决策行（src
@@ -274,10 +291,10 @@ final class NoteLockSession: ObservableObject {
         return result
     }
 
-    /// 解锁一篇进会话（验证成功才入集）：结果
-    /// 分型回调用方（门面取消静默/失败红字/
-    /// 无密码常驻说明），成功 toast+触感在此
-    /// 单点。已会话解锁直回 success 不重弹。
+    /// 解锁进会话（验证成功才入集）：结果分
+    /// 型回调用方；成功不弹 toast（过渡批
+    /// 二：触感+220ms 揭示已表意）。已会话
+    /// 解锁直回 success 不重弹。
     func unlock(_ id: String, src: String)
         async -> AuthResult {
         if isUnlocked(id) { return .success }
@@ -288,8 +305,6 @@ final class NoteLockSession: ObservableObject {
             unlockedAt[id] = Date()
             DiagLog.shared.log(.info,
                 "LOCK session unlock id=\(id) src=\(src)")
-            FailToast.shared.showSuccess(
-                Lang.t("lock.done_unlocked"))
             successHaptic(src: src)
         }
         return result
@@ -531,34 +546,36 @@ struct NoteLockGateView: View {
                         size: f13, weight: .regular))
                     .foregroundStyle(T.glassSubtitle)
                     .multilineTextAlignment(.center)
-                if unavailable {
-                    Text(Lang.t("lock.unavailable"))
-                        .font(FontFactory.font(
-                            size: f13, weight: .regular))
-                        .foregroundStyle(
-                            T.panelIconDanger)
-                        .multilineTextAlignment(.center)
-                } else if failed {
-                    Text(Lang.t("lock.failed"))
-                        .font(FontFactory.font(
-                            size: f13, weight: .semibold))
-                        .foregroundStyle(
-                            T.panelIconDanger)
-                        .multilineTextAlignment(.center)
-                }
+                // 红字防跳（过渡批二）：恒占一行
+                // 高，出现只 180ms 淡入不推挤钮。
+                Text(unavailable
+                     ? Lang.t("lock.unavailable")
+                     : failed ? Lang.t("lock.failed") : " ")
+                    .font(FontFactory.font(
+                        size: f13, weight: .semibold))
+                    .foregroundStyle(T.panelIconDanger)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .opacity(unavailable || failed ? 1 : 0)
+                    .animation(.easeOut(duration: 0.18),
+                        value: unavailable || failed)
+                    .accessibilityHidden(
+                        !(unavailable || failed))
                 Button(action: onUnlock) {
                     HStack(spacing: 8) {
-                        // 图标槽恒定同位（进入闪根
-                        // 治）：验证中转圈只换槽内
-                        // 内容、文案恒定，按钮不因
-                        // 图标/文案互换跳宽闪烁。
+                        // 图标槽恒定同位：转圈只换
+                        // 槽内、文案恒定不跳宽；切换
+                        // 150ms 淡入淡出不瞬切（过
+                        // 渡批二），整钮变暗同拍。
                         ZStack {
                             if lockSession.authInFlight {
                                 ProgressView()
                                     .tint(T.onAccent)
+                                    .transition(.opacity)
                             } else {
                                 Image(systemName:
                                     lockSession.authIcon)
+                                    .transition(.opacity)
                             }
                         }
                         .frame(width: 20, height: 20)
@@ -573,6 +590,10 @@ struct NoteLockGateView: View {
                     .dialogButtonGlass(tint: T.accent)
                     .opacity(lockSession.authInFlight
                              || unavailable ? 0.55 : 1)
+                    .animation(.easeOut(duration: 0.15),
+                        value: lockSession.authInFlight)
+                    .animation(.easeOut(duration: 0.15),
+                        value: unavailable)
                 }
                 .buttonStyle(.plain)
                 .disabled(lockSession.authInFlight
@@ -698,28 +719,25 @@ struct NoteLockSkeleton: View {
         }
         .frame(height: CGFloat(bars.count) * 10
             + CGFloat(max(0, bars.count - 1)) * 14)
+        // 卡面翻转 crossfade 分支（过渡批二）。
+        .transition(.opacity)
         .accessibilityHidden(true)
     }
 }
 
 extension EditorView {
-    /// 更多菜单锁定行（批二分义）：未锁定=
-    /// 「锁定笔记」、已锁定（会话解锁中）=
-    /// 「移除锁定」（副文：移除后正文直接显
-    /// 示）+「立即锁定」（免验证回锁定门）两
-    /// 行。锁定/移除均先设备验证，验证过才翻
-    /// 标记落盘；验证中行禁用、副文转「验证
-    /// 中…」、菜单保留，取消静默/失败红条/无
-    /// 密码警告，成功 toast+触感。行形态认
-    /// menuItem 同族，不另套菜单布局。
+    /// 更多菜单锁定行：未锁定=「锁定笔记」；
+    /// 已锁定=「移除锁定」+「立即锁定」。首
+    /// 次先确认再验证；成功冻结快照关毕
+    /// （220ms）再翻标记+toast+触感，立即
+    /// 锁定同序关毕重锁、160ms 交叉门全亮。
     var noteLockMenuRow: some View {
         VStack(spacing: 0) {
             menuItem(
                 icon: editor.locked
                     ? Icons.lockOpen : Icons.lock,
                 title: Lang.t(editor.locked
-                    ? "lock.menu_remove"
-                    : "lock.menu_lock"),
+                    ? "lock.menu_remove" : "lock.menu_lock"),
                 sub: ui.lockVerifying
                     ? Lang.t("lock.verifying")
                     : Lang.t(editor.locked
@@ -730,56 +748,62 @@ extension EditorView {
                 let target = !editor.locked
                 ui.lockVerifying = true
                 Task { @MainActor in
-                    let session =
-                        NoteLockSession.shared
-                    let result = await session
-                        .authenticate(
-                            src: target
-                                ? "editor-lock"
-                                : "editor-remove",
-                            purpose: target
-                                ? .lock : .remove)
-                    ui.lockVerifying = false
+                    let session = NoteLockSession.shared
+                    if target {
+                        let ok = await session
+                            .confirmFirstLockIfNeeded(
+                                src: "editor-menu")
+                        guard ok else {
+                            ui.lockVerifying = false
+                            return
+                        }
+                    }
+                    let result = await session.authenticate(
+                        src: target ? "editor-lock"
+                            : "editor-remove",
+                        purpose: target ? .lock : .remove)
                     switch result {
                     case .success:
+                        // 冻结快照：verifying/locked
+                        // 关菜单动画内恒定，关毕再翻。
                         ui.showMenu = false
-                        editor.locked = target
-                        if target {
-                            session
-                                .markSessionUnlocked(
-                                    editor.item.id)
-                        } else {
-                            session.relock(
-                                editor.item.id,
-                                src: "editor-remove")
-                        }
-                        // 落盘认 saveNow 单漏斗
-                        // （preparedItem 带现行块
-                        // 集 + locked，索引差分随
-                        // updatedAt 重供遮蔽面）。
-                        editor.saveNow()
-                        DiagLog.shared.log(.info,
-                            "LOCK set"
-                            + " id=\(editor.item.id)"
-                            + " locked=\(target)"
-                            + " src=editor-menu")
-                        FailToast.shared.showSuccess(
-                            Lang.t(target
-                                ? "lock.done_locked"
-                                : "lock.done_removed"))
-                        session.successHaptic(
-                            src: "editor-menu")
-                        if target {
-                            session
-                                .noteFirstLockIfNeeded(
-                                    src: "editor-menu")
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + 0.22) {
+                            [editor, ui] in
+                            editor.locked = target
+                            if target {
+                                // 已离开不入会话防误揭示。
+                                if EditorSeatRegistry.shared
+                                    .currentMemoId
+                                    == editor.item.id {
+                                    session.markSessionUnlocked(
+                                        editor.item.id)
+                                }
+                            } else {
+                                session.relock(
+                                    editor.item.id,
+                                    src: "editor-remove")
+                            }
+                            editor.saveNow()
+                            DiagLog.shared.log(.info,
+                                "LOCK set id=\(editor.item.id)"
+                                + " locked=\(target)"
+                                + " src=editor-menu")
+                            FailToast.shared.showSuccess(
+                                Lang.t(target
+                                    ? "lock.done_locked"
+                                    : "lock.done_removed"))
+                            session.successHaptic(src: "editor-menu")
+                            ui.lockVerifying = false
                         }
                     case .cancelled, .busy, .stale:
-                        break
+                        ui.lockVerifying = false
                     case .failed:
+                        ui.lockVerifying = false
                         FailToast.shared.showError(
                             Lang.t("lock.failed"))
                     case .unavailable:
+                        ui.lockVerifying = false
                         FailToast.shared.showWarn(
                             Lang.t("lock.unavailable"))
                     }
@@ -788,26 +812,32 @@ extension EditorView {
             if editor.locked {
                 menuItem(
                     icon: Icons.lockFill,
-                    title: Lang.t(
-                        "lock.menu_lock_now"),
-                    sub: Lang.t(
-                        "lock.menu_lock_now_sub"),
+                    title: Lang.t("lock.menu_lock_now"),
+                    sub: Lang.t("lock.menu_lock_now_sub"),
                     dimmed: ui.lockVerifying) {
-                    guard !ui.lockVerifying
-                    else { return }
+                    guard !ui.lockVerifying else { return }
+                    // 关毕再重锁（不自动验证先置标记）。
+                    ui.lockVerifying = true
                     ui.showMenu = false
-                    // 立即锁定不自动验证：先置自动
-                    // 标记，门出现只认手动/回前台。
                     ui.lockAutoTried = true
                     ui.lockGateFailed = false
-                    NoteLockSession.shared.relock(
-                        editor.item.id,
-                        src: "editor-menu-now")
-                    FailToast.shared.showSuccess(
-                        Lang.t("lock.done_locked"))
-                    NoteLockSession.shared
-                        .successHaptic(
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.22) {
+                        [editor, ui] in
+                        ui.lockGateCrossfade = true
+                        NoteLockSession.shared.relock(
+                            editor.item.id,
                             src: "editor-menu-now")
+                        FailToast.shared.showSuccess(
+                            Lang.t("lock.done_locked"))
+                        NoteLockSession.shared.successHaptic(
+                            src: "editor-menu-now")
+                        ui.lockVerifying = false
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now() + 0.20) {
+                            ui.lockGateCrossfade = false
+                        }
+                    }
                 }
             }
         }
@@ -888,56 +918,66 @@ extension ListView {
                   src: "home-swipe-lock") { _ in }
     }
 
-    /// 列表面锁定动作单点：一次设备验证覆盖
-    /// 全部目标篇（不逐篇弹提示）；列表面锁定
-    /// 不入会话解锁集（卡面立即遮蔽，与编辑
-    /// 页内锁定续看分工），移除清会话条目。
-    /// 结果分型：取消静默/失败红条/无密码警
-    /// 告，成功 toast 带 N + 触感 + 首次说明。
+    /// 列表面锁定单点：一次验证覆盖全部目
+    /// 标；首次先确认，验证中冻结整栏+勾
+    /// 选；成功按现行库项只翻 locked——旧
+    /// 快照不落锁、已删跳过，toast 带实翻 N。
     private func applyLock(
         memos: [MemoItem], target: Bool,
         src: String,
         done: @escaping (Bool) -> Void) {
+        guard !multiSelect.lockVerifying else {
+            done(false); return
+        }
+        multiSelect.lockVerifying = true
         Task { @MainActor in
             let session = NoteLockSession.shared
-            let result = await session.authenticate(
+            var ok = false
+            defer {
+                multiSelect.lockVerifying = false
+                done(ok)
+            }
+            if target {
+                guard await session.confirmFirstLockIfNeeded(
+                    src: src) else { return }
+            }
+            switch await session.authenticate(
                 src: src,
-                purpose: target ? .lock : .remove)
-            switch result {
+                purpose: target ? .lock : .remove) {
             case .success:
+                var flipped = 0
                 for memo in memos {
-                    var it = memo
-                    it.locked = target
-                    library.persist(it)
+                    guard var cur = library.memos.first(
+                        where: { $0.id == memo.id })
+                    else { continue }
+                    if cur.locked != target {
+                        cur.locked = target
+                        library.persist(cur)
+                        flipped += 1
+                    }
                     if !target {
                         session.relock(
                             memo.id, src: src)
                     }
                 }
                 DiagLog.shared.log(.info,
-                    "LOCK set n=\(memos.count)"
+                    "LOCK set n=\(flipped)"
                     + " locked=\(target) src=\(src)")
                 FailToast.shared.showSuccess(
                     Lang.tf(target
                         ? "lock.done_locked_n"
                         : "lock.done_removed_n",
-                        ["n": "\(memos.count)"]))
+                        ["n": "\(flipped)"]))
                 session.successHaptic(src: src)
-                if target {
-                    session.noteFirstLockIfNeeded(
-                        src: src)
-                }
-                done(true)
+                ok = true
             case .cancelled, .busy, .stale:
-                done(false)
+                break
             case .failed:
                 FailToast.shared.showError(
                     Lang.t("lock.failed"))
-                done(false)
             case .unavailable:
                 FailToast.shared.showWarn(
                     Lang.t("lock.unavailable"))
-                done(false)
             }
         }
     }

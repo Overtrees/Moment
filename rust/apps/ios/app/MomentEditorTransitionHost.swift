@@ -124,6 +124,35 @@ final class EditorTransitionHost {
             proceed()
             return
         }
+        // 锁定图背景篇（过渡批二）：门面先呈、
+        // 正文（含背景）揭示前不可见——点开不
+        // 等派生（旧路最长等 1500ms 且首页无
+        // 反馈），立即呈现锁定门，派生在验证
+        // 在飞期并行备妥进缓存，解锁揭示时
+        // apply 走 via=cache；未备妥则背景层
+        // 既有异步路收口、不新增等待。loader
+        // 由 settle 闭包强引至落定自释。
+        if editor.locked,
+           !NoteLockSession.shared
+               .isUnlocked(editor.item.id) {
+            let loader = BgVisualLoader()
+            let t0 = CFAbsoluteTimeGetCurrent()
+            loader.loadAndSettle(
+                fileId: fid,
+                library: editor.library) { v in
+                _ = loader
+                DiagLog.shared.log(.trace,
+                    "BGPREP fid=\(fid) ms="
+                    + "\(Int((CFAbsoluteTimeGetCurrent() - t0) * 1000))"
+                    + " via=lock-parallel"
+                    + (v == nil ? "-failed" : ""))
+            }
+            DiagLog.shared.log(.trace,
+                "BGPREP fid=\(fid) ms=0"
+                + " via=lock-nowait")
+            proceed()
+            return
+        }
         let t0 = CFAbsoluteTimeGetCurrent()
         let loader = BgVisualLoader()
         bgPrepLoader = loader

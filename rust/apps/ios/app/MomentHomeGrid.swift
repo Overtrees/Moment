@@ -579,6 +579,12 @@ struct HomeMemoCard: View {
             : memo.locked
                 ? Lang.t("lock.hint_unlocked")
                 : "")
+        // 卡面遮蔽翻转 200ms crossfade（过渡
+        // 批二）：封面锁面/图面、骨架/标签分
+        // 支认 .opacity transition，本行以
+        // masked 为值统一驱动，不瞬切。
+        .animation(.easeOut(duration: 0.20),
+                   value: masked)
     }
 
     private var rowCard: some View {
@@ -613,6 +619,10 @@ struct HomeMemoCard: View {
                     }
                     .id(masked ? "locked"
                         : (pair.0 ?? pair.1 ?? "-"))
+                    // 身份翻转认 transition 做
+                    // 200ms crossfade（过渡批二，
+                    // 驱动 animation 在卡根）。
+                    .transition(.opacity)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipped()
                     VStack(alignment: .leading, spacing: 3) {
@@ -732,6 +742,7 @@ struct HomeMemoCard: View {
             }
             .id(masked ? "locked"
                 : (pair.0 ?? pair.1 ?? "-"))
+            .transition(.opacity)
             .frame(maxHeight: .infinity)
             // 图区子面按位取角（贴顶只圆上角、与文
             // 区交界直角，内角规矩）。

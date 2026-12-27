@@ -255,18 +255,42 @@ struct MomentApp: App {
                 }
                 // 失败 toast 挂根（原徽章层 G8 位置）：全应用可见。
                 FailToastOverlay()
-                // 首次锁定说明（锁定批三）：根层
-                // alert 只弹一次，裁决与标记在
-                // NoteLockSession 单点。
+                // 首次锁定说明改锁定前确认（过渡
+                // 批二）：根层 alert 在首次锁定动
+                // 作验证前弹一次，用户确认才继续
+                // 锁定、取消不锁定；锁定成功只出
+                // toast，alert 与 toast 不叠。裁
+                // 决/标记/续行在 NoteLockSession
+                // 单点，绑定关即取消续行。
                 Color.clear
                     .frame(width: 0, height: 0)
                     .alert(
                         Lang.t("lock.first_title"),
-                        isPresented:
-                            $lockSession
-                                .firstNoticePending) {
+                        isPresented: Binding(
+                            get: {
+                                lockSession
+                                    .firstConfirmPending
+                            },
+                            set: { shown in
+                                if !shown {
+                                    lockSession
+                                        .resolveFirstConfirm(
+                                            false)
+                                }
+                            })) {
                         Button(Lang.t(
-                            "hint.dismiss")) {}
+                            "lock.menu_lock")) {
+                            lockSession
+                                .resolveFirstConfirm(
+                                    true)
+                        }
+                        Button(Lang.t(
+                            "action.cancel"),
+                            role: .cancel) {
+                            lockSession
+                                .resolveFirstConfirm(
+                                    false)
+                        }
                     } message: {
                         Text(Lang.t(
                             "lock.first_body"))

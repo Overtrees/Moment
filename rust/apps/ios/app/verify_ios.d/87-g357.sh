@@ -64,8 +64,12 @@ checks = {
       and "menuInitialH" in panels
       and "372" not in panels
       and "322" not in panels,
-  "first_notice": "noteFirstLockIfNeeded" in lock
-      and "firstNoticePending" in app
+  # 改判（过渡批二）：首次说明改锁定前确认
+  # （confirm/resolve 续行），旧事后弹回潮红。
+  "first_notice": "confirmFirstLockIfNeeded" in lock
+      and "resolveFirstConfirm" in lock
+      and "noteFirstLockIfNeeded" not in lock
+      and "firstConfirmPending" in app
       and "lock.first_body" in app
       and all("未加密" in packs[c]["lock.first_body"]
               or "not encrypted" in packs[c]["lock.first_body"]

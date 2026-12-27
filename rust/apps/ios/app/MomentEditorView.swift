@@ -186,12 +186,14 @@ struct EditorView: View {
     /// 属性承载：门条件不与正文长修饰链同表达式
     /// 推断，防类型推断量级膨胀）。
     var body: some View {
-        // 锁定动线动画（批二，easeOut 统一）：解
-        // 锁门 180ms 淡出、正文 240ms 淡入上移
-        // 8；立即锁定反向 160ms（正文淡出/门淡
-        // 入）；减动效只淡入淡出不位移。过渡自
-        // 带动画值，方向由 insertion/removal 分
-        // 义，不靠外层 animation 猜向。
+        // 锁定动线动画（过渡批二，easeOut 统
+        // 一）：揭示门退场与正文入场同 220ms、
+        // 同 offset 6（门上移退、正文上移入，
+        // 一拍交叉）；立即锁定正文/门交叉
+        // 160ms（菜单关毕才翻、门随之全亮）；
+        // 减动效只淡入淡出不位移。过渡自带
+        // 动画值，方向由 insertion/removal
+        // 分义，不靠外层 animation 猜向。
         ZStack {
             if lockGated {
                 NoteLockGateView(
@@ -206,13 +208,25 @@ struct EditorView: View {
                     onBack: { onClose?() ?? dismiss() })
                 // 进入不叠淡入（进入闪根治）：push
                 // 系统转场是唯一动画，门面首帧完整
-                // 随页滑入；旧 160ms 淡入与 push
-                // 叠演、图标先淡后实呈闪烁。立即
-                // 锁定靠正文 removal 淡出交叉。
+                // 随页滑入。唯立即锁定（菜单关毕
+                // 翻重锁、lockGateCrossfade 置位）
+                // 门插入认 160ms 淡入与正文 removal
+                // 交叉，菜单已关毕、门随交叉全亮。
+                // 揭示 removal 与正文 insertion 同
+                // 220ms easeOut offset 6。
                 .transition(.asymmetric(
-                    insertion: .identity,
-                    removal: .opacity.animation(
-                        .easeOut(duration: 0.18))))
+                    insertion: ui.lockGateCrossfade
+                        ? AnyTransition.opacity
+                            .animation(.easeOut(
+                                duration: 0.16))
+                        : .identity,
+                    removal: (reduceMotion
+                        ? AnyTransition.opacity
+                        : AnyTransition.opacity
+                            .combined(with:
+                                .offset(y: -6)))
+                        .animation(.easeOut(
+                            duration: 0.22))))
             } else {
                 editorBody
                 .transition(.asymmetric(
@@ -220,9 +234,9 @@ struct EditorView: View {
                         ? AnyTransition.opacity
                         : AnyTransition.opacity
                             .combined(with:
-                                .offset(y: 8)))
+                                .offset(y: 6)))
                         .animation(.easeOut(
-                            duration: 0.24)),
+                            duration: 0.22)),
                     removal: .opacity.animation(
                         .easeOut(duration: 0.16))))
             }
@@ -767,10 +781,15 @@ struct EditorView: View {
                             height: ui.viewH))
         }
         .onChange(of: editor.settleTick) { _ in
-            // 菜单预建的落定触发面（A-7）：转场落定
-            // 拍建整树，此后稳态打开带进出场动画；
-            // 落定前打开由上方 showMenu 兜底即时建。
-            if !ui.menuBuilt { ui.menuBuilt = true }
+            // 菜单预建的落定触发面（A-7）：转场落
+            // 定后推迟一帧建整树（过渡批二：落定
+            // 拍与揭示/转场同帧建树抢帧，下一
+            // runloop 建不挡首帧），此后稳态打开
+            // 带进出场动画；落定前打开由上方
+            // showMenu 兜底即时建。
+            DispatchQueue.main.async {
+                if !ui.menuBuilt { ui.menuBuilt = true }
+            }
         }
         // 底表关闭编排（线 N 暂存落盘+离场收口）：
         // 修饰器单点，见 MomentEditorBg。
@@ -827,14 +846,20 @@ struct EditorView: View {
             // 发二次全量 body（治 S2）。
             // 菜单整树惰性预建：改挂转场落定事件
             // （editor.settleTick，宿主在转场落定单
-            // 点发布）——已落定呈现（关联替换等）
-            // settleTick 已 >0、本轮即建；普通 push
-            // 由下方 onChange 在落定拍建。旧
-            // onAppear + 0.6s 经验常数定时预建已删
-            // （补丁债偿还批一 A-7），稳态打开的进
-            // 出场动画口径不变。
+            // 点发布）——已落定呈现（关联替换/
+            // 解锁揭示挂载正文等）settleTick 已
+            // >0、推迟一帧建（过渡批二：揭示
+            // 220ms 首帧不与菜单整树构建同拍）；
+            // 普通 push 由上方 onChange 在落定后
+            // 一帧建。旧 onAppear + 0.6s 经验常数
+            // 定时预建已删（补丁债偿还批一
+            // A-7），稳态打开动画口径不变。
             if editor.settleTick > 0, !ui.menuBuilt {
-                ui.menuBuilt = true
+                DispatchQueue.main.async {
+                    if !ui.menuBuilt {
+                        ui.menuBuilt = true
+                    }
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar)

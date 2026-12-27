@@ -149,6 +149,12 @@ extension ListView {
     /// 退出多选单点（取消钮/动作完成/桥动作同出此
     /// 点）：清勾选集与全部呈现态。
     func exitMultiSelect() {
+        // 锁定验证中不退出（过渡批二整栏冻
+        // 结）：动作收口先复位 lockVerifying
+        // 再经本点退出，不受此守卫。
+        guard !multiSelect.lockVerifying else {
+            return
+        }
         guard multiSelect.active
                 || !multiSelect.selection.isEmpty
         else { return }
@@ -181,6 +187,10 @@ extension ListView {
     /// （栏先退场）→ softRemoveBatch 逐篇走登记
     /// 核心 + 一次撤销 toast（整组可撤销）。
     func multiDelete() {
+        // 锁定验证中整栏冻结含删除（过渡批二，
+        // 桥路同经本点不绕栏禁用）。
+        guard !multiSelect.lockVerifying
+        else { return }
         let items = multiSelectedMemos
         guard !items.isEmpty else { return }
         exitMultiSelect()
@@ -611,21 +621,36 @@ extension ListView {
             // 锁定/移除入口（锁定批三）：文案认
             // multiLockPlan 派生（全锁定→移除，
             // 否则锁定未锁定篇），一次验证 N 篇。
+            // 验证中态（过渡批二）：固定 20pt 槽
+            // 内转圈只换槽内容、文案恒定不跳宽；
+            // 整栏禁用见栏尾 .disabled。
             Button {
                 multiLockToggle()
             } label: {
-                Label(Lang.t(multiLockPlan.target
-                      ? "lock.bar_lock"
-                      : "lock.bar_remove"),
-                      systemImage: multiLockPlan.target
-                        ? Icons.lock
-                        : Icons.lockOpen)
+                HStack(spacing: 6) {
+                    ZStack {
+                        if multiSelect.lockVerifying {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName:
+                                multiLockPlan.target
+                                    ? Icons.lock
+                                    : Icons.lockOpen)
+                        }
+                    }
+                    .frame(width: 20, height: 20)
+                    Text(Lang.t(multiLockPlan.target
+                          ? "lock.bar_lock"
+                          : "lock.bar_remove"))
+                }
             }
             .font(FontFactory.font(
                 size: groupFontSize, weight: .bold))
             .foregroundStyle(T.panelIcon)
             .buttonStyle(CardPressStyle())
-            .disabled(multiLockPlan.memos.isEmpty)
+            .disabled(multiLockPlan.memos.isEmpty
+                      || multiSelect.lockVerifying)
             Button {
                 multiSelect.sheetStage = .format
             } label: {
@@ -656,6 +681,10 @@ extension ListView {
         .overlayCard(radius: Radius.panel)
         .padding(.horizontal, 16)
         .padding(.bottom, 16)
+        // 锁定验证中整栏禁用（过渡批二）：取
+        // 消/导出/删除/锁定同冻，勾选冻结在
+        // MultiSelectStore 进出/切换单点。
+        .disabled(multiSelect.lockVerifying)
         // 进场与撤销 toast 同口径：上滑 + 淡入；
         // 退场反向（transition 双向同声明）。
         .transition(.move(edge: .bottom)
@@ -1016,7 +1045,8 @@ extension MultiSelectStore {
     /// 分收在本点，ListView 侧入口转调本点（桥动
     /// 作亦经 ListView 入口）。
     func enterFromRow(id: String) {
-        guard !active else { return }
+        // 锁定验证中勾选冻结（过渡批二）。
+        guard !active, !lockVerifying else { return }
         active = true
         selection = [id]
         pressingId = nil
@@ -1038,6 +1068,10 @@ extension MultiSelectStore {
     /// 勾选切换单点（行点按与桥 home.row 动作同
     /// 出此点）。
     func toggleFromRow(id: String) {
+        // 锁定验证中不可改勾选（过渡批二）：
+        // 目标集在验证发起拍冻结，改勾选会使
+        // 落锁集与所见选集分叉。
+        guard !lockVerifying else { return }
         if selection.contains(id) {
             selection.remove(id)
         } else {

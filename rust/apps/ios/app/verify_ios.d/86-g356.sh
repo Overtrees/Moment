@@ -86,8 +86,10 @@ checks = {
   # 成功 toast+触感；页眉开锁标已删（用户
   # 2026-12-27 真机图裁定去除，卡面锁标不
   # 动），回潮即红（负对照）。
-  "success_feedback": all(x in lock for x in (
-      '"lock.done_unlocked"',
+  # 改判（过渡批二）：解锁取消 toast（触感
+  # +揭示表意），done_unlocked 回潮即红。
+  "success_feedback": '"lock.done_unlocked"' not in lock
+      and all(x in lock for x in (
       '"lock.done_locked"',
       '"lock.done_removed"',
       "UINotificationFeedbackGenerator"))
@@ -109,18 +111,24 @@ checks = {
       "ticket invalidate",
       "exportTicketExpiry = nil",
       "exportTicketIds.remove(id)")),
-  # 动画：180/240+8/160、easeOut、减动效降级。
+  # 动画改判（过渡批二）：揭示门/正文同
+  # 220+offset6、立即锁定交叉 160、easeOut。
   "animation": all(x in eview for x in (
-      "duration: 0.18", "duration: 0.24",
-      "duration: 0.16", ".offset(y: 8)",
+      "duration: 0.22", "duration: 0.16",
+      ".offset(y: 6)", ".offset(y: -6)",
       "reduceMotion"))
+      and ".offset(y: 8)" not in eview
+      and "duration: 0.24" not in eview
       and eview.count(".easeOut") >= 3,
   # 进入不闪（2026-12-27 真机反馈）：门插入
   # identity 不叠 push 淡入、验证在飞 inactive
   # 不升遮屏、遮屏无第二图标、authIcon 缓存
   # 恒定、验证钮图标槽固定文案恒定。任一回
   # 潮即红（负对照）。
-  "entry_no_flash": "insertion: .identity" in eview
+  # 改判（过渡批二）：入页 identity 不变、
+  # 唯立即锁定交叉支认淡入。
+  "entry_no_flash": "insertion: ui.lockGateCrossfade" in eview
+      and ": .identity" in eview
       and "if !authInFlight { raiseShield() }"
           in lock
       and "cachedAuthIcon" in lock

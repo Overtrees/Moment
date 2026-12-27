@@ -44,8 +44,15 @@ extension EditorView {
         /// 现/回前台查 canAuthenticate 刷新。
         @Published var lockGateUnavailable = false
         /// 菜单锁定/移除/导出验证在飞（批二）：
-        /// 行禁用+副文转验证中，防重入。
+        /// 行禁用+副文转验证中，防重入。菜单锁
+        /// 定翻状态延迟至菜单关毕期间同置位，
+        /// 冻结菜单快照（行文案/行数不中途翻）。
         @Published var lockVerifying = false
+        /// 立即锁定交叉态（过渡批二）：菜单关
+        /// 毕翻重锁时置位，门插入认 160ms 淡入
+        /// 与正文淡出交叉（入页 identity 不变）；
+        /// 交叉落定后复位。
+        @Published var lockGateCrossfade = false
         @Published var showBgSheet = false
         /// 背景图选图器呈现（feat_bg_image_option）：
         /// 底表内选/换图直达（门禁豁免面），回程经
