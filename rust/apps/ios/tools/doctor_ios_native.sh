@@ -55,6 +55,28 @@ else
   fail "macho-entitle missing — install: cp $HERE/macho_entitle.py $NATIVE/bin/macho-entitle && chmod +x …"
 fi
 [ -x "$NATIVE/bin/accord" ] && pass "accord" || fail "accord missing (Assets.car; verify [8] will red)"
+# accord patch 在位判别（2026-12-27 273 图标空白根治）：
+# 只查可执行不够——未 patch accord 会吞 legacy 三外观，
+# 旧系统图标空白。用仓内 icon-src 试编，inspect 须见
+# legacy Part220×3，否则 fail 并指 build_accord.sh。
+if [ -x "$NATIVE/bin/accord" ] && [ -f "$IOSDIR/app/icon-src/moment.icon/icon.json" ]; then
+  _carwork=$(mktemp -d)
+  cp -R "$IOSDIR/app/icon-src/moment.icon" "$_carwork/AppIcon.icon"
+  cp -R "$IOSDIR/app/icon-src/Assets.xcassets" "$_carwork/Assets.xcassets"
+  if "$NATIVE/bin/accord" --compile "$_carwork/out" \
+       --platform iphoneos --minimum-deployment-target 17.0 \
+       --app-icon AppIcon --target-device iphone --xcode-version 26 \
+       --enable-icon-stack-fallback-generation NO \
+       --output-partial-info-plist "$_carwork/out/partial.plist" \
+       --output-format human-readable-text \
+       "$_carwork/Assets.xcassets" "$_carwork/AppIcon.icon" >/dev/null 2>&1 \
+     && [ "$("$NATIVE/bin/accord" inspect "$_carwork/out/Assets.car" 2>/dev/null | grep -c 'Part=220' || true)" -eq 3 ]; then
+    pass "accord patched (legacy Part220x3 trial compile)"
+  else
+    fail "accord 未 patch（吞 legacy，图标空白）— run: bash $HERE/accord/build_accord.sh"
+  fi
+  rm -rf "$_carwork"
+fi
 [ -x "$NATIVE/bin/ios-clang-link" ] || [ -x "$NATIVE/bin/ld64.lld" ] && pass "FFI linker wrapper (ios-clang-link or ld64.lld)" || fail "FFI linker wrapper missing"
 
 # xcrun shim (cc-rs on Linux)

@@ -422,11 +422,15 @@ if [ -x "$ACCORD_BIN" ] && [ -f "$APPB/Assets.car" ]; then
      'UIAppearanceDark' P 'ISAppearanceTintable' P 'Idiom=2' A \
      && census @e INSPECT "$INSPECT" 'Color.*"LaunchBackground"' P \
      && [ "$LEGACY220" -eq 3 ] && [ "$IDIOM2" -eq 0 ] \
-     && [ "$CARBYTES" -le 1100000 ]; then
-    ok "car 合并形态：facet Part245 图层栈 + legacy Part220×3 三外观并存 + iphone-only（Idiom=2 零残留）+ colorset，${CARBYTES}B≤1100000"
+     && [ "$CARBYTES" -ge 900000 ] && [ "$CARBYTES" -le 1100000 ]; then
+    ok "car 合并形态：facet Part245 图层栈 + legacy Part220×3 三外观并存 + iphone-only（Idiom=2 零残留）+ colorset，900000≤${CARBYTES}B≤1100000"
   else
-    bad "car 合并形态漂移（bytes=$CARBYTES legacy220=$LEGACY220 idiom2=$IDIOM2；facet 须 Part245、legacy 三外观、iphone-only、≤1100000B，未 patch accord 或 fallback 回潮）"
+    bad "car 合并形态漂移（bytes=$CARBYTES legacy220=$LEGACY220 idiom2=$IDIOM2；facet 须 Part245、legacy 三外观、iphone-only、900000..1100000B，未 patch accord 或 fallback 回潮）"
   fi
+else
+  # 2026-12-27 273 根治：inspect 不可跑不得静默跳过，
+  # 否则未 patch accord 的空白图标包能绕过 [8]。
+  bad "car 合并形态未验：accord 或 Assets.car 缺失（inspect 跳过即红，装 patched accord 后重跑）"
 fi
 # 图标源哈希锁（线 AN：量化撤销+去色带后母版/图层钉版，防
 # 静默漂移；重生须走 deband_layers.py + gen_legacy_icon.py

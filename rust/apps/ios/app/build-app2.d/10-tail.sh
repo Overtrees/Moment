@@ -131,7 +131,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>2.2.0</string>
-  <key>CFBundleVersion</key><string>273</string>
+  <key>CFBundleVersion</key><string>274</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
@@ -231,9 +231,20 @@ if [ -x "$ACCORD" ] && [ -f "$HERE/icon-src/moment.icon/icon.json" ]; then
     --output-format human-readable-text \
     "$CARWORK/Assets.xcassets" "$CARWORK/AppIcon.icon"
   cp "$CARWORK/out/Assets.car" "$APP/Assets.car"
-  echo "Assets.car injected (merged: layer stack Part245 + legacy Part220 x3, iphone-only, $(wc -c < "$APP/Assets.car" | tr -d ' ') B)"
+  CARBYTES=$(wc -c < "$APP/Assets.car" | tr -d ' ')
+  # 硬门（2026-12-27 273 图标空白根治）：未 patch accord 吞
+  # legacy 三外观，car 从 1062296B 缩到 281288B 且旧系统
+  # 图标空白。打包步当场 inspect 判 legacy Part220×3，
+  # 缺失即 FATAL 停构建，不靠事后 verify 放行。
+  LEGACY220=$("$ACCORD" inspect "$APP/Assets.car" 2>/dev/null | grep -c 'Part=220' || true)
+  if [ "$LEGACY220" -ne 3 ]; then
+    echo "FATAL: Assets.car legacy Part220=$LEGACY220 (want 3, ${CARBYTES}B) — accord 未 patch 吞 legacy，跑 rust/apps/ios/tools/accord/build_accord.sh 装 patched accord 后重出包" >&2
+    exit 1
+  fi
+  echo "Assets.car injected (merged: layer stack Part245 + legacy Part220 x3, iphone-only, ${CARBYTES} B)"
 else
-  echo "accord or icon-src NOT found, bundle without Assets.car"
+  echo "FATAL: accord or icon-src NOT found, bundle without Assets.car — 图标必空白，拒绝出包" >&2
+  exit 1
 fi
 
 # 开屏矢量资源（用户素材包 native-splash）：原生开屏
