@@ -1,4 +1,4 @@
-# verify_ios 分段 100：组 [369]（99 为 net 线 [370] 先占，顺延）（宿主 API
+# verify_ios 分段 100：组 [372]（99 为 net 线 [370] 先占，顺延）（宿主 API
 # 二期配置与密钥·实现段 iOS 路，随 276
 # 合批：宿主原生渲染表单 + Keychain 密钥
 # 存储 + 脚本只读面 + 凭据槽解析，
@@ -12,8 +12,8 @@
 # 任一即红。行为面以 Web config.js
 # conformance 实跑锁同语义，iOS 本锁认
 # 源码静态对账（非 iOS 实跑）。
-echo "[369] 宿主API二期配置实现iOS（负对照：secret可同步/回显/表单无标记/required静默/卸载残留/换钥继承/config回退即红）"
-ord369=$(python3 - <<'PYEOF'
+echo "[372] 宿主API二期配置实现iOS（负对照：secret可同步/回显/表单无标记/required静默/卸载残留/换钥继承/config回退即红）"
+ord372=$(python3 - <<'PYEOF'
 import json
 def code(p):
     return "\n".join(
@@ -107,12 +107,12 @@ checks = {
       and "saved=\\(saved.joined" in config,
 }
 bad = [k for k, v in checks.items() if not v]
-print("CC369 FAIL " + ",".join(bad) if bad
-      else "CC369 OK")
+print("CC372 FAIL " + ",".join(bad) if bad
+      else "CC372 OK")
 PYEOF
 )
-if [ "$ord369" = "CC369 OK" ]; then
-  ok "CC369 宿主API二期配置实现iOS在位（Keychain不同步/原生表单安全标记/脚本只读/required门/对账卸载/凭据槽/features.config翻开）"
+if [ "$ord372" = "CC372 OK" ]; then
+  ok "CC372 宿主API二期配置实现iOS在位（Keychain不同步/原生表单安全标记/脚本只读/required门/对账卸载/凭据槽/features.config翻开）"
 else
-  bad "CC369 宿主API二期配置实现漂移：$ord369"
+  bad "CC372 宿主API二期配置实现漂移：$ord372"
 fi
