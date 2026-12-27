@@ -71,10 +71,14 @@ checks = {
       and "statusWord(kind, status)" in perm
       and "spacing: 11" not in perm
       and "color: T.accent" not in perm,
+  # 改判（2026-12-27 日志分类四条）：等级
+  # segmented 退役，分类五档 inline 纵列
+  # 全形态同式（长译名不截断）。
   "diag_stack":
-      "levelPicker" in diag
+      "categoryPicker" in diag
       and ".pickerStyle(.inline)" in diag
-      and ".segmented" in diag
+      and ".segmented" not in diag
+      and "levelPicker" not in diag
       and "storeActionsLayout" in diag
       and "VStackLayout(" in diag
       and "HStackLayout(spacing: 10)" in diag,

@@ -922,12 +922,13 @@ fi
 echo "[100] 上帝文件拆分 B4（refactor_godfile_split：诊断管线 Fmt + Diag 数据/日志 + FlowLayout 整段迁 MomentDiag.swift，纯搬移零行为变更；总图见 docs/archive/godfile-split/plan_godfile_split.md）"
 # GS100-1 迁出单点 + 原文件零残留：四类型定落位改判（2026-12-07 SZ216）：diagFiltered
 # 迁MomentDiagView.swift（呈现面），该腿改指 $DIAGVIEW。义与段内锚符号在 $SRC 恒零、在 $DIAG
-# 恒恰一（回迁或复制第二份皆红）。
+# 恒恰一（回迁或复制第二份皆红）。改判（2026-12-27 日志分类四条）：等级门槛
+# diagFiltered 退役，分类过滤 diagCategoryFiltered 单点在 MomentSettingsAdvanced。
 # 改判（2026-12-08 FailToast 整替徽章）：落位类型 ErrBadge 改 FailToast（$SRC 零 / $DIAG 恰一），
 # ErrBadge 字面在 $DIAG 零残留锁退役。
 if census @f "$SRC" 'enum Fmt' =0 'final class DiagLog' =0 'struct FlowLayout' =0 'final class FailToast' =0 \
    'func diagFiltered' =0 @f "$DIAG" 'enum Fmt' =1 'final class DiagLog' =1 'struct FlowLayout' =1 \
-   'final class FailToast' =1 'ErrBadge' A @f MomentSettingsAdvanced.swift 'func diagFiltered' =1 @f "$DIAGVIEW" 'func diagFiltered' =0; then
+   'final class FailToast' =1 'ErrBadge' A @f MomentSettingsAdvanced.swift 'func diagCategoryFiltered' =1 'func diagFiltered' =0 @f "$DIAGVIEW" 'func diagFiltered' =0; then
   ok "GS100-1 诊断管线单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS100-1 拆分落位漂移（SRC DiagLog 定义=$(grep -c 'final class DiagLog' "$SRC") DIAG=$(grep -c 'final class DiagLog' "$DIAG")）"

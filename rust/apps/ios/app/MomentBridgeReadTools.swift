@@ -84,8 +84,8 @@ enum BridgeReadTools {
     // ── Diag 读 ──
 
     private static func levelRank(_ level: String) -> Int {
-        // trace 流水档 rank -1（Diag 分级双端同规，
-        // 与 diagFiltered 同值）：info 门槛不含流水。
+        // trace 流水档 rank -1（桥 Diag 读门槛
+        // 双端同规）：info 门槛不含流水。
         switch level {
         case "warn": return 1
         case "error": return 2

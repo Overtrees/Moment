@@ -706,12 +706,14 @@ fi
 # DP76-3 呈现快照模型：DiagView 不再直挂观察DiagLog（@ObservedObject 零残留）；快照存DiagUI 两
 # @Published 各恰 1；刷新单点refreshSnap 定义恰 1、调用面共 4（定义 +波次 2 改判（2026-12-07）：
 # Diag trace 档开关行新增一合法页内刷新点（setTraceEnabled 记决策行后 refreshSnap 使快照即时反映），
-# 调用面 4→5 并钉 setTraceEnabled 消费恰 1 绑新点血统，非无因放宽。
+# 调用面 4→5 并钉 setTraceEnabled 消费恰 1 绑新点血统，非无因放宽。改判（2026-12-27
+# 日志分类四条）：摘要认分类后 todaySnap 合法消费增摘要派生入参面（ui.todaySnap,），
+# 公式补该面计数，仍逐面账平非放宽。
 if census @e DV73 "$DV73" '@ObservedObject private var diag' A '@Published var todaySnap' =1 \
    '@Published var archSnap' =1 'func refreshSnap()' =1 '.setTraceEnabled($0)' =1 \
    'entries: DiagLog.shared.today' =1 \
    && [ "$(cntT 'refreshSnap()' "$DV73")" -eq $(( $(cntT 'private func refreshSnap()' "$DV73") + $(cntT 'refreshSnap() }))' "$DV73") + $(printf '%s\n' "$DV73" | grep -cE '^[[:space:]]*refreshSnap\(\)$' || true) )) ] \
-   && [ "$(cntT 'ui.todaySnap' "$DV73")" -eq $(( $(cntT 'ui.todaySnap = DiagLog.shared.today' "$DV73") + $(cntT 'ui.todaySnap.count' "$DV73") + $(cntT 'ui.todaySnap)' "$DV73") + $(cntT 'ui.todaySnap.last' "$DV73") )) ]; then
+   && [ "$(cntT 'ui.todaySnap' "$DV73")" -eq $(( $(cntT 'ui.todaySnap = DiagLog.shared.today' "$DV73") + $(cntT 'ui.todaySnap.count' "$DV73") + $(cntT 'ui.todaySnap)' "$DV73") + $(cntT 'ui.todaySnap.last' "$DV73") + $(cntT 'ui.todaySnap,' "$DV73") )) ]; then
   ok "DP76-3 诊断页快照模型（脱观察 + DiagUI 持快照 + 刷新单点含 trace 开关点 + 入参直读）"
 else
   bad "DP76-3 快照模型漂移（refresh 面=$(echo "$DV73" | grep -c 'refreshSnap()') todaySnap 消费=$(echo "$DV73" | grep -c 'ui.todaySnap')）"

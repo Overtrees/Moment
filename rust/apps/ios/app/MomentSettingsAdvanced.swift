@@ -146,7 +146,7 @@ struct SettingsSubPage: View {
             // （诊断线 74eb76b9 入口面 API）；
             // 扩展视图归扩展记录段 .ext。
             DiagView(library: library,
-                     initialFilter: .app)
+                     initialCategory: .app)
         }
     }
 }
@@ -350,11 +350,14 @@ private struct SettingsToastModifier: ViewModifier {
     }
 }
 
-// ── 诊断分视图过滤（扩展融合批）：同一日志
-// 引擎，应用/扩展按 src 来源面分视图，警告/
-// 错误按级别；只滤呈现，导出恒全量。分类单
-// 源在此，摘要卡与日志页 chips 共消费。
-enum DiagViewFilter: String, CaseIterable {
+// ── 日志分类（2026-12-27 四条）：同一日志
+// 引擎，应用/扩展按来源面分，警告认
+// warning 级别及以上（含 error，与 Web
+// diag.rs line_in_category 同口径）、错误
+// 只认 error；只滤呈现，导出恒全量。分类
+// 判据单源在此，主页分类项、今日摘要与
+// 日志预览共消费，预览页不再自持筛选。
+enum DiagLogCategory: String, CaseIterable {
     case all, app, ext, warn, error
     var title: String {
         switch self {
@@ -411,10 +414,10 @@ func diagIsExt(_ e: DiagEntry) -> Bool {
     } || diagExtSrcExact.contains(src)
 }
 
-func diagViewFiltered(
+func diagCategoryFiltered(
     _ entries: [DiagEntry],
-    filter: DiagViewFilter) -> [DiagEntry] {
-    switch filter {
+    category: DiagLogCategory) -> [DiagEntry] {
+    switch category {
     case .all: return entries
     case .app: return entries.filter {
         !diagIsExt($0) }
@@ -426,42 +429,31 @@ func diagViewFiltered(
     }
 }
 
-/// 今日摘要分账一句：应用/扩展/警告/错误计数。
-func diagTodayBreakdown(
-    _ entries: [DiagEntry]) -> String {
-    let ext = entries.filter(diagIsExt).count
-    let warn = entries.filter {
-        $0.level == "warn" }.count
-    let error = entries.filter {
-        $0.level == "error" }.count
-    return Lang.tf("diag.today_breakdown", [
-        "app": "\(entries.count - ext)",
-        "ext": "\(ext)",
-        "warn": "\(warn)",
-        "error": "\(error)"])
+/// 今日摘要单分类账：数量 + 最近一条，
+/// 与预览行集同认 diagCategoryFiltered。
+struct DiagCategorySummary {
+    let category: DiagLogCategory
+    let count: Int
+    let latest: DiagEntry?
 }
 
-/// 日志呈现过滤（只影响呈现，导出全量）。
-/// G1 门槛制：All/Info 全显、Warn 显
-/// warn+error、Error 只显 error。
-func diagFiltered(_ entries: [DiagEntry],
-                  level: String) -> [DiagEntry] {
-    func rank(_ l: String) -> Int {
-        switch l {
-        case "error": return 2
-        case "warn": return 1
-        case "trace": return -1
-        default: return 0
-        }
+/// 摘要派生单点：选全部出四分类账，选
+/// 单分类只出该分类账，不串其他分类。
+func diagCategorySummaries(
+    _ entries: [DiagEntry],
+    selected: DiagLogCategory)
+    -> [DiagCategorySummary] {
+    let cats: [DiagLogCategory] =
+        selected == .all
+        ? [.app, .ext, .warn, .error]
+        : [selected]
+    return cats.map { cat in
+        let rows = diagCategoryFiltered(
+            entries, category: cat)
+        return DiagCategorySummary(
+            category: cat, count: rows.count,
+            latest: rows.last)
     }
-    let minRank: Int
-    switch level {
-    case "warn": minRank = 1
-    case "error": minRank = 2
-    case "info": minRank = 0
-    default: minRank = -1
-    }
-    return entries.filter { rank($0.level) >= minRank }
 }
 
 // ── 设置分组差项行组件（2026-12-27）──────

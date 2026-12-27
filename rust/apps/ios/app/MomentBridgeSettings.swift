@@ -866,7 +866,7 @@ private func openSub(_ sub: Sub) {
             // 运行状态记录面，不假入口。
             if let library = bridge.library {
                 DiagView(library: library,
-                         initialFilter: .ext)
+                         initialCategory: .ext)
             } else {
                 statusGroup
             }

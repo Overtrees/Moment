@@ -219,7 +219,11 @@ new_keys = ("settings.general", "settings.other",
     "perm.app_title", "perm.app_sub",
     "diag.entry_sub", "diag.filter_app",
     "diag.filter_ext", "diag.today_summary",
-    "diag.today_breakdown",
+    # 改判（2026-12-27 日志分类四条）：
+    # today_breakdown 退役，分类与摘要明细
+    # 键入五语清单。
+    "diag.category", "diag.summary_detail",
+    "diag.summary_detail_none",
     "guide.weather_title", "guide.weather_body",
     "guide.go_weather", "notify.source_ext",
     "notify.source_app")
@@ -254,7 +258,7 @@ checks = {
       root.count("nav.open(.diag)") == 2
       and allswift.count("DiagView(library:") == 2
       and "DiagView(library:" in shared
-      and "initialFilter: .ext" in bridge
+      and "initialCategory: .ext" in bridge
       and "bridge.records_diag_title" in bridge
       and "settings.diag" not in status
       and "DiagView(" not in status),
@@ -294,11 +298,14 @@ checks = {
           "MomentPermissions.swift")
       and "setLiveActivityEnabled" in status
       and "setLiveActivityEnabled" not in permv,
-  # 诊断分视图：摘要卡 + 五档筛选 + src
+  # 诊断分类（2026-12-27 四条改判，原胶囊
+  # 分视图退役）：摘要卡 + 主页五档分类 +
+  # 预览无胶囊 + src 来源面
   "diag_split_view":
       "diag.today_summary" in diag
-      and "diagTodayBreakdown" in diag
-      and "filterChips" in diag
+      and "diagCategorySummaries" in diag
+      and "categoryPicker" in diag
+      and "filterChips" not in diag
       and "case all, app, ext, warn, error"
           in shared
       and "func diagSrc" in shared
@@ -354,15 +361,18 @@ PYEOF
 [ -z "$ord348" ] && ok "CC348 扩展融合分面在位" \
   || bad "CC348 缺项：$ord348"
 
-# 组 [352] 诊断分视图差项（2026-12-27）：
-# 入口面 initialFilter 种子日志页胶囊（设置
-# 其他组 .app / 扩展记录段 .ext / 默认 .all），
-# 分类判据双端同表（行首族优先、末位 src=、
-# ops 精确值），同一引擎只滤呈现导出恒全量。
-# 负对照：判据表双端漂移、ops-rescue 误入扩
-# 展、正文内嵌 src= 抢判、入口面未直传两构
-# 造点、导出被筛选、五语面名同文即红。
-echo "[352] 诊断分视图差项（负对照：判据漂移/入口面未直传/导出被筛选即红）"
+# 组 [352] 诊断分视图差项（2026-12-27；
+# 同日日志分类四条改判）：入口面
+# initialCategory 种子主页分类单源（设置
+# 其他组 .app / 扩展记录段 .ext / 默认
+# .all），预览认直传值无自持筛选；分类判
+# 据双端同表（行首族优先、末位 src=、ops
+# 精确值），同一引擎只滤呈现导出恒全量。
+# 负对照：判据表双端漂移、ops-rescue 误入
+# 扩展、正文内嵌 src= 抢判、入口面未种子
+# 单源/预览未直传两构造点、导出被筛选、
+# 五语面名同文即红。
+echo "[352] 诊断分视图差项（负对照：判据漂移/入口面未种子单源/导出被筛选即红）"
 ord352=$(python3 - <<'PYEOF'
 import json, re
 def code(p):
@@ -420,23 +430,27 @@ checks = {
   "classify_cases": all(
       is_ext(t) == want for t, want in cases.items()),
   "entry_facet": (
-      "var initialFilter: DiagViewFilter = .all"
+      "var initialCategory: DiagLogCategory"
           in diag
+      # 直传两构造点 + 摘要计数读数一面
       and diag.count(
-          "initialFilter: initialFilter") == 2
-      and "PageUI(filter: initialFilter)" in diag
-      and '"facet": { initialFilter.rawValue }'
+          "category: ui.category") == 3
+      and "DiagUI(category: initialCategory)"
           in diag
-      and '"DIAG filter -> "' in diag),
+      and "initialCategory.rawValue" in diag
+      and '"DIAG category -> "' in diag
+      and "filterChips" not in diag),
   "single_engine_export_all": (
       "DiagLog(" not in diag
-      and diag.count("diagViewFiltered(") == 1
+      # 预览行集 + 摘要计数读数两消费面
+      and diag.count(
+          "diagCategoryFiltered(") == 2
       and "diag.today.map" in diag
       and "liveEntries.map" in diag),
   "five_lang_faces": all(
       all(k in p for k in (
           "diag.filter_app", "diag.filter_ext",
-          "diag.today_breakdown", "diag.entry_sub"))
+          "diag.category", "diag.entry_sub"))
       and p["diag.filter_app"]
           != p["diag.filter_ext"]
       for p in packs.values()),

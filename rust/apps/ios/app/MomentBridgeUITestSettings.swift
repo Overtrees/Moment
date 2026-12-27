@@ -268,6 +268,11 @@ enum UITestScenarioSettings {
                             ctx.state(
                                 "settings.diag",
                                 "autodel") ?? "none"))
+                        // 分类单源在主页：先经主页
+                        // 动作切扩展档，摘要与预览
+                        // 同认（预览无自持筛选）。
+                        diag.actions[
+                            "setCategory"]?(2)
                         diag.actions[
                             "openToday"]?(nil)
                         ctx.poll(
@@ -294,21 +299,51 @@ enum UITestScenarioSettings {
                                     "settings.diaglog",
                                     "lines")
                                     ?? "none")))
-                            // 分视图筛选：扩展档
-                            // 行数不超全部档。
-                            ctx.surface(
-                                "settings.diaglog")?
-                                .actions["setFilter"]?(2)
+                            // 主页分类控制预览与摘要：
+                            // 两面同为扩展档，预览行数
+                            // 与摘要计数均不超总量。
+                            let lines = Int(ctx.state(
+                                "settings.diaglog",
+                                "lines") ?? "") ?? -1
+                            let total = Int(ctx.state(
+                                "settings.diaglog",
+                                "total") ?? "") ?? -1
+                            let summary = Int(ctx.state(
+                                "settings.diag",
+                                "summaryCount")
+                                ?? "") ?? -1
+                            let today = Int(ctx.state(
+                                "settings.diag",
+                                "todayCount")
+                                ?? "") ?? -1
                             out.assertions.append(a(
-                                "diag_filter_ext",
+                                "diag_category_ext",
                                 ctx.state(
+                                    "settings.diag",
+                                    "category") == "ext"
+                                && ctx.state(
                                     "settings.diaglog",
-                                    "filter") == "ext",
-                                "filter=ext",
-                                ctx.state(
+                                    "category") == "ext"
+                                && lines >= 0
+                                && lines <= total
+                                && summary >= 0
+                                && summary <= today,
+                                "category=ext both"
+                                + " lines<=total"
+                                + " summary<=today",
+                                "diag="
+                                + (ctx.state(
+                                    "settings.diag",
+                                    "category")
+                                    ?? "none")
+                                + " log="
+                                + (ctx.state(
                                     "settings.diaglog",
-                                    "filter")
-                                    ?? "none"))
+                                    "category")
+                                    ?? "none")
+                                + " lines=\(lines)/"
+                                + "\(total) summary="
+                                + "\(summary)/\(today)"))
                             diag.actions[
                                 "closeRoute"]?(nil)
                             settings.actions[

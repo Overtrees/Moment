@@ -49,7 +49,7 @@ checks = {
       "bridge.advanced_title",
       "bridge.adv_automation",
       "bridge.records_diag_title",
-      "initialFilter: .ext")),
+      "initialCategory: .ext")),
   "entry_rows": bridge.count("SetRow(") >= 7
       and "permissionGrid" in cg,
   "web_no_dup": "permission-line" not in conn

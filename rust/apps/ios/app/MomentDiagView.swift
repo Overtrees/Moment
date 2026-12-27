@@ -1,6 +1,8 @@
 // 诊断页：DiagView（设置卡 + 当天摘要 +
 // 历史归档）+ DiagLogPage（日志视窗页）。
-// 同一日志引擎分视图，入口面认 initialFilter。
+// 同一日志引擎，分类单源状态在主页
+// DiagUI.category，摘要与预览共消费；
+// 入口面认 initialCategory 种子。
 import Foundation
 import SwiftUI
 
@@ -9,17 +11,24 @@ struct DiagView: View {
     @ObservedObject var library: Library
     /// 入口面（诊断归位）：设置其他组直达
     /// 应用面 .app、扩展记录段直达扩展面
-    /// .ext，默认 .all 兼容既有单入口；
-    /// 只种子日志页筛选胶囊，不双写不双存。
-    var initialFilter: DiagViewFilter = .all
+    /// .ext，默认 .all；只种子主页分类单
+    /// 源状态，摘要与预览随之，不双存。
+    var initialCategory: DiagLogCategory = .all
     @EnvironmentObject private var langStore: LangStore
     // 呈现快照（fix_diag_page_perf）：快照存
     // DiagUI，init/onAppear 捕一次、页内结构
     // 变更后 refreshSnap；导出/视窗直读单例。
-    @StateObject private var ui = DiagUI()
+    @StateObject private var ui: DiagUI
     @Environment(\.dismiss) private var dismiss
     @AppStorage("diagAutodel") private var autodel = false
-    @AppStorage("diagLevel") private var level = "all"
+
+    init(library: Library,
+         initialCategory: DiagLogCategory = .all) {
+        self.library = library
+        self.initialCategory = initialCategory
+        _ui = StateObject(wrappedValue:
+            DiagUI(category: initialCategory))
+    }
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -51,7 +60,14 @@ struct DiagView: View {
     final class DiagUI: ObservableObject {
         // 模拟器景预置在 onAppear 经 open 推进
         // （init 同步置 route 会被呈现竞态吞）。
-        @Published var levelOpen = false
+        @Published var categoryOpen = false
+        /// 日志分类单源状态：主页分类项写、
+        /// 今日摘要与日志预览读，预览无自持
+        /// 筛选；初值认入口面种子。
+        @Published var category: DiagLogCategory
+        init(category: DiagLogCategory) {
+            self.category = category
+        }
         // trace 流水档开关现值（波次 2 Diag 分级）：
         // 初值取单例缓存，切换经 setTraceEnabled
         // 落偏好 + 记决策行（Web Diag 页同行）。
@@ -84,34 +100,54 @@ struct DiagView: View {
         }
     }
 
-    private var levelName: String {
-        switch level {
-        case "info": return Lang.t("diag.level_info")
-        case "warn": return Lang.t("diag.level_warn")
-        case "error": return Lang.t("diag.level_error")
-        default: return Lang.t("diag.level_all")
-        }
-    }
-
     private var storeActionsLayout: AnyLayout {
         SubpageLayout.tier.diagTwoColumn
             ? AnyLayout(VStackLayout(
                 alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 10))
     }
-    private var levelPicker: some View {
-        Picker(Lang.t("diag.level"),
+    /// 分类单选（全部/应用/扩展/警告/错误）：
+    /// 五档纵列 inline 全形态同式，窄列与
+    /// 长译名不截断；写单源状态并记决策行。
+    private var categoryPicker: some View {
+        Picker(Lang.t("diag.category"),
                selection: Binding(
-                get: { level },
-                set: { level = $0
-                       DiagLog.shared.log(.info,
-                           "DIAG level -> \($0)") })) {
-            Text(Lang.t("diag.level_all")).tag("all")
-            Text(Lang.t("diag.level_info")).tag("info")
-            Text(Lang.t("diag.level_warn")).tag("warn")
-            Text(Lang.t("diag.level_error"))
-                .tag("error")
+                get: { ui.category },
+                set: { setCategory($0) })) {
+            ForEach(DiagLogCategory.allCases,
+                    id: \.self) { cat in
+                Text(cat.title).tag(cat)
+            }
         }
+        .pickerStyle(.inline)
+    }
+
+    /// 分类写单点：选择器与自检动作同体，
+    /// 写单源状态 + 决策行（src 分责）。
+    private func setCategory(
+        _ cat: DiagLogCategory) {
+        guard ui.category != cat else { return }
+        ui.category = cat
+        DiagLog.shared.log(.info,
+            "DIAG category -> " + cat.rawValue
+            + " src=diag-view")
+    }
+
+    /// 摘要单分类行：分类名 + 数量 + 最近
+    /// 新增时戳（双端 diag.summary_detail
+    /// 同文案），无条目明示暂无新增。
+    private func summaryLine(
+        _ s: DiagCategorySummary) -> String {
+        guard let last = s.latest else {
+            return s.category.title + " · "
+                + Lang.tf(
+                    "diag.summary_detail_none",
+                    ["count": "\(s.count)"])
+        }
+        return s.category.title + " · "
+            + Lang.tf("diag.summary_detail",
+                ["count": "\(s.count)",
+                 "when": Fmt.backupWhen(last.ts)])
     }
 
     /// 设置卡组（线 AI 双栏抽取）：本体与原
@@ -169,41 +205,27 @@ struct DiagView: View {
                             .frame(height: 0.5)
                             .padding(.horizontal, 16)
                         Button {
-                            SubpageTransition.perform { ui.levelOpen.toggle() }
+                            SubpageTransition.perform { ui.categoryOpen.toggle() }
                         } label: {
                             HStack {
-                                Text(Lang.t("diag.level"))
+                                Text(Lang.t("diag.category"))
                                     .font(FontFactory.font(size: f16, weight: .bold))
                                     .foregroundStyle(T.textMain)
                                 Spacer()
-                                Text(levelName)
+                                Text(ui.category.title)
                                     .font(FontFactory.font(size: f14, weight: .regular))
                                     .foregroundStyle(
                                         T.textSecondary)
-                                RowChevron(expanded: ui.levelOpen)
+                                RowChevron(expanded: ui.categoryOpen)
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
                             .contentShape(Rectangle())
                         }
-                        if ui.levelOpen {
-                            // 窄列纵排（272 批）：双列
-                            // 级别改 inline 纵列，单列
-                            // segmented 逐值不变；绑
-                            // 定/留痕同单点。
-                            Group {
-                                if SubpageLayout.tier
-                                    .diagTwoColumn {
-                                    levelPicker
-                                        .pickerStyle(.inline)
-                                } else {
-                                    levelPicker
-                                        .pickerStyle(
-                                            .segmented)
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 14)
+                        if ui.categoryOpen {
+                            categoryPicker
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, 14)
                         }
                         Rectangle()
                             .fill(T.borderSoft)
@@ -235,14 +257,44 @@ struct DiagView: View {
                                    alignment: .leading)
                             .padding(.horizontal, 16)
                             .padding(.bottom, 12)
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(height: 0.5)
+                            .padding(.horizontal, 16)
+                        // 导出全部日志（2026-12-27
+                        // 四条）：并入自动删除日志卡
+                        // 分组、详细日志项下方，不再
+                        // 当天组下独立卡；导出恒全量、
+                        // 不受分类筛选。
+                        Button {
+                            exportEverything()
+                        } label: {
+                            HStack {
+                                Image(systemName:
+                                    Icons.squareAndArrowUp)
+                                    .iconToken(.row,
+                                               color: T.catDiag)
+                                Text(Lang.t("diag.export_all"))
+                                    .font(FontFactory.font(size: f16,
+                                                   weight: .bold))
+                                Spacer()
+                                Text(Lang.t("diag.export_all_sub"))
+                                    .font(FontFactory.font(size: f12, weight: .regular))
+                                    .foregroundStyle(T.textSecondary)
+                            }
+                            .foregroundStyle(T.textMain)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                        }
                     }
                     .glassCard(radius: Radius.panel)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 当天组（线 AI 双栏左栏下段）：当天卡+
-    /// 全量导出行本体不变。
+    /// 当天组（线 AI 双栏左栏下段）：只剩
+    /// 当天摘要卡，导出已并入设置卡。
     private var todayGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
                     // 节前距账（S2）：Web = 设置卡
@@ -254,14 +306,24 @@ struct DiagView: View {
                     SectionHeader(text: Lang.t("diag.today"),
                                   topPad: 32)
 
-                    // 今日预览摘要卡（扩展融合批）：
-                    // 同一日志引擎分视图——摘要只读
-                    // todaySnap 计数（全部/应用/扩展/
-                    // 警告/错误），整卡进日志页筛选，
-                    // 不双写不双存、不再全量预览拼装。
+                    // 今日日志摘要卡（2026-12-27
+                    // 四条）：认主页分类单源——全部
+                    // 显四分类数量分账 + 各分类最近
+                    // 新增，单分类只显该分类数量
+                    // （卡头）与最近新增；整卡进预
+                    // 览，预览同认此分类。
                     Button {
                         ui.open(.today)
                     } label: {
+                        let summaries =
+                            diagCategorySummaries(
+                                ui.todaySnap,
+                                selected: ui.category)
+                        let headCount =
+                            ui.category == .all
+                            ? ui.todaySnap.count
+                            : (summaries.first?.count
+                               ?? 0)
                         VStack(alignment: .leading,
                                spacing: 10) {
                             HStack(spacing: 8) {
@@ -272,7 +334,7 @@ struct DiagView: View {
                                 Text(Lang.tf(
                                     "diag.today_summary",
                                     ["count":
-                                        "\(ui.todaySnap.count)"]))
+                                        "\(headCount)"]))
                                     .font(FontFactory.font(
                                         size: f16,
                                         weight: .bold))
@@ -281,23 +343,9 @@ struct DiagView: View {
                                 Spacer()
                                 RowChevron()
                             }
-                            Text(diagTodayBreakdown(
-                                ui.todaySnap))
-                                .font(FontFactory.font(
-                                    size: f13,
-                                    weight: .regular))
-                                .foregroundStyle(
-                                    T.textSecondary)
-                            if let last =
-                                ui.todaySnap.last {
-                                Text(Lang.tf(
-                                    "settings.diag_summary",
-                                    ["when": Fmt
-                                        .backupWhen(last.ts),
-                                     "level": last.level])
-                                    + (diagSrc(last).map {
-                                        " · src=" + $0
-                                      } ?? ""))
+                            ForEach(summaries,
+                                    id: \.category) { s in
+                                Text(summaryLine(s))
                                     .font(FontFactory.font(
                                         size: f12,
                                         weight: .regular))
@@ -313,32 +361,6 @@ struct DiagView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(CardPressStyle())
-
-                    // 全量一键导出（批 C）：当天 + 全部归
-                    // 档拼一个文件走系统分享，不必逐页导。
-                    Button {
-                        exportEverything()
-                    } label: {
-                        HStack {
-                            Image(systemName:
-                                Icons.squareAndArrowUp)
-                                .iconToken(.row,
-                                           color: T.catDiag)
-                            Text(Lang.t("diag.export_all"))
-                                .font(FontFactory.font(size: f14,
-                                               weight: .bold))
-                            Spacer()
-                            Text(Lang.t("diag.export_all_sub"))
-                                .font(FontFactory.font(size: f12, weight: .regular))
-                                .foregroundStyle(T.textSecondary)
-                        }
-                        .foregroundStyle(T.textMain)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
-                    }
-                    .glassCard(radius: Radius.panel)
-                    .padding(.top, 12)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -558,14 +580,14 @@ struct DiagView: View {
                         Date().timeIntervalSince1970),
                     entries: DiagLog.shared.today,
                     isTodayPage: true,
-                    initialFilter: initialFilter)
+                    category: ui.category)
             case .archive(let idx)
                 where idx < DiagLog.shared.archives.count:
                 DiagLogPage(
                     stamp: DiagLog.shared.archives[idx].stamp,
                     entries: DiagLog.shared
                         .archives[idx].entries,
-                    initialFilter: initialFilter)
+                    category: ui.category)
             default:
                 EmptyView()
             }
@@ -590,6 +612,15 @@ struct DiagView: View {
                     "openToday": { _ in
                         ui.open(.today)
                     },
+                    "setCategory": { d in
+                        let idx = Int(d ?? 0)
+                        if DiagLogCategory.allCases
+                            .indices.contains(idx) {
+                            setCategory(
+                                DiagLogCategory
+                                    .allCases[idx])
+                        }
+                    },
                     "closeRoute": { _ in
                         ui.route = nil
                     },
@@ -598,7 +629,15 @@ struct DiagView: View {
                     "autodel": {
                         autodel ? "true" : "false"
                     },
-                    "level": { level },
+                    "category": {
+                        ui.category.rawValue
+                    },
+                    // 摘要头计数读数：与摘要卡
+                    // 同派生（全部=总量、单分类=
+                    // 该分类数），景对账筛选。
+                    "summaryCount": {
+                        "\(diagCategoryFiltered(ui.todaySnap, category: ui.category).count)"
+                    },
                     "todayCount": {
                         "\(DiagLog.shared.today.count)"
                     },
@@ -611,7 +650,9 @@ struct DiagView: View {
                         "\(DiagEntry.lineFormatCount)"
                     },
                     "route": { ui.route?.id ?? "" },
-                    "facet": { initialFilter.rawValue },
+                    "facet": {
+                        initialCategory.rawValue
+                    },
                 ])
         })
     }
@@ -721,8 +762,9 @@ struct DiagView: View {
     }
 }
 
-// ── 日志视窗页（Web 口径：标题 = 文件名，右上导出全量
-// 未过滤行走系统分享） ─────────────────────────────
+// ── 日志视窗页（标题 = 文件名，右上导出全量
+// 未过滤行走系统分享；无筛选胶囊栏，分类
+// 统一认主页日志分类项直传值） ──────────
 struct DiagLogPage: View {
     var stamp: String
     var entries: [DiagEntry]
@@ -730,20 +772,10 @@ struct DiagLogPage: View {
     // 改动作时刻直读（当天读 today、归档按
     // stamp 回查，查无回退快照）。
     var isTodayPage = false
-    /// 入口面种子（DiagView.initialFilter
-    /// 直传）：构造即落筛选，首帧不闪全部面。
-    var initialFilter: DiagViewFilter = .all
-
-    init(stamp: String, entries: [DiagEntry],
-         isTodayPage: Bool = false,
-         initialFilter: DiagViewFilter = .all) {
-        self.stamp = stamp
-        self.entries = entries
-        self.isTodayPage = isTodayPage
-        self.initialFilter = initialFilter
-        _ui = StateObject(wrappedValue:
-            PageUI(filter: initialFilter))
-    }
+    /// 主页分类单源直传（只读）：主页改
+    /// 分类后重入预览即新分类，本页不自持
+    /// 第二筛选状态。
+    var category: DiagLogCategory = .all
 
     private var liveEntries: [DiagEntry] {
         if isTodayPage { return DiagLog.shared.today }
@@ -753,7 +785,7 @@ struct DiagLogPage: View {
     }
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var ui: PageUI
+    @StateObject private var ui = PageUI()
     // 安全区观察（线 AI）：卡底距认 DuoChrome
     // insets 单点（根探针量测），旋转/折叠
     // 即时重排（旧 GeometryReader 自持已退役）。
@@ -761,7 +793,6 @@ struct DiagLogPage: View {
     // 自检帧量测（线 AI）：几何全局帧入 PageUI
     // （ChromeView 同式，锚视图 convert 在
     // sheet 层级回原点；工具链 @State 禁区）。
-    @AppStorage("diagLevel") private var level = "all"
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -780,60 +811,13 @@ struct DiagLogPage: View {
     final class PageUI: ObservableObject {
         @Published var cardFrame: CGRect = .zero
         @Published var exportFrame: CGRect = .zero
-        /// 分视图筛选（全部/应用/扩展/警告/
-        /// 错误）：只滤呈现，导出恒全量。
-        @Published var filter: DiagViewFilter
-        init(filter: DiagViewFilter) {
-            self.filter = filter
-        }
     }
 
+    /// 呈现行集：只认主页分类直传值，
+    /// 导出恒全量不经此过滤。
     private var shownEntries: [DiagEntry] {
-        diagViewFiltered(
-            diagFiltered(entries, level: level),
-            filter: ui.filter)
-    }
-
-    private var filterChips: some View {
-        ScrollView(.horizontal,
-                   showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(DiagViewFilter.allCases,
-                        id: \.self) { f in
-                    Button {
-                        if ui.filter != f {
-                            ui.filter = f
-                            DiagLog.shared.log(.info,
-                                "DIAG filter -> "
-                                + f.rawValue
-                                + " src=diag-view")
-                        }
-                    } label: {
-                        Text(f.title)
-                            .font(FontFactory.font(
-                                size: FontFactory
-                                    .scaledSize(
-                                        13,
-                                        style: .footnote),
-                                weight: .bold))
-                            .foregroundStyle(
-                                ui.filter == f
-                                ? T.onAccent : T.textMain)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 36)
-                            .background(
-                                ui.filter == f
-                                ? T.accent : T.chevronCircleBg,
-                                in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .bridgeHitTarget()
-                    .accessibilityAddTraits(
-                        ui.filter == f
-                        ? [.isSelected] : [])
-                }
-            }
-        }
+        diagCategoryFiltered(
+            entries, category: category)
     }
 
     private var fileName: String { "\(stamp).log" }
@@ -876,8 +860,7 @@ struct DiagLogPage: View {
             // 全行统一绿色（不再给 error 行红字）；
             // 卡撑满页头下可用区、卡内滚动。
             VStack(alignment: .leading,
-                   spacing: 12) {
-            filterChips
+                   spacing: 0) {
             ScrollView {
                 // 行距同当天卡（lineSpacing 6 +
                 // spacing 0）；惰性行栈只构建
@@ -955,24 +938,16 @@ struct DiagLogPage: View {
                 id: "settings.diaglog",
                 kind: "page",
                 instance: "-",
-                actions: [
-                    "setFilter": { d in
-                        let idx = Int(d ?? 0)
-                        if DiagViewFilter.allCases
-                            .indices.contains(idx) {
-                            ui.filter =
-                                DiagViewFilter
-                                    .allCases[idx]
-                        }
-                    },
-                ],
+                actions: [:],
                 state: [
                     "stamp": { stamp },
                     "total": { "\(entries.count)" },
                     "lines": {
                         "\(shownEntries.count)"
                     },
-                    "filter": { ui.filter.rawValue },
+                    "category": {
+                        category.rawValue
+                    },
                     // 拼装计数读数（fix_diag_page_
                     // perf）：桥侧开页前后对账增量。
                     "fmtCount": {

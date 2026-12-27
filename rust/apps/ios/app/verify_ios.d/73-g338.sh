@@ -64,7 +64,7 @@ checks = {
       "RowChevron(expanded: ui.showQueueDetail)",
       "RowChevron(expanded: ui.showOtherInstall)",
       "RowChevron(expanded: ui.showUnused)",
-      "RowChevron(expanded: ui.levelOpen)",
+      "RowChevron(expanded: ui.categoryOpen)",
       "RowChevron(expanded: model.expanded)")),
   "line_cap": all(
       len(open(f).read().split("\n")) - 1 <= 1000

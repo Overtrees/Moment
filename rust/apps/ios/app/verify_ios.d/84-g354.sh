@@ -67,7 +67,7 @@ checks = {
   # 诊断行预置 .app、关于与联系并入其他
   # 组同卡（无独立 aboutSection）。
   "other_diag_about":
-      "initialFilter: .app" in adv
+      "initialCategory: .app" in adv
       and "SettingsAboutRow()" in root
       and "SettingsContactRow()" in root
       and "aboutSection" not in root,
