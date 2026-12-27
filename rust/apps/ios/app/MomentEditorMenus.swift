@@ -723,10 +723,12 @@ extension EditorView {
                                 .glassControl(radius: Radius.pill)
                         }
                     }
-                    slashHlText(cmd.sub, query: query,
-                                size: f12, weight: .regular,
-                                color: T.glassSubtitle)
-                        .lineLimit(1)
+                    if !cmd.sub.isEmpty {
+                        slashHlText(cmd.sub, query: query,
+                                    size: f12, weight: .regular,
+                                    color: T.glassSubtitle)
+                            .lineLimit(1)
+                    }
                 }
                 Spacer()
                 if !cmd.shortcut.isEmpty {

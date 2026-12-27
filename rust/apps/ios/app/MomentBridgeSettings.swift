@@ -353,10 +353,6 @@ struct BridgeSettingsView: View {
     /// 高级/权限行，入口只此三行）。
     private var controlGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-                    Text(Lang.t("bridge.subtitle"))
-                        .font(FontFactory.font(size: f12, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                        .padding(.horizontal, 16)
                     heroCard
 
                     // 客户端密钥一次性显示（内存不落盘），

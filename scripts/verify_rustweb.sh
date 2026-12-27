@@ -9107,6 +9107,9 @@ for lang,b in base.items():
         if d[k].endswith(('？','?')): fail.append(f'{lang} {k} 标题问号')
     for k in ['menu.find_sub','menu.redo_sub','menu.undo_sub']:
         if '→' in d[k]: fail.append(f'{lang} {k} 箭头残留')
+    retired=['bridge.subtitle']+[f'slash.{k}_sub' for k in ('heading1','heading2','heading3','paragraph','quote','todo','divider','code_block','table','image','gallery')]
+    for k in retired:
+        if k in d: fail.append(f'{lang} {k} 撤行副标题残留')
 if fail: print('§150 FAIL: '+'; '.join(fail)); sys.exit(1)
 print('✓ §150 文案符号棘轮')
 PYEOF150
