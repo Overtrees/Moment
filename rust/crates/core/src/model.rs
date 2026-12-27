@@ -78,14 +78,16 @@ pub struct Memo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned: Option<bool>,
     /// 笔记锁定标记（访问门，非加密；同 pinned
-    /// 形可选布尔，缺失 = 未锁定）：true 时列表
-    /// 保标题遮正文与缩略图、搜索 haystack 只收
-    /// 标题（search 单源），桥/插件默认不可读正文
-    /// （回 note_locked）；解锁只认设备验证的单篇
-    /// 会话态、不落盘，验证凭据不入备忘、不随
-    /// 同步/备份走，core 只承载与搜索口径、验证
-    /// 在平台层。备份不加密、此键随 Memo JSON
-    /// 原样往返，缺失不落键（存量字节不变）。
+    /// 形可选布尔，缺失 = 未锁定、缺省不落键、
+    /// 存量字节不变）：true 时各端列表保标题遮
+    /// 正文与缩略图、搜索 haystack 只收标题
+    /// （search 单源），打开与导出分享先经本机
+    /// 验证，桥/插件默认不可读正文（回
+    /// note_locked）；解锁只认设备验证的单篇
+    /// 会话态、不落盘，core 只承载与搜索口径、
+    /// 验证在平台层。标记本身随备忘整篇序列化
+    /// 进同步与备份、跨端一致；验证凭据不入
+    /// 备忘、不随同步/备份走。备份不加密。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub locked: Option<bool>,
     #[serde(rename = "createdAt")]

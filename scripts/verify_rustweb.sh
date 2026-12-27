@@ -276,6 +276,13 @@ WASM_BUDGET=4199967
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
 # +3,000，WASM=实测+3,000（较取大值下调）。
+# 2026-12-27 合并包笔记锁定 Web 支合入：支侧
+# 本地实测主 wasm 4,196,967 B（较其基线
+# +72,761，note_lock 验证门/锁定屏/WebAuthn
+# +PIN JS、卡面遮蔽单源、编辑器门、五语文案
+# 与锁定 CSS 入 wasm）；预算认 main 合并构建
+# CI 实测值不叠加放宽，合并后增量待合并构建
+# 实测对账、预算红登记不迁就。
 # 2026-12-27 合并包 AI 连接支合入取大：融合
 # Web 实测预算 4,177,224（下条）大于 AI 连接
 # 面实测预算 4,130,675（再下条），取大不叠加
@@ -2768,7 +2775,7 @@ for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { cl
 # 对照：任一回潮即红）；计数认 count_label 日志
 # 单源、分组认 core recycle_group。卡面派生 2026-12-27
 # 改判认 list::card_face 单源（feat_note_lock 遮蔽
-# 收敛：摘要/封面直派生退役，§150 负对照锁直派生
+# 收敛：摘要/封面直派生退役，§155 负对照锁直派生
 # 不回潮）。
 _rec = read("src/recycle.rs")
 for frag in ('"recycle-body empty"', 'recycle-slimbar',
@@ -9534,7 +9541,7 @@ print("✓ §154 Web AI 连接面 hero/配对双路/四层勾选/有效集交集
 PYEOF154
 [ $? -ne 0 ] && FAIL=1
 
-echo "§155 笔记锁定 core+Web（原 §150 与现行 §150 符号棘轮撞号，合批顺延 §155：遮蔽单源+验证门+会话重锁+五语）"
+echo "§155 笔记锁定 core+Web（feat_note_lock：遮蔽单源+验证门+会话重锁+五语；原 §150 与现行 §150 符号棘轮/§152 扩展锁/§153 融合锁/§154 AI 连接锁撞号，合并包合入顺延 §155）"
 python3 - <<'PYEOF155'
 import json, sys
 from pathlib import Path
