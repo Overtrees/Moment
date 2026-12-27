@@ -5431,7 +5431,7 @@ fn App() -> Element {
                                 multi_md_form_user.set(false);
                                 multi_stage.set(3);
                             },
-                            span { class: "multi-badge", "MD" }
+                            span { class: "multi-glyph cat-diag", dangerous_inner_html: "{crate::icons::svg_markup(\"export-markdown\", 22, \"2\", \"currentColor\")}" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"export.md\")}" }
                                 span { class: "multi-row-detail", "{multi_md_detail_text}" }
@@ -5440,7 +5440,7 @@ fn App() -> Element {
                         button {
                             class: "multi-row",
                             onclick: move |_| multi_stage.set(4),
-                            span { class: "multi-badge", "<>" }
+                            span { class: "multi-glyph cat-connector", dangerous_inner_html: "{crate::icons::svg_markup(\"export-html\", 22, \"2\", \"currentColor\")}" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"export.html\")}" }
                                 span { class: "multi-row-detail", "{i18n::t(\"export.html_detail\")}" }
@@ -5456,7 +5456,7 @@ fn App() -> Element {
                                     list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "pdf".to_string(), "single", moment_core::ExportImageOptions::default());
                                 }
                             },
-                            span { class: "multi-badge", "PDF" }
+                            span { class: "multi-glyph cat-create", dangerous_inner_html: "{crate::icons::svg_markup(\"export-pdf\", 22, \"2\", \"currentColor\")}" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"export.pdf\")}" }
                                 span { class: "multi-row-detail", "{i18n::t(\"export.pdf_detail\")}" }
@@ -5566,7 +5566,7 @@ fn App() -> Element {
                                 let f = multi_format.read().clone();
                                 list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "zip", *multi_img_opts.read());
                             },
-                            span { class: "multi-badge", "ZIP" }
+                            span { class: "multi-glyph cat-diag", dangerous_inner_html: "{crate::icons::svg_markup(\"export-zip\", 22, \"2\", \"currentColor\")}" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"list.multi_zip\")}" }
                                 span { class: "multi-row-detail",
@@ -5580,7 +5580,7 @@ fn App() -> Element {
                                 let f = multi_format.read().clone();
                                 list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "merge", *multi_img_opts.read());
                             },
-                            span { class: "multi-badge", "≡" }
+                            span { class: "multi-glyph cat-ops", dangerous_inner_html: "{crate::icons::svg_markup(\"export-merge\", 22, \"2\", \"currentColor\")}" }
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"list.multi_merge\")}" }
                                 span { class: "multi-row-detail",

@@ -1196,7 +1196,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .multi-row { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; padding: 10px; cursor: pointer; color: var(--glass-control-fg); border-radius: var(--radius-14); text-align: left; font-family: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
 .multi-row:active { transform: scale(0.975); background: var(--fill-accent-10); }
 .multi-row:disabled { opacity: 0.45; }
-.multi-badge { flex-shrink: 0; width: 34px; text-align: center; font-size: var(--font-11); font-weight: var(--font-weight-bold); color: var(--color-accent); }
+.multi-glyph { flex: 0 0 var(--icon-row-slot); width: var(--icon-row-slot); height: var(--icon-row-slot); display: flex; align-items: center; justify-content: center; }
 .multi-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .multi-row-title { font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); }
 .multi-row-detail { font-size: var(--font-11); color: var(--text-secondary); line-height: 1.4; }
