@@ -511,9 +511,9 @@ await page.evaluate(({ tagAudit, batchTag }) => {
     onClose: () => {} });
 }, { tagAudit, batchTag });
 const ui = {};
-// 主页首面认 AI 连接挂载（connection 单点），旧 hero
-// status 卡退役。
-ui.homeStatusFirst = await page.$('#mn-plugin-panel [data-role=connection]') !== null
+// 主页首面认连接状态卡（融合版 hero status）+ 插件/
+// 高级入口。
+ui.homeStatusFirst = await page.$('#mn-plugin-panel [data-role=status]') !== null
   && await page.$('#mn-plugin-panel [data-nav=plugins]')
     !== null
   && await page.$('#mn-plugin-panel [data-nav=advanced]')
