@@ -223,7 +223,8 @@ return m ? m[1] : '';
 }
 var shown = false;
 function showPrompt(ver) {
-if (shown) return;
+if (shown && document.getElementById('mn-swupd')) return;
+shown = false;
 try {
 if (ver && sessionStorage.getItem('mn_swupd_reloaded') === ver) return;
 } catch (e) {}
@@ -248,23 +249,54 @@ var ctl = navigator.serviceWorker.controller;
 if (ctl) ctl.postMessage({ type: 'PRECACHE_ABORT' });
 } catch (e) {}
 var done = false;
-function go() {
+var oldCtl = navigator.serviceWorker.controller;
+function mark() {
+try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+}
+function goPlain() {
 if (done) return;
 done = true;
-try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+stage('activated', ver);
+mark();
+location.replace('./' + location.hash);
+}
+function goDirect(kind) {
+if (done) return;
+done = true;
+stage(kind, ver);
+mark();
 location.replace('./?__mnupd=' + encodeURIComponent(ver || Date.now()));
 }
-var timer = setTimeout(go, 30000);
-navigator.serviceWorker.addEventListener('controllerchange', function () {
-clearTimeout(timer);
-go();
-});
+function stayAlive() {
+if (done) return;
+done = true;
+stage('fallback', ver);
+btn.disabled = false;
+}
+if (navigator.onLine) {
 navigator.serviceWorker.getRegistration().then(function (reg) {
 var w = reg && (reg.waiting || reg.installing);
-if (w) w.postMessage({ type: 'SKIP_WAITING' });
-clearTimeout(timer);
-go();
-}).catch(function () { clearTimeout(timer); go(); });
+if (w) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+}).catch(function () {});
+goDirect('direct');
+return;
+}
+btn.disabled = true;
+var deadline = Date.now() + 6000;
+var skipSent = null;
+(function awaitActivation() {
+if (done) return;
+navigator.serviceWorker.getRegistration().then(function (reg) {
+if (done) return;
+var w = reg && (reg.waiting || reg.installing);
+if (w && w !== skipSent) { skipSent = w; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+var act = reg && reg.active;
+if (act && act !== oldCtl && act.state === 'activated' && !(reg && reg.waiting)) { goPlain(); return; }
+if (!w && !oldCtl) { goPlain(); return; }
+if (Date.now() >= deadline) { stayAlive(); return; }
+setTimeout(awaitActivation, 200);
+}).catch(function () { stayAlive(); });
+})();
 });
 var close = document.createElement('button');
 close.className = 'mn-swupd-close';

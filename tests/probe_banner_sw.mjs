@@ -324,12 +324,18 @@ async function updateViaClick(ver, genMark, tag) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   // 原标签页（不新开页）等新代外壳 + 列表可交互，有界 20s
   L(`${tag} clicked, waiting original tab`);
-  const back = await page.waitForFunction(
-    (g) => window.__mnGen === g
-      && !!document.querySelector('.list-item, .img-card, h1.page-title')
-      && !document.querySelector('#mn-swupd'),
-    genMark, { timeout: 12000 },
-  ).then(() => true).catch(() => false);
+  // 有界竞速：导航 pending 时 waitForFunction 自身可被
+  // 挂死导航拖住不超时（2026-12-27 实测 269s），探针
+  // 判定必须自带墙钟上限、红得出来。
+  const back = await Promise.race([
+    page.waitForFunction(
+      (g) => window.__mnGen === g
+        && !!document.querySelector('.list-item, .img-card, h1.page-title')
+        && !document.querySelector('#mn-swupd'),
+      genMark, { timeout: 12000 },
+    ).then(() => true).catch(() => false),
+    sleep(13000).then(() => false),
+  ]);
   const dt = Date.now() - t0;
   const post = await evalBounded(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
@@ -363,8 +369,16 @@ ok('sw B->C oldest gen retired, previous gen retained',
     && !postC.caches?.includes('moment-bannerswA'),
   (postC.caches || []).join(','));
 
+// 连升第三代（2026-12-27 定因：挂死认激活与导航重叠、
+// 非代际数；连升段逐代同核防只修第二代的假绿）
+const postD = await updateViaClick('bannerswD', 'D', 'sw C->D');
+ok('sw C->D oldest gen retired, previous gen retained',
+  postD.caches?.includes('moment-bannerswD') && postD.caches?.includes('moment-bannerswC')
+    && !postD.caches?.includes('moment-bannerswB'),
+  (postD.caches || []).join(','));
+
 // 横幅在位手动刷新（不点更新）：导航不与激活互等、原标签回新代
-stageGeneration('bannerswD', 'D');
+stageGeneration('bannerswE', 'E');
 await page.evaluate(async () => {
   const reg = await navigator.serviceWorker.getRegistration();
   await reg.update();
@@ -373,11 +387,11 @@ await page.waitForSelector('#mn-swupd .mn-swupd-btn', { timeout: 60000 });
 await sleep(600);
 const t0 = Date.now();
 await page.reload({ waitUntil: 'load', timeout: 20000 }).catch(() => {});
-const backD = await page.waitForFunction(
-  () => window.__mnGen === 'D'
+const backD = await Promise.race([page.waitForFunction(
+  () => window.__mnGen === 'E'
     && !!document.querySelector('.list-item, .img-card, h1.page-title'),
   null, { timeout: 20000 },
-).then(() => true).catch(() => false);
+).then(() => true).catch(() => false), sleep(21000).then(() => false)]);
 const dtD = Date.now() - t0;
 // 手动刷新不点更新：壳代可滞后（激活自走、横幅再现点更新
 // 走直达），行为锁只认原标签不挂死——有界内页面可响应且
@@ -386,8 +400,48 @@ const manualState = await evalBounded(() => ({
   gen: window.__mnGen,
   alive: !!document.querySelector('.list-item, .img-card, h1.page-title, #mn-swupd'),
 }));
-ok('sw C->D manual reload with banner present stays responsive',
+ok('sw D->E manual reload with banner present stays responsive',
   manualState.alive === true, `${dtD}ms gen=${manualState.gen} newShell=${backD}`);
+
+// 离线点击更新（更新已下载后断网）：不落浏览器错误页——
+// 激活落定则新代缓存壳、未落定则本代缓存壳+横幅再现可
+// 重试；在线直通路在此必红（负对照面）
+if (manualState.gen !== 'E') {
+  const bE = await page.locator('#mn-swupd .mn-swupd-btn').boundingBox().catch(() => null);
+  if (bE) {
+    await page.mouse.click(bE.x + bE.width / 2, bE.y + bE.height / 2);
+    await Promise.race([
+      page.waitForFunction(() => window.__mnGen === 'E', null, { timeout: 15000 }).catch(() => {}),
+      sleep(16000),
+    ]);
+  }
+}
+stageGeneration('bannerswF', 'F');
+await page.evaluate(async () => {
+  const reg = await navigator.serviceWorker.getRegistration();
+  await reg.update();
+});
+await page.waitForSelector('#mn-swupd .mn-swupd-btn', { timeout: 60000 });
+await sleep(600);
+await ctx.setOffline(true);
+await page.evaluate(() => { window.__mnPreClick = 1; });
+const tF = Date.now();
+const boxF = await page.locator('#mn-swupd .mn-swupd-btn').boundingBox();
+await page.mouse.click(boxF.x + boxF.width / 2, boxF.y + boxF.height / 2);
+const backF = await Promise.race([
+  page.waitForFunction(
+    () => !!document.querySelector('.list-item, .img-card, h1.page-title')
+      && (window.__mnGen === 'F'
+        || (!!window.__mnPreClick
+          && !!document.querySelector('#mn-swupd .mn-swupd-btn:not([disabled])'))),
+    null, { timeout: 20000 },
+  ).then(() => true).catch(() => false),
+  sleep(21000).then(() => false),
+]);
+const genF = await evalBounded(() => window.__mnGen);
+await ctx.setOffline(false);
+ok('sw E->F offline update click stays alive on cached shell',
+  backF, `${Date.now() - tF}ms gen=${genF}`);
 
 ok('no page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
 console.log(`BANNER-SW PROBE ${chk.pass}/${chk.total} PASS`);

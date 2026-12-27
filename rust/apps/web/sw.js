@@ -173,14 +173,32 @@ self.addEventListener('fetch', (e) => {
   // 的请求不走缓存优先，否则测的是本地盘不是链路。
   // 产品请求从不带此参，关键路径零影响。
   if (url.searchParams.get('np') === '1') return;
-  // 点击更新直达导航（2026-12-27 定因续）：新代激活可被
-  // 旧代 pending 事件扣住秒至分钟级，壳新鲜度不等激活——
-  // 带 __mnupd 的入口导航直走网络取新 index（指纹资产
-  // 跨代缓存命中），激活随后自走接管。旧代 SW 无此旁路
-  // 的过渡一代仍走等待链，次代起生效。
+  // 点击更新直达导航（2026-12-27 连升定因）：导航绝不
+  // 由行将退役的旧代 respondWith 供体——新代激活与导航
+  // 重叠时旧代转 redundant 被终止，respondWith 的响应体
+  // 管道（index 约 69KB、超 Mojo 管道容量）中途无人供
+  // 体、导航无限 pending（实测：服务器 1ms 已回、旧代
+  // fetch(req) 永不 settle；缓存 respondWith 已 settle
+  // 128ms 仍不 commit；新代已激活后同导航秒达——与客
+  // 户端组合无关、只认激活是否与导航重叠）。__mnupd
+  // 导航不拦截、浏览器直走网络取新 index，激活随后自
+  // 走接管；离线时回本代缓存壳保应用存活（更新点击的
+  // 常规链先等激活再普通重载，见外壳脚本，此为激活被
+  // 扣住时的有界兜底路）。
   if (req.mode === 'navigate' && url.searchParams.has('__mnupd')) {
-    e.respondWith(fetch(req));
+    if (navigator.onLine) return;
+    e.respondWith(matchOwnFirst('./index.html'));
     return;
+  }
+  // 手动刷新同理（同日同机制）：更新代 installing/waiting
+  // 在位时入口导航不由旧代 respondWith 供体——刷新与激
+  // 活重叠即同型挂死。在线直通网络取新壳（更新已下载、
+  // 网络在场为常态），离线仍走下方缓存优先保启动。
+  if (req.mode === 'navigate' && navigator.onLine
+    && (self.registration.waiting || self.registration.installing)) {
+    const scopePath0 = new URL(self.registration.scope).pathname;
+    if (url.pathname === scopePath0
+      || url.pathname === scopePath0 + 'index.html') return;
   }
   // 指纹资产（build.sh 内容寻址命名 moment-web.<af>.js /
   // moment-web-<af>_bg.wasm）与 bindgen snippets（目录名自带
