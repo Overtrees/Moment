@@ -63,7 +63,7 @@
 
 ## 5 三期：生态
 
-本段落地状态（契约段，随 276 合批）：命令位、触发、AI 三面 manifest 声明规格与双端校验、规范形哈希进签名载荷 p3 段（cfg/att 后、icon 前，缺省载荷不变）、索引对账、作者工具 `validate` 与类型声明已落地，规格见 `bridge/contract/PHASE3.md`，conformance 向量锁声明负例/篡改/换序同哈希/存量不变。启用段已落地：命令位 slash 一面双端宿主渲染+点击运行+逐插件授权（toolbar/noteMenu/home 未开）、触发调度器与运行账、AI 独立授权与提供商注入；剩余作者工具初始化/模拟/测试。`capabilities.features.commands/triggers/ai` 认声明∩授权/模块在位，授权默认关、存量包零行为变更。
+本段落地状态（契约段，随 276 合批）：命令位、触发、AI 三面 manifest 声明规格与双端校验、规范形哈希进签名载荷 p3 段（cfg/att 后、icon 前，缺省载荷不变）、索引对账、作者工具 `validate` 与类型声明已落地，规格见 `bridge/contract/PHASE3.md`，conformance 向量锁声明负例/篡改/换序同哈希/存量不变。启用段已落地：命令位 slash 一面双端宿主渲染+点击运行+逐插件授权（toolbar/noteMenu/home 未开）、触发调度器与运行账、AI 独立授权与提供商注入；作者工具链 `plugin-cli.mjs` init/simulate/publish 与假宿主 `phase3-host.mjs` 已摘入（fb7 独有价值，现 main 三期实现为准、余舍弃登记）。`capabilities.features.commands/triggers/ai` 认声明∩授权/模块在位，授权默认关、存量包零行为变更。
 
 - 声明式命令扩展位 `contributes.commands`：斜杠、编辑工具栏、笔记菜单、首页四位，宿主渲染、点击即手势，不需界面操控层；禁插件自绘 HTML。
 - 触发声明 `triggers`（定时、事件、快捷指令）：宿主调度、幂等 runId、确认策略三选（跳过、延前台、非破坏动作类预授权），事件防自激环；Web 只报打开时补跑，不冒充后台。

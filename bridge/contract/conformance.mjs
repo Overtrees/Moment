@@ -29,6 +29,9 @@ import { payload as signPayload,
   validatePhase3 as signValidatePhase3,
   phase3Canonical as signPhase3Canonical }
   from "../plugins/sign-plugin.mjs";
+import { visibleCommands as p3Visible,
+  triggerRunId as p3RunId }
+  from "../plugins/phase3-host.mjs";
 import { existsSync, readFileSync, readdirSync }
   from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -4291,6 +4294,34 @@ check("Web 宿主可直载且导出一期面",
     && buildSrc.includes(
       "cp plugin-host/triggers.js "
       + "dist/plugin-triggers.js"));
+}
+
+// 作者工具链摘入锁（fb7 独有价值）：假宿主
+// 纯判定行为 + CLI 三命令在位，负对照认
+// 锁定隐藏/未授权不呈现回潮即红。
+{
+  const mf = { contributes: { commands: [{
+    id: "sum", title: "总结",
+    placements: ["slash"], keywords: ["ai"],
+  }] } };
+  check("工具链 假宿主授权呈现",
+    p3Visible(mf, { granted: true,
+      placement: "slash" }).length === 1);
+  check("工具链 假宿主锁定隐藏",
+    p3Visible(mf, { granted: true, locked: true,
+      placement: "slash" }).length === 0);
+  check("工具链 假宿主未授权不呈现",
+    p3Visible(mf, { placement: "slash" })
+      .length === 0);
+  check("工具链 触发 runId 幂等",
+    p3RunId("a.b", "daily",
+      { slotStartMs: 1000 })
+      === p3RunId("a.b", "daily",
+        { slotStartMs: 1000 }));
+  const cli = read("bridge/plugins/plugin-cli.mjs");
+  check("工具链 CLI init/simulate/publish",
+    ["init", "simulate", "publish"]
+      .every((c) => cli.includes(c)));
 }
 
 console.log(failures === 0
