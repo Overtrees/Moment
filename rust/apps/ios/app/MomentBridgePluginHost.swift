@@ -308,7 +308,10 @@ private final class PluginRunSession {
             detail = value.toString() ?? ""
             if detail.utf8.count
                 > BridgePluginHost.maxResultBytes {
-                detail = String(detail.prefix(1024))
+                // 返回值超限回码不静默截断报成功
+                // （一期契约）。
+                return (false, "plugin_result_too_large",
+                        callCount)
             }
         }
         return (true, detail, callCount)
@@ -358,12 +361,25 @@ private final class PluginRunSession {
         let capsBlock: @convention(block)
             () -> String = { [weak self] in
             guard let self else { return "{}" }
+            // capabilities 形状与 Web 同键集
+            // （一期契约）：缺面回 false/null
+            // 不缺键，数值回实际生效上限。
+            let relayOnly: Set<String> = [
+                "ops_get_sources", "events_poll",
+                "queue_list", "queue_result",
+            ]
             let caps: [String: Any] = [
                 "apiVersion":
                     BridgePluginPackageParser
                         .hostApiVersion,
                 "platform": "ios",
                 "tools": self.effectiveTools.sorted(),
+                "implementedTools": BridgeProto.toolNames
+                    .filter {
+                        !relayOnly.contains($0)
+                        && !BridgeDispatcher
+                            .bridgeTestTools.contains($0)
+                    }.sorted(),
                 "timeoutSeconds":
                     BridgePluginHost.timeoutSeconds,
                 "maxCalls":
@@ -372,6 +388,35 @@ private final class PluginRunSession {
                     .contains("ui")
                     ? self.package.manifest.uiDrive
                     : [],
+                "limits": [
+                    "scriptBytes":
+                        BridgePluginPackageParser
+                            .maxSourceBytes,
+                    "resultBytes":
+                        BridgePluginHost.maxResultBytes,
+                    "exportBytes":
+                        BridgeProto.maxExportBytes,
+                    "payloadBytes":
+                        BridgeProto.maxPayloadBytes,
+                ],
+                "features": [
+                    "confirm": true, "data": false,
+                    "queue": true, "events": true,
+                ],
+                "events": [
+                    "transport": "relay",
+                    "sealed": true,
+                    "topics": ["notes.changed",
+                               "editor.state",
+                               "diag.stream"],
+                    "queueCap": 200,
+                ],
+                "queue": [
+                    "transport": "relay",
+                    "enqueue": false,
+                    "pendingMax": 50,
+                ],
+                "data": NSNull(),
             ]
             return BridgeJSON.stringify(caps) ?? "{}"
         }
@@ -676,7 +721,6 @@ private final class PluginRunSession {
         var outcome: [String: Any]?
         let coordinator = self.coordinator
         let effective = effectiveTools
-        let pluginName = package.manifest.name
         DispatchQueue.main.async {
             BridgeDispatcher.shared.dispatch(
                 name: tool, rawArgs: args,
@@ -684,7 +728,8 @@ private final class PluginRunSession {
                 coordinator: coordinator,
                 declaredTools: effective,
                 localCall: true,
-                source: "plugin:" + pluginName) { result in
+                source: "plugin:"
+                    + self.package.id) { result in
                 outcome = result
                 sem.signal()
             }

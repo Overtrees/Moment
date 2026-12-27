@@ -18,6 +18,12 @@ enum BridgeProto {
     static let maxFrameBytes = 1 << 20
     /// Diag 回读字节上限（diag_tail/diag_search）。
     static let maxDiagBytes = 256 << 10
+    /// 读面载荷预算（一期契约）：插件回包上限
+    /// 256KiB 减 1KiB 信封余量，list/search/
+    /// get 裁页认此值并回续读游标。
+    static let maxPayloadBytes = 261120
+    /// export_note 不带分块参数的单回上限。
+    static let maxExportBytes = 512 << 10
 
     /// 工具清单（M1 只读集 + M2 落地集；ops_get_
     /// sources 由中继侧执行、清单在册是为哈希对
