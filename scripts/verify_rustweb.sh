@@ -5517,6 +5517,41 @@ print("✓ §145 Web 插件宿主沙箱/验签/权限/探针")
 PYEOF145
 [ $? -ne 0 ] && FAIL=1
 
+echo "§150 横幅避让三态+SW 更新原标签链（2026-12-27 云端两未闭定因：caches.match 跨代先命中上一代外壳致壳滞后一代、旧代后台预缓存 pending 事件扣住新代激活致原标签重载长时无响应）"
+gate python3 - <<'PYEOF150'
+import sys
+from pathlib import Path
+sw = Path("rust/apps/web/sw.js").read_text(encoding="utf-8")
+shell = Path("rust/tools/gen-index/src/shell_js.rs").read_text(encoding="utf-8")
+probe = Path("tests/probe_banner_sw.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("function matchOwnFirst", "matchOwnFirst(req, { ignoreSearch: true })",
+               "matchOwnFirst('./index.html')", "function retireOldGens",
+               "PRECACHE_ABORT", "precacheCtl.abort()"):
+    if needle not in sw:
+        fail.append("sw 缺本代优先/退役/中止机制 " + needle)
+# 负对照：跨代裸 match 回潮、退役串回 activate waitUntil、
+# skipWaiting 被 await 串进 install 均须红
+if "caches.match(req, { ignoreSearch" in sw or "caches.match('./index" in sw:
+    fail.append("sw 跨代裸 caches.match 回潮（外壳滞后一代）")
+act = sw.split("addEventListener('activate'")[1].split("});")[0]
+if "retireOldGens" in act.split("waitUntil")[1].split(";")[0]:
+    fail.append("activate waitUntil 串入旧代退役（导航被删除扣住）")
+if "await self.skipWaiting" in sw:
+    fail.append("install await skipWaiting 回潮（安装与激活互锁）")
+for needle in ("PRECACHE_ABORT", "reg.waiting || reg.installing", "__mnupd"):
+    if needle not in shell:
+        fail.append("外壳缺预缓存中止/在途门 " + needle)
+for needle in ("dual banners: storage stacked above update without overlap",
+               "negative control: lift removed occludes find buttons",
+               "original tab reaches new shell after update click",
+               "manual reload with banner present stays responsive"):
+    if needle not in probe:
+        fail.append("probe_banner_sw 缺断言 " + needle)
+if fail:
+    print("§150 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §150 本代优先匹配+退役移出激活关键路径+预缓存可中止+横幅三态/SW原标签探针入册")
+PYEOF150
 echo "---"
 # --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
 # 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web
