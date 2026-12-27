@@ -6,6 +6,7 @@
 // + FlowLayout（横向流式布局原语）整段迁出。
 import Foundation
 import SwiftUI
+import UIKit
 
 // ── 时间格式化（I3：日期词走语言包、formatter 的
 // locale 随 app 内语言——立项 §3 裁定，否则语言切
@@ -193,9 +194,30 @@ final class FailToast: ObservableObject {
                       message: message,
                       dismissAfter: 120)
     }
+    /// 成功无障碍播报单点（过渡优化批三）：
+    /// 成功 toast 与无 toast 的解锁成功同经
+    /// 本点发 VoiceOver announcement——视觉
+    /// 条 3s 即逝、解锁更无条，播报是成功反
+    /// 馈的无障碍等价面，不靠条在树上被扫到。
+    static func announce(_ message: String) {
+        if Thread.isMainThread {
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: message)
+        } else {
+            DispatchQueue.main.async {
+                UIAccessibility.post(
+                    notification: .announcement,
+                    argument: message)
+            }
+        }
+    }
     /// 导出完成态：成功条 3s 自动消失（与 Web
-    /// success 同值），顶替进行中条。
+    /// success 同值），顶替进行中条；成功同
+    /// 拍播报（批三，锁定/移除/立即锁定/导
+    /// 出完成全消费方同经本点）。
     func showSuccess(_ message: String) {
+        Self.announce(message)
         presentStatus(kind: "SUCCESS",
                       message: message,
                       dismissAfter: 3)
@@ -308,6 +330,12 @@ final class FailToast: ObservableObject {
 struct FailToastOverlay: View {
     @ObservedObject private var toast = FailToast.shared
     @EnvironmentObject private var langStore: LangStore
+    // 减动效（过渡优化批三）：toast 降 120ms
+    // 纯淡；常态 160ms easeOut 纯淡（旧
+    // spring 上滑位移退役，与锁定门 easeOut
+    // 家族同档）。
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：根 ZStack 同宿面，与 ListView
     // 同式——下同各根宿主链面，不再逐处复述）。
@@ -334,6 +362,7 @@ struct FailToastOverlay: View {
                             .tint(T.accent)
                             .frame(width: f19,
                                    height: f19)
+                            .accessibilityHidden(true)
                     } else {
                         Image(systemName:
                             item.kind == "ERROR"
@@ -348,6 +377,9 @@ struct FailToastOverlay: View {
                                     : item.kind == "SUCCESS"
                                         ? T.success
                                         : T.warning)
+                            // 图标纯装饰（批三统一）：
+                            // 语义由文案+播报承担。
+                            .accessibilityHidden(true)
                     }
                     Text(item.message)
                         .font(FontFactory.font(size: f14, weight: .regular))
@@ -363,16 +395,17 @@ struct FailToastOverlay: View {
                 .frame(maxWidth: .infinity,
                        maxHeight: .infinity,
                        alignment: .bottom)
-                // 进出场与撤销 toast 同口径：弹簧
-                // 上滑 + 淡入；动画作用域只挂本子
+                // 进出场纯淡零位移（过渡优化批
+                // 三）：常态 160ms easeOut、减动
+                // 效 120ms；动画作用域只挂本子
                 // 树（fix_delete_crash 教训：不驱
                 // 动根 ZStack 其余子树的 diff）。
-                .transition(.move(edge: .bottom)
-                    .combined(with: .opacity))
+                .transition(.opacity)
             }
         }
-        .animation(.spring(response: 0.28,
-                           dampingFraction: 0.86),
+        .animation(.easeOut(
+                       duration: reduceMotion
+                           ? 0.12 : 0.16),
                    value: toast.item?.seq ?? 0)
         .allowsHitTesting(false)
     }

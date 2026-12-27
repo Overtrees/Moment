@@ -273,12 +273,15 @@ final class NoteLockSession: ObservableObject {
         } else if outcome.0 {
             result = .success
         } else {
+            // 分型不误报（批三）：回落/未呈现归
+            // 取消，生物识别不可用归 unavailable。
             switch outcome.1 ?? -1 {
-            case LAError.userCancel.rawValue,
-                 LAError.systemCancel.rawValue,
-                 LAError.appCancel.rawValue:
+            case LAError.userCancel.rawValue, LAError.systemCancel.rawValue,
+                 LAError.appCancel.rawValue, LAError.userFallback.rawValue,
+                 LAError.notInteractive.rawValue:
                 result = .cancelled
-            case LAError.passcodeNotSet.rawValue:
+            case LAError.passcodeNotSet.rawValue, LAError.biometryNotAvailable.rawValue,
+                 LAError.biometryNotEnrolled.rawValue:
                 result = .unavailable
             default:
                 result = .failed
@@ -293,10 +296,9 @@ final class NoteLockSession: ObservableObject {
 
     /// 解锁进会话（验证成功才入集）：结果分
     /// 型回调用方；成功不弹 toast（过渡批
-    /// 二：触感+220ms 揭示已表意）。已会话
-    /// 解锁直回 success 不重弹。
-    func unlock(_ id: String, src: String)
-        async -> AuthResult {
+    /// 二：触感+220ms 揭示已表意、Web 同定
+    /// 档），批三播报补位。已解锁直回成功。
+    func unlock(_ id: String, src: String) async -> AuthResult {
         if isUnlocked(id) { return .success }
         let result = await authenticate(
             src: src, purpose: .unlock)
@@ -305,6 +307,7 @@ final class NoteLockSession: ObservableObject {
             unlockedAt[id] = Date()
             DiagLog.shared.log(.info,
                 "LOCK session unlock id=\(id) src=\(src)")
+            FailToast.announce(Lang.t("lock.done_unlocked"))
             successHaptic(src: src)
         }
         return result
@@ -530,6 +533,7 @@ struct NoteLockGateView: View {
                     .foregroundStyle(T.textMain)
                     .frame(width: 46, height: 46)
                     .glassControl(radius: Radius.pill)
+                    .accessibilityHidden(true) // 批三图标统一
             }
             // 返回钮文案认通用「返回」（锁定批
             // 三：旧 export.back_aria「返回更多
@@ -589,6 +593,7 @@ struct NoteLockGateView: View {
                             }
                         }
                         .frame(width: 20, height: 20)
+                        .accessibilityHidden(true) // 批三图标统一
                         Text(Lang.t(
                             "lock.gate_unlock"))
                     }
@@ -820,8 +825,9 @@ extension EditorView {
                 }
             }
             if editor.locked {
+                // 立即锁定同形 lock（批三）。
                 menuItem(
-                    icon: Icons.lockFill,
+                    icon: Icons.lock,
                     title: Lang.t("lock.menu_lock_now"),
                     sub: Lang.t("lock.menu_lock_now_sub"),
                     dimmed: ui.lockVerifying) {

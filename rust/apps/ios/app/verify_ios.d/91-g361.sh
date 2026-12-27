@@ -30,10 +30,17 @@ gate = lock[lock.index("struct NoteLockGateView"):]
 gate = gate[:gate.index("struct NoteLockPrivacyShieldView")]
 checks = {
   # 揭示同 220/offset6、解锁无 toast、预建一帧。
-  "reveal": eview.count("duration: 0.22") >= 2
+  # 改判（批三）：减动效三元 0.12:0.22 认值
+  # 不认 duration 前缀；done_unlocked 只许
+  # announcement 播报、toast 回潮仍红。
+  "reveal": eview.count("0.22") >= 2
+      and eview.count("? 0.12 :") >= 3
       and ".offset(y: 6)" in eview
       and ".offset(y: -6)" in eview
-      and '"lock.done_unlocked"' not in lock
+      and 'announce(Lang.t("lock.done_unlocked"))'
+          in lock
+      and 'showSuccess(\n                Lang.t("lock.done_unlocked"))'
+          not in lock
       and "successHaptic(src: src)" in lock
       and eview.count("DispatchQueue.main.async {") >= 2
       and "if !ui.menuBuilt { ui.menuBuilt = true }"
@@ -41,7 +48,7 @@ checks = {
   # 立即锁定：关毕 220 后交叉 160、门全亮。
   "lock_now_cross": "lockGateCrossfade" in eui
       and "ui.lockGateCrossfade" in eview
-      and "duration: 0.16" in eview
+      and "? 0.12 : 0.16" in eview
       and menu.count("deadline: .now() + 0.22") >= 2
       and "lockGateCrossfade = true" in menu,
   # 菜单冻结：showMenu=false 在翻 locked 前、

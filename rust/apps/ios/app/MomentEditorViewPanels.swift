@@ -651,6 +651,10 @@ extension EditorView {
                     .foregroundStyle(danger ? T.panelIconDanger
                                      : (iconColor ?? T.panelIcon))
                     .frame(width: 24, height: 24)
+                    // 图标纯装饰（过渡优化批三统
+                    // 一）：菜单行语义认标题+副文，
+                    // 锁形分态不入 VO 树复述。
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(FontFactory.font(size: f15, weight: .bold))
@@ -666,6 +670,7 @@ extension EditorView {
                 Spacer()
                 if chevron {
                     RowChevron()
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 10)

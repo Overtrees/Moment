@@ -191,9 +191,10 @@ struct EditorView: View {
         // 同 offset 6（门上移退、正文上移入，
         // 一拍交叉）；立即锁定正文/门交叉
         // 160ms（菜单关毕才翻、门随之全亮）；
-        // 减动效只淡入淡出不位移。过渡自带
-        // 动画值，方向由 insertion/removal
-        // 分义，不靠外层 animation 猜向。
+        // 减动效全覆盖（批三）：门/正文三支
+        // 降 120ms 纯淡零位移。过渡自带动画
+        // 值，方向由 insertion/removal 分义，
+        // 不靠外层 animation 猜向。
         ZStack {
             if lockGated {
                 NoteLockGateView(
@@ -218,7 +219,8 @@ struct EditorView: View {
                     insertion: ui.lockGateCrossfade
                         ? AnyTransition.opacity
                             .animation(.easeOut(
-                                duration: 0.16))
+                                duration: reduceMotion
+                                    ? 0.12 : 0.16))
                         : .identity,
                     removal: (reduceMotion
                         ? AnyTransition.opacity
@@ -226,7 +228,8 @@ struct EditorView: View {
                             .combined(with:
                                 .offset(y: -6)))
                         .animation(.easeOut(
-                            duration: 0.22))))
+                            duration: reduceMotion
+                                ? 0.12 : 0.22))))
             } else {
                 editorBody
                 .transition(.asymmetric(
@@ -236,9 +239,12 @@ struct EditorView: View {
                             .combined(with:
                                 .offset(y: 6)))
                         .animation(.easeOut(
-                            duration: 0.22)),
+                            duration: reduceMotion
+                                ? 0.12 : 0.22)),
                     removal: .opacity.animation(
-                        .easeOut(duration: 0.16))))
+                        .easeOut(
+                            duration: reduceMotion
+                                ? 0.12 : 0.16))))
             }
         }
         // 自动验证等 push 落定（批一）：onAppear

@@ -568,17 +568,19 @@ struct HomeMemoCard: View {
         // 合并单 label 预告点按解锁。
         .accessibilityElement(
             children: masked ? .ignore : .contain)
+        // 已解锁态入 label（过渡优化批三，与
+        // Web aria_unlocked 同键同位）：遮蔽单
+        // label、已解锁标题+已解锁、未锁定空
+        // label 认子元素。hint 只留遮蔽预告，
+        // 已解锁不再 hint 复述。
         .accessibilityLabel(masked
             ? "\(memo.title.isEmpty ? Lang.t("list.untitled") : memo.title)，\(Lang.t("lock.masked"))"
-            : "")
-        // VO hint（锁定批三）：遮蔽态预告点按
-        // 验证后打开；锁定且会话已解锁明示已
-        // 解锁状态；未锁定无 hint。
+            : memo.locked
+                ? "\(memo.title.isEmpty ? Lang.t("list.untitled") : memo.title)，\(Lang.t("lock.aria_unlocked"))"
+                : "")
         .accessibilityHint(masked
             ? Lang.t("lock.hint_open")
-            : memo.locked
-                ? Lang.t("lock.hint_unlocked")
-                : "")
+            : "")
         // 卡面遮蔽翻转 200ms crossfade（过渡
         // 批二）：封面锁面/图面、骨架/标签分
         // 支认 .opacity transition，本行以

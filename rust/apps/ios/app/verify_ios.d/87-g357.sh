@@ -83,9 +83,15 @@ checks = {
       packs[c]["empty.search_sub"] != ""
       for c in packs)
       and "锁定笔记仅按标题搜索" in packs["zh-CN"]["empty.search_sub"],
+  # 改判（过渡优化批三）：已解锁态由 hint
+  # 迁入 label（认 Web aria_unlocked 同键），
+  # hint 只留遮蔽预告；hint_unlocked 回潮
+  # 即红（负对照）。
   "vo_hint": "lock.hint_open" in grid
-      and "lock.hint_unlocked" in grid
-      and "accessibilityHint" in grid,
+      and "lock.aria_unlocked" in grid
+      and "lock.hint_unlocked" not in grid
+      and "accessibilityHint" in grid
+      and "accessibilityLabel" in grid,
   "web_aria": "lock.aria_masked" in web_list
       and "lock.aria_unlocked" in web_list,
   "gate_back_biometry": "common.back_aria" in lock

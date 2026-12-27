@@ -640,6 +640,9 @@ extension ListView {
                         }
                     }
                     .frame(width: 20, height: 20)
+                    // 图标槽纯装饰（批三统一）：
+                    // 钮语义认锁定/移除文案。
+                    .accessibilityHidden(true)
                     Text(Lang.t(multiLockPlan.target
                           ? "lock.bar_lock"
                           : "lock.bar_remove"))
@@ -740,11 +743,15 @@ extension ListView {
             // 才突袭系统提示；验证中转圈+行禁用。
             if multiLockedCount > 0 {
                 HStack(spacing: 6) {
+                    // 图标纯装饰（过渡优化批三统
+                    // 一）：语义认预告文案。
                     if multiSelect.lockVerifying {
                         ProgressView()
+                            .accessibilityHidden(true)
                     } else {
                         Image(systemName:
                             Icons.lockFill)
+                            .accessibilityHidden(true)
                     }
                     Text(multiSelect.lockVerifying
                          ? Lang.t("lock.verifying")

@@ -99,6 +99,11 @@ struct RecycleBinView: View {
         @Published var selecting = false
         @Published var selection: Set<String> = []
         @Published var confirmPurgeBatch = false
+        /// 定删含锁定验证中（过渡优化批三）：
+        /// 确认面保留态验证，取消/失败回确认
+        /// 面+勾选保留可重试（Web purge_auth
+        /// 取消回确认面同定档）。
+        @Published var purgeLockVerifying = false
         @Published var toast: SettingsToast?
         /// 容量快照（P-11）：进页与行集变化时经
         /// Library.recycleFootprint 刷新——FFI 体
@@ -769,17 +774,25 @@ struct RecycleBinView: View {
                             let targets = selectedInOrder
                             // 定删含锁定先验证（锁定
                             // 批一）：验证过才走定删漏
-                            // 斗，不过零定删、勾选保留
-                            // 可重试；无锁定直通。
+                            // 斗，不过零定删；取消/失
+                            // 败确认面+勾选保留可重试
+                            // （过渡优化批三，Web 同定
+                            // 档）；无锁定直通。
+                            guard !ui.purgeLockVerifying
+                            else { return }
+                            ui.purgeLockVerifying = true
                             Task { @MainActor in
-                            guard await NoteLockSession
+                            let ok = await NoteLockSession
                                 .shared
                                 .verifyForLockedAction(
                                     memos: targets,
                                     src: "recycle-purge")
-                            else {
-                                ui.confirmPurgeBatch =
-                                    false
+                            ui.purgeLockVerifying = false
+                            guard ok else {
+                                DiagLog.shared.log(.info,
+                                    "LOCK purge retained"
+                                    + " confirm"
+                                    + " src=recycle-purge")
                                 return
                             }
                             DiagLog.shared.log(.info,
@@ -801,7 +814,9 @@ struct RecycleBinView: View {
                             exitSelecting()
                             }
                         } label: {
-                            Text(Lang.t("recycle.purge"))
+                            Text(ui.purgeLockVerifying
+                                ? Lang.t("lock.verifying")
+                                : Lang.t("recycle.purge"))
                                 .font(FontFactory.font(
                                     size: f14,
                                     weight: .bold))
@@ -809,8 +824,12 @@ struct RecycleBinView: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 44)
                                 .dialogButtonGlass(tint: T.danger)
+                                .opacity(ui
+                                    .purgeLockVerifying
+                                    ? 0.55 : 1)
                         }
                         .buttonStyle(.plain)
+                        .disabled(ui.purgeLockVerifying)
                         Button {
                             ui.confirmPurgeBatch = false
                         } label: {

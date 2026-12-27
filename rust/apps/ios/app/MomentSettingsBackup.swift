@@ -48,6 +48,11 @@ struct BackupView: View {
         }
         #endif
         @Published var confirmExport = false
+        /// 备份含锁定验证中（过渡优化批三）：
+        /// 确认面保留态验证、钮禁用文案转验证
+        /// 中，取消/失败回确认面可重试（Web
+        /// export_auth 取消回确认表同定档）。
+        @Published var backupLockVerifying = false
         /// 备份重活进行中（audit_perf_data F5）：
         /// 导出/校验/导入在 Library.backupQueue
         /// 后台执行期间置位，入口行禁用防并发重
@@ -596,6 +601,44 @@ struct BackupView: View {
                     }
                     VStack(spacing: 10) {
                         Button {
+                            // 备份含锁定保留态（过渡优
+                            // 化批三，Web 同定档）：确认
+                            // 面不先关、验证中钮禁用；
+                            // 取消静默/失败红条后确认
+                            // 面仍在可重试，验证过才关
+                            // 面组包。无锁定走下方原路。
+                            if isExport,
+                               lockedBackupCount > 0 {
+                                guard !ui
+                                    .backupLockVerifying
+                                else { return }
+                                ui.backupLockVerifying =
+                                    true
+                                Task { @MainActor in
+                                    let ok =
+                                        await NoteLockSession
+                                        .shared
+                                        .verifyForLockedAction(
+                                            memos:
+                                                library.memos,
+                                            src:
+                                                "backup-export")
+                                    ui.backupLockVerifying =
+                                        false
+                                    guard ok else {
+                                        DiagLog.shared.log(
+                                            .info,
+                                            "LOCK backup retained"
+                                            + " confirm"
+                                            + " src=backup-export")
+                                        return
+                                    }
+                                    ui.confirmExport =
+                                        false
+                                    runBackupExport()
+                                }
+                                return
+                            }
                             ui.confirmExport = false
                             ui.confirmImport = false
                             ui.confirmMdImport = false
@@ -608,50 +651,16 @@ struct BackupView: View {
                             if isMd {
                                 runMdImport()
                             } else if isExport {
-                                // 含锁定先验证（锁定批
-                                // 一）：验证过才生成备份
-                                // 包，不过零生成；无锁定
-                                // 直通（守卫单点内判）。
-                                Task { @MainActor in
-                                guard await NoteLockSession
-                                    .shared
-                                    .verifyForLockedAction(
-                                        memos: library.memos,
-                                        src: "backup-export")
-                                else { return }
-                                ui.backupBusy = true
-                                library.exportZipAsync { url in
-                                    ui.backupBusy = false
-                                    if let url {
-                                        // 生成成功只呈现分享面板；
-                                        // 「文件已分享」toast 锚在
-                                        // 分享完成（.sheet 的
-                                        // onComplete，BK-3）。
-                                        ui.shareURL = url
-                                    } else {
-                                        // 原始错误只入
-                                        // Diag，用户面恒
-                                        // 通用人话。
-                                        DiagLog.shared.log(
-                                            .error,
-                                            "BACKUP export failed src=backup "
-                                            + (library
-                                                .lastExportError
-                                                ?? "unknown"))
-                                        showToast(
-                                            Lang.t(
-                                                "failtoast.export_failed"),
-                                            isError: true)
-                                    }
-                                }
-                                }
+                                runBackupExport()
                             } else if mp != nil {
                                 runMergeImport()
                             } else {
                                 runReplaceImport()
                             }
                         } label: {
-                            Text(isExport
+                            Text(ui.backupLockVerifying
+                                ? Lang.t("lock.verifying")
+                                : isExport
                                 ? Lang.t("backup.confirm_export")
                                 : (isMd
                                     ? Lang.t("backup.md_import_confirm")
@@ -672,8 +681,12 @@ struct BackupView: View {
                                 // 钮随行高生长、默认档恒 44。
                                 .frame(minHeight: 44)
                                 .dialogButtonGlass(tint: T.accent)
+                                .opacity(ui
+                                    .backupLockVerifying
+                                    ? 0.55 : 1)
                         }
                         .buttonStyle(.plain)
+                        .disabled(ui.backupLockVerifying)
                         // 合并态副钮（P-05）：两模式在
                         // 确认面并列——主钮合并、副钮
                         // 替换（整库覆盖，走现行替换链）。
@@ -742,6 +755,35 @@ struct BackupView: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom,
                          geo.safeAreaInsets.bottom + 14)
+            }
+        }
+    }
+
+    /// 备份组包单点（过渡优化批三抽出）：无锁
+    /// 定直通与含锁定验证通过后同经本点，确认
+    /// 面关闭归调用方（验证取消保留态不进
+    /// 本点、零生成）。
+    private func runBackupExport() {
+        ui.backupBusy = true
+        library.exportZipAsync { url in
+            ui.backupBusy = false
+            if let url {
+                // 生成成功只呈现分享面板；「文件
+                // 已分享」toast 锚在分享完成
+                // （.sheet 的 onComplete，BK-3）。
+                ui.shareURL = url
+            } else {
+                // 原始错误只入 Diag，用户面恒通
+                // 用人话。
+                DiagLog.shared.log(
+                    .error,
+                    "BACKUP export failed src=backup "
+                    + (library.lastExportError
+                        ?? "unknown"))
+                showToast(
+                    Lang.t(
+                        "failtoast.export_failed"),
+                    isError: true)
             }
         }
     }

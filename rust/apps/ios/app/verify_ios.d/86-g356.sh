@@ -77,8 +77,10 @@ checks = {
       and "lockGateFailed = true" in eview,
   # 切后台复位自动验证：后台置标记、回前台
   # 消费复位；立即锁定置标记抑制自动。
+  # 改判（遮屏收窄 364）：待自动验证认
+  # shieldWorthy 会话非空门，不再无条件置位。
   "auto_reverify": all(x in lock for x in (
-      "pendingBackgroundAutoVerify = true",
+      "pendingBackgroundAutoVerify = Self.shieldWorthy(",
       "func consumeBackgroundAutoVerify"))
       and "consumeBackgroundAutoVerify()" in eview
       and "ui.lockAutoTried = false" in eview
@@ -87,8 +89,10 @@ checks = {
   # 2026-12-27 真机图裁定去除，卡面锁标不
   # 动），回潮即红（负对照）。
   # 改判（过渡批二）：解锁取消 toast（触感
-  # +揭示表意），done_unlocked 回潮即红。
-  "success_feedback": '"lock.done_unlocked"' not in lock
+  # +揭示表意）；批三 done_unlocked 只许
+  # announcement 播报，toast 回潮仍红。
+  "success_feedback":
+      'announce(Lang.t("lock.done_unlocked"))' in lock
       and all(x in lock for x in (
       '"lock.done_locked"',
       '"lock.done_removed"',
@@ -112,9 +116,10 @@ checks = {
       "exportTicketExpiry = nil",
       "exportTicketIds.remove(id)")),
   # 动画改判（过渡批二）：揭示门/正文同
-  # 220+offset6、立即锁定交叉 160、easeOut。
+  # 220+offset6、立即锁定交叉 160、easeOut；
+  # 批三减动效三元降 120 纯淡认值。
   "animation": all(x in eview for x in (
-      "duration: 0.22", "duration: 0.16",
+      "? 0.12 : 0.22", "? 0.12 : 0.16",
       ".offset(y: 6)", ".offset(y: -6)",
       "reduceMotion"))
       and ".offset(y: 8)" not in eview
