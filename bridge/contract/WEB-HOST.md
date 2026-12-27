@@ -88,13 +88,19 @@ moment.data               // 双端隔离区同语义同配额
   篇附件默认不可读；脚本注入待启用批。
 - 声明式命令扩展位（三期）：斜杠、工具栏、
   菜单、首页，宿主渲染禁自绘 HTML；自定义
-  块型远期。
+  块型远期。声明契约段已落地（双端校验 +
+  签名 p3 段 + 索引对账，见 `PHASE3.md`），
+  渲染未落地、`features.commands` 恒 false。
 - 触发声明（三期）：后台预授权只许非破坏动
   作类，外发与删除定时运行不预授权；Web 只
-  报打开时补跑，不冒充后台。
+  报打开时补跑，不冒充后台。声明契约段同上
+  已落地，调度未落地、`features.triggers`
+  恒 false。
 - `moment.ai.generate`（三期）：端侧优先，用
   户自带密钥 OpenAI-compatible 先行，独立授
-  权明示提供商。
+  权明示提供商。声明契约段同上已落地（byok
+  槽指向 config secret、域名在 network 内），
+  注入未落地、`features.ai` 恒 false。
 
 ## 权限模型（声明 ∩ 配对）
 
@@ -577,6 +583,7 @@ bridge 面）。
 
 | 15 | 计划面不冒充 | `net/share/ai`、命令位、触发未落地前双端不注入、不虚报 `capabilities`；连接器只回待发载荷不冒充直发 |
 | 16 | config 契约 | 带 config 声明签名包 Web 解析+验签过、换序同哈希；篡改 schema/整段增删验签拒；secret 带 default/key 重复/未知键/select options 缺失/label 与 option 含竖线/text default 含换行或竖线等负例同拒 `invalid_params`（作者工具同文案拒）；缺省 config 存量载荷逐字节不变；iOS cfg 段位置序、文案与竖线禁入源码静态对账（非 iOS 实跑）；`features.config` 渲染存储落地前恒 false |
+| 17 | 三期契约 | 带命令位/触发/AI 声明签名包 Web 解析+验签过、换序同哈希；篡改任一面/整段增删验签拒、删 contributes 悬空引用声明拒；命令位未知位/触发隐私主题/预授权 shortcut/AI byok 缺槽或域名未声明等负例同拒 `invalid_params`（作者工具同文案拒）；缺省三面存量载荷逐字节不变；索引三面漂移点名；iOS p3 段位置序与值域字面源码静态对账（非 iOS 实跑）；`features.commands/triggers/ai` 启用段落地前恒 false |
 
 ## 一致共享审计收敛（2026-12-27）
 

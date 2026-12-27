@@ -37,6 +37,10 @@ struct BridgePluginIndexEntry: Identifiable {
     let network: [String]
     /// 系统分享声明（与 manifest share 对账）。
     let share: [String]
+    /// 三期声明（与 manifest phase3 规范形
+    /// 对账；nil = 条目声明不合规，下载对账
+    /// 必拒，不整索引拒绝同 share 口径）。
+    let phase3: BridgePluginPhase3?
     let nameI18n: [String: String]
     let descriptionI18n: [String: String]
 
@@ -106,6 +110,10 @@ enum BridgePluginIndex {
             func str(_ k: String) -> String {
                 (d[k] as? String) ?? ""
             }
+            let entryNetwork =
+                (d["network"] as? [Any])?
+                    .compactMap { $0 as? String }
+                    ?? []
             let entry = BridgePluginIndexEntry(
                 id: str("id"), name: str("name"),
                 version: str("version"),
@@ -127,12 +135,18 @@ enum BridgePluginIndex {
                 uiDrive: (d["uiDrive"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
-                network: (d["network"] as? [Any])?
-                    .compactMap { $0 as? String }
-                    ?? [],
+                network: entryNetwork,
                 share: (d["share"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
+                phase3: BridgePluginPhase3Schema
+                    .parse(
+                        contributes:
+                            d["contributes"],
+                        triggers: d["triggers"],
+                        ai: d["ai"],
+                        network: entryNetwork,
+                        config: [], indexEntry: true),
                 nameI18n: (d["nameI18n"]
                     as? [String: String]) ?? [:],
                 descriptionI18n: (d["descriptionI18n"]
@@ -288,6 +302,9 @@ enum BridgePluginIndex {
                               == entry.network.sorted(),
                           m.share.sorted()
                               == entry.share.sorted(),
+                          entry.phase3?.canonicalForm
+                              == m.phase3
+                                  .canonicalForm,
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,

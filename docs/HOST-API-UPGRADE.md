@@ -18,7 +18,7 @@
 
 已落地：iOS 注入 `moment.call/log/confirm/capabilities/ui`，Web 另有 `moment.data` 隔离区；工具面分查看/修改/维护三层，界面操控为独立第四层；有效权限 = 插件声明 ∩ 配对授权，验签、两段提交、离线队列、事件封帧在位。双端上限同值：执行超时 5 秒、单次运行调用 200 次、脚本与回包各 256KB、单并发。工具清单与件数以契约清单实读为准，不在本文写死。
 
-未落地（分期计划，不得写成已实现）：`moment.net` 网络代理、`moment.share` 系统分享面、`moment.ai` 生成面、声明式命令扩展位、触发声明、附件句柄面。配置与密钥面契约段已落地（manifest 声明校验 + schema 哈希进签名载荷），原生渲染、密钥存储与句柄注入未落地，`features.config` 仍回 `false`（见 §4.1）。连接器插件现行只回待发载荷，不直发。
+未落地（分期计划，不得写成已实现）：`moment.net` 网络代理、`moment.share` 系统分享面、`moment.ai` 生成面、声明式命令扩展位渲染、触发调度、附件句柄注入。三期命令位/触发/AI 声明契约段已落地（manifest 双端校验 + 规范形哈希进签名载荷 p3 段 + 索引对账，规格见 `bridge/contract/PHASE3.md`），渲染/调度/AI 注入未落地，`features.commands/triggers/ai` 仍回 `false`。配置与密钥面契约段已落地（manifest 声明校验 + schema 哈希进签名载荷），原生渲染、密钥存储与句柄注入未落地，`features.config` 仍回 `false`（见 §4.1）。连接器插件现行只回待发载荷，不直发。
 
 ## 2 裁定口径
 
@@ -61,6 +61,8 @@
 4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、`features.attachments` 默认关、锁定篇默认不可读，注入与真实存储接线待启用批）。
 
 ## 5 三期：生态
+
+本段落地状态（契约段，随 276 合批）：命令位、触发、AI 三面 manifest 声明规格与双端校验、规范形哈希进签名载荷 p3 段（cfg 后、icon 前，缺省载荷不变）、索引对账、作者工具 `validate` 与类型声明已落地，规格见 `bridge/contract/PHASE3.md`，conformance 向量锁声明负例/篡改/换序同哈希/存量不变。剩余（启用段，不得写成整段完成）：宿主渲染四位、触发调度器与运行账、AI 独立授权与提供商注入、作者工具初始化/模拟/测试；三面齐备前 `capabilities.features.commands/triggers/ai` 双端恒回 `false`，开关默认关、零行为变更。
 
 - 声明式命令扩展位 `contributes.commands`：斜杠、编辑工具栏、笔记菜单、首页四位，宿主渲染、点击即手势，不需界面操控层；禁插件自绘 HTML。
 - 触发声明 `triggers`（定时、事件、快捷指令）：宿主调度、幂等 runId、确认策略三选（跳过、延前台、非破坏动作类预授权），事件防自激环；Web 只报打开时补跑，不冒充后台。

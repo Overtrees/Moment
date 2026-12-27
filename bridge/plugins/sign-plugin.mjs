@@ -13,6 +13,9 @@
 //     进程表与 shell 历史）；读入带 manifest
 //     头的插件源（publicKey/signature 可为
 //     空），填入公钥与签名后原地写回。
+//   node sign-plugin.mjs validate <plugin.mplugin>
+//     只查声明值域（config/命令位/触发/AI），
+//     不验签不改文件（三期作者工具链面）。
 //   node sign-plugin.mjs verify <plugin.mplugin>
 //     按宿主同口径验签（载荷定义见
 //     MomentBridgePlugin.swift 文件头）。
@@ -139,8 +142,233 @@ function configCanonical(config) {
     ].join("|")).join("\n");
 }
 
+// ── 三期声明（命令位/触发/AI 契约段）──
+// manifest 可选 contributes.commands /
+// triggers / ai，规格真源 bridge/contract/
+// PHASE3.md。本段只做声明校验、规范形哈希
+// 进签名载荷 p3 段与索引对账；宿主渲染、
+// 调度与 moment.ai 注入未落地，
+// features.commands/triggers/ai 恒 false
+// 不虚报，存量包零行为变更。校验与规范形
+// 与 iOS/作者工具 sign-plugin.mjs 同式：
+// 不合规整包拒 invalid_params。规范形行：
+// cmd|id|title|placements(\u001f 连接)|
+// icon 或 -|keywords(\u001f 连接或 -)；
+// trg|id|kind|commandId 或 -|confirmPolicy|
+// everyMinutes 或 -|dailyAt 或 -|topic 或 -；
+// ai|modes(\u001f 连接)|credentialSlot 或 -|
+// host 或 -|model 或 -。命令/触发按 id
+// 排序、集合字段排序、行 \n 连接，sha256
+// 小写 hex 进 p3 段（cfg 后、icon 前）；
+// 三面全缺省不占位，存量载荷逐字节不变。
+// 字符串值禁 | 与控制字符防规范形撞形。
+const COMMAND_PLACEMENTS = ["slash", "toolbar",
+  "noteMenu", "home"];
+const TRIGGER_KINDS = ["schedule", "event",
+  "shortcut"];
+const CONFIRM_POLICIES = ["skip", "defer",
+  "preauthorized"];
+const AI_MODES = ["on-device", "byok", "mcp"];
+const phase3Id = (s) => typeof s === "string"
+  && /^[a-z][a-z0-9_-]{0,63}$/.test(s);
+const phase3Text = (s, max) => typeof s === "string"
+  && !!s && [...s].length <= max
+  && !hasCanonicalSeparator(s);
+const phase3Set = (raw, allowed, max) =>
+  Array.isArray(raw) && raw.length >= 1
+  && raw.length <= max
+  && raw.every((v) => allowed.includes(v))
+  && new Set(raw).size === raw.length;
+function validatePhase3(manifest, opts) {
+  const bad = () => {
+    throw new Error(
+      "plugin phase3 declaration invalid");
+  };
+  const m = manifest || {};
+  // 命令位：contributes 只许 commands 一键，
+  // ≤16 件，id 唯一，placements 非空子集。
+  let commands = [];
+  if (m.contributes != null) {
+    const c = m.contributes;
+    if (!c || typeof c !== "object"
+        || Array.isArray(c)
+        || Object.keys(c).some(
+          (k) => k !== "commands")
+        || !Array.isArray(c.commands)
+        || c.commands.length > 16) bad();
+    const seen = new Set();
+    commands = c.commands.map((item) => {
+      if (!item || typeof item !== "object"
+          || Array.isArray(item)
+          || Object.keys(item).some((k) =>
+            !["id", "title", "placements",
+              "icon", "keywords"].includes(k))
+          || !phase3Id(item.id)
+          || seen.has(item.id)
+          || !phase3Text(item.title, 60)
+          || !phase3Set(item.placements,
+              COMMAND_PLACEMENTS, 4)) bad();
+      seen.add(item.id);
+      if (item.icon !== undefined
+          && (typeof item.icon !== "string"
+            || !/^[a-z0-9.]{1,64}$/
+                .test(item.icon))) bad();
+      let keywords = [];
+      if (item.keywords !== undefined) {
+        if (!Array.isArray(item.keywords)
+            || item.keywords.length > 8
+            || item.keywords.some(
+              (k) => !phase3Text(k, 30))
+            || new Set(item.keywords).size
+                !== item.keywords.length) bad();
+        keywords = [...item.keywords].sort();
+      }
+      return { id: item.id, title: item.title,
+        placements: [...item.placements].sort(),
+        icon: item.icon || "", keywords };
+    });
+  }
+  // 触发：≤8 件，id 唯一；commandId 在位须
+  // 指向已声明命令；schedule 恰一时形态，
+  // event 只认 notes.changed，shortcut 为
+  // 用户手势不带确认策略与时形态。
+  let triggers = [];
+  if (m.triggers != null) {
+    if (!Array.isArray(m.triggers)
+        || m.triggers.length > 8) bad();
+    const seen = new Set();
+    const cmdIds = new Set(
+      commands.map((c) => c.id));
+    triggers = m.triggers.map((item) => {
+      if (!item || typeof item !== "object"
+          || Array.isArray(item)
+          || Object.keys(item).some((k) =>
+            !["id", "kind", "commandId",
+              "confirmPolicy", "everyMinutes",
+              "dailyAt", "topic"].includes(k))
+          || !phase3Id(item.id)
+          || seen.has(item.id)
+          || !TRIGGER_KINDS.includes(item.kind)
+          || (item.commandId !== undefined
+            && !cmdIds.has(item.commandId))
+          || (item.confirmPolicy !== undefined
+            && !CONFIRM_POLICIES.includes(
+              item.confirmPolicy))) bad();
+      seen.add(item.id);
+      const out = { id: item.id, kind: item.kind,
+        commandId: item.commandId || "",
+        confirmPolicy:
+          item.confirmPolicy || "defer",
+        everyMinutes: 0, dailyAt: "",
+        topic: "" };
+      if (item.kind === "schedule") {
+        const hasEvery =
+          item.everyMinutes !== undefined;
+        const hasDaily =
+          item.dailyAt !== undefined;
+        if (hasEvery === hasDaily
+            || item.topic !== undefined) bad();
+        if (hasEvery) {
+          if (!Number.isInteger(
+                item.everyMinutes)
+              || item.everyMinutes < 15
+              || item.everyMinutes > 10080)
+            bad();
+          out.everyMinutes = item.everyMinutes;
+        } else {
+          if (typeof item.dailyAt !== "string"
+              || !/^([01]\d|2[0-3]):[0-5]\d$/
+                  .test(item.dailyAt)) bad();
+          out.dailyAt = item.dailyAt;
+        }
+      } else if (item.kind === "event") {
+        if (item.topic !== "notes.changed"
+            || item.everyMinutes !== undefined
+            || item.dailyAt !== undefined) bad();
+        out.topic = item.topic;
+      } else if (item.topic !== undefined
+          || item.everyMinutes !== undefined
+          || item.dailyAt !== undefined
+          || item.confirmPolicy !== undefined)
+        bad();
+      return out;
+    });
+  }
+  // AI：modes 非空子集；byok 必带凭据槽与
+  // 精确域名，槽须指向 config secret 字段、
+  // 域名须在 network 声明内（密钥与去向
+  // 双绑定）；无 byok 禁带槽/域名，model
+  // 只许 byok/mcp 声明。
+  let ai = null;
+  if (m.ai != null) {
+    const a = m.ai;
+    if (!a || typeof a !== "object"
+        || Array.isArray(a)
+        || Object.keys(a).some((k) =>
+          !["modes", "credentialSlot", "host",
+            "model"].includes(k))
+        || !phase3Set(a.modes, AI_MODES, 3))
+      bad();
+    const modes = [...a.modes].sort();
+    const byok = modes.includes("byok");
+    if (byok) {
+      // 索引条目不承载 config：条目侧只查槽名
+      // 形态，槽指向 secret 字段由 manifest
+      // 侧全核（对账认规范形相等）。
+      const secretKeys = new Set(
+        validateConfig(m.config)
+          .filter((f) => f.type === "secret")
+          .map((f) => f.key));
+      if (typeof a.credentialSlot !== "string"
+          || !/^[a-z][a-z0-9_]{0,63}$/
+              .test(a.credentialSlot)
+          || (!(opts && opts.indexEntry)
+            && !secretKeys.has(a.credentialSlot))
+          || typeof a.host !== "string"
+          || !(m.network || [])
+              .includes(a.host)) bad();
+    } else if (a.credentialSlot !== undefined
+        || a.host !== undefined) bad();
+    if (a.model !== undefined
+        && (!phase3Text(a.model, 64)
+          || (!byok && !modes.includes("mcp"))))
+      bad();
+    ai = { modes,
+      credentialSlot: a.credentialSlot || "",
+      host: a.host || "",
+      model: a.model || "" };
+  }
+  return { commands, triggers, ai };
+}
+function phase3Canonical(p3) {
+  const rows = [];
+  for (const c of [...p3.commands]
+      .sort((a, b) => (a.id < b.id ? -1 : 1)))
+    rows.push(["cmd", c.id, c.title,
+      c.placements.join("\u001f"),
+      c.icon || "-",
+      c.keywords.length
+        ? c.keywords.join("\u001f") : "-",
+    ].join("|"));
+  for (const t of [...p3.triggers]
+      .sort((a, b) => (a.id < b.id ? -1 : 1)))
+    rows.push(["trg", t.id, t.kind,
+      t.commandId || "-", t.confirmPolicy,
+      t.everyMinutes ? String(t.everyMinutes)
+        : "-",
+      t.dailyAt || "-", t.topic || "-",
+    ].join("|"));
+  if (p3.ai)
+    rows.push(["ai", p3.ai.modes.join("\u001f"),
+      p3.ai.credentialSlot || "-",
+      p3.ai.host || "-",
+      p3.ai.model || "-"].join("|"));
+  return rows.join("\n");
+}
 function payload(manifest, body) {
   const config = validateConfig(manifest.config);
+  const phase3Rows = phase3Canonical(
+    validatePhase3(manifest));
   const head = [
     "moment-plugin-v1", manifest.id, manifest.name,
     manifest.version, manifest.apiVersion,
@@ -162,6 +390,11 @@ function payload(manifest, body) {
     + (config.length
       ? "\ncfg:" + createHash("sha256")
           .update(configCanonical(config), "utf8")
+          .digest("hex")
+      : "")
+    + (phase3Rows
+      ? "\np3:" + createHash("sha256")
+          .update(phase3Rows, "utf8")
           .digest("hex")
       : "")
     + (manifest.icon
@@ -190,7 +423,8 @@ function rawPubB64(keyObject) {
 }
 
 export { parse, payload, validateConfig,
-  configCanonical };
+  configCanonical, validatePhase3,
+  phase3Canonical };
 const isMain = process.argv[1]
   && import.meta.url
     === pathToFileURL(process.argv[1]).href;
@@ -274,6 +508,25 @@ if (!isMain) {
   writeFileSync(file, out);
   console.log("signed " + manifest.id
     + " " + manifest.version);
+} else if (cmd === "validate") {
+  // 作者工具链校验面（三期契约）：只查声明
+  // 值域（config + 命令位/触发/AI），不验签
+  // 不改文件；坏声明以宿主同文案拒绝。
+  const { manifest } = parse(
+    readFileSync(file, "utf8"));
+  let p3;
+  try {
+    validateConfig(manifest.config);
+    p3 = validatePhase3(manifest);
+  } catch (e) {
+    console.error("declarations INVALID: "
+      + (e.message || e));
+    process.exit(1);
+  }
+  console.log("declarations ok commands="
+    + p3.commands.length + " triggers="
+    + p3.triggers.length + " ai="
+    + (p3.ai ? p3.ai.modes.join(",") : "none"));
 } else if (cmd === "verify") {
   const { manifest, body } =
     parse(readFileSync(file, "utf8"));
@@ -285,6 +538,6 @@ if (!isMain) {
   process.exit(ok ? 0 : 1);
 } else {
   console.error(
-    "usage: sign-plugin.mjs keygen|sign|verify ...");
+    "usage: sign-plugin.mjs keygen|sign|verify|validate ...");
   process.exit(2);
 }

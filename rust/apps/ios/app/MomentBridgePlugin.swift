@@ -29,6 +29,8 @@
 // network 非空追加 \nnet:<排序逗号连接>，
 // config 非空追加 \ncfg:<schema 哈希>（规范形
 // sha256 小写 hex，见 BridgePluginConfigSchema），
+// 三期声明（contributes/triggers/ai）非空追加
+// \np3:<规范形哈希>（见 BridgePluginPhase3），
 // icon 非空追加 \nicon=<symbol>:<tint>；
 // 全缺省时载荷与上式逐字节一致（存量签名
 // 不失效）。正文 = manifest 注释块 */ 之后的
@@ -67,6 +69,10 @@ struct BridgePluginManifest: Identifiable {
     /// schema 哈希进签名载荷 cfg 段，声明
     /// 变更即签名失效；宿主原生渲染下一段。
     let config: [BridgePluginConfigField]
+    /// 三期声明（命令位/触发/AI，空 = 未声明）：
+    /// 规范形哈希进签名载荷 p3 段；渲染/调度/
+    /// AI 注入未落地，features 恒 false。
+    let phase3: BridgePluginPhase3
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名
     /// 包为空串。
@@ -195,6 +201,14 @@ enum BridgePluginPackageParser {
         let configFields =
             BridgePluginConfigSchema
                 .parse(dict["config"])
+        // 三期声明解析（nil = 不合规，整包拒
+        // 判定在 config 值域之后按序执行）。
+        let phase3Decl =
+            BridgePluginPhase3Schema.parse(
+                contributes: dict["contributes"],
+                triggers: dict["triggers"],
+                ai: dict["ai"], network: network,
+                config: configFields ?? [])
         let manifest = BridgePluginManifest(
             id: str("id"), name: str("name"),
             version: str("version"),
@@ -204,6 +218,10 @@ enum BridgePluginPackageParser {
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             config: configFields ?? [],
+            phase3: phase3Decl
+                ?? BridgePluginPhase3(
+                    commands: [], triggers: [],
+                    ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
             signature: str("signature"))
@@ -312,6 +330,11 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin config declaration invalid"))
         }
+        // 三期声明值域（命令位/触发/AI，同式）。
+        guard phase3Decl != nil else {
+            return .failure(.invalidParams(
+                "plugin phase3 declaration invalid"))
+        }
         let body = String(source[close.upperBound...])
         guard !body.trimmingCharacters(
             in: .whitespacesAndNewlines).isEmpty
@@ -347,6 +370,8 @@ enum BridgePluginPackageParser {
                : "\ncfg:"
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
+            + (m.phase3.isEmpty ? ""
+               : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? "\n"
                : "\nicon=" + m.iconSymbol + ":"
                    + m.iconTint + "\n")
