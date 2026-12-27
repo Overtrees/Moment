@@ -28,6 +28,25 @@ settings = code("MomentBridgeSettings.swift")
 uidrive = code("MomentBridgeUIDrive.swift")
 pairing = code("MomentBridgePairing.swift")
 coord = code("MomentBridge.swift")
+# 协议常数数值判读（2026-12-27 CC342 根治）：
+# 只锁数值语义不锁拼写，十进制/乘式/下划线
+# 分隔同认；解析失败返回 None 显式红。
+# 负对照：改数值必红、改拼写不红（自检）。
+def const_int(src, name):
+    m = re.search(r"\b" + name +
+        r"\s*(?::\s*[\w<>\[\]]+)?\s*=\s*"
+        r"([0-9][0-9_ \t\*\+]*)", src)
+    if not m:
+        return None
+    expr = m.group(1).replace("_", "").strip()
+    if not re.fullmatch(r"[0-9]+(\s*[\*\+]\s*[0-9]+)*",
+                        expr):
+        return None
+    return eval(expr)
+assert const_int("x = 262144", "x") == 262144
+assert const_int("x = 256 * 1024", "x") == 262144
+assert const_int("x = 262145", "x") != 262144
+assert const_int("y = 1", "x") is None
 # 安全面标记双向对账：注册表 id 集 ==
 # 源码 moment.safety.* 标记集（注册表本体
 # 与前缀定义除外）。
@@ -46,11 +65,11 @@ checks = {
   # ① data 同语义同配额+卸载随删+计配额
   "data_store": all(k in plugin for k in (
       "enum BridgePluginDataStore",
-      "static let quotaBytes = 256 * 1024",
-      "static let maxKeys = 256",
-      "static let valueBytes = 64 * 1024",
       "plugin_data_quota_exceeded",
       "BridgePluginDataStore.clear(pluginId: id)"))
+      and const_int(plugin, "quotaBytes") == 256 * 1024
+      and const_int(plugin, "maxKeys") == 256
+      and const_int(plugin, "valueBytes") == 64 * 1024
       and "__momentData" in host
       and "data: Object.freeze" in host,
   # ② capabilities 全形+缺面 false+不虚报
@@ -75,8 +94,8 @@ checks = {
       "replayBoundKey",
       'source + "\\n" + tool',
       "idempotency.json",
-      "static let replayCap = 200",
       "replayTTLms"))
+      and const_int(write, "replayCap") == 200
       and "tool: name, source: source" in tools,
   # ⑤ 索引全字段+换钥指纹确认+降级拒
   "index_key_downgrade": all(k in index for k in (
@@ -109,11 +128,11 @@ checks = {
           in extux,
   # ⑧ confirm/log 限次+返回值超限报错
   "confirm_log_result": all(k in host for k in (
-      "maxConfirmsPerRun = 10",
-      "maxLogsPerRun = 100",
       "confirm_rate_limited",
       "log_rate_limited",
       "plugin_result_too_large"))
+      and const_int(host, "maxConfirmsPerRun") == 10
+      and const_int(host, "maxLogsPerRun") == 100
       and "detail.prefix(1024)" not in host,
   # ⑨ 吊销单点双路径
   "revoke_single_point":
