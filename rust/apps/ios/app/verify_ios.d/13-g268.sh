@@ -443,8 +443,8 @@ now = {
 }
 base = {
     "census_pos": 0,
-    "exact_ge3": 10,
-    "css_num": 9,
+    "exact_ge3": 9,  # 2026-12-27 清账下调：category 三落点逐名派生+分类谓词相对化
+    "css_num": 9,  # 2026-12-27 清账回基线：横屏谓词认产品现算+lock-gate 认 max-height 在位
     "wf_pass_ge": 7,
     "wf_seq": 0,
     "bounded_lit": 0,

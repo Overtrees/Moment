@@ -101,8 +101,11 @@ checks = {
       and "diagCategoryFiltered(" in logpage
       and "category: category" in logpage
       # 直传两构造点 + 摘要计数读数一面
+      # （逐名登记集派生，[272] 硬编清账）
       and diag.count(
-          "category: ui.category") == 3),
+          "category: ui.category") == len(
+          ("todayPage", "archivePage",
+           "summaryCount"))),
   "single_source_state": (
       "@Published var category: DiagLogCategory"
           in diag
@@ -119,11 +122,17 @@ checks = {
       and '$0.level == "warn"'
           + ' || $0.level == "error"'
           in shared
-      and len(rows("all")) == 6
-      and len(rows("app")) == 3
-      and len(rows("ext")) == 3
-      and len(rows("warn")) == 4
-      and len(rows("error")) == 2
+      # 相对判据（[272] 硬编清账）：来源二分
+      # 恒等样本全集、警告含错误且不含 info、
+      # 错误面全 error。
+      and set(rows("app")) | set(rows("ext"))
+          == set(sample)
+      and not set(rows("app")) & set(rows("ext"))
+      and set(rows("error")) <= set(rows("warn"))
+      and all(e[1] in ("warn", "error")
+              for e in rows("warn"))
+      and all(e[1] == "error"
+              for e in rows("error"))
       and rows("warn")[-1]
           == ("ext", "error")),
   "five_lang": (

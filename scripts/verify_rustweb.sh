@@ -9509,8 +9509,14 @@ for needle in ("PaneForm::PhoneLandscape", "pane_form",
                "phone-landscape", "twopane.set(false)"):
     if needle not in cols:
         fail.append("双栏形态缺 " + needle)
-if edcss.count("(orientation: landscape) and (min-width: 600px) and (max-height: 599px)") != 2:
-    fail.append("双栏横屏 CSS 谓词非两处（开关+流式栏）")
+# 谓词阈值认产品 CSS 现算（[272] 硬编清账）：
+# 横屏谓词恰两处且阈值同值（开关+流式栏）。
+_land = re.findall(
+    r"\(orientation: landscape\) and "
+    r"\(min-width: (\d+)px\) and "
+    r"\(max-height: (\d+)px\)", edcss)
+if len(_land) != 2 or len(set(_land)) != 1:
+    fail.append("双栏横屏 CSS 谓词非两处同值（开关+流式栏）")
 if "editor-column-mode-toggle" in settings:
     fail.append("双栏开关重复入设置")
 if fail:
@@ -9893,7 +9899,11 @@ if "lock.reason_export" not in main:
 # 负对照：旧形态回潮即红
 if 'role: "button"' in admin.split("fn ShieldOverlay")[1].split("fn IdleWarnBanner")[0]:
     fail.append("遮屏旧div role=button回潮")
-if ".lock-gate { display: flex; flex-direction: column; gap: 12px; animation: none; }" in base:
+# 认 max-height 在位（[272] 硬编清账），不锁
+# gap 数值字面。
+_gate = base.split(".lock-gate {", 1)[1].split("}", 1)[0] \
+    if ".lock-gate {" in base else ""
+if "max-height:" not in _gate:
     fail.append("门无max-height旧形态回潮")
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = {c: json.loads(rd(f"rust/apps/web/lang/{c}.json")) for c in codes}

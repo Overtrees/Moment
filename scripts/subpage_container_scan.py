@@ -19,6 +19,7 @@ A_FILES = [
     "MomentBridgeSettings.swift",
     "MomentBridgeAdvanced.swift",
     "MomentBridgeExtUX.swift",
+    "MomentBridgeScopeEditor.swift",
     "MomentBridgePluginSettings.swift",
     "MomentPermissionsView.swift",
     "MomentRescue.swift",
@@ -99,7 +100,15 @@ def check(overrides=None):
     need("SubpageTier.minColumnWidth" in ext
          and "SubpageTier.cardGutter" in ext,
          "pairing threshold not token-derived")
-    need(ext.count("ScrollView {") >= 2,
+    # SZ216 拆分改判（2026-12-27）：scope sheet
+    # 随 BridgeScopeEditorView 迁
+    # MomentBridgeScopeEditor.swift，detail 留
+    # ExtUX——两面各一 ScrollView 逐面点名，
+    # 任一面丢滚动即红（原 ExtUX 内 >=2）。
+    scope = read("MomentBridgeScopeEditor.swift",
+                 overrides)
+    need(ext.count("ScrollView {") >= 1
+         and scope.count("ScrollView {") >= 1,
          "detail/scope sheets missing scroll")
 
     plug = read("MomentBridgePluginSettings.swift", overrides)

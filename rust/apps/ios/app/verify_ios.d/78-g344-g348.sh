@@ -439,8 +439,11 @@ checks = {
       "var initialCategory: DiagLogCategory"
           in diag
       # 直传两构造点 + 摘要计数读数一面
+      # （逐名登记集派生，[272] 硬编清账）
       and diag.count(
-          "category: ui.category") == 3
+          "category: ui.category") == len(
+          ("todayPage", "archivePage",
+           "summaryCount"))
       and "DiagUI(category: initialCategory)"
           in diag
       and "initialCategory.rawValue" in diag

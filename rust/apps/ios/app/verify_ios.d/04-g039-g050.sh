@@ -409,9 +409,9 @@ if census @f "$SH" 'NSCalendars' "=$ha_nskey" 'NSReminders' "=$ha_nskey" 'NSBonj
 else
   bad "PC44-7 声明增补或探针常量漂移"
 fi
-# PC44-8 文案键锁：perm.* 49 键五包齐全（48→47，2026-12-14 perm.intro 退役清零；47→49，线 J Siri 行 item/note 两键），且新文件内 Lang.t 引用的每个键五包都在（[9]
+# PC44-8 文案键锁：perm.* 52 键五包齐全（48→47，2026-12-14 perm.intro 退役清零；47→49，线 J Siri 行 item/note 两键；49→52，扩展融合 faceid 三键+Web 独占 perm.web_note，引用面扩读 Web settings.rs 逐键对账，2026-12-27 改判），且新文件内 Lang.t 引用的每个键五包都在（[9]
 # 的引用键检查只扫 MomentApp.swift，此处补扫新文件；动态拼键 perm.item_/note_/status_ 以
-if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift MomentSettingsAdvanced.swift MomentPermissionsView.swift MomentBridgeAdvanced.swift <<'PYEOF'
+if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift MomentSettingsAdvanced.swift MomentPermissionsView.swift MomentBridgeAdvanced.swift ../../web/src/settings.rs <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = []
@@ -427,7 +427,8 @@ status_tokens = re.findall(r'case \.\w+: return "([^"]+)"', status_src)
 static_keys = set(re.findall(r'"(perm\.[a-z_]+)"', src_all))
 # 2026-12-26 入口移高级页：perm.* 引用面含高级页文件。
 for extra in sys.argv[3:]:
-    static_keys |= set(re.findall(r'"(perm\.[a-z_]+)"', open(extra, encoding="utf-8").read()))
+    # Web rsx 内键为转义引号形，认 \\?" 前缀。
+    static_keys |= set(re.findall(r'\\?"(perm\.[a-z_]+)\\?"', open(extra, encoding="utf-8").read()))
 static_keys = {k for k in static_keys if not k.endswith('_')}
 expected = static_keys | {f"perm.item_{t}" for t in kind_tokens} | {f"perm.note_{t}" for t in kind_tokens}
 if set(perm) != expected or 'perm.intro' in packs[0]:
@@ -439,7 +440,7 @@ used = set(re.findall(r'Lang\.t\(\s*"([^"]+)"', src))
 sys.exit(0 if all(k in packs[0] for k in used) else 1)
 PYEOF
 then
-  ok "PC44-8 perm.* 49 键五包齐 + 新文件引用键齐全"
+  ok "PC44-8 perm.* 52 键五包齐 + 新文件引用键齐全（含 Web 独占 web_note）"
 else
   bad "PC44-8 perm.* 键缺失或引用键无包"
 fi
@@ -648,7 +649,9 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "SettingsView": 1,
             "BackupView": 1, "UserGuideView": 1,
             "WeatherView": 1, "LanguageView": 1,
-            "HomeMemoCard": 1}  # 272批G：卡面抽 HomeMemoCard 单源（回收复用）自持 FontHub 观察
+            "SettingsContactRow": 1,
+            "SettingsAboutRow": 1,
+            "HomeMemoCard": 1}  # 272批G：卡面抽 HomeMemoCard 单源（回收复用）自持 FontHub 观察；设置五组重组联系/关于行自持观察（2026-12-27 改判）
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
 WIDGET_ONLY = {"MomentLiveOpsWidget.swift"}

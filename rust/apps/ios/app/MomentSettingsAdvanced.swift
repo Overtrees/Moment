@@ -462,6 +462,7 @@ func diagCategorySummaries(
 /// 当前生效深浅 + 跟随系统，点按去系统设
 /// 置改，不在 App 内造第二主题开关。
 struct SettingsThemeRow: View {
+    @EnvironmentObject private var langStore: LangStore
     @Environment(\.colorScheme)
     private var colorScheme
     var body: some View {
@@ -486,6 +487,7 @@ struct SettingsThemeRow: View {
 /// 好认 MomentLiveOps 单源（与扩展运行状
 /// 态同键同写点），系统授权在权限页三行。
 struct SettingsLiveToggleRow: View {
+    @EnvironmentObject private var langStore: LangStore
     final class LiveUI: ObservableObject {
         @Published var liveOn =
             MomentLiveOps.liveActivityEnabled
@@ -551,6 +553,7 @@ func settingsStorageMeta(
 /// 上、邮箱下、完整不截断），单列横排逐值不变；形态
 /// 只读 settingsContactStacked 令牌，纵距 6 同 M1。
 struct SettingsContactRow: View {
+    @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var fontHub = FontHub.shared
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
@@ -640,6 +643,7 @@ private func logContactDecision() {
 /// 关于行（其他组内与指南/诊断/联系同
 /// 卡，形态对齐 Web：关于标题 + 版本值）。
 struct SettingsAboutRow: View {
+    @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var fontHub = FontHub.shared
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)

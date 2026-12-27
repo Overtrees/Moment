@@ -29,13 +29,13 @@ if census @f "$HOMEALL" 'func unregisterRow(_ id: String)' P 'rowFrameStore.fram
 else
   bad "HR69-3 注销未连帧清"
 fi
-# HR69-4 状态现查：条目状态/动作经 liveMemo现查模型（注册时刻快照退役），调用点 ≥4（pin/delete/open
+# HR69-4 状态现查：条目状态/动作经 liveMemo现查模型（注册时刻快照退役），调用点 ≥4（pin/delete/open；coverFileId 锁定遮蔽认 flatMap 形，2026-12-27 改判）
 # + 状态四键共用漏斗）。
 HR69ACT=(pin delete open)
 HR69STATE=(isImage pinned title tags coverFileId)
 if census @f "$HOMEALL" 'func liveMemo(_ id: String)' P \
    && [ "$(cntF 'guard let m = liveMemo(id)' "$HOMEALL")" -eq "${#HR69ACT[@]}" ] \
-   && [ $(( $(cntF 'liveMemo(id).map' "$HOMEALL") + $(cntF 'liveMemo(id)?.title' "$HOMEALL") )) -eq "${#HR69STATE[@]}" ] \
+   && [ $(( $(cntF 'liveMemo(id).map' "$HOMEALL") + $(cntF 'liveMemo(id).flatMap' "$HOMEALL") + $(cntF 'liveMemo(id)?.title' "$HOMEALL") )) -eq "${#HR69STATE[@]}" ] \
    && [ "$(cntF 'liveMemo(id)' "$HOMEALL")" -eq $(( ${#HR69ACT[@]} + ${#HR69STATE[@]} )) ]; then
   ok "HR69-4 行面状态现查（liveMemo 漏斗）"
 else
@@ -778,11 +778,15 @@ fi
 # SA78-3 ignoresSafeArea 点位普查（守恒）：MomentApp 内裸式恰 6（选图 sheet ×5 独立呈现语境 +
 # 根段满幅 SB-17）、键盘式恰 1（编辑内容层键盘免疫）；开屏宿主裸式恰
 SA78SHEETS=(showGalleryAddPicker showGalleryReplacePicker showBgImagePicker showPhotoPicker showReplacePicker showFilePicker)
-if census @f "$SRC" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 \
+# 改判（2026-12-27 锁定批，同 SB-17）：MomentApp
+# 裸式恰二逐名——根容器满幅 + 隐私遮屏 overlay
+# 满幅；选图 sheet 六面在 EVIEWALL 不变。
+ha_sa78=$((1 + $(grep -c 'NoteLockPrivacyShieldView()' "$SRC")))
+if census @f "$SRC" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "=$ha_sa78" 'NoteLockPrivacyShieldView()' P \
    && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =1 @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1 \
    && allIn "$EVIEWALL" "${SA78SHEETS[@]}" \
    && [ "$(grep -cE '^[[:space:]]*\.ignoresSafeArea\(\)[[:space:]]*$' "$EVIEWALL")" -eq "${#SA78SHEETS[@]}" ]; then
-  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 6 + 键盘 1 / 开屏宿主裸 1 + container 1）"
+  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + 键盘 1 / 开屏宿主裸 1 + container 1）"
 else
   bad "SA78-3 ignoresSafeArea 点位漂移（app=$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEWALL") )) kb=$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL") host=$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift))"
 fi
@@ -1147,7 +1151,8 @@ fi
 # 取消/副钮中性），实心底字面（accent.opacity(0.86)/T.danger 实填/contentBg 钮底）在
 # 两底表段零残留；③斜杠链接/原子编辑面板钮同单点；④多选导出系统 sheet 不刷实心 T.bg。
 # 负对照：旧形态任一回潮即红（面 glassCard/钮实心底）。
-BKI=$(grep -n 'private var backupConfirmSheet:' MomentSettingsBackup.swift | cut -d: -f1); BKSEG=$(sed -n "${BKI},$((BKI+260))p" MomentSettingsBackup.swift)
+# 改判（2026-12-27 锁定批）：确认底表增含锁定提示后超旧 260 行取段窗，overlayCard 落窗外误红——取段认声明边界（backupConfirmSheet 至下一 private func），不认固定行数。
+BKSEG=$(awk '/private var backupConfirmSheet:/{f=1} f&&/^    private func /{exit} f' MomentSettingsBackup.swift)
 RCSEG=$(awk '/private var confirmSheet/,0' MomentRecycleBin.swift)
 if census @e BKSEG "$BKSEG" '.overlayCard(radius: Radius.panel)' =1F \
         '.dialogButtonGlass(tint: T.accent)' =1F '"backup.import_replace"' =1F '"action.cancel"' =1F \

@@ -3,7 +3,8 @@
 echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：命中集 Set 化——G-12 余量 / B-8；haystack 缓存面 ios_sync 随补充扫描退役改判）"
 # PD142-1：命中集 Set 持有（声明单点 + 数组形
 #  零残留）——visibleMemos 成员判定回 O(1)。
-CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
+# 改判（2026-12-27 锁定批三）：签名多行化，取段锚认函数名本体。
+CS142=$(awk '/func computeSearchHits\(/,/^    }/' "$LIBALL")
 if census @f "$LIBALL" '@Published var searchHits: Set<String>? = nil' =1F 'var searchHits: [String]?' =0F; then
   ok "PD142-1 命中集 Set 持有（声明单点 + 数组形零残留）"
 else
@@ -12,7 +13,7 @@ fi
 # PD142-2/3 搜索拼装缓存退役零残留（ios_sync 改判，血统：
 # 原锁 haystack 缓存接入与按篇失效；补充扫描退役后计算单
 # 点只走 FFI core 单源，缓存/构建器/失效登记全退役）。
-if census @e CS142 "$CS142" 'lib.searchIdsJson(query: query)' PF 'haystack' =0F \
+if census @e CS142 "$CS142" 'lib.searchIdsJson(query: query)' PF 'haystack =' =0F 'haystack:' =0F \
    @f "$LIBALL" 'searchHaystack' =0F 'haystackCache' =0F 'noteSearch' =0F; then
   ok "PD142-2 计算单点只走 FFI core 单源（Swift 拼装零残留）"
 else

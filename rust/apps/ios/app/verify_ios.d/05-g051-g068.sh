@@ -273,9 +273,14 @@ fi
 # SB-17 根容器满幅锁（fix_statusbar_root_fullbleed）：根段 representable 须挂.ignoresSafeArea()
 # 满幅承载（@main 段内恰一——根内容树不被框架收进安全区矩形，拼接类）同样判红（负对照实证）。
 SBAPP=$(awk '/^@main/,0' "$SRC")
-if census @e SBAPP "$SBAPP" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 @e SBROOT "$SBROOT" \
+# 改判（2026-12-27 锁定批）：根段裸式恰二逐名
+# ——根容器满幅 + 隐私遮屏 overlay 满幅
+# （NoteLockPrivacyShieldView，遮屏须盖安全区
+# 带否则上下露正文边）；第三处回潮即红。
+ha_sb17=$((1 + $(printf '%s\n' "$SBAPP" | grep -c 'NoteLockPrivacyShieldView()')))
+if census @e SBAPP "$SBAPP" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "=$ha_sb17" 'NoteLockPrivacyShieldView()' P @e SBROOT "$SBROOT" \
    'host\.view\.backgroundColor = \.clear[[:space:]]*$' =1; then
-  ok "SB-17 根容器满幅（根段 ignoresSafeArea 恰一 + embed 托管视图背景 clear 恰一）"
+  ok "SB-17 根容器满幅（根段 ignoresSafeArea 恰二：根容器+隐私遮屏 + embed 托管视图背景 clear 恰一）"
 else
   bad "SB-17 根容器满幅漂移（app=$(echo "$SBAPP" | grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$') clear=$(echo "$SBROOT" | grep -c 'host\.view\.backgroundColor = \.clear[[:space:]]*$'))"
 fi
@@ -728,8 +733,8 @@ if [ "$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 126)' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 0 ] \
    && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 0 ] \
-   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 4 ]; then
-  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=4：272批救援退役写死内距-1）"
+   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 5 ]; then
+  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=5：编辑标题胶囊/背景底表/多选导出题+锁定提示+行，锁定批提示行同底表内距+1，2026-12-27 改判）"
 else
   bad "PF61-2 内容框普查漂移（定义=$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)/$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l) 顶126=$(grep -h 'padding(.top, 126)' ./*.swift | wc -l) 顶81=$(grep -h 'padding(.top, 81)' ./*.swift | wc -l) 720框=$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l) 横20=$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)）"
 fi
@@ -866,9 +871,13 @@ else
   bad "PU60-3 动作标示形态漂移（文字胶囊/自绘折线回潮或小圆单源漂移）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮（RowPressStyle radius 0）恰一，
-# 胶囊不再自成嵌套钮（Button { 恰一：暂无功能折叠行；摘要跳转认 Button(action:) 形）。
+# 胶囊不再自成嵌套钮。改判（2026-12-27 扩展
+# 融合）：暂无功能折叠行退役，Button { 裸形
+# 归零；全文件钮恰二逐名——摘要跳转
+# Button(action: { ui.showBridge 与整行
+# Button(action: act)，新增嵌套钮即红。
 if census @f MomentPermissionsView.swift 'func rowAction' =1 'RowPressStyle(radius: 0)' =1 'Button(action: act)' =1 'Button {' \
-   =1; then
+   =0 'Button(action:' "=$((1 + $(grep -c 'ui.showBridge = true' MomentPermissionsView.swift)))" 'ui.showBridge = true' P; then
   ok "PU60-4 整行命中（动作行整行成钮、无嵌套钮）"
 else
   bad "PU60-4 整行命中形态漂移"
@@ -946,7 +955,13 @@ old_frag = ["同一授权", "同一授權",
             "宣言済みでシステムがスケジュールします",
             "선언되었고 시스템이 예약합니다"]
 for c in codes:
-    blob = "\n".join(str(v) for v in packs[c].values())
+    # 改判（2026-12-27）：旧长文片段只认 perm.*
+    # 键值面——指南 guide.s4_body 合法含同片段
+    # （双栏开关说明），全包扫描误红；perm 面
+    # 回潮仍恰红。
+    blob = "\n".join(str(v) for k, v
+                      in packs[c].items()
+                      if k.startswith("perm."))
     if any(fr in blob for fr in old_frag):
         sys.exit(1)
 nofeat = {"暂无功能使用", "暫無功能使用",
@@ -1303,6 +1318,9 @@ def seq_in(ls, a, b, marker):
                 out.append("delete")
             elif "library.togglePin" in nxt:
                 out.append("pin")
+            elif "onLock()" in nxt or \
+                    "swipeLockToggle" in nxt:
+                out.append("lock")
             else:
                 out.append(f"?@{i + 1}")
     return out
@@ -1315,10 +1333,12 @@ cm = seq_in(lines,
             find_in(lines, "var newCardRow"),  # 272批G改判同 F30-2：squareCard 段尾认 newCardRow
             "resignSearch()")
 bad = []
-if sw != ["delete", "pin"]:
-    bad.append(f"swipe seq {sw} != [delete, pin]")
-if cm != ["pin", "delete"]:
-    bad.append(f"menu seq {cm} != [pin, delete]")
+# 改判（2026-12-27 锁定批三）：左滑/网格菜单
+# 各增锁定钮辞焦，序列逐名恒等扩 lock。
+if sw != ["delete", "pin", "lock"]:
+    bad.append(f"swipe seq {sw} != [delete, pin, lock]")
+if cm != ["pin", "delete", "lock"]:
+    bad.append(f"menu seq {cm} != [pin, delete, lock]")
 for x in bad:
     print("HM65-5:", x)
 sys.exit(1 if bad else 0)
@@ -1327,7 +1347,7 @@ PYEOF
 HM65CODE=$?
 [ -n "$HM65OUT" ] && echo "$HM65OUT" | sed 's/^/  /'
 if [ "$HM65CODE" = 0 ]; then
-  ok "HM65-5 左滑/网格菜单四动作辞焦有序配对在位"
+  ok "HM65-5 左滑/网格菜单六动作辞焦有序配对在位（含锁定）"
 else
   bad "HM65-5 列表动作辞焦缺失（AUD-A-07）"
 fi
