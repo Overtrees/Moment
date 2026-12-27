@@ -513,6 +513,10 @@ for (const entry of index.plugins || []) {
     parseCode((s) => s.replace(
       /"id":\s*"[^"]*"/, '"id": "../x"'))
       === "invalid_params");
+  check("解析 version 非 semver 拒",
+    parseCode((s) => s.replace(
+      /"version":\s*"[^"]*"/, '"version": "1.0"'))
+      === "invalid_params");
   check("解析空正文拒",
     parseCode((s) => s.slice(0, s.indexOf("*/") + 2))
       === "invalid_params");
@@ -661,6 +665,25 @@ for (const entry of index.plugins || []) {
     catch (e) { c = e.code; }
     check("队列 未知工具 unknown_tool",
       c === "unknown_tool", c);
+  }
+  // 队列限额 relay == Web（pending/条目/TTL）
+  {
+    const relayNum = (name) => {
+      const m = workerSrc.match(new RegExp(
+        "const " + name + " = ([^;]+);"));
+      return Function("return " + m[1])();
+    };
+    check("队列限额 relay == Web",
+      H.QUEUE_LIMITS.pendingMax
+        === relayNum("QUEUE_PENDING_MAX")
+      && H.QUEUE_LIMITS.entriesMax
+        === relayNum("QUEUE_ENTRIES_MAX")
+      && H.QUEUE_LIMITS.ttlDefaultMs
+        === relayNum("QUEUE_TTL_DEFAULT_MS")
+      && H.QUEUE_LIMITS.ttlMinMs
+        === relayNum("QUEUE_TTL_MIN_MS")
+      && H.QUEUE_LIMITS.ttlMaxMs
+        === relayNum("QUEUE_TTL_MAX_MS"));
   }
   // moment.data 行为（Web 面；iOS 同配额常量
   // 对账在上，行为待模拟器/真机）

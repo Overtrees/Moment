@@ -202,6 +202,19 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin manifest fields invalid"))
         }
+        // version semver 三段（更新判定单源，
+        // 与 Web parsePackage 同口径同回码）。
+        let versionParts = manifest.version
+            .split(separator: ".")
+        guard versionParts.count == 3,
+              versionParts.allSatisfy({
+                  !$0.isEmpty
+                      && $0.allSatisfy(\.isNumber)
+              })
+        else {
+            return .failure(.invalidParams(
+                "plugin version not semver"))
+        }
         // apiVersion 主版本兼容矩阵。
         let major = manifest.apiVersion
             .split(separator: ".").first.map(String.init)
@@ -555,6 +568,23 @@ final class BridgePluginStore: ObservableObject {
     func install(
         _ package: BridgePluginPackage
     ) -> Result<Void, BridgeToolError> {
+        // 只升不降（防降级攻击面，与 Web
+        // plugin_downgrade_rejected 同码）：同 id
+        // 已装版更高时整单拒绝、旧版保留可用。
+        if let existing = installed.first(
+            where: { $0.id == package.id }),
+           BridgePluginIndex.compareVersion(
+               package.manifest.version,
+               existing.package.manifest.version) < 0 {
+            DiagLog.shared.log(.warn,
+                "PLUGIN downgrade_rejected "
+                + "id=\(package.id) "
+                + "src=plugin:\(package.id)")
+            return .failure(BridgeToolError(
+                code: "plugin_downgrade_rejected",
+                message: "plugin version lower "
+                    + "than installed"))
+        }
         if package.manifest.isSigned,
            case .failure(let e) =
             BridgePluginPackageParser

@@ -142,6 +142,9 @@
         || !/^[A-Za-z0-9._-]+$/.test(manifest.id))
       throw err("invalid_params",
         "plugin manifest fields invalid");
+    if (!/^\d+\.\d+\.\d+$/.test(manifest.version))
+      throw err("invalid_params",
+        "plugin version not semver");
     if (manifest.apiVersion.split(".")[0]
         !== REGISTRY.apiVersion.split(".")[0])
       throw err("plugin_api_incompatible",
