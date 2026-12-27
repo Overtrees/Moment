@@ -241,7 +241,11 @@ pub(crate) fn search_hit(memo: &Memo, q: &str, unlocked: bool) -> bool {
             .to_lowercase()
             .contains(&q.to_lowercase());
     }
-    search_haystack_cached(memo).matches(q)
+    // 未遮蔽路分两形：锁定且会话解锁走 core 解锁
+    // 形（正文命中恢复，索引面 search_haystack 恒
+    // 遮蔽不经此路）；未锁定走常规形（本就全文）。
+    let reveal_locked_body = memo.locked == Some(true) && unlocked;
+    search_haystack_cached(memo, reveal_locked_body).matches(q)
 }
 
 /// 卡面派生单点（feat_note_lock）：首页/搜索 MemoRow
@@ -366,22 +370,33 @@ thread_local! {
         std::cell::RefCell::new(SearchCache::new());
 }
 
-/// 双形态 haystack 的缓存取用（构造单源在
-/// core::search_haystack；缓存键含 title 与
-/// locked——标题改动/锁定翻转不 bump updatedAt
-/// 的路径亦不吃旧 haystack）。
-fn search_haystack_cached(memo: &Memo) -> moment_core::SearchHaystack {
+/// 双形态 haystack 的缓存取用（构造单源在 core：
+/// 常规形 search_haystack、锁定会话解锁形
+/// search_haystack_unlocked；缓存键含 title——标
+/// 题改动不 bump updatedAt 的路径亦不吃旧
+/// haystack；键尾分索引/解锁两形并含 locked——
+/// 解锁形全文不得串回遮蔽面、索引形不得顶掉
+/// 解锁命中、摘锁翻转不吃旧遮蔽形）。
+fn search_haystack_cached(
+    memo: &Memo,
+    reveal_locked_body: bool,
+) -> moment_core::SearchHaystack {
     let key = format!(
-        "{}|{}|{}|{}",
+        "{}|{}|{}|{}|{}",
         memo.id,
         memo.updated_at.to_millis().unwrap_or(0),
         memo.title.as_deref().unwrap_or(""),
-        memo.is_locked()
+        memo.is_locked(),
+        if reveal_locked_body { "unlocked" } else { "index" }
     );
     if let Some(hit) = SEARCH_CACHE.with(|c| c.borrow_mut().get(&key)) {
         return hit;
     }
-    let haystack = moment_core::search_haystack(memo);
+    let haystack = if reveal_locked_body {
+        moment_core::search_haystack_unlocked(memo)
+    } else {
+        moment_core::search_haystack(memo)
+    };
     SEARCH_CACHE.with(|c| c.borrow_mut().insert(key, haystack.clone()));
     haystack
 }
@@ -2271,22 +2286,23 @@ mod note_lock_face_tests {
         assert!(open.preview.contains("机密正文串"));
     }
 
-    /// 搜索遮蔽：锁定篇只认标题——正文/标签词
-    /// 不命中，会话解锁不改索引口径（core
-    /// search_haystack 定版：解锁态不落盘、索引
-    /// 面恒按锁定态收口；合批对账改判本断言）。
-    /// 负对照：摘 locked 后正文命中、标题恒命中。
+    /// 搜索遮蔽：锁定未解锁只认标题——正文/标签词
+    /// 不命中（负对照：解锁后命中、标题恒命中）。
     #[test]
     fn masked_search_title_only() {
         let mut memo = locked_memo();
         assert!(search_hit(&memo, "公开", false), "标题恒可搜");
         assert!(!search_hit(&memo, "机密正文串", false), "正文不得命中");
         assert!(!search_hit(&memo, "机密标签", false), "标签不得命中");
-        assert!(!search_hit(&memo, "机密正文串", true),
-            "会话解锁不恢复正文索引命中");
+        assert!(search_hit(&memo, "机密正文串", true), "解锁后正文命中恢复");
+        assert!(search_hit(&memo, "机密标签", true), "解锁后标签命中恢复");
+        // 缓存两形不串：解锁形已入缓存后重锁，正文
+        // 仍不得命中；再解锁仍命中（遮蔽形未顶掉）。
+        assert!(!search_hit(&memo, "机密正文串", false), "重锁后解锁缓存不得串回");
+        assert!(search_hit(&memo, "机密正文串", true), "再解锁正文仍命中");
+        // 摘锁翻转不吃旧遮蔽形缓存（键含 locked）。
         memo.locked = None;
-        assert!(search_hit(&memo, "机密正文串", false),
-            "负对照摘锁定后正文命中");
+        assert!(search_hit(&memo, "机密正文串", false), "摘锁后正文命中");
     }
 }
 
@@ -2379,7 +2395,7 @@ mod hashtag_search_tests {
     /// 走 js_sys、非 wasm 目标必 panic（该 crate 宿
     /// 主测试的既有约束，纯函数面才可测）。
     fn hit(m: &moment_core::Memo, q: &str) -> bool {
-        search_haystack_cached(m).matches(q)
+        search_haystack_cached(m, false).matches(q)
     }
 
     /// 标签值搜索映射（Web 面，2026-12-04 hashtag

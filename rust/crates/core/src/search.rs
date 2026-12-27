@@ -73,14 +73,29 @@ pub fn normalize_search_query(query: &str) -> String {
     query.trim().to_lowercase()
 }
 
-/// 构造一篇备忘的双形态 haystack（小写）。
+/// 构造一篇备忘的双形态 haystack（小写，索引面）。
 pub fn search_haystack(memo: &Memo) -> SearchHaystack {
-    // 锁定篇（locked=true）：haystack 只收标题——
-    // 正文/标签/meta 一律不入索引面，存储 FTS 列
-    // 与双端列表搜索同源遮蔽；标题仍可搜（卡面
-    // 保标题口径）。解锁不改本口径：会话解锁态
-    // 不落盘，索引面恒按锁定态收口。
-    if memo.locked == Some(true) {
+    haystack(memo, false)
+}
+
+/// 会话解锁面的双形态 haystack（小写）：调用方已
+/// 验会话解锁时用——锁定篇亦收正文/标签/meta，
+/// 列表搜索命中面与未锁定篇一致。仅供会话内列表
+/// 判定，绝不落索引：存储 FTS/LIKE 列与
+/// search_matches 复验恒走 search_haystack 遮蔽形，
+/// 解锁态不落盘、索引面不随解锁放宽。
+pub fn search_haystack_unlocked(memo: &Memo) -> SearchHaystack {
+    haystack(memo, true)
+}
+
+fn haystack(memo: &Memo, session_unlocked: bool) -> SearchHaystack {
+    // 锁定篇（locked=true）且未会话解锁：haystack
+    // 只收标题——正文/标签/meta 一律不入索引面，
+    // 存储 FTS 列与列表搜索同源遮蔽；标题仍可搜
+    // （卡面保标题口径）。会话解锁只放宽会话内列
+    // 表判定（search_haystack_unlocked），索引面
+    // 恒按锁定态收口。
+    if memo.locked == Some(true) && !session_unlocked {
         return SearchHaystack {
             spaced: memo
                 .title
@@ -341,6 +356,14 @@ mod tests {
         assert!(!search_matches(&m, "松针"));
         assert!(!search_matches(&m, "隐秘标签"));
         assert!(search_matches(&m, "公开标题"));
+        // 会话解锁面：正文/标签命中恢复、标题恒命
+        // 中；索引面同刻仍遮蔽（负对照，解锁形不
+        // 得串回 search_haystack/search_matches）。
+        let open = search_haystack_unlocked(&m);
+        assert!(open.matches("松针"), "解锁后正文命中恢复");
+        assert!(open.matches("隐秘标签"), "解锁后标签命中恢复");
+        assert!(open.matches("公开标题"));
+        assert!(!search_haystack(&m).matches("松针"), "索引面恒遮蔽");
         // 往返：locked 键落盘同 pinned 形，
         // 缺失不落键。
         let v = serde_json::to_value(&m).unwrap();
