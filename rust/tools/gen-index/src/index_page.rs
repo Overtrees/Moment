@@ -7,6 +7,7 @@ pub const HEAD_A: &str = r####"<!DOCTYPE html>
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<script>try{var t=localStorage.getItem('moment_theme_v1');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 "####;
 pub const HEAD_B: &str = r####"
 <meta name="apple-mobile-web-app-capable" content="yes"/>

@@ -104,6 +104,10 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         // 通用：搜索、文件文本（空库空状态）、时钟（存储
         // 独占空状态）、成功/失败圆圈（toast 反馈）。
         "search" => "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z|M21 21l-4.35-4.35",
+        // 查找栏：上/下跳与关闭（feather chevron/x 同形）。
+        "chevron-up" => "M18 15l-6-6-6 6",
+        "chevron-down" => "M6 9l6 6 6-6",
+        "x" => "M18 6L6 18|M6 6l12 12",
         "file-text" => "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z|M14 2v6h6|M16 13H8|M16 17H8|M10 9H8",
         "clock" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 7v5l3 2",
         "check-circle" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M9 12l2 2 4-4",

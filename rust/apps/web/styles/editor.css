@@ -1590,6 +1590,26 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .menu-copy { min-width: 0; flex: 1; }
 .menu-title { display: block; font-size: calc(var(--font-15) * var(--chrome-scale)); font-weight: var(--font-weight-bold); letter-spacing: -0.1px; }
 .menu-sub { display: block; font-size: calc(var(--font-11) * var(--chrome-scale)); color: var(--text-secondary); margin-top: 2px; }
+/* 页内查找栏（feat_web_find，与 iOS 轻量版同形：底部
+   玻璃胶囊，输入+计数+上/下/关闭）；高亮走 Custom
+   Highlight API 临时呈现、不写正文。 */
+.editor-find-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px + var(--mn-bottom-slot-lift, 0px)); z-index: var(--z-panel); width: min(600px, calc(100vw - 28px)); display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); box-shadow: var(--glass-shadow); box-sizing: border-box; }
+/* 常驻横幅避让（2026-12-27 云端实跑：备用存储横幅
+   z-banner 3900 常驻底部，查找栏 z-panel 3002 同槽
+   被完全遮挡上/下/关闭钮）：认横幅量测单源
+   --mn-banner-h + body.mn-banner-present（与
+   .editor-pad 避让同源），横幅在场时查找栏整体抬至
+   横幅顶上方 10px，撤场自动回落。 */
+body.mn-banner-present .editor-find-bar { bottom: calc(env(safe-area-inset-bottom) + 14px + var(--mn-bottom-slot-lift, 0px) + var(--mn-banner-h, 0px) + 12px); }
+.editor-find-icon { display: flex; align-items: center; flex: none; }
+.editor-find-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text-main); font: inherit; font-size: var(--font-15); padding: 6px 0; }
+.editor-find-input::placeholder { color: var(--color-placeholder); }
+.editor-find-count { flex: none; color: var(--text-secondary); font-size: var(--font-13); font-variant-numeric: tabular-nums; }
+.editor-find-btn { flex: none; width: 34px; height: 34px; border: none; border-radius: 50%; background: transparent; color: var(--panel-glyph-muted); font-size: var(--font-15); cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+.editor-find-btn:hover { background: var(--fill-hover); }
+.editor-find-btn:active { background: var(--fill-hover-strong); }
+::highlight(mn-find) { background-color: var(--md-face-highlight-bg); }
+::highlight(mn-find-current) { background-color: var(--color-accent); color: #ffffff; }
 /* 双栏开关行已按原版实例化为 .editor-column-mode-toggle +
    .editor-column-toggle-track/-knob（见上方专属规则，含
    display:none !important 基础态与宽屏媒体 display:flex，

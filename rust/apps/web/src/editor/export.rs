@@ -343,7 +343,7 @@ const EXPORT_ASSETS_JS: &str = r##"(async () => {
     }
   } catch (e) {}
   let dark = false;
-  try { dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) {}
+  try { const dt = document.documentElement.getAttribute('data-theme'); dark = dt === 'dark' ? true : dt === 'light' ? false : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) {}
   // 根字号 = 当前文字大小档位（应用以根字号 rem 缩放实现
   // 三档，见 main.rs applyFontSize 等价物）：导出文档须钉
   // 同值，否则导出物在查看端恒按 16px 渲染、档位丢失

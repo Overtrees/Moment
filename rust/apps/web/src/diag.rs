@@ -1250,7 +1250,7 @@ const PROBE_JS: &str = r#"(() => {
   bd.appendChild(p); const sat = getComputedStyle(p).paddingTop; p.remove();
   const vv = window.visualViewport;
   const det = document.querySelector('.detail');
-  const dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+  const dt = document.documentElement.getAttribute('data-theme'); const dark = dt === 'dark' ? true : dt === 'light' ? false : (window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false);
   let thm = '(absent)';
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     const md = m.getAttribute('media') || '';

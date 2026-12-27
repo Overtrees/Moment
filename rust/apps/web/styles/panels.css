@@ -214,6 +214,8 @@
    势连续缩放/拖移期间无此类、无过渡不滞后）。 */
 .img-page-content.zoom-anim .img-page-img { transition: transform 0.25s ease; }
 .page-gap { height: 12px; }
+/* 设置分段行（主题/字号）：行本体不可点、钮可点。 */
+.list-item-static { cursor: default; }
 .seg-btn { height: calc(32px * var(--chrome-scale)); min-width: calc(40px * var(--chrome-scale)); padding: 0 calc(12px * var(--chrome-scale)); font-size: calc(0.875rem * var(--chrome-scale)); border-radius: var(--radius-16); border: 0.5px solid var(--glass-control-border); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); color: var(--text-main); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; transition: all 0.18s ease; line-height: 1; position: relative; }
 /* 点击域补齐（批 12 P-U5）：视觉 32px 高不变，命中区经
    ::after 上下各外扩 6px 至 44px（横向不扩，相邻钮不串扰；

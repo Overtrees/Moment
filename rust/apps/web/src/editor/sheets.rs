@@ -318,12 +318,10 @@ pub(super) fn bg_color_name(idx: usize) -> String {
 
 // ── 三轮续入：暗色推导（自 editor.rs 文件头分流，原文逐字）。
 
-/// 深色模式（渲染期读 matchMedia；切换由 scheme_tick 触发重渲染）。
+/// 深色模式（data-theme 优先于系统，单源
+/// crate::scheme_is_dark；切换由 scheme_tick 触发重渲染）。
 pub(super) fn is_dark_mode() -> bool {
-    web_sys::window()
-        .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
-        .map(|m| m.matches())
-        .unwrap_or(false)
+    crate::scheme_is_dark()
 }
 
 /// 深色下压暗自定义背景（原版 getDarkenedColor：每通道 ×0.35）。

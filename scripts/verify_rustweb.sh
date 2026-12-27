@@ -265,7 +265,10 @@ fi
 # 预算吸收编译器漂移；结构性下降候选（wasm-opt、editor.js minifier）
 # 启用时同笔下调。SQLITE 津贴 = storage-worker 产物面（Worker wasm+胶水）。
 DIST_BUDGET=5740044
-WASM_BUDGET=4120469
+WASM_BUDGET=4124412
+# 2026-12-27 页内查找+外观三档合入272基线合并构建
+# 本地实测（rustc 1.99.0 钉版）主 wasm 4,121,412 B
+# （272实测4,117,469 + 查找/主题入链增量）；预算取实测+3,000。
 # 2026-12-26 272批 Web 面（子页双列列族/回收网格/
 # 指南搜索入格/chevron小圆/插件分段增量）本地实测
 # 主 wasm 4,117,469 B（较271实测+48,358）；预算取实测+3,000。
@@ -730,19 +733,28 @@ else:
 # 只许在同款复刻处出现：面板卡 @supports 一处 + 两条
 # 提示条 @supports 各一处（复刻面数恒等，不锁色值）。
 BAR_SELS = ["#mn-swupd", "#mn-rescue-bar"]
-for gv in (toks[half:] if toks else []):
+# 深浅三档展开改判（feat_web_theme_toggle）：深值
+# 守卫版+强制版双写，复刻面数浅 3 / 深 6。
+for gi, gv in enumerate(toks[half:] if toks else []):
     n = norm(html_nc).count(gv)
-    if n != len(BAR_SELS) + 1:
-        print(f"✗ 救援呈现静态锁 (i) 违反：底表玻璃值 {gv} 在 index.html 出现 {n} 次（应恰卡底色复刻 1 + 两条提示条 @supports 复刻各 1），不得在外壳他处复用")
+    want_n = (len(BAR_SELS) + 1) * (2 if gi == 1 else 1)
+    if n != want_n:
+        print(f"✗ 救援呈现静态锁 (i) 违反：底表玻璃值 {gv} 在 index.html 出现 {n} 次（应恰 {want_n} 处同款复刻），不得在外壳他处复用")
         fail = True
     else:
-        print(f"✓ 救援呈现静态锁 (i)：底表玻璃值 {gv} 仅同款复刻三处（卡 + 两条）")
+        print(f"✓ 救援呈现静态锁 (i)：底表玻璃值 {gv} 仅同款复刻 {want_n} 处")
 
 # (ii)(iii) 面板卡六条规则（基础浅/深 + @supports
 # 浅/深 + @supports-not + reduced-transparency，出
 # 现序须与 tokens.css 令牌级联序一致）
 cards = [mm.group(1) for mm in re.finditer(r"#mn-rescue\s+\.mn-rescue-card\s*\{([^}]*)\}", html)]
-if not toks or len(cards) != len(toks) + 2:
+# 展开序：每浅/深对 → 浅/守卫深/强制深（feat_web_theme_toggle）。
+def expand_pairs(vals):
+    out = []
+    for i in range(0, len(vals) - 1, 2):
+        out += [vals[i], vals[i + 1], vals[i + 1]]
+    return out
+if not toks or len(cards) != len(expand_pairs(toks)) + 2:
     print(f"✗ 救援呈现静态锁 (ii)：.mn-rescue-card 规则出现 {len(cards)} 条（应令牌级联 {len(toks or [])} 段 + @supports-not/reduced-transparency 两降级段），无法确认底色/滤镜收敛")
     fail = True
 else:
@@ -750,7 +762,7 @@ else:
         mm = re.search(r"background\s*:\s*(#[0-9a-fA-F]{6}|rgba\([^)]*\))", rule)
         return norm(mm.group(1)) if mm else None
     card_bgs = [b for b in (bg_of(c) for c in cards) if b is not None]
-    if toks and card_bgs != toks:
+    if toks and card_bgs != expand_pairs(toks):
         print(f"✗ 救援呈现静态锁 (ii) 违反：面板卡底色序列 {card_bgs} 与底表 --glass-overlay-bg 级联 {toks} 不逐值相等——面板底色须与确认弹窗底表同款，外壳与令牌任一侧改色须两侧同改")
         fail = True
     else:
@@ -764,14 +776,14 @@ else:
         print(f"✗ 救援呈现静态锁 (ii)：tokens.css 的 --glass-overlay-filter 出现 {len(card_filters)} 次（应与底色浅/深对数 {half} 恒等），无法对齐面板卡滤镜")
         fail = True
     else:
-        exp_filters = ["none"] * half + card_filters + ["none", "none"]
+        exp_filters = ["none"] * 3 + [card_filters[0], card_filters[1], card_filters[1]] + ["none", "none"]
         got_filters = [[norm(v) for v in re.findall(r"(?:-webkit-)?backdrop-filter\s*:\s*([^;]+);", c)] for c in cards]
         badf = [i for i, (g, e) in enumerate(zip(got_filters, exp_filters)) if g != [e, e]]
         if badf:
             print(f"✗ 救援呈现静态锁 (ii) 违反：面板卡滤镜段 {badf} 与底表 --glass-overlay-filter 级联 {exp_filters} 不逐段相等——卡须与确认底表同口径带滤镜（玻璃段同值复刻、基础/降级段 none），实测 {got_filters}")
             fail = True
         else:
-            print("✓ 救援呈现静态锁 (ii)：面板卡滤镜六段与 --glass-overlay-filter 逐段相等（玻璃浅/深同值、基础/降级 none）")
+            print("✓ 救援呈现静态锁 (ii)：面板卡滤镜展开八段与 --glass-overlay-filter 逐段相等（玻璃浅/深同值、基础/降级 none）")
     anim = re.search(r"animation\s*:\s*([^;]+)", cards[0])
     sheet_ms = re.search(r"--motion-sheet\s*:\s*([0-9.]+)(ms|s)\b", tokens)
     spring_tok = re.search(r"--motion-spring\s*:\s*([^;]+);", tokens)
@@ -854,7 +866,7 @@ if not spec_ok:
     print(f"✗ 救援呈现静态锁 (v)：toast 规格抽取不全（border {len(borders)}、filter {len(filters)}、base 提实 bg {len(base_bg)}、text-main {len(textmains)}，应与浅/深对数 {half} 恒等且几何声明齐全），无法对齐")
     fail = True
 else:
-    exp_bg = toks + base_bg
+    exp_bg = expand_pairs(toks + base_bg)
 
     def bg_of2(rule):
         mm = re.search(r"background\s*:\s*(#[0-9a-fA-F]{6}|rgba\([^)]*\))", rule)
@@ -871,7 +883,7 @@ else:
             print(f"✗ 救援呈现静态锁 (v) 违反：{sel} 底色序列 {bgs} 与 toast 底色全级联 {exp_bg} 不逐值相等——外壳与应用任一侧改色须两侧同改")
             fail = True
         else:
-            print(f"✓ 救援呈现静态锁 (v)：{sel} 底色八值与 toast 全级联逐值相等")
+            print(f"✓ 救援呈现静态锁 (v)：{sel} 底色展开十二值与 toast 全级联逐值相等")
         b0, b1 = norm(rules[0]), norm(rules[1])
         want0 = [f"border-radius:{radius}", f"padding:{toast_pad}",
                  f"border:{border_w}solid{borders[0]}",
@@ -885,7 +897,7 @@ else:
             miss.append("box-shadow 应无（toast 无阴影）")
         want1 = [f"border-color:{borders[1]}", f"backdrop-filter:{filters[1]}", f"color:{textmains[1]}"]
         miss += [w for w in want1 if w not in b1]
-        for idx in range(len(toks), len(rules), half):
+        for idx in range(6, len(rules), 3):
             if "backdrop-filter:none" not in norm(rules[idx]):
                 miss.append(f"第 {idx + 1} 条规则 backdrop-filter 应 none（提实口径）")
         if miss:
@@ -1284,7 +1296,8 @@ grep -q 'data-mn-chrome' "$WEB/index.html" && bad "data-mn-chrome 状态规则�
 grep -q 'set_property("background-image", "none")' "$WEB/src/main.rs" || bad "apply_root_bg 应同拍写内联 background-image:none（claim 交接面）"
 grep -q 'name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"' "$WEB/index.html" || bad "viewport-fit=cover 声明缺失（fixed 视口锚前提）"
 NBODYBG=$(grep -c 'body { background-color' "$WEB/index.html")
-[ "$NBODYBG" -eq 2 ] || bad "根段 body background-color 应恰 2 处（浅 + 深色 media 各一、持有者 = body；现 $NBODYBG 处）"
+# 深浅三档改判：浅 + 守卫深 + 强制深恰 3 处。
+[ "$NBODYBG" -eq 3 ] || bad "根段 body background-color 应恰 3 处（浅 + 守卫深 + 强制深、持有者 = body；现 $NBODYBG 处）"
 NHTMLBG=$(grep -c 'html {[^}]*background' "$WEB/index.html")
 [ "$NHTMLBG" -eq 0 ] || bad "html 不得带 background（持有者 = body、html 在场即破坏根背景传播；现 $NHTMLBG 处）"
 NEDGE=$(grep -c 'mn-splash-edge' "$WEB/index.html")
@@ -1308,7 +1321,8 @@ NRESTD=$(grep -o "'#000000'" "$WEB/index.html" | wc -l)
 NOLD=$(grep -ri 'f2f2f7' "$WEB/styles" | wc -l)
 [ "$NOLD" -eq 0 ] || bad "旧根背景 #f2f2f7 在 styles 仍有 $NOLD 处残留"
 NIDX=$(grep -oi 'f2f2f7' "$WEB/index.html" | wc -l)
-[ "$NIDX" -eq 2 ] || bad "index.html 中 #f2f2f7 应恰 2 处（救援深色前景，现 $NIDX 处）"
+# 深浅三档展开双写深色前景：恰 4 处。
+[ "$NIDX" -eq 4 ] || bad "index.html 中 #f2f2f7 应恰 4 处（救援深色前景展开双版，现 $NIDX 处）"
 NSRC=$(grep -ri '"#f2f2f7"' "$WEB/src" | wc -l)
 [ "$NSRC" -eq 0 ] || bad "旧根背景 \"#f2f2f7\" 字面量在 src 仍有 $NSRC 处残留"
 NFA=$(grep -ri 'fafafa' "$WEB/styles" "$WEB/src/editor.rs" | wc -l)
@@ -3546,8 +3560,12 @@ for token in (
     # 竞态帧即按 scheme 显隐 logo（浅藏深/深藏浅）。
     '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: none; }',
     f'#mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art {{ aspect-ratio: {VB_W} / {VB_H}; width: auto; height: calc({FULL51} * {VB_H} / {VB_W}); left: {HALF51}; right: auto; transform: translateX(-{HALF51}); top: calc({HALF51} - {FULL51} * {VB_H} / {float(VB_W) * 2:g}); bottom: auto; }}',
-    '#mn-splash-static .mn-splash-logo-l, #mn-splash .mn-splash-logo-l { display: none; }',
-    '#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }',
+    # 深浅三档展开双形（feat_web_theme_toggle 改判，
+    # 原裸选择器暗版退役）：守卫 media 版 + 强制深版。
+    'html:where(:not([data-theme="light"])) #mn-splash-static .mn-splash-logo-l, html:where(:not([data-theme="light"])) #mn-splash .mn-splash-logo-l { display: none; }',
+    'html:where(:not([data-theme="light"])) #mn-splash-static .mn-splash-logo-d, html:where(:not([data-theme="light"])) #mn-splash .mn-splash-logo-d { display: block; }',
+    'html:where([data-theme="dark"]) #mn-splash-static .mn-splash-logo-l, html:where([data-theme="dark"]) #mn-splash .mn-splash-logo-l { display: none; }',
+    'html:where([data-theme="dark"]) #mn-splash-static .mn-splash-logo-d, html:where([data-theme="dark"]) #mn-splash .mn-splash-logo-d { display: block; }',
     # 背板呼吸 + 节奏锚点（opt_web_splash_pacing）：背板
     # 与应用件同参同播（静态 CSS 同值复刻）、锚点脚本在位。
     # 承载改判（fix_web_splash_anim_root）：呼吸挂 svg 元
@@ -3841,8 +3859,10 @@ else:
         bad("根段缺 html 规则")
     elif "background" in hm.group(1):
         bad("根段 html 规则指定了 background（html 不指定、传播门保持开）")
-    if seg.count("background-color") != 2:
-        bad(f"根段 background-color 应恰 2 处（浅 + 深 media，现 {seg.count('background-color')} 处）")
+    # 深浅三档改判（feat_web_theme_toggle）：浅 +
+    # 守卫深 media + 强制深版恰 3 处，色值仍单源。
+    if seg.count("background-color") != 3:
+        bad(f"根段 background-color 应恰 3 处（浅 + 守卫深 + 强制深，现 {seg.count('background-color')} 处）")
 if 'id="mn-splash-static"' not in html:
     bad("index 缺静态开屏片段 #mn-splash-static（背板首帧承载）")
 # ② SVG 无场：场形态零在位（splash.rs + index + splash.css）
@@ -8423,10 +8443,11 @@ if "/*" in index:
     fail.append("index 残留块注释（外壳瘦身回潮）")
 if any(l.strip().startswith("//") for l in index.splitlines()):
     fail.append("index 残留行注释（外壳瘦身回潮）")
-# 原始字节棘轮：2026-12-23 瘦身实测 63,706 B，帽取
-# 实测+1,294；增量须同笔按实测重定并注归因（§8 同规）。
-if len(index.encode()) > 65000:
-    fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 65000")
+# 原始字节棘轮：2026-12-23 瘦身实测 63,706 B；2026-12-26
+# 深浅三档（首帧预置脚本+外壳暗块展开双版）实测 67,131 B，
+# 帽取实测+869；增量须同笔按实测重定并注归因（§8 同规）。
+if len(index.encode()) > 68000:
+    fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 68000")
 gen = (web.parent.parent / "tools/gen-index/src/main.rs").read_text(encoding="utf-8")
 if "strip_shell" not in gen:
     fail.append("gen-index 缺 strip_shell 瘦身发射")
@@ -8908,6 +8929,85 @@ print("✓ §146 chevron小圆令牌/组件/消费方普查/文本形零残留")
 PYEOF146
 [ $? -ne 0 ] && FAIL=1
 
+
+echo "§147 页内查找+外观三档+备份探针选择器（feat_web_find/theme，2026-12-26）"
+python3 - <<'PYEOF147'
+import json, pathlib
+fail = []
+def rd(x): return pathlib.Path(x).read_text(encoding="utf-8")
+find = rd("rust/apps/web/src/editor/find.rs")
+for needle in ("__mnFindKey", "mn-find-current", "editor-find-bar",
+               "CSS.highlights", "src=editor-find", "src=shortcut"):
+    if needle not in find:
+        fail.append("find.rs 缺 " + needle)
+layers = rd("rust/apps/web/src/editor/layers.rs")
+if 'menu.find' not in layers or 'menu.find_sub' not in layers:
+    fail.append("菜单查找行缺失")
+main = rd("rust/apps/web/src/main.rs")
+for needle in ("moment_theme_v1", "data-theme", "mn-theme-change",
+               "fn theme_pref", "fn apply_theme_pref"):
+    if needle not in main:
+        fail.append("main.rs 主题单源缺 " + needle)
+settings = rd("rust/apps/web/src/settings.rs")
+if "data-theme-pref" not in settings or "settings.theme" not in settings:
+    fail.append("设置外观深浅行缺失")
+build = rd("rust/apps/web/build.rs")
+for needle in ("expand_dark_theme", ':where(:not([data-theme=\\"light\\"]))',
+               ':where([data-theme=\\"dark\\"])'):
+    if needle not in build:
+        fail.append("build.rs 暗块展开缺 " + needle)
+editor_css = rd("rust/apps/web/styles/editor.css")
+if "body.mn-banner-present .editor-find-bar" not in editor_css or "--mn-banner-h" not in editor_css.split("body.mn-banner-present .editor-find-bar")[1][:220]:
+    fail.append("查找栏横幅避让缺失（须认 --mn-banner-h 量测单源）")
+# 负对照：源 CSS 不手工复制暗值——data-theme 只许
+# 出现在 color-scheme 规则，暗块恒 media 单源。
+for css in ("tokens", "base", "splash", "panels", "editor"):
+    for line in rd(f"rust/apps/web/styles/{css}.css").splitlines():
+        if "data-theme" in line and "color-scheme" not in line:
+            fail.append(f"{css}.css 手工 data-theme 规则（暗值须 build 展开）: {line.strip()[:60]}")
+index = rd("rust/apps/web/index.html")
+for needle in ("moment_theme_v1", 'html:where([data-theme="dark"]) body',
+               'html:where(:not([data-theme="light"])) body'):
+    if needle not in index:
+        fail.append("index 主题首帧/根段缺 " + needle)
+for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    lang = json.loads(rd(f"rust/apps/web/lang/{code}.json"))
+    for key in ("menu.find", "menu.find_sub", "settings.theme",
+                "settings.theme_system", "settings.theme_light",
+                "settings.theme_dark", "editor.find", "editor.find_count"):
+        if key not in lang:
+            fail.append(f"{code} 缺键 {key}")
+# 备份探针选择器：替换导入恒 danger，secondary 只
+# 余取消两处（a11y/smoke-settings 导出取消）。
+sec = []
+danger_replace = 0
+for t in pathlib.Path("tests").glob("*.mjs"):
+    txt = t.read_text(encoding="utf-8")
+    if ".backup-btn.secondary" in txt:
+        sec.append(t.name)
+    danger_replace += txt.count(".backup-btn.danger") - txt.count(".backup-btn.danger-solid")
+if sorted(sec) != ["probe_a11y.mjs", "smoke-rustweb-settings.mjs"]:
+    fail.append(f"backup-btn.secondary 残留面 {sorted(sec)}（只许取消两处）")
+if danger_replace < 100:
+    fail.append(f"backup-btn.danger 替换点仅 {danger_replace}（同步未全）")
+probe = rd("tests/probe_find_theme.mjs")
+for needle in ("find menu row present", "find count case-insensitive 1/3",
+               "find highlights present", "find next 2/3 and scrolls",
+               "find esc closes and clears highlights",
+               "find cmd+f opens bar", "find cmd+f not hijacked on home",
+               "find reopen restores highlights and count",
+               "find bar above resident banner and buttons hittable",
+               "find bar returns after banner leaves",
+               "theme forced light overrides system dark",
+               "theme persists across reload",
+               "fixture imported via danger replace"):
+    if needle not in probe:
+        fail.append("probe_find_theme 缺断言 " + needle)
+if fail:
+    print("§147 FAIL: " + "; ".join(fail)); raise SystemExit(1)
+print("✓ §147 查找菜单/Cmd+F/高亮+外观三档单源展开+五语键+备份 danger 选择器同步")
+PYEOF147
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

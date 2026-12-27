@@ -58,6 +58,7 @@ pub(in crate::editor) fn use_esc_close(
     bg: Signal<Option<String>>,
     mut link_for: Signal<Option<String>>,
     mut panel: Signal<Option<(String, String, f64, f64, f64)>>,
+    mut find_open: Signal<bool>,
     memo_id: String,
 ) {
 // Esc 关闭浮层（编辑态审计 B12，原版菜单组件的 document
@@ -78,7 +79,7 @@ use_effect(move || {
     let memo_id_esc = memo_id_esc.clone();
     spawn(async move {
         let mut eval = document::eval(
-            "if (window.__mnEsc) document.removeEventListener('keydown', window.__mnEsc, true); const f = (e) => { if (e.key !== 'Escape') return; if (e.target && e.target.closest && e.target.closest('.slash-link-form')) return; if (document.querySelector('.image-text-sheet, .card-menu-panel, .editor-export-panel, .editor-menu-panel, .bg-sheet, .slash-link-form, #slash-panel')) e.preventDefault(); dioxus.send('esc'); }; window.__mnEsc = f; document.addEventListener('keydown', f, true);",
+            "if (window.__mnEsc) document.removeEventListener('keydown', window.__mnEsc, true); const f = (e) => { if (e.key !== 'Escape') return; if (e.target && e.target.closest && e.target.closest('.slash-link-form')) return; if (document.querySelector('.image-text-sheet, .card-menu-panel, .editor-export-panel, .editor-menu-panel, .bg-sheet, .editor-find-bar, .slash-link-form, #slash-panel')) e.preventDefault(); dioxus.send('esc'); }; window.__mnEsc = f; document.addEventListener('keydown', f, true);",
         );
         while let Ok(msg) = eval.recv::<String>().await {
             if msg == "esc" {
@@ -108,6 +109,19 @@ use_effect(move || {
                 } else if *bg_open.read() {
                     diag::log("EDIT", "esc -> bg-sheet");
                     animate_bg_close(bg_open, bg_closing, bg_gen, bg_staged, BgAfter::None, data, bg, memo_id_esc.clone());
+                } else if *find_open.read() {
+                    // 查找栏（焦点不在输入内时兜底；输入
+                    // 内 Esc 由栏自带 handler 关并 stop）。只清
+                    // 高亮、保留 __mnFindState 序位供重开恢复
+                    // （与 find::FIND_CLEAR_JS 同口径）。
+                    diag::log("EDIT", "esc -> find src=editor-overlay");
+                    find_open.set(false);
+                    spawn(async move {
+                        let mut eval = document::eval(
+                            "try { CSS.highlights.delete('mn-find'); CSS.highlights.delete('mn-find-current'); } catch (e) {} dioxus.send(null);",
+                        );
+                        let _ = eval.recv::<serde_json::Value>().await;
+                    });
                 } else if link_for.read().is_some() {
                     diag::log("EDIT", "esc -> link-form");
                     link_for.set(None);

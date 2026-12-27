@@ -85,9 +85,13 @@ fn load_splash_consts() -> SplashConsts {
 /// 无 background-image、无静态 theme-color（开屏期
 /// meta 缺席沿既有结构、claim 归应用期 apply_root_bg）。
 fn build_root_fragment(c: &SplashConsts) -> String {
+    // 深浅三档同口径展开（feat_web_theme_toggle）：
+    // media 版加 :where(:not([data-theme="light"]))
+    // 守卫、另生成 [data-theme="dark"] 强制版，色值
+    // 仍只取 splash.rs 常量单源（生成物双写、源单写）。
     format!(
-        "<style>\n  html {{ height: 100%; }}\n  body {{ background-color: {}; }}\n  @media (prefers-color-scheme: dark) {{\n    body {{ background-color: {}; }}\n  }}\n</style>",
-        c.color_light, c.color_dark
+        "<style>\n  html {{ height: 100%; }}\n  body {{ background-color: {}; }}\n  @media (prefers-color-scheme: dark) {{\n    html:where(:not([data-theme=\"light\"])) body {{ background-color: {}; }}\n  }}\n  html:where([data-theme=\"dark\"]) body {{ background-color: {}; }}\n</style>",
+        c.color_light, c.color_dark, c.color_dark
     )
 }
 
@@ -206,6 +210,244 @@ fn strip_shell(seg: &str, js: bool) -> String {
     slim
 }
 
+/// 深浅主题展开（feat_web_theme_toggle，与 web
+/// build.rs 同机制双胞胎：外壳 CSS 暗块同口径展开，
+/// 源只写一份 media 暗块）：源 CSS 只写
+/// 一份 @media (prefers-color-scheme: dark) 暗块（暗值
+/// 单源、不手工复制），构建期展开为两版——media 版
+/// 选择器加 :where(:not([data-theme="light"])) 守卫
+/// （用户强制浅色时系统深色不生效），另生成
+/// [data-theme="dark"] 版（系统浅色时强制深色生效）。
+/// 守卫/属性一律裹 :where() 零特异性：展开前后级联
+/// 序与特异性逐值不变（body::before 暗渐变仍被其后
+/// 相对色段覆写、玻璃级联序不变），只改生效条件。
+/// 嵌套形态全覆盖：@supports/@media 内的暗块就地
+/// 展开（dark 版留原嵌套层）；组合条件
+/// (prefers-reduced-transparency) and (prefers-color-
+/// scheme: dark) 的 dark 版保留残余条件。选择器改写：
+/// :root/html 开头就地缀守卫，其余选择器前置
+/// html 守卫祖先。字符串感知扫描（与剥注释同纪律）。
+#[derive(Clone, Copy, PartialEq)]
+enum ThemeVer {
+    Guarded,
+    ForcedDark,
+}
+
+fn theme_guard(ver: ThemeVer) -> &'static str {
+    match ver {
+        ThemeVer::Guarded => ":where(:not([data-theme=\"light\"]))",
+        ThemeVer::ForcedDark => ":where([data-theme=\"dark\"])",
+    }
+}
+
+/// 扫描一段 CSS 的顶层规则：回调 (prelude, body)，
+/// body=None 为分号结尾语句（声明/@import 等）。
+/// 返回逐规则重组文本由调用方拼装——此处以闭包收
+/// 集输出。字符串/括号/方括号内分隔符不误判。
+fn scan_rules(src: &str, mut f: impl FnMut(&str, Option<&str>) -> String) -> String {
+    let b = src.as_bytes();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0;
+    while i < b.len() {
+        // 规则前导空白原样保留（minify 后段再折叠）。
+        let start = i;
+        let mut depth_paren = 0i32;
+        let mut term = None;
+        while i < b.len() {
+            match b[i] {
+                b'"' | b'\'' => {
+                    let q = b[i];
+                    i += 1;
+                    while i < b.len() {
+                        if b[i] == b'\\' {
+                            i += 1;
+                        } else if b[i] == q {
+                            break;
+                        }
+                        i += 1;
+                    }
+                }
+                b'(' | b'[' => depth_paren += 1,
+                b')' | b']' => depth_paren -= 1,
+                b'{' if depth_paren == 0 => {
+                    term = Some(b'{');
+                    break;
+                }
+                b';' if depth_paren == 0 => {
+                    term = Some(b';');
+                    break;
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        let prelude = &src[start..i];
+        match term {
+            Some(b';') => {
+                out += &f(prelude, None);
+                out.push(';');
+                i += 1;
+            }
+            Some(b'{') => {
+                // 平衡取块体（字符串感知）。
+                let body_start = i + 1;
+                let mut depth = 1i32;
+                i += 1;
+                while i < b.len() && depth > 0 {
+                    match b[i] {
+                        b'"' | b'\'' => {
+                            let q = b[i];
+                            i += 1;
+                            while i < b.len() {
+                                if b[i] == b'\\' {
+                                    i += 1;
+                                } else if b[i] == q {
+                                    break;
+                                }
+                                i += 1;
+                            }
+                        }
+                        b'{' => depth += 1,
+                        b'}' => depth -= 1,
+                        _ => {}
+                    }
+                    i += 1;
+                }
+                let body = &src[body_start..i - 1];
+                out += &f(prelude, Some(body));
+            }
+            _ => {
+                out += prelude;
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// 选择器表改写（逗号顶层拆分，:is()/:not() 内逗号
+/// 不拆）：逐选择器缀主题守卫。
+fn rewrite_selector_list(list: &str, ver: ThemeVer) -> String {
+    let guard = theme_guard(ver);
+    let mut parts: Vec<String> = Vec::new();
+    let b = list.as_bytes();
+    let mut depth = 0i32;
+    let mut start = 0;
+    for i in 0..b.len() {
+        match b[i] {
+            b'(' | b'[' => depth += 1,
+            b')' | b']' => depth -= 1,
+            b',' if depth == 0 => {
+                parts.push(list[start..i].to_string());
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(list[start..].to_string());
+    parts
+        .iter()
+        .map(|sel| {
+            let lead = &sel[..sel.len() - sel.trim_start().len()];
+            let trail = &sel[sel.trim_end().len()..];
+            let s = sel.trim();
+            if s.is_empty() {
+                return sel.clone();
+            }
+            for root in [":root", "html"] {
+                if let Some(rest) = s.strip_prefix(root) {
+                    if rest.is_empty()
+                        || !rest
+                            .chars()
+                            .next()
+                            .map(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+                            .unwrap_or(false)
+                    {
+                        return format!("{lead}{root}{guard}{rest}{trail}");
+                    }
+                }
+            }
+            format!("{lead}html{guard} {s}{trail}")
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+/// 暗块块体改写为指定版：样式规则选择器缀守卫，
+/// 容器 at-rule（@media/@supports/@layer/@container）
+/// 递归，其余 at-rule（@keyframes/@font-face 等）与
+/// 声明语句原样。
+fn rewrite_dark_body(body: &str, ver: ThemeVer) -> String {
+    scan_rules(body, |prelude, inner| match inner {
+        None => prelude.to_string(),
+        Some(inner) => {
+            let head = prelude.trim_start();
+            if head.starts_with('@') {
+                let name: String = head[1..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
+                    .collect();
+                if matches!(name.as_str(), "media" | "supports" | "layer" | "container") {
+                    format!("{prelude}{{{}}}", rewrite_dark_body(inner, ver))
+                } else {
+                    format!("{prelude}{{{inner}}}")
+                }
+            } else {
+                format!(
+                    "{}{{{}}}",
+                    rewrite_selector_list(prelude, ver),
+                    // 嵌套规则（CSS nesting）内的暗条件
+                    // 由 expand 递归处理；声明原样。
+                    expand_dark_theme(inner)
+                )
+            }
+        }
+    })
+}
+
+/// @media prelude 是否含深色条件；残余条件 = 摘除
+/// (prefers-color-scheme: dark) 分量后的其余 and 分量
+/// （空 = 无残余）。
+fn dark_media_residual(prelude: &str) -> Option<String> {
+    let head = prelude.trim_start();
+    if !head.starts_with("@media") {
+        return None;
+    }
+    let cond = head["@media".len()..].trim();
+    if !cond.contains("prefers-color-scheme") || !cond.contains("dark") {
+        return None;
+    }
+    let rest: Vec<&str> = cond
+        .split(" and ")
+        .filter(|p| !p.contains("prefers-color-scheme"))
+        .collect();
+    Some(rest.join(" and "))
+}
+
+/// 全文展开：暗 media 块 → 守卫 media 版 + 强制深版
+/// （原位相邻、序不变）；其余容器递归、样式规则块体
+/// 递归（嵌套暗块同口径），声明与语句原样。
+fn expand_dark_theme(src: &str) -> String {
+    scan_rules(src, |prelude, inner| match inner {
+        None => prelude.to_string(),
+        Some(inner) => {
+            if let Some(residual) = dark_media_residual(prelude) {
+                let guarded = rewrite_dark_body(inner, ThemeVer::Guarded);
+                let forced = rewrite_dark_body(inner, ThemeVer::ForcedDark);
+                if residual.is_empty() {
+                    format!("{prelude}{{{guarded}}}{forced}")
+                } else {
+                    format!(
+                        "{prelude}{{{guarded}}}@media {residual} {{{forced}}}"
+                    )
+                }
+            } else {
+                format!("{prelude}{{{}}}", expand_dark_theme(inner))
+            }
+        }
+    })
+}
+
 fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> String {
     let head_a = HEAD_A.replacen("<head>\n", &format!("<head>\n{}\n", BANNER), 1);
     let mut s = String::new();
@@ -219,9 +461,9 @@ fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> Strin
     s += HEAD_B;
     s += shell_css::BODY_RULE;
     s += "\n";
-    s += &strip_shell(shell_css::SHELL_CSS, false);
+    s += &expand_dark_theme(&strip_shell(shell_css::SHELL_CSS, false));
     s += "\n";
-    s += &strip_shell(shell_css::STATIC_SPLASH_CSS, false);
+    s += &expand_dark_theme(&strip_shell(shell_css::STATIC_SPLASH_CSS, false));
     s += JOINT_PRE_MIGRATION;
     // 静态开屏片段（背板首帧）：与应用开屏页同一件 SVG
     //（face::build_fragment 与 splash.rs SPLASH_SVG_HTML
@@ -375,8 +617,15 @@ fn main() {
             // 即偶发错图标（浅色深图标实报）。
             for token in [
                 "#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: none; }",
-                "#mn-splash-static .mn-splash-logo-l, #mn-splash .mn-splash-logo-l { display: none; }",
-                "#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }",
+                // 深浅三档展开后暗版双形（守卫 media 版 +
+                // 强制深版，feat_web_theme_toggle 改判）。
+                "html:where(:not([data-theme=\"light\"])) #mn-splash-static .mn-splash-logo-l, html:where(:not([data-theme=\"light\"])) #mn-splash .mn-splash-logo-l { display: none; }",
+                "html:where(:not([data-theme=\"light\"])) #mn-splash-static .mn-splash-logo-d, html:where(:not([data-theme=\"light\"])) #mn-splash .mn-splash-logo-d { display: block; }",
+                "html:where([data-theme=\"dark\"]) #mn-splash-static .mn-splash-logo-l, html:where([data-theme=\"dark\"]) #mn-splash .mn-splash-logo-l { display: none; }",
+                "html:where([data-theme=\"dark\"]) #mn-splash-static .mn-splash-logo-d, html:where([data-theme=\"dark\"]) #mn-splash .mn-splash-logo-d { display: block; }",
+                // 首帧主题预置（moment_theme_v1 → data-theme，
+                // 根段样式生效前落定、防强制档闪色）。
+                "localStorage.getItem('moment_theme_v1')",
             ] {
                 if !index.contains(token) {
                     println!("✗ 外壳开屏 CSS 未双罩两容器（图标竞态锁）: {token}");

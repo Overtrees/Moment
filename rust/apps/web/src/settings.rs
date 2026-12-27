@@ -290,6 +290,11 @@ pub(crate) fn SettingsView(
         .map(|l| l.native)
         .unwrap_or("");
     let fs = font_size.read().clone();
+    // 外观三档（feat_web_theme_toggle）：初值认持久
+    // 单源 crate::theme_pref，切换经 apply_theme_pref
+    // 落地属性+持久+广播（App 根色/玻璃同路重派生）。
+    let mut theme = use_signal(|| crate::theme_pref().to_string());
+    let theme_now = theme.read().clone();
     // 回收行计数：与回收页行集同源（回收集派生单点
     // recycle::recycle_count），集空不显数字。
     let recycle_n = crate::recycle::recycle_count(&data.read().memos);
@@ -337,7 +342,30 @@ pub(crate) fn SettingsView(
                 div { class: "section-header section-head-tight", "{i18n::t(\"settings.appearance\")}" }
                 div { class: "list-group",
                     div { class: "swipe-wrapper",
-                        div { class: "list-item", style: "cursor:default;",
+                        div { class: "list-item list-item-static",
+                            div { class: "item-left",
+                                div { class: "item-title",
+                                    span { class: "item-title-text", "{i18n::t(\"settings.theme\")}" }
+                                }
+                            }
+                            div { class: "seg-row",
+                                for (key, label) in [("system", "settings.theme_system"), ("light", "settings.theme_light"), ("dark", "settings.theme_dark")] {
+                                    button {
+                                        class: if theme_now == key { "seg-btn sel" } else { "seg-btn" },
+                                        key: "{key}",
+                                        "data-theme-pref": "{key}",
+                                        onclick: move |_| {
+                                            crate::apply_theme_pref(key, true);
+                                            theme.set(key.to_string());
+                                        },
+                                        "{i18n::t(label)}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    div { class: "swipe-wrapper",
+                        div { class: "list-item list-item-static",
                             div { class: "item-left",
                                 div { class: "item-title",
                                     span { class: "item-title-text", "{i18n::t(\"settings.font_size\")}" }

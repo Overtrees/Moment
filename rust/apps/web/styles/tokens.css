@@ -1,4 +1,8 @@
 :root {
+  /* 外观三档（feat_web_theme_toggle）：跟随系统双值、
+     强制档单值——滚动条/表单控件 UA 配色随档，
+     与 build.rs 展开的暗块守卫同口径。 */
+  color-scheme: light dark;
   /* 基础色板 */
   /* 浅色根背景 2026-11-28 改判 #DAE3F0：用户裁定全页面
      浅色默认底色统一（与原生同批），深色值不动；编辑器
@@ -489,6 +493,9 @@
   inherits: false;
   initial-value: 0;
 }
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 @media (prefers-color-scheme: dark) {
   :root {

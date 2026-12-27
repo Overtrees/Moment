@@ -4,13 +4,15 @@
 <!-- 本文件由 moment-gen-index 生成，禁手改：维护源 = rust/tools/gen-index（.rs），重生成 cargo run -p moment-gen-index -- --apply，--check 逐字节锁（verify_rustweb §51）。 -->
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<script>try{var t=localStorage.getItem('moment_theme_v1');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <!-- MN-ROOT-GEN:BEGIN -->
 <style>
   html { height: 100%; }
   body { background-color: #1462C4; }
   @media (prefers-color-scheme: dark) {
-    body { background-color: #131315; }
+    html:where(:not([data-theme="light"])) body { background-color: #131315; }
   }
+  html:where([data-theme="dark"]) body { background-color: #131315; }
 </style>
 <!-- MN-ROOT-GEN:END -->
 <!-- MN-APP-CONFIG:INJECT -->
@@ -31,8 +33,10 @@
 #mn-swupd .mn-swupd-close:active { background: rgba(127, 127, 127, 0.10); }
 @keyframes mnSwupdIn { from { opacity: 0; transform: translateY(12px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (prefers-color-scheme: dark) {
-#mn-swupd { background: #1c1c1e; -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); border-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+html:where(:not([data-theme="light"])) #mn-swupd { background: #1c1c1e; -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); border-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
 }
+html:where([data-theme="dark"]) #mn-swupd { background: #1c1c1e; -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); border-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+
 #mn-rescue-bar { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 6001; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 28px; background: #ffffff; -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); border: 0.5px solid rgba(0, 0, 0, 0.18); font-size: 14px; color: #1a1a1a; box-sizing: border-box; overflow: hidden; animation: mnSwupdIn 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 #mn-rescue-bar .mn-rescue-bar-text { flex: 1; min-width: 0; font-weight: 400; line-height: 1.35; }
 #mn-rescue-bar .mn-rescue-bar-btn { flex-shrink: 0; background: none; border: none; padding: 6px 10px; margin: -6px -4px -6px 0; font-size: 14px; font-weight: 700; color: #007aff; cursor: pointer; font-family: inherit; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
@@ -54,41 +58,59 @@
 #mn-rescue .mn-rescue-export { background: rgba(0, 122, 255, 0.12); color: #007aff; }
 #mn-rescue .mn-rescue-close { background: rgba(0, 0, 0, 0.05); color: #1c1c1e; }
 @media (prefers-color-scheme: dark) {
-#mn-rescue-bar { background: #1c1c1e; -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); border-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
-#mn-rescue .mn-rescue-card { background: #1c1c1e; border-color: rgba(255, 255, 255, 0.12); color: #f2f2f7; -webkit-backdrop-filter: none; backdrop-filter: none; }
-#mn-rescue .mn-rescue-boundary { color: #d1d1d6; }
-#mn-rescue .mn-rescue-snap-title { color: #98989d; }
-#mn-rescue .mn-rescue-snap { background: rgba(255, 255, 255, 0.07); }
-#mn-rescue .mn-rescue-export { background: rgba(0, 122, 255, 0.22); }
-#mn-rescue .mn-rescue-close { background: rgba(255, 255, 255, 0.09); color: #f2f2f7; }
+html:where(:not([data-theme="light"])) #mn-rescue-bar { background: #1c1c1e; -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); border-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-card { background: #1c1c1e; border-color: rgba(255, 255, 255, 0.12); color: #f2f2f7; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-boundary { color: #d1d1d6; }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-snap-title { color: #98989d; }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-snap { background: rgba(255, 255, 255, 0.07); }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-export { background: rgba(0, 122, 255, 0.22); }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-close { background: rgba(255, 255, 255, 0.09); color: #f2f2f7; }
 }
+html:where([data-theme="dark"]) #mn-rescue-bar { background: #1c1c1e; -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); border-color: rgba(255, 255, 255, 0.2); color: #ffffff; }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-card { background: #1c1c1e; border-color: rgba(255, 255, 255, 0.12); color: #f2f2f7; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-boundary { color: #d1d1d6; }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-snap-title { color: #98989d; }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-snap { background: rgba(255, 255, 255, 0.07); }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-export { background: rgba(0, 122, 255, 0.22); }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-close { background: rgba(255, 255, 255, 0.09); color: #f2f2f7; }
+
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
 #mn-rescue .mn-rescue-card { background: rgba(255, 255, 255, 0.80); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
 #mn-swupd { background: rgba(255, 255, 255, 0.80); }
 #mn-rescue-bar { background: rgba(255, 255, 255, 0.80); }
 @media (prefers-color-scheme: dark) {
-#mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
-#mn-swupd { background: rgba(28, 28, 30, 0.84); }
-#mn-rescue-bar { background: rgba(28, 28, 30, 0.84); }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
+html:where(:not([data-theme="light"])) #mn-swupd { background: rgba(28, 28, 30, 0.84); }
+html:where(:not([data-theme="light"])) #mn-rescue-bar { background: rgba(28, 28, 30, 0.84); }
 }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
+html:where([data-theme="dark"]) #mn-swupd { background: rgba(28, 28, 30, 0.84); }
+html:where([data-theme="dark"]) #mn-rescue-bar { background: rgba(28, 28, 30, 0.84); }
+
 }
 @supports not (backdrop-filter: blur(1px)) and not (-webkit-backdrop-filter: blur(1px)) {
 #mn-rescue .mn-rescue-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #mn-swupd { background: rgba(255, 255, 255, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; }
 #mn-rescue-bar { background: rgba(255, 255, 255, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-color-scheme: dark) {
-#mn-swupd { background: rgba(28, 28, 30, 0.98); }
-#mn-rescue-bar { background: rgba(28, 28, 30, 0.98); }
+html:where(:not([data-theme="light"])) #mn-swupd { background: rgba(28, 28, 30, 0.98); }
+html:where(:not([data-theme="light"])) #mn-rescue-bar { background: rgba(28, 28, 30, 0.98); }
 }
+html:where([data-theme="dark"]) #mn-swupd { background: rgba(28, 28, 30, 0.98); }
+html:where([data-theme="dark"]) #mn-rescue-bar { background: rgba(28, 28, 30, 0.98); }
+
 }
 @media (prefers-reduced-transparency: reduce) {
 #mn-rescue .mn-rescue-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #mn-swupd { background: rgba(255, 255, 255, 0.98); -webkit-backdrop-filter: none; backdrop-filter: none; }
 #mn-rescue-bar { background: rgba(255, 255, 255, 0.98); -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-color-scheme: dark) {
-#mn-swupd { background: rgba(28, 28, 30, 0.99); }
-#mn-rescue-bar { background: rgba(28, 28, 30, 0.99); }
+html:where(:not([data-theme="light"])) #mn-swupd { background: rgba(28, 28, 30, 0.99); }
+html:where(:not([data-theme="light"])) #mn-rescue-bar { background: rgba(28, 28, 30, 0.99); }
 }
+html:where([data-theme="dark"]) #mn-swupd { background: rgba(28, 28, 30, 0.99); }
+html:where([data-theme="dark"]) #mn-rescue-bar { background: rgba(28, 28, 30, 0.99); }
+
 }
 
 #mn-splash-static, #mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
@@ -102,10 +124,14 @@
 @keyframes mnSplashBreathTagCss { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(-0.9%); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0); } }
 }
 @media (prefers-color-scheme: dark) {
-#mn-splash-static .mn-splash-logo-l, #mn-splash .mn-splash-logo-l { display: none; }
-#mn-splash-static .mn-splash-logo-d, #mn-splash .mn-splash-logo-d { display: block; }
-#mn-splash-static .mn-splash-tagline, #mn-splash .mn-splash-tagline { fill: #F5F5F7; }
+html:where(:not([data-theme="light"])) #mn-splash-static .mn-splash-logo-l, html:where(:not([data-theme="light"])) #mn-splash .mn-splash-logo-l { display: none; }
+html:where(:not([data-theme="light"])) #mn-splash-static .mn-splash-logo-d, html:where(:not([data-theme="light"])) #mn-splash .mn-splash-logo-d { display: block; }
+html:where(:not([data-theme="light"])) #mn-splash-static .mn-splash-tagline, html:where(:not([data-theme="light"])) #mn-splash .mn-splash-tagline { fill: #F5F5F7; }
 }
+html:where([data-theme="dark"]) #mn-splash-static .mn-splash-logo-l, html:where([data-theme="dark"]) #mn-splash .mn-splash-logo-l { display: none; }
+html:where([data-theme="dark"]) #mn-splash-static .mn-splash-logo-d, html:where([data-theme="dark"]) #mn-splash .mn-splash-logo-d { display: block; }
+html:where([data-theme="dark"]) #mn-splash-static .mn-splash-tagline, html:where([data-theme="dark"]) #mn-splash .mn-splash-tagline { fill: #F5F5F7; }
+
 @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
 #mn-splash-static .mn-splash-art, #mn-splash .mn-splash-art { aspect-ratio: 1179 / 2556; width: auto; height: calc(100% * 2556 / 1179); left: 50%; right: auto; transform: translateX(-50%); top: calc(50% - 100% * 2556 / 2358); bottom: auto; }
 }

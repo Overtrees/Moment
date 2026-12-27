@@ -43,6 +43,7 @@ mod cards;
 mod clipmat;
 mod columns;
 mod dispatch;
+mod find;
 pub(crate) mod export;
 mod hooks;
 use hooks::{
@@ -62,6 +63,7 @@ use dispatch::{
     apply_memo_to_data, build_memo_update, handle_bridge_msg, perf_now_ms, queue_inline_paints,
     save_memo_delta, PersistHandle,
 };
+use find::{use_find_shortcut, FindBar};
 use layers::{BgSheetLayer, CardMenuLayer, MenuLayer, TextSheetLayer, TitleDock};
 use sheets::{
     animate_bg_close, animate_menu_close, animate_text_sheet_close, bg_color_name,
@@ -303,6 +305,8 @@ pub fn Editor(
     let Columns { avatar_url, dom_set, bg, twopane, wide } = hooks::use_columns(data, memo_id.clone(), doc, bg_init, layout_init, avatar_held, layout_sig);
 
     let MenuSignals { mut menu_open, bg_open, mut menu_closing, mut menu_gen, bg_closing, bg_gen, bg_staged } = hooks::use_menu_signals();
+    // 页内查找开合（feat_web_find）：菜单行/Cmd+F 唤起，查找栏本体 find::FindBar。
+    let find_open = use_signal(|| false);
 
     // 编辑页失败提示走失败 toast 通道（failtoast，
     // 用户 2026-12-08 裁定去除原错误徽章浮点）：失败
@@ -399,7 +403,8 @@ pub fn Editor(
     // 安装捕获/恢复，卸载经 sync_editor_cleanup 补捕摘除。
     hooks::use_scroll_restore(memo_id.clone(), is_new);
 
-    hooks::use_esc_close(text_sheet, text_sheet_closing, text_sheet_gen, card_menu, card_edit, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open, bg_closing, bg_gen, bg_staged, data, bg, link_for, panel, memo_id.clone());
+    hooks::use_esc_close(text_sheet, text_sheet_closing, text_sheet_gen, card_menu, card_edit, show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu, menu_closing, menu_gen, bg_open, bg_closing, bg_gen, bg_staged, data, bg, link_for, panel, find_open, memo_id.clone());
+    use_find_shortcut(find_open);
 
     hooks::use_resume_watch(show_export, export_closing, menu_open, export_gen, export_anim, export_to_menu);
 
@@ -935,8 +940,9 @@ pub fn Editor(
                 }
             }
             CardMenuLayer { card_menu, card_edit, sel_block, doc, title, data, persist: persist.clone() }
-            MenuLayer { memo_id: memo_id.clone(), memo_updated: updated_sig.read().clone(), doc, title, data, manifest, persist: persist.clone(), menu_open, menu_closing, menu_gen, show_export, export_closing, export_gen, export_anim, export_to_menu, bg_open, twopane, hist, hist_idx, hist_clock, epoch, avatar_url, bg, focus_req, focus_hint, ed_msg: ed_status.msg, ed_seq: ed_status.seq, ed_kind: ed_status.kind, layout_sig }
+            MenuLayer { memo_id: memo_id.clone(), memo_updated: updated_sig.read().clone(), doc, title, data, manifest, persist: persist.clone(), menu_open, menu_closing, menu_gen, show_export, export_closing, export_gen, export_anim, export_to_menu, bg_open, twopane, hist, hist_idx, hist_clock, epoch, avatar_url, bg, focus_req, focus_hint, ed_msg: ed_status.msg, ed_seq: ed_status.seq, ed_kind: ed_status.kind, layout_sig, find_open }
             BgSheetLayer { bg_open, bg_closing, bg_gen, bg_staged, bg, bg_state: bg_state.clone(), data, memo_id: memo_id.clone() }
+            FindBar { open: find_open }
             // A-3 登记（批 14，2026-11-25 判定不做）：编辑页根
             // 节点层级与原版差一层——原版两层（.editor-stage
             // 动画+背景 / 内容），Rust 三层（.editor-stage →

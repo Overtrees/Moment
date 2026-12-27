@@ -379,6 +379,7 @@ pub(super) fn MenuLayer(
     ed_seq: Signal<u64>,
     ed_kind: Signal<&'static str>,
     layout_sig: Signal<Option<moment_core::MemoLayout>>,
+    find_open: Signal<bool>,
 ) -> Element {
     let ed_status = crate::settings::Toast {
         msg: ed_msg,
@@ -1147,6 +1148,19 @@ pub(super) fn MenuLayer(
                             span { class: "menu-copy",
                                 span { class: "menu-title", "{crate::i18n::t(\"menu.redo\")}" }
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.redo_sub\")}" }
+                            }
+                        }
+                        button {
+                            class: "menu-item",
+                            onclick: move |_| {
+                                animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
+                                find_open.set(true);
+                                diag::log("EDIT", "find open src=menu");
+                            },
+                            span { class: "menu-icon", crate::icons::Icon { name: "search".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--editor-menu-icon-color)".to_string() } }
+                            span { class: "menu-copy",
+                                span { class: "menu-title", "{crate::i18n::t(\"menu.find\")}" }
+                                span { class: "menu-sub", "{crate::i18n::t(\"menu.find_sub\")}" }
                             }
                         }
                         label { class: "menu-item menu-item-spaced", r#for: "file-attach",

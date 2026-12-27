@@ -403,7 +403,8 @@ use_effect(move || {
              const mq = window.matchMedia('(prefers-color-scheme: dark)'); \
              const onScheme = () => dioxus.send('scheme'); \
              mq.addEventListener('change', onScheme); \
-             window.__mnSchemeCleanup = () => { mq.removeEventListener('change', onScheme); window.__mnSchemeCleanup = null; };",
+             window.addEventListener('mn-theme-change', onScheme); \
+             window.__mnSchemeCleanup = () => { mq.removeEventListener('change', onScheme); window.removeEventListener('mn-theme-change', onScheme); window.__mnSchemeCleanup = null; };",
         );
         while let Ok(msg) = eval.recv::<String>().await {
             if msg == "scheme" {

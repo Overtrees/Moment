@@ -118,13 +118,67 @@ fn spawn_list_scroll_listener(mut scroll_y: Signal<f64>) {
     });
 }
 
-/// 当前系统配色（同步直读 matchMedia，与 editor::
-/// is_dark_mode 同口径）。仅供根色派生输入摘要记 scheme
-/// 分项——派生本体不读它（配色经 effective_bg 内部同口
-/// 径体现），只作 Diag 呈现。
+/// 外观偏好单源（feat_web_theme_toggle）：三档
+/// system/light/dark，localStorage moment_theme_v1
+/// 持久；documentElement data-theme 属性为运行时
+/// 真值（light/dark 在位、system 缺席）——CSS 暗块
+/// 经 build.rs 展开认此属性（守卫版+强制深版），
+/// index 首帧脚本同键预置防闪。设置页分段经
+/// set_theme_pref 落地并广播 mn-theme-change，
+/// App/编辑器 scheme 监听同路 bump 重派生。
+pub(crate) fn theme_pref() -> &'static str {
+    let stored = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item("moment_theme_v1").ok().flatten());
+    match stored.as_deref() {
+        Some("light") => "light",
+        Some("dark") => "dark",
+        _ => "system",
+    }
+}
+
+/// 偏好落地：属性 + 持久 + 广播（不广播版供启动
+/// 对齐 index 预置与存量值，监听尚未注册）。
+pub(crate) fn apply_theme_pref(pref: &str, broadcast: bool) {
+    let Some(w) = web_sys::window() else { return };
+    if let Some(el) = w.document().and_then(|d| d.document_element()) {
+        match pref {
+            "light" | "dark" => {
+                let _ = el.set_attribute("data-theme", pref);
+            }
+            _ => {
+                let _ = el.remove_attribute("data-theme");
+            }
+        }
+    }
+    if let Some(s) = w.local_storage().ok().flatten() {
+        let _ = s.set_item("moment_theme_v1", pref);
+    }
+    if broadcast {
+        if let Ok(ev) = web_sys::Event::new("mn-theme-change") {
+            let _ = w.dispatch_event(&ev);
+        }
+        diag::log("APP", &format!("theme pref={pref} src=settings"));
+    }
+}
+
+/// 当前生效配色（data-theme 优先于系统，与 editor::
+/// is_dark_mode 同口径单源在此）。根色派生输入摘要、
+/// 开屏/列表/插件深浅判定全认此口径。
 pub(crate) fn scheme_is_dark() -> bool {
-    web_sys::window()
-        .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
+    let Some(w) = web_sys::window() else {
+        return false;
+    };
+    if let Some(el) = w.document().and_then(|d| d.document_element()) {
+        match el.get_attribute("data-theme").as_deref() {
+            Some("dark") => return true,
+            Some("light") => return false,
+            _ => {}
+        }
+    }
+    w.match_media("(prefers-color-scheme: dark)")
+        .ok()
+        .flatten()
         .map(|m| m.matches())
         .unwrap_or(false)
 }
@@ -134,10 +188,15 @@ pub(crate) fn scheme_is_dark() -> bool {
 /// 与相关重渲染。App 永不卸载，spawn 依附 App 作用域安全。
 fn spawn_scheme_listener(mut scheme_tick: Signal<u32>) {
     use dioxus::prelude::*;
+    // 启动对齐：index 首帧脚本已按 moment_theme_v1
+    // 预置 data-theme，此处同值重申（旧 index 缓存
+    // 无预置时由应用补齐，属性与持久恒一致）。
+    apply_theme_pref(theme_pref(), false);
     spawn(async move {
         let mut eval = document::eval(
             "const mq = window.matchMedia('(prefers-color-scheme: dark)'); \
              mq.addEventListener('change', () => dioxus.send('scheme')); \
+             window.addEventListener('mn-theme-change', () => dioxus.send('scheme')); \
              dioxus.send('ready');",
         );
         while let Ok(msg) = eval.recv::<String>().await {
@@ -504,13 +563,25 @@ fn distribute_theme_color(color: Option<&str>) {
         return;
     };
     let Some(hex) = rgb_str_to_hex(&bgc) else { return };
-    // None（根页面色）双 meta 分值；Some（单值根色，
-    // 已按当前 scheme 派生）双 meta 同值（既有口径）。
+    // None（根页面色）：跟随系统双 meta 分值、强制
+    // 档双 meta 同强制值（浏览器按系统 media 取生效
+    // 者，强制档下两路同值才不被系统盖回）；Some
+    // （单值根色，已按当前 scheme 派生）双 meta 同值。
     let pair: [(&str, &str); 2] = match color {
-        None => [
-            ("(prefers-color-scheme: light)", ROOT_BG_LIGHT),
-            ("(prefers-color-scheme: dark)", ROOT_BG_DARK),
-        ],
+        None => match theme_pref() {
+            "light" => [
+                ("(prefers-color-scheme: light)", ROOT_BG_LIGHT),
+                ("(prefers-color-scheme: dark)", ROOT_BG_LIGHT),
+            ],
+            "dark" => [
+                ("(prefers-color-scheme: light)", ROOT_BG_DARK),
+                ("(prefers-color-scheme: dark)", ROOT_BG_DARK),
+            ],
+            _ => [
+                ("(prefers-color-scheme: light)", ROOT_BG_LIGHT),
+                ("(prefers-color-scheme: dark)", ROOT_BG_DARK),
+            ],
+        },
         Some(_) => [
             ("(prefers-color-scheme: light)", hex.as_str()),
             ("(prefers-color-scheme: dark)", hex.as_str()),

@@ -50,7 +50,7 @@ pub(super) fn sync_editor_cleanup() {
             Err(_) => "err",
         }
     }
-    const NAMES: [&str; 9] = [
+    const NAMES: [&str; 10] = [
         "__mnBgCleanup",
         "__mnSchemeCleanup",
         "__mnBridgeCleanup",
@@ -60,6 +60,7 @@ pub(super) fn sync_editor_cleanup() {
         "__mnEsc",
         "__mnResume",
         "__mnTypedMark",
+        "__mnFindKey",
     ];
     let census = |wv: &wasm_bindgen::JsValue| -> String {
         NAMES
@@ -128,6 +129,25 @@ pub(super) fn sync_editor_cleanup() {
             }
         }
         let _ = js_sys::Reflect::set(wv, &"__mnTypedMark".into(), &null);
+        // 查找面（feat_web_find）：摘 Cmd+F capture 监听
+        // + 清 Custom Highlight（临时呈现不残留到列表页）。
+        if let Ok(f) = js_sys::Reflect::get(wv, &"__mnFindKey".into()) {
+            if let Some(func) = f.dyn_ref::<js_sys::Function>() {
+                let _ = d.remove_event_listener_with_callback_and_bool("keydown", func, true);
+            }
+        }
+        let _ = js_sys::Reflect::set(wv, &"__mnFindKey".into(), &null);
+        if let Ok(css) = js_sys::Reflect::get(wv, &"CSS".into()) {
+            if let Ok(hl) = js_sys::Reflect::get(&css, &"highlights".into()) {
+                if let Ok(del) = js_sys::Reflect::get(&hl, &"delete".into()) {
+                    if let Some(func) = del.dyn_ref::<js_sys::Function>() {
+                        let _ = func.call1(&hl, &"mn-find".into());
+                        let _ = func.call1(&hl, &"mn-find-current".into());
+                    }
+                }
+            }
+        }
+        let _ = js_sys::Reflect::set(wv, &"__mnFindState".into(), &null);
     }
     let post = census(wv);
     let bbbg = w
