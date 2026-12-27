@@ -1,7 +1,7 @@
 // ── Moment 扩展脚本宿主（JavaScriptCore 沙箱）──
 // 阶段四（docs/MCP-BRIDGE-UPGRADE.md §1.4/§2.3）：
 // JSC 系统框架零打包；无 DOM/文件/网络，宿主只
-// 注入 moment 对象（call/log/capabilities）。
+// 注入 moment 对象（call/log/confirm/capabilities/ui/data）。
 // moment.call 与 MCP 工具同路分发：同一
 // BridgeDispatcher、同一 scope 门、同一两段提交
 // 与快照管线、同一 Diag 记行（src=plugin:<id>），
@@ -10,11 +10,15 @@
 // 仅限本宿主单点传入，分发器锁 [304] 核）。
 //
 // 资源上限：执行超时 5s（watchdog 判超时回
-// plugin_timeout；JSC 无公开中断 API，纯计算
-// 死循环线程无法强杀——deadline 门使一切
-// moment.call 在超时后必拒、单并发闸使超时未
-// 退出的插件占住运行位直至线程退出或 App 重
-// 启，CPU 档位 utility 限影响面）、单次运行
+// plugin_timeout 并持久停用该插件——宿主
+// API 一期③短期口径：手动在扩展页再启用才
+// 可再跑，横幅点名呈现；JSC 无公开中断
+// API，纯计算死循环线程无法强杀——deadline
+// 门使一切 moment.call/data/ui 在超时后必
+// 拒、单并发闸使超时未退出的插件占住运行
+// 位直至线程退出或 App 重启，CPU 档位
+// utility 限影响面。进程隔离/可中断引擎
+// 为远期项，未批准不开）、单次运行
 // moment.call 配额 200、脚本体积上限见包解析
 // （256KB）、回包载荷上限 256KB。脚本异常经
 // exceptionHandler 隔离回 plugin_script_error，
@@ -56,6 +60,15 @@ final class BridgePluginHost: ObservableObject {
     static let timeoutSeconds: TimeInterval = 5
     static let maxCallsPerRun = 200
     static let maxResultBytes = 256 * 1024
+    /// confirm/log 统一语义（宿主 API 一期⑧）：
+    /// confirm 等待不计执行超时（deadline
+    /// 顺延）、单次等待上限 180s、单次运行
+    /// 限 10 次（超限回 false 默认拒绝）；
+    /// log 单次运行限 100 条（超限丢弃并记
+    /// 一行账，不刷 Diag 环）。
+    static let confirmWaitSeconds: TimeInterval = 180
+    static let maxConfirmsPerRun = 10
+    static let maxLogsPerRun = 100
 
     /// 单并发闸：同时只跑一个插件（超时未退
     /// 出的线程同样占位，见文件头）。
@@ -186,7 +199,16 @@ final class BridgePluginHost: ObservableObject {
                 "PLUGIN run_timeout id=\(pkg.id) "
                 + "limit=\(Int(Self.timeoutSeconds))s "
                 + "src=plugin:\(pkg.id)")
+            // 超时即持久停用（一期③）：落盘启
+            // 用集移除，手动再启用才可再跑；横
+            // 幅保留至用户知悉，不随线程退出清。
             DispatchQueue.main.async { [weak self] in
+                BridgePluginStore.shared
+                    .setEnabled(pkg.id, false)
+                DiagLog.shared.log(.warn,
+                    "PLUGIN timeout_auto_disabled "
+                    + "id=\(pkg.id) "
+                    + "src=plugin:\(pkg.id)")
                 self?.timeoutNotice = (
                     id: pkg.id,
                     name: pkg.manifest.name)
@@ -213,13 +235,9 @@ final class BridgePluginHost: ObservableObject {
                     .endSession(id: pkg.id)
             }
             gate.signal()
-            // 线程真退出即清超时态（运行位已释，
-            // 横幅解围使命完成）。
-            DispatchQueue.main.async { [weak self] in
-                if self?.timeoutNotice?.id == pkg.id {
-                    self?.timeoutNotice = nil
-                }
-            }
+            // 超时横幅不随线程退出清（一期③）：
+            // 插件已被持久停用，横幅保留至用户
+            // 知悉关闭，扩展页开关呈停用态。
             let ms = Int(
                 Date().timeIntervalSince(t0) * 1000)
             DiagLog.shared.log(
@@ -244,6 +262,8 @@ private final class PluginRunSession {
     private var deadline: Date
     private let deadlineLock = NSLock()
     private var callCount = 0
+    private var logCount = 0
+    private var confirmCount = 0
     /// 持续处理取消面：系统进度 UI 取消/过期
     /// 单点置位，后续 call/ui 全拒
     /// plugin_cancelled（锁 [316]）。
@@ -306,11 +326,17 @@ private final class PluginRunSession {
         var detail = ""
         if let value, !value.isUndefined, !value.isNull {
             detail = value.toString() ?? ""
+            // 返回值超限报错不静默截断报成功
+            // （一期⑧，与 Web resultBytes 同码）。
             if detail.utf8.count
                 > BridgePluginHost.maxResultBytes {
-                // 返回值超限回码不静默截断报成功
-                // （一期契约）。
-                return (false, "plugin_result_too_large",
+                DiagLog.shared.log(.warn,
+                    "PLUGIN result_too_large "
+                    + "id=\(package.id) "
+                    + "bytes=\(detail.utf8.count) "
+                    + "src=plugin:\(package.id)")
+                return (false,
+                        "plugin_result_too_large",
                         callCount)
             }
         }
@@ -339,6 +365,24 @@ private final class PluginRunSession {
         let logBlock: @convention(block)
             (String) -> Void = { [weak self] message in
             guard let self else { return }
+            // log 限速（一期⑧）：超限丢弃，
+            // 只在首超记一行账防刷 Diag 环。
+            self.logCount += 1
+            if self.logCount
+                > BridgePluginHost.maxLogsPerRun {
+                if self.logCount
+                    == BridgePluginHost
+                        .maxLogsPerRun + 1 {
+                    DiagLog.shared.log(.warn,
+                        "PLUGIN log_rate_limited "
+                        + "id=\(self.package.id) "
+                        + "limit="
+                        + "\(BridgePluginHost.maxLogsPerRun)"
+                        + " src=plugin:"
+                        + "\(self.package.id)")
+                }
+                return
+            }
             DiagLog.shared.log(.info,
                 "PLUGIN log id=\(self.package.id) "
                 + String(message.prefix(512))
@@ -358,66 +402,30 @@ private final class PluginRunSession {
             confirmBlock,
             forKeyedSubscript: "__momentConfirm"
                 as NSString)
+        let dataBlock: @convention(block)
+            (String, String, String) -> String = {
+            [weak self] op, key, valueJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.dataOp(
+                op, key: key, valueJSON: valueJSON)
+        }
+        context.setObject(
+            dataBlock,
+            forKeyedSubscript: "__momentData"
+                as NSString)
         let capsBlock: @convention(block)
             () -> String = { [weak self] in
             guard let self else { return "{}" }
-            // capabilities 形状与 Web 同键集
-            // （一期契约）：缺面回 false/null
-            // 不缺键，数值回实际生效上限。
-            let relayOnly: Set<String> = [
-                "ops_get_sources", "events_poll",
-                "queue_list", "queue_result",
-            ]
-            let caps: [String: Any] = [
-                "apiVersion":
-                    BridgePluginPackageParser
-                        .hostApiVersion,
-                "platform": "ios",
-                "tools": self.effectiveTools.sorted(),
-                "implementedTools": BridgeProto.toolNames
-                    .filter {
-                        !relayOnly.contains($0)
-                        && !BridgeDispatcher
-                            .bridgeTestTools.contains($0)
-                    }.sorted(),
-                "timeoutSeconds":
-                    BridgePluginHost.timeoutSeconds,
-                "maxCalls":
-                    BridgePluginHost.maxCallsPerRun,
-                "uiDrive": self.coordinator.scopes
-                    .contains("ui")
-                    ? self.package.manifest.uiDrive
-                    : [],
-                "limits": [
-                    "scriptBytes":
-                        BridgePluginPackageParser
-                            .maxSourceBytes,
-                    "resultBytes":
-                        BridgePluginHost.maxResultBytes,
-                    "exportBytes":
-                        BridgeProto.maxExportBytes,
-                    "payloadBytes":
-                        BridgeProto.maxPayloadBytes,
-                ],
-                "features": [
-                    "confirm": true, "data": false,
-                    "queue": true, "events": true,
-                ],
-                "events": [
-                    "transport": "relay",
-                    "sealed": true,
-                    "topics": ["notes.changed",
-                               "editor.state",
-                               "diag.stream"],
-                    "queueCap": 200,
-                ],
-                "queue": [
-                    "transport": "relay",
-                    "enqueue": false,
-                    "pendingMax": 50,
-                ],
-                "data": NSNull(),
-            ]
+            let caps = BridgePluginCapabilities
+                .payload(package: self.package,
+                         effectiveTools:
+                             self.effectiveTools,
+                         scopes:
+                             self.coordinator.scopes)
             return BridgeJSON.stringify(caps) ?? "{}"
         }
         context.setObject(
@@ -446,6 +454,20 @@ private final class PluginRunSession {
           var confirm = __momentConfirm;
           var caps = __momentCapabilities;
           var ui = __momentUI;
+          var data = __momentData;
+          function dataOp(op, key, value) {
+            var raw = data(op, String(key || ""),
+              value === undefined ? ""
+                : JSON.stringify(value));
+            var env = JSON.parse(raw);
+            if (!env.ok) {
+              var e = new Error(
+                env.message || env.code);
+              e.code = env.code;
+              throw e;
+            }
+            return env.result;
+          }
           function drive(action, args) {
             var env = JSON.parse(ui(action,
               JSON.stringify(args || {})));
@@ -491,6 +513,27 @@ private final class PluginRunSession {
                 return drive("input",
                   {text: String(text)});
               }
+            }),
+            data: Object.freeze({
+              get: function (key) {
+                return dataOp("get", key);
+              },
+              set: function (key, value) {
+                if (value === undefined) {
+                  var e = new Error(
+                    "value must be "
+                    + "JSON-serializable");
+                  e.code = "invalid_params";
+                  throw e;
+                }
+                return dataOp("set", key, value);
+              },
+              delete: function (key) {
+                return dataOp("delete", key);
+              },
+              keys: function () {
+                return dataOp("keys", "");
+              }
             })
           });
         })();
@@ -503,6 +546,48 @@ private final class PluginRunSession {
             "ok": false, "code": code,
             "message": message,
         ]) ?? "{\"ok\":false,\"code\":\"internal\"}"
+    }
+
+    /// moment.data 原生侧：deadline/配额门与
+    /// moment.call 同口径（Web data 计配额），
+    /// 隔离区存储单点 BridgePluginDataStore。
+    private func dataOp(
+        _ op: String, key: String,
+        valueJSON: String) -> String {
+        if cancelled {
+            return Self.envelopeError(
+                code: "plugin_cancelled",
+                message: "plugin run cancelled "
+                    + "by user or system")
+        }
+        guard Date() < currentDeadline else {
+            return Self.envelopeError(
+                code: "plugin_timeout",
+                message: "plugin execution "
+                    + "deadline exceeded")
+        }
+        callCount += 1
+        onProgress?(callCount)
+        guard callCount
+            <= BridgePluginHost.maxCallsPerRun
+        else {
+            return Self.envelopeError(
+                code: "plugin_quota_exceeded",
+                message: "call quota exceeded")
+        }
+        switch BridgePluginDataStore.perform(
+            pluginId: package.id, op: op,
+            key: key, valueJSON: valueJSON) {
+        case .success(let result):
+            return BridgeJSON.stringify([
+                "ok": true, "result": result,
+            ]) ?? Self.envelopeError(
+                code: "internal",
+                message: "result encode failed")
+        case .failure(let e):
+            return Self.envelopeError(
+                code: e.code, message: e.message)
+        }
     }
 
     /// moment.ui 原生侧四门：deadline/配额
@@ -619,6 +704,19 @@ private final class PluginRunSession {
     /// 系统提示，正文截断防刷屏。
     private func confirm(
         title: String, message: String) -> Bool {
+        // 限次（一期⑧）：超限回 false 默认
+        // 拒绝，不再弹窗刷扰用户。
+        confirmCount += 1
+        guard confirmCount
+            <= BridgePluginHost.maxConfirmsPerRun
+        else {
+            DiagLog.shared.log(.warn,
+                "PLUGIN confirm_rate_limited "
+                + "id=\(package.id) limit="
+                + "\(BridgePluginHost.maxConfirmsPerRun)"
+                + " src=plugin:\(package.id)")
+            return false
+        }
         let sem = DispatchSemaphore(value: 0)
         var accepted = false
         let started = Date()
@@ -648,7 +746,10 @@ private final class PluginRunSession {
             }
             top.present(alert, animated: true)
         }
-        _ = sem.wait(timeout: .now() + 180)
+        _ = sem.wait(
+            timeout: .now()
+                + BridgePluginHost
+                    .confirmWaitSeconds)
         extendDeadline(
             by: Date().timeIntervalSince(started))
         DiagLog.shared.log(.info,

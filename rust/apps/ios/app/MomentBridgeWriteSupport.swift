@@ -13,8 +13,94 @@ import Foundation
 final class BridgeWriteSupport {
     static let shared = BridgeWriteSupport()
 
+    /// 幂等回放表（宿主 API 一期④）：键绑
+    /// 来源+工具名+idempotencyKey（sha256
+    /// 命名空间，跨工具/跨来源同 key 不串
+    /// 回放不误冲突），值绑参数哈希（同键
+    /// 异参回 conflict）；落盘
+    /// idempotency.json，上限 200 条、7 天
+    /// 过期滚动清理，重启后同键重试仍回放。
     private var replayStore: [String: (
-        hash: String, result: [String: Any])] = [:]
+        hash: String, result: [String: Any],
+        atMs: Int64)] = [:]
+    private var replayLoaded = false
+    static let replayCap = 200
+    static let replayTTLms: Int64 =
+        7 * 86_400_000
+
+    static func replayBoundKey(
+        tool: String, source: String,
+        key: String) -> String {
+        BridgeHash.sha256Hex(Data(
+            (source + "\n" + tool + "\n" + key)
+                .utf8))
+    }
+
+    private var replayPath: String {
+        snapshotsDir + "/idempotency.json"
+    }
+
+    private func loadReplayIfNeeded() {
+        guard !replayLoaded else { return }
+        replayLoaded = true
+        guard let data = try? Data(contentsOf:
+                URL(fileURLWithPath: replayPath)),
+              let obj = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: Any],
+              let arr = obj["entries"]
+                as? [[String: Any]]
+        else { return }
+        let cutoff = Library.epochMs()
+            - Self.replayTTLms
+        for e in arr {
+            guard let k = e["k"] as? String,
+                  let h = e["h"] as? String,
+                  let r = e["r"] as? [String: Any],
+                  let at = (e["at"] as? NSNumber)?
+                      .int64Value,
+                  at >= cutoff
+            else { continue }
+            replayStore[k] = (h, r, at)
+        }
+        pruneReplay()
+    }
+
+    private func pruneReplay() {
+        let cutoff = Library.epochMs()
+            - Self.replayTTLms
+        replayStore = replayStore.filter {
+            $0.value.atMs >= cutoff
+        }
+        if replayStore.count > Self.replayCap {
+            let sorted = replayStore.sorted {
+                $0.value.atMs < $1.value.atMs
+            }
+            for (k, _) in sorted.prefix(
+                replayStore.count - Self.replayCap) {
+                replayStore.removeValue(forKey: k)
+            }
+        }
+    }
+
+    private func saveReplay() {
+        pruneReplay()
+        let obj: [String: Any] = [
+            "entries": replayStore.map {
+                [
+                    "k": $0.key,
+                    "h": $0.value.hash,
+                    "r": $0.value.result,
+                    "at": $0.value.atMs,
+                ] as [String: Any]
+            },
+        ]
+        if let data = BridgeCanonical.data(obj) {
+            try? data.write(
+                to: URL(fileURLWithPath: replayPath),
+                options: .atomic)
+        }
+    }
     /// 写会话快照复用（会话 = 同一 idempotencyKey
     /// 前缀的一批连续调用，方案 §9.3 触发点口径）。
     private var sessionSnapshots: [String: String] = [:]
@@ -25,8 +111,13 @@ final class BridgeWriteSupport {
         case miss
     }
 
-    func replay(key: String, hash: String) -> Replay {
-        guard let rec = replayStore[key] else {
+    func replay(
+        tool: String, source: String,
+        key: String, hash: String) -> Replay {
+        loadReplayIfNeeded()
+        let bound = Self.replayBoundKey(
+            tool: tool, source: source, key: key)
+        guard let rec = replayStore[bound] else {
             return .miss
         }
         return rec.hash == hash
@@ -394,11 +485,18 @@ final class BridgeWriteSupport {
     /// （只记元数据，不记正文/参数全文）+ BRIDGE
     /// write 结果行（方案 §9.5 口径）。
     func recordCompletion(
-        tool: String, idemKey: String?,
+        tool: String, source: String = "ai",
+        idemKey: String?,
         idemHash: String, payload: [String: Any]) {
         if let idemKey {
-            replayStore[idemKey] = (
-                hash: idemHash, result: payload)
+            loadReplayIfNeeded()
+            let bound = Self.replayBoundKey(
+                tool: tool, source: source,
+                key: idemKey)
+            replayStore[bound] = (
+                hash: idemHash, result: payload,
+                atMs: Library.epochMs())
+            saveReplay()
         }
         var line: [String: Any] = [
             "ts": Library.epochMs(),

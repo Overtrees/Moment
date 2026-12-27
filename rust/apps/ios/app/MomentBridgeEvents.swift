@@ -53,6 +53,14 @@ struct BridgeEventSubscription {
     let clientPubKeyB64: String
     var seq: Int
     let createdAtMs: Int64
+    /// 订阅 owner（宿主 API 一期⑥）：分发
+    /// 来源面（ai / plugin:<名>），unsubscribe
+    /// 强制核 owner，跨插件不可退他人订阅；
+    /// events_poll 中继执行、插件本地面不可
+    /// 调（capabilities poll=false），载荷
+    /// 逐件封帧无 owner 私钥不可读。存量无
+    /// owner 订阅迁 ai（旧订阅多为 AI 面）。
+    var owner: String = "ai"
 }
 
 final class BridgeEventHub {
@@ -115,7 +123,9 @@ final class BridgeEventHub {
                     clientPubKeyB64: pub,
                     seq: (d["seq"] as? NSNumber)?
                         .intValue ?? 0,
-                    createdAtMs: created)
+                    createdAtMs: created,
+                    owner: (d["owner"] as? String)
+                        ?? "ai")
         }
     }
 
@@ -129,6 +139,7 @@ final class BridgeEventHub {
                         $0.clientPubKeyB64,
                     "seq": $0.seq,
                     "createdAtMs": $0.createdAtMs,
+                    "owner": $0.owner,
                 ]
             }
         if let data = try? JSONSerialization
@@ -145,7 +156,7 @@ final class BridgeEventHub {
     // ── 工具面 ──
 
     func subscribe(
-        args: [String: Any]
+        args: [String: Any], owner: String = "ai"
     ) -> Result<[String: Any], BridgeToolError> {
         let topics = Set(
             (args["topics"] as? [Any])?
@@ -180,11 +191,13 @@ final class BridgeEventHub {
                 "clientPubKeyB64 must be a P-256 "
                 + "X9.63 public key"))
         }
-        // 同公钥同主题集重订阅 = 幂等回既有订阅
-        // （客户端重连恢复不堆积订阅）。
+        // 同 owner 同公钥同主题集重订阅 = 幂等
+        // 回既有订阅（客户端重连恢复不堆积）；
+        // 跨 owner 同公钥另建订阅不串 owner。
         if let existing = subscriptions.values
             .first(where: {
-                $0.clientPubKeyB64 == pubB64
+                $0.owner == owner
+                    && $0.clientPubKeyB64 == pubB64
                     && $0.topics == topics
             }) {
             return .success(payload(existing))
@@ -202,7 +215,8 @@ final class BridgeEventHub {
             id: UUID().uuidString,
             topics: topics,
             clientPubKeyB64: pubB64,
-            seq: 0, createdAtMs: Self.nowMs())
+            seq: 0, createdAtMs: Self.nowMs(),
+            owner: owner)
         subscriptions[sub.id] = sub
         save()
         DiagLog.shared.log(.info,
@@ -213,13 +227,27 @@ final class BridgeEventHub {
     }
 
     func unsubscribe(
-        args: [String: Any]
+        args: [String: Any], owner: String = "ai"
     ) -> Result<[String: Any], BridgeToolError> {
         guard let id = args["subscriptionId"]
                 as? String, !id.isEmpty
         else {
             return .failure(.invalidParams(
                 "subscriptionId required"))
+        }
+        // owner 强制核（一期⑥）：他人订阅
+        // 不可退（含 diag 主题订阅），记行。
+        if let existing = subscriptions[id],
+           existing.owner != owner {
+            DiagLog.shared.log(.warn,
+                "BRIDGE event unsubscribe_refused "
+                + "id=\(id) owner=\(existing.owner) "
+                + "caller=\(owner) "
+                + "src=bridge-events")
+            return .failure(BridgeToolError(
+                code: "scope_denied",
+                message: "subscription not owned "
+                    + "by caller"))
         }
         let existed =
             subscriptions.removeValue(forKey: id)
@@ -361,6 +389,15 @@ final class BridgeEventHub {
     func diagSnapshot(
         args: [String: Any]
     ) -> Result<[String: Any], BridgeToolError> {
+        // diag 核 ops 纵深（一期⑥）：分发器
+        // ops 门外 hub 层再核当前配对 scope。
+        guard coordinator?.scopes
+                .contains("ops") ?? false else {
+            return .failure(BridgeToolError(
+                code: "scope_denied",
+                message: "diag_stream_snapshot "
+                    + "requires ops scope"))
+        }
         let limit = min(200, max(1,
             (args["limit"] as? NSNumber)?
                 .intValue ?? 100))
@@ -571,5 +608,65 @@ final class BridgeEventHub {
                 .base64EncodedString(),
             "ct": ct.base64EncodedString(),
         ]
+    }
+}
+
+// ── 帧超限回码（宿主 API 一期契约；自
+// MomentBridge.swift 拆出守单文件 1000 行
+// 上限）：入帧超限能取 id 时同 id 小错误帧
+// 回代、出帧超限不静默丢。
+extension BridgeCoordinator {
+    func rejectOversizeFrame(_ text: String) -> Bool {
+        guard text.utf8.count
+            > BridgeProto.maxFrameBytes
+        else { return false }
+        DiagLog.shared.log(.warn,
+            "BRIDGE frame_too_large inbound bytes="
+            + "\(text.utf8.count) src=bridge-frame")
+        let head = String(text.prefix(4096))
+        if let r = head.range(
+            of: "\"id\"\\s*:\\s*\"([^\"]+)\"",
+            options: .regularExpression) {
+            let frag = String(head[r])
+            if let q1 = frag.lastIndex(of: "\""),
+               let q0 = frag[..<q1]
+                .lastIndex(of: "\"") {
+                let fid = String(
+                    frag[frag.index(after: q0)..<q1])
+                sendFrameError(id: fid)
+            }
+        }
+        return true
+    }
+
+    func sendFrameError(id: String) {
+        let resp: [String: Any] = [
+            "jsonrpc": "2.0", "id": id,
+            "error": [
+                "code": -32000,
+                "message": "frame exceeds "
+                    + "\(BridgeProto.maxFrameBytes) bytes",
+                "data": ["code": "frame_too_large"],
+            ],
+        ]
+        if let text = BridgeJSON.stringify(resp) {
+            _ = transport.send(text)
+        }
+    }
+
+    func sendResponseFrame(_ text: String, id: Any) {
+        if text.utf8.count
+            > BridgeProto.maxFrameBytes {
+            DiagLog.shared.log(.warn,
+                "BRIDGE frame_too_large "
+                + "outbound bytes="
+                + "\(text.utf8.count) "
+                + "src=bridge-frame")
+            if let fid = id as? String {
+                sendFrameError(id: fid)
+            }
+        } else {
+            _ = transport.send(text)
+        }
     }
 }

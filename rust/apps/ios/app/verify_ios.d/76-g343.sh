@@ -1,5 +1,5 @@
-# verify_ios 分段 76：组 [342]（宿主 API 一期
-# 契约 iOS 面，2026-12-27 用户批准：读面字节
+# verify_ios 分段 76：组 [343]（原契约路 [342]
+# 与 iOS 路撞号顺延，宿主 API 一期契约 iOS 面，2026-12-27 用户批准：读面字节
 # 守卫+续读游标、export 分块、帧超限回码、
 # capabilities 同形、脚本返回值超限回码、
 # 幂等 source 认插件 id、batch 子声明）。
@@ -9,16 +9,18 @@
 # 行为面由 bridge/contract/conformance.mjs
 # 与 dual-script.mjs 向量锁（Web 实跑），
 # 本组锁 iOS 源码面不漂移。
-echo "[342] 宿主 API 一期 iOS 面（负对照：静默丢帧/截断报成功/缺键/认名即红）"
-ord342=$(python3 - <<'PYEOF'
+echo "[343] 宿主 API 一期 iOS 面（负对照：静默丢帧/截断报成功/缺键/认名即红）"
+ord343=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 proto = code("MomentBridgeProtocol.swift")
 read = code("MomentBridgeReadTools.swift")
-coord = code("MomentBridge.swift")
-host = code("MomentBridgePluginHost.swift")
+coord = code("MomentBridge.swift") \
+    + code("MomentBridgeEvents.swift")
+host = code("MomentBridgePluginHost.swift") \
+    + code("MomentBridgePluginIndex.swift")
 batch = code("MomentBridgeBatch.swift")
 disp = code("MomentBridgeTools.swift")
 checks = {
@@ -53,12 +55,12 @@ checks = {
       and "declaredTools: declaredTools" in disp,
 }
 bad = [k for k, v in checks.items() if not v]
-print("CC342 FAIL " + ",".join(bad) if bad
-      else "CC342 OK")
+print("CC343 FAIL " + ",".join(bad) if bad
+      else "CC343 OK")
 PYEOF
 )
-if [ "$ord342" = "CC342 OK" ]; then
-  ok "CC342 宿主 API 一期 iOS 面（字节守卫续读/export分块/帧回码/capabilities同形/返回值回码/source认id/batch子声明）"
+if [ "$ord343" = "CC343 OK" ]; then
+  ok "CC343 宿主 API 一期 iOS 面（字节守卫续读/export分块/帧回码/capabilities同形/返回值回码/source认id/batch子声明）"
 else
-  bad "CC342 宿主 API 一期 iOS 面漂移：$ord342"
+  bad "CC343 宿主 API 一期 iOS 面漂移：$ord343"
 fi

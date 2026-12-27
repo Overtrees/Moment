@@ -58,9 +58,9 @@ checks = {
       and "markQueueExecuted(queueId)" in disp,
   # 中继执行两件：App 误达回 relay-executed，
   # 结果未知回 queue_not_found，list 不回参数
+  # [342] 改判：中继四件集单源迁声明层
   "relay_executed":
-      '"queue_list"' in disp
-      and '"queue_result"' in disp
+      "relayExecutedTools" in disp
       and "relay-executed" in disp
       and '"queue_not_found"' in worker,
   # 吊销清队列

@@ -830,46 +830,11 @@ final class BridgeCoordinator: ObservableObject {
     // ── 帧处理 ──
 
     private func handleFrame(_ text: String) {
-        // 帧超限回码不静默丢（一期契约）：能从
-        // 帧首取 id 时以同 id 小错误帧回代。
-        if text.utf8.count > BridgeProto.maxFrameBytes {
-            DiagLog.shared.log(.warn,
-                "BRIDGE frame_too_large inbound bytes="
-                + "\(text.utf8.count) src=bridge-frame")
-            let head = String(text.prefix(4096))
-            if let r = head.range(
-                of: "\"id\"\\s*:\\s*\"([^\"]+)\"",
-                options: .regularExpression) {
-                let frag = String(head[r])
-                if let q1 = frag.lastIndex(of: "\""),
-                   let q0 = frag[..<q1]
-                    .lastIndex(of: "\"") {
-                    let fid = String(
-                        frag[frag.index(after: q0)..<q1])
-                    sendFrameError(id: fid)
-                }
-            }
-            return
-        }
+        if rejectOversizeFrame(text) { return }
         guard let obj = BridgeJSON.parseObject(text)
         else { return }
         DispatchQueue.main.async { [weak self] in
             self?.handleFrameOnMain(obj)
-        }
-    }
-
-    private func sendFrameError(id: String) {
-        let resp: [String: Any] = [
-            "jsonrpc": "2.0", "id": id,
-            "error": [
-                "code": -32000,
-                "message": "frame exceeds "
-                    + "\(BridgeProto.maxFrameBytes) bytes",
-                "data": ["code": "frame_too_large"],
-            ],
-        ]
-        if let text = BridgeJSON.stringify(resp) {
-            _ = transport.send(text)
         }
     }
 
@@ -896,21 +861,7 @@ final class BridgeCoordinator: ObservableObject {
                     "result": result,
                 ]
                 if let text = BridgeJSON.stringify(resp) {
-                    if text.utf8.count
-                        > BridgeProto.maxFrameBytes {
-                        // 出帧超限不静默丢：同 id 小
-                        // 错误帧回代 frame_too_large。
-                        DiagLog.shared.log(.warn,
-                            "BRIDGE frame_too_large "
-                            + "outbound bytes="
-                            + "\(text.utf8.count) "
-                            + "src=bridge-frame")
-                        if let fid = id as? String {
-                            self?.sendFrameError(id: fid)
-                        }
-                    } else {
-                        _ = self?.transport.send(text)
-                    }
+                    self?.sendResponseFrame(text, id: id)
                 }
             }
         } else if obj["id"] != nil {
@@ -1032,11 +983,9 @@ final class BridgeCoordinator: ObservableObject {
             lastPongAtPub = lastPongAt
             finishProbeIfSatisfied()
         case "revoke-notice":
-            identity.clearPairing()
-            BridgeEventHub.shared.clearAll()
-            scopes = []
-            stopHeartbeat()
-            transport.close(suppressNotify: true)
+            // 与 App 主动吊销同收口单点（一期
+            // ⑨）：设备钥/E2E 钥双路径一致删。
+            revokeLocalCleanup()
             DiagLog.shared.log(.warn,
                 "BRIDGE revoked via=relay")
             setState("revoked", reason: "relay")

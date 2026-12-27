@@ -400,6 +400,9 @@ struct BridgeSettingsView: View {
                         .padding(.vertical, 14)
                         .glassCard(radius: Radius.panel)
                         .padding(.top, 12)
+                        // 密钥卡不可驱动（一期⑦）。
+                        .accessibilityIdentifier(
+                            "moment.safety.client-key")
                     }
 
                     // 待配对时指纹只在 hero 确认流

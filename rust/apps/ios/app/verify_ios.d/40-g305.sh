@@ -52,7 +52,9 @@ checks = {
       for n in ("export_note", "events_subscribe",
                 "events_unsubscribe",
                 "events_poll"))
-      and '"events_poll"' in disp
+      # [342] 改判：中继四件集单源迁
+      # BridgeToolDeclaration.relayExecutedTools
+      and "relayExecutedTools" in disp
       and "relay-executed" in disp,
   # 事件封帧：客户端公钥 ECDH + 事件 info/
   # AAD 绑订阅与配对，relay 只见密文
@@ -77,7 +79,10 @@ checks = {
       and "func flush()" in events
       and "BridgeEventHub.shared.flush()" in coord
       and "BridgeEventHub.shared.attach(" in coord
-      and "clearAll()" in coord
+      # [342] 改判：吊销清订阅收口单点
+      # revokeLocalCleanup（pairing 定义、
+      # coord 中继路径同调）
+      and "revokeLocalCleanup()" in coord
       and "clearAll()" in pairing
       and "event_purge" in events
       and "event_purge" in worker,
@@ -120,15 +125,17 @@ checks = {
                 "MomentBridgePluginIndex.swift"))
       and "bridge_events.o" in build
       and "bridge_pluginindex.o" in build,
-  # 超时横幅：宿主超时态置位/线程退出清位、
-  # 管理面横幅点名+解围指引+直达停用
+  # 超时横幅（[342] 一期③改判：超时即持久
+  # 停用、横幅保留至知悉、去直达停用钮，
+  # 手动再启用走扩展页开关）
   "timeout_banner":
       "timeoutNotice" in strip(
           "MomentBridgePluginHost.swift")
+      and "timeout_auto_disabled" in strip(
+          "MomentBridgePluginHost.swift")
       and "plugin_timeout_title" in pset
       and "plugin_timeout_guide" in pset
-      and "plugin_timeout_disable" in pset
-      and "setEnabled(notice.id, false)" in pset
+      and "plugin_timeout_dismiss" in pset
       and "clearTimeoutNotice" in pset,
   # 五语索引+超时键齐全
   "lang_keys": all(
@@ -137,7 +144,8 @@ checks = {
       and "bridge.plugin_index_update" in d
       and "bridge.plugin_timeout_title" in d
       and "bridge.plugin_timeout_guide" in d
-      and "bridge.plugin_timeout_disable" in d
+      and "bridge.plugin_timeout_dismiss" in d
+      and "bridge.plugin_key_changed" in d
       for d in langs.values()),
 }
 print(",".join(k for k, v in checks.items() if not v))

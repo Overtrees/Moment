@@ -482,6 +482,11 @@ extension BridgePluginSectionView {
         case .pending:
             guard let m = ui.pending?.manifest
             else { return nil }
+            let existing = store.installed.first(
+                where: { $0.id == m.id })
+            let keyChanged = existing != nil
+                && existing!.package.manifest
+                    .publicKey != m.publicKey
             return DetailData(
                 name: m.name, version: m.version,
                 author: m.author, description: "",
@@ -489,7 +494,17 @@ extension BridgePluginSectionView {
                 network: m.network,
                 signed: m.isSigned,
                 iconSymbol: m.iconSymbol,
-                iconTint: m.iconTint)
+                iconTint: m.iconTint,
+                fingerprint: BridgePluginPackageParser
+                    .keyFingerprint(
+                        publicKeyB64: m.publicKey),
+                previousFingerprint: keyChanged
+                    ? BridgePluginPackageParser
+                        .keyFingerprint(
+                            publicKeyB64: existing!
+                                .package.manifest
+                                .publicKey)
+                    : "")
         }
     }
     func scopeName(_ scope: String) -> String {
@@ -772,6 +787,9 @@ extension BridgePluginSectionView {
                         }
                     }
                 }
+                // 配置/卸载面不可驱动（一期⑦）。
+                .accessibilityIdentifier(
+                    "moment.safety.plugin-detail-actions")
             }
         case .index(let id):
             if let entry = store.indexEntries
@@ -798,6 +816,58 @@ extension BridgePluginSectionView {
             }
         case .pending:
             VStack(spacing: 10) {
+                // 换钥全量确认（一期⑤）：旧→新
+                // 指纹全值呈现后点安装才放行
+                // （store 门默认拒未确认换钥）。
+                if !data.previousFingerprint
+                    .isEmpty
+                    || !data.fingerprint.isEmpty {
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        if !data
+                            .previousFingerprint
+                            .isEmpty {
+                            Text(Lang.t(
+                                "bridge.plugin_key_changed"))
+                                .font(FontFactory.font(
+                                    size: f13,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.warning)
+                            HStack(spacing: 6) {
+                                Image(systemName: Icons
+                                    .exclamationmarkTriangleFill)
+                                    .foregroundStyle(
+                                        T.warning)
+                                Text(data
+                                    .previousFingerprint
+                                    + " → "
+                                    + (data.fingerprint
+                                        .isEmpty
+                                        ? "-"
+                                        : data
+                                            .fingerprint))
+                                    .font(.system(
+                                        size: f13,
+                                        design:
+                                            .monospaced))
+                                    .foregroundStyle(
+                                        T.warning)
+                            }
+                        } else {
+                            Text(Lang.t(
+                                "bridge.plugin_fingerprint")
+                                + " " + data.fingerprint)
+                                .font(.system(
+                                    size: f13,
+                                    design: .monospaced))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+                }
                 detailPrimary(
                     Lang.t("bridge.plugin_install_title")
                 ) {
@@ -815,6 +885,9 @@ extension BridgePluginSectionView {
                     size: f14, weight: .bold))
                 .foregroundStyle(T.textSecondary)
             }
+            // 安装确认不可驱动（一期⑦安全面）。
+            .accessibilityIdentifier(
+                "moment.safety.plugin-install-confirm")
         }
     }
     /// 特性图标（商店/已安装同源；未声明回落
@@ -901,6 +974,9 @@ struct BridgeScopeEditorView: View {
             .bridgeHitTarget()
         }
         .padding(20)
+        // 授权配置面不可驱动（一期⑦）。
+        .accessibilityIdentifier(
+            "moment.safety.scope-editor")
         }
         .onAppear {
             guard !ui.loaded else { return }
