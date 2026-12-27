@@ -48,7 +48,11 @@
 - [`docs/LESSONS.md`](./LESSONS.md)、[`docs/LESSONS-PRESENT.md`](./LESSONS-PRESENT.md)、[`docs/LESSONS-THEMES.md`](./LESSONS-THEMES.md)【双端 · 教训沉淀】
 - [`docs/DOC-STANDARD.md`](./DOC-STANDARD.md)【双端 · 文档结构规范】
 - [`docs/GLOSSARY.md`](./GLOSSARY.md)【双端 · 术语表】
-- [`docs/MCP-BRIDGE-UPGRADE.md`](./MCP-BRIDGE-UPGRADE.md)【双端 · MCP 桥升级方案（阶段一，待裁定）】
+- [`docs/MCP-BRIDGE-UPGRADE.md`](./MCP-BRIDGE-UPGRADE.md)【双端 · MCP 桥升级方案与阶段落地账】
+- [`docs/HOST-API-UPGRADE.md`](./HOST-API-UPGRADE.md)【双端 · 宿主 API 裁定口径、分期与出口判据】
+- [`docs/PLUGIN-PROCESS-ISOLATION.md`](./PLUGIN-PROCESS-ISOLATION.md)【iOS · 插件死循环进程隔离预研（远期）】
+- [`docs/AI-ORCHESTRATION.md`](./AI-ORCHESTRATION.md)【双端 · AI 编排层契约】
+- [`docs/SOCIAL-PLATFORMS.md`](./SOCIAL-PLATFORMS.md)【双端 · 社交平台接入盘点】
 - [`docs/UI-DRIVE-DESIGN.md`](./UI-DRIVE-DESIGN.md)【iOS · 界面操控第四层权限设计】
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md)、[`SECURITY.md`](../SECURITY.md)【双端 · 社区健康】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
