@@ -765,6 +765,12 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Open \(.applicationName) and create a note",
                 "\(.applicationName) new note",
                 "Open \(.applicationName) and take a note",
+                "Write a note in \(.applicationName)",
+                "Start a note in \(.applicationName)",
+                "Open \(.applicationName) and write a note",
+                "\(.applicationName) create note",
+                "Take notes with \(.applicationName)",
+                "Jot a note in \(.applicationName)",
             ],
             shortTitle: "Create Note",
             systemImageName: "square.and.pencil")
@@ -773,6 +779,10 @@ struct MomentShortcuts: AppShortcutsProvider {
             phrases: [
                 "Run ops suite in \(.applicationName)",
                 "Run Moment ops in \(.applicationName)",
+                "Run operations in \(.applicationName)",
+                "Start ops suite in \(.applicationName)",
+                "\(.applicationName) ops suite",
+                "Run maintenance in \(.applicationName)",
             ],
             shortTitle: "Run Ops Suite",
             systemImageName: "wrench.and.screwdriver")
@@ -780,6 +790,11 @@ struct MomentShortcuts: AppShortcutsProvider {
             intent: FetchQueueIntent(),
             phrases: [
                 "Fetch queued commands in \(.applicationName)",
+                "Fetch commands in \(.applicationName)",
+                "Get queued commands in \(.applicationName)",
+                "Run queued commands in \(.applicationName)",
+                "\(.applicationName) fetch queue",
+                "Open \(.applicationName) and fetch commands",
             ],
             shortTitle: "Fetch Queued Commands",
             systemImageName: "tray.and.arrow.down")
@@ -790,9 +805,41 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Show notes in \(.applicationName)",
                 "Open \(.applicationName) and show notes",
                 "\(.applicationName) open note",
+                "View notes in \(.applicationName)",
+                "Look at notes in \(.applicationName)",
+                "\(.applicationName) show notes",
+                "Browse notes in \(.applicationName)",
+                "Open notes with \(.applicationName)",
+                "Read notes in \(.applicationName)",
             ],
             shortTitle: "Open Note",
             systemImageName: "note.text")
+        // 摘要/运行插件登记短语（2026-12-27 扩围）：
+        // 参数（笔记实体/插件标识）不入短语——短语
+        // 参数只认已知值集，开放标识不可嵌；Siri 命
+        // 中后追问参数。AppShortcuts 共六件，上限十。
+        AppShortcut(
+            intent: SummarizeNoteIntent(),
+            phrases: [
+                "Summarize a note in \(.applicationName)",
+                "Summarize notes with \(.applicationName)",
+                "\(.applicationName) summarize note",
+                "Open \(.applicationName) and summarize a note",
+                "Give me a note summary in \(.applicationName)",
+                "Summarize in \(.applicationName)",
+            ],
+            shortTitle: "Summarize Note",
+            systemImageName: "doc.text.magnifyingglass")
+        AppShortcut(
+            intent: RunPluginIntent(),
+            phrases: [
+                "Run a plugin in \(.applicationName)",
+                "Run plugin with \(.applicationName)",
+                "\(.applicationName) run plugin",
+                "Open \(.applicationName) and run a plugin",
+            ],
+            shortTitle: "Run Plugin",
+            systemImageName: "puzzlepiece.extension.fill")
     }
 }
 

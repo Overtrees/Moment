@@ -1959,6 +1959,19 @@ assert "查找笔记" not in zh_titles, zh_titles
 # 负对照：任两标题改同名必被互异断言检出。
 dup = zh_titles.copy(); dup[1] = dup[0]
 assert len(set(dup)) != len(dup)
+# 短语下限负对照：任一 Intent 短语删至下限下，
+# check_floors 必抛（扩围覆盖量可检出回退）。
+g.check_floors(g.APPSHORTCUTS)
+for prefix in g.PHRASE_FLOORS:
+    rows = [r for r in g.APPSHORTCUTS
+            if not r[1].startswith(prefix)]
+    try:
+        g.check_floors(rows)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError(
+            f"下限负对照失效 {prefix}")
 # 负对照自检：五语值不得全同 en（本地化真发生）。
 for key, jk in g.LOCALIZABLE:
     vals = {packs[l][jk] for l in packs}

@@ -34,6 +34,68 @@ LOCALES = {
 # 语言包键。"Note" 一键双面：Open/Summarize 参数名与
 # NoteEntity 类型名同键，系统同查一表。
 LOCALIZABLE = [
+    ("Write a note in ${applicationName}",
+     "intent.phrase.create.9"),
+    ("Start a note in ${applicationName}",
+     "intent.phrase.create.10"),
+    ("Open ${applicationName} and write a note",
+     "intent.phrase.create.11"),
+    ("${applicationName} create note",
+     "intent.phrase.create.12"),
+    ("Take notes with ${applicationName}",
+     "intent.phrase.create.13"),
+    ("Jot a note in ${applicationName}",
+     "intent.phrase.create.14"),
+    ("View notes in ${applicationName}",
+     "intent.phrase.open.5"),
+    ("Look at notes in ${applicationName}",
+     "intent.phrase.open.6"),
+    ("${applicationName} show notes",
+     "intent.phrase.open.7"),
+    ("Browse notes in ${applicationName}",
+     "intent.phrase.open.8"),
+    ("Open notes with ${applicationName}",
+     "intent.phrase.open.9"),
+    ("Read notes in ${applicationName}",
+     "intent.phrase.open.10"),
+    ("Run operations in ${applicationName}",
+     "intent.phrase.ops.3"),
+    ("Start ops suite in ${applicationName}",
+     "intent.phrase.ops.4"),
+    ("${applicationName} ops suite",
+     "intent.phrase.ops.5"),
+    ("Run maintenance in ${applicationName}",
+     "intent.phrase.ops.6"),
+    ("Fetch commands in ${applicationName}",
+     "intent.phrase.fetch.2"),
+    ("Get queued commands in ${applicationName}",
+     "intent.phrase.fetch.3"),
+    ("Run queued commands in ${applicationName}",
+     "intent.phrase.fetch.4"),
+    ("${applicationName} fetch queue",
+     "intent.phrase.fetch.5"),
+    ("Open ${applicationName} and fetch commands",
+     "intent.phrase.fetch.6"),
+    ("Summarize a note in ${applicationName}",
+     "intent.phrase.summarize.1"),
+    ("Summarize notes with ${applicationName}",
+     "intent.phrase.summarize.2"),
+    ("${applicationName} summarize note",
+     "intent.phrase.summarize.3"),
+    ("Open ${applicationName} and summarize a note",
+     "intent.phrase.summarize.4"),
+    ("Give me a note summary in ${applicationName}",
+     "intent.phrase.summarize.5"),
+    ("Summarize in ${applicationName}",
+     "intent.phrase.summarize.6"),
+    ("Run a plugin in ${applicationName}",
+     "intent.phrase.plugin.1"),
+    ("Run plugin with ${applicationName}",
+     "intent.phrase.plugin.2"),
+    ("${applicationName} run plugin",
+     "intent.phrase.plugin.3"),
+    ("Open ${applicationName} and run a plugin",
+     "intent.phrase.plugin.4"),
     ("Create Note", "intent.create.title"),
     ("Create a new note in Moment.",
      "intent.create.desc"),
@@ -114,15 +176,88 @@ APPSHORTCUTS = [
      "intent.phrase.ops.2"),
     ("Fetch queued commands in ${applicationName}",
      "intent.phrase.fetch.1"),
+    ("Write a note in ${applicationName}",
+     "intent.phrase.create.9"),
+    ("Start a note in ${applicationName}",
+     "intent.phrase.create.10"),
+    ("Open ${applicationName} and write a note",
+     "intent.phrase.create.11"),
+    ("${applicationName} create note",
+     "intent.phrase.create.12"),
+    ("Take notes with ${applicationName}",
+     "intent.phrase.create.13"),
+    ("Jot a note in ${applicationName}",
+     "intent.phrase.create.14"),
+    ("View notes in ${applicationName}",
+     "intent.phrase.open.5"),
+    ("Look at notes in ${applicationName}",
+     "intent.phrase.open.6"),
+    ("${applicationName} show notes",
+     "intent.phrase.open.7"),
+    ("Browse notes in ${applicationName}",
+     "intent.phrase.open.8"),
+    ("Open notes with ${applicationName}",
+     "intent.phrase.open.9"),
+    ("Read notes in ${applicationName}",
+     "intent.phrase.open.10"),
+    ("Run operations in ${applicationName}",
+     "intent.phrase.ops.3"),
+    ("Start ops suite in ${applicationName}",
+     "intent.phrase.ops.4"),
+    ("${applicationName} ops suite",
+     "intent.phrase.ops.5"),
+    ("Run maintenance in ${applicationName}",
+     "intent.phrase.ops.6"),
+    ("Fetch commands in ${applicationName}",
+     "intent.phrase.fetch.2"),
+    ("Get queued commands in ${applicationName}",
+     "intent.phrase.fetch.3"),
+    ("Run queued commands in ${applicationName}",
+     "intent.phrase.fetch.4"),
+    ("${applicationName} fetch queue",
+     "intent.phrase.fetch.5"),
+    ("Open ${applicationName} and fetch commands",
+     "intent.phrase.fetch.6"),
+    ("Summarize a note in ${applicationName}",
+     "intent.phrase.summarize.1"),
+    ("Summarize notes with ${applicationName}",
+     "intent.phrase.summarize.2"),
+    ("${applicationName} summarize note",
+     "intent.phrase.summarize.3"),
+    ("Open ${applicationName} and summarize a note",
+     "intent.phrase.summarize.4"),
+    ("Give me a note summary in ${applicationName}",
+     "intent.phrase.summarize.5"),
+    ("Summarize in ${applicationName}",
+     "intent.phrase.summarize.6"),
+    ("Run a plugin in ${applicationName}",
+     "intent.phrase.plugin.1"),
+    ("Run plugin with ${applicationName}",
+     "intent.phrase.plugin.2"),
+    ("${applicationName} run plugin",
+     "intent.phrase.plugin.3"),
+    ("Open ${applicationName} and run a plugin",
+     "intent.phrase.plugin.4"),
     ("Create Note", "intent.create.title"),
     ("Open Note", "intent.open.title"),
     ("Run Ops Suite", "intent.ops.title"),
     ("Fetch Queued Commands",
      "intent.fetch.title"),
+    ("Summarize Note", "intent.summarize.title"),
+    ("Run Plugin", "intent.plugin.title"),
 ]
 
 PHRASE_KEYS = [k for k, _ in APPSHORTCUTS
                if "${applicationName}" in k]
+
+PHRASE_FLOORS = {
+    "intent.phrase.create.": 12,
+    "intent.phrase.open.": 8,
+    "intent.phrase.ops.": 5,
+    "intent.phrase.fetch.": 5,
+    "intent.phrase.summarize.": 5,
+    "intent.phrase.plugin.": 3,
+}
 
 
 def load_packs():
@@ -132,6 +267,17 @@ def load_packs():
         packs[loc] = json.loads(
             p.read_text(encoding="utf-8"))
     return packs
+
+
+def check_floors(rows):
+    # 每 Intent 短语下限（2026-12-27 扩围：自然说法
+    # 成组覆盖，下限按落码实际留余量、不锁句式文
+    # 本；删减至下限下即红，负对照在 B34-10）。
+    for prefix, floor in PHRASE_FLOORS.items():
+        n = sum(1 for _, jk in rows
+                if jk.startswith(prefix))
+        assert n >= floor, \
+            f"{prefix} 短语 {n} 低于下限 {floor}"
 
 
 def check(packs):
@@ -169,7 +315,7 @@ def check(packs):
         if jk.startswith("intent.phrase.create"))
     for verb in ("Make", "Take", "Add"):
         assert verb in en_create, f"en 新建短语缺 {verb}"
-    assert len(PHRASE_KEYS) == 15, PHRASE_KEYS
+    check_floors(APPSHORTCUTS)
 
 
 def esc(s):
