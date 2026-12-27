@@ -1488,8 +1488,15 @@ TOK="$WEB/styles/tokens.css"
 # 滤镜段尾 none；旧浏览器不进该段维持半透玻璃级联不变。
 # 判据认级联结构与档间关系（启动解析 TOKALL_* 单源）：
 # 三档罩层 = 基础浅/深实色 + @supports 浅/深 rgba（content
-# 另加相对色浅/深尾段），alpha 档序 content<control<overlay
-# 且同档浅<深；滤镜 = blur+saturate 浅/深对（同档 blur 同值、
+# 另加相对色浅/深尾段）；alpha 判据血统：旧档序
+# content<control<overlay 与磨砂可见定版（2026-12-27
+# fix_web_glass_frost：内容 .52/.58 最透、浮层 .58/.64
+# 中档、控件 .60/.66 保字可读）冲突，改判锁行为——
+# 三档 alpha 上限 ≤0.66（磨砂可见上限，与
+# probe_glass_frost 同账）且内容最透、同档浅<深，
+# 不再锁 control/overlay 相对序；负对照在位（超上限
+# 与内容非最透的合成序必判红）。滤镜 = blur+saturate
+# 浅/深对（同档 blur 同值、
 # saturate 浅>深、blur 档序 overlay>content>control），
 # content 滤镜尾段 none。不抄色值/模糊数值。
 gate python3 - <<'PYEOF'
@@ -1516,11 +1523,21 @@ for tier in ("CONTENT", "CONTROL", "OVERLAY"):
             fail.append(f"§24 --glass-content-bg 相对色尾段漂移（现 {tail}）")
     elif tail:
         fail.append(f"§24 --glass-{tier.lower()}-bg 不应有相对色尾段（现 {tail}）")
+def glass_alpha_ok(seq):
+    # seq = [content, control, overlay]：上限 ≤0.66 且内容最透
+    return None not in seq and max(seq) <= 0.66 \
+        and seq[0] < seq[1] and seq[0] < seq[2]
+# 负对照：超上限（旧浮层 .80 盖磨砂形）与内容非最透必红，
+# 定版序（内容最透、控件最高）必绿——判据本身先自证。
+if glass_alpha_ok([0.52, 0.60, 0.80]) \
+        or glass_alpha_ok([0.60, 0.52, 0.58]) \
+        or not glass_alpha_ok([0.52, 0.60, 0.58]):
+    fail.append("§24 玻璃 alpha 判据负对照失效（超上限/内容非最透未判红或定版序误红）")
 if all(len(tiers[t]) >= 4 for t in tiers):
     for i in (2, 3):
         seq = [alpha(tiers[t][i]) for t in ("CONTENT", "CONTROL", "OVERLAY")]
-        if None in seq or not seq[0] < seq[1] < seq[2]:
-            fail.append(f"§24 玻璃 alpha 档序应 content<control<overlay（第 {i - 1} 段现 {seq}）")
+        if not glass_alpha_ok(seq):
+            fail.append(f"§24 玻璃 alpha 应三档上限≤0.66 且内容最透（第 {i - 1} 段现 {seq}）")
 blurs = {}
 for tier in ("CONTENT", "CONTROL", "OVERLAY"):
     ft = cascade(f"TOKALL_GLASS_{tier}_FILTER")
@@ -1620,7 +1637,7 @@ for f in fail:
     print("✗ " + f)
 sys.exit(1 if fail else 0)
 PYEOF
-[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 档序、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 上限≤0.66+内容最透（负对照在位）、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
 
 # --- 25) 设置页分区锁（2026-12-27 扩展融合改判，
 # 取代 2026-11-28 外观/数据/使用技巧/关于四区）：
