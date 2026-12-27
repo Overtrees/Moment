@@ -827,6 +827,13 @@ extension BridgePluginSectionView {
                         if !data
                             .previousFingerprint
                             .isEmpty {
+                            Text(Lang.t(
+                                "bridge.plugin_key_changed"))
+                                .font(FontFactory.font(
+                                    size: f13,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.warning)
                             HStack(spacing: 6) {
                                 Image(systemName: Icons
                                     .exclamationmarkTriangleFill)
@@ -848,7 +855,9 @@ extension BridgePluginSectionView {
                                         T.warning)
                             }
                         } else {
-                            Text(data.fingerprint)
+                            Text(Lang.t(
+                                "bridge.plugin_fingerprint")
+                                + " " + data.fingerprint)
                                 .font(.system(
                                     size: f13,
                                     design: .monospaced))
