@@ -519,40 +519,4 @@ enum BridgeAttachmentHandles {
             return h.count + u.count
         }
     }
-
-    /// 系统分享面衔接单点（宿主面唯一入口）：
-    /// UIActivityViewController 拉起、目标由用户
-    /// 选；安全面标记 moment.safety.share 使界面
-    /// 操控不可驱动；iPad popover 锚点防崩。完成
-    /// 回 {presented,completed,target}（target 为
-    /// activity rawValue，无则 null，与 Web 同形）。
-    static func present(
-        _ payload: Payload, from top: UIViewController,
-        completion: @escaping ([String: Any]) -> Void
-    ) {
-        var items: [Any] = []
-        if !payload.title.isEmpty {
-            items.append(payload.title) }
-        if !payload.text.isEmpty {
-            items.append(payload.text) }
-        if let url = payload.url { items.append(url) }
-        let vc = UIActivityViewController(
-            activityItems: items,
-            applicationActivities: nil)
-        vc.view.accessibilityIdentifier =
-            "moment.safety.share"
-        vc.completionWithItemsHandler = {
-            activity, completed, _, _ in
-            completion(["presented": true,
-                "completed": completed,
-                "target": activity?.rawValue ?? NSNull()])
-        }
-        vc.popoverPresentationController?.sourceView =
-            top.view
-        vc.popoverPresentationController?.sourceRect =
-            CGRect(x: top.view.bounds.midX,
-                   y: top.view.bounds.midY,
-                   width: 1, height: 1)
-        top.present(vc, animated: true)
-    }
 }
