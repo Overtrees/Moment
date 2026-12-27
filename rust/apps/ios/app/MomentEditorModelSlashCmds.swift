@@ -27,7 +27,7 @@ struct SlashCmd {
     var titleLangKey: String
     var subLangKey: String
     var title: String { Lang.t(titleLangKey) }
-    var sub: String { Lang.t(subLangKey) }
+    var sub: String { subLangKey.isEmpty ? "" : Lang.t(subLangKey) }
     var shortcut: String
     var group: Int  // 0 基础、1 媒体
     var kw: String

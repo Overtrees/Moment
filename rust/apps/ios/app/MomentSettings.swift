@@ -499,7 +499,7 @@ struct SettingsView: View {
                   color: T.catCreate, sub: .weather),
             .init(id: "bridge",
                   titleKey: "settings.bridge",
-                  metaKey: "bridge.subtitle",
+                  metaKey: nil,
                   icon: Icons.puzzlePiece,
                   color: T.catConnector, sub: .bridge),
             .init(id: "guide",

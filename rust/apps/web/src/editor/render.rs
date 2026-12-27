@@ -1460,7 +1460,10 @@ pub(super) fn SlashPanel(
         aria: String,
     }
     fn slash_row_aria(c: &SlashCmd) -> String {
-        let mut parts = vec![crate::i18n::t(c.title_key), crate::i18n::t(c.sub_key)];
+        let mut parts = vec![crate::i18n::t(c.title_key)];
+        if !c.sub_key.is_empty() {
+            parts.push(crate::i18n::t(c.sub_key));
+        }
         if !c.shortcut.is_empty() {
             parts.push(format!(
                 "{} {}",
@@ -1472,7 +1475,16 @@ pub(super) fn SlashPanel(
     }
     let titles: Vec<(String, String)> = SLASH_CMDS
         .iter()
-        .map(|c| (crate::i18n::t(c.title_key), crate::i18n::t(c.sub_key)))
+        .map(|c| {
+            (
+                crate::i18n::t(c.title_key),
+                if c.sub_key.is_empty() {
+                    String::new()
+                } else {
+                    crate::i18n::t(c.sub_key)
+                },
+            )
+        })
         .collect();
     let recent_ids = if q.is_empty() {
         slash_recent_ids()
@@ -1570,8 +1582,10 @@ pub(super) fn SlashPanel(
                                     span { class: "slash-recent-pill", "aria-label": "{crate::i18n::t(\"slash.recent\")}", "{crate::i18n::t(\"slash.recent_pill\")}" }
                                 }
                             }
-                            span { class: "slash-row-subtitle",
-                                SlashHl { text: crate::i18n::t(c.sub_key), q: q.clone() }
+                            if !c.sub_key.is_empty() {
+                                span { class: "slash-row-subtitle",
+                                    SlashHl { text: crate::i18n::t(c.sub_key), q: q.clone() }
+                                }
                             }
                         }
                         if !c.shortcut.is_empty() {

@@ -9161,6 +9161,29 @@ print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名
 PYEOF149
 [ $? -ne 0 ] && FAIL=1
 
+echo "§150 文案符号棘轮（2026-12-27 全页面符号审计：确认标题无问号、菜单无箭头、无三点省略、间隔号只减不增）"
+python3 - <<'PYEOF150'
+import json,sys
+base={'en-US':31,'ja-JP':34,'ko-KR':44,'zh-CN':30,'zh-TW':30}
+titles=['bridge.permission_adjust_title','bridge.adv_dev_confirm_title','settings.weather_clear_title','recycle.purge_batch_title','bridge.plugin_uninstall_confirm']
+fail=[]
+for lang,b in base.items():
+    d=json.load(open(f'rust/apps/web/lang/{lang}.json'))
+    n=sum(v.count('·') for v in d.values())
+    if n>b: fail.append(f'{lang} 间隔号 {n}>{b}')
+    if any('...' in v for v in d.values()): fail.append(f'{lang} 三点省略残留')
+    for k in titles:
+        if d[k].endswith(('？','?')): fail.append(f'{lang} {k} 标题问号')
+    for k in ['menu.find_sub','menu.redo_sub','menu.undo_sub']:
+        if '→' in d[k]: fail.append(f'{lang} {k} 箭头残留')
+    retired=['bridge.subtitle']+[f'slash.{k}_sub' for k in ('heading1','heading2','heading3','paragraph','quote','todo','divider','code_block','table','image','gallery')]
+    for k in retired:
+        if k in d: fail.append(f'{lang} {k} 撤行副标题残留')
+if fail: print('§150 FAIL: '+'; '.join(fail)); sys.exit(1)
+print('✓ §150 文案符号棘轮')
+PYEOF150
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
