@@ -75,17 +75,17 @@ html:where([data-theme="dark"]) #mn-rescue .mn-rescue-export { background: rgba(
 html:where([data-theme="dark"]) #mn-rescue .mn-rescue-close { background: rgba(255, 255, 255, 0.09); color: #f2f2f7; }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-#mn-rescue .mn-rescue-card { background: rgba(255, 255, 255, 0.80); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
-#mn-swupd { background: rgba(255, 255, 255, 0.80); }
-#mn-rescue-bar { background: rgba(255, 255, 255, 0.80); }
+#mn-rescue .mn-rescue-card { background: rgba(255, 255, 255, 0.58); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
+#mn-swupd { background: rgba(255, 255, 255, 0.58); }
+#mn-rescue-bar { background: rgba(255, 255, 255, 0.58); }
 @media (prefers-color-scheme: dark) {
-html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
-html:where(:not([data-theme="light"])) #mn-swupd { background: rgba(28, 28, 30, 0.84); }
-html:where(:not([data-theme="light"])) #mn-rescue-bar { background: rgba(28, 28, 30, 0.84); }
+html:where(:not([data-theme="light"])) #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.64); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
+html:where(:not([data-theme="light"])) #mn-swupd { background: rgba(28, 28, 30, 0.64); }
+html:where(:not([data-theme="light"])) #mn-rescue-bar { background: rgba(28, 28, 30, 0.64); }
 }
-html:where([data-theme="dark"]) #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
-html:where([data-theme="dark"]) #mn-swupd { background: rgba(28, 28, 30, 0.84); }
-html:where([data-theme="dark"]) #mn-rescue-bar { background: rgba(28, 28, 30, 0.84); }
+html:where([data-theme="dark"]) #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.64); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
+html:where([data-theme="dark"]) #mn-swupd { background: rgba(28, 28, 30, 0.64); }
+html:where([data-theme="dark"]) #mn-rescue-bar { background: rgba(28, 28, 30, 0.64); }
 
 }
 @supports not (backdrop-filter: blur(1px)) and not (-webkit-backdrop-filter: blur(1px)) {
