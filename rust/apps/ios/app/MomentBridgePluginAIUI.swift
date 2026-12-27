@@ -16,7 +16,10 @@ import SwiftUI
 // 代勾。文案 bridge.plugin_ai_* 五语。
 struct BridgePluginAISection: View {
     let item: BridgePluginInstalled
-    @State private var revision = 0
+    final class AISectionUI: ObservableObject {
+        @Published var revision = 0
+    }
+    @StateObject private var ui = AISectionUI()
 
     private var f12: CGFloat {
         FontFactory.scaledSize(12, style: .caption1)
@@ -88,7 +91,7 @@ struct BridgePluginAISection: View {
                                         dailyLimit:
                                             grant
                                             .dailyLimit)
-                                revision += 1
+                                ui.revision += 1
                             }))
                             .labelsHidden()
                             .tint(T.accent)
@@ -119,7 +122,7 @@ struct BridgePluginAISection: View {
                                         ai: grant.ai,
                                         modes: effective,
                                         dailyLimit: limit)
-                                revision += 1
+                                ui.revision += 1
                             }),
                         in: 1...BridgePluginAIHost
                             .maxDailyLimit)

@@ -267,7 +267,10 @@ enum BridgePluginCommands {
 /// 不可代勾。无声明不呈现。
 struct BridgePluginCommandGrantView: View {
     let manifest: BridgePluginManifest
-    @State private var on: Bool
+    final class GrantUI: ObservableObject {
+        @Published var on = false
+    }
+    @StateObject private var ui = GrantUI()
     var f13: CGFloat {
         FontFactory.scaledSize(
             13, style: .footnote)
@@ -282,9 +285,12 @@ struct BridgePluginCommandGrantView: View {
 
     init(manifest: BridgePluginManifest) {
         self.manifest = manifest
-        _on = State(initialValue:
-            BridgePluginCommands.granted(
-                pluginId: manifest.id))
+        _ui = StateObject(wrappedValue: {
+            let box = GrantUI()
+            box.on = BridgePluginCommands.granted(
+                pluginId: manifest.id)
+            return box
+        }())
     }
 
     var body: some View {
@@ -317,12 +323,12 @@ struct BridgePluginCommandGrantView: View {
                         .foregroundStyle(
                             T.textSecondary)
                     Spacer()
-                    Toggle("", isOn: $on)
+                    Toggle("", isOn: $ui.on)
                         .labelsHidden()
                         .tint(T.accent)
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_commands"))
-                        .onChange(of: on) { value in
+                        .onChange(of: ui.on) { value in
                             BridgePluginCommands
                                 .saveGrant(
                                     pluginId:

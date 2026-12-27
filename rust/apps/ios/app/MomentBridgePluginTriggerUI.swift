@@ -15,7 +15,10 @@ struct BridgePluginTriggerSection: View {
     let item: BridgePluginInstalled
     @ObservedObject private var scheduler =
         BridgePluginTriggerScheduler.shared
-    @State private var revision = 0
+    final class TriggerSectionUI: ObservableObject {
+        @Published var revision = 0
+    }
+    @StateObject private var ui = TriggerSectionUI()
 
     var body: some View {
         let triggers = item.package.manifest
@@ -63,7 +66,7 @@ struct BridgePluginTriggerSection: View {
                                     nowMs: Date()
                                         .timeIntervalSince1970
                                         * 1000)
-                            revision += 1
+                            ui.revision += 1
                         }))
                         .labelsHidden()
                         .tint(T.accent)
@@ -103,7 +106,7 @@ struct BridgePluginTriggerSection: View {
                                                     trigger.id,
                                                 policy:
                                                     policy)
-                                        revision += 1
+                                        ui.revision += 1
                                     })) {
                                 ForEach(
                                     BridgePluginTriggers
@@ -149,7 +152,7 @@ struct BridgePluginTriggerSection: View {
                         ) {
                             scheduler.dismissPending(
                                 pending.runId)
-                            revision += 1
+                            ui.revision += 1
                         }
                         .accessibilityIdentifier(
                             "moment.safety.config")
@@ -188,7 +191,7 @@ struct BridgePluginTriggerSection: View {
             }
             .padding(16)
             .glassCard(radius: Radius.panel)
-            .id(revision)
+            .id(ui.revision)
         }
     }
 
