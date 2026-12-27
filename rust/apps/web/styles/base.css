@@ -1345,6 +1345,8 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-skel .lock-skel-bar:nth-child(3) { width: 54%; display: none; }
 .lock-skel-row .lock-skel-bar { width: 46%; }
 .backup-locked-note { margin-top: 8px; color: var(--color-danger); }
+.lock-shield { position: fixed; inset: 0; z-index: 9999; background: var(--primary-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.lock-no-recovery { color: var(--color-danger); }
 .lock-gate { display: flex; flex-direction: column; gap: 12px; }
 .lock-gate-head { display: flex; align-items: center; gap: 10px; }
 .lock-gate-icon { display: inline-flex; align-items: center; justify-content: center; }

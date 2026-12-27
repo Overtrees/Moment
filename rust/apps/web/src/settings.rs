@@ -325,6 +325,10 @@ pub(crate) fn SettingsView(
     // 回收行计数：与回收页行集同源（回收集派生单点
     // recycle::recycle_count），集空不显数字。
     let recycle_n = crate::recycle::recycle_count(&data.read().memos);
+    // 锁定凭据管理行（批二）：状态认 note_lock 单源，
+    // 点行开管理面（改 PIN/重登记/移除）。
+    let mut lock_manage_open = use_signal(|| false);
+    let lock_status = i18n::t(crate::note_lock::credential_status_key());
     // P-U8：备份新鲜度（数据取现成 history，不加新存储）。
     let fresh = backup_freshness(&data.read());
     let backup_fresh_label = fresh.label.clone();
@@ -575,6 +579,17 @@ pub(crate) fn SettingsView(
                         crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
+                    div { class: "set-row", onclick: move |_| lock_manage_open.set(true),
+                        SetRowIcon { name: "lock", color: "var(--color-accent)" }
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"lock.manage_title\")}" }
+                            }
+                            div { class: "item-meta", "{lock_status}" }
+                        }
+                        crate::icons::RowChevron {}
+                    }
+                    div { class: "about-div" }
                     div { class: "set-row list-item-static",
                         SetRowIcon { name: "attach", color: "var(--color-success)" }
                         div { class: "item-left",
@@ -665,6 +680,11 @@ pub(crate) fn SettingsView(
                 }
                 }
                 div { class: "settings-footer", "{i18n::t(\"settings.footer\")}" }
+            }
+            if *lock_manage_open.read() {
+                crate::note_lock_admin::CredentialManage {
+                    on_close: move |_| lock_manage_open.set(false),
+                }
             }
         }
     }

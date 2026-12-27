@@ -9691,6 +9691,63 @@ print("✓ §156 取消世代作废在飞+AbortController双挂+PIN推迟同笔�
 PYEOF156
 [ $? -ne 0 ] && FAIL=1
 
+echo "§157 锁定批二（主钮直调/PIN次钮/长说明只首次/凭据管理/冷却/PBKDF2/遮屏重锁/失败分型）"
+python3 - <<'PYEOF157'
+import json, sys
+from pathlib import Path
+def read(p): return Path(p).read_text(encoding="utf-8")
+lock = read("rust/apps/web/src/note_lock.rs")
+admin = read("rust/apps/web/src/note_lock_admin.rs")
+settings = read("rust/apps/web/src/settings.rs")
+main = read("rust/apps/web/src/main.rs")
+fail = []
+# 主钮直调 + PIN 次钮折叠 + 长说明只首次
+for needle in ("auto_tried", "verify_platform(", "pin_open"):
+    if needle not in lock:
+        fail.append("主钮直调/PIN次钮缺 " + needle)
+_si = lock.index("if setup {", lock.index("lock.setup_title"))
+setup_seg = lock[_si:lock.index("} else {", _si)]
+if "lock.web_note" not in setup_seg or "lock.no_recovery_note" not in setup_seg:
+    fail.append("长说明/无找回未限首次设置态")
+if lock.count('lock.web_note\\"') != 1:
+    fail.append("lock.web_note 非只首次一处")
+# 凭据管理行 + 三动作先验证 + 平台可重置
+for needle in ("lock.manage_title", "credential_status_key", "CredentialManage"):
+    if needle not in settings:
+        fail.append("设置凭据行缺 " + needle)
+for needle in ("manage_change_pin", "manage_reregister", "manage_remove",
+               "AuthGate", "remove_store", "platform_error_key"):
+    if needle not in admin:
+        fail.append("凭据管理缺 " + needle)
+# 冷却持久化 + PIN 下限6 + PBKDF2>=310k
+for needle in ("cooldown_ms", "fail_count", "cooldown_until_ms",
+               "PBKDF2_ITERS: u32 = 310_000", "deriveBits", "(6..=8)"):
+    if needle not in lock:
+        fail.append("冷却/PBKDF2缺 " + needle)
+# 失焦遮屏 + 60s/5min 重锁
+for needle in ("BLUR_RELOCK_MS: i64 = 60_000",
+               "IDLE_RELOCK_MS: i64 = 300_000", "'blur'", "'idle'"):
+    if needle not in lock:
+        fail.append("遮屏重锁缺 " + needle)
+if "note_lock_admin::ShieldOverlay" not in main or "fn ShieldOverlay" not in admin:
+    fail.append("遮屏未挂 App 根")
+# 失败分型红字
+for needle in ("platform_error_key", "lock.pin_cooldown", "lock.pin_wrong_left"):
+    if needle not in lock:
+        fail.append("失败分型缺 " + needle)
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+packs = {c: json.loads(read(f"rust/apps/web/lang/{c}.json")) for c in codes}
+for k in [k for k in packs["zh-CN"] if k.startswith("lock.")]:
+    if any(not (packs[c].get(k) or "").strip() for c in codes):
+        fail.append(f"{k} 五语不齐")
+if "6" not in packs["zh-CN"].get("lock.pin_label", ""):
+    fail.append("pin_label 未改 6 位下限")
+if fail:
+    print("§157 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §157 主钮直调WebAuthn+PIN折叠次钮+长说明只首次含无找回+凭据管理三动作先验证+错5冷却翻倍封顶持久化+新PIN下限6+PBKDF2 310k+blur遮屏60s/无操作5min重锁+失败分型红字五语")
+PYEOF157
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

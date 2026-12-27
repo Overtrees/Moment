@@ -169,7 +169,7 @@ pub fn Editor(
     };
     if let Some(title) = locked_title {
         return rsx! {
-            crate::note_lock::LockScreen {
+            crate::note_lock_admin::LockScreen {
                 memo_id: memo_id.clone(),
                 title,
                 on_close,

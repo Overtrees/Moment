@@ -24,6 +24,7 @@ mod imgzoom;
 mod list;
 mod new_note;
 mod note_lock;
+mod note_lock_admin;
 mod occupied_snapshot;
 mod persist;
 mod plugin_host;
@@ -5708,6 +5709,9 @@ fn App() -> Element {
         // 除原错误徽章浮点）：全局浮层挂 App 根、与页面
         // 同级，有条目才渲染、约 4 秒自动消失。
         failtoast::FailToastOverlay {}
+        // 失焦遮屏（锁定批二）：不透明盖全屏，挂 App
+        // 根与页面同级、层级最高。
+        note_lock_admin::ShieldOverlay {}
     }
 }
 
