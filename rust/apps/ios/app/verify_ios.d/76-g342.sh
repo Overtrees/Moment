@@ -44,11 +44,18 @@ checks = {
   "summary_scenephase":
       "onChange(of: scenePhase)" in setadv
       and "permCenter.refreshAll()" in setadv,
+  # Web 扩展消费面改判（2026-12-27 合并包
+  # 合入）：panel 现读认 relay.getState()
+  # 单一真源（旧 relay.state() 形态退役），
+  # 快照 paired 只作 host 回落字段、panel
+  # 不消费；host 双 getter 现读
+  # MomentRelayClient.getState()。
   "web_relay_live":
-      "relay.state ? relay.state()" in panel
+      "relay.getState" in panel
+      and "relay.getState()" in panel
       and "relay.paired" not in panel
-      and "getState()" in host
-      and "state === 'paired'" not in host,
+      and "getState: () =>" in host
+      and "MomentRelayClient.getState()" in host,
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC342 FAIL " + ",".join(bad) if bad
