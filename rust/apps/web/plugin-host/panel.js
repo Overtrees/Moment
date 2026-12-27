@@ -258,6 +258,15 @@
 
   function openPanel(opts) {
     const t = STR[opts.lang] || STR["zh-CN"];
+    // 索引展示名/说明按当前语言取文，回落 zh-CN
+    // 再回落 name/description（与 iOS 宿主同链）。
+    const locName = (p) => (p && p.nameI18n
+      && (p.nameI18n[opts.lang] || p.nameI18n["zh-CN"]))
+      || (p && p.name) || "";
+    const locDesc = (p) => (p && p.descriptionI18n
+      && (p.descriptionI18n[opts.lang]
+        || p.descriptionI18n["zh-CN"]))
+      || (p && p.description) || "";
     let plugins = load(LS_PLUGINS, {});
     let grants = Object.assign(
       { read: true, write: false, ops: false, ui: false },
@@ -433,7 +442,15 @@
           + " · " + m.author + "\n"
           + m.tools.join(", ") + uiLine + "\n"
           + t.source + o.sourceLabel)) return null;
-      plugins[m.id] = { manifest: m, source };
+      // 索引展示字段随安装落盘供已安装段取文；
+      // 非商店安装保留既有展示，无则回落空。
+      const display = o.entry ? {
+        name: o.entry.name,
+        description: o.entry.description,
+        nameI18n: o.entry.nameI18n,
+        descriptionI18n: o.entry.descriptionI18n,
+      } : (existing && existing.display) || null;
+      plugins[m.id] = { manifest: m, source, display };
       save(LS_PLUGINS, plugins);
       delete updates[m.id];
       log("plugin install id=" + m.id + " version="
@@ -783,7 +800,7 @@
                   ${esc(plugins[p.id].manifest.version)}</button>`
               : `<button data-install="${esc(p.id)}">
                   ${esc(t.install)}</button>`;
-          return row(p.name, p.description,
+          return row(locName(p), locDesc(p),
             `${p.version} · ${p.author}`, btn);
         }).join("") || esc(t.empty);
         listEl.querySelectorAll("[data-install]")
@@ -821,7 +838,9 @@
               style="font-size:12px;align-self:center">
               ${esc(t.updateAvailable)} ${esc(up.version)}</span>`
           : "";
-        return row(m.name, m.tools.join(", "),
+        const disp = plugins[id].display;
+        return row(disp ? locName(disp) : m.name,
+          disp ? locDesc(disp) : "",
           `${m.version} · ${m.author}`,
           `<button data-run="${esc(id)}">${esc(t.run)}</button>
            ${up ? `<button data-update="${esc(id)}">
@@ -836,7 +855,7 @@
           const n = Object.keys(updates).length;
           showResult(n
             ? Object.values(updates).map((p) =>
-                t.updateAvailable + " " + p.name
+                t.updateAvailable + " " + locName(p)
                 + " " + p.version).join("\n")
             : t.upToDate);
         });

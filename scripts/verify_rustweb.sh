@@ -9059,6 +9059,39 @@ print("✓ §148 导出格式字形无框/分类色/行档槽统一收敛/徽章
 PYEOF148
 [ $? -ne 0 ] && FAIL=1
 
+echo "§149 插件描述五语消费（2026-12-27 审计落码：商店/已安装按当前语言取文、已安装不直显工具名）"
+python3 - <<'PYEOF149'
+import json, sys
+from pathlib import Path
+panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
+index = json.loads(Path("bridge/plugins/index.json").read_text(encoding="utf-8"))
+fail = []
+# 商店/已安装行认 locName/locDesc 回落链（当前语言→zh-CN→本体）
+for needle in ("row(locName(p), locDesc(p)",
+               "disp ? locName(disp) : m.name",
+               "disp ? locDesc(disp) : \"\"",
+               "nameI18n: o.entry.nameI18n",
+               "descriptionI18n: o.entry.descriptionI18n"):
+    if needle not in panel:
+        fail.append("panel 缺五语消费 " + needle)
+# 负对照：旧形态回潮即红（商店直用原文、已安装直显工具名清单）
+for bad in ("row(p.name, p.description",
+            "row(m.name, m.tools.join"):
+    if bad in panel:
+        fail.append("panel 旧形态残留 " + bad)
+# 索引全件五语齐（与 conformance 同口径，Web 消费面复核）
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+for p in index["plugins"]:
+    for field in ("nameI18n", "descriptionI18n"):
+        vals = p.get(field) or {}
+        if any(not (vals.get(c) or "").strip() for c in codes):
+            fail.append(f"索引 {p['id']} {field} 五语不齐")
+if fail:
+    print("§149 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名不直显+索引五语齐")
+PYEOF149
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
