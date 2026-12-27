@@ -397,6 +397,7 @@ impl MomentLibrary {
                     Some(doc.title.clone())
                 },
                 pinned: None,
+                locked: None,
                 created_at: ts.clone(),
                 updated_at: ts.clone(),
                 doc: nodes,

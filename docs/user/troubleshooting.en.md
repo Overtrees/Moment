@@ -31,7 +31,7 @@ If it still won't open after a repair launch: first **export diagnostics** in th
 
 - Swipe the app away from the background and reopen it. The iOS app has no rescue URL like the Web app; restarting the app itself is the way.
 - If it keeps crashing, don't uninstall first — uninstalling deletes the local data with it. Think back to whether you have exported a ZIP backup recently; if not, all the more reason not to uninstall.
-- When it does open, go to **Settings → Data → Diagnostics** to export a diagnostics file and send it to the developer together with the information below; if you can't even get into Settings, note when the crash happens (right at open, or only when opening a particular note) and tell the developer.
+- When it does open, go to **Settings → Other group → Diagnostics log** to export a diagnostics file and send it to the developer together with the information below; if you can't even get into Settings, note when the crash happens (right at open, or only when opening a particular note) and tell the developer.
 
 ## Slowing Down, Stuttering
 
@@ -42,7 +42,7 @@ If it still won't open after a repair launch: first **export diagnostics** in th
 
 With the following in hand, locating the problem goes much faster:
 
-1. **The diagnostics export file**: the export path differs by platform — on Web, export from the rescue panel (when the app won't start) or from Settings → Data → Diagnostics (when it opens normally); on iOS, export from Settings → Data → Diagnostics.
+1. **The diagnostics export file**: the export path differs by platform — on Web, export from the rescue panel (when the app won't start) or from Settings → Other group → Diagnostics log (when it opens normally); on iOS, export from Settings → Other group → Diagnostics log.
 2. **What you did**: what you tapped before the problem, which note you opened, what file you imported — the more specific, the better.
 3. **Device information**: phone/computer model, system version, and which browser (Web app).
 4. **Screenshots or screen recordings**: if there is an error message or something looks wrong on screen, capture it and send it along.

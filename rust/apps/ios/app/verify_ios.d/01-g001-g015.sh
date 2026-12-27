@@ -758,9 +758,14 @@ fi
 # 两键，增项只改表、两键计数随行数恒等，不锁项数绝对值）。
 CORESPEC=../../../crates/core/src/slash_spec.rs
 ha_i4=$(cntA 'SlashSpec { act:' "$CORESPEC")
+# 副标题撤行改判（2026-12-27）：复述标题的 11 项 sub_key 置空撤行，
+# 非空副标题键 + 空键恒等于规格行数，解析面空键回空串不查 Lang。
+ha_i4sub=$(cntA 'sub_key: "slash\.' "$CORESPEC")
+ha_i4empty=$(cntA 'sub_key: ""' "$CORESPEC")
 if census @f "$EMODELALL" 'let json = slashSpecsJson()' P 'titleLangKey: r.titleKey' P \
-   'var title: String { Lang.t(titleLangKey) }' P 'var sub: String { Lang.t(subLangKey) }' P @f "$CORESPEC" \
-   'title_key: "slash\.' "=$ha_i4" 'sub_key: "slash\.' "=$ha_i4" && [ "$ha_i4" -gt 1 ]; then
+   'var title: String { Lang.t(titleLangKey) }' P 'var sub: String { subLangKey.isEmpty ? "" : Lang.t(subLangKey) }' P @f "$CORESPEC" \
+   'title_key: "slash\.' "=$ha_i4" 'sub_key: "slash\.' "=$ha_i4sub" \
+   && [ $((ha_i4sub + ha_i4empty)) -eq "$ha_i4" ] && [ "$ha_i4" -gt 1 ]; then
   ok "I4 斜杠表 26 项规格单源派生（core 存键 + FFI 派生 + Lang.t 解析面）"
 else
   bad "I4 斜杠表规格派生不全（core 26 组键 + FFI 派生接线 + 解析面须齐备）"

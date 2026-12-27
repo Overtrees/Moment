@@ -91,6 +91,11 @@ final class EditorModel: ObservableObject {
             fileId: fileId, urlString: urlString,
             name: name ?? Lang.t("imgpage.untitled"))
     }
+    /// 笔记锁定态（打开时认 item.locked，更多
+    /// 菜单锁定行经验证后翻转并落盘）：编辑门
+    /// 判据 = locked && 未会话解锁
+    /// （NoteLockSession 单点）。
+    @Published var locked: Bool
     @Published var bgColor: String?
     /// 背景色暂存意图（线 N pop 窗根治）：底表选色
     /// 在关闭发起时点即暂存并同步落盘（意图即落
@@ -433,6 +438,7 @@ final class EditorModel: ObservableObject {
     var liveItem: MemoItem {
         var it = item
         it.updatedAt = liveUpdatedAt
+        it.locked = locked
         return it
     }
     func refreshLiveUpdatedAt() {
@@ -551,6 +557,7 @@ final class EditorModel: ObservableObject {
         }
         title = item.title
         blocks = item.blocks
+        locked = item.locked
         bgColor = item.bgColor
         bgImageFileId = item.bgImageFileId
         DiagLog.shared.log(.info, "EDIT bg load color=\(bgColor ?? "-") fid=\(bgImageFileId ?? "-") src=item") // L1 回读行（线 H）

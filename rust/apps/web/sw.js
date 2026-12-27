@@ -38,14 +38,17 @@ const BIG = [
 // BIG 预缓存单点：逐件 fetch+put（单件失败不拖垮整批），
 // 主 wasm 缺席才算失败——更新代激活门只认它（见 install）。
 // 已缓存条目跳过（addAll 会回源校验、慢链路白付一轮）。
+let precacheCtl = null;
 function precacheBig() {
+  const ctl = new AbortController();
+  precacheCtl = ctl;
   return caches.open(CACHE).then(async (c) => {
     let wasmOk = false;
     await Promise.all(BIG.map(async (u) => {
       const hit = await c.match(u, { ignoreSearch: true });
       if (hit) { if (u.endsWith('_bg.wasm') && u.indexOf('storage') < 0) wasmOk = true; return; }
       try {
-        const r = await fetch(u);
+        const r = await fetch(u, { signal: ctl.signal });
         if (r.ok) {
           await c.put(u, r);
           if (u.endsWith('_bg.wasm') && u.indexOf('storage') < 0) wasmOk = true;
@@ -53,7 +56,7 @@ function precacheBig() {
       } catch (err) { /* 单件失败留运行时回填 */ }
     }));
     return wasmOk;
-  });
+  }).finally(() => { if (precacheCtl === ctl) precacheCtl = null; });
 }
 
 self.addEventListener('install', (e) => {
@@ -78,7 +81,10 @@ self.addEventListener('install', (e) => {
     if (isUpdate && !(await precacheBig())) {
       throw new Error('update precache: main wasm missing');
     }
-    await self.skipWaiting();
+    // skipWaiting 不 await：其 promise 在激活完成才 resolve，
+    // 串进 install waitUntil 会把安装完成与激活互锁（激活
+    // 须等安装完成）；只置跳过等待标记、激活随后自走。
+    self.skipWaiting();
   })());
 });
 
@@ -92,32 +98,45 @@ self.addEventListener('install', (e) => {
 // 接管链，激活完成 claim 后 controllerchange 必达。
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
-  // 大资产后台预缓存：页面 boot ready 后 idle 发来，
-  // waitUntil 保活至 addAll 完成；已缓存条目 addAll
-  // 仍会回源校验，故先 match 过滤未缓存者。
+  if (e.data && e.data.type === 'PRECACHE_ABORT' && precacheCtl) {
+    precacheCtl.abort();
+  }
+  // 大资产后台预缓存：页面 boot ready 后 idle 发来。
+  // 不 waitUntil（2026-12-27 定因）：消息事件 pending
+  // 期间新代激活被扣（Try Activate 认旧代事件落零），
+  // 慢链路预缓存分钟级即点击更新原标签重载长时无响
+  // 应。预缓存是机会性卫生（更新代 install 内预缓存
+  // 才是激活门、waitUntil 保活不变），浮动执行被回收
+  // 则下启重试/运行时回填，不扣生命周期。
   if (e.data && e.data.type === 'PRECACHE_BIG') {
-    e.waitUntil(precacheBig().catch(() => {}));
+    precacheBig().catch(() => {});
+    retireOldGens();
   }
 });
 
+// 旧代退役（保留上一代供旧页指纹资产懒加载，部署已换
+// 文件、删光会 404；只删比上一代更旧的代）。退役是卫生
+// 不是正确性：外壳与未指纹件认本代优先匹配（见
+// matchOwnFirst），陈代在场不串代。故退役不进 activate
+// waitUntil——激活期导航被浏览器扣到 waitUntil 落定，
+// 大缓存删除串进关键路径即点击更新/手动刷新原标签长时
+// 无响应（2026-12-27 本地复现激活期重载扣住、云端两次
+// 原标签读取失败同型）。activate 只 claim，退役浮动执行
+// 并在 PRECACHE_BIG idle 时机补扫，未删完下次激活重试。
+function retireOldGens() {
+  return caches.keys().then((ks) => {
+    const gens = ks.filter((k) => k.indexOf('moment-') === 0
+      && k !== CACHE && k !== 'moment-runtime');
+    const keep = gens.length ? gens[gens.length - 1] : null;
+    return Promise.all(
+      gens.filter((k) => k !== keep).map((k) => caches.delete(k))
+    );
+  }).catch(() => {});
+}
+
 self.addEventListener('activate', (e) => {
-  // claim 不串行等旧缓存删除：删代与接管并行，导航
-  // 不被大缓存删除拖住（同上互等面）。
-  e.waitUntil(Promise.all([
-    // 保留上一缓存代（手动刷新互等根治配套）：等待代
-    // 横幅出现即激活后，旧页仍在内存运行、其指纹资产
-    // 只在上一代缓存里（部署已换文件），删光会令旧页
-    // 懒加载 404。只删比上一代更旧的代，上一代随下
-    // 一次换代自然退役；caches.match 跨代命中。
-    caches.keys().then((ks) => {
-      const gens = ks.filter((k) => k.indexOf('moment-') === 0 && k !== CACHE);
-      const keep = gens.length ? gens[gens.length - 1] : null;
-      return Promise.all(
-        gens.filter((k) => k !== keep).map((k) => caches.delete(k))
-      );
-    }),
-    self.clients.claim(),
-  ]));
+  e.waitUntil(self.clients.claim());
+  retireOldGens();
 });
 
 // 导航/枢轴网络优先的等待上限（fix_web_boot_perf）：
@@ -129,6 +148,20 @@ self.addEventListener('activate', (e) => {
 // 下每启白等近 1s 才回缓存（fir 真机 6s+ 的一段）；
 // 快链路 300ms 内回源仍拿新 index，慢链路回缓存本启、
 // 后台回源更新缓存下启生效，更新提示链不变。
+
+// 本代优先匹配（2026-12-27 横幅/SW 线定因）：caches.match
+// 跨代按缓存创建序返回首命中，上一代保留期间未指纹外壳
+// （index.html / storage-worker 等同名件）恒先命中上一代
+// ——点击更新重载后原标签仍跑上一代外壳、横幅消失冒充已
+// 更新，实测壳恒滞后一代（A->B 仍 A、B->C 才 B）。匹配
+// 单点收敛：先本代 CACHE，未命中才跨代回落（旧页指纹
+// 资产名即内容、跨代命中安全；runtime 缓存同理）。
+function matchOwnFirst(req, opts) {
+  return caches.open(CACHE)
+    .then((c) => c.match(req, opts))
+    .then((hit) => hit || caches.match(req, opts));
+}
+
 const NAV_TIMEOUT_MS = 300;
 
 self.addEventListener('fetch', (e) => {
@@ -140,6 +173,15 @@ self.addEventListener('fetch', (e) => {
   // 的请求不走缓存优先，否则测的是本地盘不是链路。
   // 产品请求从不带此参，关键路径零影响。
   if (url.searchParams.get('np') === '1') return;
+  // 点击更新直达导航（2026-12-27 定因续）：新代激活可被
+  // 旧代 pending 事件扣住秒至分钟级，壳新鲜度不等激活——
+  // 带 __mnupd 的入口导航直走网络取新 index（指纹资产
+  // 跨代缓存命中），激活随后自走接管。旧代 SW 无此旁路
+  // 的过渡一代仍走等待链，次代起生效。
+  if (req.mode === 'navigate' && url.searchParams.has('__mnupd')) {
+    e.respondWith(fetch(req));
+    return;
+  }
   // 指纹资产（build.sh 内容寻址命名 moment-web.<af>.js /
   // moment-web-<af>_bg.wasm）与 bindgen snippets（目录名自带
   // 内容哈希）：名字即内容、永不变旧，走缓存优先——命中零
@@ -157,7 +199,7 @@ self.addEventListener('fetch', (e) => {
     || url.pathname.includes('/storage-worker/');
   if (cacheFirst) {
     e.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((r) => {
+      matchOwnFirst(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((r) => {
         if (r.ok) {
           const cp = r.clone();
           caches.open(CACHE).then((c) => c.put(req, cp));
@@ -174,13 +216,15 @@ self.addEventListener('fetch', (e) => {
     || url.pathname.endsWith('.wasm')
     || url.pathname.endsWith('.html');
   if (networkFirst) {
-    const net = fetch(req).then((r) => {
+    const netCtl = new AbortController();
+    const netTimer = setTimeout(() => netCtl.abort(), 15000);
+    const net = fetch(req, { signal: netCtl.signal }).then((r) => {
       if (r.ok) {
         const cp = r.clone();
         caches.open(CACHE).then((c) => c.put(req, cp));
       }
       return r;
-    });
+    }).finally(() => clearTimeout(netTimer));
     // 后台回源保活：超时回缓存后 fetch 仍须跑完更新缓存。
     e.waitUntil(net.catch(() => {}));
     // 导航缓存优先（冷启压 3s，B 态 SW 已装）：缓存代
@@ -199,8 +243,8 @@ self.addEventListener('fetch', (e) => {
       || url.pathname === scopePath + 'index.html';
     if (req.mode === 'navigate' && isEntry) {
       e.respondWith(
-        caches.match(req, { ignoreSearch: true })
-          .then((hit) => hit || caches.match('./index.html'))
+        matchOwnFirst(req, { ignoreSearch: true })
+          .then((hit) => hit || matchOwnFirst('./index.html'))
           .then((hit) => hit || net)
           .catch(() => net)
       );
@@ -210,15 +254,15 @@ self.addEventListener('fetch', (e) => {
       Promise.race([
         net,
         new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT_MS))
-          .then(() => caches.match(req, { ignoreSearch: true }))
+          .then(() => matchOwnFirst(req, { ignoreSearch: true }))
           .then((hit) => hit || net),
-      ]).catch(() => caches.match(req, { ignoreSearch: true })
-        .then((hit) => hit || (isEntry ? caches.match('./index.html') : net)))
+      ]).catch(() => matchOwnFirst(req, { ignoreSearch: true })
+        .then((hit) => hit || (isEntry ? matchOwnFirst('./index.html') : net)))
     );
     return;
   }
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
+    matchOwnFirst(req, { ignoreSearch: true }).then((hit) => {
       const net = fetch(req).then((r) => {
         if (r.ok) {
           const cp = r.clone();

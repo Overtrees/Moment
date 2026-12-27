@@ -19,8 +19,9 @@ checks = {
   "enable_queue_continued":
       "排队" in zh["guide.s6d_body"]
       and "前台" in zh["guide.s6d_body"],
-  "subtitle_plugins":
-      "插件" in zh["bridge.subtitle"],
+  "subtitle_retired":
+      all("bridge.subtitle" not in d
+          for d in langs.values()),
   "key_note_generic":
       all("Muse" not in d["bridge.key_note"]
           for d in langs.values()),

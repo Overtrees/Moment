@@ -28,6 +28,16 @@ struct EditorView: View {
     // 经 UIHostingController 承载，trait 转发不作
     // 唯一依赖，变更自 hub 的 UIKit 通知直达。
     @ObservedObject private var fontHub = FontHub.shared
+    // 锁定会话观察：解锁/重锁/遮屏翻转驱动门
+    // 与遮屏 overlay 重演算。
+    @ObservedObject private var lockSession =
+        NoteLockSession.shared
+    /// 锁定门在位判据：锁定且未会话解锁 ⇒ 正文
+    /// 子树不构建（零泄漏），只呈 NoteLockGate。
+    private var lockGated: Bool {
+        editor.locked
+            && !lockSession.isUnlocked(editor.item.id)
+    }
     // 语言观察（AUD-C-04）：编辑器整树（含斜杠面板）
     // 随 LangStore 变更重演算，与其余页面同口径。
     @EnvironmentObject private var langStore: LangStore
@@ -101,11 +111,227 @@ struct EditorView: View {
     // EditorUI 状态类已按功能迁 MomentEditorUI.swift
     // （SZ216 拆分，extension EditorView 嵌套类不变）。
 
+    /// 锁定门自动验证单点：门在位、前台、本会
+    /// 话未自动试过才触发一次系统验证。
+    func autoUnlockIfGated() {
+        guard lockGated, !lockSession.privacyShield,
+              !ui.lockAutoTried else { return }
+        ui.lockAutoTried = true
+        Task { @MainActor in
+            _ = await lockSession.unlock(
+                editor.item.id, src: "editor-gate-auto")
+        }
+    }
+
     // 编辑页口径（Web .detail/.editor-fab/.editor-title-dock）：
     // 悬浮玻璃圆钮（左返回/右更多，46px，top=安全区+7）+
     // 居中标题坞（72 头像圆 + 66 高标题胶囊，标题 14/600
     // 居中、副行 10px 日期·字数）；正文上距 155 口径。
+    /// 锁定门分流（正文体 editorBody 独立计算
+    /// 属性承载：门条件不与正文长修饰链同表达式
+    /// 推断，防类型推断量级膨胀）。
     var body: some View {
+        Group {
+            if lockGated {
+                NoteLockGateView(
+                    title: editor.title,
+                    onUnlock: {
+                        Task { @MainActor in
+                            _ = await lockSession.unlock(
+                                editor.item.id,
+                                src: "editor-gate")
+                        }
+                    },
+                    onBack: { onClose?() ?? dismiss() })
+            } else {
+                editorBody
+            }
+        }
+        .onAppear { autoUnlockIfGated() }
+        .onChange(of: lockGated) { gated in
+            if gated && !lockSession.privacyShield {
+                ui.lockAutoTried = false
+                autoUnlockIfGated()
+            }
+        }
+        .onChange(of: lockSession.privacyShield) {
+            shield in
+            if !shield { autoUnlockIfGated() }
+        }
+        .onDisappear {
+            lockSession.relock(editor.item.id,
+                               src: "editor-leave")
+        }
+    }
+
+    /// 正文尾修饰链独立成段（动画/对话框/
+    /// sheet 族）：与 editorChain 分表达式推断，
+    /// 防整链类型检查超时（同卡片浮层先例）。
+    var editorBody: some View {
+        editorChain
+        .animation(.easeOut(duration: 0.18),
+                   value: editor.slashBlockId ?? "")
+        .confirmationDialog(Lang.t("editor.avatar_title"),
+            isPresented: Binding(
+                get: { ui.showAvatarChoice },
+                set: { ui.showAvatarChoice = $0 }),
+            titleVisibility: .visible) {
+            Button(Lang.t("editor.avatar_change")) { ui.showAvatarPicker = true }
+            Button(Lang.t("editor.avatar_reset"), role: .destructive) {
+                editor.library.setAvatar(
+                    for: editor.item.id, dataURL: nil)
+            }
+            Button(Lang.t("action.cancel"), role: .cancel) {}
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showAvatarPicker }, set: { ui.showAvatarPicker = $0 })) {
+            PhotoPicker { data, _ in
+                // 统一转 JPEG data URL 存 avatars 通道。
+                if let img = UIImage(data: data),
+                   let jpg = img.jpegData(
+                    compressionQuality: 0.85) {
+                    editor.library.setAvatar(
+                        for: editor.item.id,
+                        dataURL: "data:image/jpeg;base64,"
+                            + jpg.base64EncodedString())
+                }
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showBgImagePicker },
+            set: { ui.showBgImagePicker = $0 })) {
+            PhotoPicker { data, pname in
+                guard let fid = editor.library
+                    .storeAttachment(
+                        data, name: pname)
+                else {
+                    DiagLog.shared.log(.error,
+                        "背景图未生效（附件入店失败）")
+                    return
+                }
+                editor.setBgImage(fid)
+            }
+            .ignoresSafeArea()
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showPhotoPicker },
+            set: { ui.showPhotoPicker = $0 })) {
+            PhotoPicker(
+                onPick: { data, pname in
+                    guard let fid = editor.library
+                        .storeAttachment(
+                            data, name: pname)
+                    else {
+                        DiagLog.shared.log(.error,
+                            "选图未成块（附件入店失败）")
+                        return
+                    }
+                    editor.addImageBlock(fileId: fid)
+                },
+                allowVideo: true,
+                onPickVideo: { url, _ in
+                    // 选片路视频：占位先行+异步入店，
+                    // 不再主线程整读冻结页面。
+                    editor.startAttachImport(urls: [url])
+                })
+            .ignoresSafeArea()
+        }
+        .sheet(isPresented: Binding(
+            get: { editor.showReplacePicker }, set: { editor.showReplacePicker = $0 })) {
+            PhotoPicker { data, pname in
+                guard let fid = editor.library
+                    .storeAttachment(data, name: pname)
+                else {
+                    DiagLog.shared.log(.error,
+                        "换图未生效（附件入店失败）")
+                    return
+                }
+                editor.replaceImage(fileId: fid)
+            }
+            .ignoresSafeArea()
+        }
+        // B-06（m-05）：系统 sheet 唤起前清斜杠会
+        // 话（Web 同口径 closeMenu）
+        // 关闭后焦点回文本视图重跑 updateSlash，
+        // 陈旧会话令面板在选图返回后复现（幽灵面
+        // 板）。三 sheet 呈现真值任一转真即清面板
+        // 态；token 文本不动（closeMenu 只关菜单
+        // 同界），linkForm 会话独立、不在此列。
+        .onChange(of: ui.showPhotoPicker) { v in
+            if v {
+                editor.invalidateSlashSession(
+                    reason: "sheet")
+            }
+        }
+        .onChange(of: ui.showFilePicker) { v in
+            if v {
+                editor.invalidateSlashSession(
+                    reason: "sheet")
+            }
+        }
+        .onChange(of: editor.showReplacePicker) { v in
+            if v {
+                editor.invalidateSlashSession(
+                    reason: "sheet")
+            }
+        }
+        .modifier(CardEditSheets(editor: editor, ui: ui))
+        .sheet(isPresented: Binding(
+            get: { ui.shareURL != nil },
+            set: { if !$0 {
+                ui.shareURL = nil
+                ui.sharePreviewTitle = nil
+                ui.sharePreviewImage = nil
+            } })) {
+            if let url = ui.shareURL {
+                ShareSheet(
+                    url: url,
+                    previewTitle: ui.sharePreviewTitle,
+                    previewImage: ui.sharePreviewImage)
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.shareCardTitle != nil },
+            set: { if !$0 {
+                ui.shareCardTitle = nil
+                ui.shareCardText = nil
+                ui.shareCardImage = nil
+            } })) {
+            if let title = ui.shareCardTitle,
+               let text = ui.shareCardText {
+                ShareCardSheet(
+                    title: title, text: text,
+                    image: ui.shareCardImage)
+            }
+        }
+        .confirmationDialog(Lang.t("menu.attach"),
+            isPresented: Binding(
+                get: { ui.showAttachChoice },
+                set: { ui.showAttachChoice = $0 }),
+            titleVisibility: .visible) {
+            Button(Lang.t("attach.pick_media")) { ui.showPhotoPicker = true }
+            Button(Lang.t("attach.pick_file")) {
+                // dialog 退场完成后再呈现，杜绝竞态吞点按。
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.4) {
+                    ui.showFilePicker = true
+                }
+            }
+            Button(Lang.t("action.cancel"), role: .cancel) {}
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showFilePicker },
+            set: { ui.showFilePicker = $0 })) {
+            DocumentPicker(types: [.item], multi: true) {
+                urls in
+                ui.showFilePicker = false
+                editor.startAttachImport(urls: urls)
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    var editorChain: some View {
         // CREATE 量测：body 轮数（S2），仅新建回合在位
         // 时计数，普通打开零开销（guard 即返回）。
         editor.noteBodyPass()
@@ -226,6 +452,17 @@ struct EditorView: View {
             // 一次的裁决在 GestureHintCenter 单
             // 点，本行只挂呈现面。
             GestureHintOverlay()
+        }
+        // 非活跃遮屏（任务切换器快照面）：已解锁
+        // 锁定篇在 inactive/background 期整页不
+        // 透明遮盖；回 active 撤（会话重锁认
+        // background，见 NoteLockSession）。
+        .overlay {
+            if editor.locked
+                && lockSession.privacyShield {
+                NoteLockCoverFace()
+                    .ignoresSafeArea()
+            }
         }
         // 自检驱动注册（U1）：••• 菜单面锚点挂编
         // 辑器根（编辑器在位期间恒在层级）——
@@ -501,171 +738,15 @@ struct EditorView: View {
             editor.clearDocSelectAll(
                 reason: "leave")
             editor.saveNow()
+            // 离开重锁（单篇会话解锁收口）：回列
+            // 表/切篇后卡面与再打开恒重新验证。
+            lockSession.relock(editor.item.id,
+                               src: "editor-leave")
             // Spotlight 批量提交点（线 CP 裁定
             // ⑤）：离开编辑器即落盘批量点，防抖
             // 待提交快照立即提交，不等防抖窗。
             SpotlightIndexer.shared
                 .flushIndex(src: "editor-exit")
-        }
-        .animation(.easeOut(duration: 0.18),
-                   value: editor.slashBlockId ?? "")
-        .confirmationDialog(Lang.t("editor.avatar_title"),
-            isPresented: Binding(
-                get: { ui.showAvatarChoice },
-                set: { ui.showAvatarChoice = $0 }),
-            titleVisibility: .visible) {
-            Button(Lang.t("editor.avatar_change")) { ui.showAvatarPicker = true }
-            Button(Lang.t("editor.avatar_reset"), role: .destructive) {
-                editor.library.setAvatar(
-                    for: editor.item.id, dataURL: nil)
-            }
-            Button(Lang.t("action.cancel"), role: .cancel) {}
-        }
-        .sheet(isPresented: Binding(
-            get: { ui.showAvatarPicker }, set: { ui.showAvatarPicker = $0 })) {
-            PhotoPicker { data, _ in
-                // 统一转 JPEG data URL 存 avatars 通道。
-                if let img = UIImage(data: data),
-                   let jpg = img.jpegData(
-                    compressionQuality: 0.85) {
-                    editor.library.setAvatar(
-                        for: editor.item.id,
-                        dataURL: "data:image/jpeg;base64,"
-                            + jpg.base64EncodedString())
-                }
-            }
-        }
-        .sheet(isPresented: Binding(
-            get: { ui.showBgImagePicker },
-            set: { ui.showBgImagePicker = $0 })) {
-            PhotoPicker { data, pname in
-                guard let fid = editor.library
-                    .storeAttachment(
-                        data, name: pname)
-                else {
-                    DiagLog.shared.log(.error,
-                        "背景图未生效（附件入店失败）")
-                    return
-                }
-                editor.setBgImage(fid)
-            }
-            .ignoresSafeArea()
-        }
-        .sheet(isPresented: Binding(
-            get: { ui.showPhotoPicker },
-            set: { ui.showPhotoPicker = $0 })) {
-            PhotoPicker(
-                onPick: { data, pname in
-                    guard let fid = editor.library
-                        .storeAttachment(
-                            data, name: pname)
-                    else {
-                        DiagLog.shared.log(.error,
-                            "选图未成块（附件入店失败）")
-                        return
-                    }
-                    editor.addImageBlock(fileId: fid)
-                },
-                allowVideo: true,
-                onPickVideo: { url, _ in
-                    // 选片路视频：占位先行+异步入店，
-                    // 不再主线程整读冻结页面。
-                    editor.startAttachImport(urls: [url])
-                })
-            .ignoresSafeArea()
-        }
-        .sheet(isPresented: Binding(
-            get: { editor.showReplacePicker }, set: { editor.showReplacePicker = $0 })) {
-            PhotoPicker { data, pname in
-                guard let fid = editor.library
-                    .storeAttachment(data, name: pname)
-                else {
-                    DiagLog.shared.log(.error,
-                        "换图未生效（附件入店失败）")
-                    return
-                }
-                editor.replaceImage(fileId: fid)
-            }
-            .ignoresSafeArea()
-        }
-        // B-06（m-05）：系统 sheet 唤起前清斜杠会
-        // 话（Web 同口径 closeMenu）
-        // 关闭后焦点回文本视图重跑 updateSlash，
-        // 陈旧会话令面板在选图返回后复现（幽灵面
-        // 板）。三 sheet 呈现真值任一转真即清面板
-        // 态；token 文本不动（closeMenu 只关菜单
-        // 同界），linkForm 会话独立、不在此列。
-        .onChange(of: ui.showPhotoPicker) { v in
-            if v {
-                editor.invalidateSlashSession(
-                    reason: "sheet")
-            }
-        }
-        .onChange(of: ui.showFilePicker) { v in
-            if v {
-                editor.invalidateSlashSession(
-                    reason: "sheet")
-            }
-        }
-        .onChange(of: editor.showReplacePicker) { v in
-            if v {
-                editor.invalidateSlashSession(
-                    reason: "sheet")
-            }
-        }
-        .modifier(CardEditSheets(editor: editor, ui: ui))
-        .sheet(isPresented: Binding(
-            get: { ui.shareURL != nil },
-            set: { if !$0 {
-                ui.shareURL = nil
-                ui.sharePreviewTitle = nil
-                ui.sharePreviewImage = nil
-            } })) {
-            if let url = ui.shareURL {
-                ShareSheet(
-                    url: url,
-                    previewTitle: ui.sharePreviewTitle,
-                    previewImage: ui.sharePreviewImage)
-            }
-        }
-        .sheet(isPresented: Binding(
-            get: { ui.shareCardTitle != nil },
-            set: { if !$0 {
-                ui.shareCardTitle = nil
-                ui.shareCardText = nil
-                ui.shareCardImage = nil
-            } })) {
-            if let title = ui.shareCardTitle,
-               let text = ui.shareCardText {
-                ShareCardSheet(
-                    title: title, text: text,
-                    image: ui.shareCardImage)
-            }
-        }
-        .confirmationDialog(Lang.t("menu.attach"),
-            isPresented: Binding(
-                get: { ui.showAttachChoice },
-                set: { ui.showAttachChoice = $0 }),
-            titleVisibility: .visible) {
-            Button(Lang.t("attach.pick_media")) { ui.showPhotoPicker = true }
-            Button(Lang.t("attach.pick_file")) {
-                // dialog 退场完成后再呈现，杜绝竞态吞点按。
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 0.4) {
-                    ui.showFilePicker = true
-                }
-            }
-            Button(Lang.t("action.cancel"), role: .cancel) {}
-        }
-        .sheet(isPresented: Binding(
-            get: { ui.showFilePicker },
-            set: { ui.showFilePicker = $0 })) {
-            DocumentPicker(types: [.item], multi: true) {
-                urls in
-                ui.showFilePicker = false
-                editor.startAttachImport(urls: urls)
-            }
-            .ignoresSafeArea()
         }
     }
 

@@ -11,6 +11,14 @@
 // 前缀形态）；③条纹背板像素：面板区灰度方差低
 // （磨砂），负对照注入 backdrop-filter:none 后
 // 方差显著升高（透字），撤除恢复。
+// 可见效果判据（fix_web_glass_visible，2026-12-27
+// 双路端测磨砂不可见）：条纹相对判据只证 blur 在
+// 位——alpha .80 白底下条纹照样被抹平判绿，人眼
+// 却只见近纯白（判据与真用户路径分叉的假绿）。
+// 补锁：①各面计算 alpha 上限（浮层/控件 ≤.66，
+// 历史透出量级，.80 旧值恰红）；②彩色背板透色
+// 像素——饱和绿背板下浮层空白区须透出绿意，负
+// 对照提实 alpha .97 后绿意消失。
 // 证据层：Playwright Chromium 本地 dist 设备模拟；
 // WebKit 像素绘制在 Playwright WPE/GTK 软件栅格
 // 不绘 backdrop-filter（字面量亦然，2026-12-27
@@ -84,7 +92,7 @@ for (const scheme of ['light', 'dark']) {
   };
   for (const [name, sel] of [['title-capsule', '.editor-title-capsule'], ['fab', '.editor-fab.right']]) {
     const f = await face(sel);
-    ok(`${scheme} ${name} frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) < 1,
+    ok(`${scheme} ${name} frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) <= 0.66,
       JSON.stringify(f));
   }
 
@@ -105,7 +113,7 @@ for (const scheme of ['light', 'dark']) {
   await page.waitForSelector('.editor-menu-panel', { timeout: 15000 });
   await sleep(700);
   let f = await face('.editor-menu-panel');
-  ok(`${scheme} menu-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) < 1,
+  ok(`${scheme} menu-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) <= 0.66,
     JSON.stringify(f));
 
   // 导出面板 + 条纹背板像素判据
@@ -113,7 +121,7 @@ for (const scheme of ['light', 'dark']) {
   await page.waitForSelector('.editor-export-panel', { timeout: 15000 });
   await sleep(900);
   f = await face('.editor-export-panel');
-  ok(`${scheme} export-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) < 1,
+  ok(`${scheme} export-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) <= 0.66,
     JSON.stringify(f));
 
   const stdevInPanel = async () => {
@@ -175,6 +183,59 @@ for (const scheme of ['light', 'dark']) {
   ok(`${scheme} export-panel pixel frost`, frostStd < negStd / 2, `stdev=${frostStd.toFixed(2)}`);
   ok(`${scheme} negative control see-through`, negStd > frostStd + 8,
     `frost=${frostStd.toFixed(2)} neg=${negStd.toFixed(2)}`);
+
+  // 彩色背板透色：饱和绿入面板同父下方，浮层空白
+  // 区均值须带绿意（g 显著高于 r/b 均值）；负对照
+  // 提实 alpha .97 后绿意塌陷，证判据锁浓度非摆设。
+  const meanInPanel = async () => {
+    const box = await page.$eval('.editor-export-panel', (e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    const shot = await page.screenshot({
+      clip: { x: box.x + 8, y: box.y + box.height - 44, width: box.width - 16, height: 36 },
+    });
+    return page.evaluate(async (b64) => {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/png;base64,' + b64; });
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const m = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; }
+      const n = d.length / 4;
+      return m.map((v) => v / n);
+    }, shot.toString('base64'));
+  };
+  await page.evaluate(() => {
+    const panel = document.querySelector('.editor-export-panel');
+    const d = document.createElement('div');
+    d.id = 'mn-glass-tint';
+    d.style.cssText = 'position:fixed;inset:0;z-index:3001;pointer-events:none;background:rgb(0,180,0)';
+    panel.parentElement.insertBefore(d, panel);
+  });
+  await sleep(400);
+  const tint = await meanInPanel();
+  const tintGain = tint[1] - (tint[0] + tint[2]) / 2;
+  await page.evaluate(() => {
+    const s = document.createElement('style');
+    s.id = 'mn-glass-tint-neg';
+    s.textContent = '.editor-export-panel{background:rgba(255,255,255,0.97) !important}';
+    document.head.appendChild(s);
+  });
+  await sleep(400);
+  const tintNeg = await meanInPanel();
+  const tintNegGain = tintNeg[1] - (tintNeg[0] + tintNeg[2]) / 2;
+  await page.evaluate(() => {
+    document.getElementById('mn-glass-tint-neg')?.remove();
+    document.getElementById('mn-glass-tint')?.remove();
+  });
+  console.log(`${scheme} tint gain=${tintGain.toFixed(1)} neg=${tintNegGain.toFixed(1)}`);
+  ok(`${scheme} export-panel visible tint`, tintGain > 18, `gain=${tintGain.toFixed(1)}`);
+  ok(`${scheme} tint negative control solid`, tintNegGain < tintGain / 3,
+    `gain=${tintGain.toFixed(1)} neg=${tintNegGain.toFixed(1)}`);
 
   ok(`${scheme} no page errors`, errors.length === 0, errors.join(' | ').slice(0, 200));
   await ctx.close();

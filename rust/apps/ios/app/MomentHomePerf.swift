@@ -392,21 +392,37 @@ final class HomeCardDerivations {
         return made
     }
 
+    // 锁定遮蔽单点（feat/note-lock-ios）：遮蔽
+    // 判在访问口而非缓存入账——会话解锁/重锁
+    // 不改 updatedAt、缓存键不变，访问口现判
+    // 才随会话态即时翻转；缓存内正文派生永不
+    // 经本口外泄（封面双 nil、摘要换锁定文案、
+    // 标签空集）。首页/搜索/回收站卡同经本口，
+    // 零泄漏由构造保证、非逐卡盖字。
     func cover(for memo: MemoItem, library: Library)
         -> (String?, String?) {
+        if NoteLockSession.shared.isMasked(memo) {
+            return (nil, nil)
+        }
         let e = entry(for: memo, library: library)
         return (e.coverFid, e.coverURL)
     }
 
     func summary(for memo: MemoItem, isImage: Bool,
                  library: Library) -> String {
+        if NoteLockSession.shared.isMasked(memo) {
+            return Lang.t("lock.masked")
+        }
         let e = entry(for: memo, library: library)
         return isImage ? e.summaryImage : e.summaryText
     }
 
     func tags(for memo: MemoItem, library: Library)
         -> [String] {
-        entry(for: memo, library: library).tags
+        if NoteLockSession.shared.isMasked(memo) {
+            return []
+        }
+        return entry(for: memo, library: library).tags
     }
 
     /// 标签集逗号连接形（桥面回读口径：home.row

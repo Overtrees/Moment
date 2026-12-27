@@ -118,7 +118,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | 编辑器（高亮实时） | 手打 ==重点== 闭合瞬间包 mark、斜杠高亮空选区占位键入、有选区包 mark、Diag 记录、刷新后 mark 持久且不露 == | smoke-rustweb-highlight |
 | 全块渲染（格式层） | 全块备忘导入：h1/h2/h3 字号 28/23/20、todo 完成态、callout 三类标题、代码块 pre、列表 5 项合并渲染、图集图片、音乐/链接卡；md 源段落点开编辑、失焦回预览 | smoke-rustweb-blocks |
 | 编辑器（菜单） | 面板宽 246/条目齐全/双栏行窄屏隐藏、撤销/重做、背景色底表设置/移除、导出面板 MD 下载、添加附件 | probe_web_undo_blocks + probe_menu_attach + smoke-rustweb-export（线 BU2 移除 editor2 后分面承接） |
-| 设置/备份页 | 外观/数据/关于结构、文字大小三档（root rem 全应用缩放）+持久、备份 hero/确认弹窗、Drive 未连接如实报待定、诊断页深色日志 UI | smoke-rustweb-settings |
+| 设置/备份页 | 通用/扩展/数据/权限/其他五组结构、文字大小三档（root rem 全应用缩放）+持久、备份 hero/确认弹窗、Drive 未连接如实报待定、诊断页深色日志 UI | smoke-rustweb-settings |
 | 国际化 | 语言包按需下载恰好一次、全 UI 切换（含斜杠面板）、刷新持久、切回中文 | smoke-rustweb-i18n |
 | 启动页 / 深色 / 图片页 | 原始 HTML 无开屏脸（开屏 = Dioxus 页面）、挂载后出现并于就绪∧动效后移除、深色卡片令牌、图片页开/关 | verify §51/§24 + probe_lightbox_page（线 BU2 移除 misc 后静态锁承接） |
 | 视觉度量 | 头像/搜索触发/标题胶囊随 chrome 令牌、分组头随字号/粗体令牌、行圆角随 --radius-32、设置顶距 = safe+规格基数+fab 令牌、fab 随 --chrome-fab、标题字号随 --font-14、正文随 --md-font-body/--md-line-height、附件块全幅/图片块左右缩进 ml 0、斜杠面板宽随规格公式 min(上限,vw-边距)/行达 min-height 规格、待办勾选圈圆径=槽/2 圆形（夹具原生 todo + 斜杠 MD 预览）、背景底表随 bottom 规格悬浮；导入仓内 `web-smoke.zip` | verify §63/§76/§38（线 BU2 移除 visual 后静态锁承接） |

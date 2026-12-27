@@ -169,7 +169,8 @@
    "probe_web_visual_consistency",
    "probe_web_plugin_host",
    "probe_find_theme",
-   "probe_glass_frost"
+   "probe_glass_frost",
+   "probe_banner_sw"
   ]
  },
  "retired_20261207": [
@@ -1796,6 +1797,16 @@
   {
    "name": "probe_glass_frost",
    "file": "tests/probe_glass_frost.mjs",
+   "level": "L2",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_banner_sw",
+   "file": "tests/probe_banner_sw.mjs",
    "level": "L2",
    "tier": "ondemand",
    "live": true,

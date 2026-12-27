@@ -465,7 +465,6 @@ pub(crate) fn SettingsView(
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }
                             }
-                            div { class: "item-meta", "{i18n::t(\"bridge.subtitle\")}" }
                         }
                         crate::icons::RowChevron {}
                     }
@@ -1425,6 +1424,7 @@ async fn apply_md_import(
                 Some(doc.title.clone())
             },
             pinned: None,
+            locked: None,
             created_at: ts.clone(),
             updated_at: ts.clone(),
             doc: nodes,

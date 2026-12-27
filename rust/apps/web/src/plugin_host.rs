@@ -438,6 +438,9 @@ pub(crate) fn open(mut data: Signal<BackupFile>) {
                     getState: () => window.MomentRelayClient
                       ? window.MomentRelayClient.getState()
                       : relayState,
+                    state: () => window.MomentRelayClient
+                      ? window.MomentRelayClient.getState()
+                      : {{}},
                     onPair: async () => {{
                       await window.MomentRelayClient
                         .startPairing(

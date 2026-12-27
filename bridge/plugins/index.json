@@ -36,17 +36,17 @@
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "逐篇导出最近 50 篇为 Markdown 核对非空、字节与缺失附件，只读不写。",
+      "description": "抽查最近笔记的 Markdown、HTML、PDF 与内容卡导出是否完整，含缺失附件与失败回码核对，只读不写。",
       "id": "app.moment.official.export-audit",
       "name": "导出核对",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "89e1de6f4a2f30c08377a3aabc6f555ce17987e0e665c488f0d94cdc23335df8",
+      "publicKey": "09w+89wTcqd2AdmKg2T5Pyr1L7mYZxI85xGqXVwTtP8=",
+      "sha256": "791b5030c51635e1336cc2e2f6f12378a99660c835115eadd45f4c852a1a8699",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-audit.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "doc.text.magnifyingglass",
         "tint": "ops"
@@ -55,15 +55,15 @@
         "zh-CN": "导出核对",
         "zh-TW": "匯出核對",
         "en-US": "Export Audit",
-        "ja-JP": "書き出し確認",
+        "ja-JP": "エクスポート確認",
         "ko-KR": "내보내기 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "逐篇导出最近 50 篇为 Markdown 核对非空、字节与缺失附件，只读不写。",
-        "zh-TW": "逐篇匯出最近 50 篇為 Markdown 核對非空、位元組與缺失附件，只讀不寫。",
-        "en-US": "Exports the 50 most recent notes as Markdown to check content, size, and missing attachments. Read-only.",
-        "ja-JP": "最近50件をMarkdownに書き出し、内容・サイズ・添付欠落を確認。読み取り専用。",
-        "ko-KR": "최근 노트 50개를 Markdown으로 내보내 내용, 크기, 누락 첨부를 확인합니다. 읽기 전용."
+        "zh-CN": "抽查最近笔记的 Markdown、HTML、PDF 与内容卡导出是否完整，含缺失附件与失败回码核对，只读不写。",
+        "zh-TW": "抽查最近筆記的 Markdown、HTML、PDF 與內容卡匯出是否完整，含缺失附件與失敗回碼核對，只讀不寫。",
+        "en-US": "Spot-checks recent notes for complete Markdown, HTML, PDF and content-card exports, including missing attachments and failure codes. Read-only.",
+        "ja-JP": "最近のノートの Markdown、HTML、PDF、コンテンツカードのエクスポート完全性を抽出確認します。欠落添付と失敗コードも確認し、読み取り専用です。",
+        "ko-KR": "최근 노트의 Markdown, HTML, PDF, 콘텐츠 카드 내보내기 완전성을 표본 점검합니다. 누락 첨부와 실패 코드도 확인하며 읽기 전용입니다."
       }
     },
     {

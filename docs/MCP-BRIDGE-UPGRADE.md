@@ -351,6 +351,11 @@ MD/HTML 走生产导出同链（ExportContextBuilder
 自备忘构建 + ExportMarkdown/ExportHtml），读
 落盘态，回传上限 512KiB 超限
 `export_too_large` 不截断；加密帧可选覆盖。
+2026-12-27 探针数据层插件化扩面：四格式
+md/html/pdf/card + `metaOnly` audit 元数据面
+（pdf/card 二进制不出桥），官方导出核对升
+1.2.0 抽样核对；分类账见
+bridge/plugins/OFFICIAL.md 末节。
 
 Git 索引分发（裁定 B）：`bridge/plugins/
 index.json` v1 + `INDEX.md` 规范（六步校验链

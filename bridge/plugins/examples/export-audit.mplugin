@@ -1,43 +1,108 @@
 /* moment-plugin
-{"id":"app.moment.official.export-audit","name":"导出核对","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"u85JHagdHlvJgp4CgH2V51BW2c99vJpZthjDXQNF93Bolx2rrpwB04P2BpqF27xC3nhg20DpjQRvvGxjKjRGBA==","icon":{"symbol":"doc.text.magnifyingglass","tint":"ops"}}
+{"id":"app.moment.official.export-audit","name":"导出核对","version":"1.2.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"09w+89wTcqd2AdmKg2T5Pyr1L7mYZxI85xGqXVwTtP8=","signature":"fElhvYwdOmhFOkEtqORpowWeA+TM32sdzTUXae8FGDyJHySVpf72srTupLRDZ775nyhwJR5eTGIFGQL9gJScDw==","icon":{"symbol":"doc.text.magnifyingglass","tint":"ops"}}
 */
-// 官方插件（场景 multiselect_export 纯工具面
-// 改写）：逐篇导出最近 50 篇为 Markdown 并核对
-// 回包非空、字节数对账、缺失附件计数。只读，
-// 不写任何笔记；超宿主回包上限的篇目单列
-// oversize，不冒充核对通过。
+// 官方插件（2026-12-27 导出探针数据层插件化
+// 升级）：最近 50 篇 Markdown、最近 10 篇
+// HTML、最近 3 篇 PDF 与内容卡，逐篇经宿主
+// export_note 元数据面核对非空、完整性标记、
+// 缺失附件与字节；另自检失败路径回码
+// （不存在篇/非法格式）。只读不写；平台无对
+// 应生产链的格式（Web 的 PDF/内容卡）记
+// unavailable 不冒充通过，超限篇单列 oversize。
 (function () {
   var page = moment.call("notes_list", { limit: 50 });
-  var checked = 0, empty = 0, oversize = 0;
-  var missing = 0, totalBytes = 0, failed = [];
-  page.items.forEach(function (item) {
-    var out;
-    try {
-      out = moment.call("export_note",
-        { id: item.id, format: "md" });
-    } catch (e) {
-      if (e.code === "plugin_result_too_large"
-          || e.code === "export_too_large") {
-        oversize++;
-      } else {
-        failed.push(item.id + ":" + (e.code || e));
+  var items = page.items || [];
+  var formats = [
+    { format: "md", sample: 50 },
+    { format: "html", sample: 10 },
+    { format: "pdf", sample: 3 },
+    { format: "card", sample: 3 }
+  ];
+  var perFormat = {};
+  var failed = [];
+  formats.forEach(function (spec) {
+    var stat = { sampled: 0, checked: 0,
+      unavailable: 0, oversize: 0,
+      missingFiles: 0, totalBytes: 0 };
+    perFormat[spec.format] = stat;
+    items.slice(0, spec.sample).forEach(function (item) {
+      stat.sampled++;
+      var out;
+      try {
+        out = moment.call("export_note", {
+          id: item.id, format: spec.format,
+          metaOnly: true
+        });
+      } catch (e) {
+        if (e.code === "tool_unavailable_on_web") {
+          stat.unavailable++;
+        } else if (e.code === "export_too_large"
+            || e.code === "plugin_result_too_large") {
+          stat.oversize++;
+        } else {
+          failed.push(spec.format + ":" + item.id
+            + ":" + (e.code || e));
+        }
+        return;
       }
-      return;
-    }
-    checked++;
-    totalBytes += out.bytes || 0;
-    missing += (out.missingFiles || []).length;
-    if (!out.content
-        || out.content.trim().length === 0) {
-      empty++;
-      failed.push(item.id + ":empty_export");
+      stat.checked++;
+      stat.totalBytes += out.bytes || 0;
+      stat.missingFiles +=
+        (out.missingFiles || []).length;
+      var audit = out.audit || {};
+      if (!out.bytes || audit.nonEmpty === false) {
+        failed.push(spec.format + ":" + item.id
+          + ":empty_export");
+      }
+      if (audit.noDeadRef === false) {
+        failed.push(spec.format + ":" + item.id
+          + ":dead_ref");
+      }
+      if (spec.format === "md"
+          && audit.hasBom === false) {
+        failed.push("md:" + item.id + ":no_bom");
+      }
+      if (spec.format === "html"
+          && audit.hasChrome === false) {
+        failed.push("html:" + item.id + ":no_chrome");
+      }
+      if (spec.format === "pdf"
+          && !(audit.pages >= 1)) {
+        failed.push("pdf:" + item.id + ":no_pages");
+      }
+      if (spec.format === "card"
+          && !(audit.width > 0 && audit.height > 0)) {
+        failed.push("card:" + item.id + ":no_size");
+      }
+    });
+  });
+  // 失败路径自检：不存在篇与非法格式须诚实
+  // 回码，回码不符即记异常（不写任何数据）。
+  var failPath = { checked: 0, ok: 0 };
+  [
+    { args: { id: "export-audit-no-such-note",
+        format: "md", metaOnly: true },
+      code: "note_not_found" },
+    { args: { id: items.length ? items[0].id : "x",
+        format: "docx", metaOnly: true },
+      code: "invalid_params" }
+  ].forEach(function (probe) {
+    failPath.checked++;
+    try {
+      moment.call("export_note", probe.args);
+      failed.push("failpath:" + probe.code
+        + ":no_error");
+    } catch (e) {
+      if (e.code === probe.code) failPath.ok++;
+      else failed.push("failpath:" + probe.code
+        + ":got_" + (e.code || e));
     }
   });
   var report = {
-    scanned: page.items.length, total: page.total,
-    checked: checked, empty: empty,
-    oversize: oversize, missingFiles: missing,
-    totalBytes: totalBytes, failed: failed
+    scanned: items.length, total: page.total,
+    perFormat: perFormat, failPath: failPath,
+    failed: failed.slice(0, 50),
+    failedCount: failed.length
   };
   moment.log("export-audit " + JSON.stringify(report));
   return JSON.stringify(report);

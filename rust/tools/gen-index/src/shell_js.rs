@@ -87,6 +87,11 @@ pub const SWUPD_JS: &str = r#"
   // moment_swupd_pending_v1，应用启动时由 diag::init 读
   // 入 Diag 并清除（应用死了也不丢、下次启动补记）。
   (function () {
+    try {
+      if (location.search.indexOf('__mnupd=') >= 0) {
+        history.replaceState(null, '', location.pathname + location.hash);
+      }
+    } catch (e) {}
     if (!('serviceWorker' in navigator)) return;
     var PENDING_KEY = 'moment_swupd_pending_v1';
     var DISMISS_KEY = 'moment_swupd_dismissed_v1';
@@ -125,6 +130,9 @@ pub const SWUPD_JS: &str = r#"
     var shown = false;
     function showPrompt(ver) {
       if (shown) return;
+      try {
+        if (ver && sessionStorage.getItem('mn_swupd_reloaded') === ver) return;
+      } catch (e) {}
       var dismissed = null;
       try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) {}
       if (ver && dismissed === ver) return;
@@ -141,6 +149,13 @@ pub const SWUPD_JS: &str = r#"
       btn.textContent = s.btn;
       btn.addEventListener('click', function () {
         stage('clicked', ver);
+        // 旧代后台预缓存是 pending 事件、扣住新代激活
+        // （Try Activate 认旧代事件落零）：点击即中止，
+        // 重载导航不被慢链路预缓存扣住（2026-12-27 定因）。
+        try {
+          var ctl = navigator.serviceWorker.controller;
+          if (ctl) ctl.postMessage({ type: 'PRECACHE_ABORT' });
+        } catch (e) {}
         // 接管链（fix_web_e2e_sw_update_layout）：waiting
         // 代先消息激活、等 controllerchange 再 reload；
         // 直接 reload 在 waiting 未激活时导航与激活交接
@@ -151,9 +166,10 @@ pub const SWUPD_JS: &str = r#"
         function go() {
           if (done) return;
           done = true;
-          location.reload();
+          try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+          location.replace('./?__mnupd=' + encodeURIComponent(ver || Date.now()));
         }
-        var timer = setTimeout(go, 5000);
+        var timer = setTimeout(go, 30000);
         navigator.serviceWorker.addEventListener('controllerchange', function () {
           clearTimeout(timer);
           go();
@@ -161,7 +177,10 @@ pub const SWUPD_JS: &str = r#"
         navigator.serviceWorker.getRegistration().then(function (reg) {
           var w = reg && (reg.waiting || reg.installing);
           if (w) w.postMessage({ type: 'SKIP_WAITING' });
-          else { clearTimeout(timer); go(); }
+          // 直达导航不等激活落定（激活可被旧代 pending
+          // 事件扣住）；新壳由 __mnupd 旁路取，激活自走。
+          clearTimeout(timer);
+          go();
         }).catch(function () { clearTimeout(timer); go(); });
       });
       var close = document.createElement('button');
@@ -221,6 +240,9 @@ pub const SWUPD_JS: &str = r#"
       // 同样出提示（skipWaiting 下窗口很短，兜底无害）。
       if (reg.waiting && isUpdate(reg.waiting)) onUpdateReady();
       reg.addEventListener('updatefound', function () {
+        try {
+          if (reg.active) reg.active.postMessage({ type: 'PRECACHE_ABORT' });
+        } catch (e) {}
         var nw = reg.installing;
         if (!nw) return;
         // updatefound 时 active 仍是旧代（新代未激活）：
@@ -259,7 +281,8 @@ pub const SWUPD_JS: &str = r#"
         var splashOn = !!(document.getElementById('mn-splash-static')
           || document.getElementById('mn-splash'));
         if (!ready || splashOn) return;
-        var w = reg.active || reg.waiting || reg.installing;
+        if (reg.waiting || reg.installing) return;
+        var w = reg.active;
         if (!w) return;
         precacheSent = true;
         clearInterval(precachePoll);

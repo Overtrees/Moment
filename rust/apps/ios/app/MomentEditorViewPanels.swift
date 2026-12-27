@@ -499,8 +499,26 @@ extension EditorView {
                              title: Lang.t("menu.export"),
                              sub: Lang.t("menu.export_sub"),
                              chevron: true) {
-                        ui.showExport = true
+                        // 导出/分享先验证（锁定篇）：
+                        // 会话解锁不替代导出验证，验
+                        // 证过才进导出面板（分享卡同
+                        // 在面板内、同一守卫覆盖）。
+                        if editor.locked {
+                            Task { @MainActor in
+                                if await NoteLockSession
+                                    .shared
+                                    .verifyForExport(
+                                        memos: [editor
+                                            .liveItem],
+                                        src: "editor-export") {
+                                    ui.showExport = true
+                                }
+                            }
+                        } else {
+                            ui.showExport = true
+                        }
                     }
+                    noteLockMenuRow
                     // 背景行上距 4 + 图标紫（Web
                     // layers.rs 内联 margin-top:4px、
                     // palette stroke --color-purple，
@@ -546,7 +564,7 @@ extension EditorView {
                 .frame(height: min(
                     ui.menuPanelH > 0
                         ? ui.menuPanelH
-                        : (ui.wide ? 322 : 272),
+                        : (ui.wide ? 372 : 322),
                     max(200, ui.fullViewH
                         - menuPanelTopPad - 8)))
                 .overlayCard()

@@ -226,11 +226,9 @@ struct BridgeAdvancedView: View {
                         get: { ui.notifyOn },
                         set: {
                             ui.notifyOn = $0
-                            MomentLiveOps.setNotifyEnabled($0)
-                            MomentLiveOps
-                                .notificationAuthStatus {
-                                    ui.authStatus = $0
-                                }
+                            MomentLiveOps.setNotifyEnabled(
+                                $0
+                            ) { ui.authStatus = $0 }
                         }))
                 divider
                 SetRow(

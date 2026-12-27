@@ -21,7 +21,7 @@ Two kinds of features do go online, but neither uploads note content:
 
 ## ZIP Backup: How to Keep Your Data Safe
 
-Both platforms export a backup from the Data section of Settings (on iOS the export is saved through the system share sheet; on Web it is a browser download), giving you a ZIP file containing:
+Both platforms export a backup from Backup & restore in the Data group in Settings (on iOS the export is saved through the system share sheet; on Web it is a browser download), giving you a ZIP file containing:
 
 - The full text of all notes
 - The original files of all images and attachments
@@ -37,7 +37,7 @@ Both platforms export a backup from the Data section of Settings (on iOS the exp
 
 ## Deleting and the Recycle Bin: Ordinary Deletion Goes There First
 
-Deleting a note from the home screen is not immediate permanent deletion: it moves into the **recycle bin** (Settings → Data → Recycle Bin), with the data still fully on the device, ready to be restored to the home screen. Notes pending deletion for more than 30 days are permanently deleted automatically at launch (on by default, and can be turned off in the recycle bin). Recycle-bin notes are still within the scope of ZIP backups — an export includes them, and after an import they are still in the recycle bin.
+Deleting a note from the home screen is not immediate permanent deletion: it moves into the **recycle bin** (Settings → Data group → Recycle Bin), with the data still fully on the device, ready to be restored to the home screen. Notes pending deletion for more than 30 days are permanently deleted automatically at launch (on by default, and can be turned off in the recycle bin). Recycle-bin notes are still within the scope of ZIP backups — an export includes them, and after an import they are still in the recycle bin.
 
 Manually choosing **permanent deletion** in the recycle bin, or automatic cleanup after a note has been pending deletion for more than 30 days, truly erases the note (along with attachment files that only it referenced and nothing else uses). After permanent deletion there is no way to recover it on this device; the only exception is a ZIP you exported **before** it was permanently deleted — when importing that ZIP, you can merge it back in or replace everything to return to the state at export time (full replacement overwrites current data; see the next section).
 

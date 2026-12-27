@@ -5521,6 +5521,41 @@ print("✓ §145 Web 插件宿主沙箱/验签/权限/探针")
 PYEOF145
 [ $? -ne 0 ] && FAIL=1
 
+echo "§150 横幅避让三态+SW 更新原标签链（2026-12-27 云端两未闭定因：caches.match 跨代先命中上一代外壳致壳滞后一代、旧代后台预缓存 pending 事件扣住新代激活致原标签重载长时无响应）"
+gate python3 - <<'PYEOF150'
+import sys
+from pathlib import Path
+sw = Path("rust/apps/web/sw.js").read_text(encoding="utf-8")
+shell = Path("rust/tools/gen-index/src/shell_js.rs").read_text(encoding="utf-8")
+probe = Path("tests/probe_banner_sw.mjs").read_text(encoding="utf-8")
+fail = []
+for needle in ("function matchOwnFirst", "matchOwnFirst(req, { ignoreSearch: true })",
+               "matchOwnFirst('./index.html')", "function retireOldGens",
+               "PRECACHE_ABORT", "precacheCtl.abort()"):
+    if needle not in sw:
+        fail.append("sw 缺本代优先/退役/中止机制 " + needle)
+# 负对照：跨代裸 match 回潮、退役串回 activate waitUntil、
+# skipWaiting 被 await 串进 install 均须红
+if "caches.match(req, { ignoreSearch" in sw or "caches.match('./index" in sw:
+    fail.append("sw 跨代裸 caches.match 回潮（外壳滞后一代）")
+act = sw.split("addEventListener('activate'")[1].split("});")[0]
+if "retireOldGens" in act.split("waitUntil")[1].split(";")[0]:
+    fail.append("activate waitUntil 串入旧代退役（导航被删除扣住）")
+if "await self.skipWaiting" in sw:
+    fail.append("install await skipWaiting 回潮（安装与激活互锁）")
+for needle in ("PRECACHE_ABORT", "reg.waiting || reg.installing", "__mnupd"):
+    if needle not in shell:
+        fail.append("外壳缺预缓存中止/在途门 " + needle)
+for needle in ("dual banners: storage stacked above update without overlap",
+               "negative control: lift removed occludes find buttons",
+               "original tab reaches new shell after update click",
+               "manual reload with banner present stays responsive"):
+    if needle not in probe:
+        fail.append("probe_banner_sw 缺断言 " + needle)
+if fail:
+    print("§150 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §150 本代优先匹配+退役移出激活关键路径+预缓存可中止+横幅三态/SW原标签探针入册")
+PYEOF150
 echo "---"
 # --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
 # 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web
@@ -9165,8 +9200,8 @@ print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名
 PYEOF149
 [ $? -ne 0 ] && FAIL=1
 
-echo "§150 Web 扩展面状态优先与分段语义（2026-12-27：主页连接唯一入口、商店管获得/已安装管生命周期、高级队列记录单处）"
-python3 - <<'PYEOF150'
+echo "§152 Web 扩展面状态优先与分段语义（2026-12-27：主页连接唯一入口、商店管获得/已安装管生命周期、高级队列记录单处）"
+python3 - <<'PYEOF152'
 import sys
 from pathlib import Path
 panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
@@ -9195,9 +9230,9 @@ for needle in ("home status-first", "store segment has no update execution",
     if needle not in probe:
         fail.append("probe 缺断言 " + needle)
 if fail:
-    print("§150 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §150 Web 扩展主页状态优先/分段语义/启停/高级单处+负对照")
-PYEOF150
+    print("§152 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §152 Web 扩展主页状态优先/分段语义/启停/高级单处+负对照")
+PYEOF152
 [ $? -ne 0 ] && FAIL=1
 
 echo "§151 Web 指南扩展条目对账（2026-12-27：九条与iOS同数、Web专属正文、系统独有明说）"
@@ -9245,6 +9280,29 @@ if fail:
     print("§151 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §151 Web 指南扩展九条/Web正文/五语齐/旧话术零残留")
 PYEOF151
+[ $? -ne 0 ] && FAIL=1
+
+echo "§150 文案符号棘轮（2026-12-27 全页面符号审计：确认标题无问号、菜单无箭头、无三点省略、间隔号只减不增）"
+python3 - <<'PYEOF150'
+import json,sys
+base={'en-US':31,'ja-JP':34,'ko-KR':44,'zh-CN':30,'zh-TW':30}
+titles=['bridge.permission_adjust_title','bridge.adv_dev_confirm_title','settings.weather_clear_title','recycle.purge_batch_title','bridge.plugin_uninstall_confirm']
+fail=[]
+for lang,b in base.items():
+    d=json.load(open(f'rust/apps/web/lang/{lang}.json'))
+    n=sum(v.count('·') for v in d.values())
+    if n>b: fail.append(f'{lang} 间隔号 {n}>{b}')
+    if any('...' in v for v in d.values()): fail.append(f'{lang} 三点省略残留')
+    for k in titles:
+        if d[k].endswith(('？','?')): fail.append(f'{lang} {k} 标题问号')
+    for k in ['menu.find_sub','menu.redo_sub','menu.undo_sub']:
+        if '→' in d[k]: fail.append(f'{lang} {k} 箭头残留')
+    retired=['bridge.subtitle']+[f'slash.{k}_sub' for k in ('heading1','heading2','heading3','paragraph','quote','todo','divider','code_block','table','image','gallery')]
+    for k in retired:
+        if k in d: fail.append(f'{lang} {k} 撤行副标题残留')
+if fail: print('§150 FAIL: '+'; '.join(fail)); sys.exit(1)
+print('✓ §150 文案符号棘轮')
+PYEOF150
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

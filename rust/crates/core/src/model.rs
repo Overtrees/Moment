@@ -77,6 +77,16 @@ pub struct Memo {
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned: Option<bool>,
+    /// 笔记锁定标记（访问门，非加密；同 pinned
+    /// 形可选布尔，缺失 = 未锁定）：true 时列表
+    /// 保标题遮正文与缩略图、搜索 haystack 只收
+    /// 标题（search 单源），桥/插件默认不可读正文
+    /// （回 note_locked）；解锁只认设备验证的单篇
+    /// 会话态、不落盘，core 只承载与搜索口径、
+    /// 验证在平台层。备份不加密、此键随 Memo
+    /// JSON 原样往返，缺失不落键（存量字节不变）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked: Option<bool>,
     #[serde(rename = "createdAt")]
     pub created_at: Timestamp,
     #[serde(rename = "updatedAt")]
@@ -343,6 +353,12 @@ impl Node {
 }
 
 impl Memo {
+    /// 锁定判定单点：仅 locked==true 为锁定，
+    /// 缺失/false 均未锁定。
+    pub fn is_locked(&self) -> bool {
+        self.locked == Some(true)
+    }
+
     /// 全文纯文本（搜索索引与摘要用）。
     pub fn plain_text(&self) -> String {
         self.doc.iter().map(|n| n.plain_text()).collect()
@@ -549,5 +565,36 @@ mod payload_tests {
         );
         // 代码 12B + url 条目 12B。
         assert_eq!(m.content_payload_bytes(), 24);
+    }
+
+    /// locked 契约：true 往返保真且 is_locked；
+    /// 负对照缺失/false 均未锁定、缺失不落键
+    /// （存量字节不变）。
+    #[test]
+    fn locked_optional_bool_roundtrip() {
+        let m = memo_of(
+            r#"{"id":"m-l","locked":true,
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        );
+        assert!(m.is_locked());
+        assert!(serde_json::to_string(&m)
+            .unwrap()
+            .contains("\"locked\":true"));
+        let plain = memo_of(
+            r#"{"id":"m-u",
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        );
+        assert!(!plain.is_locked());
+        assert!(!serde_json::to_string(&plain)
+            .unwrap()
+            .contains("locked"));
+        let off = memo_of(
+            r#"{"id":"m-f","locked":false,
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        );
+        assert!(!off.is_locked());
     }
 }
