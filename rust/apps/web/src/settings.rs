@@ -361,11 +361,37 @@ pub(crate) fn SettingsView(
         ),
         None => i18n::t("settings.diag_sub"),
     };
-    let weather_sub = if crate::weather::source_injected() {
-        i18n::t("settings.weather_effective_builtin")
-    } else {
-        i18n::t("settings.weather_unset")
-    };
+    // 存储占用（数据组）：笔记载荷 JSON 字节
+    // 合计 + 篇数；附件 IDB 字节不在设置页同
+    // 步读（回收页占用认异步尺寸单源）。
+    let storage_bytes: usize = data
+        .read()
+        .memos
+        .iter()
+        .map(|m| {
+            serde_json::to_string(m)
+                .map(|j| j.len())
+                .unwrap_or(0)
+        })
+        .sum();
+    let storage_size =
+        moment_core::format_bytes(storage_bytes as u64);
+    let storage_n = data.read().memos.len().to_string();
+    let storage_sub = i18n::tf(
+        "settings.storage_usage_sub",
+        &[("size", &storage_size), ("n", &storage_n)],
+    );
+    // 回收站副标题带自动清理状态（开关单源
+    // recycle::autopurge_enabled，与原生同规）。
+    let recycle_sub = format!(
+        "{} · {}",
+        i18n::t("recycle.autopurge"),
+        i18n::t(if crate::recycle::autopurge_enabled() {
+            "perm.status_on"
+        } else {
+            "perm.status_off_word"
+        })
+    );
     // 进/出场（原版 SettingsView 口径）：动画只挂内容层，
     // 根层、返回钮与标题胶囊不滑动。出场由 Nav::go_back
     // 以 closing prop 驱动（本页本体在流内），本组件不再
@@ -397,7 +423,31 @@ pub(crate) fn SettingsView(
                 div { class: "set-groups",
                 div { class: "set-group set-g-general",
                 div { class: "section-header section-head-tight", "{i18n::t(\"settings.general\")}" }
+                div { class: "section-header section-head-tight", style: "font-size:0.75rem;padding-top:8px;", "{i18n::t(\"settings.appearance_group\")}" }
                 div { class: "list-group",
+                    div { class: "swipe-wrapper",
+                        div { class: "list-item list-item-static",
+                            div { class: "item-left",
+                                div { class: "item-title",
+                                    span { class: "item-title-text", "{i18n::t(\"settings.theme\")}" }
+                                }
+                            }
+                            div { class: "seg-row",
+                                for (key, label) in [("system", "settings.theme_system"), ("light", "settings.theme_light"), ("dark", "settings.theme_dark")] {
+                                    button {
+                                        class: if theme_now == key { "seg-btn sel" } else { "seg-btn" },
+                                        key: "{key}",
+                                        "data-theme-pref": "{key}",
+                                        onclick: move |_| {
+                                            crate::apply_theme_pref(key, true);
+                                            theme.set(key.to_string());
+                                        },
+                                        "{i18n::t(label)}"
+                                    }
+                                }
+                            }
+                        }
+                    }
                     div { class: "swipe-wrapper",
                         div { class: "list-item list-item-static",
                             div { class: "item-left",
@@ -438,43 +488,30 @@ pub(crate) fn SettingsView(
                             crate::icons::RowChevron {}
                         }
                     }
-                    // 天气行留通用组内容段（融合口径不
-                    // 硬搬扩展）：Web 来源部署注入、只
-                    // 显状态不设自填入口。
-                    div { class: "swipe-wrapper",
-                        div { class: "list-item list-item-static",
-                            SetRowIcon { name: "cloud", color: "var(--color-warning)" }
-                            div { class: "item-left",
-                                div { class: "item-title",
-                                    span { class: "item-title-text", "{i18n::t(\"settings.weather\")}" }
+                }
+                div { class: "section-header section-head-tight", style: "font-size:0.75rem;padding-top:16px;", "{i18n::t(\"settings.notify_group\")}" }
+                div { class: "backup-card",
+                    div { class: "set-row",
+                        onclick: move |_| {
+                            spawn(async move {
+                                let mut eval = document::eval(
+                                    "(async()=>{try{if(!('Notification' in window)){dioxus.send('unavailable');return}dioxus.send(await Notification.requestPermission())}catch(e){dioxus.send('unavailable')}})()",
+                                );
+                                if let Ok(v) = eval.recv::<String>().await {
+                                    diag::log("SET", &format!("notification permission {v} src=settings"));
+                                    notif_state.set(v);
                                 }
-                                div { class: "item-meta", "{i18n::t(\"settings.weather_web_sub\")}" }
+                            });
+                        },
+                        SetRowIcon { name: "bell", color: "var(--color-danger-bright)" }
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"perm.item_notifications\")}" }
                             }
-                            span { class: "set-row-state", "{weather_sub}" }
+                            div { class: "item-meta", "{i18n::t(\"perm.notify_source_sub\")}" }
                         }
-                    }
-                    div { class: "swipe-wrapper",
-                        div { class: "list-item list-item-static",
-                            div { class: "item-left",
-                                div { class: "item-title",
-                                    span { class: "item-title-text", "{i18n::t(\"settings.theme\")}" }
-                                }
-                            }
-                            div { class: "seg-row",
-                                for (key, label) in [("system", "settings.theme_system"), ("light", "settings.theme_light"), ("dark", "settings.theme_dark")] {
-                                    button {
-                                        class: if theme_now == key { "seg-btn sel" } else { "seg-btn" },
-                                        key: "{key}",
-                                        "data-theme-pref": "{key}",
-                                        onclick: move |_| {
-                                            crate::apply_theme_pref(key, true);
-                                            theme.set(key.to_string());
-                                        },
-                                        "{i18n::t(label)}"
-                                    }
-                                }
-                            }
-                        }
+                        span { class: "set-row-state", "{notif_label}" }
+                        crate::icons::RowChevron {}
                     }
                 }
                 div { class: "page-gap" }
@@ -492,7 +529,7 @@ pub(crate) fn SettingsView(
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"settings.extensions\")}" }
                             }
-                            div { class: "item-meta", "{i18n::t(\"bridge.page_subtitle\")}" }
+                            div { class: "item-meta", "{i18n::t(\"settings.extensions_sub_connected\")}" }
                         }
                         crate::icons::RowChevron {}
                     }
@@ -531,44 +568,31 @@ pub(crate) fn SettingsView(
                                 span { class: "item-title-text", "{i18n::t(\"recycle.title\")}" }
                             }
                             div { class: "item-meta",
-                                "{i18n::t(\"settings.recycle_sub\")}"
+                                "{recycle_sub}"
                                 if recycle_n > 0 { " · {recycle_n}" }
                             }
                         }
                         crate::icons::RowChevron {}
                     }
+                    div { class: "about-div" }
+                    div { class: "set-row list-item-static",
+                        SetRowIcon { name: "attach", color: "var(--color-success)" }
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.storage_usage\")}" }
+                            }
+                            div { class: "item-meta", "{storage_sub}" }
+                        }
+                    }
                 }
                 div { class: "page-gap" }
                 }
-                // 权限组（应用面留设置）：通知/定位
+                // 权限组（应用面留设置）：定位
                 // 浏览器真状态，点行走浏览器授权；
                 // AI/插件授权不在此（扩展面板）。
                 div { class: "set-group set-g-permissions",
                 div { class: "section-header section-head-tight", "{i18n::t(\"perm.title\")}" }
                 div { class: "backup-card",
-                    div { class: "set-row",
-                        onclick: move |_| {
-                            spawn(async move {
-                                let mut eval = document::eval(
-                                    "(async()=>{try{if(!('Notification' in window)){dioxus.send('unavailable');return}dioxus.send(await Notification.requestPermission())}catch(e){dioxus.send('unavailable')}})()",
-                                );
-                                if let Ok(v) = eval.recv::<String>().await {
-                                    diag::log("SET", &format!("notification permission {v} src=settings"));
-                                    notif_state.set(v);
-                                }
-                            });
-                        },
-                        SetRowIcon { name: "bell", color: "var(--color-danger-bright)" }
-                        div { class: "item-left",
-                            div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"perm.item_notifications\")}" }
-                            }
-                            div { class: "item-meta", "{i18n::t(\"perm.notify_source_sub\")}" }
-                        }
-                        span { class: "set-row-state", "{notif_label}" }
-                        crate::icons::RowChevron {}
-                    }
-                    div { class: "about-div" }
                     div { class: "set-row",
                         onclick: move |_| {
                             spawn(async move {
@@ -610,7 +634,13 @@ pub(crate) fn SettingsView(
                         crate::icons::RowChevron {}
                     }
                     div { class: "about-div" }
-                    div { class: "set-row", onclick: move |_| on_diag.call(()),
+                    div { class: "set-row", onclick: move |_| {
+                        // 设置其他组诊断行预置应用
+                        // 筛选（扩展视图归扩展面板）。
+                        diag::set_source_filter(
+                            diag::SourceFilter::App);
+                        on_diag.call(());
+                    },
                         SetRowIcon { name: "activity", color: "var(--cat-diag)" }
                         div { class: "item-left",
                             div { class: "item-title",

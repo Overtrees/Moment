@@ -103,11 +103,11 @@ PYEOF
 partA() { python3 -c "$_partA_py" "$@"; }
 echo "[1] 版本串三处一致"
 v_sh=$(grep -o 'CFBundleShortVersionString</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
-# 取值锚定 settings.version 标签之后首个数字 Text（AUD-C-06 改锚：旧法取全文件首个数字 Text、
+# 取值锚定 settings.about 标签之后首个数字 Text（分组差项批关于行并卡改锚）（AUD-C-06 改锚：旧法取全文件首个数字 Text、
 # 仅因现行文件恰一处而偶合正确，属锁文本不锁机制）。
 # 设置页版本认包内 Info.plist 单源（bundle 读），禁数字字面第二源（1.3.9 出包根治：字面与版本源脱节）。
-v_sw=$(awk '/settings\.version/{f=1} f' "$SETALL" | grep -c 'CFBundleShortVersionString')
-v_lit=$(awk '/settings\.version/{f=1} f' "$SETALL" | grep -o 'Text("[0-9][0-9.]*")' | head -1)
+v_sw=$(awk '/settings\.about/{f=1} f' "$SETALL" | grep -c 'CFBundleShortVersionString')
+v_lit=$(awk '/settings\.about/{f=1} f' "$SETALL" | grep -o 'Text("[0-9][0-9.]*")' | head -1)
 b_sh=$(grep -o 'CFBundleVersion</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
 if [ -n "$v_sh" ] && [ "$v_sw" -ge 1 ] && [ -z "$v_lit" ]; then
   ok "版本 $v_sh（设置页认包内单源，build $b_sh）"
@@ -1267,7 +1267,7 @@ fi
 sr_hdrs=$(echo "$SV" | grep -A1 'SectionHeader(' \
   | grep -o 'Lang\.t("[^"]*")' \
   | sed -e 's/Lang\.t("//' -e 's/")$//' | tr '\n' ' ')
-if [ "$sr_hdrs" = "settings.general settings.extensions perm.title settings.data settings.other " ]; then
+if [ "$sr_hdrs" = "settings.general settings.extensions_group perm.title settings.data settings.other " ]; then
   ok "SR-1 设置组头键集恰五组"
 else
   bad "SR-1 设置组头键序漂移：[$sr_hdrs]"
@@ -1276,15 +1276,14 @@ sv_ln() { echo "$SV" | grep -n "$1" | tail -1 | cut -d: -f1; }
 sv_cnt() { echo "$SV" | grep -c "$1"; }
 p_app=$(sv_ln '"settings.general"')
 p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
-p_wea=$(sv_ln '"settings.weather"')
+p_wea=$(sv_ln '"settings.weather"') # 分组差项批：天气归扩展，设置行零残留
 p_grow=$(sv_ln '"guide.title"')
 if [ -n "$p_app" ] && [ -n "$p_lang" ] \
-   && [ -n "$p_wea" ] && [ -n "$p_grow" ] \
+   && [ -z "$p_wea" ] && [ -n "$p_grow" ] \
    && [ "$p_app" -lt "$p_lang" ] \
-   && [ "$p_lang" -lt "$p_wea" ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
-   && [ "$p_wea" -lt "$p_grow" ]; then
-  ok "SR-2 行归属：语言/天气∈通用 / 指南∈其他"
+   && [ "$p_lang" -lt "$p_grow" ]; then
+  ok "SR-2 行归属：语言∈通用 / 天气归扩展不在设置 / 指南∈其他"
 else
   bad "SR-2 行归属漂移：通用=$p_app 语言=$p_lang 天气=$p_wea 指南=$p_grow"
 fi
@@ -1335,7 +1334,7 @@ else
   bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
 # SR-5 设置五组锁（扩展融合改判 2026-12-27，血统：P-07 高级页收纳→融合删高级页；
-# 通用[文字大小→语言→天气]→扩展→数据→权限→其他[指南/诊断/关于]，旧路由零残留）
+# 通用[外观主题→文字大小→语言/编辑/通知]→扩展→数据→权限→其他[指南/诊断.app/关于]，旧路由零残留）
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
@@ -1357,8 +1356,12 @@ order = ["generalSection", "extensionsSection",
 pos = [seg.rfind(x) for x in order]
 if any(x < 0 for x in pos) or pos != sorted(pos):
     ok = False
-if not (seg.rfind('"settings.language"')
-        < seg.rfind('"settings.weather"')):
+if '"settings.weather"' in seg:
+    ok = False
+gen = seg[seg.find("generalSection"):
+          seg.find("extensionsSection")]
+if not (0 <= gen.find("SettingsThemeRow")
+        < gen.find('"settings.language"')):
     ok = False
 if "struct AdvancedView" in adv:
     ok = False
@@ -1366,7 +1369,7 @@ if "DiagView(library:" not in adv:
     ok = False
 if '"openDiag"' not in seg:
     ok = False
-exp = {"zh-CN": "通用", "zh-TW": "一般",
+exp = {"zh-CN": "通用", "zh-TW": "通用",
        "en-US": "General", "ja-JP": "一般",
        "ko-KR": "일반"}
 d = pathlib.Path(sys.argv[1])

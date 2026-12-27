@@ -1656,8 +1656,8 @@ PYEOF
 
 # --- 25) 设置页分区锁（2026-12-27 扩展融合改判，
 # 取代 2026-11-28 外观/数据/使用技巧/关于四区）：
-# 通用[文字大小→语言→天气]→扩展→数据→权限→其他
-# [指南→诊断→关于]，高级页整删、通知不单独成组。
+# 通用[外观主题→文字大小→语言/通知]→扩展→数据→权限→其他
+# [指南→诊断.app→关于]，高级页整删、天气归扩展。
 SET="$WEB/src/settings.rs"
 SETSPAN=$(awk '/fn SettingsView/,/fn GesturesView/' "$SET")
 sp_ln() { echo "$SETSPAN" | grep -n "$1" | head -1 | cut -d: -f1; }
@@ -1665,7 +1665,7 @@ sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
 sp_gen=$(sp_ln 'settings.general')
 sp_font=$(sp_ln 'settings.font_size')
 sp_lang=$(sp_ln 'settings.language')
-sp_wea=$(sp_ln 'settings.weather_web_sub')
+sp_wea=$(sp_ln 'settings.weather') # 分组差项批：天气归扩展，设置零残留
 sp_ext=$(sp_ln 'settings.extensions_group')
 sp_dat=$(sp_ln 'settings.data')
 sp_perm=$(sp_ln 'perm.title')
@@ -1673,11 +1673,11 @@ sp_oth=$(sp_ln 'settings.other')
 sp_diag=$(sp_ln 'on_diag.call')
 sp_abo=$(sp_ln 'settings.about')
 if [ -n "$sp_gen" ] && [ -n "$sp_font" ] && [ -n "$sp_lang" ] \
-   && [ -n "$sp_wea" ] && [ -n "$sp_ext" ] && [ -n "$sp_dat" ] \
+   && [ -z "$sp_wea" ] && [ -n "$sp_ext" ] && [ -n "$sp_dat" ] \
    && [ -n "$sp_perm" ] && [ -n "$sp_oth" ] && [ -n "$sp_diag" ] \
    && [ -n "$sp_abo" ] \
    && [ "$sp_gen" -lt "$sp_font" ] && [ "$sp_font" -lt "$sp_lang" ] \
-   && [ "$sp_lang" -lt "$sp_wea" ] && [ "$sp_wea" -lt "$sp_ext" ] \
+   && [ "$sp_lang" -lt "$sp_ext" ] \
    && [ "$sp_ext" -lt "$sp_dat" ] && [ "$sp_dat" -lt "$sp_perm" ] \
    && [ "$sp_perm" -lt "$sp_oth" ] && [ "$sp_oth" -lt "$sp_diag" ] \
    && [ "$sp_diag" -lt "$sp_abo" ] \
@@ -1686,7 +1686,7 @@ if [ -n "$sp_gen" ] && [ -n "$sp_font" ] && [ -n "$sp_lang" ] \
    && [ "$(sp_cnt 'settings.appearance')" = 0 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ] \
    && [ "$(sp_cnt 'on_diag')" = 2 ]; then
-  ok "设置分区融合锁：通用[文字大小<语言<天气]<扩展<数据<权限<其他[诊断<关于]（高级页删、通知不单独成组）"
+  ok "设置分区融合锁：通用[主题<文字大小<语言/通知]<扩展<数据<权限<其他[诊断<关于]（高级页删、天气归扩展）"
 else
   bad "设置分区漂移：通用=$sp_gen 字号=$sp_font 语言=$sp_lang 天气=$sp_wea 扩展=$sp_ext 数据=$sp_dat 权限=$sp_perm 其他=$sp_oth 诊断=$sp_diag 关于=$sp_abo"
 fi
@@ -9432,18 +9432,34 @@ if "diag.source_extension" not in main or "settings.diag_summary" not in setting
 # 诊断在其他组直达（扩展组之后、其他组之内）
 if not (settings.find("set-g-other") < settings.find("on_diag.call")):
     fail.append("诊断入口不在其他组")
-# 通用组序：文字大小→语言→天气
+# 通用子组序（分组差项批）：外观[主题→文字
+# 大小→语言]→通知[系统授权状态]；编辑子组
+# Web 无双栏/灵动岛对应物不假行。
 _gen = [settings.find(k) for k in
-        ("settings.font_size", "settings.language", "settings.weather_web_sub")]
+        ("settings.appearance_group", "settings.theme",
+         "settings.font_size", "settings.language",
+         "settings.notify_group",
+         "perm.item_notifications")]
 if any(x < 0 for x in _gen) or _gen != sorted(_gen):
-    fail.append(f"通用组序位不符 {_gen}")
+    fail.append(f"通用子组序位不符 {_gen}")
+if settings.find("perm.item_notifications") > settings.find("set-g-extensions"):
+    fail.append("通知行不在通用组")
+# 数据三行：回收站自动清理状态 + 存储占用
+for needle in ("autopurge_enabled", "settings.storage_usage",
+               "settings.extensions_sub_connected"):
+    if needle not in settings:
+        fail.append("设置差项缺 " + needle)
+if "bridge.subtitle" in settings:
+    fail.append("死键 bridge.subtitle 回潮")
+# 诊断行预置应用筛选
+if "SourceFilter::App" not in settings:
+    fail.append("诊断行未预置应用筛选")
 # 原扩展高级页承接面定名「运行状态」
 if "runStatus" not in panel:
     fail.append("扩展面板缺运行状态面")
-# 天气行留通用组（在扩展组之前），不硬搬
-if not (0 <= settings.find("settings.weather_web_sub")
-        < settings.find("set-g-extensions")):
-    fail.append("天气行不在通用组")
+# 天气已归扩展插件段，设置不重复（负对照）
+if "settings.weather" in settings:
+    fail.append("天气行回潮设置")
 # 五语新键齐平
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = {c: json.loads(rd(f"rust/apps/web/lang/{c}.json")) for c in codes}
@@ -9480,7 +9496,7 @@ if "editor-column-mode-toggle" in settings:
     fail.append("双栏开关重复入设置")
 if fail:
     print("§153 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §153 设置五组序位+入口单一+权限分面+四层2x2同路径+诊断分视图+天气留通用+五语齐平+高级页零残留")
+print("✓ §153 设置五组序位+通用子组+入口单一+权限分面+四层2x2同路径+诊断.app预置+天气归扩展+五语齐平+高级页零残留")
 PYEOF153
 [ $? -ne 0 ] && FAIL=1
 

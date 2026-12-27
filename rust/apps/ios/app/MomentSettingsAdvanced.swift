@@ -1,12 +1,13 @@
 // 设置族共享面（扩展融合批）：原设置高级页
 // 已删（诊断归其他组直达、权限归权限组、
-// 天气归通用组，旧路由零残留）；本文件承
+// 天气归扩展插件段，旧路由零残留）；本文件承
 // SetRow 行原子、设置二级页单一构造点与
 // 设置族共享组件。目的地注册守红线
 // （fix_settings_tap_dead）：body 直挂、
 // item 单份表示，不经 ViewModifier 间接层。
 import Foundation
 import SwiftUI
+import UIKit
 
 struct SetRow: View {
     var title: String
@@ -141,7 +142,11 @@ struct SettingsSubPage: View {
         case .bridge:
             BridgeSettingsView()
         case .diag:
-            DiagView(library: library)
+            // 设置其他组诊断行预置应用筛选
+            // （诊断线 74eb76b9 入口面 API）；
+            // 扩展视图归扩展记录段 .ext。
+            DiagView(library: library,
+                     initialFilter: .app)
         }
     }
 }
@@ -457,4 +462,221 @@ func diagFiltered(_ entries: [DiagEntry],
     default: minRank = -1
     }
     return entries.filter { rank($0.level) >= minRank }
+}
+
+// ── 设置分组差项行组件（2026-12-27）──────
+/// 主题行（外观子组首行）：原生深浅认系统
+/// （同规异法，Web 外观三档自绘）；meta 显
+/// 当前生效深浅 + 跟随系统，点按去系统设
+/// 置改，不在 App 内造第二主题开关。
+struct SettingsThemeRow: View {
+    @Environment(\.colorScheme)
+    private var colorScheme
+    var body: some View {
+        SetRow(title: Lang.t("settings.theme"),
+               meta: Lang.t(colorScheme == .dark
+                       ? "settings.theme_dark"
+                       : "settings.theme_light")
+                   + " · " + Lang.t(
+                       "settings.theme_system"),
+               icon: Icons.paintpalette,
+               iconColor: T.catCreate) {
+            if let url = URL(string:
+                UIApplication
+                    .openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        }
+    }
+}
+
+/// 灵动岛与锁屏进度开关行（编辑子组）：偏
+/// 好认 MomentLiveOps 单源（与扩展运行状
+/// 态同键同写点），系统授权在权限页三行。
+struct SettingsLiveToggleRow: View {
+    final class LiveUI: ObservableObject {
+        @Published var liveOn =
+            MomentLiveOps.liveActivityEnabled
+    }
+    @StateObject private var ui = LiveUI()
+    var body: some View {
+        ToggleRow(
+            title: Lang.t("bridge.adv_live"),
+            meta: Lang.t("bridge.adv_live_note"),
+            icon: Icons.timer,
+            iconColor: T.catOps,
+            isOn: Binding(
+                get: { ui.liveOn },
+                set: {
+                    ui.liveOn = $0
+                    MomentLiveOps
+                        .setLiveActivityEnabled($0)
+                }))
+    }
+}
+
+/// 回收站副标题：自动清理状态常显（开关
+/// 认 Library.recycleAutopurgeEnabled 单
+/// 源），待删计数非空时续接。
+func settingsRecycleMeta(
+    _ library: Library) -> String {
+    var m = Lang.t("recycle.autopurge")
+        + " · " + Lang.t(
+            library.recycleAutopurgeEnabled
+                ? "perm.status_on"
+                : "perm.status_off_word")
+    if !library.pendingDeletions.isEmpty {
+        m += " · \(library.pendingDeletions.count)"
+    }
+    return m
+}
+
+/// 存储占用：附件实占（attachmentSizesJson
+/// 只读长度单源）+ 笔记载荷字节；库未开时
+/// 附件面记 0、篇数照显，不造假总量。
+func settingsStorageMeta(
+    _ library: Library) -> String {
+    var bytes = library.memos.reduce(0) {
+        $0 + ((try? JSONSerialization.data(
+            withJSONObject: $1.raw))?.count ?? 0)
+    }
+    if let json = library.attachmentSizesJson(),
+       let data = json.data(using: .utf8),
+       let obj = try? JSONSerialization
+           .jsonObject(with: data)
+           as? [String: NSNumber] {
+        bytes += obj.values.reduce(0) {
+            $0 + $1.intValue
+        }
+    }
+    return Lang.tf("settings.storage_usage_sub",
+        ["size": ExportFormat.bytes(bytes),
+         "n": "\(library.memos.count)"])
+}
+
+
+/// 联系行（线 AH，用户裁定 B）：双列时上下叠（标签
+/// 上、邮箱下、完整不截断），单列横排逐值不变；形态
+/// 只读 settingsContactStacked 令牌，纵距 6 同 M1。
+struct SettingsContactRow: View {
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var f13_6: CGFloat {
+        FontFactory.scaledSize(13.6, style: .footnote)
+    }
+    var body: some View {
+    Group {
+        if SubpageLayout.tier.settingsContactStacked {
+            VStack(alignment: .leading, spacing: 6) {
+                contactLabel
+                contactEmail
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack {
+                contactLabel
+                Spacer()
+                contactEmail
+            }
+        }
+    }
+    .padding(.horizontal, 16 * SubpageLayout.tier.rowPadH)
+    .padding(.vertical, 14 * SubpageLayout.tier.rowPadV)
+    .onAppear { logContactDecision() }
+    .onChange(of: SubpageLayout.tier.settingsContactStacked) {
+        logContactDecision()
+    }
+}
+
+private var contactLabel: some View {
+    HStack(spacing: IconToken.rowSpacing(
+        scale: SubpageLayout.tier.chromeScale)) {
+        Image(systemName: Icons.envelope)
+            .iconToken(.row, color: T.catCreate)
+        Text(Lang.t("settings.contact"))
+            .font(FontFactory.font(
+                size: f16, weight: .bold))
+            .foregroundStyle(T.textMain)
+    }
+}
+
+private var contactEmail: some View {
+    // 值字号（M7）：Web 关于行内联 0.85rem ≈ 13.6。
+    Text("overcanopies@gmail.com")
+        .font(FontFactory.font(size: f13_6, weight: .regular))
+        .foregroundStyle(T.textSecondary)
+        .lineLimit(1)
+}
+
+/// 联系行决策行（L1，线 AH）：邮箱/标签内在宽经
+/// FontFactory 单点量测，可用宽认列宽令牌派生（双列
+/// 列宽=(可用宽−28)/2、卡垫 32×rowPadH，横排再扣
+/// 标签宽+8）；trunc=1 即截断，景认 stacked+trunc=0。
+private func logContactDecision() {
+    let tier = SubpageLayout.tier
+    let stacked = tier.settingsContactStacked
+    let usable = tier.usableContentWidth(.wide)
+    let colW = tier.settingsTwoColumn
+        ? (usable - 28) / 2 : usable
+    let inner = colW - 32 * tier.rowPadH
+    let emailW = ("overcanopies@gmail.com"
+        as NSString).size(withAttributes: [
+            .font: FontFactory.baseFont(
+                size: f13_6)]).width
+    let labelW = (Lang.t("settings.contact")
+        as NSString).size(withAttributes: [
+            .font: FontFactory.baseFont(
+                size: f16, weight: .bold)]).width
+    let avail = stacked
+        ? inner : inner - labelW - 8
+    let trunc = emailW > avail + 0.5 ? 1 : 0
+    DiagLog.shared.log(.info,
+        "SETTINGS contact form="
+        + (stacked ? "stacked" : "inline")
+        + " emailW=\(Int(emailW.rounded()))"
+        + " avail=\(Int(avail.rounded()))"
+        + " trunc=\(trunc)"
+        + " twoCol=\(tier.settingsTwoColumn ? 1 : 0)"
+        + " src=settings")
+}
+
+
+}
+
+/// 关于行（其他组内与指南/诊断/联系同
+/// 卡，形态对齐 Web：关于标题 + 版本值）。
+struct SettingsAboutRow: View {
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    var body: some View {
+    HStack(spacing: IconToken
+        .rowSpacing(scale:
+            SubpageLayout.tier
+                .chromeScale)) {
+        Image(systemName:
+            Icons.infoCircle)
+            .iconToken(.row,
+                color: T.catDiag)
+        Text(Lang.t("settings.about"))
+            .font(FontFactory.font(size: f16, weight: .bold))
+            .foregroundStyle(T.textMain)
+        Spacer()
+        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+            .font(FontFactory.font(size: f14, weight: .regular))
+            .foregroundStyle(T.textSecondary)
+    }
+    .padding(.horizontal, 16
+             * SubpageLayout.tier
+                 .rowPadH)
+    .padding(.vertical, 14
+             * SubpageLayout.tier
+                 .rowPadV)
+}
 }

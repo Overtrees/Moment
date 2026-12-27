@@ -31,6 +31,7 @@ ja-JP:settings.font_max_label
 ja-JP:settings.font_medium
 ja-JP:settings.font_min_label
 ja-JP:settings.font_small
+ja-JP:settings.notify_group
 ja-JP:slash.footnote
 ja-JP:slash.italic
 ja-JP:slash.quote
@@ -116,6 +117,7 @@ zh-TW:perm.item_notifications
 zh-TW:perm.section_active
 zh-TW:perm.status_unavailable_word
 zh-TW:recycle.group_earlier
+zh-TW:recycle.title
 zh-TW:rescue.status_prev_step
 zh-TW:settings.backup_days_ago
 zh-TW:settings.diag_summary
@@ -129,6 +131,8 @@ zh-TW:settings.font_step_m
 zh-TW:settings.font_step_xl
 zh-TW:settings.font_step_xs
 zh-TW:settings.font_step_xxxl
+zh-TW:settings.general
+zh-TW:settings.notify_group
 zh-TW:settings.other
 zh-TW:settings.theme_dark
 zh-TW:settings.version

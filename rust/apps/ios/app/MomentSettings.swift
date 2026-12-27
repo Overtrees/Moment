@@ -170,6 +170,10 @@ struct SectionHeader: View {
     /// 标题色覆盖（默认次级不变）：备份页节标题按
     /// C2 级联口径走 glass-label（批 E）。
     var tint: Color = T.textSecondary
+    /// 子组头档（设置分组差项批）：通用组内
+    /// 外观/编辑/通知子组头，字号降一档与组
+    /// 头分级；默认 false 既有消费逐值不变。
+    var sub: Bool = false
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -179,7 +183,9 @@ struct SectionHeader: View {
     }
     var body: some View {
         Text(text)
-            .font(FontFactory.font(size: f14, weight: .bold))
+            .font(FontFactory.font(
+                size: sub ? f14 * 12 / 14 : f14,
+                weight: .bold))
             .foregroundStyle(tint)
             .tracking(0.3)
             // 组头大写（S8）：Web .section-header 带
@@ -406,11 +412,6 @@ struct SettingsView: View {
                   icon: "",
                   color: T.catOps, sub: .permissions,
                   glyph: .shield),
-            .init(id: "weather",
-                  titleKey: "settings.weather",
-                  metaKey: "settings.weather_sub",
-                  icon: Icons.cloudSun,
-                  color: T.catCreate, sub: .weather),
             .init(id: "bridge",
                   titleKey: "settings.bridge",
                   metaKey: nil,
@@ -501,10 +502,15 @@ struct SettingsView: View {
         }
     }
 
-    // 设置五组（扩展融合批，2026-12-27 定名）：
-    // 通用[文字大小→语言→天气+编辑组双栏默
-    // 认]→扩展→数据→权限→其他[指南/诊断/
-    // 关于]。双栏：设置通用-编辑组管形态默
+    // 设置五组（2026-12-27 分组差项批定版）：
+    // 通用[外观：主题→文字大小→语言；编辑：
+    // 双栏→灵动岛与锁屏进度；通知：系统通知
+    // 授权状态]→扩展[入口行]→数据[备份与恢
+    // 复→回收站→存储占用]→权限[应用权限三
+    // 行摘要+AI 互链]→其他[指南→诊断(.app)
+    // →关于与版本→联系]。天气/AI 四层/自动
+    // 化与离线队列已归扩展，设置不重复。双
+    // 栏：设置通用-编辑组管形态默
     // 认偏好，编辑页更多菜单首行管当前篇即
     // 时开关，两面同认形态分键默认、单篇
     // layout mode 优先（冲突点见回报待裁）。
@@ -513,12 +519,18 @@ struct SettingsView: View {
                     SectionHeader(
                         text: Lang.t("settings.general"),
                         topPad: 4)
+                    SectionHeader(
+                        text: Lang.t(
+                            "settings.appearance_group"),
+                        topPad: 8, sub: true)
                     // 外观卡（fix_settings_reorg）：文字
                     // 大小 + 语言两行同卡——语言行自数据
                     // 组迁入（用户 2026-11-28 定案：语言
                     // 归外观栏），行本体/路由/meta 派生
                     // 零改动、只改归属。
                     VStack(spacing: 0) {
+                        SettingsThemeRow()
+                        rowDivider
                         // 文字大小行（feat_text_size，
                         // 用户 2026-11-29 改判）：默认
                         // 跟随系统（Dynamic Type）仍是
@@ -539,26 +551,19 @@ struct SettingsView: View {
                                iconColor: T.catCreate) {
                             nav.open(.language)
                         }
-                        rowDivider
-                        // 天气本批留通用组内容段，
-                        // 二期插件化；指南指路同落点。
-                        SetRow(title: Lang.t(
-                                   "settings.weather"),
-                               meta: Lang.t(
-                                   "settings.weather_sub"),
-                               icon: Icons.cloudSun,
-                               iconColor: T.catCreate) {
-                            nav.open(.weather)
-                        }
                     }
                     .glassCard(radius: Radius.panel)
+                    SectionHeader(
+                        text: Lang.t(
+                            "settings.edit_group"),
+                        topPad: 16, sub: true)
                     // 编辑组（通用组内）：双栏默认
                     // 开关认形态分键偏好，与编辑页
                     // 菜单即时开关同键；6.1 以下与
                     // Duo 折叠不显（twoPaneCapable
                     // 单点），竖屏可设默认。
-                    if duo.twoPaneCapable {
-                        VStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        if duo.twoPaneCapable {
                             HStack(spacing: 11) {
                                 Image(systemName:
                                     Icons.rectangleSplit2x1)
@@ -627,21 +632,44 @@ struct SettingsView: View {
                             }
                             .padding(.horizontal, 10)
                             .frame(minHeight: 56)
+                            rowDivider
                         }
-                        .glassCard(radius: Radius.panel)
-                        .padding(.top, 12)
+                        SettingsLiveToggleRow()
                     }
+                    .glassCard(radius: Radius.panel)
+                    SectionHeader(
+                        text: Lang.t(
+                            "settings.notify_group"),
+                        topPad: 16, sub: true)
+                    SetRow(title: Lang.t(
+                               "perm.item_notifications"),
+                           meta: Lang.t(
+                               (permCenter.statuses[
+                                   .notifications]
+                                   ?? .unknown)
+                                   .userWordKey)
+                               + " · " + Lang.t(
+                                   "perm.notify_source_sub"),
+                           icon: Icons.bellBadge,
+                           iconColor: T.catOps) {
+                        nav.open(.permissions)
+                    }
+                    .glassCard(radius: Radius.panel)
         }
     }
 
     private var extensionsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(
-                text: Lang.t("settings.extensions"),
+                text: Lang.t("settings.extensions_group"),
                 topPad: 32)
             SetRow(title: Lang.t("settings.bridge"),
-                   meta: BridgeStatusSummary
-                       .text(bridge),
+                   meta: bridge.linkState
+                       == "connected"
+                       ? Lang.t(
+                           "settings.extensions_sub_connected")
+                       : BridgeStatusSummary
+                           .text(bridge),
                    icon: Icons.puzzlePiece,
                    iconColor: T.catConnector) {
                 nav.open(.bridge) }
@@ -709,13 +737,18 @@ struct SettingsView: View {
                         // 待删集同源单点派生（集空不
                         // 显，避免常驻零噪声）。
                         SetRow(title: Lang.t("recycle.title"),
-                               meta: library.pendingDeletions
-                                   .isEmpty ? nil
-                                   : "\(library.pendingDeletions.count)",
+                               meta: settingsRecycleMeta(library),
                                icon: Icons.trash,
                                iconColor: T.catDiag) {
                             nav.open(.recycle)
                         }
+                        rowDivider
+                        SetRow(title: Lang.t(
+                                   "settings.storage_usage"),
+                               meta: settingsStorageMeta(library),
+                               icon: Icons.docRichtext,
+                               iconColor: T.catOps,
+                               chevron: false) {}
                     }
                     .glassCard(radius: Radius.panel)
         }
@@ -753,8 +786,9 @@ struct SettingsView: View {
                             nav.open(.guide)
                         }
                         rowDivider
-                        // 诊断直达分视图（其他组
-                        // 唯一入口，同一日志引擎）。
+                        // 诊断直达应用视图（其他组
+                        // 入口预置 .app 筛选，扩展
+                        // 视图归扩展记录段 .ext）。
                         SetRow(title: Lang.t(
                                    "settings.diag"),
                                meta: Lang.t(
@@ -763,121 +797,12 @@ struct SettingsView: View {
                                iconColor: T.catDiag) {
                             nav.open(.diag)
                         }
-                    }
-                    .glassCard(radius: Radius.panel)
-        }
-    }
-
-    /// 联系行（线 AH，用户裁定 B）：双列时上下叠（标签
-    /// 上、邮箱下、完整不截断），单列横排逐值不变；形态
-    /// 只读 settingsContactStacked 令牌，纵距 6 同 M1。
-    private var contactRow: some View {
-        Group {
-            if SubpageLayout.tier.settingsContactStacked {
-                VStack(alignment: .leading, spacing: 6) {
-                    contactLabel
-                    contactEmail
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack {
-                    contactLabel
-                    Spacer()
-                    contactEmail
-                }
-            }
-        }
-        .padding(.horizontal, 16 * SubpageLayout.tier.rowPadH)
-        .padding(.vertical, 14 * SubpageLayout.tier.rowPadV)
-        .onAppear { logContactDecision() }
-        .onChange(of: SubpageLayout.tier.settingsContactStacked) {
-            logContactDecision()
-        }
-    }
-
-    private var contactLabel: some View {
-        HStack(spacing: IconToken.rowSpacing(
-            scale: SubpageLayout.tier.chromeScale)) {
-            Image(systemName: Icons.envelope)
-                .iconToken(.row, color: T.catCreate)
-            Text(Lang.t("settings.contact"))
-                .font(FontFactory.font(
-                    size: f16, weight: .bold))
-                .foregroundStyle(T.textMain)
-        }
-    }
-
-    private var contactEmail: some View {
-        // 值字号（M7）：Web 关于行内联 0.85rem ≈ 13.6。
-        Text("overcanopies@gmail.com")
-            .font(FontFactory.font(size: f13_6, weight: .regular))
-            .foregroundStyle(T.textSecondary)
-            .lineLimit(1)
-    }
-
-    /// 联系行决策行（L1，线 AH）：邮箱/标签内在宽经
-    /// FontFactory 单点量测，可用宽认列宽令牌派生（双列
-    /// 列宽=(可用宽−28)/2、卡垫 32×rowPadH，横排再扣
-    /// 标签宽+8）；trunc=1 即截断，景认 stacked+trunc=0。
-    private func logContactDecision() {
-        let tier = SubpageLayout.tier
-        let stacked = tier.settingsContactStacked
-        let usable = tier.usableContentWidth(.wide)
-        let colW = tier.settingsTwoColumn
-            ? (usable - 28) / 2 : usable
-        let inner = colW - 32 * tier.rowPadH
-        let emailW = ("overcanopies@gmail.com"
-            as NSString).size(withAttributes: [
-                .font: FontFactory.baseFont(
-                    size: f13_6)]).width
-        let labelW = (Lang.t("settings.contact")
-            as NSString).size(withAttributes: [
-                .font: FontFactory.baseFont(
-                    size: f16, weight: .bold)]).width
-        let avail = stacked
-            ? inner : inner - labelW - 8
-        let trunc = emailW > avail + 0.5 ? 1 : 0
-        DiagLog.shared.log(.info,
-            "SETTINGS contact form="
-            + (stacked ? "stacked" : "inline")
-            + " emailW=\(Int(emailW.rounded()))"
-            + " avail=\(Int(avail.rounded()))"
-            + " trunc=\(trunc)"
-            + " twoCol=\(tier.settingsTwoColumn ? 1 : 0)"
-            + " src=settings")
-    }
-
-    /// 关于卡（其他组下段：版本+联系）。
-    private var aboutSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-                    VStack(spacing: 0) {
-                        HStack(spacing: IconToken
-                            .rowSpacing(scale:
-                                SubpageLayout.tier
-                                    .chromeScale)) {
-                            Image(systemName:
-                                Icons.infoCircle)
-                                .iconToken(.row,
-                                    color: T.catDiag)
-                            Text(Lang.t("settings.version"))
-                                .font(FontFactory.font(size: f16, weight: .bold))
-                                .foregroundStyle(T.textMain)
-                            Spacer()
-                            Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
-                                .font(FontFactory.font(size: f14, weight: .regular))
-                                .foregroundStyle(T.textSecondary)
-                        }
-                        .padding(.horizontal, 16
-                                 * SubpageLayout.tier
-                                     .rowPadH)
-                        .padding(.vertical, 14
-                                 * SubpageLayout.tier
-                                     .rowPadV)
                         rowDivider
-                        contactRow
+                        SettingsAboutRow()
+                        rowDivider
+                        SettingsContactRow()
                     }
                     .glassCard(radius: Radius.panel)
-                    .padding(.top, 12)
         }
     }
 
@@ -899,7 +824,6 @@ struct SettingsView: View {
                                 generalSection
                                 extensionsSection
                                 otherSection
-                                aboutSection
                             }
                             .frame(maxWidth: .infinity)
                             VStack(alignment: .leading,
@@ -915,7 +839,6 @@ struct SettingsView: View {
                         dataSection
                         permissionsSection
                         otherSection
-                        aboutSection
                     }
 
 

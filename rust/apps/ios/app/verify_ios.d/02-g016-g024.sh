@@ -859,10 +859,10 @@ fi
 
 echo "[18] 设置页天气分组重构（方案 plan_weather_settings.md + 差距账 S1–S7/I1–I7）"
 WV=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETALL")
-# W18-1 二级页与路由接线：WeatherView 在位、Sub.weather case、destination 构造、
-# 主页行副标题直引固定说明键 settings.weather_sub。
-if census @f "$SETALL" 'struct WeatherView' P 'case .weather' P 'WeatherView()' P '"settings.weather_sub"' P; then
-  ok "W18-1 WeatherView 二级页 + Sub 路由 + 主页副标题键在位"
+# W18-1 二级页与路由接线：WeatherView 在位、Sub.weather case、destination 构造；
+# 分组差项批天气行归扩展插件段，设置主页行与副标题键退役。
+if census @f "$SETALL" 'struct WeatherView' P 'case .weather' P 'WeatherView()' P; then
+  ok "W18-1 WeatherView 二级页 + Sub 路由在位（设置行归扩展）"
 else
   bad "W18-1 天气二级页/路由/主页行缺失"
 fi
@@ -912,8 +912,8 @@ for c in codes:
     if "settings.weather_save" in pack: sys.exit(1)
     if "settings.weather_active" in pack: sys.exit(1)
     if "settings.weather_status" in pack: sys.exit(1)
-    for k in ("settings.weather_sub",
-              "settings.weather_builtin",
+    if "settings.weather_sub" in pack: sys.exit(1)
+    for k in ("settings.weather_builtin",
               "settings.weather_custom",
               "settings.weather_paste",
               "settings.weather_clear",
@@ -927,25 +927,21 @@ then
 else
   bad "W18-6 天气键增删未落齐（退役键残留或新键缺失）"
 fi
-# W18-7 副标题文案锚：五包 weather_sub 值在位、zh-CN 即定案文案、
-# 全包无模板占位符（固定说明而非状态模板，防旧模板回潮）。
-if python3 - "$LANGDIR" <<'PYEOF'
+# W18-7 副标题键退役锚（分组差项批）：weather_sub 五包零键，
+# 防设置天气行回潮（扩展插件段副标题认 bridge.weather_installed_note）。
+if python3 - "$LANGDIR" <<'PYEOF7'
 import json, sys
-codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
-for c in codes:
+for c in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     with open(f"{sys.argv[1]}/{c}.json",
               encoding="utf-8") as f:
         pack = json.load(f)
-    v = pack.get("settings.weather_sub", "")
-    if not v or "{" in v or "}" in v: sys.exit(1)
-    if c == "zh-CN" and v != "天气来源与自填密钥":
-        sys.exit(1)
+    if "settings.weather_sub" in pack: sys.exit(1)
 sys.exit(0)
-PYEOF
+PYEOF7
 then
-  ok "W18-7 副标题五语文案锚（zh-CN 定案值 + 无占位符）"
+  ok "W18-7 weather_sub 退役五包零键"
 else
-  bad "W18-7 副标题文案漂移（值非定案或残留模板占位）"
+  bad "W18-7 weather_sub 残留"
 fi
 # W18-8 设置族宽屏收窄容器单源（E-1，用户裁定）：settingsContentFrame 定义恰一处；主文件内计数 8 =
 # 定义 1 + 七面调用，桥设置文件调用 1；全仓 .padding(.top, 126) 共 2 = 容0.9.63 AUD-C-02（用户

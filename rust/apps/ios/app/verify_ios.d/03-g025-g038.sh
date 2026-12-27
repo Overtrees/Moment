@@ -1516,7 +1516,7 @@ fi
 # 回横排，本锁红。
 if census @f MomentSubpageLayout.swift 'minColumnWidth: CGFloat = 202' PF 'func twoColumn(' PF 'twoColumn(.wide, gutter: Self.groupGutter)' PF 'twoColumn(.terminal, gutter: Self.groupGutter)' PF 'static let groupGutter' PF 'static let cardGutter' PF 'gutter: 28' =0F 'gutter: 20' =0F 'railTrailingExtra' PF 'twoCol=' PF 'stack=' PF 'usable=' PF ' col=' PF 'settingsContactStacked' PF \
    'backupTwoColumn' PF 'diagTwoColumn' PF 'bridgeTwoColumn' PF \
-   @f MomentSettings.swift 'SETTINGS contact form=' PF 'settingsContactStacked' P \
+   @f MomentSettingsAdvanced.swift 'SETTINGS contact form=' PF 'settingsContactStacked' P \
    @f ../../../../.github/workflows/ios-simulator.yml 'settings_twocol_scan.py' P 'contact_stack_scan.py' P; then
   ok "F30-38 双列内容宽谓词单点（202 下限+联系行上下叠令牌+三消费同源+尾距补差+双列/上下叠扫描入 CI）"
 else
