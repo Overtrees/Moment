@@ -14,6 +14,8 @@ checks = {
       and "recycle-select|recycle-confirm" in wf
       and 'launch_content_scan.py "sim-iphone-${scene}.png"'
           in wf,
+  "content_relaunch": "CORE-CONTENT-RELAUNCH" in wf
+      and 'launch_app "$UDID" "$scene"' in wf,
   "exhaust_recorded":
       'scene_fail_record "$scene" core-content-empty' in wf,
   "scan_routed":

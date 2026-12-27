@@ -2268,12 +2268,25 @@ jobs:
             # 假红。截图后认 launch 内容扫描，纯底色
             # 有界重截等内容落定；耗尽记景失败入账本
             # 认 l1_gate 分流，不以文件非空冒充 PASS。
+            # 重截两次仍纯底（run 52121769192 attempt2
+            # recycle-select 25s 四截 frac 恒 0.0001）：
+            # 非落定慢而是盖层/呈现卡住，同进程重截
+            # 恒空——中途重拉 app 一次（terminate+
+            # launch+wait_ready）再截，判据不降。
             case "$scene" in recycle-select|recycle-confirm)
               SHOT_OK=0
               for _shot in 1 2 3 4; do
                 if "$PYBIN" scripts/launch_content_scan.py "sim-iphone-${scene}.png"; then SHOT_OK=1; break; fi
                 echo "CORE-CONTENT-RETRY scene=$scene try=$_shot pure-page-bg"
-                sleep 5
+                if [ "$_shot" = "2" ]; then
+                  echo "CORE-CONTENT-RELAUNCH scene=$scene pure-page-bg-persist"
+                  xcrun simctl terminate "$UDID" com.canopies.moment || true
+                  clear_ready "$UDID"
+                  launch_app "$UDID" "$scene"
+                  wait_ready "$UDID" "$scene" || true
+                else
+                  sleep 5
+                fi
                 bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}.png" || true
               done
               if [ "$SHOT_OK" != "1" ]; then
