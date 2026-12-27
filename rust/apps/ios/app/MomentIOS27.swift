@@ -593,6 +593,18 @@ struct SummarizeNoteIntent: AppIntent {
                 LocalizedStringResource(
                     "That note is unavailable.")))
         }
+        // 锁定篇 Siri 摘要明确拒绝（锁定批一）：
+        // 系统面不认会话解锁——App 内已验证解锁
+        // 亦不放行，正文不进摘要管线，dialog 明
+        // 示先在 App 内解锁查看。
+        if memo.locked {
+            DiagLog.shared.log(.info,
+                "LOCK siri summarize refused"
+                + " id=\(memo.id) src=siri-summarize")
+            return .result(dialog: IntentDialog(
+                LocalizedStringResource(
+                    "That note is locked. Open Moment and unlock it there first.")))
+        }
         // 不可用原因分面 dialog（线 AY）：系统资格
         // 判定（机型/地区/未开启/模型未就绪）与语言
         // 不支持各给具体文案，不笼统 unavailable；

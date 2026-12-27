@@ -587,10 +587,19 @@ extension Library {
             return
         }
         var purged = 0
+        var lockedSkipped = 0
         for id in plan {
-            guard let at = pendingDeletions[id]?.atMs
+            guard let entry = pendingDeletions[id]
             else { continue }
-            commitPendingDeletion(id: id, armedAtMs: at)
+            // 到期锁定跳过（锁定批一）：自动清理
+            // 永不定删锁定篇，留回收页计数提示、
+            // 手动定删先验证。跳过计数入决策行。
+            if entry.item.locked {
+                lockedSkipped += 1
+                continue
+            }
+            commitPendingDeletion(
+                id: id, armedAtMs: entry.atMs)
             if pendingDeletions[id] == nil {
                 purged += 1
             }
@@ -598,7 +607,9 @@ extension Library {
         DiagLog.shared.log(.trace,
             "RECYCLE autopurge check"
             + " enabled=\(enabled ? 1 : 0)"
-            + " due=\(plan.count) purged=\(purged)")
+            + " due=\(plan.count) purged=\(purged)"
+            + " locked_skip=\(lockedSkipped)"
+            + " src=library-recycle")
         if purged > 0 {
             DiagLog.shared.flushNow()
         }

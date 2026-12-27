@@ -457,17 +457,9 @@ struct EditorView: View {
         // 在本 ZStack，钮帧认本命名系、面板
         // pad 同系派生，整页原点位移不双计。
         .coordinateSpace(name: "editorChain")
-        // 非活跃遮屏（任务切换器快照面）：已解锁
-        // 锁定篇在 inactive/background 期整页不
-        // 透明遮盖；回 active 撤（会话重锁认
-        // background，见 NoteLockSession）。
-        .overlay {
-            if editor.locked
-                && lockSession.privacyShield {
-                NoteLockCoverFace()
-                    .ignoresSafeArea()
-            }
-        }
+        // 非活跃遮屏认根视图不透明专用面（锁定
+        // 批一，MomentApp 挂载）：编辑页半透明
+        // 斜纹层退役，全应用面同遮、零透字。
         // 自检驱动注册（U1）：••• 菜单面锚点挂编
         // 辑器根（编辑器在位期间恒在层级）——
         // open/close 与页眉钮 toggle 同写

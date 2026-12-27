@@ -181,7 +181,20 @@ struct MomentApp: App {
     /// 根持有、启动层与铬面探针同消费（状态机本
     /// 体在 MomentSplashHost）。
     @StateObject private var splashState = SplashState()
+    /// 锁定会话观察（锁定批一）：根遮屏挂载/
+    /// 淡出与 VO 树隐藏认此单点。
+    @StateObject private var lockSession =
+        NoteLockSession.shared
     @Environment(\.scenePhase) private var scenePhase
+
+    /// 遮屏武装判据：库内或回收集含锁定篇才
+    /// 遮（无锁定篇零行为变更）；会话解锁篇恒
+    /// 在库内、被本判据覆盖。
+    private var hasLockedNotes: Bool {
+        library.memos.contains { $0.locked }
+            || library.pendingDeletions.values
+                .contains { $0.item.locked }
+    }
 
     /// 状态栏底层面对齐（impl_statusbar_native_
     /// adaptation）：按当前根状态把引擎底层置为
@@ -286,6 +299,23 @@ struct MomentApp: App {
                                   state: splashState)
             }
             .overlay { DuoChromeProbe() }
+            // 隐私遮屏（锁定批一）：不透明专用面
+            // 挂根全屏、inactive 当拍零动画上屏
+            // （状态机在 NoteLockSession），遮屏期
+            // 根内容 VO 树整体隐藏；回前台 160ms
+            // 淡出后卸载。含锁定篇才武装。
+            .accessibilityHidden(
+                lockSession.shieldMounted
+                    && hasLockedNotes)
+            .overlay {
+                if lockSession.shieldMounted
+                    && hasLockedNotes {
+                    NoteLockPrivacyShieldView()
+                        .opacity(
+                            lockSession.shieldOpacity)
+                        .ignoresSafeArea()
+                }
+            }
             .environmentObject(langStore)
             .onChange(of: library.didLoad) { ready in
                 // 应用晚到就绪：浮条自撤（S8）。

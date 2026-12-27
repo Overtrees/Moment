@@ -40,6 +40,15 @@ final class NoteLockSession: ObservableObject {
         unlockedIds = new
     }
     @Published private(set) var privacyShield = false
+    /// 遮屏呈现态（锁定批一）：mounted/opacity
+    /// 与 privacyShield 分工——inactive 当拍零
+    /// 动画 mounted+opacity=1（任务切换器快照
+    /// 前落定），回 active 后 160ms 淡出再卸
+    /// 载（后台已重锁、编辑门验证在淡出之后，
+    /// 淡出不放行正文）。根视图专用面消费。
+    @Published private(set) var shieldMounted = false
+    @Published private(set) var shieldOpacity = 0.0
+    private var shieldFadeToken = 0
     /// 验证在飞防重入（双点/自动+手动同触发只
     /// 出一次系统提示）。
     private var authInFlight = false
@@ -111,9 +120,19 @@ final class NoteLockSession: ObservableObject {
 
     /// 导出/分享守卫：目标含锁定篇时先验证（不
     /// 入会话解锁集——导出验证不等于打开解锁，
-    /// 卡面/编辑门仍遮蔽）。无锁定篇直通。
+    /// 卡面/编辑门仍遮蔽）。无锁定篇直通。整库
+    /// 备份/定删同认 verifyForLockedAction 单点。
     func verifyForExport(memos: [MemoItem],
                          src: String) async -> Bool {
+        await verifyForLockedAction(
+            memos: memos, src: src)
+    }
+
+    /// 含锁定先验证单点（锁定批一）：导出/整库
+    /// 备份/定删共读——含锁定篇先设备验证、不
+    /// 入会话解锁集，无锁定直通，不可评估拒绝。
+    func verifyForLockedAction(memos: [MemoItem],
+                               src: String) async -> Bool {
         guard memos.contains(where: { $0.locked })
         else { return true }
         switch await authenticate(src: src) {
@@ -141,12 +160,15 @@ final class NoteLockSession: ObservableObject {
             "LOCK session relock id=\(id) src=\(src)")
     }
 
-    /// 切后台重锁全部 + 遮屏；回前台只撤遮屏
-    /// （会话已清，编辑门重新验证）。
+    /// 切后台重锁全部 + 遮屏；回前台遮屏 160ms
+    /// 淡出（会话已清，编辑门重新验证，淡出只
+    /// 揭门面不揭正文）。inactive 当拍零动画上
+    /// 屏：mounted/opacity 同拍落定、无过渡，
+    /// 快照面零正文帧。
     func noteScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .background:
-            privacyShield = true
+            raiseShield()
             if !unlockedIds.isEmpty {
                 DiagLog.shared.log(.info,
                     "LOCK session relock-all"
@@ -155,11 +177,34 @@ final class NoteLockSession: ObservableObject {
                 setIds([])
             }
         case .inactive:
-            privacyShield = true
+            raiseShield()
         case .active:
             privacyShield = false
+            shieldFadeToken += 1
+            let token = shieldFadeToken
+            withAnimation(.easeOut(duration: 0.16)) {
+                shieldOpacity = 0
+            }
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.16) { [weak self] in
+                guard let self,
+                      self.shieldFadeToken == token,
+                      !self.privacyShield else { return }
+                self.shieldMounted = false
+            }
         @unknown default:
-            privacyShield = true
+            raiseShield()
+        }
+    }
+
+    private func raiseShield() {
+        privacyShield = true
+        shieldFadeToken += 1
+        var txn = Transaction()
+        txn.disablesAnimations = true
+        withTransaction(txn) {
+            shieldMounted = true
+            shieldOpacity = 1
         }
     }
 }
@@ -231,6 +276,25 @@ struct NoteLockGateView: View {
             .frame(maxWidth: .infinity,
                    maxHeight: .infinity)
         }
+    }
+}
+
+/// 隐私遮屏专用面（锁定批一）：不透明整面挂
+/// 根视图全屏——任务切换器快照/非活跃期零正
+/// 文零标题透出（取代编辑页半透明斜纹层，
+/// 首页/设置等任一面同遮）。纯装饰面、VO 隐
+/// 藏，根内容 VO 树由挂载点同拍隐藏。
+struct NoteLockPrivacyShieldView: View {
+    var body: some View {
+        ZStack {
+            T.bg
+            Image(systemName: Icons.lockFill)
+                .font(FontFactory.font(
+                    size: 44, weight: .regular))
+                .foregroundStyle(T.panelIcon)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 }
 

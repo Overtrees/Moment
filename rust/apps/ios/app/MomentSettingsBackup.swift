@@ -473,6 +473,11 @@ struct BackupView: View {
     /// safe，与外层 scrim 底距叠加（Web 同账）。
     private var backupConfirmSheet: some View {
         let isExport = ui.confirmExport
+        // 整库备份含锁定计数（锁定批一）：备份
+        // 不含回收站，计数认在库锁定篇；确认面
+        // 明示未加密、确认先设备验证。
+        let lockedBackupCount = library.memos
+            .filter { $0.locked }.count
         let isMd = ui.confirmMdImport
         let mp = ui.mergePreview
         let mdp = ui.mdPlan
@@ -533,6 +538,17 @@ struct BackupView: View {
                         // 标题→消息 12、消息→按钮 12
                         // （M3，Web panels.css:213,214）。
                         .padding(.top, 12)
+                    if isExport, lockedBackupCount > 0 {
+                        Text(Lang.tf(
+                            "lock.backup_locked_msg",
+                            ["n": "\(lockedBackupCount)"]))
+                            .font(FontFactory.font(
+                                size: f13, weight: .bold))
+                            .foregroundStyle(T.warning)
+                            .multilineTextAlignment(
+                                .center)
+                            .padding(.top, 8)
+                    }
                     // 冲突逐篇清单（P-05 差异预览）：
                     // 只列标题（无标题以 id 兜底），
                     // 超 6 篇折余数行，防底表无限长。
@@ -592,6 +608,17 @@ struct BackupView: View {
                             if isMd {
                                 runMdImport()
                             } else if isExport {
+                                // 含锁定先验证（锁定批
+                                // 一）：验证过才生成备份
+                                // 包，不过零生成；无锁定
+                                // 直通（守卫单点内判）。
+                                Task { @MainActor in
+                                guard await NoteLockSession
+                                    .shared
+                                    .verifyForLockedAction(
+                                        memos: library.memos,
+                                        src: "backup-export")
+                                else { return }
                                 ui.backupBusy = true
                                 library.exportZipAsync { url in
                                     ui.backupBusy = false
@@ -616,6 +643,7 @@ struct BackupView: View {
                                                 "failtoast.export_failed"),
                                             isError: true)
                                     }
+                                }
                                 }
                             } else if mp != nil {
                                 runMergeImport()

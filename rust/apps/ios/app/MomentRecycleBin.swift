@@ -203,6 +203,26 @@ struct RecycleBinView: View {
         }.map { $0.item }
     }
 
+    /// 勾选集锁定计数（锁定批一）：定删确认文
+    /// 案带 N 与先验证判据同源。
+    private var selectedLockedCount: Int {
+        selectedInOrder.filter { $0.locked }.count
+    }
+
+    /// 自动清理将跳过的到期锁定计数（锁定批
+    /// 一）：超 30 天且锁定者不自动定删，瘦条
+    /// 计数提示、手动定删先验证。阈值认待删核
+    /// 心登记值，与执行面计划同阈。
+    private var dueLockedCount: Int {
+        let now = Library.epochMs()
+        return entries.filter {
+            $0.item.locked
+                && now - $0.atMs
+                    > PendingDeletionCore
+                        .autopurgeThresholdMs
+        }.count
+    }
+
     /// 页头左槽：多选模式换全选/取消全选文字
     /// 胶囊钮（宽随文本 + 左右内距、纵内距成
     /// 形，与右槽圆钮同处页头行内对齐）；普通
@@ -593,11 +613,21 @@ struct RecycleBinView: View {
     }
 
     private var descriptionText: some View {
-        Text(Lang.t("recycle.autopurge_note"))
-            .font(FontFactory.font(
-                size: f13, weight: .regular))
-            .lineSpacing(f13 * 0.45)
-            .foregroundStyle(T.textSecondary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Lang.t("recycle.autopurge_note"))
+            // 到期锁定跳过计数提示（锁定批一）：
+            // 自动清理不碰锁定篇，计数明示待手动。
+            if dueLockedCount > 0 {
+                Text(Lang.tf(
+                    "lock.autopurge_locked_note",
+                    ["n": "\(dueLockedCount)"]))
+                    .foregroundStyle(T.warning)
+            }
+        }
+        .font(FontFactory.font(
+            size: f13, weight: .regular))
+        .lineSpacing(f13 * 0.45)
+        .foregroundStyle(T.textSecondary)
     }
 
     private var autopurgeCluster: some View {
@@ -719,12 +749,45 @@ struct RecycleBinView: View {
                         .foregroundStyle(T.glassSubtitle)
                         .multilineTextAlignment(.center)
                         .padding(.top, 12)
+                    // 定删含锁定带 N 明示（锁定批
+                    // 一）：确认先设备验证、不过零
+                    // 定删；软删恢复免验证不在此面。
+                    if selectedLockedCount > 0 {
+                        Text(Lang.tf(
+                            "lock.purge_locked_msg",
+                            ["n":
+                                "\(selectedLockedCount)"]))
+                            .font(FontFactory.font(
+                                size: f13, weight: .bold))
+                            .foregroundStyle(T.warning)
+                            .multilineTextAlignment(
+                                .center)
+                            .padding(.top, 8)
+                    }
                     VStack(spacing: 10) {
                         Button {
                             let targets = selectedInOrder
+                            // 定删含锁定先验证（锁定
+                            // 批一）：验证过才走定删漏
+                            // 斗，不过零定删、勾选保留
+                            // 可重试；无锁定直通。
+                            Task { @MainActor in
+                            guard await NoteLockSession
+                                .shared
+                                .verifyForLockedAction(
+                                    memos: targets,
+                                    src: "recycle-purge")
+                            else {
+                                ui.confirmPurgeBatch =
+                                    false
+                                return
+                            }
                             DiagLog.shared.log(.info,
                                 "RECYCLE purge_batch n="
-                                + "\(targets.count)")
+                                + "\(targets.count)"
+                                + " locked="
+                                + "\(targets.filter { $0.locked }.count)"
+                                + " src=recycle")
                             ui.confirmPurgeBatch = false
                             for item in targets {
                                 library.commitPendingDeletion(
@@ -736,6 +799,7 @@ struct RecycleBinView: View {
                                     ["n": "\(targets.count)"]),
                                 isError: false)
                             exitSelecting()
+                            }
                         } label: {
                             Text(Lang.t("recycle.purge"))
                                 .font(FontFactory.font(

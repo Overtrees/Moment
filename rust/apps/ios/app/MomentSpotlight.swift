@@ -270,6 +270,20 @@ final class SpotlightIndexer: NSObject,
             : raw
     }
 
+    /// 标题哈希（锁定批一）：FNV-1a 64 位定值
+    /// 哈希入账本戳——标题变更（同 updatedAt
+    /// 同正文长亦然）必触发重供，锁定篇标题面
+    /// 不留旧账。纯函数、跨进程恒定，不认
+    /// Hasher（随机种子逐进程漂移）。
+    static func titleHash(_ title: String) -> String {
+        var h: UInt64 = 0xcbf29ce484222325
+        for b in title.utf8 {
+            h ^= UInt64(b)
+            h &*= 0x100000001b3
+        }
+        return String(h, radix: 16)
+    }
+
     /// 条目构造单点（线 CN）：经典条目认
     /// memo.id 原形标识与单投影属性面，以纯经典
     /// 面提交作系统下拉主路——实体关联会把条目
@@ -666,10 +680,14 @@ final class SpotlightIndexer: NSObject,
             let body = memo.systemPlainText
             // 索引面版本入账本戳（线 CJ）：提交机
             // 制整替后旧账本不误认已索引，强制重索
-            // 引。戳 cr1（线 CR 升级自愈）：升级整
-            // 集重供清旧索引状态残留。
-            let stamp = "cr1|" + memo.updatedAt
+            // 引。戳 lk1（锁定批一升版自 cr1）：加
+            // locked 位 + 标题哈希——锁定翻转/标题
+            // 变更必重供遮蔽面，升版使存量账本整集
+            // 不符、首轮整集重供清旧正文残留。
+            let stamp = "lk1|" + memo.updatedAt
                 + "|" + String(body.count)
+                + "|" + (memo.locked ? "1" : "0")
+                + "|" + Self.titleHash(memo.title)
             next[memo.id] = stamp
             if indexed[memo.id] == stamp { continue }
             changedMemos.append(memo)
