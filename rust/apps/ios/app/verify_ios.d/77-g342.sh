@@ -46,9 +46,9 @@ checks = {
   # ① data 同语义同配额+卸载随删+计配额
   "data_store": all(k in plugin for k in (
       "enum BridgePluginDataStore",
-      "static let quotaBytes = 256 * 1024",
+      "static let quotaBytes = 262144",
       "static let maxKeys = 256",
-      "static let valueBytes = 64 * 1024",
+      "static let valueBytes = 65536",
       "plugin_data_quota_exceeded",
       "BridgePluginDataStore.clear(pluginId: id)"))
       and "__momentData" in host

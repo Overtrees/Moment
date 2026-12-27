@@ -14,7 +14,9 @@
 //   {"id":"...","name":"...","version":"1.0.0",
 //    "apiVersion":"1.0","tools":["notes_list"],
 //    "author":"...","publicKey":"<b64 32B>",
-//    "signature":"<b64 64B>"}
+//    "signature":"<b64 64B>",
+//    "config":[{"key":"api_key","type":"secret",
+//     "label":"API Key","required":true}]}
 //   */
 //   <脚本正文>
 // 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符
@@ -22,7 +24,15 @@
 //   moment-plugin-v1\n<id>\n<name>\n<version>\n
 //   <apiVersion>\n<author>\n<publicKey b64>\n
 //   <tools 排序后逗号连接>\n<正文原文>
-// 正文 = manifest 注释块 */ 之后的全部字节原文。
+// 可选声明段按序插入 tools 段与正文之间：
+// uiDrive 非空追加 \nui:<排序逗号连接>，
+// network 非空追加 \nnet:<排序逗号连接>，
+// config 非空追加 \ncfg:<schema 哈希>（规范形
+// sha256 小写 hex，见 BridgePluginConfigSchema），
+// icon 非空追加 \nicon=<symbol>:<tint>；
+// 全缺省时载荷与上式逐字节一致（存量签名
+// 不失效）。正文 = manifest 注释块 */ 之后的
+// 全部字节原文。
 
 import Foundation
 import CryptoKit
@@ -48,6 +58,10 @@ struct BridgePluginManifest: Identifiable {
     /// 未声明回落统一拼图徽章。签名载荷绑定。
     let iconSymbol: String
     let iconTint: String
+    /// 配置声明（≤32 项，空 = 未声明）：
+    /// schema 哈希进签名载荷 cfg 段，声明
+    /// 变更即签名失效；宿主原生渲染下一段。
+    let config: [BridgePluginConfigField]
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名
     /// 包为空串。
@@ -168,6 +182,12 @@ enum BridgePluginPackageParser {
             (icon?["symbol"] as? String) ?? ""
         let iconTint =
             (icon?["tint"] as? String) ?? ""
+        // config 声明解析（nil = 不合规，整包
+        // 拒的判定在 icon 值域之后按序执行，
+        // 不抢先既有错误码次序）。
+        let configFields =
+            BridgePluginConfigSchema
+                .parse(dict["config"])
         let manifest = BridgePluginManifest(
             id: str("id"), name: str("name"),
             version: str("version"),
@@ -176,6 +196,7 @@ enum BridgePluginPackageParser {
             network: network,
             iconSymbol: iconSymbol,
             iconTint: iconTint,
+            config: configFields ?? [],
             author: str("author"),
             publicKey: str("publicKey"),
             signature: str("signature"))
@@ -266,6 +287,12 @@ enum BridgePluginPackageParser {
             return .failure(.invalidParams(
                 "plugin icon declaration invalid"))
         }
+        // config 值域（与 network/icon 同式：
+        // 任一不合规整包拒）。
+        guard configFields != nil else {
+            return .failure(.invalidParams(
+                "plugin config declaration invalid"))
+        }
         let body = String(source[close.upperBound...])
         guard !body.trimmingCharacters(
             in: .whitespacesAndNewlines).isEmpty
@@ -294,6 +321,10 @@ enum BridgePluginPackageParser {
             + (m.network.isEmpty ? ""
                : "\nnet:" + m.network.sorted()
                    .joined(separator: ","))
+            + (m.config.isEmpty ? ""
+               : "\ncfg:"
+                   + BridgePluginConfigSchema
+                       .schemaHash(m.config))
             + (m.iconSymbol.isEmpty ? "\n"
                : "\nicon=" + m.iconSymbol + ":"
                    + m.iconTint + "\n")

@@ -225,6 +225,70 @@ function entryMismatches(entry, manifest) {
   return out;
 }
 
+// ---------- config 契约（二期本段）----------
+// manifest 可选 config 声明的规范形与签名载荷
+// cfg 段，与双端宿主同式（规格真源
+// docs/HOST-API-UPGRADE.md §4.1、
+// bridge/contract/WEB-HOST.md 配置契约节）：
+// 字段按 key 排序，行
+// key|type|label|1/0|options(\u001f 连接或 -)|
+// default 规范值或 -，\n 连接后 sha256 小写
+// hex；载荷 net 段后、icon 段前追加
+// \ncfg:<hex>。config 缺省或空数组不占位，
+// 存量包载荷逐字节不变。default 规范值：
+// text/select 原文、number 最短十进制、
+// boolean true/false；secret 禁带 default
+// （校验在宿主解析面，本函数只做规范形）。
+function configCanonical(config) {
+  const rows = [...config]
+    .sort((a, b) => (a.key < b.key ? -1 : 1))
+    .map((item) => [
+      item.key, item.type, item.label,
+      item.required ? "1" : "0",
+      item.type === "select"
+        ? item.options.join("\u001f") : "-",
+      item.default === undefined
+        ? "-" : String(item.default),
+    ].join("|"));
+  return rows.join("\n");
+}
+function configHash(config) {
+  return createHash("sha256")
+    .update(configCanonical(config), "utf8")
+    .digest("hex");
+}
+function cfgSegment(manifest) {
+  return (manifest.config || []).length
+    ? "\ncfg:" + configHash(manifest.config) : "";
+}
+// conformance 自有载荷式（索引验签与 config
+// 向量共用；与作者工具 sign-plugin.mjs 载荷
+// 逐字节对账在 config 向量块）。
+function contractPayload(manifest, body) {
+  const head = [
+    "moment-plugin-v1", manifest.id, manifest.name,
+    manifest.version, manifest.apiVersion,
+    manifest.author, manifest.publicKey,
+    [...manifest.tools].sort().join(","),
+  ].join("\n")
+    + ((manifest.uiDrive || []).length
+      ? "\nui:" + [...manifest.uiDrive].sort()
+          .join(",")
+      : "")
+    + ((manifest.network || []).length
+      ? "\nnet:" + [...manifest.network].sort()
+          .join(",")
+      : "")
+    + cfgSegment(manifest)
+    + (manifest.icon
+      ? "\nicon=" + manifest.icon.symbol + ":"
+          + manifest.icon.tint + "\n"
+      : "\n");
+  return Buffer.concat([
+    Buffer.from(head, "utf8"),
+    Buffer.from(body, "utf8")]);
+}
+
 // ---------- 插件索引条目 ----------
 const index = JSON.parse(read("bridge/plugins/index.json"));
 check("插件索引 version == 1", index.version === 1,
@@ -343,27 +407,7 @@ for (const entry of index.plugins || []) {
     mismatched.length === 0,
     mismatched.length ? "不一致: " + mismatched.join(", ") : "");
 
-  const payload = Buffer.concat([
-    Buffer.from([
-      "moment-plugin-v1", manifest.id, manifest.name,
-      manifest.version, manifest.apiVersion,
-      manifest.author, manifest.publicKey,
-      [...manifest.tools].sort().join(","),
-    ].join("\n")
-      + ((manifest.uiDrive || []).length
-        ? "\nui:" + [...manifest.uiDrive].sort()
-            .join(",")
-        : "")
-      + ((manifest.network || []).length
-        ? "\nnet:" + [...manifest.network].sort()
-            .join(",")
-        : "")
-      + (manifest.icon
-        ? "\nicon=" + manifest.icon.symbol + ":"
-            + manifest.icon.tint + "\n"
-        : "\n"), "utf8"),
-    Buffer.from(body, "utf8"),
-  ]);
+  const payload = contractPayload(manifest, body);
   const pub = createPublicKey({
     key: Buffer.concat([
       Buffer.from("302a300506032b6570032100", "hex"),
@@ -1310,6 +1354,283 @@ check("Web 宿主可直载且导出一期面",
   const webHost = read("bridge/contract/WEB-HOST.md");
   check("WEB-HOST 无过期 32/32 登记",
     !webHost.includes("32/32"));
+}
+
+// ---------- 二期 config 契约向量 ----------
+// 带 config 签名包双端同判：Web parse+验签
+// 实跑；iOS 无本地运行器，以源码静态对账
+// cfg 段位置序/规范形分隔/错误文案同式
+// （证据层如实标注，不冒充 iOS 实跑）。
+// 渲染与密钥存储待下段：features.config
+// 恒 false 亦在此锁，防契约段虚报整面。
+{
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const der = publicKey.export(
+    { format: "der", type: "spki" });
+  const pubB64 = der.subarray(der.length - 32)
+    .toString("base64");
+  const body = "\n(function(){return 1;})()";
+  // 五类型全覆盖；声明序故意非 key 序，
+  // 规范形按 key 排序后哈希。
+  const config = [
+    { key: "token", type: "secret",
+      label: "访问令牌", required: true },
+    { key: "endpoint", type: "text",
+      label: "服务地址",
+      default: "https://api.example.com" },
+    { key: "retries", type: "number",
+      label: "重试次数", default: 3 },
+    { key: "ratio", type: "number",
+      label: "比例", default: 1.5 },
+    { key: "enabled", type: "boolean",
+      label: "启用", default: true },
+    { key: "mode", type: "select", label: "模式",
+      options: ["fast", "safe"], default: "safe" },
+  ];
+  const base = { id: "x.cfg", name: "cfg",
+    version: "1.0.0", apiVersion: "1.0",
+    author: "t", tools: ["notes_list"],
+    network: ["api.example.com"],
+    icon: { symbol: "doc.text", tint: "ops" },
+    publicKey: pubB64 };
+  const signedSource = (manifest) => {
+    const m = { ...manifest };
+    // 坏声明负例无规范形可签：占位签名即可，
+    // 判定认解析面精确回码，不认签名面。
+    let payload;
+    try { payload = contractPayload(m, body); }
+    catch (_) { payload = Buffer.from(body, "utf8"); }
+    m.signature = sign(null, payload, privateKey)
+      .toString("base64");
+    return "/* moment-plugin\n"
+      + JSON.stringify(m) + "\n*/" + body;
+  };
+  const runCode = async (source) => {
+    try {
+      await H.verifyPackage(H.parsePackage(source));
+      return "ok";
+    } catch (e) {
+      return e.code + ":" + (e.message || "");
+    }
+  };
+  const cfgSource = signedSource({ ...base, config });
+  check("config 带声明签名包 Web 解析+验签过",
+    await runCode(cfgSource) === "ok");
+  // 规范形不认声明序与 required 缺省写法：
+  // 换序 + 显式 required:false 后同一签名
+  // 仍过（哈希只认规范形）。
+  const reordered = JSON.parse(cfgSource.slice(
+    cfgSource.indexOf("{"), cfgSource.indexOf("\n*/")));
+  reordered.config = [...config].reverse().map(
+    (item) => ({ required: false, ...item }));
+  check("config 换序/required 缺省规范形同哈希",
+    await runCode("/* moment-plugin\n"
+      + JSON.stringify(reordered) + "\n*/" + body)
+      === "ok");
+  // 篡改 schema 任一字段验签必拒；删 config
+  // 或给存量包加 config 同拒（cfg 段真绑定，
+  // 非装饰段）。
+  const tamper = (mutate) => {
+    const m = JSON.parse(cfgSource.slice(
+      cfgSource.indexOf("{"), cfgSource.indexOf("\n*/")));
+    mutate(m);
+    return "/* moment-plugin\n"
+      + JSON.stringify(m) + "\n*/" + body;
+  };
+  const sigInvalid = "plugin_signature_invalid";
+  check("config 篡改 label 验签拒",
+    (await runCode(tamper((m) => {
+      m.config[0].label = "别的令牌";
+    }))).startsWith(sigInvalid));
+  check("config 篡改 default 验签拒",
+    (await runCode(tamper((m) => {
+      m.config.find((i) => i.key === "mode")
+        .default = "fast";
+    }))).startsWith(sigInvalid));
+  check("config 篡改 required 验签拒",
+    (await runCode(tamper((m) => {
+      m.config[0].required = false;
+    }))).startsWith(sigInvalid));
+  check("config 整段删除验签拒",
+    (await runCode(tamper((m) => {
+      delete m.config;
+    }))).startsWith(sigInvalid));
+  const plainSource = signedSource(base);
+  check("config 存量包加声明验签拒",
+    (await runCode(plainSource.replace(
+      '"publicKey":',
+      '"config":' + JSON.stringify(config)
+        + ',"publicKey":'))).startsWith(sigInvalid));
+  // 存量不变：无 config 载荷与旧式逐字节等，
+  // 且 Web 验签过；config:[] 同缺省不占位。
+  const legacyHead = [
+    "moment-plugin-v1", base.id, base.name,
+    base.version, base.apiVersion, base.author,
+    base.publicKey, "notes_list",
+  ].join("\n")
+    + "\nnet:api.example.com"
+    + "\nicon=doc.text:ops\n";
+  check("config 缺省存量载荷逐字节不变",
+    contractPayload(base, body).equals(Buffer.concat([
+      Buffer.from(legacyHead, "utf8"),
+      Buffer.from(body, "utf8")]))
+    && contractPayload({ ...base, config: [] }, body)
+        .equals(contractPayload(base, body)));
+  check("config 缺省存量包 Web 验签过",
+    await runCode(plainSource) === "ok");
+  // 作者工具载荷同式：带/不带 config 均与
+  // conformance 载荷逐字节等（负对照即上
+  // 篡改组，段缺失会在此先红）。
+  check("config 作者工具载荷同式",
+    signPayload({ ...base, config }, body)
+      .equals(contractPayload({ ...base, config }, body))
+    && signPayload(base, body)
+        .equals(contractPayload(base, body)));
+  // 声明负例同拒：invalid_params +
+  // "plugin config declaration invalid"，
+  // 作者工具 signPayload 同文案拒签/拒验。
+  // 指定四例（secret 带 default / key 重复 /
+  // 未知键 / select options 缺失）加规格
+  // 其余值域扩例，含规范形分隔符歧义组
+  // （label/option 含 |、text default 含
+  // 换行/竖线——规范形以 |、\u001f、\n
+  // 分隔，字符串值禁含 | 与控制字符，防
+  // 不同 schema 撞同一规范形），正对照
+  // 即上带声明包过。
+  const invalid = "invalid_params:"
+    + "plugin config declaration invalid";
+  const badConfigs = [
+    ["secret 带 default",
+      [{ key: "token", type: "secret",
+        label: "令牌", default: "x" }]],
+    ["key 重复",
+      [{ key: "a", type: "text", label: "甲" },
+       { key: "a", type: "text", label: "乙" }]],
+    ["未知键",
+      [{ key: "a", type: "text", label: "甲",
+        placeholder: "x" }]],
+    ["select options 缺失",
+      [{ key: "a", type: "select", label: "甲" }]],
+    ["key 形态坏",
+      [{ key: "Bad-Key", type: "text", label: "甲" }]],
+    ["type 未知",
+      [{ key: "a", type: "date", label: "甲" }]],
+    ["label 空",
+      [{ key: "a", type: "text", label: "" }]],
+    ["label 控制字符",
+      [{ key: "a", type: "text", label: "甲\u0001乙" }]],
+    ["label 含竖线",
+      [{ key: "a", type: "text", label: "甲|乙" }]],
+    ["option 含竖线",
+      [{ key: "a", type: "select", label: "甲",
+        options: ["x|y", "z"] }]],
+    ["text default 含换行",
+      [{ key: "a", type: "text", label: "甲",
+        default: "x\ny" }]],
+    ["text default 含竖线",
+      [{ key: "a", type: "text", label: "甲",
+        default: "x|y" }]],
+    ["text default 含控制字符",
+      [{ key: "a", type: "text", label: "甲",
+        default: "x\u001fy" }]],
+    ["required 非布尔",
+      [{ key: "a", type: "text", label: "甲",
+        required: "yes" }]],
+    ["非 select 带 options",
+      [{ key: "a", type: "text", label: "甲",
+        options: ["x", "y"] }]],
+    ["select options 重复",
+      [{ key: "a", type: "select", label: "甲",
+        options: ["x", "x"] }]],
+    ["select default 不在 options",
+      [{ key: "a", type: "select", label: "甲",
+        options: ["x", "y"], default: "z" }]],
+    ["default 异型",
+      [{ key: "a", type: "number", label: "甲",
+        default: "3" }]],
+    ["超 32 项",
+      Array.from({ length: 33 }, (_, i) => ({
+        key: "k" + i, type: "text", label: "项" + i }))],
+    ["config 非数组", { key: "a" }],
+  ];
+  for (const [name, bad] of badConfigs) {
+    check(`config 负例 ${name} 同拒`,
+      await runCode(signedSource(
+        { ...base, config: bad })) === invalid);
+    let signMsg = "ok";
+    try { signPayload({ ...base, config: bad }, body); }
+    catch (e) { signMsg = e.message || ""; }
+    check(`config 负例 ${name} 作者工具同拒`,
+      signMsg
+        === "plugin config declaration invalid");
+  }
+  // 本段只落契约：带 config 声明的插件
+  // capabilities 仍报 features.config=false
+  // （渲染/存储/句柄注入待下段，不虚报）。
+  const cfgCaps = H.capabilitiesFor(
+    { ...base, config },
+    { read: true, write: false, ops: false });
+  check("config 契约段 features.config 仍 false",
+    cfgCaps.features.config === false);
+  // iOS 静态对账同式：cfg 段在 net 后 icon
+  // 前、规范形 \u001f 分隔、错误文案一致、
+  // 五类型字面在位。文件集实读插件族，
+  // 不写死文件名（配置校验可独立成文件）。
+  const iosPluginSrc = readdirSync(join(ROOT,
+    "rust/apps/ios/app"))
+    .filter((f) => /^MomentBridgePlugin.*\.swift$/
+      .test(f))
+    .map((f) => read("rust/apps/ios/app/" + f))
+    .join("\n");
+  const payloadAt = iosPluginSrc
+    .indexOf("signingPayload");
+  const payloadSeg = iosPluginSrc.slice(payloadAt,
+    payloadAt + 3000);
+  const netAt = payloadSeg.indexOf('"\\nnet:"');
+  const iconAt = payloadSeg.indexOf('"\\nicon=');
+  check("iOS cfg 段静态对账（net 后 icon 前）",
+    netAt >= 0 && iconAt > netAt
+    && /cfg|config/i.test(
+      payloadSeg.slice(netAt, iconAt)),
+    payloadAt < 0 ? "signingPayload 未找到" : "");
+  const iosCfgMissing = [
+    ...(iosPluginSrc.includes(
+      "plugin config declaration invalid")
+      ? [] : ["错误文案"]),
+    ...(/\\u\{0*1[fF]\}|001[fF]/.test(iosPluginSrc)
+      ? [] : ["\\u001f 分隔"]),
+    // 规范形歧义收口：字符串值禁竖线
+    // （认 != 0x7c 判别式；注释里的 0x7c
+    // 与规范形 joined 的 "|" 分隔字面
+    // 均不作禁入证据）。
+    ...(iosPluginSrc.includes("!= 0x7c")
+      ? [] : ["竖线禁入"]),
+    // 类型集认字面或 enum case 两种形态，
+    // 锁值域不锁写法。
+    ...["text", "secret", "number", "boolean",
+        "select"].filter((t) =>
+      !iosPluginSrc.includes('"' + t + '"')
+      && !iosPluginSrc.split("\n")
+          .filter((line) => /^\s*case /.test(line))
+          .some((line) => new RegExp(
+            "\\b" + t + "\\b").test(line))),
+  ];
+  check("iOS config 规范形/文案静态对账",
+    iosCfgMissing.length === 0,
+    iosCfgMissing.join(", "));
+  // Web 载荷段序同式静态对账（行为面已由
+  // 上验签实跑锁，此处只钉段序防漂移）。
+  const webPayloadAt = webSrc
+    .indexOf("function signaturePayload");
+  const webPayloadSeg = webSrc.slice(webPayloadAt,
+    webPayloadAt + 3000);
+  const webNetAt = webPayloadSeg.indexOf('"\\nnet:"');
+  const webIconAt = webPayloadSeg.indexOf('"\\nicon=');
+  check("Web cfg 段静态对账（net 后 icon 前）",
+    webNetAt >= 0 && webIconAt > webNetAt
+    && /cfg|config/i.test(
+      webPayloadSeg.slice(webNetAt, webIconAt)));
 }
 
 console.log(failures === 0

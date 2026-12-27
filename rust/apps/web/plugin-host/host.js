@@ -72,6 +72,10 @@
   }
   const enc = new TextEncoder();
   const dec = new TextDecoder();
+  const hasControl = (s) => [...s].some((c) => {
+    const v = c.codePointAt(0);
+    return v < 0x20 || v === 0x7f;
+  });
   function b64ToBytes(s) {
     const bin = atob(s); const out = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -135,11 +139,181 @@
     return { offset, maxBytes };
   }
 
+  // ── config 声明（二期契约段）──
+  // manifest 可选 config 数组 ≤32 项，宿主原生
+  // 渲染/密钥存储下一段，本段只做声明校验与
+  // schema 哈希进签名载荷（capabilities
+  // features.config 保持 false 不虚报）。校验与
+  // 规范形与 iOS/作者工具 sign-plugin.mjs 同式：
+  // 不合规整包拒 invalid_params。规范形按 key
+  // 排序，每行 key|type|label|required(1/0)|
+  // options 以 \u001f 连接或 -|default 规范值
+  // 或 -，行以 \n 连接；default 字符串原文、
+  // 布尔 true/false、number 最短十进制
+  // （String(n)）。schema 哈希 =
+  // sha256(规范形 UTF-8) 小写 hex。规范形
+  // 以 |、\u001f、\n 分隔，故 label/options
+  // 与 text/select 的 default 字符串值一律
+  // 禁含 | 与控制字符（<0x20、0x7f），防
+  // 不同 schema 撞同一规范形；三端同式
+  // 同回 invalid_params。
+  const CONFIG_TYPES = ["text", "secret", "number",
+    "boolean", "select"];
+  const CONFIG_KEYS = ["key", "type", "label",
+    "required", "options", "default"];
+  const hasCanonicalSeparator = (s) =>
+    hasControl(s) || s.includes("|");
+  function validateConfig(raw) {
+    const bad = () => {
+      throw err("invalid_params",
+        "plugin config declaration invalid");
+    };
+    if (raw === undefined) return [];
+    if (!Array.isArray(raw) || raw.length > 32) bad();
+    const seen = new Set();
+    return raw.map((item) => {
+      if (!item || typeof item !== "object"
+          || Array.isArray(item)) bad();
+      for (const k of Object.keys(item))
+        if (!CONFIG_KEYS.includes(k)) bad();
+      const { key, type, label } = item;
+      if (typeof key !== "string"
+          || !/^[a-z][a-z0-9_]{0,63}$/.test(key)
+          || seen.has(key)) bad();
+      seen.add(key);
+      if (!CONFIG_TYPES.includes(type)) bad();
+      if (typeof label !== "string" || !label
+          || [...label].length > 80
+          || hasCanonicalSeparator(label)) bad();
+      if (item.required !== undefined
+          && typeof item.required !== "boolean") bad();
+      const out = { key, type, label,
+        required: item.required === true };
+      if (type === "select") {
+        const options = item.options;
+        if (!Array.isArray(options)
+            || options.length < 2
+            || options.length > 32) bad();
+        const optSeen = new Set();
+        for (const v of options) {
+          if (typeof v !== "string" || !v
+              || [...v].length > 80
+              || hasCanonicalSeparator(v)
+              || optSeen.has(v)) bad();
+          optSeen.add(v);
+        }
+        out.options = [...options];
+      } else if (item.options !== undefined) bad();
+      if (item.default !== undefined) {
+        const d = item.default;
+        if (type === "secret") bad();
+        else if (type === "text"
+            && (typeof d !== "string"
+              || hasCanonicalSeparator(d))) bad();
+        else if (type === "select"
+            && (typeof d !== "string"
+              || hasCanonicalSeparator(d)
+              || !out.options.includes(d))) bad();
+        else if (type === "number"
+            && (typeof d !== "number"
+              || !Number.isFinite(d))) bad();
+        else if (type === "boolean"
+            && typeof d !== "boolean") bad();
+        out.default = d;
+      }
+      return out;
+    });
+  }
+  function configCanonical(config) {
+    return [...config]
+      .sort((a, b) => (a.key < b.key ? -1 : 1))
+      .map((f) => [f.key, f.type, f.label,
+        f.required ? "1" : "0",
+        f.type === "select"
+          ? f.options.join("\u001f") : "-",
+        f.default === undefined ? "-"
+          : typeof f.default === "string"
+            ? f.default : String(f.default),
+      ].join("|")).join("\n");
+  }
+  // 同步 SHA-256（仅 config schema 哈希用）：
+  // signaturePayload 是同步导出面（conformance
+  // 与面板同读），crypto.subtle 只有异步面，
+  // 载荷函数改异步会破同步契约并与 iOS/作者
+  // 工具的同步载荷分叉；输入为 ≤32 字段小
+  // 载荷，纯 JS 同步实现保三端同式。正确性
+  // 以自验向量对 node:crypto 对账（空串语义
+  // 外的多块/填充边界/Unicode 规范形）。
+  function sha256HexSync(bytes) {
+    const K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
+      0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+      0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+      0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+      0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+      0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+      0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
+      0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+      0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85;
+    let h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    let h4 = 0x510e527f, h5 = 0x9b05688c;
+    let h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const bitLen = bytes.length * 8;
+    const padded = new Uint8Array(
+      ((bytes.length + 9 + 63) >> 6) << 6);
+    padded.set(bytes);
+    padded[bytes.length] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(padded.length - 4, bitLen >>> 0);
+    dv.setUint32(padded.length - 8,
+      Math.floor(bitLen / 4294967296));
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < padded.length; off += 64) {
+      for (let i = 0; i < 16; i++)
+        w[i] = dv.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7)
+          ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17)
+          ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3;
+      let e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rotr(e, 6) ^ rotr(e, 11)
+            ^ rotr(e, 25)) + ((e & f) ^ (~e & g))
+          + K[i] + w[i]) | 0;
+        const t2 = ((rotr(a, 2) ^ rotr(a, 13)
+            ^ rotr(a, 22))
+          + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0;
+      h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+      h4 = (h4 + e) | 0; h5 = (h5 + f) | 0;
+      h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+    }
+    return [h0, h1, h2, h3, h4, h5, h6, h7]
+      .map((x) => (x >>> 0).toString(16)
+        .padStart(8, "0")).join("");
+  }
+
   // ── 包解析与验签 ──
   // 与 iOS BridgePluginPackageParser 同口径同回码
   // （conformance 行为锁逐项负对照）：字段完整性、
   // 控制字符禁入、id 字符集、apiVersion 主版本、
-  // uiDrive/network/icon 值域、正文非空。未签名
+  // uiDrive/network/icon/config 值域、正文非空。未签名
   // 包可解析（publicKey/signature 空），验签面
   // 回 plugin_signature_required，不降级放行。
   function parsePackage(source) {
@@ -181,10 +355,6 @@
     const fields = [manifest.id, manifest.name,
       manifest.version, manifest.apiVersion,
       manifest.author];
-    const hasControl = (s) => [...s].some((c) => {
-      const v = c.codePointAt(0);
-      return v < 0x20 || v === 0x7f;
-    });
     if (fields.some((f) => !f || hasControl(f))
         || manifest.tools.length === 0
         || !/^[\p{L}\p{N}._-]+$/u.test(manifest.id))
@@ -223,21 +393,25 @@
         "plugin icon declaration invalid");
     manifest.icon = iconSymbol
       ? { symbol: iconSymbol, tint: iconTint } : null;
+    manifest.config = validateConfig(manifest.config);
     const body = source.slice(close + 2);
     if (!body.trim())
       throw err("invalid_params", "plugin body empty");
     return { manifest, body };
   }
   // 签名载荷与 iOS signingPayload / 作者工具
-  // sign-plugin.mjs 逐字同式：ui/net/icon 三段
-  // 非空才追加，尾换行认 icon 段（无 icon 补
-  // 单换行）。缺段即全件带 icon 插件验签必拒
-  // （2026-12-27 一致共享审计定因，conformance
-  // 以 Web 验签实跑索引全件锁此）。
+  // sign-plugin.mjs 逐字同式：ui/net/cfg/icon
+  // 四段非空才追加（cfg 在 net 后、icon 前，
+  // 值为 config schema 哈希），尾换行认 icon
+  // 段（无 icon 补单换行）；config 缺省/空时
+  // 载荷逐字节不变。缺段即全件带 icon 插件
+  // 验签必拒（2026-12-27 一致共享审计定因，
+  // conformance 以 Web 验签实跑索引全件锁此）。
   function signaturePayload(manifest, body) {
-    // 载荷与 iOS signingPayload / sign-plugin
-    // 同式：ui/net/icon 段在位才入、缺段不
-    // 占位，尾换行只由 icon 段或缺省段带。
+    // config 先校验再规范形哈希：绕过
+    // parsePackage 直调本函数的不合规声明
+    // 同样整包拒，不产出 undefined 规范形。
+    const config = validateConfig(manifest.config);
     const head = ["moment-plugin-v1", manifest.id,
       manifest.name, manifest.version, manifest.apiVersion,
       manifest.author, manifest.publicKey,
@@ -247,6 +421,10 @@
         : "")
       + ((manifest.network || []).length
         ? "\nnet:" + [...manifest.network].sort().join(",")
+        : "")
+      + (config.length
+        ? "\ncfg:" + sha256HexSync(
+            enc.encode(configCanonical(config)))
         : "")
       + (manifest.icon
         ? "\nicon=" + manifest.icon.symbol + ":"
@@ -273,12 +451,15 @@
     if (pub.length !== 32 || sig.length !== 64)
       throw err("plugin_signature_invalid",
         "plugin public key or signature malformed");
+    // 载荷在 crypto try 外算：config 不合规的
+    // invalid_params 不被掩成验签失败回码。
+    const payloadBytes = signaturePayload(m, pkg.body);
     let ok = false;
     try {
       const key = await crypto.subtle.importKey("raw",
         pub, { name: "Ed25519" }, false, ["verify"]);
       ok = await crypto.subtle.verify("Ed25519", key,
-        sig, signaturePayload(m, pkg.body));
+        sig, payloadBytes);
     } catch (_) { ok = false; }
     if (!ok)
       throw err("plugin_signature_invalid",
@@ -3403,6 +3584,7 @@
 
   global.MomentPluginHost = { REGISTRY, LIMITS, HOST_VERSION,
     parsePackage, signaturePayload,
+    validateConfig, configCanonical,
     verifyPackage, declarationCheck, effectiveTools,
     capabilities, capabilitiesFor,
     indexEntryMismatch, SAFETY_SURFACES,
