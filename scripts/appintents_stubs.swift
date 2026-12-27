@@ -108,3 +108,9 @@ enum NoteAI {
     static func summarizeOutcome(_ text: String)
         async -> AIOutcome { .unavailable(.generic) }
 }
+// Trigger 调度单编桩（真身 MomentBridgePluginTriggers.swift，抽取面只补签名）。
+final class BridgePluginTriggerScheduler {
+    static let shared = BridgePluginTriggerScheduler()
+    func runShortcut(pluginId: String,
+                     triggerId: String) async -> String { "" }
+}
