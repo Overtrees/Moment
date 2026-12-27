@@ -627,7 +627,8 @@ for (const entry of index.plugins || []) {
   check("索引对账逐字段变异点名",
     mutationFails.length === 0,
     mutationFails.map(([f]) => f).join(","));
-  // 安全面注册表静态扫描：六面登记齐，DOM 面
+  // 安全面注册表静态扫描：七面登记齐（含笔记
+  // 锁定验证面），DOM 面
   // 标记在 panel/layers 在位，驱动钩子认
   // data-safety；删标记变异必红（负对照）。
   const panelSrc = read(
@@ -648,11 +649,12 @@ for (const entry of index.plugins || []) {
       missing.push("hook");
     return missing;
   };
-  check("安全面注册表六面齐",
-    H.SAFETY_SURFACES.length === 6
+  check("安全面注册表七面齐",
+    H.SAFETY_SURFACES.length === 7
     && ["install", "pairing", "revoke", "config",
-        "share", "confirm"].every((id) =>
-      H.SAFETY_SURFACES.some((x) => x.id === id)));
+        "share", "confirm", "note-lock-verify"]
+      .every((id) =>
+        H.SAFETY_SURFACES.some((x) => x.id === id)));
   check("安全面标记静态扫描通过",
     scanSafety(panelSrc, layersSrc,
       pluginHostSrc).length === 0,
@@ -664,7 +666,110 @@ for (const entry of index.plugins || []) {
       layersSrc, pluginHostSrc).includes("config")
     && scanSafety(panelSrc, layersSrc,
       pluginHostSrc.replaceAll("[data-safety]", ""))
-        .includes("hook"));
+        .includes("hook")
+    && scanSafety(panelSrc,
+      layersSrc.replaceAll(
+        "moment.safety.note-lock-verify", ""),
+      pluginHostSrc).includes("note-lock-verify"));
+  // 笔记锁定桥读拒绝行为锁：锁定篇列表只回
+  // id+标题+locked，搜索正文命中不回、标题
+  // 命中回最小形，notes_get/export/写/代开
+  // 统一 note_locked；负对照未锁定篇同路全通
+  // （恒拒实现会在此红）。
+  const lockSnap = { memos: [
+    { id: "lk", title: "锁题", locked: true,
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      doc: [{ id: "lk-b0", type: "paragraph",
+        children: [{ text: "秘文XYZ" }] }] },
+    { id: "op", title: "开题",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      doc: [{ id: "op-b0", type: "paragraph",
+        children: [{ text: "明文XYZ" }] }] }],
+    md: { lk: "秘文XYZ", op: "明文XYZ" },
+    html: {}, diag: [] };
+  const lockMan = { id: "x.lock",
+    tools: H.REGISTRY.implemented };
+  const dLock = H.makeDispatcher(lockSnap,
+    { read: true, write: true, ops: true }, {});
+  const codeOfLock = async (p) => {
+    try { await p; return "ok"; }
+    catch (e) { return e.code; }
+  };
+  const lockList = await dLock.call(
+    lockMan, "notes_list", { limit: 10 });
+  const lkItem = lockList.items
+    .find((i) => i.id === "lk");
+  const opItem = lockList.items
+    .find((i) => i.id === "op");
+  check("锁定列表只回标题与锁定标记",
+    JSON.stringify(Object.keys(lkItem).sort())
+      === '["id","locked","title"]'
+    && lkItem.locked === true
+    && lkItem.title === "锁题"
+    && opItem.locked === false
+    && typeof opItem.snippet === "string");
+  const bodySearch = await dLock.call(
+    lockMan, "notes_search", { query: "秘文XYZ" });
+  const titleSearch = await dLock.call(
+    lockMan, "notes_search", { query: "锁题" });
+  check("锁定搜索正文命中不回/标题命中最小形",
+    bodySearch.items.length === 0
+    && titleSearch.items.length === 1
+    && titleSearch.items[0].locked === true
+    && !("snippet" in titleSearch.items[0]));
+  check("锁定正文读取/导出/写/代开拒 note_locked",
+    await codeOfLock(dLock.call(
+      lockMan, "notes_get", { id: "lk" }))
+      === "note_locked"
+    && await codeOfLock(dLock.call(
+      lockMan, "export_note",
+      { id: "lk", format: "md" })) === "note_locked"
+    && await codeOfLock(dLock.call(
+      lockMan, "export_note",
+      { id: "lk", format: "md", metaOnly: true }))
+      === "note_locked"
+    && await codeOfLock(dLock.call(
+      lockMan, "notes_soft_delete",
+      { memoId: "lk", idempotencyKey: "lk-1" }))
+      === "note_locked"
+    && await codeOfLock(dLock.call(
+      lockMan, "editor_open", { memoId: "lk" }))
+      === "note_locked"
+    && !lockSnap.memos.find((m) => m.id === "lk")
+        .deletedAt);
+  const opGet = await dLock.call(
+    lockMan, "notes_get", { id: "op" });
+  const opExport = await dLock.call(
+    lockMan, "export_note",
+    { id: "op", format: "md" });
+  check("未锁定负对照读取/导出照常",
+    JSON.stringify(opGet).includes("明文XYZ")
+    && opExport.content.includes("明文XYZ"));
+  // iOS 同门静态锁：读/写/编辑器三面均认
+  // note_locked 单点，注册表含验证面；删码
+  // 变异必红（负对照）。
+  const iosLockSrc = [
+    "MomentBridgeReadTools.swift",
+    "MomentBridgeWriteTools.swift",
+    "MomentBridgeEditorTools.swift",
+    "MomentBridgeUIDrive.swift",
+  ].map((f) => read("rust/apps/ios/app/" + f))
+    .join("\n");
+  const iosLockOk = (src) =>
+    src.includes('"note_locked"')
+    && src.includes("lockedError")
+    && src.includes("lockedRefusal")
+    && src.includes(
+      '"moment.safety.note-lock-verify"');
+  check("iOS 锁定拒绝与验证面注册表在位",
+    iosLockOk(iosLockSrc));
+  check("iOS 锁定锁负对照删码必红",
+    !iosLockOk(iosLockSrc.replaceAll(
+      "note_locked", ""))
+    && !iosLockOk(iosLockSrc.replaceAll(
+      "moment.safety.note-lock-verify", "")));
 }
 
 // ---------- 一致共享行为锁（2026-12-27）----------

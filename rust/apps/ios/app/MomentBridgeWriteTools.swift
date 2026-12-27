@@ -52,6 +52,13 @@ enum BridgeWriteTools {
         guard let item = BridgeReadTools.allMemos(
             library).first(where: { $0.id == id })
         else { return .failure(memoNotFound(id)) }
+        // 锁定篇桥/插件不可写不可删（note_locked，
+        // 与正文读取同门；先于哈希比对，不作
+        // docHash 探针）。
+        if item.locked {
+            return .failure(
+                BridgeReadTools.lockedError(id))
+        }
         let pre = BridgeDocHash.of(item) ?? ""
         guard expected == pre else {
             return .failure(BridgeToolError(
@@ -136,8 +143,13 @@ enum BridgeWriteTools {
             return .failure(.invalidParams(
                 "idempotencyKey required"))
         }
-        guard library.pendingDeletions[id] != nil
+        guard let pending = library
+            .pendingDeletions[id]
         else { return .failure(memoNotFound(id)) }
+        if pending.item.locked {
+            return .failure(
+                BridgeReadTools.lockedError(id))
+        }
         let snap: String
         switch BridgeWriteSupport.shared.ensureSnapshot(
             library: library, args: args,
@@ -196,6 +208,10 @@ enum BridgeWriteTools {
                     + "soft-deleted (pending set)"))
             }
             return .failure(memoNotFound(id))
+        }
+        if pending.item.locked {
+            return .failure(
+                BridgeReadTools.lockedError(id))
         }
         // 待删态的 docHash 含 deletedAt 键，与软删
         // 前的哈希不同——调用方须以待删态回读值
