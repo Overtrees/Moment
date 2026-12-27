@@ -608,6 +608,24 @@ extension ListView {
                                    dampingFraction: 0.86),
                            value: multiSelectedMemos.count)
             Spacer(minLength: 4)
+            // 锁定/移除入口（锁定批三）：文案认
+            // multiLockPlan 派生（全锁定→移除，
+            // 否则锁定未锁定篇），一次验证 N 篇。
+            Button {
+                multiLockToggle()
+            } label: {
+                Label(Lang.t(multiLockPlan.target
+                      ? "lock.bar_lock"
+                      : "lock.bar_remove"),
+                      systemImage: multiLockPlan.target
+                        ? Icons.lock
+                        : Icons.lockOpen)
+            }
+            .font(FontFactory.font(
+                size: groupFontSize, weight: .bold))
+            .foregroundStyle(T.panelIcon)
+            .buttonStyle(CardPressStyle())
+            .disabled(multiLockPlan.memos.isEmpty)
             Button {
                 multiSelect.sheetStage = .format
             } label: {
@@ -844,6 +862,7 @@ struct MultiListRowTail: ViewModifier {
     let expandHint: (Int, () -> Void)?
     let onOpen: () -> Void
     let onResignSearch: () -> Void
+    let onLock: () -> Void
     let frameStore: ListView.RowFrameStore
 
     func body(content: Content) -> some View {
@@ -896,6 +915,21 @@ struct MultiListRowTail: ViewModifier {
                             ? Icons.pinSlash : Icons.pin)
                 }
                 .tint(.orange)
+                // 左滑锁定钮（锁定批三）：锁定/
+                // 移除先验证（swipeLockToggle
+                // 单点），钮序删除/置顶/锁定。
+                Button {
+                    onResignSearch()
+                    onLock()
+                } label: {
+                    Label(memo.locked
+                          ? Lang.t("lock.bar_remove")
+                          : Lang.t("lock.bar_lock"),
+                          systemImage: memo.locked
+                            ? Icons.lockOpen
+                            : Icons.lock)
+                }
+                .tint(T.accent)
             }
             .background(FrameReporter(
                 store: frameStore, id: memo.id))
@@ -960,12 +994,14 @@ struct MultiGridCardTail: ViewModifier {
     let onOpen: () -> Void
     let onPin: () -> Void
     let onDelete: () -> Void
+    let onLock: () -> Void
 
     func body(content: Content) -> some View {
         MultiGridCardFace(
             memo: memo, store: store,
             onOpen: onOpen,
             onPin: onPin, onDelete: onDelete,
+            onLock: onLock,
             swipe: store.gridSwipeState(
                 for: memo.id)) {
             content

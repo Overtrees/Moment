@@ -335,7 +335,9 @@ extension Library {
               let query = searchQuery, !query.isEmpty,
               searchHitsVersion != memosVersion
         else { return }
-        guard let newHits = try? computeSearchHits(query: query)
+        guard let newHits = try? computeSearchHits(
+            query: query,
+            includeSessionUnlocked: true)
         else { return }
         let newSet = Set(newHits)
         let oldHits = searchHits

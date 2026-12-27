@@ -234,6 +234,10 @@ extension ListView {
                 onDelete: {
                     resignSearch()
                     library.softRemove(memo)
+                },
+                onLock: {
+                    resignSearch()
+                    swipeLockToggle(memo)
                 }))
         }
         // 行帧通道（U5）：只报帧；home.row 注
@@ -365,6 +369,7 @@ extension ListView {
             library: library, expandHint: expandHint,
             onOpen: { openMemo(memo) },
             onResignSearch: { resignSearch() },
+            onLock: { swipeLockToggle(memo) },
             frameStore: rowFrameStore))
         // P-06：备忘卡收为单一按钮元素。
         .accessibilityElement(children: .combine)
@@ -566,6 +571,14 @@ struct HomeMemoCard: View {
         .accessibilityLabel(masked
             ? "\(memo.title.isEmpty ? Lang.t("list.untitled") : memo.title)，\(Lang.t("lock.masked"))"
             : "")
+        // VO hint（锁定批三）：遮蔽态预告点按
+        // 验证后打开；锁定且会话已解锁明示已
+        // 解锁状态；未锁定无 hint。
+        .accessibilityHint(masked
+            ? Lang.t("lock.hint_open")
+            : memo.locked
+                ? Lang.t("lock.hint_unlocked")
+                : "")
     }
 
     private var rowCard: some View {

@@ -1239,13 +1239,33 @@
     // 正文，列表只回 id+标题+锁定标记，正文
     // 读取/导出/写面统一拒 note_locked。
     const isLocked = (m) => m?.locked === true;
+    // 拒读 toast 聚合账（锁定批三，与 iOS 同
+    // 口径）：10s 窗内被拒锁定篇 id 集，经
+    // moment:lock-refused 事件交主线程 toast
+    // 明示 N 篇未被读取。文案认 removes the
+    // lock——会话解锁不放行桥面。
+    const refused = { ids: new Set(), start: 0 };
     function requireUnlocked(m) {
-      if (isLocked(m))
+      if (isLocked(m)) {
+        const now = Date.now();
+        if (now - refused.start > 10000) {
+          refused.ids.clear();
+          refused.start = now;
+        }
+        refused.ids.add(m.id);
+        try {
+          global.dispatchEvent(new CustomEvent(
+            "moment:lock-refused",
+            { detail: { n: refused.ids.size } }));
+        } catch (e) { /* 无 DOM 面静默 */ }
         throw err("note_locked",
           "note " + m.id + " is locked; "
           + "bridge/plugin access to its body "
           + "is refused until the user "
-          + "unlocks it in the app");
+          + "removes the lock in the app "
+          + "(session unlock does not grant "
+          + "bridge access)");
+      }
     }
     async function summary(m) {
       if (isLocked(m))

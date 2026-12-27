@@ -94,6 +94,7 @@ pub(crate) fn spawn_relock_watch() {
              const f = () => {{ dioxus.send(document.visibilityState === 'hidden' ? 'hidden' : 'visible'); }}; \
              document.addEventListener('visibilitychange', f); \
              window.addEventListener('pagehide', () => dioxus.send('pagehide')); \
+             window.addEventListener('moment:lock-refused', (e) => dioxus.send('refused:' + ((e.detail && e.detail.n) || 1))); \
              let blurTimer = null; \
              window.addEventListener('blur', () => {{ dioxus.send('blur'); \
                clearTimeout(blurTimer); blurTimer = setTimeout(() => dioxus.send('blur-timeout'), {BLUR_RELOCK_MS}); }}); \
@@ -108,30 +109,43 @@ pub(crate) fn spawn_relock_watch() {
         let mut eval = document::eval(&js);
         let mut blur_at: Option<i64> = None;
         while let Ok(why) = eval.recv::<String>().await {
-            match why.as_str() {
-                "blur" => {
-                    blur_at = Some(now_ms());
-                    set_shield(true, "blur");
-                }
-                "focus" => {
-                    if let Some(at) = blur_at.take() {
-                        if relock_due(now_ms() - at, BLUR_RELOCK_MS) {
-                            session_relock_all("blur-60s");
-                        }
+            // 桥/插件拒读 toast（锁定批三）：host
+            // 聚合 N 篇后经事件明示未被读取。
+            if let Some(n) = why.strip_prefix("refused:") {
+                diag::log(
+                    "APP",
+                    &format!("note lock bridge refused n={n} src=note-lock"),
+                );
+                crate::failtoast::notice_warn(
+                    &i18n::tf("lock.bridge_refused_n", &[("n", n)]),
+                    None,
+                );
+            } else {
+                match why.as_str() {
+                    "blur" => {
+                        blur_at = Some(now_ms());
+                        set_shield(true, "blur");
                     }
-                    set_shield(false, "focus");
-                }
-                "blur-timeout" => session_relock_all("blur-60s"),
-                "idle" => {
-                    session_relock_all("idle-5min");
-                    set_shield(true, "idle");
-                }
-                "visible" => set_shield(false, "visible"),
-                // hidden / pagehide：即重锁 + 遮屏，
-                // 回前台见遮屏/锁定屏，不露正文残影。
-                _ => {
-                    session_relock_all(&why);
-                    set_shield(true, &why);
+                    "focus" => {
+                        if let Some(at) = blur_at.take() {
+                            if relock_due(now_ms() - at, BLUR_RELOCK_MS) {
+                                session_relock_all("blur-60s");
+                            }
+                        }
+                        set_shield(false, "focus");
+                    }
+                    "blur-timeout" => session_relock_all("blur-60s"),
+                    "idle" => {
+                        session_relock_all("idle-5min");
+                        set_shield(true, "idle");
+                    }
+                    "visible" => set_shield(false, "visible"),
+                    // hidden / pagehide：即重锁 + 遮屏，
+                    // 回前台见遮屏/锁定屏，不露正文残影。
+                    _ => {
+                        session_relock_all(&why);
+                        set_shield(true, &why);
+                    }
                 }
             }
         }

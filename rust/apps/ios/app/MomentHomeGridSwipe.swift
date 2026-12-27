@@ -183,6 +183,7 @@ struct MultiGridCardFace<Content: View>: View {
     let onOpen: () -> Void
     let onPin: () -> Void
     let onDelete: () -> Void
+    let onLock: () -> Void
     /// 左滑状态由注册表单点持有（桥驱动与
     /// 本面呈现同读一份）。
     @ObservedObject var swipe: GridCardSwipeState
@@ -236,6 +237,19 @@ struct MultiGridCardFace<Content: View>: View {
                     progress: pinProgress) {
                     closeReveal()
                     onPin()
+                }
+                // 左滑锁定钮（锁定批三）居中：
+                // 置顶/锁定/删除竖排。
+                swipeButton(
+                    title: memo.locked
+                        ? Lang.t("lock.bar_remove")
+                        : Lang.t("lock.bar_lock"),
+                    icon: memo.locked
+                        ? Icons.lockOpen : Icons.lock,
+                    color: T.accent,
+                    progress: pinProgress) {
+                    closeReveal()
+                    onLock()
                 }
                 swipeButton(
                     title: Lang.t("action.delete"),
@@ -365,6 +379,13 @@ struct MultiGridCardFace<Content: View>: View {
                     onDelete()
                 } label: {
                     Text(Lang.t("action.delete"))
+                }
+                Button {
+                    onLock()
+                } label: {
+                    Text(memo.locked
+                         ? Lang.t("lock.bar_remove")
+                         : Lang.t("lock.bar_lock"))
                 }
                 if !store.active {
                     Button {

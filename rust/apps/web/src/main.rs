@@ -3146,6 +3146,10 @@ fn App() -> Element {
     // 多选导出含锁定篇时先过验证门（门开合信号）。
     use_hook(note_lock::spawn_relock_watch);
     let mut multi_auth_open = use_signal(|| false);
+    // 锁定/移除验证门（锁定批三）：Some((target, ids))
+    // = 多选栏/左滑锁定动作待验证，一次验证覆盖
+    // 全部 ids，成功同笔翻标记落盘。
+    let mut lock_auth = use_signal(|| Option::<(bool, Vec<String>, bool)>::None);
     let mut multi_format = use_signal(|| "md".to_string());
     // 多选导出 toast（线 BP）：与编辑页同 Toast
     // 三态（进行中 spinner/完成勾选/失败走
@@ -4183,6 +4187,29 @@ fn App() -> Element {
             .filter(|m| sel_now.contains(&m.id.to_string()) && m.deleted_at.is_none())
             .count()
     };
+    // 多选锁定计划派生（锁定批三，与 iOS 同口
+    // 径）：全锁定→移除全部；否则锁定未锁定篇。
+    let multi_lock_plan: (bool, Vec<String>) = {
+        let sel_now = multi_sel.read().clone();
+        let live: Vec<(String, bool)> = data
+            .read()
+            .memos
+            .iter()
+            .filter(|m| sel_now.contains(&m.id.to_string()) && m.deleted_at.is_none())
+            .map(|m| (m.id.to_string(), m.is_locked()))
+            .collect();
+        if !live.is_empty() && live.iter().all(|(_, l)| *l) {
+            (false, live.into_iter().map(|(id, _)| id).collect())
+        } else {
+            (
+                true,
+                live.into_iter()
+                    .filter(|(_, l)| !*l)
+                    .map(|(id, _)| id)
+                    .collect(),
+            )
+        }
+    };
     // 单文件 MD 体积引导（线 AO）：多选面板打开
     // 时经 core 估算单源判定（选中篇合计），MD
     // 行明细文案据此引导资产包；判定记 Diag。
@@ -4997,6 +5024,10 @@ fn App() -> Element {
                                                             on_delete: move |mid: String| {
                                                                 recycle::soft_delete_memo(data, undo_toast, undo_group, mid);
                                                             },
+                                                            on_lock: move |mid: String| {
+                                                                let locked_now = data.read().memos.iter().find(|m| m.id.to_string() == mid).map(|m| m.is_locked()).unwrap_or(false);
+                                                                lock_auth.set(Some((!locked_now, vec![mid], false)));
+                                                            },
                                                             on_expand: {
                                                                 let fold_key = fold_key.clone();
                                                                 move |_| {
@@ -5053,6 +5084,10 @@ fn App() -> Element {
                                                             },
                                                             on_delete: move |mid: String| {
                                                                 recycle::soft_delete_memo(data, undo_toast, undo_group, mid);
+                                                            },
+                                                            on_lock: move |mid: String| {
+                                                                let locked_now = data.read().memos.iter().find(|m| m.id.to_string() == mid).map(|m| m.is_locked()).unwrap_or(false);
+                                                                lock_auth.set(Some((!locked_now, vec![mid], false)));
                                                             },
                                                             on_expand: {
                                                                 let fold_key = fold_key.clone();
@@ -5461,6 +5496,15 @@ fn App() -> Element {
                 div { class: "multi-bar-spacer" }
                 button {
                     class: "multi-bar-btn accent",
+                    disabled: multi_lock_plan.1.is_empty(),
+                    onclick: {
+                        let plan = multi_lock_plan.clone();
+                        move |_| lock_auth.set(Some((plan.0, plan.1.clone(), true)))
+                    },
+                    if multi_lock_plan.0 { "{i18n::t(\"lock.bar_lock\")}" } else { "{i18n::t(\"lock.bar_remove\")}" }
+                }
+                button {
+                    class: "multi-bar-btn accent",
                     disabled: multi_live_count == 0,
                     onclick: move |_| {
                         // 多选导出先验证（feat_note_lock）：
@@ -5681,6 +5725,48 @@ fn App() -> Element {
                     multi_stage.set(1);
                 },
                 on_cancel: move |_| multi_auth_open.set(false),
+            }
+        }
+        if let Some((target, ids, from_multi)) = lock_auth.read().clone() {
+            note_lock::AuthGate {
+                title: i18n::t(if target { "lock.menu_lock" } else { "lock.menu_remove" }),
+                on_success: move |_| {
+                    lock_auth.set(None);
+                    // 一次验证覆盖 N 篇（锁定批三）：
+                    // 同笔翻标记、逐篇差量落盘；列表
+                    // 面锁定不入会话解锁集（卡面立即
+                    // 遮蔽），移除清会话条目。
+                    let mut changed: Vec<moment_core::Memo> = Vec::new();
+                    {
+                        let mut d = data.write();
+                        for m in d.memos.iter_mut() {
+                            if ids.contains(&m.id.to_string()) && m.deleted_at.is_none() {
+                                m.locked = if target { Some(true) } else { None };
+                                changed.push(m.clone());
+                            }
+                        }
+                    }
+                    let n = changed.len();
+                    for m in changed {
+                        if !target {
+                            note_lock::session_relock(&m.id.to_string(), "remove-lock");
+                        }
+                        let envelope = persist::Envelope::of(&data.read());
+                        persist(m, envelope);
+                    }
+                    diag::log("APP", &format!("note lock set n={n} locked={target} src=home-lock"));
+                    multi_toast.show(
+                        "success",
+                        i18n::tf(
+                            if target { "lock.done_locked_n" } else { "lock.done_removed_n" },
+                            &[("n", &n.to_string())],
+                        ),
+                    );
+                    if from_multi {
+                        list::multi_exit(multi_active, multi_sel, multi_stage);
+                    }
+                },
+                on_cancel: move |_| lock_auth.set(None),
             }
         }
         // 编辑器首次手势提示（P-U1）：编辑器在场且一次性

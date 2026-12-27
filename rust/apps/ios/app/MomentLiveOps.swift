@@ -76,6 +76,43 @@ final class MomentLiveOps {
         var flushWork: DispatchWorkItem?
     }
 
+    /// stepLabel 阶段名映射（锁定批三）：灵动
+    /// 岛/锁屏只显阶段名，不直显内部标签（桥
+    /// 工具名/scenario:id/uitest:名/景名 slug
+    /// 皆内部标识，锁屏可见面不泄工具与景细
+    /// 节）。已是本地化阶段词（完成/失败/进行
+    /// 中/取消/插件运行等）原样通过；描述性步
+    /// 名（无下划线/点/冒号的自然语）通过；
+    /// 其余标识形归「进行中」，scenario/uitest
+    /// 前缀归「场景运行」。Diag 仍记原 step
+    /// （内部账面不丢）。
+    static func stageLabel(_ step: String) -> String {
+        if step.isEmpty { return step }
+        let stageWords = [
+            "liveops.done", "liveops.failed",
+            "liveops.running", "liveops.cancelled",
+            "liveops.continued_plugin",
+            "liveops.scenario", "liveops.export",
+            "liveops.import",
+            "liveops.bridge_session",
+        ].map { Lang.t($0) }
+        if stageWords.contains(step) { return step }
+        if step.hasPrefix("scenario:")
+            || step.hasPrefix("uitest:") {
+            return Lang.t("liveops.scenario")
+        }
+        if step.contains("_") || step.contains(":")
+            || step.contains(".") {
+            return Lang.t("liveops.running")
+        }
+        // 纯 ASCII slug（景名/工具名形）归进行
+        // 中；含非 ASCII 的描述性步名通过。
+        if step.allSatisfy({ $0.isASCII }) {
+            return Lang.t("liveops.running")
+        }
+        return step
+    }
+
     private var sessions: [String: Session] = [:]
     private var graceTask: UIBackgroundTaskIdentifier = .invalid
 
@@ -133,7 +170,9 @@ final class MomentLiveOps {
             opDetail: detail, opIcon: icon,
             opTint: tint)
         let state = OpsActivityAttributes.ContentState(
-            phase: .running, stepLabel: step, done: 0,
+            phase: .running,
+            stepLabel: Self.stageLabel(step),
+            done: 0,
             total: total, updatedAt: Date())
         do {
             // 请求走 ActivityContent 形态单点（原
@@ -215,7 +254,8 @@ final class MomentLiveOps {
         sessions[id] = s
         #if canImport(ActivityKit)
         let state = OpsActivityAttributes.ContentState(
-            phase: frame.phase, stepLabel: frame.step,
+            phase: frame.phase,
+            stepLabel: Self.stageLabel(frame.step),
             done: frame.done, total: frame.total,
             updatedAt: Date())
         Task {
@@ -255,7 +295,8 @@ final class MomentLiveOps {
         sessions[id] = nil
         #if canImport(ActivityKit)
         let state = OpsActivityAttributes.ContentState(
-            phase: result.phase, stepLabel: step,
+            phase: result.phase,
+            stepLabel: Self.stageLabel(step),
             done: s.lastSentState?.done ?? 0,
             total: s.lastSentState?.total,
             updatedAt: Date())

@@ -217,7 +217,7 @@
         position: absolute; right: 0; top: 0; bottom: 0;
         border-radius: var(--radius-32); overflow: hidden;
         display: flex; align-items: center; justify-content: flex-end;
-        gap: 8px; padding: 0 10px; width: 168px;
+        gap: 8px; padding: 0 10px; width: 240px;
         z-index: 2; pointer-events: none;
     }
     .swipe-action-btn {
@@ -244,6 +244,7 @@
        computed 与原版内联口径逐值一致（#ff9500 / #E0433A）。 */
     .swipe-action-btn.act-pin { background: var(--color-warning); }
     .swipe-action-btn.act-del { background: var(--color-danger); }
+    .swipe-action-btn.act-lock { background: var(--color-accent); }
     .list-item {
         position: relative; z-index: 1; padding: 14px 16px;
         border-radius: var(--radius-32);

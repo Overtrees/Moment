@@ -223,8 +223,14 @@ pub(crate) fn matches_search(memo: &Memo, q: &str) -> bool {
     if q.is_empty() {
         return true;
     }
-    // 搜索动作留痕（同一查询词只记一次，避免逐键刷屏）
-    diag::log_once(&format!("search:{q}"), "APP", &format!("search '{q}'"));
+    // 搜索动作留痕（只记词长不记原词，锁定批三：
+    // 搜索词可含锁定正文片段，原词入日志即侧信
+    // 道；log_once 键同只认词长，避免逐键刷屏）
+    diag::log_once(
+        &format!("search:qlen={}", q.chars().count()),
+        "APP",
+        &format!("search qlen={}", q.chars().count()),
+    );
     search_hit(memo, q, crate::note_lock::session_unlocked(memo.id.as_str()))
 }
 
@@ -945,17 +951,18 @@ fn MultiCheck(selected: bool) -> Element {
 }
 
 /// 揭示宽量测单点（线 AJ）：网格方卡认卡面
-/// 宽派生圆钮揭示宽，列表行恒 168。挂载与
+/// 宽派生圆钮揭示宽，列表行恒 240（三钮，
+/// 锁定批三）。挂载与
 /// 按下两时点调用（旋转/缩放后按下即校准）。
 fn measure_swipe_reveal(mid: String, mut reveal: Signal<i32>) {
     spawn(async move {
         let js = format!(
             "const w=document.querySelector('[data-mid=\"{mid}\"]');\
-             if(!w){{dioxus.send(168);}}else{{\
+             if(!w){{dioxus.send(240);}}else{{\
              const c=w.querySelector('.list-item,.img-card');\
              const r=(c||w).getBoundingClientRect();\
              const grid=!!w.closest('.container')&&Math.abs(r.height-r.width)<3;\
-             if(!grid){{dioxus.send(168);}}else{{\
+             if(!grid){{dioxus.send(240);}}else{{\
              const d=Math.min(66,Math.max(50,r.width*0.29));\
              dioxus.send(Math.round(d+18));}}}}"
         );
@@ -975,6 +982,7 @@ pub(crate) fn MemoRow(
     on_open: EventHandler<String>,
     on_pin: EventHandler<String>,
     on_delete: EventHandler<String>,
+    on_lock: EventHandler<String>,
     on_expand: EventHandler<()>,
     on_longpress: EventHandler<String>,
     multi_active: bool,
@@ -1038,14 +1046,14 @@ pub(crate) fn MemoRow(
     // left 内缩驱动在 base.css .multi-active。
     let wrapper_multi = if multi_active { " multi-active" } else { "" };
     let offset = *off.read();
-    // 揭示宽动态单点（线 AJ）：列表行恒 168；
+    // 揭示宽动态单点（线 AJ）：列表行恒 240（三钮）；
     // 网格方卡按卡面宽派生圆钮径
     // clamp(50, 卡宽×0.29, 66)+18（与 iOS
     // GridSwipeMetrics 同公式同值、占宽
     // ≤约 40%）。卡面宽经 eval 量测（挂载
     // 与按下时刷新，旋转/缩放后按下即校准），
     // CSS 钮径认 cqw 同公式、探针锁两值一致。
-    let reveal = use_signal(|| 168i32);
+    let reveal = use_signal(|| 240i32);
     {
         let mid = mid.clone();
         use_effect(move || {
@@ -1053,7 +1061,7 @@ pub(crate) fn MemoRow(
         });
     }
     let reveal_w = *reveal.read();
-    let snap_t = if reveal_w >= 168 {
+    let snap_t = if reveal_w >= 240 {
         55
     } else {
         reveal_w / 2
@@ -1068,6 +1076,26 @@ pub(crate) fn MemoRow(
     } else {
         "transform 0.22s cubic-bezier(0.25,0.46,0.45,0.94)"
     };
+    // aria-label 锁定态（锁定批三）：遮蔽态明示
+    // 已锁定+点按验证后打开，会话已解锁明示已
+    // 解锁，未锁定不缀。
+    let lock_aria = if face.masked {
+        format!(", {}", i18n::t("lock.aria_masked"))
+    } else if locked {
+        format!(", {}", i18n::t("lock.aria_unlocked"))
+    } else {
+        String::new()
+    };
+    let aria_img = format!(
+        "{}{}",
+        i18n::tf("aria.image_note_open", &[("title", &title_text)]),
+        lock_aria
+    );
+    let aria_text = format!(
+        "{}{}",
+        i18n::tf("aria.note_open", &[("title", &title_text)]),
+        lock_aria
+    );
 
     rsx! {
         div { class: "swipe-wrapper {wrapper_sel}{wrapper_multi}",
@@ -1090,6 +1118,22 @@ pub(crate) fn MemoRow(
                     },
                     { icons::Icon(icons::IconProps { name: "pin".to_string(), size: 17, stroke_width: "2.2".to_string(), stroke: "var(--color-white)".to_string() }) }
                     span { if pinned { "{i18n::t(\"action.unpin\")}" } else { "{i18n::t(\"action.pin\")}" } }
+                }
+                // 左滑锁定钮（锁定批三）：置顶/锁定/
+                // 删除三钮，锁定先验证（on_lock 单点）。
+                button {
+                    class: "swipe-action-btn act-lock",
+                    style: "transform:translateX({(1.0 - pin_p) * 45.0}px);opacity:{pin_p};pointer-events:{pe};",
+                    onclick: {
+                        let mid = mid.clone();
+                        move |_| {
+                            off.set(0);
+                            diag::log("APP", &format!("row lock tap {mid} src=note-lock"));
+                            on_lock.call(mid.clone());
+                        }
+                    },
+                    { icons::Icon(icons::IconProps { name: if locked { "lock-open".to_string() } else { "lock".to_string() }, size: 17, stroke_width: "2.2".to_string(), stroke: "var(--color-white)".to_string() }) }
+                    span { if locked { "{i18n::t(\"lock.bar_remove\")}" } else { "{i18n::t(\"lock.bar_lock\")}" } }
                 }
                 button {
                     class: "swipe-action-btn act-del",
@@ -1114,7 +1158,7 @@ pub(crate) fn MemoRow(
                     // 中文与原版一致（blocks.rs 既有 aria 先例）。
                     role: "group",
                     tabindex: 0,
-                    "aria-label": "{i18n::tf(\"aria.image_note_open\", &[(\"title\", &title_text)])}",
+                    "aria-label": "{aria_img}",
                     style: "transform:translateX({offset}px);transition:{trans};touch-action:pan-y;",
                     onkeydown: {
                         let mid = mid.clone();
@@ -1266,7 +1310,7 @@ pub(crate) fn MemoRow(
                     // 中文与原版一致。
                     role: "group",
                     tabindex: 0,
-                    "aria-label": "{i18n::tf(\"aria.note_open\", &[(\"title\", &title_text)])}",
+                    "aria-label": "{aria_text}",
                     style: "transform:translateX({offset}px);transition:{trans};touch-action:pan-y;",
                     onkeydown: {
                         let mid = mid.clone();

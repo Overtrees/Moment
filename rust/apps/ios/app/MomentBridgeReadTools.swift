@@ -231,17 +231,50 @@ enum BridgeReadTools {
         return out
     }
 
+    /// 拒读 toast 聚合账（锁定批三）：10s 窗内
+    /// 被拒的锁定篇 id 集，toast 明示 N 篇未被
+    /// 读取（批量逐篇试读只更新同一条计数，
+    /// 不逐篇刷条）。窗外新拒重置计数。
+    private static var refusedIds: Set<String> = []
+    private static var refusedWindowStart = Date
+        .distantPast
+    private static let refusedLock = NSLock()
+
     /// 锁定拒绝单点（桥/插件默认不可读锁定
     /// 正文）：正文读取/导出/写面统一回明确
     /// 拒绝码 note_locked，不回正文/摘要/哈希。
+    /// 文案认 removes the lock——会话解锁不放
+    /// 行桥面（locked 标记在即拒），只有用户
+    /// 在 App 内移除锁定后才可读，旧文案
+    /// unlocks it 会误导调用方重试。
     static func lockedError(
         _ id: String) -> BridgeToolError {
-        BridgeToolError(
+        refusedLock.lock()
+        let now = Date()
+        if now.timeIntervalSince(
+            refusedWindowStart) > 10 {
+            refusedIds = []
+            refusedWindowStart = now
+        }
+        refusedIds.insert(id)
+        let n = refusedIds.count
+        refusedLock.unlock()
+        DispatchQueue.main.async {
+            FailToast.shared.showWarn(Lang.tf(
+                "lock.bridge_refused_n",
+                ["n": String(n)]))
+        }
+        DiagLog.shared.log(.info,
+            "LOCK bridge refused id=\(id) n=\(n) "
+            + "src=bridge-locked")
+        return BridgeToolError(
             code: "note_locked",
             message: "note \(id) is locked; "
                 + "bridge/plugin access to its "
                 + "body is refused until the "
-                + "user unlocks it in the app")
+                + "user removes the lock in "
+                + "the app (session unlock does "
+                + "not grant bridge access)")
     }
 
     static func memoSummary(

@@ -173,18 +173,134 @@ extension Library {
     /// 形）。库未开回 nil；FFI 失败抛错，由调用
     /// 方决定呈现。search、bridgeSearchIds、失
     /// 效刷新三路共用。
-    func computeSearchHits(query: String) throws -> [String]? {
+    func computeSearchHits(
+        query: String,
+        includeSessionUnlocked: Bool = false
+    ) throws -> [String]? {
         guard let lib else { return nil }
         let t0 = CFAbsoluteTimeGetCurrent()
         let json = try lib.searchIdsJson(query: query)
         let data = json.data(using: .utf8)
-        let hits = Set((try? JSONSerialization.jsonObject(
+        var hits = Set((try? JSONSerialization.jsonObject(
             with: data ?? Data())) as? [String] ?? [])
+        // 会话解锁正文并集（锁定批三，对齐 Web
+        // search_hit 解锁形）：索引面恒遮蔽（FFI
+        // 只回标题命中），本会话已验证解锁的锁
+        // 定篇另以内存 haystack 双形态判定并入
+        // ——只进 UI 搜索路（search/失效刷新传
+        // true），桥路恒 false 不放宽（桥拒读
+        // 口径不变）。haystack 不落盘不入索引。
+        if includeSessionUnlocked {
+            let q = query.trimmingCharacters(
+                in: .whitespaces).lowercased()
+            if !q.isEmpty {
+                for memo in memos
+                where memo.locked
+                    && NoteLockSession.shared
+                        .isUnlocked(memo.id)
+                    && !hits.contains(memo.id)
+                    && Self.unlockedHaystackMatches(
+                        memo, normalizedQuery: q) {
+                    hits.insert(memo.id)
+                }
+            }
+        }
         lastSearchMs =
             (CFAbsoluteTimeGetCurrent() - t0) * 1000
         return memos.map(\.id).filter {
             hits.contains($0)
         }
+    }
+
+    /// 内存解锁形 haystack 判定：镜像 core
+    /// search_haystack_unlocked 双形态——spaced
+    /// （标题 + 节点 text/attrs.text/attrs.url/
+    /// items url/meta 白名单空格拼接）与 plain
+    /// （节点 text 无分隔拼接），任一含规范化
+    /// 查询即命中。字段面与 core walk_node/
+    /// walk_value 逐项同口径（data: url 不收、
+    /// meta 非白名单键与 id 子树不收），不扩面。
+    static func unlockedHaystackMatches(
+        _ memo: MemoItem,
+        normalizedQuery q: String) -> Bool {
+        var fields = [memo.title]
+        var plain = ""
+        func walkValue(_ v: Any) {
+            if let arr = v as? [Any] {
+                arr.forEach(walkValue)
+            } else if let obj = v as? [String: Any] {
+                // 键序认字典序（core serde Map 序），
+                // 邻接确定。
+                for k in obj.keys.sorted() {
+                    let kl = k.lowercased()
+                    if ["id", "fileid", "dataurl",
+                        "blob", "thumb",
+                        "imagedata"].contains(kl) {
+                        continue
+                    }
+                    let val = obj[k]!
+                    if let s = val as? String {
+                        if ["text", "title",
+                            "subtitle", "source",
+                            "name", "label", "alt",
+                            "description", "content"]
+                            .contains(kl)
+                            || (kl == "url"
+                                && !s.lowercased()
+                                    .hasPrefix("data:")) {
+                            fields.append(s)
+                        }
+                    } else {
+                        walkValue(val)
+                    }
+                }
+            }
+        }
+        func walkNode(_ n: [String: Any]) {
+            if let t = n["text"] as? String {
+                fields.append(t)
+                plain += t
+            }
+            let attrs = n["attrs"] as? [String: Any]
+            if let t = attrs?["text"] as? String {
+                fields.append(t)
+            }
+            if let u = attrs?["url"] as? String,
+               !u.lowercased().hasPrefix("data:") {
+                fields.append(u)
+            }
+            if let items = attrs?["items"]
+                as? [[String: Any]] {
+                for it in items {
+                    if let u = it["url"] as? String,
+                       !u.lowercased()
+                           .hasPrefix("data:") {
+                        fields.append(u)
+                    }
+                }
+            }
+            if let meta = n["meta"] {
+                walkValue(meta)
+            }
+            if let kids = n["children"]
+                as? [[String: Any]] {
+                kids.forEach(walkNode)
+            }
+        }
+        if let doc = memo.raw["doc"]
+            as? [[String: Any]] {
+            doc.forEach(walkNode)
+        } else {
+            // raw doc 缺失回落块展开面（不静默漏
+            // 正文命中）。
+            for b in memo.blocks {
+                fields.append(b.expandedText)
+                plain += b.expandedText
+            }
+        }
+        return fields.joined(separator: " ")
+            .lowercased().contains(q)
+            || plain.lowercased().contains(q)
     }
 
 
@@ -213,21 +329,27 @@ extension Library {
             // 计算单点共用（P3）：lib 在位时不回
             // nil（nil 仅库未开，已由上方守卫排
             // 除），?? [] 仅作可选收口。
-            searchHits = Set(try computeSearchHits(query: query) ?? [])
+            searchHits = Set(try computeSearchHits(
+                query: query,
+                includeSessionUnlocked: true) ?? [])
             searchQuery = query
             searchHitsVersion = memosVersion
             // 结果侧（批 C）：0 命中记一行（排障关键
-            // 信号）；有命中走 logOnce 同查询只记首行
-            // （G4/G7，Web log_once("search:{q}") 口
-            // 径），逐键调用不刷屏。
+            // 信号）；有命中走 logOnce 只记首行、逐
+            // 键调用不刷屏。Diag 只记词长不记原词
+            // （锁定批三：搜索词可含锁定正文片段，
+            // 原词入日志即侧信道；logOnce 键同只
+            // 认词长+命中数）。
             if searchHits?.isEmpty == true {
                 DiagLog.shared.log(.info,
                     "搜索无结果 qlen=\(query.count)"
                     + searchPathSuffix)
             } else {
                 DiagLog.shared.logOnce(
-                    "search:\(query)", .info,
-                    "APP search '\(query)' "
+                    "search:qlen=\(query.count)"
+                    + ":hits=\(searchHits?.count ?? 0)",
+                    .info,
+                    "APP search qlen=\(query.count) "
                     + "hits=\(searchHits?.count ?? 0)"
                     + searchPathSuffix)
             }

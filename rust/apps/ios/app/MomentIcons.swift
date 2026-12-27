@@ -101,6 +101,7 @@ enum Icons {
     static let mic = "mic"
     static let waveform = "waveform"
     static let faceid = "faceid"
+    static let touchid = "touchid"
     static let network = "network"
     static let calendar = "calendar"
     static let timer = "timer"

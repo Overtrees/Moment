@@ -438,6 +438,25 @@ extension EditorView {
     // Web 六项口径、无分隔线（双栏开关仅宽屏显示，
     // iPhone 竖屏同 Web 的 display:none 不呈现；删除
     // 备忘项与分隔线已按用户 2026-11-26 裁定移除）。
+    /// 菜单项数派生（锁定批三）：撤销/重做/查
+    /// 找/附件/导出/锁定/背景恒 7 项，双栏行
+    /// 在场 +1——首帧估高认本派生，不再写死
+    /// 322/372（锁定行入列后旧值少算一项，
+    /// 首帧裁切后跳高）。双栏判据与行呈现同
+    /// 谓词同尺寸。
+    var menuItemCount: Int {
+        // 批二：已锁定多「立即锁定」一行。
+        7 + (editor.locked ? 1 : 0)
+            + (duoChrome.twoPaneVisibleNow(
+                CGSize(width: ui.viewW,
+                       height: ui.viewH)) ? 1 : 0)
+    }
+    /// 首帧估高 = 内距 14 + 项数 × 50 行高 +
+    /// 项间距 8（附件/背景行上距 4×2）。
+    var menuInitialH: CGFloat {
+        14 + CGFloat(menuItemCount) * 50 + 8
+    }
+
     var menuPanel: some View {
         ZStack(alignment: .topTrailing) {
             Color.clear
@@ -571,13 +590,12 @@ extension EditorView {
                 // ZStack 里被同级 Color.clear 撑满到上
                 // 限，5 项内容悬空在近全屏面板上半
                 // （截图四实证，fix_lift_spacing.md）。
-                // 首帧估高 = 内距 14 + 项数 × 50 + 项
-                // 间距 8（宽屏多一项双栏行）。
+                // 首帧估高认 menuInitialH 项数派生
+                // （锁定批三，实测回写后认实测）。
                 .frame(height: min(
                     ui.menuPanelH > 0
                         ? ui.menuPanelH
-                        : (ui.wide ? 372 : 322)
-                        + (editor.locked ? 50 : 0),
+                        : menuInitialH,
                     max(200, ui.fullViewH
                         - menuPanelTopPad - 8)))
                 .overlayCard()

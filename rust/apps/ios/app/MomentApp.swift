@@ -255,6 +255,22 @@ struct MomentApp: App {
                 }
                 // 失败 toast 挂根（原徽章层 G8 位置）：全应用可见。
                 FailToastOverlay()
+                // 首次锁定说明（锁定批三）：根层
+                // alert 只弹一次，裁决与标记在
+                // NoteLockSession 单点。
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .alert(
+                        Lang.t("lock.first_title"),
+                        isPresented:
+                            $lockSession
+                                .firstNoticePending) {
+                        Button(Lang.t(
+                            "hint.dismiss")) {}
+                    } message: {
+                        Text(Lang.t(
+                            "lock.first_body"))
+                    }
                 // 界面操控横幅（uiDrive 第四层）：
                 // 驱动会话常驻 + 一键停止，根层
                 // 全应用可见。

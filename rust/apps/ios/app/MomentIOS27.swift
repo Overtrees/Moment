@@ -628,13 +628,17 @@ struct SummarizeNoteIntent: AppIntent {
 // 全走既有宿主门，Intent 不开第二通道）。结果
 // dialog + 本地通知（尊重桥通知偏好开关）。
 enum BridgeIntentRunner {
-    static func notify(title: String, body: String) {
+    /// 通知 body 只报成败（锁定批三）：锁屏可
+    /// 见面不带 detail（计数/插件回执可含笔记
+    /// 信息），detail 只进 dialog 与 Diag。
+    static func notify(title: String, ok: Bool) {
         #if canImport(UserNotifications)
         guard MomentLiveOps.notifyEnabled else { return }
         let content = UNMutableNotificationContent()
         content.title =
             MomentLiveOps.sourcedTitle(.ext, title)
-        content.body = body
+        content.body = Lang.t(ok
+            ? "liveops.done" : "liveops.failed")
         let req = UNNotificationRequest(
             identifier: "moment.intent."
                 + UUID().uuidString,
@@ -646,7 +650,7 @@ enum BridgeIntentRunner {
     /// 顺序跑已装已启用官方插件（运维套件）：
     /// 单并发宿主逐件 completion 串行，汇总
     /// ok/fail 计数；无官方插件诚实回 0 件。
-    static func runOpsSuite() async -> String {
+    static func runOpsSuite() async -> (detail: String, ok: Bool) {
         let items = BridgePluginStore.shared.installed
             .filter {
                 $0.enabled
@@ -670,7 +674,7 @@ enum BridgeIntentRunner {
             "BRIDGE intent ops_suite n=\(items.count) "
             + "ok=\(ok) failed=\(failed) "
             + "src=bridge-intent")
-        return "\(ok)/\(items.count)"
+        return ("\(ok)/\(items.count)", failed == 0)
     }
 
     static func runPlugin(id: String) async -> String {
@@ -702,13 +706,13 @@ struct RunOpsSuiteIntent: AppIntent {
 
     func perform() async throws
         -> some IntentResult & ProvidesDialog {
-        let detail = await BridgeIntentRunner
+        let result = await BridgeIntentRunner
             .runOpsSuite()
         let text = Lang.tf("bridge.intent_done",
-                           ["detail": detail])
+                           ["detail": result.detail])
         BridgeIntentRunner.notify(
             title: Lang.t("bridge.intent_ops_title"),
-            body: text)
+            ok: result.ok)
         return .result(dialog: "\(text)")
     }
 }
@@ -754,7 +758,7 @@ struct RunPluginIntent: AppIntent {
             ["detail": detail])
         BridgeIntentRunner.notify(
             title: Lang.t("bridge.intent_plugin_title"),
-            body: text)
+            ok: ok)
         return .result(dialog: "\(text)")
     }
 }

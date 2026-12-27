@@ -139,6 +139,40 @@ final class NoteLockSession: ObservableObject {
         LAContext().canEvaluatePolicy(
             .deviceOwnerAuthentication, error: nil)
     }
+    /// 验证钮图标认 biometryType（锁定批三）：
+    /// Face ID 设备显 faceid、Touch ID 显
+    /// touchid、无生物识别（仅密码）显 lock——
+    /// 不再恒 faceid 误示。canEvaluatePolicy
+    /// 后 biometryType 才有真值。
+    var authIcon: String {
+        let ctx = LAContext()
+        _ = ctx.canEvaluatePolicy(
+            .deviceOwnerAuthentication, error: nil)
+        switch ctx.biometryType {
+        case .faceID: return Icons.faceid
+        case .touchID: return Icons.touchid
+        default: return Icons.lock
+        }
+    }
+    /// 首次锁定说明（锁定批三）：首个锁定动作
+    /// 成功后弹一次（标题可见/离开重锁/非加
+    /// 密），UserDefaults 标记落盘、此后永不
+    /// 再弹。呈现挂根视图 alert 认
+    /// firstNoticePending。
+    @Published var firstNoticePending = false
+    private static let firstNoticeKey =
+        "noteLockFirstNoticeShown"
+    func noteFirstLockIfNeeded(src: String) {
+        let d = UserDefaults.standard
+        guard !d.bool(
+            forKey: Self.firstNoticeKey) else {
+            return
+        }
+        d.set(true, forKey: Self.firstNoticeKey)
+        firstNoticePending = true
+        DiagLog.shared.log(.info,
+            "LOCK first notice src=\(src)")
+    }
     /// 设备验证（系统口径）：Face ID 优先、失败
     /// 回退设备密码。逐态记 Diag 决策行（src
     /// 来源面 + purpose 场景 + 结果，不记任何
@@ -410,7 +444,11 @@ struct NoteLockGateView: View {
                     .frame(width: 46, height: 46)
                     .glassControl(radius: Radius.pill)
             }
-            .accessibilityLabel(Lang.t("export.back_aria"))
+            // 返回钮文案认通用「返回」（锁定批
+            // 三：旧 export.back_aria「返回更多
+            // 菜单」与门面语义不符）。
+            .accessibilityLabel(
+                Lang.t("common.back_aria"))
             .padding(.leading, 16)
             .padding(.top, 7)
             VStack(spacing: 14) {
@@ -455,7 +493,7 @@ struct NoteLockGateView: View {
                                 "lock.verifying"))
                         } else {
                             Image(systemName:
-                                Icons.faceid)
+                                lockSession.authIcon)
                             Text(Lang.t(
                                 "lock.gate_unlock"))
                         }
@@ -666,6 +704,11 @@ extension EditorView {
                                 : "lock.done_removed"))
                         session.successHaptic(
                             src: "editor-menu")
+                        if target {
+                            session
+                                .noteFirstLockIfNeeded(
+                                    src: "editor-menu")
+                        }
                     case .cancelled, .busy:
                         break
                     case .failed:
@@ -741,6 +784,95 @@ extension ListView {
                     "LOCK export retained stage="
                     + "\(multiSelect.sheetStage)"
                     + " src=home-multi-export")
+            }
+        }
+    }
+
+    /// 多选锁定目标派生（锁定批三）：选集全锁
+    /// 定 → 移除锁定（目标=全部）；否则锁定
+    /// 未锁定篇（已锁定篇不重复计）。栏钮文案
+    /// 与动作同认本派生。
+    var multiLockPlan: (target: Bool,
+                        memos: [MemoItem]) {
+        let memos = multiSelectedMemos
+        if !memos.isEmpty,
+           memos.allSatisfy({ $0.locked }) {
+            return (false, memos)
+        }
+        return (true, memos.filter { !$0.locked })
+    }
+
+    /// 多选栏锁定/移除入口：一次验证覆盖 N
+    /// 篇，成功逐篇翻标记落盘 + toast 明示
+    /// 篇数 + 退出多选；失败/取消勾选保留。
+    func multiLockToggle() {
+        let plan = multiLockPlan
+        guard !plan.memos.isEmpty else { return }
+        applyLock(memos: plan.memos,
+                  target: plan.target,
+                  src: "home-multi-lock") { ok in
+            if ok { exitMultiSelect() }
+        }
+    }
+
+    /// 左滑锁定钮（列表行/网格卡同出此点）：
+    /// 单篇锁定/移除，先验证后翻标记。
+    func swipeLockToggle(_ memo: MemoItem) {
+        applyLock(memos: [memo],
+                  target: !memo.locked,
+                  src: "home-swipe-lock") { _ in }
+    }
+
+    /// 列表面锁定动作单点：一次设备验证覆盖
+    /// 全部目标篇（不逐篇弹提示）；列表面锁定
+    /// 不入会话解锁集（卡面立即遮蔽，与编辑
+    /// 页内锁定续看分工），移除清会话条目。
+    /// 结果分型：取消静默/失败红条/无密码警
+    /// 告，成功 toast 带 N + 触感 + 首次说明。
+    private func applyLock(
+        memos: [MemoItem], target: Bool,
+        src: String,
+        done: @escaping (Bool) -> Void) {
+        Task { @MainActor in
+            let session = NoteLockSession.shared
+            let result = await session.authenticate(
+                src: src,
+                purpose: target ? .lock : .remove)
+            switch result {
+            case .success:
+                for memo in memos {
+                    var it = memo
+                    it.locked = target
+                    library.persist(it)
+                    if !target {
+                        session.relock(
+                            memo.id, src: src)
+                    }
+                }
+                DiagLog.shared.log(.info,
+                    "LOCK set n=\(memos.count)"
+                    + " locked=\(target) src=\(src)")
+                FailToast.shared.showSuccess(
+                    Lang.tf(target
+                        ? "lock.done_locked_n"
+                        : "lock.done_removed_n",
+                        ["n": "\(memos.count)"]))
+                session.successHaptic(src: src)
+                if target {
+                    session.noteFirstLockIfNeeded(
+                        src: src)
+                }
+                done(true)
+            case .cancelled, .busy:
+                done(false)
+            case .failed:
+                FailToast.shared.showError(
+                    Lang.t("lock.failed"))
+                done(false)
+            case .unavailable:
+                FailToast.shared.showWarn(
+                    Lang.t("lock.unavailable"))
+                done(false)
             }
         }
     }
