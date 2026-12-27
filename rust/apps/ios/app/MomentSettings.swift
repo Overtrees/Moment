@@ -875,7 +875,7 @@ struct SettingsView: View {
             permCenter.refreshAll()
         }
         // 停本页去系统设置改权限回前台，权限组
-        // 摘要即复读（CC342 高级页摘要同式随
+        // 摘要即复读（CC346 高级页摘要同式随
         // 融合迁根页，不留旧态）。
         .onChange(of: scenePhase) { phase in
             if phase == .active {

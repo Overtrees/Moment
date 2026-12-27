@@ -279,6 +279,7 @@ workflow 登记 EVIDENCE-ONLY 行、level 恒 NL，
 | 存量登记核现状（2026-12-27） | 登记齐备/出处缺失分列 | quarantine 六景（bridge-export-probe/dual-state/cycles/hashtag-pill/enter-split/crossline）注册表 line-y:2026-12-29 与本册同步、到期处置纪律在册，齐备。ui-polish matrix 待另派：matrix 显式另派机制在册（MATRIX-REDISPATCH 警告点名、不自动占机位），272 dispatch matrix 三形态已 success，余形态面随下批触及面另派，不单独催。锁 309 归属：CC309 在 main（verify_ios.d/44-g309.sh，扩展五组重组锁），CC308 同在 main（43-g308.sh）；两锁为源码结构文本锁带负对照声明，假绿指控无日志证据、按文本锁棘轮存量随硬编判据审计处置，不新开线。diaglink+aiorch G9 bridge relay 步红：仓内 grep 零命中、近 30 failure 轮无对应分支/轮号，出处（run id）缺失无法定性，登记待补 run id 后再处置、不逐轮重复报 | 主线 | 2026-12-29 |
 
 | 32fe4aa6 ios 轮 52064717786 scenes-gate sim-build 红 3 错（2026-12-27 定因根治） | 构建配套真红（非产品）：AppIntents 元数据抽取单编桩漏 locked/sourcedTitle（IOS27:344/477/624），主编译全集与缓存键均无恙；270 桩漂移同型第二度 | 桩补两成员签名镜像真身；静态对账锁 check_appintents_stub_parity.py+verify [345] 入 CI 静态段，漏补桩静态门即红；本机同参复现 3 错、修复后桩单编 exit 0，待新头判定轮复证 | 主线 | 2026-12-29 |
+| 23b13fa7 rust 轮 verify_ios_static 抽取红（2026-12-27 定因根治） | 静态门真红（非产品）：组号撞号 [342]×2（宿主 API 一期 iOS 先到保号、推送开关后到）+[344]×3（锁定桥保号、锁定遮蔽、扩展融合），抽取器 duplicate group numbers [342, 344] 失败、静态段整体未跑 | 后到组顺延现最大组号 [345] 之后：推送开关 [342]→[346]（76-g346）、锁定遮蔽 [344]→[347]、扩展融合 [344]→[348]（78-g344-g348），文件/echo/标识/文档引用同批改齐注血统、断言内容不变；本地 verify_ios_static 复证见提交账，待新头判定轮复证 | 主线 | 2026-12-29 |
 
 登记纪律：
 
