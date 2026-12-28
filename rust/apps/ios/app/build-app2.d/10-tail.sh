@@ -345,7 +345,8 @@ python3 "$HERE/../../../../scripts/appintentsmetadataprocessor.py" \
   --xcode-version "$SDKVER" \
   --swift-const-vals-list "$OUT/constvalues/list.txt" \
   --compile-time-extraction
-python3 - "$APP/Metadata.appintents/extract.actionsdata" <<'PYEOF'
+python3 - "$APP/Metadata.appintents/extract.actionsdata" \
+  "$HERE/../../../../scripts/appintents-metadata-fixture.json" <<'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
 want_actions = {"CreateNoteIntent", "OpenNoteIntent",
@@ -367,8 +368,7 @@ print("appintents metadata injected (8 actions/entity/query/6 shortcuts)")
 # capabilities 326、OpenIntent typeSpecificMetadata
 # 键值对顺序在内）；漂移即硬停，fixture 更新须
 # 经 CI Mac 产物重新收割。
-fx = json.load(open("../../../../scripts/"
-                    "appintents-metadata-fixture.json"))
+fx = json.load(open(sys.argv[2]))
 for sec in ("entities", "queries", "actions"):
     assert d[sec] == fx[sec], \
         f"B34-14 metadata drift in {sec}"
