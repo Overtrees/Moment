@@ -395,6 +395,14 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
   （详见 `docs/GATES.md` 4.1）。构建/冒烟/打包默认在构建机执行，
   本机仅兜底。组版硬门（R50）与文档门口径不变。装机后收口仍走
   `docs/CHAINS.md` 8.6 固定包（export_probe 全项 + 核心桥景）。
+- 【iOS】**出包隔离。** `build-app2.sh` 入口自动把当刻源码
+  （HEAD+dirty+未跟踪）封存为独立快照源树
+  （`~/workspace/.moment-package-snapshots/`，`SNAPSHOT.txt`
+  记 head/tree/哈希）并只在快照树构建，落码树构建期间
+  推进不进本包、不触发重跑；产物回拷落码树
+  `rust/apps/ios/app/build/`（含 `SNAPSHOT.txt` 对账），
+  成功清快照、失败保留。禁手工拷贝源树出包、禁在落码树
+  直编；`--snapshot-only` 只封存供核对。锁 [394]。
 - 【iOS】**组版前本地硬门（R50）。** 组版在 bundle 同步构建机
   前，先在本机 `main` 单树跑 `rust/apps/ios/app/verify_ios_merge_gate.sh`
   （脚本名沿用）：工作树干净 + `verify_ios_static.sh` 全绿 +

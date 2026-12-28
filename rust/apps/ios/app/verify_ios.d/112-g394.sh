@@ -1,32 +1,34 @@
-# verify_ios 分段 112：组 [394] 构建快照守卫
-# 2026-12-28 281 链接红：构建中途 main 推进，
-# 早段 duorail.o 旧、晚段调用方新，链接报
-# editorKbBottomPad 未定义。守卫：入口快照
-# HEAD+工作树哈希、链接前复核不一致硬停。
-echo "[394] build-app2 源码快照守卫（负对照：守卫撤除/复核移至链接后即红）"
+# verify_ios 分段 112：组 [394] 出包隔离
+# 2026-12-28 281 链接红：落码树构建中途 main
+# 推进致新旧 .o 混编；快照守卫硬停使整轮重跑。
+# 根治：入口封存独立快照源树隔离构建，落码不扰，
+# 产物回拷；链接前复核快照树未被改。
+echo "[394] build-app2 出包隔离（负对照：撤隔离回落码树构建/封存不含 dirty 即红）"
 ord394=$(python3 - <<'PYEOF'
 s = open("build-app2.sh", encoding="utf-8").read()
 checks = {
-  "snapshot_at_entry": "SRC_SNAPSHOT=$(src_snapshot)" in s
-      and s.index("SRC_SNAPSHOT=$(src_snapshot)")
+  "isolation_at_entry": 'MOMENT_BUILD_ISOLATED:-0}" != "1"' in s
+      and s.index('MOMENT_BUILD_ISOLATED:-0}" != "1"')
           < s.index("01-core.sh"),
-  "snapshot_covers_tree": "git rev-parse HEAD" in s
-      and "git diff HEAD --binary" in s
-      and "ls-files --others" in s,
+  "seal_covers_dirty": "git read-tree HEAD" in s
+      and "git add -A" in s and "git write-tree" in s
+      and "git archive \"$SNAP_TREE\"" in s,
+  "seal_recheck_bounded": "for attempt in 1 2 3" in s
+      and 'before" = "$after"' in s,
+  "builds_snapshot_only": 'MOMENT_BUILD_ISOLATED=1 bash "$SNAP_DIR/src/' in s,
+  "artifact_copyback": 'cp -a "$SNAP_DIR/src/rust/apps/ios/app/build/." "$OUT/"' in s
+      and "SNAPSHOT.txt" in s,
   "recheck_before_link": s.index("09-home-status.sh")
       < s.index('!= "$SRC_SNAPSHOT"')
       < s.index("10-tail.sh"),
-  "hard_stop": "新旧 .o 混编禁止链接" in s
-      and "exit 1" in s[s.index('!= "$SRC_SNAPSHOT"'):],
-  "mutation_red": '!= "$SRC_SNAPSHOT"' not in s.replace(
-      '!= "$SRC_SNAPSHOT"', '== "$SRC_SNAPSHOT"'),
+  "mutation_red": "git add -A" not in s.replace("git add -A", "git add"),
 }
 for k, v in checks.items():
     print(k + "=" + ("1" if v else "0"))
 PYEOF
 )
 if printf '%s\n' "$ord394" | grep -qv '=1$'; then
-  bad "394 构建快照守卫锁未过：$ord394"
+  bad "394 出包隔离锁未过：$ord394"
 else
-  ok "394 build-app2 快照守卫入口记账+链接前复核硬停"
+  ok "394 build-app2 快照源树隔离构建+产物回拷+链接前复核"
 fi
