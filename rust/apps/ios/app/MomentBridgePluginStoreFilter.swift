@@ -95,8 +95,11 @@ extension BridgePluginSectionView {
     }
     /// 刷新商店圆钮：筛选卡同行右侧，直径
     /// 对齐筛选行高，刷新中图标旋转。背景
-    /// 认卡片色实色圆不用系统玻璃（2026-12-28
-    /// 用户裁定），图标 textMain 双色可读。
+    /// 认筛选卡同档玻璃合成面（GlassComposite
+    /// Face 内容档圆面，2026-12-28 用户裁定：
+    /// 实色 cardBg 纯白不透底、筛选卡玻璃
+    /// 透底偏灰蓝，并排读作提亮），图标
+    /// textMain 双色可读。
     var storeRefreshButton: some View {
         Button { store.refreshIndex(force: true) } label: {
             Image(systemName:
@@ -112,7 +115,9 @@ extension BridgePluginSectionView {
                     : .default,
                     value: store.indexLoading)
                 .frame(width: 50, height: 50)
-                .background(Circle().fill(T.cardBg))
+                .background {
+                    GlassCompositeFace(shape: Circle())
+                }
                 .overlay {
                     Circle().strokeBorder(
                         T.glassBorder, lineWidth: 0.5)

@@ -79,23 +79,41 @@ checks = {
       and "bridge.plugin_detail" in pl
       and all(p.get("bridge.plugin_detail")
               for p in packs.values()),
-  "refresh_card_bg":
-      "T.cardBg" in fl[fl.find(
+  "refresh_glass_same_tier":
+      # 刷新钮认筛选卡同档玻璃合成面
+      # （2026-12-28 用户裁定，实色 cardBg
+      # 提亮退役）：iOS 内容档合成圆面、
+      # 筛选卡 glassCard 同源；Web glass-
+      # content 令牌+滤镜，实色/无滤镜回潮红。
+      "GlassCompositeFace(shape: Circle())"
+          in fl[fl.find("storeRefreshButton"):]
+      and "T.cardBg" not in fl[fl.find(
           "storeRefreshButton"):]
-      and "glassControl" not in fl[fl.find(
-          "storeRefreshButton"):]
-      and "glassEffect" not in fl[fl.find(
-          "storeRefreshButton"):]
-      and "var(--card-bg)" in panel[panel.find(
-          "refresh-store"):panel.find(
-          "refresh-store") + 600]
-      and "backdrop-filter:none" in panel[
+      and ".glassCard(radius: Radius.panel)"
+          in fl
+      and "var(--glass-content-bg)" in panel[
           panel.find("refresh-store"):
-          panel.find("refresh-store") + 600],
-  "refresh_card_bg_mutation_red":
-      "T.cardBg" not in fl[fl.find(
-          "storeRefreshButton"):].replace(
-          "T.cardBg", "T.glassControlSolid"),
+          panel.find("refresh-store") + 700]
+      and "var(--glass-content-filter)"
+          in panel[panel.find("refresh-store"):
+          panel.find("refresh-store") + 700]
+      and "var(--card-bg)" not in panel[
+          panel.find("refresh-store"):
+          panel.find("refresh-store") + 700]
+      and "backdrop-filter:none" not in panel[
+          panel.find("refresh-store"):
+          panel.find("refresh-store") + 700],
+  "refresh_glass_mutation_red":
+      "GlassCompositeFace(shape: Circle())"
+          not in fl[fl.find(
+              "storeRefreshButton"):].replace(
+              "GlassCompositeFace(shape: Circle())",
+              "Circle().fill(T.cardBg)")
+      and "var(--glass-content-bg)" not in panel[
+          panel.find("refresh-store"):
+          panel.find("refresh-store") + 700
+          ].replace("var(--glass-content-bg)",
+                    "var(--card-bg)"),
   "row_dividers_breathing":
       pl.count("pluginRowDivider()") >= 2
       and "pluginRowDivider(inset: 16)" in pl

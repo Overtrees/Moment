@@ -3804,7 +3804,9 @@
       // 筛选卡独立第一位+刷新圆钮同行
       // （2026-12-28 融合裁定）：左当前分类
       // 右计数+chevron，展开纵列胶囊高亮；
-      // 圆钮直径对齐筛选行高、间距 12。
+      // 圆钮直径对齐筛选行高、间距 12，面认
+      // 筛选卡同档玻璃合成（--glass-content
+      // -bg/filter，实色 card-bg 提亮退役）。
       const filterCard = `<div style="display:flex;
           gap:12px;align-items:stretch">
         <div data-role="store-filter" style="flex:1;
@@ -3857,11 +3859,14 @@
           ${storeRefreshing ? "disabled" : ""}
           style="width:50px;height:50px;flex:none;
           align-self:flex-start;border-radius:50%;
-          background:var(--card-bg);
+          background:var(--glass-content-bg);
           color:var(--text-main);
-          border:.5px solid var(--glass-border);
-          backdrop-filter:none;
-          -webkit-backdrop-filter:none;
+          border:.5px solid
+            var(--glass-content-border);
+          backdrop-filter:
+            var(--glass-content-filter);
+          -webkit-backdrop-filter:
+            var(--glass-content-filter);
           padding:0;font-size:17px;line-height:1">
           <span aria-hidden="true" style="display:
             inline-block;${storeRefreshing
