@@ -134,7 +134,7 @@ pub(crate) fn FailToastOverlay() -> Element {
     let (icon, color) = if item.kind == "WARN" {
         ("warning", "var(--color-warning)")
     } else {
-        ("x-circle", "var(--color-danger)")
+        ("x-circle", "var(--color-danger-fg)")
     };
     rsx! {
         div {

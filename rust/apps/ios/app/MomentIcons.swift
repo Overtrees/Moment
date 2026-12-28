@@ -361,7 +361,7 @@ struct RowChevron: View {
             .font(FontFactory.font(
                 size: token.size(scale: s),
                 weight: token.weight))
-            .foregroundStyle(T.textSecondary)
+            .foregroundStyle(T.chevronFg)
             .offset(x: token.opticalOffsetX(scale: s))
             .frame(width: token.circleSize(scale: s),
                    height: token.circleSize(scale: s))
@@ -523,7 +523,7 @@ enum PermGlyph {
         switch self {
         case .hub: return T.iconConnect
         case .shield: return T.iconSafe
-        case .eye: return T.accent
+        case .eye: return T.accentFg
         case .pencil: return T.iconCreate
         case .wrench: return T.iconDiag
         case .cursor: return T.iconConnect
@@ -671,7 +671,7 @@ struct PermGrantCheck: View {
             Circle()
                 .stroke(granted
                     ? T.success
-                    : T.textSecondary.opacity(0.5),
+                    : T.textSecondary.opacity(0.85),
                         lineWidth: 1.5)
             Canvas { ctx, size in
                 let k = size.width / 24

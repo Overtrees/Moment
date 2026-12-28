@@ -489,7 +489,7 @@ struct BridgePluginSectionView: View {
                         text: Lang.tf(
                             "bridge.plugin_index_update_available",
                             ["version": entry.version]),
-                        color: T.accent)
+                        color: T.accentFg)
                     Spacer()
                     Button(Lang.t(
                         ui.downloadingId == item.id
@@ -499,7 +499,7 @@ struct BridgePluginSectionView: View {
                     }
                     .font(FontFactory.font(
                         size: f14, weight: .bold))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.accentFg)
                     .bridgeHitTarget()
                     .disabled(ui.downloadingId != nil)
                 }
@@ -510,7 +510,7 @@ struct BridgePluginSectionView: View {
                 }
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .bridgeHitTarget()
                 .disabled(!item.enabled
                     || ui.runningId != nil)
@@ -578,7 +578,7 @@ struct BridgePluginSectionView: View {
                 }
                 .font(FontFactory.font(
                     size: f13, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .bridgeHitTarget()
                 .disabled(store.indexLoading)
             }
@@ -657,7 +657,7 @@ struct BridgePluginSectionView: View {
             }
             .font(FontFactory.font(
                 size: f14, weight: .bold))
-            .foregroundStyle(T.accent)
+            .foregroundStyle(T.accentFg)
             .bridgeHitTarget()
             HStack(spacing: 12) {
                 TextField(
@@ -679,7 +679,7 @@ struct BridgePluginSectionView: View {
                 }
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .bridgeHitTarget()
                 .disabled(ui.linkLoading
                     || ui.linkText
@@ -819,7 +819,7 @@ struct BridgePluginSectionView: View {
                 }
                 .font(FontFactory.font(
                     size: f13, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .bridgeHitTarget()
                 .disabled(ui.downloadingId != nil)
             } else {

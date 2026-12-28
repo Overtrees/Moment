@@ -201,7 +201,7 @@ struct BgSheetView: View {
                             if selected {
                                 Image(systemName: Icons.checkmark)
                                     .font(FontFactory.font(size: f20, weight: .bold))
-                                    .foregroundStyle(T.accent)
+                                    .foregroundStyle(T.accentFg)
                             }
                         }
                     }
@@ -268,7 +268,7 @@ struct BgSheetView: View {
                         Text(Lang.t("bg.image_remove"))
                             .font(FontFactory.font(size: f15, weight: .bold))
                             .tracking(-0.1)
-                            .foregroundStyle(T.dangerBright)
+                            .foregroundStyle(T.dangerBrightFg)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -321,7 +321,7 @@ struct BgSheetView: View {
                             .font(FontFactory.font(size: f11, weight: .regular))
                             .foregroundStyle(T.glassSubtitle)
                     }
-                    .foregroundStyle(T.dangerBright)
+                    .foregroundStyle(T.dangerBrightFg)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
                     .padding(.vertical, 8)

@@ -156,7 +156,7 @@
     .dino-avatar-face { display: block; width: 100%; height: 100%; }
     .glass-search-trigger svg, .glass-search-panel svg { width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
     .home-avatar-wrap.editing {
-        outline: 2px solid var(--color-accent); outline-offset: 3px;
+        outline: 2px solid var(--color-accent-fg); outline-offset: 3px;
     }
     .home-avatar-menu {
         position: absolute; top: calc(100% + 10px); left: 0; z-index: var(--z-popover);
@@ -174,7 +174,7 @@
         text-align: left; border-radius: 12px; cursor: pointer;
     }
     .home-avatar-menu button.danger {
-        color: var(--color-danger);
+        color: var(--color-danger-fg);
     }
     .page-title.compact {
         position: fixed;
@@ -1157,7 +1157,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 /* 带动作按钮的 toast（U3 撤销）：基类 pointer-events:none
    是给无动作状态条的，has-action 开命中让按钮可点。 */
 .backup-toast.has-action { pointer-events: auto; }
-.undo-toast-btn { flex-shrink: 0; background: none; border: none; padding: 6px 10px; margin: -6px -4px -6px 0; font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--color-accent); cursor: pointer; border-radius: var(--radius-999); -webkit-tap-highlight-color: transparent; }
+.undo-toast-btn { flex-shrink: 0; background: none; border: none; padding: 6px 10px; margin: -6px -4px -6px 0; font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--color-accent-fg); cursor: pointer; border-radius: var(--radius-999); -webkit-tap-highlight-color: transparent; }
 .undo-toast-btn:active { background: var(--fill-accent-10); }
 /* 图标集统一批：内含 SVG（16px 字形），盒高以 1lh 锁回 emoji
    时代的行盒高，flex 居中防行内基线把条高顶起。 */
@@ -1179,7 +1179,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     animation: mn-press-charge 450ms linear forwards;
 }
 .swipe-wrapper.multi-selected .img-card,
-.swipe-wrapper.multi-selected .list-item { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.swipe-wrapper.multi-selected .list-item { box-shadow: inset 0 0 0 2px var(--color-accent-fg); }
 /* 勾选框（impl_multiselect_check_left_20261203
    改位，用户 2026-12-03 16:09 裁定）：形态复用
    回收页 .recycle-check（20px 图标、无底盘、未
@@ -1208,8 +1208,8 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .multi-bar { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: var(--z-modal-bar); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 16px; display: flex; align-items: center; gap: 10px; animation: toastSlideUpBar var(--motion-pop) var(--motion-spring) both; }
 .multi-bar-btn { flex-shrink: 0; background: none; border: none; padding: 6px 10px; font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; border-radius: var(--radius-999); -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
 .multi-bar-btn:active { transform: scale(0.975); background: var(--fill-accent-10); }
-.multi-bar-btn.accent { color: var(--color-accent); }
-.multi-bar-btn.danger { color: var(--color-danger); }
+.multi-bar-btn.accent { color: var(--color-accent-fg); }
+.multi-bar-btn.danger { color: var(--color-danger-fg); }
 .multi-bar-btn:disabled { opacity: 0.4; }
 .multi-bar-count { font-size: var(--font-14); color: var(--text-secondary); white-space: nowrap; }
 .multi-bar-spacer { flex: 1; }
@@ -1227,7 +1227,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .multi-row-title { font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); }
 .multi-row-detail { font-size: var(--font-11); color: var(--text-secondary); line-height: 1.4; }
 .backup-toast-text { flex: 1; min-width: 0; font-size: var(--font-14); font-weight: var(--font-weight-normal); color: var(--text-main); line-height: 1.35; }
-.backup-toast-spinner { flex-shrink: 0; width: 16px; height: 16px; border: 2px solid var(--fill-accent-20); border-top-color: var(--color-accent); border-radius: var(--radius-circle); display: inline-block; animation: toastSpin 0.7s linear infinite; }
+.backup-toast-spinner { flex-shrink: 0; width: 16px; height: 16px; border: 2px solid var(--fill-accent-20); border-top-color: var(--color-accent-fg); border-radius: var(--radius-circle); display: inline-block; animation: toastSpin 0.7s linear infinite; }
 @keyframes toastSpin { to { transform: rotate(360deg); } }
 /* 失败 toast（failtoast，用户 2026-12-08 裁定去除原
    错误徽章浮点/计数/面板）：形态全复用 .backup-toast
@@ -1278,13 +1278,13 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 /* 占用长等待出口钮（B-5）：次级形态（描边、透明底，
    与主钮的实心强调分层），位于空状态块之下；导出中
    禁用变暗，形态与 .storage-blocked 的忙碌口径同族。 */
-.storage-snapshot-export-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); }
+.storage-snapshot-export-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent-fg); color: var(--color-accent-fg); }
 .storage-snapshot-export-btn:disabled { opacity: 0.55; }
 
 /* 占用长等待第二出口「只读打开」钮（B-5 续项）：与导
    出钮同层同族（描边次级形态），其下并列；打开中禁用
    变暗（进入只读呈现即随占用层整层卸载）。 */
-.storage-readonly-open-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); }
+.storage-readonly-open-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent-fg); color: var(--color-accent-fg); }
 .storage-readonly-open-btn:disabled { opacity: 0.55; }
 
 /* 阻断页「立即重试」点击反馈：按压即时变暗（与外壳钮
@@ -1339,7 +1339,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 /* 只读横幅内接管重开钮（B-5 续项）：接管可用后随横幅
    同拍出现，描边次级形态与横幅玻璃面同族；点击 = 整
    页重载走正常可写加载。 */
-.storage-readonly-reload-btn { display: block; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); font-size: var(--font-13); cursor: pointer; }
+.storage-readonly-reload-btn { display: block; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px; background: transparent; border: 1px solid var(--color-accent-fg); color: var(--color-accent-fg); font-size: var(--font-13); cursor: pointer; }
 .storage-readonly-reload-btn:active { opacity: 0.75; }
 
 /* 笔记锁定（feat_note_lock）：遮蔽态只换内容面——
@@ -1358,9 +1358,9 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-skel .lock-skel-bar:nth-child(2) { width: 78%; display: none; }
 .lock-skel .lock-skel-bar:nth-child(3) { width: 54%; display: none; }
 .lock-skel-row .lock-skel-bar { width: 46%; }
-.backup-locked-note { margin-top: 8px; color: var(--color-danger); }
+.backup-locked-note { margin-top: 8px; color: var(--color-danger-fg); }
 .lock-shield { position: fixed; inset: 0; z-index: var(--z-top); background: var(--primary-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lock-shield:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+.lock-shield:focus-visible { outline: 3px solid var(--color-accent-fg); outline-offset: -3px; }
 /* 门 160ms 淡入 / 120ms 淡出（整表同拍、无位移） */
 @keyframes lockGateIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes lockGateOut { from { opacity: 1; } to { opacity: 0; } }
@@ -1376,7 +1376,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-idle-warn { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: var(--z-multi-sheet); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-14); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); box-shadow: var(--glass-shadow); animation: lockGateIn 160ms ease both; }
 .lock-idle-warn-text { flex: 1; min-width: 0; font-size: var(--font-13); line-height: 1.5; color: var(--text-main); }
 .lock-idle-keep { flex: 0 0 auto; padding: 8px 14px; border-radius: var(--radius-999); border: none; background: var(--color-accent); color: var(--color-white); font-size: var(--font-14); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lock-no-recovery { color: var(--color-danger); }
+.lock-no-recovery { color: var(--color-danger-fg); }
 .lock-gate { display: flex; flex-direction: column; gap: 12px; animation: none; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px); overflow-y: auto; overscroll-behavior: contain; }
 .lock-gate-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lock-gate-subtitle { font-size: var(--font-13); line-height: 1.45; color: var(--text-secondary); }
@@ -1390,13 +1390,13 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-gate-icon { display: inline-flex; align-items: center; justify-content: center; }
 .lock-gate-title { padding: 0; }
 .lock-gate-note { margin: 0; font-size: var(--font-13); line-height: 1.55; color: var(--text-secondary); }
-.lock-gate-error { margin: 0; font-size: var(--font-13); line-height: 1.5; color: var(--color-danger); }
+.lock-gate-error { margin: 0; font-size: var(--font-13); line-height: 1.5; color: var(--color-danger-fg); }
 .lock-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-13); color: var(--text-secondary); }
 .lock-pin-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--radius-14); border: 0.5px solid var(--glass-overlay-border); background: var(--fill-accent-08); color: var(--text-main); font-size: var(--font-15); font-family: inherit; letter-spacing: 0.35em; }
-.lock-pin-input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.lock-pin-input:focus-visible { outline: 2px solid var(--color-accent-fg); outline-offset: 1px; }
 .lock-primary, .lock-secondary, .lock-cancel { width: 100%; padding: 13px 16px; border-radius: var(--radius-14); border: none; font-size: var(--font-15); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-primary { background: var(--color-accent); color: var(--color-white); }
-.lock-secondary { background: var(--fill-accent-10); color: var(--color-accent); }
+.lock-secondary { background: var(--fill-accent-10); color: var(--color-accent-fg); }
 .lock-cancel { background: none; color: var(--text-secondary); font-weight: var(--font-weight-normal); }
 .lock-primary:disabled, .lock-secondary:disabled { opacity: 0.45; }
 .lock-platform-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: none; color: var(--text-main); font-size: var(--font-14); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1410,3 +1410,10 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-screen-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lock-screen-note { margin: 0; font-size: var(--font-13); line-height: 1.55; color: var(--text-secondary); }
 .lock-screen-unlock { width: auto; min-width: 180px; }
+
+/* 深色字形可辨性（2026-12-28）：开锁徽标次级灰
+   opacity 稀释后压最差底仅 2.11，深色升至 0.85
+   达 3.04，仍弱于锁定态；浅色不变。 */
+@media (prefers-color-scheme: dark) {
+    .lock-badge-open { opacity: 0.85; }
+}

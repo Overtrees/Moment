@@ -310,7 +310,7 @@ struct BridgeStatusView: View {
                         }
                         .font(FontFactory.font(
                             size: f13, weight: .bold))
-                        .foregroundStyle(T.accent)
+                        .foregroundStyle(T.accentFg)
                         .bridgeHitTarget()
                         .frame(maxWidth: .infinity,
                                alignment: .leading)

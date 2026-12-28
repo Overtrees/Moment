@@ -445,7 +445,7 @@ struct DiagView: View {
                                 ui.toast = SettingsToast(text: Lang.t("diag.cache_cleared"), isError: false)
                             }
                             .font(FontFactory.font(size: f13, weight: .bold))
-                            .foregroundStyle(T.accent)
+                            .foregroundStyle(T.accentFg)
                             Button(Lang.t("diag.verify_store")) {
                                 if let v = library
                                     .verifyStore() {
@@ -462,13 +462,13 @@ struct DiagView: View {
                                 }
                             }
                             .font(FontFactory.font(size: f13, weight: .bold))
-                            .foregroundStyle(T.accent)
+                            .foregroundStyle(T.accentFg)
                             // Spotlight 手动自检（线 CP 裁定③⑤）：探针手动唯一入口，判读认系统回执面。
                             Button(Lang.t("diag.spotlight_probe")) {
                                 SpotlightIndexer.shared.runDiagnosticProbes(memos: library.memos)
                                 DiagLog.shared.log(.info, "DIAG spotlight-probe src=diag-view")
                                 ui.toast = SettingsToast(text: Lang.t("diag.probe_started"), isError: false)
-                            }.font(FontFactory.font(size: f13, weight: .bold)).foregroundStyle(T.accent)
+                            }.font(FontFactory.font(size: f13, weight: .bold)).foregroundStyle(T.accentFg)
                         }
                         .frame(minHeight: 44)
                         .padding(.top, 6)
@@ -486,7 +486,7 @@ struct DiagView: View {
                                     .font(FontFactory.font(size: f13, weight: .bold))
                                 Spacer(minLength: 0)
                             }
-                            .foregroundStyle(T.danger)
+                            .foregroundStyle(T.dangerFg)
                             .contentShape(Rectangle())
                         }
                         .frame(minHeight: 44)

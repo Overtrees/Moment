@@ -394,7 +394,7 @@ struct BridgeSettingsView: View {
                                     ui.keyCopied = true
                                 }
                                 .font(FontFactory.font(size: f14, weight: .bold))
-                                .foregroundStyle(T.accent)
+                                .foregroundStyle(T.accentFg)
                                 .bridgeHitTarget()
                                 Button(Lang.t("bridge.key_saved")) {
                                     bridge.dismissClientKey()
@@ -491,7 +491,7 @@ struct BridgeSettingsView: View {
                 }
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .background(

@@ -47,7 +47,7 @@ struct BridgePluginConfigForm: View {
                     locate(overwrite: true)
                 }
                 .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .disabled(ui.locating)
             }
             // 无 secret 字段不显 secret 说明。
@@ -64,7 +64,7 @@ struct BridgePluginConfigForm: View {
             }
             Button(Lang.t("bridge.plugin_config_save")) { save() }
                 .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
         }.padding(16).glassCard(radius: Radius.panel)
         .accessibilityIdentifier("moment.safety.config")
         .onAppear {
@@ -218,7 +218,7 @@ struct BridgePluginConfigForm: View {
                             ui.secretClears.insert(field.key)
                             ui.secretDrafts[field.key] = ""
                         }.font(FontFactory.font(size: f13, weight: .regular))
-                        .foregroundStyle(T.danger)
+                        .foregroundStyle(T.dangerFg)
                     }
                 }
                 // 天气 key 被服务端拒绝明示

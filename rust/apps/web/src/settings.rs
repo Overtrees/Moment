@@ -1224,7 +1224,7 @@ pub(crate) fn BackupView(
                                     _ => i18n::t("backup.kind_export"),
                                 };
                                 let ok = h.get("ok").and_then(|v| v.as_bool()).unwrap_or(true);
-                                let dot = if ok { "var(--color-success)" } else { "var(--color-danger-bright)" };
+                                let dot = if ok { "var(--color-success)" } else { "var(--color-danger-bright-fg)" };
                                 let title = h.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let detail = h.get("detail").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let at = h.get("at").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -1438,7 +1438,7 @@ pub(crate) fn BackupView(
                     } else if toast_kind == "success" {
                         span { class: "backup-toast-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"check-circle\", 19, \"2.5\", \"var(--color-success)\")}" }
                     } else {
-                        span { class: "backup-toast-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"x-circle\", 19, \"2.5\", \"var(--color-danger)\")}" }
+                        span { class: "backup-toast-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"x-circle\", 19, \"2.5\", \"var(--color-danger-fg)\")}" }
                     }
                     span { class: "backup-toast-text", "{status_text}" }
                 }

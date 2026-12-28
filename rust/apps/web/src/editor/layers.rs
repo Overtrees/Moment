@@ -1456,7 +1456,7 @@ pub(super) fn BgSheetLayer(
                                     },
                                     span { class: "col",
                                         span { class: "row",
-                                            crate::icons::Icon { name: "del".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-danger-bright)".to_string() }
+                                            crate::icons::Icon { name: "del".to_string(), size: 20, stroke_width: "2.5".to_string(), stroke: "var(--color-danger-bright-fg)".to_string() }
                                             span { class: "tx", "{crate::i18n::t(\"bg.remove\")}" }
                                         }
                                         span { class: "note", "{crate::i18n::t(\"bg.note\")}" }

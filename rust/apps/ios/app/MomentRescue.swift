@@ -570,7 +570,7 @@ struct WatchdogBar: View {
                 library.enterRescueFromWatchdog()
             }
             .font(FontFactory.font(size: f14, weight: .bold))
-            .foregroundStyle(T.accent)
+            .foregroundStyle(T.accentFg)
             Button {
                 library.dismissWatchdog()
             } label: {

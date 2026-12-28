@@ -73,7 +73,7 @@ struct SetRow: View {
                 } else {
                     Image(systemName: icon)
                         .iconToken(.row,
-                                   color: iconColor ?? T.accent)
+                                   color: iconColor ?? T.accentFg)
                 }
                 // 标题→meta 盒距 6（M1）：Web
                 // .item-left gap 4 + .set-row
@@ -136,7 +136,7 @@ struct SetRow: View {
                     Image(systemName:
                         Icons.checkmarkCircleFill)
                         .iconToken(.glyph,
-                                   color: T.accent)
+                                   color: T.accentFg)
                 } else if chevron {
                     RowChevron()
                 }
@@ -220,7 +220,7 @@ struct ToggleRow: View {
                     .frame(width: 28, height: 28)
             } else if let icon {
                 Image(systemName: icon)
-                    .iconToken(.row, color: iconColor ?? T.accent)
+                    .iconToken(.row, color: iconColor ?? T.accentFg)
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
@@ -275,7 +275,7 @@ struct SettingsEmptyCard: View {
                 Button(actionTitle, action: action)
                     .font(FontFactory.font(
                         size: f15, weight: .bold))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.accentFg)
                     .frame(minHeight: 44)
                     .bridgeHitTarget()
             }

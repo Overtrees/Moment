@@ -44,7 +44,7 @@ extension ListView {
             Image(systemName: state.icon)
                 .font(FontFactory.font(size: f44, weight: .regular))
                 .foregroundStyle(
-                    T.textSecondary.opacity(0.55))
+                    T.textSecondary.opacity(0.85))
             Text(state.title)
                 .font(FontFactory.font(size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)

@@ -313,7 +313,7 @@ struct TextSizeControls: View {
                         Image(systemName: Icons.checkmark)
                             .font(FontFactory.font(size: f13,
                                               weight: .bold))
-                            .foregroundStyle(T.accent)
+                            .foregroundStyle(T.accentFg)
                     }
                 }
                 .frame(minHeight: 44)
@@ -335,7 +335,7 @@ struct TextSizeControls: View {
             } label: {
                 Text(Lang.t("settings.font_more"))
                     .font(FontFactory.font(size: f16, weight: .regular))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.accentFg)
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
                     .frame(minHeight: 44)

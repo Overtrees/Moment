@@ -8376,7 +8376,9 @@ def dark_hex(name):
     return hx(m.group(1)) if m else None
 # 最坏界合成底：深色浮层 rgba(28,28,30,0.84) 压白背板
 worst = blend(hx("1c1c1e"), (255, 255, 255), 0.84)
-for name in ("--editor-menu-icon-color", "--panel-icon-purple", "--panel-icon-danger"):
+for name in ("--editor-menu-icon-color", "--panel-icon-purple", "--panel-icon-danger",
+             "--color-accent-fg", "--color-danger-fg", "--color-danger-bright-fg",
+             "--icon-chevron-fg", "--md-checkbox-checked", "--cat-ops"):
     v = dark_hex(name)
     if v is None:
         fail.append(f"tokens 深色缺 {name} 提亮档")
@@ -8404,6 +8406,13 @@ for sname, cname in (("panelIcon", "--editor-menu-icon-color"),
 layers = (web / "src/editor/layers.rs").read_text(encoding="utf-8")
 if 'stroke: "var(--color-accent)"' in layers or 'stroke: "var(--color-purple)"' in layers:
     fail.append("layers 菜单图标仍直引旧令牌")
+# 前景/填充分工负对照：样式表 color 前景直认填充
+# 本体（accent/danger 无 -fg）回潮即红，background
+# 填充认本体不在此列。
+for _css in ("base.css", "panels.css", "editor.css"):
+    _t = strip_css((web / "styles" / _css).read_text(encoding="utf-8"))
+    if re.search(r"(?<![-\w])color:\s*var\(--color-(accent|danger|danger-bright)\)", _t):
+        fail.append(_css + " 前景直认填充令牌回潮")
 editor_css = strip_css((web / "styles/editor.css").read_text(encoding="utf-8"))
 if ".menu-icon {" in editor_css and "color: var(--editor-menu-icon-color)" not in editor_css:
     fail.append(".menu-icon 未走 --editor-menu-icon-color")

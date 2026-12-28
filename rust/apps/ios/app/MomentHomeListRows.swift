@@ -220,7 +220,7 @@ extension ListView {
                 library.exitReadOnlyToRescue()
             }
             .font(FontFactory.font(size: f12, weight: .bold))
-            .foregroundStyle(T.accent)
+            .foregroundStyle(T.accentFg)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -906,7 +906,7 @@ extension ListView {
             }
                 .font(FontFactory.font(size: groupFontSize,
                               weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .buttonStyle(CardPressStyle())

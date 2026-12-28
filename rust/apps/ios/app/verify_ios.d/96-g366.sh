@@ -40,11 +40,12 @@ checks = {
       "colorOverride" in code("MomentIcons.swift")
       and "colorOverride: iconColor"
           in code("MomentSettingsAdvanced.swift"),
-  # 同卡去撞锚点：扩展插件紫/天气黄/后台
-  # 靛/诊断青；设置语言橙/存储黄/联系橙。
+  # 同卡去撞锚点：扩展插件紫/后台靛/诊断青
+  # （天气行 2026-12-28 根治删除、插件单一
+  # 入口，天气黄锚随之退役）；设置存储黄。
   "no_same_card_collision":
       all(k in code("MomentBridgeSettings.swift")
-          for k in ("T.iconPlugin", "T.iconWeather",
+          for k in ("T.iconPlugin",
                     "T.iconData", "T.iconDiag"))
       and "T.iconWarn" in code("MomentSettings.swift"),
 }

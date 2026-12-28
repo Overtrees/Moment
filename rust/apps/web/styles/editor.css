@@ -620,7 +620,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .music-card-error-icon { flex: 0 0 auto; }
     .editor-body .music-card-error-url { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: normal; color: var(--text-main); cursor: pointer; }
     .editor-body .music-card-error-url:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
-    .editor-body .music-card-retry { box-sizing: border-box; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-999); background: var(--fill-hover-strong); color: var(--color-accent); font: inherit; font-size: var(--font-13); font-weight: var(--font-weight-bold); cursor: pointer; }
+    .editor-body .music-card-retry { box-sizing: border-box; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-999); background: var(--fill-hover-strong); color: var(--color-accent-fg); font: inherit; font-size: var(--font-13); font-weight: var(--font-weight-bold); cursor: pointer; }
     .editor-body .music-card-retry:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     /* 骨架屏（原版 cards.css 移植，加载动效按现行口径改脉冲）：
        封面 2.4/1 + 三行骨架。供色沿革：初代封面与三行同走
@@ -815,7 +815,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .slash-link-title { color: var(--text-main); font-size: var(--font-14); font-weight: var(--font-weight-bold); }
     .slash-link-input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--border-color); border-radius: var(--radius-10); outline: none; background: var(--fill-subtle); color: var(--text-main); font: var(--font-14)/1.4 var(--font-family-base); }
     .slash-link-input:focus-visible { border-color: var(--md-focus-ring); outline: 3px solid var(--md-focus-ring); outline-offset: 1px; }
-    .slash-link-error { color: var(--color-danger, #b42318); font-size: var(--font-12); line-height: 1.4; }
+    .slash-link-error { color: var(--color-danger-fg); font-size: var(--font-12); line-height: 1.4; }
     .slash-link-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
     .slash-link-actions button { box-sizing: border-box; min-width: 76px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: var(--radius-999); background: var(--fill-hover); color: var(--text-main); font: var(--font-weight-bold) var(--font-13)/1 var(--font-family-base); cursor: pointer; }
     .slash-link-actions .slash-link-submit { border-color: transparent; background: var(--color-accent); color: var(--primary-bg); }
@@ -840,7 +840,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .image-text-sheet-editor { box-sizing: border-box; width: 100%; min-height: 160px; max-height: min(58dvh, 500px); resize: vertical; overflow: auto; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-12); outline: none; background: var(--fill-subtle); color: var(--text-main); font: var(--font-16)/var(--md-line-height) var(--font-family-base); white-space: pre-wrap; }
     .image-text-sheet-editor:focus-visible { border-color: var(--md-focus-ring); outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     .image-text-sheet-footer { flex: 0 0 auto; display: flex; justify-content: flex-end; padding-top: 10px; }
-    .image-text-sheet-action { min-width: 104px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-999); background: var(--fill-accent-10); color: var(--color-accent); font: var(--font-weight-bold) var(--font-14)/1 var(--font-family-base); cursor: pointer; }
+    .image-text-sheet-action { min-width: 104px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-999); background: var(--fill-accent-10); color: var(--color-accent-fg); font: var(--font-weight-bold) var(--font-14)/1 var(--font-family-base); cursor: pointer; }
     .image-text-sheet-action:active { background: var(--fill-hover-strong); }
 
     @media (min-width: 900px) {
@@ -1641,7 +1641,7 @@ body.mn-banner-present .editor-find-bar { bottom: calc(env(safe-area-inset-botto
 .bg-dot { width: 44px; height: 44px; border-radius: var(--radius-22); cursor: pointer; padding: 0; justify-self: center; border: 0.5px solid var(--color-black-12); display: flex; align-items: center; justify-content: center; transition: transform 160ms var(--motion-spring), border 160ms ease; }
 .bg-dot.sel { border: 2px solid var(--editor-menu-icon-color); }
 .bg-remove-wrap { border-top: 0.5px solid var(--border-color); padding-top: 10px; margin-top: 4px; }
-.bg-remove { width: 100%; min-height: 44px; border: none; background: transparent; border-radius: var(--radius-16); display: flex; align-items: flex-start; justify-content: center; gap: 6px; padding: 8px 0; color: var(--color-danger-bright); font-family: inherit; cursor: pointer; }
+.bg-remove { width: 100%; min-height: 44px; border: none; background: transparent; border-radius: var(--radius-16); display: flex; align-items: flex-start; justify-content: center; gap: 6px; padding: 8px 0; color: var(--color-danger-bright-fg); font-family: inherit; cursor: pointer; }
 .bg-remove .col { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .bg-remove .row { display: flex; align-items: center; gap: 6px; }
 .bg-remove .tx { font-size: var(--font-15); font-weight: var(--font-weight-bold); letter-spacing: -0.1px; line-height: 24px; }
@@ -1701,7 +1701,7 @@ body.mn-banner-present .editor-find-bar { bottom: calc(env(safe-area-inset-botto
    常驻视觉信号（空图占位文案只在无图时可见，不足以单独
    承担模式提示）；与被删的选中态描边同令牌同几何，但出
    现条件收窄为显式编辑态，不再随任意点按泛滥。 */
-.blk-wrap.card-editing { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: var(--radius-32); }
+.blk-wrap.card-editing { outline: 2px solid var(--color-accent-fg); outline-offset: 3px; border-radius: var(--radius-32); }
 /* 卡片浮层菜单：玻璃面/圆角/行高与编辑器「更多菜单」
    （.editor-menu-panel/.menu-item）同源同令牌，只改定位
    与宽度——菜单贴卡弹出（长按锚卡、桌面锚点），坐标由
@@ -1774,7 +1774,7 @@ body.mn-banner-present .editor-find-bar { bottom: calc(env(safe-area-inset-botto
 .slash-link-form { display: flex; flex-direction: column; gap: 10px; padding: 5px 4px 3px; }
 .slash-link-title { color: var(--text-main); font-size: var(--font-14); font-weight: var(--font-weight-bold); }
 .slash-link-input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--border-color); border-radius: var(--radius-10); outline: none; background: var(--fill-subtle); color: var(--text-main); font: var(--font-14)/1.4 var(--font-family-base); }
-.slash-link-error { color: var(--color-danger); font-size: var(--font-12); line-height: 1.4; }
+.slash-link-error { color: var(--color-danger-fg); font-size: var(--font-12); line-height: 1.4; }
 .slash-link-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
 .slash-link-actions button { box-sizing: border-box; min-width: 76px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: var(--radius-999); background: var(--fill-hover); color: var(--text-main); font: var(--font-weight-bold) var(--font-13)/1 var(--font-family-base); cursor: pointer; }
 .slash-link-actions .slash-link-submit { border-color: transparent; background: var(--color-accent); color: #fff; }
@@ -1833,3 +1833,12 @@ body.mn-banner-present .editor-find-bar { bottom: calc(env(safe-area-inset-botto
 .mn-runin::after { content: ""; }
 code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc(100% - 4px); vertical-align: baseline; line-height: var(--md-face-inline-line-height); padding: var(--md-face-inline-pad-top) var(--md-face-inline-pad-h) var(--md-face-inline-pad-bottom); margin: 0 4px; border-radius: var(--md-face-chip-radius); background: var(--md-face-bg); border: 0.5px solid var(--md-face-border); backdrop-filter: var(--md-face-filter); -webkit-backdrop-filter: var(--md-face-filter); font-family: inherit; font-size: 0.92em; white-space: normal; overflow-wrap: anywhere; }
 .math-inline.mn-formula-face { box-sizing: border-box; min-height: calc(var(--md-face-inline-line-height) * 1em + var(--md-face-inline-pad-top) + var(--md-face-inline-pad-bottom) + 1px); line-height: var(--md-face-inline-line-height); padding: var(--md-face-inline-pad-top) var(--md-face-inline-pad-h) var(--md-face-inline-pad-bottom); border-radius: var(--md-face-inline-radius); font-size: 0.92em; background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); margin: 0 4px; }
+
+/* 深色字形可辨性（2026-12-28）：空态/占位图标
+   opacity 稀释后压最差底 1.45–2.39，深色去稀释
+   （图库认 placeholder 令牌 3.17、图文相机白
+   0.55 达 4.41）；浅色不变。 */
+@media (prefers-color-scheme: dark) {
+    .gallery-empty-icon, .gallery-empty-tile.alt .gallery-empty-icon { opacity: 1; }
+    .editor-body .img-text-row .itr-placeholder { opacity: 0.55; }
+}

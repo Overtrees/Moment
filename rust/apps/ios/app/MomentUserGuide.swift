@@ -499,7 +499,7 @@ struct UserGuideView: View {
                 Text(String(format: "%02d",
                             group.2.count))
                     .font(boldFont(f13))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.accentFg)
                 RowChevron()
             }
             .padding(.horizontal, 16)
@@ -629,11 +629,11 @@ struct UserGuideView: View {
                 : entry.level == "advanced"
                 ? "guide.level_advanced"
                 : "guide.level_daily"),
-            color: T.accent)
+            color: T.accentFg)
         if entry.gesture {
             BridgeCapsule(
                 text: Lang.t("guide.gesture_marker"),
-                color: T.accent)
+                color: T.accentFg)
         }
     }
     private func actionRow(_ action: String)
@@ -676,7 +676,7 @@ struct UserGuideView: View {
                     ? "guide.go_weather"
                     : "guide.open_shortcuts"))
                     .font(boldFont(f13))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.accentFg)
                 RowChevron()
             }
             .contentShape(Rectangle())

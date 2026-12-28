@@ -370,7 +370,7 @@ struct CardBlockView: View {
             } label: {
                 Text(Lang.t("media.retry"))
                     .font(FontFactory.font(size: f13, weight: .bold))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.accentFg)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
                     .background(T.fillHoverStrong,

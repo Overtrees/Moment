@@ -156,7 +156,7 @@ struct LanguageView: View {
             if active {
                 Image(systemName:
                     Icons.checkmarkCircleFill)
-                    .iconToken(.glyph, color: T.accent)
+                    .iconToken(.glyph, color: T.accentFg)
                     .accessibilityLabel(status)
             }
         }
@@ -171,30 +171,19 @@ struct LanguageView: View {
     }
 }
 
-/// 语言代码字标单源（双端同值，Web .lang-badge
-/// 同表）：代码取地区俗称小写两字母，单色无
-/// 包裹（无底/环/框），字色认国旗主色，同色系
-/// 明度微差区分（zh 正红/jp 绯红、tw 深蓝/
-/// us 海军灰蓝/kr 宝蓝）；槽 28 与行图标同几何。
+/// 语言代码字标（色值单源 T.lang*，双端同值
+/// Web --lang-*）：代码取地区俗称小写两字母，
+/// 单色无包裹（无底/环/框），浅色认国旗主色、
+/// 深色同色相提亮保可辨；槽 28 与行图标同几何。
 struct LangCodeBadge: View {
     let code: String
     private var spec: (label: String, fg: Color) {
         switch code {
-        case "zh-CN": // 国旗红
-            return ("zh", Color(red: 0.871, green: 0.161,
-                                blue: 0.063))
-        case "zh-TW": // 青天深蓝
-            return ("tw", Color(red: 0, green: 0,
-                                blue: 0.584))
-        case "en-US": // 星条海军蓝
-            return ("us", Color(red: 0.235, green: 0.231,
-                                blue: 0.431))
-        case "ja-JP": // 日之丸绯红
-            return ("jp", Color(red: 0.737, green: 0,
-                                blue: 0.176))
-        case "ko-KR": // 太极宝蓝
-            return ("kr", Color(red: 0, green: 0.278,
-                                blue: 0.627))
+        case "zh-CN": return ("zh", T.langZh)
+        case "zh-TW": return ("tw", T.langTw)
+        case "en-US": return ("us", T.langUs)
+        case "ja-JP": return ("jp", T.langJp)
+        case "ko-KR": return ("kr", T.langKr)
         default:
             return (String(code.prefix(2)).lowercased(),
                     T.accent)

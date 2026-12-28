@@ -117,7 +117,7 @@ struct ImagePageView: View {
                             } label: {
                                 Text(Lang.t("media.retry"))
                                     .font(FontFactory.font(size: f17, weight: .regular))
-                                    .foregroundStyle(T.accent)
+                                    .foregroundStyle(T.accentFg)
                             }
                         }
                         .frame(maxWidth: .infinity,

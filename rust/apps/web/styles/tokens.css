@@ -194,6 +194,14 @@
   --color-accent: #007aff;
   --color-accent-strong: #0a84ff;
   --color-danger: #E0433A;
+  /* 前景/填充分工（2026-12-28 深色排查）：accent/
+     danger 本体是实心填充面（白字对比），作图标/
+     字形/文字前景压深玻璃最差合成底仅 2.58/2.48；
+     前景档浅色同本体、深色提亮见 dark 块，消费面
+     color/描边/环认 -fg，background 填充认本体。 */
+  --color-accent-fg: #007aff;
+  --color-danger-fg: #E0433A;
+  --color-danger-bright-fg: #ff3b30;
   /* 可更新胶囊填充（2026-12-28，与 iOS
      T.updateBadgeBg 同值）：浅色 danger 红
      实心白字，深色压暗一档见 dark 块。 */
@@ -451,6 +459,7 @@
   --icon-chevron-glyph: 18px; --icon-chevron-slot: 28px;
   --icon-chevron-circle: 24px;
   --icon-chevron-bg: rgba(0, 0, 0, 0.05);
+  --icon-chevron-fg: var(--text-secondary);
   --icon-chevron-optical-x: -0.4px;
   --icon-plugin-size: 24px; --icon-plugin-slot: 38px;
   --icon-empty-size: 28px; --icon-empty-slot: 56px;
@@ -471,7 +480,15 @@
   --icon-weather: var(--color-warning);
   --icon-safe: var(--color-success);
   --icon-warn: var(--color-warning);
-  --icon-danger: var(--color-danger);
+  /* 危险图标认面板提亮档（深色排查同 iOS）。 */
+  --icon-danger: var(--panel-icon-danger);
+  /* 语言代码字标国旗色（2026-12-28 深色可辨性，
+     与 iOS T.lang* 同名同值）：浅色认国旗主色，
+     深色同色相提亮档见 dark 块（旧单值压深玻璃
+     常态底对比 1.11–3.43，低于图形 3:1 下限）。 */
+  --lang-zh: #de2910; --lang-tw: #000095;
+  --lang-us: #3c3b6e; --lang-jp: #bc002d;
+  --lang-kr: #0047a0;
   --editor-column-switch-width: 42px;
   --editor-column-switch-height: 26px;
   --editor-column-switch-inset: 3px;
@@ -533,7 +550,10 @@
     --md-face-highlight-bg: rgba(255, 204, 0, 0.35);
     --md-face-math-bg: rgba(32, 32, 36, 0.45);
     --md-checkbox-border: #b5b5bb;
-    --md-checkbox-checked: #0a84ff;
+    /* 勾选圆深色 #258fff：圆面压最差底 3.18、
+       白勾压圆面 3.25 双过图形线（旧 #0a84ff
+       圆面仅 2.84）。 */
+    --md-checkbox-checked: #258fff;
     --md-checkbox-check: #ffffff;
     --md-callout-note-bg: rgba(10, 132, 255, 0.18);
     --md-callout-warning-bg: rgba(255, 159, 10, 0.16);
@@ -570,12 +590,26 @@
     --editor-menu-icon-color: #409cff;
     --panel-icon-purple: #c77dff;
     --panel-icon-danger: #ff453a;
+    /* 前景提亮档（压最差合成底 accent 3.65 /
+       danger 3.04，与 iOS T.accentFg/dangerFg 同值） */
+    --color-accent-fg: #409cff;
+    --color-danger-fg: #ff453a;
+    --color-danger-bright-fg: #ff453a;
+    /* chevron 字形深色提亮：次级灰叠小圆弱底后
+       仅 2.76，提至 placeholder-strong 档达 3.58 */
+    --icon-chevron-fg: #aeaeb2;
     /* 可更新胶囊深色压暗档（白字对比保 ≥4.5）。 */
     --update-badge-bg: #B92E28;
     --panel-glyph-muted: rgba(216, 216, 222, 0.72);
     --icon-chevron-bg: rgba(255, 255, 255, 0.09);
-    --cat-ops: #7d7aff; --cat-diag: #64d2ff;
+    --cat-ops: #8582ff; --cat-diag: #64d2ff;
     --cat-create: #ff6482; --cat-connector: #ff9f0a;
+    /* 语言字标深色提亮档（同色相，压最差合成底
+       #404042 对比均 ≥3.2；tw 纯蓝紫/us 灰薰衣草/
+       kr 天蓝三蓝仍可分，zh 橙红/jp 粉红可分）。 */
+    --lang-zh: #f25f4b; --lang-tw: #8383ff;
+    --lang-us: #8c8bc1; --lang-jp: #ff4c77;
+    --lang-kr: #358fff;
     --editor-column-switch-off-bg: #48484a;
     --glass-border: var(--glass-content-border);
     --glass-saturate: 1.35;

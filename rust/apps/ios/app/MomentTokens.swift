@@ -64,6 +64,13 @@ enum T {
     static var panelIcon: Color { dyn(0x007AFF, 0x409CFF) }
     static var panelIconPurple: Color { dyn(0xAF52DE, 0xC77DFF) }
     static var panelIconDanger: Color { dyn(0xE0433A, 0xFF453A) }
+    /// 前景/填充分工（2026-12-28 深色排查，与 Web
+    /// --color-*-fg 同值）：accent/danger 本体认实心
+    /// 填充，图标/字形/文字前景认提亮档（面板族
+    /// 同值别名，浅色与本体一致零回归）。
+    static var accentFg: Color { panelIcon }
+    static var dangerFg: Color { panelIconDanger }
+    static var dangerBrightFg: Color { dangerBright }
     /// 弱字形（chevron/空态图标）：alpha 双态 0.72
     /// （旧 0.45 深约 2.8:1、浅约 2.0:1），仍弱于正文。
     static var panelGlyphMuted: Color { dynA(0x626267, 0.72, 0xD8D8DE, 0.72) }
@@ -76,10 +83,19 @@ enum T {
     static var chevronCircleBg: Color {
         dynA(0x000000, 0.05, 0xFFFFFF, 0.09)
     }
+    /// chevron 字形色：次级灰叠小圆弱底深色仅
+    /// 2.76，深色提至 AEAEB2 达 3.58（Web
+    /// --icon-chevron-fg 同值），浅色同次级灰。
+    static var chevronFg: Color {
+        dyn(0x626267, 0xAEAEB2)
+    }
     /// 分类色（图标令牌批：设置入口与插件共用映射）：运维/诊断/
     /// 创作/连接器四类单源，浅色取系统同族深一档
     /// 保图形对比、深色提亮；消费面禁裸系统色。
-    static var catOps: Color { dyn(0x5856D6, 0x7D7AFF) }
+    /// 数据靛深色 8582FF（2026-12-28 裕量：旧
+    /// 7D7AFF 压最差合成底恰 3.00 贴线，提一档
+    /// 达 3.27，与 Web --cat-ops 同值）。
+    static var catOps: Color { dyn(0x5856D6, 0x8582FF) }
     static var catDiag: Color { dyn(0x008080, 0x64D2FF) }
     static var catCreate: Color { dyn(0xD6336C, 0xFF6482) }
     static var catConnector: Color { dyn(0xC93400, 0xFF9F0A) }
@@ -95,7 +111,21 @@ enum T {
     static var iconWeather: Color { warning }
     static var iconSafe: Color { success }
     static var iconWarn: Color { warning }
-    static var iconDanger: Color { danger }
+    /// 危险图标认面板提亮档（2026-12-28 深色排查：
+    /// danger 明暗同值压最差合成底仅 2.48，面板档
+    /// 浅色同 danger、深色 FF453A 达 3.04）。
+    static var iconDanger: Color { panelIconDanger }
+    /// 语言代码字标国旗色（2026-12-28 深色可辨性：
+    /// 浅色认国旗主色不变，深色同色相提亮——旧单值
+    /// tw/us/kr/jp 压深玻璃常态底 #202024 对比
+    /// 1.11–2.46、zh 3.43 临界，低于图形 3:1 下限；
+    /// 深色档压最差合成底 #404042 均 ≥3.2，与 Web
+    /// --lang-* 同名同值，消费面只认本令牌）。
+    static var langZh: Color { dyn(0xDE2910, 0xF25F4B) }
+    static var langTw: Color { dyn(0x000095, 0x8383FF) }
+    static var langUs: Color { dyn(0x3C3B6E, 0x8C8BC1) }
+    static var langJp: Color { dyn(0xBC002D, 0xFF4C77) }
+    static var langKr: Color { dyn(0x0047A0, 0x358FFF) }
     /// 胶囊淡染底透明度单源（状态/必选/签名同
     /// 组件，退役 .12/.14 双档）。
     static let capsuleTintOpacity: Double = 0.12
@@ -298,7 +328,9 @@ enum T {
                 ? 0xB4B4B9 : 0x626267)
         }
     }
-    static var checkChecked: Color { dyn(0x0066CC, 0x0A84FF) }
+    /// 勾选圆深色 258FFF（圆面压最差底 3.18、
+    /// 白勾压圆面 3.25 双过；旧 0A84FF 圆面 2.84）。
+    static var checkChecked: Color { dyn(0x0066CC, 0x258FFF) }
     /// 勾选框边/已选色 UIColor 变体（与 check-
     /// Border/checkChecked 同值）：导出 CSS 变量
     /// 面专用（MD 任务项圆形勾选面，与编辑页
@@ -306,7 +338,7 @@ enum T {
     static var checkBorderUI: UIColor { UIColor { tc in
         UIColor(rgb: tc.userInterfaceStyle == .dark ? 0xB5B5BB : 0x73737A) } }
     static var checkCheckedUI: UIColor { UIColor { tc in
-        UIColor(rgb: tc.userInterfaceStyle == .dark ? 0x0A84FF : 0x0066CC) } }
+        UIColor(rgb: tc.userInterfaceStyle == .dark ? 0x258FFF : 0x0066CC) } }
     static var linkBlue: Color { dyn(0x005BBB, 0x72B7FF) }
     /// 玻璃标签强调色 UIColor 变体（与 glassLabelAccent
     /// 逐值同源，Web --glass-label-accent）：正文行内
@@ -333,11 +365,17 @@ enum T {
     static var fillHoverUI: UIColor {
         UIColor(rgb: 0x7F7F7F).withAlphaComponent(0.06)
     }
-    /// 公式失败原码色（Web .math-source #CC0000，
-    /// editor.css:330 明暗同值）：行内/块级失败态共
-    /// 用。此前误用 T.danger #E0433A（二轮 E6 附带）。
-    static var mathFail: Color { dyn(0xCC0000, 0xCC0000) }
-    static var mathFailUI: UIColor { UIColor(rgb: 0xCC0000) }
+    /// 公式失败原码色：浅色 #CC0000、深色提亮
+    /// FF453A（2026-12-28 深色排查：旧同值压深
+    /// 玻璃仅 2.76，Web .math-source 已认
+    /// --icon-danger 深色同值）。
+    static var mathFail: Color { dyn(0xCC0000, 0xFF453A) }
+    static var mathFailUI: UIColor {
+        UIColor { tc in
+            UIColor(rgb: tc.userInterfaceStyle == .dark
+                ? 0xFF453A : 0xCC0000)
+        }
+    }
     /// 高亮底（Web --fill-highlight rgba(255,204,0,
     /// 0.25)，tokens.css:105）：MD 渲染侧 mark 底，
     /// 与编辑面 applyHighlightTint 同值同源。

@@ -120,7 +120,7 @@ struct BridgeResultBanner: View {
                 }
                 .font(FontFactory.font(
                     size: f13, weight: .bold))
-                .foregroundStyle(T.accent)
+                .foregroundStyle(T.accentFg)
                 .bridgeHitTarget()
             }
         }
@@ -411,7 +411,7 @@ extension BridgeSettingsView {
                     bridge.cancelPairing()
                 }
                 .font(FontFactory.font(size: f14, weight: .regular))
-                .foregroundStyle(T.danger)
+                .foregroundStyle(T.dangerFg)
                 .bridgeHitTarget()
                 .disabled(bridge.pairConfirming)
                 Spacer()
@@ -426,7 +426,7 @@ extension BridgeSettingsView {
                         }
                     }
                     .font(FontFactory.font(size: f14, weight: .regular))
-                    .foregroundStyle(T.accent)
+                    .foregroundStyle(T.accentFg)
                     .bridgeHitTarget()
                 }
             }
@@ -815,7 +815,7 @@ extension BridgePluginSectionView {
                             "bridge.plugin_uninstall"))
                             .font(FontFactory.font(
                                 size: f14, weight: .bold))
-                            .foregroundStyle(T.danger)
+                            .foregroundStyle(T.dangerFg)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                     }

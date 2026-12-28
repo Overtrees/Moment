@@ -520,12 +520,12 @@
         + `<button data-act="pair-cancel" `
         + `${st.pairConfirming ? "disabled" : ""} `
         + `style="min-height:44px;background:none;border:0;`
-        + `color:var(--color-danger,#d70015);font-size:14px">`
+        + `color:var(--color-danger-fg);font-size:14px">`
         + `${esc(t("bridge.pair_cancel"))}</button>`
         + (!wide
           ? `<button data-act="pair-qr-toggle" `
             + `style="min-height:44px;background:none;border:0;`
-            + `color:var(--color-accent,#2379dc);font-size:14px">`
+            + `color:var(--color-accent-fg);font-size:14px">`
             + `${esc(t("bridge.pair_qr_show"))}</button>` : "")
         + `</div></div>`;
       return `<div style="display:flex;flex-wrap:wrap;gap:16px;`
@@ -537,7 +537,7 @@
         ? "var(--color-success,#248a3d)"
         : ["backoff", "revoked"].includes(st.state)
           ? "var(--color-warning,#b26a00)"
-          : "rgba(128,128,128,.7)";
+          : "var(--text-secondary)";
       let body = "";
       if (st.pending && !st.paired) {
         body = pendingHtml(st);
@@ -589,7 +589,7 @@
         + `<div style="display:flex;gap:16px;margin-top:6px">`
         + `<button data-act="key-copy" style="min-height:44px;`
         + `background:none;border:0;font-weight:700;`
-        + `color:var(--color-accent,#2379dc)">`
+        + `color:var(--color-accent-fg)">`
         + `${esc(t(keyCopied ? "bridge.key_copied"
           : "bridge.key_copy"))}</button>`
         + `<button data-act="key-saved" style="min-height:44px;`

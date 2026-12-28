@@ -594,7 +594,7 @@ struct BackupView: View {
                             .font(FontFactory.font(
                                 size: f12,
                                 weight: .regular))
-                            .foregroundStyle(T.danger)
+                            .foregroundStyle(T.dangerFg)
                             .multilineTextAlignment(
                                 .center)
                             .padding(.top, 10)
@@ -702,7 +702,7 @@ struct BackupView: View {
                                     .font(FontFactory.font(
                                         size: f14,
                                         weight: .bold))
-                                    .foregroundStyle(T.danger)
+                                    .foregroundStyle(T.dangerFg)
                                     .frame(maxWidth: .infinity)
                                     .frame(minHeight: 44)
                                     .dialogButtonGlass(
