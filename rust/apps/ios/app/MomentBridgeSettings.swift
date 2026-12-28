@@ -22,6 +22,11 @@ struct BridgeSettingsView: View {
     @ObservedObject private var pluginStore =
         BridgePluginStore.shared
     @StateObject private var nav = BridgeNav()
+    /// 插件专属页（2026-12-28）：页眉锤子
+    /// 菜单三选一，默认商店；窄屏子页眉与
+    /// 宽屏主眉右槽共用同一菜单钮。
+    @State private var pluginPage: PluginPage =
+        .store
     /// 宽屏右栏当前子页（左主右子）：单列走
     /// nav.route push，宽屏点入口只换右栏。
 
@@ -652,6 +657,10 @@ struct BridgeSettingsView: View {
     var body: some View {
         ChromeView(title: Lang.t("bridge.title"),
                    onBack: { dismiss() },
+                   trailing: wide
+                       && nav.wideSub == .plugins
+                       ? AnyView(pluginPageMenu)
+                       : nil,
                    column: .wide) {
             ScrollView {
                 // 双栏左主右子：左控制面（状态/
@@ -805,6 +814,38 @@ private func openSub(_ sub: Sub) {
         }
     }
 
+    /// 插件页锤子菜单钮（2026-12-28）：玻璃
+    /// 圆钮类编辑页更多钮，菜单三项当前项
+    /// 打勾，点选切专属页；三页恒在可再切。
+    private var pluginPageMenu: some View {
+        Menu {
+            ForEach(PluginPage.allCases,
+                    id: \.self) { p in
+                Button {
+                    withAnimation(
+                        .easeInOut(duration: 0.25)) {
+                        pluginPage = p
+                    }
+                } label: {
+                    if p == pluginPage {
+                        Label(Lang.t(p.titleKey),
+                              systemImage:
+                                Icons.checkmark)
+                    } else {
+                        Text(Lang.t(p.titleKey))
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: Icons.hammer)
+                .iconToken(.chrome,
+                           color: T.textMain)
+                .glassControl(radius: Radius.pill)
+        }
+        .accessibilityLabel(Lang.t(
+            "bridge.plugin_page_menu_aria"))
+    }
+
     /// 子页内容单点（宽屏右栏/单列 push 共用）：
     /// 子面容器宽认所在栏（右栏分栏宽/push 整
     /// 宽，单列时二者同值），不直喂整窗谓词。
@@ -813,7 +854,8 @@ private func openSub(_ sub: Sub) {
         switch sub {
         case .plugins:
             BridgePluginSectionView(
-                containerW: subContainerW)
+                containerW: subContainerW,
+                page: $pluginPage)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
         case .status:
@@ -839,7 +881,10 @@ private func openSub(_ sub: Sub) {
             subContent(sub)
         } else {
             BridgeSubPage(
-                title: Lang.t(sub.pageTitleKey)) {
+                title: Lang.t(sub.pageTitleKey),
+                trailing: sub == .plugins
+                    ? AnyView(pluginPageMenu)
+                    : nil) {
                 subContent(sub)
             }
         }
@@ -876,6 +921,7 @@ private func openSub(_ sub: Sub) {
 /// 扩展子页壳：返回 dismiss，内容 subContent。
 private struct BridgeSubPage<Content: View>: View {
     let title: String
+    var trailing: AnyView? = nil
     @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var langStore: LangStore
@@ -883,6 +929,7 @@ private struct BridgeSubPage<Content: View>: View {
     var body: some View {
         ChromeView(title: title,
                    onBack: { dismiss() },
+                   trailing: trailing,
                    column: .wide) {
             ScrollView {
                 content()

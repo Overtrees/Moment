@@ -9801,6 +9801,21 @@ if "function backgroundStatus()" not in panel \
         or panel.count("t.callsEmpty") != 1 \
         or "atMs: Date.now()" not in relay:
     fail.append("panel 后台任务时序单选缺失/旧常驻残留")
+# 2026-12-28 插件专属页：页眉锤子菜单三项
+# 当前打勾、默认商店单呈对应列、其他安装
+# 独立卡仅开发模式显+高度透明过渡、开发
+# 模式归开发者页（已安装页无 dev 卡）。
+if 'let pluginPage = "store"' not in panel \
+        or "data-act=\"plugin-page-menu\"" not in panel \
+        or "data-plugin-page" not in panel \
+        or "aria-checked" not in panel \
+        or "function renderDeveloper()" not in panel \
+        or "data-role=\"other-install-card\"" not in panel \
+        or "const other = devMode" not in panel \
+        or "transition:max-height" not in panel \
+        or "showOther" in panel \
+        or panel.count("data-role=\"dev-mode\"") != 1:
+    fail.append("panel 插件专属页/锤子菜单/其他安装门控缺失")
 # 负对照：旧形态回潮即红（独立 grants 账、read
 # 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
 for bad, src, name in (

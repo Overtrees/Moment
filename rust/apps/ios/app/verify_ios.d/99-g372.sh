@@ -1,0 +1,74 @@
+# verify_ios 分段 99：组 [372] 插件专属页
+# （2026-12-28 用户裁定）：页眉锤子菜单
+# 三选一专属页、默认商店、其他安装独立
+# 卡仅开发者模式显+过渡。负对照：菜单
+# 删项/门控删/三组同页任一即红。
+echo "[372] 插件专属页锤子菜单/其他安装门控（负对照：删菜单项/删门控即红）"
+ord372=$(python3 - <<'PYEOF'
+import json
+def code(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+pl = code("MomentBridgePluginSettings.swift")
+bs = code("MomentBridgeSettings.swift")
+ic = code("MomentIcons.swift")
+packs = {c: json.load(open(
+    "../../web/lang/" + c + ".json"))
+    for c in ["zh-CN", "zh-TW", "en-US",
+              "ja-JP", "ko-KR"]}
+def pages_ok(src):
+    return all(x in src for x in (
+        "case store, installed, developer",
+        "switch page",
+        "case .store:", "case .installed:",
+        "case .developer:"))
+def gated(src):
+    i = src.find("if store.developerMode {")
+    j = src.find("otherInstallGroup", i)
+    return 0 <= i < j and \
+        ".transition(" in src[j:j + 300]
+checks = {
+  "pages_three": pages_ok(pl),
+  "pages_mutation_red": not pages_ok(
+      pl.replace("case .developer:",
+                 "case .dev:")),
+  "default_store":
+      "pluginPage: PluginPage =\n        .store" in bs
+      or "pluginPage: PluginPage = .store" in bs,
+  "hammer_menu":
+      "Icons.hammer" in bs
+      and "PluginPage.allCases" in bs
+      and "Icons.checkmark" in bs
+      and 'static let hammer = "hammer.fill"'
+          in ic,
+  "menu_both_headers":
+      bs.count("pluginPageMenu") >= 3
+      and "trailing: sub == .plugins" in bs
+      and "nav.wideSub == .plugins" in bs,
+  "other_card_gated": gated(pl),
+  "other_gate_mutation_red": not gated(
+      pl.replace("if store.developerMode {",
+                 "if true {", 1)),
+  "other_not_in_store_card":
+      "otherInstallSection" not in pl
+      and "showOtherInstall" not in pl,
+  "page_transition":
+      ".transition(.opacity.combined(" in pl
+      and "value: page" in pl
+      and "value: store.developerMode" in pl,
+  "lang_five": all(all(p.get(k) for k in (
+      "bridge.plugin_tab_store",
+      "bridge.plugin_page_menu_aria"))
+      for p in packs.values()),
+}
+bad = [k for k, v in checks.items() if not v]
+print("CC372 FAIL " + ",".join(bad) if bad
+      else "CC372 OK")
+PYEOF
+)
+if [ "$ord372" = "CC372 OK" ]; then
+  ok "CC372 插件专属页/锤子菜单/其他安装门控齐"
+else
+  bad "CC372 缺项：$ord372"
+fi

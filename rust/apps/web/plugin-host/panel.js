@@ -648,9 +648,11 @@
     let storeError = null;
     let busy = false;
     let view = "home"; // home | plugins | advanced
+    // 插件专属页（2026-12-28）：页眉锤子
+    // 菜单三选一，默认商店，只呈对应面。
+    let pluginPage = "store";
     let devMode = load(LS_DEV, false) === true;
     let category = "all";
-    let showOther = false;
     // AI 权限卡：仅配对后出现，调整模式由卡内
     // 调整钮切换（非调整态格只呈状态）；出现
     // 动画只在未配对→配对的首次出现播一次，
@@ -757,10 +759,22 @@
       max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;
       padding:20px;box-sizing:border-box">
       <div style="display:flex;justify-content:space-between;
-        align-items:center">
+        align-items:center;position:relative">
         <strong data-role="panel-title" style="font-size:17px">
           ${esc(t.title)}</strong>
-        <button data-act="close">${esc(t.close)}</button></div>
+        <span style="display:flex;gap:8px;align-items:center">
+        <button data-act="plugin-page-menu" aria-haspopup="menu"
+          aria-expanded="false" style="display:none;width:40px;
+          height:40px;border-radius:50%;padding:0;
+          font-size:17px;line-height:1"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.8 3.2a4.6 4.6 0 0 0-5.9 5.6L3 13.7a2.1 2.1 0 1 0 3 3l4.9-4.9a4.6 4.6 0 0 0 5.6-5.9l-2.7 2.7-2.4-.6-.6-2.4 2.9-2.4zM12.6 13.4l7.2 7.2a1.8 1.8 0 1 1-2.5 2.5l-7.2-7.2a1.8 1.8 0 0 1 2.5-2.5z"/></svg></button>
+        <button data-act="close">${esc(t.close)}</button></span>
+        <div data-role="plugin-page-panel" role="menu"
+          style="display:none;position:absolute;right:0;top:48px;
+          z-index:5;min-width:168px;padding:6px;
+          background:var(--primary-bg,#fff);
+          border:.5px solid rgba(128,128,128,.35);
+          border-radius:16px;
+          box-shadow:0 12px 32px rgba(0,0,0,.18)"></div></div>
       <div data-role="body" style="margin-top:12px">
         ${esc(t.loading)}</div>
       <pre data-role="result" style="white-space:pre-wrap;
@@ -770,6 +784,62 @@
     const resultEl = root.querySelector("[data-role=result]");
     const titleEl = root.querySelector(
       "[data-role=panel-title]");
+    // 页眉锤子菜单（2026-12-28）：插件页
+    // 恒在，菜单三项当前项打勾，点选切
+    // 专属页；点外/再点钮关闭。
+    const pageMenuBtn = root.querySelector(
+      "[data-act=plugin-page-menu]");
+    const pagePanel = root.querySelector(
+      "[data-role=plugin-page-panel]");
+    const PLUGIN_PAGES = [
+      ["store", "bridge.plugin_tab_store"],
+      ["installed",
+        "bridge.plugin_tab_installed"],
+      ["developer", "bridge.adv_developer"]];
+    function closePageMenu() {
+      pagePanel.style.display = "none";
+      pageMenuBtn.setAttribute(
+        "aria-expanded", "false");
+    }
+    pageMenuBtn.setAttribute("aria-label",
+      lt("bridge.plugin_page_menu_aria",
+        t.plugins));
+    pageMenuBtn.onclick = (ev) => {
+      ev.stopPropagation();
+      const open = pagePanel.style.display
+        !== "none";
+      if (open) { closePageMenu(); return; }
+      pagePanel.innerHTML = PLUGIN_PAGES.map(
+        ([id, key]) =>
+          `<button role="menuitemradio"
+            aria-checked="${pluginPage === id}"
+            data-plugin-page="${id}"
+            style="display:flex;width:100%;
+            justify-content:space-between;
+            border:none;background:none;
+            padding:10px 12px;text-align:left;
+            ${pluginPage === id
+              ? "font-weight:700" : ""}">
+            <span>${esc(lt(key, id))}</span>
+            <span aria-hidden="true">${
+              pluginPage === id ? "✓" : ""}</span>
+            </button>`).join("");
+      pagePanel.style.display = "block";
+      pageMenuBtn.setAttribute(
+        "aria-expanded", "true");
+      pagePanel.querySelectorAll(
+        "[data-plugin-page]").forEach((el) =>
+        el.onclick = () => {
+          pluginPage = el.dataset.pluginPage;
+          closePageMenu();
+          renderPlugins();
+        });
+    };
+    root.addEventListener("click", (ev) => {
+      if (!pagePanel.contains(ev.target)
+          && ev.target !== pageMenuBtn)
+        closePageMenu();
+    });
     const showResult = (v) => {
       resultEl.textContent = t.result + "\n"
         + (typeof v === "string" ? v
@@ -1863,6 +1933,9 @@
       titleEl.textContent = view === "plugins"
         ? t.plugins : view === "advanced"
           ? t.runStatus : t.title;
+      pageMenuBtn.style.display =
+        view === "plugins" ? "" : "none";
+      if (view !== "plugins") closePageMenu();
       if (view === "plugins") renderPlugins();
       else if (view === "advanced") renderAdvanced();
       else renderHome();
@@ -2086,14 +2159,22 @@
     // 已安装卡片组在后各自独立（宽档双列、窄档
     // 单列序不变），开发模式在已安装组下方。
     function renderPlugins() {
+      // 专属页单呈（2026-12-28）：当前页
+      // 只挂对应列，宽屏列内卡组双列由
+      // mn-cols 承接不挤；切页淡入轻移。
+      const col = pluginPage === "store"
+        ? "store-col" : pluginPage === "installed"
+          ? "installed-col" : "developer-col";
       bodyEl.innerHTML = backBtn()
-        + `<div class="mn-cols">
-            <div data-role="store-col"></div>
-            <div data-role="installed-col"></div>
+        + `<div class="mn-cap-in"
+            data-plugin-page-view="${pluginPage}">
+            <div data-role="${col}"></div>
           </div>`;
       wireNav(bodyEl);
-      renderInstalled();
-      renderStore();
+      if (pluginPage === "store") renderStore();
+      else if (pluginPage === "installed")
+        renderInstalled();
+      else renderDeveloper();
     }
     function wireUpdateButtons(scope) {
       scope.querySelectorAll("[data-update]")
@@ -2109,13 +2190,72 @@
             }
           }));
     }
+    // 开发者专属页（2026-12-28）：开发模式
+    // 开关与系统分享同卡，开关与商店页
+    // 其他安装卡显隐同源即时联动。
+    function renderDeveloper() {
+      const colEl = bodyEl.querySelector(
+        "[data-role=developer-col]");
+      if (!colEl) return;
+      const unsignedN = Object.keys(plugins)
+        .filter((id) =>
+          !plugins[id].manifest.signature).length;
+      colEl.innerHTML = card(`<div data-role="dev-mode"
+            style="display:flex;align-items:center;gap:10px">
+            <span style="flex:1"><strong>${esc(t.devMode)}</strong>
+            ${note((devMode ? t.enabled : t.disabled)
+              + (unsignedN
+                ? " · " + esc(lt(
+                    "bridge.adv_unsigned_count",
+                    t.unsigned + " {count}").replace(
+                      "{count}", unsignedN))
+                : ""))}</span>
+            <input type="checkbox" data-act="dev-mode"
+              data-safety="moment.safety.config"
+              aria-label="${esc(t.devMode)}"
+              ${devMode ? "checked" : ""}>
+          </div>
+          <div data-role="share-mode"
+            style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            <span style="flex:1"><strong>${esc(lt(
+              "bridge.plugin_share", t.shareMode))}</strong>
+            ${note(shareOn() ? t.enabled : t.disabled)}</span>
+            <input type="checkbox" data-act="share-mode"
+              data-safety="moment.safety.config"
+              aria-label="${esc(t.shareMode)}"
+              ${shareOn() ? "checked" : ""}>
+          </div>`);
+      colEl.querySelector("[data-act=dev-mode]")
+        .onchange = (el) => {
+          const on = el.target.checked;
+          if (on && !confirm(
+              lt("bridge.adv_dev_confirm_title",
+                t.devConfirmTitle) + "\n"
+              + lt("bridge.adv_dev_confirm_note",
+                t.devConfirmNote))) {
+            el.target.checked = false;
+            return;
+          }
+          devMode = on;
+          save(LS_DEV, devMode);
+          log("plugin dev mode " + (on ? "on" : "off")
+            + " src=plugin-panel");
+          renderDeveloper();
+        };
+            colEl.querySelector("[data-act=share-mode]")
+        .onchange = (el) => {
+          save(LS_SHARE, el.target.checked);
+          log("plugin share "
+            + (el.target.checked ? "on" : "off")
+            + " src=plugin-panel");
+          renderDeveloper();
+        };
+    }
     function renderInstalled() {
       const colEl = bodyEl.querySelector(
         "[data-role=installed-col]");
       if (!colEl) return;
       const ids = Object.keys(plugins);
-      const unsignedN = ids.filter((id) =>
-        !plugins[id].manifest.signature).length;
       const headHtml = `<div style="display:flex;
         justify-content:space-between;align-items:center">
         <strong>${esc(lt(
@@ -2127,10 +2267,8 @@
               + esc(t.update) : ""}</strong>
         <button data-act="check-updates">
           ${esc(t.checkUpdates)}</button></div>`;
-      // 已安装卡片组（空态卡常驻）+ 开发模式卡
-      // 在其下方（条11）：开启须确认，开启后可
-      // 装未签名且常驻标记，状态文本呈开关现值
-      // 与未签名件数。
+      // 已安装专属页卡片组（空态卡常驻）；
+      // 开发模式归开发者页。
       colEl.innerHTML = card(headHtml + (ids.length
         ? ids.map((id) => {
           const rec = plugins[id];
@@ -2168,32 +2306,7 @@
         }).join("")
         : `<div data-role="installed-empty"
             style="padding:16px 0;opacity:.7">
-            ${esc(t.installedEmpty)}</div>`))
-        + card(`<div data-role="dev-mode"
-            style="display:flex;align-items:center;gap:10px">
-            <span style="flex:1"><strong>${esc(t.devMode)}</strong>
-            ${note((devMode ? t.enabled : t.disabled)
-              + (unsignedN
-                ? " · " + esc(lt(
-                    "bridge.adv_unsigned_count",
-                    t.unsigned + " {count}").replace(
-                      "{count}", unsignedN))
-                : ""))}</span>
-            <input type="checkbox" data-act="dev-mode"
-              data-safety="moment.safety.config"
-              aria-label="${esc(t.devMode)}"
-              ${devMode ? "checked" : ""}>
-          </div>
-          <div data-role="share-mode"
-            style="display:flex;align-items:center;gap:10px;margin-top:10px">
-            <span style="flex:1"><strong>${esc(lt(
-              "bridge.plugin_share", t.shareMode))}</strong>
-            ${note(shareOn() ? t.enabled : t.disabled)}</span>
-            <input type="checkbox" data-act="share-mode"
-              data-safety="moment.safety.config"
-              aria-label="${esc(t.shareMode)}"
-              ${shareOn() ? "checked" : ""}>
-          </div>`);
+            ${esc(t.installedEmpty)}</div>`));
       colEl.querySelector("[data-act=check-updates]")
         .onclick = () => guarded("check-updates", async () => {
           await loadStore(true);
@@ -2206,32 +2319,7 @@
                 + " " + p.version).join("\n")
             : t.upToDate);
         });
-      colEl.querySelector("[data-act=dev-mode]")
-        .onchange = (el) => {
-          const on = el.target.checked;
-          if (on && !confirm(
-              lt("bridge.adv_dev_confirm_title",
-                t.devConfirmTitle) + "\n"
-              + lt("bridge.adv_dev_confirm_note",
-                t.devConfirmNote))) {
-            el.target.checked = false;
-            return;
-          }
-          devMode = on;
-          save(LS_DEV, devMode);
-          log("plugin dev mode " + (on ? "on" : "off")
-            + " src=plugin-panel");
-          renderInstalled();
-        };
       wireUpdateButtons(colEl);
-      colEl.querySelector("[data-act=share-mode]")
-        .onchange = (el) => {
-          save(LS_SHARE, el.target.checked);
-          log("plugin share "
-            + (el.target.checked ? "on" : "off")
-            + " src=plugin-panel");
-          renderInstalled();
-        };
       colEl.querySelectorAll("[data-enable]")
         .forEach((el) => el.onchange = () => {
           const id = el.dataset.enable;
@@ -3011,12 +3099,18 @@
       const visible = entries.filter((p) =>
         category === "all"
         || (p.icon && p.icon.tint) === category);
-      const other = `<div style="margin-top:16px">
-        <button data-act="other-install" aria-expanded="${showOther}">
-          ${esc(t.otherInstall)} ${showOther ? "▾" : "▸"}</button>
-        <div data-role="other" style="display:${showOther
-          ? "block" : "none"};margin-top:10px">
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+      // 其他安装独立卡（2026-12-28 自商店
+      // 卡内分出、置商店卡下方）：仅开发者
+      // 模式显，高度+透明度过渡衔接。
+      const other = devMode
+        ? `<div data-role="other-install-card"
+            style="overflow:hidden;max-height:0;
+            opacity:0;transform:translateY(-6px);
+            transition:max-height .32s ease,
+            opacity .28s ease,transform .32s ease">`
+          + card(`<strong>${esc(t.otherInstall)}</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;
+            margin-top:10px">
             <input data-role="link-url" type="url" inputmode="url"
               placeholder="${esc(t.linkPlaceholder)}"
               style="flex:1;min-width:180px">
@@ -3029,8 +3123,9 @@
             <input data-role="file-input" type="file"
               accept=".mplugin,.js" style="display:none">
           </div>
-          ${note(lt("bridge.plugin_link_note", ""))}
-        </div></div>`;
+          ${note(lt("bridge.plugin_link_note", ""))}`)
+          + `</div>`
+        : "";
       // 商店卡片组（空态/错误态卡常驻）。
       listEl.innerHTML = card(
         `<div style="display:flex;justify-content:space-between;
@@ -3073,7 +3168,14 @@
           : `<div data-role="store-empty"
               style="padding:16px 0;opacity:.7">
               ${esc(t.storeEmpty)}</div>`)
-        + other);
+        ) + other;
+      const otherCard = listEl.querySelector(
+        "[data-role=other-install-card]");
+      if (otherCard) requestAnimationFrame(() => {
+        otherCard.style.maxHeight = "320px";
+        otherCard.style.opacity = "1";
+        otherCard.style.transform = "none";
+      });
       listEl.querySelector("[data-act=refresh-store]")
         .onclick = () => guarded("store-refresh", async () => {
           await loadStore(true);
@@ -3095,11 +3197,8 @@
       listEl.querySelectorAll("[data-view-installed]")
         .forEach((el) => el.onclick = () => {
           detailId = el.dataset.viewInstalled;
-          renderInstalled();
-          const col = bodyEl.querySelector(
-            "[data-role=installed-col]");
-          if (col) col.scrollIntoView(
-            { behavior: "smooth", block: "start" });
+          pluginPage = "installed";
+          renderPlugins();
         });
       listEl.querySelectorAll("[data-install]")
         .forEach((el) => el.onclick = () =>
@@ -3117,12 +3216,6 @@
                 + " " + m.version);
             }
           }));
-      const otherBtn = listEl.querySelector(
-        "[data-act=other-install]");
-      otherBtn.onclick = () => {
-        showOther = !showOther;
-        renderStore();
-      };
       const linkBtn = listEl.querySelector(
         "[data-act=link-install]");
       if (linkBtn) linkBtn.onclick = () =>

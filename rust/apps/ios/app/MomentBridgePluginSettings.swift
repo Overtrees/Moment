@@ -9,10 +9,29 @@
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+/// 插件页专属页（2026-12-28 用户裁定）：
+/// 页眉锤子菜单三选一，当前页只呈对应
+/// 专属面，不再三卡组同页挤排。默认商店。
+enum PluginPage: String, CaseIterable {
+    case store, installed, developer
+    var titleKey: String {
+        switch self {
+        case .store:
+            return "bridge.plugin_tab_store"
+        case .installed:
+            return "bridge.plugin_tab_installed"
+        case .developer:
+            return "bridge.adv_developer"
+        }
+    }
+}
 struct BridgePluginSectionView: View {
     /// 所在面实际容器内容宽（272 批：右栏
     /// 分栏宽单列、全宽 push 达阈值双列）。
     var containerW: CGFloat
+    /// 当前专属页（页眉锤子菜单写、父级
+    /// 持有，窄屏子页眉/宽屏主眉共用）。
+    @Binding var page: PluginPage
     /// 卡内可用宽（外层卡横垫 2×16）。
     private var innerW: CGFloat {
         max(0, containerW - 32)
@@ -68,8 +87,6 @@ struct BridgePluginSectionView: View {
         @Published var toastRetry: String?
         /// 商店分类筛选（认既有 tint 分类）。
         @Published var category = "all"
-        /// 其他安装方式展开态（侧载次级区）。
-        @Published var showOtherInstall = false
         @Published var confirmDevMode = false
         @Published var downloadingId: String?
         /// 链接直装输入与下载态（2026-12-26）。
@@ -77,13 +94,11 @@ struct BridgePluginSectionView: View {
         @Published var linkLoading = false
     }
     var body: some View {
-        // 商店/已安装拆独立卡组（2026-12-27，
-        // tab 分段退役）：先商店（获得）后已
-        // 安装（生命周期），开发模式在已安装
-        // 分组下面。双列认容器宽：宽屏右栏/
-        // 全宽 push 时组内行双列网格，组序与
-        // 空态（商店空/已安装空各自空卡）不
-        // 随形态跳变。
+        // 专属页单选（2026-12-28）：锤子菜单
+        // 切商店/已安装/开发者，当前页只呈
+        // 对应面；切页淡入轻移不跳闪。双列
+        // 认容器宽：宽屏右栏/全宽 push 时组
+        // 内行双列网格，空态不随形态跳变。
         VStack(alignment: .leading, spacing: 0) {
             if let notice = host.timeoutNotice {
                 timeoutBanner(notice)
@@ -96,10 +111,39 @@ struct BridgePluginSectionView: View {
                         ? nil : { retryToast() })
                     .padding(.bottom, 12)
             }
-            storeGroup
-            installedGroup
-            developerGroup
-            if store.developerMode,
+            Group {
+                switch page {
+                case .store:
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        storeGroup
+                        // 其他安装独立卡（2026-
+                        // 12-28）：仅开发者模式
+                        // 显，高度+透明度过渡、
+                        // 下方平滑让位不硬跳。
+                        if store.developerMode {
+                            otherInstallGroup
+                                .transition(
+                                    .opacity.combined(
+                                        with: .move(
+                                            edge: .top)))
+                        }
+                    }
+                case .installed:
+                    installedGroup
+                case .developer:
+                    developerGroup
+                }
+            }
+            .id(page)
+            .transition(.opacity.combined(
+                with: .offset(y: 8)))
+            .animation(.easeInOut(duration: 0.25),
+                       value: page)
+            .animation(.easeInOut(duration: 0.3),
+                       value: store.developerMode)
+            if page == .developer,
+               store.developerMode,
                let notice = ui.notice {
                 Text(notice)
                     .font(FontFactory.font(
@@ -593,34 +637,21 @@ struct BridgePluginSectionView: View {
                     indexRow(entry)
                 }
             }
-            // 侧载收进商店组（272 批）：获得面
-            // 归商店，已安装组不出现导入/链接。
-            otherInstallSection
         }
         .padding(.top, 4)
     }
-    /// 侧载次级区（商店组内）：导入/链接
-    /// 直装收起，不抢商店主路径；开发者
-    /// 模式在已安装组下。机制不变，只迁归属。
+    /// 其他安装独立卡组（2026-12-28 自商店
+    /// 卡内分出，置商店卡下方）：仅开发者
+    /// 模式显（body 门控+过渡），导入/链接
+    /// 直装机制不变。
     @ViewBuilder
-    private var otherInstallSection: some View {
-        Button {
-            ui.showOtherInstall.toggle()
-        } label: {
-            HStack(spacing: 6) {
-                Text(Lang.t(
+    private var otherInstallGroup: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                text: Lang.t(
                     "bridge.plugin_other_install"))
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(T.accent)
-                RowChevron(expanded: ui.showOtherInstall)
-                Spacer()
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .bridgeHitTarget()
-        if ui.showOtherInstall {
+            VStack(alignment: .leading,
+                   spacing: 10) {
             Button(Lang.t("bridge.plugin_import")) {
                 ui.importing = true
             }
@@ -660,6 +691,12 @@ struct BridgePluginSectionView: View {
                 .font(FontFactory.font(
                     size: f12, weight: .regular))
                 .foregroundStyle(T.textSecondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
         }
     }
     private var filteredEntries:

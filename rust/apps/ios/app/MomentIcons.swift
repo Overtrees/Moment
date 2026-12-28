@@ -65,6 +65,8 @@ enum Icons {
     static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"
     static let ellipsis = "ellipsis"
     static let ellipsisCircle = "ellipsis.circle"
+    /// 插件页专属页菜单钮（2026-12-28）。
+    static let hammer = "hammer.fill"
     static let checkmark = "checkmark"
     static let checkmarkCircle = "checkmark.circle"
     static let checkmarkCircleFill = "checkmark.circle.fill"
