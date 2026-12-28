@@ -103,6 +103,13 @@ extension EditorView {
                      surface: String,
                      scope: Range<Int>?,
                      reason: CaretFollowReason = .caret) {
+        // 286 判别：自研推滚停用，只认系统自动
+        // reveal（判别结论入账后整替落码）。
+        DiagLog.shared.logOnce(
+            "caret-disc-auto-\(surface)", .info,
+            "EDIT caret disc auto-reveal surface="
+            + "\(surface) src=editor-caret")
+        return
         guard let bid = editor.editingBlockId
                 ?? editor.focusBlockId,
               let idx = editor.blocks.firstIndex(

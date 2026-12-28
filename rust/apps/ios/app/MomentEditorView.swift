@@ -466,11 +466,10 @@ struct EditorView: View {
         // 时计数，普通打开零开销（guard 即返回）。
         editor.noteBodyPass()
         return ZStack(alignment: .top) {
-            // 内容层对键盘安全区免疫（0.9.48，治 S3）：
-            // 滚动框高不随键盘动画逐帧变，遮挡量改由
-            // 内容底 padding 落定后一次应用（ui.kbPad）。
+            // 286 判别（kb-avoid-emptytail）：恢复
+            // 系统键盘安全区、停用自研 followCaret，
+            // 判 SwiftUI 是否自动 reveal 光标行。
             contentArea
-                .ignoresSafeArea(.keyboard, edges: .bottom)
                 .onTapGesture {
                     // 卡编辑态点外退出（惰性区域路）：
                     // 本容器级 tap 只达行间空白/热区

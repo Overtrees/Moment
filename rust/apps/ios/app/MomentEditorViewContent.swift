@@ -144,8 +144,7 @@ extension EditorView {
                      duoChrome.editorContentTrailingPad)
             .padding(.top, editorTopPadNow)
             .padding(.bottom,
-                duoChrome.editorKbBottomPad(dual: false,
-                kbPad: ui.kbPad))
+                duoChrome.editorBottomPad(dual: false))
             // 块顶表单系（线E F4）：内容根坐标
             // 空间，行 frameMin* 恒内容坐标，
             // 与游程 convert-to-sv 同系，滚动
@@ -716,8 +715,7 @@ extension EditorView {
                     .padding(.top,
                              editorTopPadNow)
                     .padding(.bottom,
-                        duoChrome.editorKbBottomPad(dual: true,
-                        kbPad: ui.kbPad))
+                        duoChrome.editorBottomPad(dual: true))
                     .coordinateSpace(
                         name: "editorContent")
                     .onGeometryChange(for: CGFloat.self) {
@@ -789,8 +787,7 @@ extension EditorView {
                         .padding(.top,
                                  editorTopPadNow)
                         .padding(.bottom,
-                            duoChrome.editorKbBottomPad(dual: true,
-                            kbPad: ui.kbPad))
+                            duoChrome.editorBottomPad(dual: true))
                         .coordinateSpace(
                             name: "editorContent")
                         .onGeometryChange(
@@ -877,8 +874,7 @@ extension EditorView {
                          duoChrome.editorContentTrailingPad)
                 .padding(.top, editorTopPadNow)
                 .padding(.bottom,
-                    duoChrome.editorKbBottomPad(dual: true,
-                    kbPad: ui.kbPad))
+                    duoChrome.editorBottomPad(dual: true))
                 .coordinateSpace(name: "editorContent")
                 .onGeometryChange(for: CGFloat.self) {
                     geo in geo.size.height
