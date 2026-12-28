@@ -847,7 +847,11 @@ private func openSub(_ sub: Sub) {
                 }
             }
         } label: {
-            HammerSparkIcon(size: 24)
+            // 字形盒 22 同自绘图标族、乘
+            // chromeScale 同铬面图标缩放。
+            HammerSparkIcon(
+                size: 22 * SubpageLayout
+                    .tier.chromeScale)
                 .frame(
                     width: IconToken.chrome
                         .slotSize(

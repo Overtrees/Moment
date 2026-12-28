@@ -771,15 +771,22 @@ struct PermExclusionBadge: View {
 
 /// 锤子火花图标（2026-12-28 用户选定
 /// 变体 B）：35° 极简线条锤 + 三短芒
-/// 火花，几何认 SVG 定版源 48 盒等比
-/// 缩至字形盒 24。插件页专属页菜单钮
+/// 火花，几何认 24 坐标系、字形盒 22。
+/// 插件页专属页菜单钮
 /// 专用；锤体认调用方色、火花认警告
-/// 语义色，深浅可辨。线宽认系统字重
-/// 两档（FontHub legibility 单源：常规
-/// 锤体 1.7/火花 1.3，粗体文本开锤体
-/// 2.3/火花 1.8，与 SF 符号随粗体文本
-/// 加粗同义，自绘 Canvas 不自响应须显
-/// 式认档）。Web 同几何同两档线宽。
+/// 语义色，深浅可辨。与自绘图标族同账
+/// （2026-12-28 一致性审计）：字形盒 22
+/// 同导出/权限字形、常规描边 2 同族线
+/// 宽（火花次级 1.5）、墨迹光学偏移
+/// -1.5 坐标单位居中圆钮（原墨迹中心
+/// 右偏 3.1、盒 24 与 Web 22 不一致、
+/// 描边 1.7 薄于同排粗体铬面图标）。
+/// 线宽认系统字重两档（FontHub
+/// legibility 单源：常规锤体 2/火花
+/// 1.5，粗体文本开锤体 2.6/火花 2，
+/// 与 SF 符号随粗体文本加粗同义，自绘
+/// Canvas 不自响应须显式认档）。Web
+/// 同几何同盒同两档线宽同偏移。
 struct HammerSparkIcon: View {
     var color: Color = T.textMain
     var size: CGFloat = 22
@@ -789,14 +796,19 @@ struct HammerSparkIcon: View {
         fontHub.legibility == .bold
     }
     private var bodyStroke: CGFloat {
-        bold ? 2.3 : 1.7
+        bold ? 2.6 : 2.0
     }
     private var sparkStroke: CGFloat {
-        bold ? 1.8 : 1.3
+        bold ? 2.0 : 1.5
     }
     var body: some View {
         Canvas { ctx, size in
             let k = size.width / 24
+            // 光学居中：墨迹视觉中心右偏，
+            // 左移 1.5 坐标单位对齐圆钮心
+            // （同 RowChevron 光学偏移口径）。
+            var ctx = ctx
+            ctx.translateBy(x: -1.5 * k, y: 0)
             func pt(_ x: CGFloat,
                     _ y: CGFloat) -> CGPoint {
                 CGPoint(x: x * k, y: y * k)
