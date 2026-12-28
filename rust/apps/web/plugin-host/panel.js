@@ -790,7 +790,7 @@
         <button data-act="plugin-page-menu" aria-haspopup="menu"
           aria-expanded="false" style="display:none;width:40px;
           height:40px;border-radius:50%;padding:0;
-          font-size:17px;line-height:1"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g stroke="var(--color-warning,#ff9500)" stroke-width="1.9" stroke-linecap="round"><path d="M9.6 12.6 7.2 10.8M11.4 11.8 10.8 9.2M13.4 12.2 15.2 10.2"/></g><path d="M16.4 6.2 11.8 13.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M13.2 2.6 20.2 5.4 18.4 9.6 11.6 6.6Z" fill="currentColor"/><path d="M4.2 16.2h15.6l-3.6 2.4h-2.8v2.2h-2.8v-2.2H7.8Z" fill="currentColor"/><ellipse cx="12" cy="15" rx="1.6" ry="1.15" fill="var(--color-warning,#ff9500)"/></svg></button>
+          font-size:17px;line-height:1"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g stroke="var(--color-warning,#ff9500)" stroke-width="1.3" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></svg></button>
         <button data-act="close">${esc(t.close)}</button></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;

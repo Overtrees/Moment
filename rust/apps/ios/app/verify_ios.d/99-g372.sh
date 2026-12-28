@@ -38,10 +38,11 @@ checks = {
       "pluginPage: PluginPage =\n        .store" in bs
       or "pluginPage: PluginPage = .store" in bs,
   "hammer_menu":
-      "ForgeGlyphIcon" in bs
+      "HammerSparkIcon" in bs
       and "PluginPage.allCases" in bs
       and "Icons.checkmark" in bs
-      and "struct ForgeGlyphIcon" in ic
+      and "struct HammerSparkIcon" in ic
+      and "ForgeGlyphIcon" not in bs + ic
       and "Icons.hammer" not in bs + ic,
   "store_filter_first":
       pl.find("storeFilterCard")

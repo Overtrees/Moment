@@ -837,7 +837,7 @@ private func openSub(_ sub: Sub) {
                 }
             }
         } label: {
-            ForgeGlyphIcon(size: 24)
+            HammerSparkIcon(size: 24)
                 .frame(
                     width: IconToken.chrome
                         .slotSize(
