@@ -116,6 +116,12 @@ struct BridgeScopeEditorView: View {
             .padding(.top, 6)
         }
         .padding(20)
+        // 横屏 sheet 满幅时内容限宽居中
+        // （2026-12-28 真机重叠错位同治：
+        // 行不拉满整屏、开关不贴远缘；
+        // 560 同导出面板宽限，竖屏不变）。
+        .frame(maxWidth: 560, alignment: .leading)
+        .frame(maxWidth: .infinity)
         // 授权配置面不可驱动（一期⑦）。
         .accessibilityIdentifier(
             "moment.safety.scope-editor")

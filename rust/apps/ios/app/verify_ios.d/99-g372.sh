@@ -285,6 +285,26 @@ checks = {
       pl.replace(
           "Color.clear.overlayCard(radius: 0)",
           ".presentationBackground(T.bg)"),
+  "scope_sheet_glass_width":
+      # 横屏权限调整弹窗重叠根治：sheet
+      # 底认浮层玻璃遮蔽双栏底页、内容
+      # 限宽居中不拉满；调用详情同族。
+      "Color.clear.overlayCard(radius: 0)" in bs
+      and ".frame(maxWidth: 560" in code(
+          "MomentBridgeScopeEditor.swift")
+      and "Color.clear.overlayCard(radius: 0)"
+          in code("MomentBridgeAdvanced.swift")
+      and ".frame(maxWidth: 560" in code(
+          "MomentBridgeAdvanced.swift"),
+  "scope_sheet_glass_mutation_red":
+      "Color.clear.overlayCard(radius: 0)" not in
+      bs.replace(
+          "Color.clear.overlayCard(radius: 0)",
+          "Color.clear", 1)
+      or ".frame(maxWidth: 560" not in code(
+          "MomentBridgeScopeEditor.swift").replace(
+          ".frame(maxWidth: 560",
+          ".frame(maxWidth: .infinity"),
   "detail_ux_mutation_red":
       "detailChrome" not in code(
           "MomentBridgePluginDetail.swift").replace(

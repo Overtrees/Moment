@@ -526,6 +526,15 @@ struct BridgeSettingsView: View {
                 .presentationDetents(
                     [.medium, .large])
                 .presentationDragIndicator(.visible)
+                // sheet 底认浮层玻璃族（2026-12-28
+                // 用户真机横屏：无底面时系统玻璃
+                // 满幅透出双栏页、调整面与底页
+                // 重叠错位；同详情/导出面板
+                // overlayCard 单点，染层遮蔽底页，
+                // 内容宽限在 ScopeEditor 内）。
+                .presentationBackground {
+                    Color.clear.overlayCard(radius: 0)
+                }
         }
     }
 

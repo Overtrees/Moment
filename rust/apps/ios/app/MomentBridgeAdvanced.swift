@@ -381,10 +381,16 @@ struct BridgeStatusView: View {
                            ? call.code : "")
         }
         .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // 横屏满幅限宽居中+玻璃底遮蔽，
+        // 同权限调整 sheet（2026-12-28）。
+        .frame(maxWidth: 560, alignment: .leading)
+        .frame(maxWidth: .infinity)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .presentationBackground {
+            Color.clear.overlayCard(radius: 0)
+        }
     }
     private func detailLine(
         _ a: String, _ b: String) -> some View {
