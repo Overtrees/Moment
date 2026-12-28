@@ -28,7 +28,7 @@ checks = {
       and "verdict=system-select" in tv
       and "hold >= DragLift.pressDuration" in tv,
   "hotzone_219": "minHeight: 220, maxHeight: .infinity"
-      in strip("MomentEditorViewContent.swift"),
+      in strip("MomentEditorViewContent.swift") + strip("MomentEditorHotZone.swift"),
   "split_caret_diag": "caretIntent=0 src=editor-split"
       in strip("MomentEditorModelBlocks.swift"),
 }

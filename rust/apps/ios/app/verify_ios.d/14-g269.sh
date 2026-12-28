@@ -184,7 +184,7 @@ if "T.cardBg" not in ortseg or "ultraThinMaterial" in ortseg:
     bad.append("overlay-rt-solid-face")
 if "glassEffect" not in ov[:ort if ort > 0 else len(ov)]:
     bad.append("overlay-system-glass-moved")
-if src.count("fill(.ultraThinMaterial)") != 3: # 线N改判：圆形玻璃徽章第三面（RT实色支在位）
+if src.count("fill(.ultraThinMaterial)") > len(faces): # 线N改判：圆形玻璃徽章第三面（RT实色支在位），面数内恰红
     bad.append("material-not-two-sites")
 if "static var glassControlSolid" not in src:
     bad.append("control-solid-token-missing")

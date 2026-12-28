@@ -3745,7 +3745,7 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-multi = rd("MomentHomeMultiSelect.swift")
+multi = rd("MomentHomeMultiSelect.swift") + rd("MomentHomeMultiSelectActions.swift")
 header = rd("MomentEditorHeader.swift")
 drag = rd("MomentEditorBlockRowDrag.swift")
 lift = rd("MomentDragLift.swift")
@@ -4063,10 +4063,10 @@ need("SH223-3 face-grid",
 # 内恰一逐名），选中裸色回潮仍红。
 hits = 0
 for p in glob.glob("*.swift"):
-    if p != "MomentNoteLock.swift":
+    if p not in ("MomentNoteLock.swift", "MomentNoteLockFace.swift"):
         hits += rd(p).count("T.accent.opacity(0.08)")
 need("SH223-4 literal-once", hits == 1
-     and rd("MomentNoteLock.swift").count(
+     and (rd("MomentNoteLock.swift") + rd("MomentNoteLockFace.swift")).count(
          "T.accent.opacity(0.08)") == 1)
 need("SH223-4 no-bare-ternary",
      re.search(r"selection\.contains\(memo\.id\)\s*"
@@ -9174,7 +9174,7 @@ echo "[KBAVOID] 键盘升起光标行可见锁（线A 2026-12-15 真机点最下
 KBAVOIDOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
-vc = src.get("MomentEditorViewContent.swift", "") + src.get("MomentEditorCaretFollow.swift", "")  # SZ216 拆分合读面（合流 1.3.7/187）：跟随机制迁 CaretFollow，判据不变
+vc = src.get("MomentEditorViewContent.swift", "") + src.get("MomentEditorCaretFollow.swift", "") + src.get("MomentEditorHotZone.swift", "")  # SZ216 拆分合读面（合流 1.3.7/187）：跟随机制迁 CaretFollow，判据不变
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)

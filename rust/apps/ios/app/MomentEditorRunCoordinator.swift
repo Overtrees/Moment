@@ -498,7 +498,7 @@ final class RunCoordinator: NSObject,
     /// → Shift 软换行放行 → 标题/提示 heading-
     /// Enter → 空待办/空引用 exitEmptyBlock →
     /// 顶层拆块 → 空项退出列表 → insertLines。
-    private func enterDispatch(
+    func enterDispatch(
         tv: UITextView, block: BlockState,
         before: NSAttributedString,
         after: NSAttributedString,

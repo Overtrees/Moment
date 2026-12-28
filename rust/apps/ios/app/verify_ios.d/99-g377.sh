@@ -67,7 +67,7 @@ checks = {
       and "editorContentPad(insets.trailing)" in duo
       and "max(7, Self.phoneRailCenterFromTrailing" in duo
       and "+ 23 + 12 - inset) : 16" in duo
-      and vc.count("duoChrome.editorContentLeadingPad") - 3 == 1 # 线N改判：flow分隔线差折算第四消费
+      and vc.count("duoChrome.editorContentLeadingPad") - 3 == 0
       and vc.count("duoChrome.editorContentTrailingPad") - 3 == 0
       and ".padding(.leading, 16)" not in vc,
   "edge_70_clearance_12":

@@ -11,7 +11,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 vc = code("MomentEditorViewContent.swift")
-md = code("MomentEditorModel.swift")
+md = code("MomentEditorModel.swift") + code("MomentEditorScrollState.swift")
 sr = code("MomentEditorScrollRestore.swift")
 mn = code("MomentEditorMenus.swift")
 hd = code("MomentEditorHeader.swift")

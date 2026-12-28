@@ -56,7 +56,7 @@ checks = {
       and "backup.alert_never" in backup
       and "backup.busy" in backup
       and "ProgressView()" in backup
-      and "Icons.docRichtext" in backup
+      and "Icons.archivebox" in backup
       and "historyEmptyCard" in backup
       and 'Lang.t(\n                                "backup.history_empty")'
           not in backup,

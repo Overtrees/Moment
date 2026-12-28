@@ -5,7 +5,7 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-md = strip("MomentEditorModel.swift")
+md = strip("MomentEditorModel.swift") + strip("MomentEditorScrollState.swift")
 hd = strip("MomentEditorHeader.swift")
 hi = strip("MomentEditorModelHistory.swift")
 br = strip("MomentEditorBlockRow.swift")
