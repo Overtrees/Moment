@@ -4016,7 +4016,7 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-tokens = rd("MomentTokens.swift")
+tokens = (rd("MomentTokens.swift") + rd("MomentGlass.swift"))
 multi = rd("MomentHomeMultiSelect.swift")
 grid = rd("MomentHomeGrid.swift")
 problems = []
@@ -4579,7 +4579,7 @@ text = rd("MomentEditorText.swift")
 inline = rd("MomentEditorInline.swift")
 runview = rd("MomentEditorRunView.swift")
 marks = rd("MomentMarks.swift")
-tokens = rd("MomentTokens.swift")
+tokens = (rd("MomentTokens.swift") + rd("MomentGlass.swift"))
 driver = rd("MomentBridgeUITestDriver.swift")
 decor = rd("MomentEditorRunDecor.swift")
 scen = rd("MomentBridgeUITestHashtag.swift") + rd("MomentBridgeUITestChrome.swift")  # SZ216 拆分合读面（像素判读步迁 Chrome 册）
@@ -5893,7 +5893,7 @@ modelblocks = rd("MomentEditorModelBlocks.swift")
 modelslash = rd("MomentEditorModelSlash.swift")
 modeldetect = rd("MomentEditorModelSlashDetect.swift")
 modelcards = rd("MomentEditorModelCards.swift")
-tokens = rd("MomentTokens.swift")
+tokens = (rd("MomentTokens.swift") + rd("MomentGlass.swift"))
 marks = rd("MomentMarks.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
 entersplit = rd("MomentBridgeUITestEnterSplit.swift")
@@ -6032,7 +6032,7 @@ runspan = rd("MomentEditorRunSpan.swift")
 runmap = rd("MomentEditorRunMap.swift")
 inline = rd("MomentEditorInline.swift")
 hashtag = rd("MomentEditorHashtag.swift")
-tokens = rd("MomentTokens.swift")
+tokens = (rd("MomentTokens.swift") + rd("MomentGlass.swift"))
 appall = ""
 for p in glob.glob("Moment*.swift"):
     appall += rd(p)
@@ -7297,7 +7297,7 @@ need("RD253-55 pickup-preview-padding",
      and "snapInsets" in runrow253
      and "liftFrameInsets" in blockdrag253
      and "mdContentW" in rd("MomentMdWidthCappedLayout.swift")
-     and "var insets: EdgeInsets?" in rd("MomentTokens.swift")
+     and "var insets: EdgeInsets?" in (rd("MomentTokens.swift") + rd("MomentGlass.swift"))
      and "PREVIEW_PAD_H = 12" in rd(
          "../../web/src/editor/js/drag.js")
      and "inkRectOf" in rd(
@@ -8973,7 +8973,7 @@ echo "[GLASSSUB] 玻璃面副标题深色对比锁（线K 2026-12-14）：glassS
 GLASSSUBOUT=$(python3 - <<'PYEOF'
 import glob, re
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
-tok = src.get("MomentTokens.swift", "")
+tok = (src.get("MomentTokens.swift", "") + src.get("MomentGlass.swift", ""))
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -9008,7 +9008,7 @@ DINODARKOUT=$(python3 - <<'PYEOF'
 import glob
 src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 av = src.get("MomentHomeAvatar.swift", "")
-tok = src.get("MomentTokens.swift", "")
+tok = (src.get("MomentTokens.swift", "") + src.get("MomentGlass.swift", ""))
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
@@ -9284,7 +9284,7 @@ need("PANELBTN-1 height-accounts-split", "atomPanelH" in src.get("MomentEditorUI
 need("PANELBTN-2 buttons-pinned", "按钮行钉底" in panels and "按钮行钉底" in menus and panels.count("panelBtnFrameProbe") >= 1 and menus.count("panelBtnFrameProbe") >= 1)
 need("PANELBTN-3 editor-fixed-height", ".frame(height: 96)" in panels and ".frame(minHeight: 72)" not in panels)
 need("PANELBTN-4 flip-need-height", "let needH" in menus and "belowSpace < needH" in menus and "func atomEstimateH()" in menus)
-need("PANELBTN-5 glass-clip", ".clipShape(Capsule())" in src.get("MomentTokens.swift","") and ".clipShape(shape)" in src.get("MomentTokens.swift",""))
+need("PANELBTN-5 glass-clip", ".clipShape(Capsule())" in (src.get("MomentTokens.swift","") + src.get("MomentGlass.swift","")) and ".clipShape(shape)" in (src.get("MomentTokens.swift","") + src.get("MomentGlass.swift","")))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretJump.swift","")
 need("PANELBTN-6 sim-scene", '"atom-panel"' in scenes and "func planAtomPanel()" in scenes and scenes.count("atom-panel ") >= 1)  # 日志模板单行×十型（合流改判）
 need("PANELBTN-7 negative-shared-account", "ui.slashPanelH = newH" not in panels and panels.count("slashPanelH") == 1)

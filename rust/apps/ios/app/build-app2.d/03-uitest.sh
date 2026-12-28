@@ -59,7 +59,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -141,7 +141,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -225,7 +225,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -309,7 +309,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -394,7 +394,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -478,7 +478,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -562,7 +562,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -644,7 +644,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -729,7 +729,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -811,7 +811,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -896,7 +896,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -982,7 +982,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1066,7 +1066,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1151,7 +1151,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1236,7 +1236,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1318,7 +1318,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1403,7 +1403,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1485,7 +1485,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1569,7 +1569,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1654,7 +1654,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1736,7 +1736,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1821,7 +1821,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1903,7 +1903,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -1988,7 +1988,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -2070,7 +2070,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -2154,7 +2154,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -2239,7 +2239,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -2321,7 +2321,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -2404,7 +2404,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -2490,7 +2490,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
-  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentTokens.swift" "$HERE/MomentGlass.swift" \
   "$HERE/MomentMdFace.swift" "$HERE/MomentAtomKind.swift" "$HERE/MomentDuoRail.swift" "$HERE/MomentSubpageLayout.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \

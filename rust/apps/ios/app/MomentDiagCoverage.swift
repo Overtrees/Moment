@@ -940,7 +940,8 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "designdata",
             files: ["MomentIcons.swift",
-                    "MomentTokens.swift"],
+                    "MomentTokens.swift",
+                    "MomentGlass.swift"],
             surfaces: [], probes: [],
             anchors: ["GLASS branch"],
             readout: [],

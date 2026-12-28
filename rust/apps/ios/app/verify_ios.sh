@@ -263,7 +263,11 @@ MDEC=MomentMediaDecode.swift
 # Tokens.swift 定位 = 全局样式变量单源
 # （用户 2026-11-29 裁定：样式变量独立
 # 单源）。变量名 TOKENS 已查与全部文件
-TOKENS=MomentTokens.swift
+# 2026-12-28 玻璃族拆 MomentGlass.swift 守 SZ216：TOKENS 改令牌+玻璃
+# 合读面（旧单文件声明序），GLASS 指玻璃分册本体供落位锁。
+GLASS=MomentGlass.swift
+TOKENS=$(mktemp /tmp/moment_tokens_family.XXXXXX)
+cat MomentTokens.swift MomentGlass.swift > "$TOKENS"
 # 上帝文件拆分 B8（[106] 取段来源）：Md 族
 # （MdRender + MdImageView + MdTextGroup-
 # View + MdSegsView + MdBlockView + Md-

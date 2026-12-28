@@ -639,16 +639,18 @@ struct BridgeSettingsView: View {
     }
     /// 首条调用摘要（272 批并入后台任务行状态，
     /// 无调用不显、不另设动态行/空态）。
-    private var firstCallSummary: String? {
+    private var firstCallSummary:
+        (text: String, atMs: Int64)? {
         guard let call = bridge.recentCalls.first
         else { return nil }
-        return Lang.tf(
+        return (Lang.tf(
             "bridge.first_call_line",
             ["source": BridgeCallLabel
                 .source(call.source),
              "tool": Lang.t("tool." + call.tool),
              "result": BridgeCallLabel
-                .result(call.code)])
+                .result(call.code)]),
+            call.atMs)
     }
     /// 运行状态五组：独立文件承
     /// 运行状态/自动化/通知与灵动岛/记录/开发者；
@@ -801,11 +803,7 @@ private func openSub(_ sub: Sub) {
                           * 1000)
                 } ?? 0)
         }
-        var call: (text: String, atMs: Int64)?
-        if let first = firstCallSummary,
-           let rec = bridge.recentCalls.first {
-            call = (first, rec.atMs)
-        }
+        let call = firstCallSummary
         switch (queue, call) {
         case let (q?, c?):
             return q.atMs >= c.atMs ? q.text : c.text

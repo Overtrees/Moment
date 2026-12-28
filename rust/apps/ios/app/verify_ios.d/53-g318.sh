@@ -45,7 +45,7 @@ checks = {
   "bg_status_latest_only":
       "private var statusSummary: String?" in home
       and "bridge.queueStatusAt" in home
-      and "rec.atMs" in home
+      and "call.atMs" in home
       and "q.atMs >= c.atMs" in home
       and "bridge.queue_empty" not in home
       and "queue_failed_suffix" not in b

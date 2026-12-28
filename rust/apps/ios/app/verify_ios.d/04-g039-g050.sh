@@ -486,7 +486,7 @@ fi
 # 硬编清理 A 路：认强调标签面集派生（各面逐面在位、菜单双面逐面在位）。
 # 改判（2026-12-26 插件图标无框）：实况徽章去圆角框底、白字形退役，
 # 字形分类/阶段色直显，扩展 .white 例外 1→0 全仓归零。
-ha_onaccent=$(( $(partA eqf - 'T.onAccent' MomentSettingsBackup.swift MomentEditorViewPanels.swift MomentExportPanel.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift MomentHomeGridSwipe.swift) + $(partA eq MomentEditorMenus.swift 'T.onAccent' 'slash.link_insert' 'private func submitLinkForm') ))
+ha_onaccent=$(( $(partA eqf - 'T.onAccent' MomentSettingsBackup.swift MomentEditorViewPanels.swift MomentExportPanel.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift MomentHomeGridSwipe.swift MomentSettingsAdvanced.swift) + $(partA eq MomentEditorMenus.swift 'T.onAccent' 'slash.link_insert' 'private func submitLinkForm') ))
 if census @+ "=$ha_onaccent" 'T\.onAccent' @f "$SRC" @f "$DIAG" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. \
    && census @f MomentLiveOpsWidget.swift 'foregroundStyle(\.white)' =0 @f "$RESCUE" 'T\.onAccent' =1 @f MomentBridgeExtUX.swift 'Color\.white' =1 \
    && [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ] && [ "$ha_onaccent" -gt 1 ]; then

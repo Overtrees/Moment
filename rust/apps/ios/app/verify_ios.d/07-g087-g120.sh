@@ -1027,7 +1027,13 @@ if census @f "$SRC" 'struct HeightCappedLayout' =0F 'enum MediaGeom' =0F 'enum T
    @f "$TOKENS" 'struct HeightCappedLayout' =0F \
    'enum MediaGeom' =1F 'enum T {' =1F 'enum Radius' =1F 'struct GlassCard' =1F 'struct GlassCompositeFace' \
    =1F 'struct CheckmarkGlyph' =1F 'struct CornerRect' =1F 'struct LiftFrame' =1F 'struct EditStroke' =1F \
-   'struct ContentCard' =1F 'struct OverlayCard' =1F 'struct RowPressStyle' =1F 'struct CardPressStyle' =1F; then
+   'struct ContentCard' =1F 'struct OverlayCard' =1F 'struct RowPressStyle' =1F 'struct CardPressStyle' =1F \
+   @f "$GLASS" 'struct GlassCard' =1F 'struct GlassCompositeFace' =1F 'struct CheckmarkGlyph' =1F \
+   'struct CornerRect' =1F 'struct LiftFrame' =1F 'struct EditStroke' =1F 'struct ContentCard' =1F \
+   'struct OverlayCard' =1F 'struct RowPressStyle' =1F 'struct CardPressStyle' =1F \
+   @f MomentTokens.swift 'struct GlassCard' =0F 'struct GlassCompositeFace' =0F 'struct CheckmarkGlyph' =0F \
+   'struct CornerRect' =0F 'struct LiftFrame' =0F 'struct EditStroke' =0F 'struct ContentCard' =0F \
+   'struct OverlayCard' =0F 'struct RowPressStyle' =0F 'struct CardPressStyle' =0F; then
   ok "GS105-1 令牌与玻璃族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS105-1 拆分落位漂移（SRC Radius 定义=$(grep -cF 'enum Radius' "$SRC") TOKENS=$(grep -cF 'enum Radius' "$TOKENS")）"

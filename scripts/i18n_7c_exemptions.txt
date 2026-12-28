@@ -68,6 +68,7 @@ zh-TW:bridge.plugin_ai_daily_limit
 zh-TW:bridge.plugin_ai_model
 zh-TW:bridge.plugin_ai_target
 zh-TW:bridge.plugin_ai_title
+zh-TW:bridge.plugins_update_badge
 zh-TW:bridge.plugin_badge_updatable
 zh-TW:bridge.plugin_cancel
 zh-TW:bridge.plugin_cat_all

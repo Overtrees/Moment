@@ -143,7 +143,7 @@ echo "[273] 深浅切换卡面滞后根治锁（降低透明度 RT 支整替实�
 # 色值字面（令牌名单源）；负对照自检：内存变异摘 RT 支须被判红。
 SCHEME273=$(python3 - <<'PYEOF'
 import re
-src = open("MomentTokens.swift", encoding="utf-8").read()
+src = open("MomentTokens.swift", encoding="utf-8").read() + open("MomentGlass.swift", encoding="utf-8").read()
 grid = open("MomentHomeGrid.swift", encoding="utf-8").read()
 bad = []
 def seg(name, nxt):

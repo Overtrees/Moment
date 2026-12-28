@@ -763,7 +763,7 @@ if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
    "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 \
    && [ "$(grep -cE 'return 7( }|$)' MomentDuoRail.swift)" -eq $(( $(cntF 'height < 560 { return 7 }' MomentDuoRail.swift) + $(grep -cE '^[[:space:]]*return 7$' MomentDuoRail.swift) )) ] \
    && [ "$(cntF 'padding(.top, duo.chromeTopPad)' "$EHEADER")" -eq $(( $(awk '/private var railHeaderOverlay/,/private var headerOverlay/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') + $(awk '/private var headerOverlay/,/private var avatarButton/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') )) ] \
-   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissionsView.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 13 ]; then
+   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissionsView.swift MomentDiagView.swift MomentTokens.swift MomentGlass.swift | grep -vc 'func settingsContentFrame')" = 13 ]; then
   ok "SA78-1 顶距口径表（子页令牌单点 + 调用 13（2026-12-26 扩展子页内容框）/ 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
 else
   bad "SA78-1 顶距口径漂移"
@@ -1082,7 +1082,9 @@ fi
 # GL80-4 手写玻璃填充清零：罩层令牌的消费点全 App恰 GlassCard 三元 1 处；任何 .background/.fill
 # 直填罩层（无材质层的近似玻璃）零残留。改判注（2026-12-03 导出重写）：
 # 计数模式加ControlTintUI（定义在令牌单源内、非消费）与消费形同前缀，旧模式误计为消费；判据不
-if [ "$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d ' ')" = 1 ] \
+# 改判（2026-12-28 权限除外小标）：22pt 圆底为图标徽章面非卡面，
+# 罩层消费 1→2（GlassCard 三元 + PermExclusionBadge 圆底），余面仍零。
+if [ "$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ] \
    && ! grep -rqF 'background(T.glassControlTint' --include='*.swift' . \
    && ! grep -rqF '.fill(T.glassTint)' --include='*.swift' .; then
   ok "GL80-4 手写罩层填充清零（消费单点 = GlassCard）"

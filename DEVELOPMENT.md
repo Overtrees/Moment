@@ -149,7 +149,8 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
    （Web 落法：`rust/apps/web/styles/`：tokens → base → editor →
    panels，拼接序固定）；优先复用既有变量与口径，不新造变量、不写裸值。
    iOS 落法：样式变量与图标集各为独立单源文件（`MomentTokens.swift` /
-   `MomentIcons.swift`），消费面全量引此二源。验证：verify_rustweb
+   `MomentIcons.swift`，玻璃/形状/按压样式分册 `MomentGlass.swift`
+   同属样式单源、令牌数值仍认 Tokens），消费面全量引此源。验证：verify_rustweb
    样式节；verify_ios 图标组。
 5. **安全区动态适配。**【同规异法】一律运行时按设备实时取值，禁止写死
    任何单台设备的数值；Web 落法为 `env(safe-area-inset-*)` 与视口单位，
