@@ -2496,9 +2496,10 @@ fi
 RS36=MomentRescue.swift
 # 硬编清理 A 路：认容器面集派生（菜单面板双帧/导出面板、画廊骨架/图块逐面在位）。
 ha_w246=$(( $(partA eq MomentEditorViewPanels.swift 'frame(width: 246)' 'ui.showBgSheet = true' 'ui.menuPanelH = newH') + $(partA eqf - 'frame(width: 246' MomentExportPanel.swift) ))
-ha_h366=$(partA eq MomentBlockViews.swift 'frame(height: 366)' 'struct GalleryBlockView' 'private func galleryTile')
+# 2026-12-28 [386] 改判：瓦高 tileH 单源（220/366），白名单计数口径不变。
+ha_h366=$(partA eq MomentBlockViews.swift 'frame(height: tileH)' 'struct GalleryBlockView' 'private func galleryTile')
 if census @f "$EVIEWALL" 'frame(width: 216' =1F 'frame(width: 246' "=${ha_w246}F" @f "$BVIEWSALL" 'frame(height: 188)' \
-   =1F 'frame(height: 366)' "=${ha_h366}F" @f "$RS36" 'frame(width: 104' =1F && [ "$ha_w246" -gt 1 ] && [ "$ha_h366" -gt 1 ]; then
+   =1F 'frame(height: tileH)' "=${ha_h366}F" @f "$RS36" 'frame(width: 104' =1F && [ "$ha_w246" -gt 1 ] && [ "$ha_h366" -gt 1 ]; then
   ok "DT36-7 固定尺寸文字容器白名单计数守恒（5 类在册）"
 else
   bad "DT36-7 白名单计数漂移（先改 impl_dt_layout_resilience 白名单）"

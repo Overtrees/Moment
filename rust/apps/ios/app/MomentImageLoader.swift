@@ -24,6 +24,13 @@ struct AnimImageView: UIViewRepresentable {
     /// fit 口径的附加高钳（图块 668、MD 图
     /// nil = 只受提议高与自然高约束）。
     var fitMaxHeight: CGFloat? = nil
+    /// fill 口径的显示高钳（双栏窄屏媒体限高
+    /// 220）：宽认 min(自然宽, 提议宽) 不放大，
+    /// 高 = min(按宽原比例高, 钳)——超高竖图
+    /// 以栏宽原比例居中裁切（scaleAspectFill
+    /// 本义），横向比例与清晰度与不限高时逐值
+    /// 同、只少露上下；解码桶不动。nil 现行。
+    var fillCapHeight: CGFloat? = nil
 
     func makeUIView(context: Context) -> UIImageView {
         let iv = UIImageView(image: image)
@@ -80,6 +87,15 @@ struct AnimImageView: UIViewRepresentable {
             return CGSize(width: nat.width * scale,
                           height: nat.height * scale)
         default:
+            if let cap = fillCapHeight {
+                let w = min(nat.width,
+                            proposal.width ?? nat.width)
+                return CGSize(
+                    width: w,
+                    height: min(
+                        w * nat.height / nat.width,
+                        cap))
+            }
             switch (proposal.width, proposal.height) {
             case let (w?, h?):
                 return CGSize(width: w, height: h)

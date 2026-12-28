@@ -11,6 +11,28 @@ import UIKit
 /// （有图/空态同值）；媒体块卡缘侧内缩已退役，该面无令牌消费点、登记防回潮。
 enum MediaGeom {
     static let gap: CGFloat = 4
+    /// 手机窄屏横屏双栏媒体卡限高（2026-12-28
+    /// 用户定版）：仅该形态栏内生效（环境注入
+    /// 单点在 blockColumn），单列/Duo/iPad 不注
+    /// 入恒 nil 不变；限的只是显示高——图按栏
+    /// 宽原比例 fill 居中裁切、解码桶与原图不
+    /// 动，点按进图片页看全图。Web 同值令牌
+    /// --media-dual-narrow-cap。
+    static let dualNarrowCap: CGFloat = 220
+}
+
+/// 双栏窄屏媒体限高环境（nil = 不限、现行高
+/// 度口径逐值不变）：注入面只认手机横屏双栏，
+/// 消费面（图块/画廊瓦/图文卡图区）只读本值。
+private struct DualNarrowMediaCapKey:
+    EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+extension EnvironmentValues {
+    var dualNarrowMediaCap: CGFloat? {
+        get { self[DualNarrowMediaCapKey.self] }
+        set { self[DualNarrowMediaCapKey.self] = newValue }
+    }
 }
 
 // ── 设计令牌（与 Web tokens.css 逐值对齐，明暗双写） ──

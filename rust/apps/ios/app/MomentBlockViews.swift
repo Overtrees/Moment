@@ -97,6 +97,10 @@ struct GalleryBlockView: View {
     @ObservedObject var editor: EditorModel
     // 语言观察（fix_i18n_live_refresh，[197]）。
     @EnvironmentObject private var langStore: LangStore
+    /// 双栏窄屏媒体限高（nil 瓦高现行 366）。
+    @Environment(\.dualNarrowMediaCap)
+    private var mediaCap: CGFloat?
+    private var tileH: CGFloat { mediaCap ?? 366 }
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
     private var f18: CGFloat = 18
@@ -223,7 +227,7 @@ struct GalleryBlockView: View {
                         // 底成蓝灰 patch、与卡
                         // 面异色，用户实报）。
                         .fill(T.contentBg)
-                        .frame(height: 366)
+                        .frame(height: tileH)
                         .overlay {
                             // 空态组合单点（fix_
                             // image_empty_state_
@@ -355,7 +359,7 @@ struct GalleryBlockView: View {
                 .frame(width: geo.size.width,
                        height: geo.size.height)
         }
-        .frame(height: 366)
+        .frame(height: tileH)
         .clipped()
         .clipShape(tileCorners(ix, items.count))
         // 图面命中单点（fix_image_area_tap_

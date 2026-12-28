@@ -1608,6 +1608,17 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
     /* 斜杠/原子浮层宽钳扣两侧 inset（定位钳制认
        --mn-safe-* 真值，见 core.js safeInsets）。 */
     .mn-atom-editor-wrap { max-width: calc(100vw - 16px - var(--rail-safe-left) - var(--rail-safe-right)); }
+    /* 双栏媒体卡限高（2026-12-28 用户定版）：仅手机窄屏
+       横屏（844–1100）双栏栏内（.editor-column 只在双栏
+       呈现，单列无此层不命中；Duo/iPad/大屏高 >560 或宽
+       >1100 不入本段）。限显示高 220：图按栏宽原比例
+       cover 居中裁切、源图与解码不动、点按看全图；小图
+       宽认 min(栏宽, 自然宽) 不放大保 1:1。 */
+    @media (min-width: 844px) and (max-width: 1100px) {
+        .editor-column .atomic[data-type="image"] > img { width: 100%; width: min(100%, max-content); height: auto; max-height: var(--media-dual-narrow-cap); object-fit: cover; }
+        .editor-column .gallery-grid img, .editor-column .gallery-empty-tile { height: var(--media-dual-narrow-cap); }
+        .editor-column .img-text-card .itc-img-wrap, .editor-column .img-text-card .itc-img-wrap img { max-height: var(--media-dual-narrow-cap); }
+    }
 }
 .menu-inner { padding: calc(7px * var(--chrome-scale)); }
 .menu-item { width: 100%; min-height: calc(50px * var(--chrome-scale)); border: none; background: transparent; border-radius: var(--radius-17); display: flex; align-items: center; gap: calc(11px * var(--chrome-scale)); padding: calc(8px * var(--chrome-scale)) calc(10px * var(--chrome-scale)); color: var(--text-main); font-family: inherit; cursor: pointer; text-align: left; box-sizing: border-box; }

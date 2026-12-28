@@ -1026,7 +1026,8 @@ if ".aspectRatio(" in card:
     bad.append("fit sizing residue in card branch")
 if ".background(T.fillSubtle)" in seg:
     bad.append("background fillSubtle residue")
-if "HeightCappedLayout(cap: 468)" not in area:
+# 2026-12-28 [386] 改判：cap 认 mediaCap ?? 468（双栏窄屏 220）。
+if "cap: mediaCap ?? 468" not in area:
     bad.append("height cap layout call missing")
 if "min(nat.height, cap)" not in tok:
     bad.append("height cap formula missing")

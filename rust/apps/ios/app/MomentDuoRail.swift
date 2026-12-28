@@ -566,6 +566,16 @@ final class DuoChrome: ObservableObject {
             ? Self.landscapeBottomPad : 0
     }
 
+    /// 双栏媒体限高谓词单点（2026-12-28）：
+    /// 仅手机窄屏横屏且双栏呈现中给 220，
+    /// 单列/Duo/iPad 恒 nil 现行高度不变。
+    func dualNarrowMediaCap(
+        columnsActive: Bool) -> CGFloat? {
+        homeForm == .phoneLandscapeRail
+            && columnsActive
+            ? MediaGeom.dualNarrowCap : nil
+    }
+
     func update(size: CGSize, insets: EdgeInsets) {
         let bar = insets.trailing
         guard abs(bar - barTrailing) > 0.5

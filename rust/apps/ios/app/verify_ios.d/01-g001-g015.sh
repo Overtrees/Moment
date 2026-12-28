@@ -326,11 +326,12 @@ fi
 # gallery 瓦高前提：图瓦与空瓦同高 366（0.9.33 #33/#34）；2026-11-28 fix_native_gallery_batch
 # 曾增补有图态添加瓦同高入册（3 处），同日 fix_gallery_skeleton_spawn 随瓦形追加入口退役回 2
 # 处（图瓦 + 空瓦源行）。
-n_g366=$(( $(echo "$CODE" | grep -c 'frame(height: 366)') + $(grep -c 'frame(height: 366)' "$BVIEWSALL") ))
+# 2026-12-28 [386] 改判：瓦高认 tileH 单源（双栏窄屏 220/余 366），同高前提不变。
+n_g366=$(( $(echo "$CODE" | grep -c 'frame(height: tileH)') + $(grep -c 'frame(height: tileH)' "$BVIEWSALL") ))
 if [ "$n_g366" = 2 ]; then
-  ok "gallery 图瓦/空瓦同高 366"
+  ok "gallery 图瓦/空瓦同高 tileH（366/双栏窄屏220）"
 else
-  bad "gallery 366 高出现 $n_g366 处（应 2：图瓦 + 空瓦）"
+  bad "gallery tileH 高出现 $n_g366 处（应 2：图瓦 + 空瓦）"
 fi
 # 图片页判定前提：小/大图判定用可用高，与呈现同高（0.9.35 排查修复的同源口径）；让位数值随 L-4 对齐
 # Web（顶 126 + 底 40 + safe）后本条同步改判——同源性不变、只换数值。

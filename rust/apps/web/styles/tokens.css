@@ -463,6 +463,11 @@
      （image/gallery）卡缘侧边距归零、与图文/链接卡同口径 margin 8px 0，
      原 36px 缩进（原版度量）就此退役，见 fix_web_gallery_add.md。 */
   --media-gap: 4px;
+  /* 手机窄屏横屏双栏媒体卡限高（2026-12-28 用户定版，
+     iOS MediaGeom.dualNarrowCap 同值）：仅该形态双栏
+     栏内消费，单列/Duo/iPad/大屏不认；限显示高、图按
+     栏宽原比例 cover 居中裁切，源图不动点按看全图。 */
+  --media-dual-narrow-cap: 220px;
   /* 卡面纵向间距单点（fix_web_language_card_gap，
      用户 2026-12-11 真机图：语言页五卡上下贴连）：
      与 iOS 语言页 E1「每语言独立卡、卡间隔 6」及

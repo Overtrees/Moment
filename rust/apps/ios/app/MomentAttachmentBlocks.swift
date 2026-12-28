@@ -251,6 +251,9 @@ struct ImgTextBlockView: View {
     @ObservedObject var editor: EditorModel
     // 语言观察（fix_i18n_live_refresh，[197]）。
     @EnvironmentObject private var langStore: LangStore
+    /// 双栏窄屏媒体限高（nil 图区现行钳 468）。
+    @Environment(\.dualNarrowMediaCap)
+    private var mediaCap: CGFloat?
     @StateObject private var ui = ImgTextUI()
     @StateObject private var loader = ImageLoader()
     // 文字大小跟随系统（Dynamic Type 全量实装）。
@@ -540,7 +543,8 @@ struct ImgTextBlockView: View {
                 // 动图承载（AUD-D-01）：fill 语
                 // 义由 AnimImageView 复刻、GIF
                 // 逐帧由 UIImageView 驱动。
-                HeightCappedLayout(cap: 468) {
+                HeightCappedLayout(
+                    cap: mediaCap ?? 468) {
                     AnimImageView(image: img,
                                   mode: .scaleAspectFill)
                 }

@@ -519,6 +519,9 @@ struct ImageBlockView: View {
     @ObservedObject var editor: EditorModel
     // 语言观察（fix_i18n_live_refresh，[197]）。
     @EnvironmentObject private var langStore: LangStore
+    /// 双栏窄屏媒体限高（nil 现行 668 contain）。
+    @Environment(\.dualNarrowMediaCap)
+    private var mediaCap: CGFloat?
     var library: Library
     /// 拾起态（图本体即视觉面，框挂图上、半径 22）。
     var lifted: Bool = false
@@ -606,9 +609,17 @@ struct ImageBlockView: View {
                 // 沿革见该批报告——旧行级手势 +
                 // 本链 contentShape 的双处接线已
                 // 退役）。
-                AnimImageView(image: img,
-                              mode: .scaleAspectFit,
-                              fitMaxHeight: 668)
+                // 双栏窄屏限高档（mediaCap 在位）：
+                // fill 栏宽原比例居中裁切高钳
+                // 220，清晰度/解码不动、点按全屏
+                // 看全图；nil 档现行 fit 668 不变。
+                AnimImageView(
+                    image: img,
+                    mode: mediaCap == nil
+                        ? .scaleAspectFit
+                        : .scaleAspectFill,
+                    fitMaxHeight: 668,
+                    fillCapHeight: mediaCap)
                     .clipShape(RoundedRectangle(
                         cornerRadius: Radius.cardS))
                     .background {

@@ -598,6 +598,11 @@ extension EditorView {
             }
         }
         .frame(minHeight: minH, alignment: .top)
+        // 媒体限高注入（谓词 DuoChrome 单点，
+        // 两栏同注、顶对齐/页眉令牌不动）。
+        .environment(\.dualNarrowMediaCap,
+            duoChrome.dualNarrowMediaCap(
+                columnsActive: editor.columnsActive))
         .environment(\.wikiTap) { target in
             // MD 预览内 wiki 点按跳篇（与反向链接同通道）。
             // 跳转留痕（G12）：命中记行、未命中走 once
