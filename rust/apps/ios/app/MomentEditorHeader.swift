@@ -187,11 +187,12 @@ struct EditorHeaderView: View {
         // 紧凑态切换 0.25s 缓动（Web 口径）。
         .animation(.easeInOut(duration: 0.25),
                    value: dockCompact)
-        // 形态切换坞同拍插值不裁切。
-        .animation(.easeInOut(duration: 0.3),
+        // 形态切换坞插值只认同尺寸手动开/关；
+        // 旋转翻转（wide/homeForm）不叠动画，
+        // 认系统旋转过渡（半黑过渡根治）。
+        .animation(ui.wideSwitchAnimated
+            ? .easeInOut(duration: 0.3) : nil,
                    value: ui.wide)
-        .animation(.easeInOut(duration: 0.3),
-                   value: duo.homeForm)
         // —— 会话锁存的同步点与翻转面包屑（写者纪
         // 律见 DockSession 注释：同步写仅此三处，
         // F28-3 锁写者封闭）——
@@ -251,13 +252,13 @@ private var titleDock: some View {
             avatarButton
             titleCapsule(compact: true)
         }
-        .transition(.opacity)
+        .transition(.identity)
     } else {
         VStack(spacing: 6) {
             avatarButton
             titleCapsule(compact: false)
         }
-        .transition(.opacity)
+        .transition(.identity)
     }
 }
 

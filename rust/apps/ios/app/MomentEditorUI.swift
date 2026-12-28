@@ -495,6 +495,13 @@ extension EditorView {
         /// 宽屏判定（Web 媒体查询口径）：(宽≥768 且 高≥600)
         /// 或 宽≥1100。由 EditorView 的 GeometryReader 喂入。
         @Published var wide = false
+        /// 本次 wide 翻转是否动画（syncWide 单
+        /// 点写）：同尺寸手动开/关双栏动画插
+        /// 值；旋转/窗宽变化驱动的翻转不动画
+        /// ——系统旋转已是过渡，再叠 0.3s 淡
+        /// 入呈半黑过渡、布局迟落（2026-12-28
+        /// 真机）。正文/页眉动画认本账。
+        @Published var wideSwitchAnimated = false
         /// 菜单面板整树已建（0.9.48 惰性构建）：隐藏
         /// 态不再每轮 body 重构整树（S2），转场落定
         /// 后预建或首次打开时即时建（见 EditorView）。

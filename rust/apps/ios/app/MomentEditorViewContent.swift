@@ -32,7 +32,7 @@ extension EditorView {
         Group {
         if ui.wide {
             wideColumns
-                .transition(.opacity)
+                .transition(.identity)
         } else {
         ScrollViewReader { proxy in
         ScrollView {
@@ -161,14 +161,16 @@ extension EditorView {
                         reason: .keyboard)
         }
         }
-        .transition(.opacity)
+        .transition(.identity)
         }
         }
-        // 双栏↔单列切换过渡（2026-12-28 真机：
-        // 关闭双栏即时硬切、坞顶裁切）：两分支
-        // 交叉淡入，布局/顶距随 wide 动画插值，
-        // 滚动锚恢复在动画窗内落位不跳位。
-        .animation(.easeInOut(duration: 0.3),
+        // 双栏↔单列切换：分支恒 identity 不
+        // 交叉淡入（旋转半黑过渡根治，见
+        // EditorUI.wideSwitchAnimated）；布局/
+        // 顶距只在同尺寸手动开/关时动画插值，
+        // 旋转翻转认系统旋转过渡同拍落定。
+        .animation(ui.wideSwitchAnimated
+            ? .easeInOut(duration: 0.3) : nil,
                    value: ui.wide)
         // 背景不在本树（fix_bg_bottom_edge 承载重
         // 构立、fix_bg_bottom_band_5 收官）：合成
@@ -695,10 +697,24 @@ extension EditorView {
         if w != ui.wide {
             let anchors = oldW > 0
                 ? captureScrollAnchor() : []
-            // 切换入动画事务：正文交叉淡入、页
-            // 眉坞形态/顶距同拍插值，切换瞬间不
-            // 裁切不硬切（首同步不动画）。
-            if oldW > 0 {
+            // 动画只认同尺寸手动开/关双栏（页
+            // 眉坞形态/顶距同拍插值不裁切）；尺
+            // 寸变化驱动的翻转（旋转/折叠展开）
+            // 不入动画事务——系统旋转过渡之外再
+            // 叠 0.3s 淡入即半黑过渡、布局迟落
+            // （2026-12-28 真机）。首同步不动画。
+            let resized = oldW > 0
+                && (abs(size.width - oldW) > 1
+                    || abs(size.height - oldH) > 1)
+            ui.wideSwitchAnimated = oldW > 0
+                && !resized
+            DiagLog.shared.log(.info,
+                "EDIT wide flip wide=\(w ? 1 : 0) "
+                + "resized=\(resized ? 1 : 0) "
+                + "animated="
+                + "\(ui.wideSwitchAnimated ? 1 : 0) "
+                + "src=editor-wide")
+            if ui.wideSwitchAnimated {
                 withAnimation(
                     .easeInOut(duration: 0.3)) {
                     ui.wide = w

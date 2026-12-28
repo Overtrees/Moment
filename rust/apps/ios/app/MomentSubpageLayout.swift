@@ -595,13 +595,6 @@ enum LandscapeContentEdge {
     }
     /// 安全区内内距下限（852 档为 11）。
     static let minPadInsideSafe: CGFloat = 7
-    /// 双单形态切换过渡时长（与编辑双栏
-    /// 切换 0.3s 同账）。
-    static let switchDuration: Double = 0.3
-    static var switchAnimation: Animation {
-        .easeInOut(duration: switchDuration)
-    }
-
     static var active: Bool {
         DuoChrome.shared.homeForm
             == .phoneLandscapeRail
@@ -670,11 +663,14 @@ struct SubpageTwoColumn<Left: View,
     }
 }
 
-/// 双单切换共享组件：形态谓词翻转（旋转/
-/// 窗宽变化）经 0.3s 淡入交叉过渡，不硬
-/// 换；内容框/内距在组件外单点，切换只换
-/// 栏构成。首页网格↔列表同认
-/// LandscapeContentEdge.switchAnimation。
+/// 双单切换共享组件：形态谓词翻转只由旋转/
+/// 窗宽变化驱动，系统旋转动画本身即过渡——
+/// 不再叠 0.3s 透明度交叉淡入（2026-12-28
+/// 真机：横屏半黑过渡后才出现布局；新旧两
+/// 分支各半透明、底色透出呈半暗，布局须等
+/// 淡入走完才落定）。分支恒 identity 同拍
+/// 换栏构成，内容框/内距在组件外单点。
+/// 首页网格↔列表同认本组件。
 struct SubpageColumnSwitch<Two: View,
                            Single: View>: View {
     var twoColumn: Bool
@@ -684,14 +680,11 @@ struct SubpageColumnSwitch<Two: View,
     var body: some View {
         Group {
             if twoColumn {
-                two().transition(.opacity)
+                two().transition(.identity)
             } else {
-                single().transition(.opacity)
+                single().transition(.identity)
             }
         }
-        .animation(
-            LandscapeContentEdge.switchAnimation,
-            value: twoColumn)
     }
 }
 
@@ -772,9 +765,9 @@ struct SheetDualColumn<Left: View,
             .padding(.trailing,
                 LandscapeContentEdge.trailingPad(
                     fallback: padH))
-            .animation(
-                LandscapeContentEdge.switchAnimation,
-                value: Self.dual)
+            // 双单翻转只由旋转驱动，不叠淡入
+            // 动画（同 SubpageColumnSwitch 半
+            // 黑过渡根治）。
         } else {
             ScrollView {
                 VStack(alignment: .leading,

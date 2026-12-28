@@ -5,11 +5,12 @@
 # 净空12 派生、内距=70−安全区下限7、
 # 对称只认双栏可达≥844）、子页钳宽横屏
 # 重算不绑定（932 cap760 不推回缘距93）、
-# 真双栏中分隔线单一区分+0.3s 双单切换
-# 共享组件、首页 offset 捕获迁移不归零。
-# Duo/iPad cap 定案保留。负对照：净空/
-# 线宽/时长任一变异形须被同一判据拒。
-echo "[381] 横屏缘距70/净空12/中线居中/0.3s切换/offset迁移（负对照：变异即红）"
+# 真双栏中分隔线单一区分+双单切换共享组
+# 件（旋转不叠淡入，半黑过渡根治）、首页
+# offset 捕获迁移不归零。Duo/iPad cap 定
+# 案保留。负对照：净空/线宽/淡入回潮任一
+# 变异形须被同一判据拒。
+echo "[381] 横屏缘距70/净空12/中线居中/切换不叠淡入/offset迁移（负对照：变异即红）"
 ord381=$(python3 - <<'PYEOF'
 import re
 def rd(p):
@@ -49,8 +50,6 @@ radius = num(r"static let railButtonRadius:"
              r" CGFloat = ([\d.]+)", layout)
 minpad = num(r"static let minPadInsideSafe:"
              r" CGFloat = ([\d.]+)", layout)
-duration = num(r"static let switchDuration:"
-               r" Double = ([\d.]+)", layout)
 gutter = num(r"static let groupGutter: CGFloat"
              r" = ([\d.]+)", layout)
 edge = (center or 0) + (radius or 0) \
@@ -98,13 +97,14 @@ checks = {
       and geo_ok(812, 44, False)
       and geo_ok(667, 0, False),
   # 负对照：净空改16→缘距74 几何拒；
-  # 时长/线宽变异形文本判据拒。
+  # 线宽/淡入回潮变异形文本判据拒。
   "negative_controls":
       (lambda e: abs(e - 70) > 0.01)(
           center + radius + 16)
       and "spacing: gutter" in layout
       and "frame(width: 1)" not in layout
-      and abs(duration - 0.3) < 0.001,
+      and "switchAnimation" not in layout
+      and ".transition(.opacity)" not in layout,
   # 令牌单源：派生式在位、无写死缘距消费
   # 面散算（消费方只传 fallback）。
   "token_single_source":
@@ -156,11 +156,13 @@ checks = {
           "struct SubpageColumnSwitch")[0]
       and layout.count(
           ".frame(maxWidth: .infinity,") >= 2,
-  # 0.3s 切换：组件动画认令牌、首页同认。
+  # 切换不叠淡入（半黑过渡根治）：组件恒
+  # identity、淡入令牌零残留、首页同认。
   "switch_transition":
-      "LandscapeContentEdge.switchAnimation"
-          in layout
-      and ".transition(.opacity)" in layout
+      "switchAnimation" not in layout
+      and "switchDuration" not in layout
+      and ".transition(.opacity)" not in layout
+      and layout.count(".transition(.identity)") >= 2
       and "SubpageColumnSwitch(twoColumn: nav.homeWide)"
           in home,
   # offset 迁移：捕获写单点、归零零残留、
@@ -180,5 +182,5 @@ PYEOF
 if printf '%s\n' "$ord381" | python3 -c 'import sys; sys.exit(0 if "=0" in sys.stdin.read() else 1)'; then
   bad "381 横屏同步锁未过：$ord381"
 else
-  ok "381 缘距70净空12线居中/钳重算/七页共享组件/0.3s/offset迁移/Duo-iPad cap保留"
+  ok "381 缘距70净空12线居中/钳重算/七页共享组件/切换不叠淡入/offset迁移/Duo-iPad cap保留"
 fi

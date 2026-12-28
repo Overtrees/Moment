@@ -2,7 +2,8 @@
 # 根治（2026-12-28 审计+真机：右栏深滚不
 # 紧凑/旋转归零/斜杠右偏/关闭双栏硬切裁
 # 坞）。负对照：认单栏/种子不加回/左缘不
-# 扣 inset/无切换动画任一即红。
+# 扣 inset/旋转叠淡入任一即红（半黑过渡
+# 根治：动画只认同尺寸手动开/关）。
 echo "[375] 双栏页眉认栏/旋转锚迁移/斜杠坐标/切换过渡（负对照：认单栏即红）"
 ord375=$(python3 - <<'PYEOF'
 def code(p):
@@ -82,10 +83,14 @@ checks = {
   "indicator_dual_hidden":
       vc.count(".scrollIndicators(.hidden") == 2,
   "switch_transition": "withAnimation(" in vc
-      and vc.count(".transition(.opacity)") >= 2
+      and ".transition(.opacity)" not in vc
+      and ".transition(.opacity)" not in hd
+      and "wideSwitchAnimated" in vc
+      and "wideSwitchAnimated" in hd
       and "value: ui.wide" in vc
       and "value: ui.wide" in hd
-      and "value: duo.homeForm" in hd,
+      and "value: duo.homeForm" not in hd
+      and "src=editor-wide" in vc,
 }
 for k, v in checks.items():
     print(k + "=" + ("1" if v else "0"))

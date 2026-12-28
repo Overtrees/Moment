@@ -595,7 +595,7 @@ struct ListView: View {
             groups.first?.title ?? "")
         return NavigationStack {
             ZStack(alignment: .top) {
-                // 网格↔列表切换认双单共享组件（0.3s 淡入）；滚动位 pendingRestore 迁移不归零。
+                // 网格↔列表切换认双单共享组件（旋转同拍换构成、不叠淡入）；滚动位 pendingRestore 迁移不归零。
                 SubpageColumnSwitch(twoColumn: nav.homeWide) {
                     gridHome
                 } single: {
