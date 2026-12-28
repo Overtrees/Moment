@@ -175,6 +175,8 @@ checks = {
           .replace(".configInputBox(f14)", ""),
   "detail_ux_both":
       (lambda d: "detailChrome" in d
+          and "Icons.xmark" not in d
+          and "Icons.chevronLeft" in d
           and "CompactTitle" in d
           and "bridge.plugin_detail_title" in d
           and "detailKV" in d
@@ -206,7 +208,10 @@ checks = {
   "detail_ux_mutation_red":
       "detailChrome" not in code(
           "MomentBridgePluginDetail.swift").replace(
-          "detailChrome", "detailBare"),
+          "detailChrome", "detailBare")
+      and "Icons.xmark" in (
+          code("MomentBridgePluginDetail.swift")
+          + "Icons.xmark"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

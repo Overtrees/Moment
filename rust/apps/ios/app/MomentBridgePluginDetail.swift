@@ -149,9 +149,9 @@ extension BridgePluginSectionView {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
     }
-    /// 详情页眉：玻璃圆返回+胶囊标题+玻璃
-    /// 圆关闭，与全页页眉同语言（裸 sheet
-    /// 退役，2026-12-28 定版）。
+    /// 详情页眉：玻璃圆返回+胶囊标题居中，
+    /// 无 X 关闭钮（2026-12-28 用户裁定，
+    /// 返回即关闭）。
     @ViewBuilder
     func detailChrome() -> some View {
         HStack {
@@ -162,15 +162,10 @@ extension BridgePluginSectionView {
             }
             .accessibilityLabel(Lang.t("common.back_aria"))
             Spacer()
+        }
+        .overlay {
             CompactTitle(text: Lang.t(
                 "bridge.plugin_detail_title"))
-            Spacer()
-            Button { ui.detail = nil } label: {
-                Image(systemName: Icons.xmark)
-                    .iconToken(.chrome, color: T.textMain)
-                    .glassControl(radius: Radius.pill)
-            }
-            .accessibilityLabel(Lang.t("bridge.plugin_cancel"))
         }
         .padding(.horizontal, 20)
         .padding(.top, 14).padding(.bottom, 10)
