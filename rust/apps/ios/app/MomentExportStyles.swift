@@ -386,6 +386,17 @@ enum ExportTheme {
     /// 文本节点：定位伪元素恒压非定位文本、
     /// 已办蓝圆把白勾整幅盖住，118 装机用户
     /// 实报 PDF/HTML 双面同病）。
+    /// 双栏中分隔线（2026-12-28 与编辑面栏界
+    /// 只认中线对齐）：.export-columns 等宽两
+    /// 栏 + gap 对称围绕容器中线，唯一区分 =
+    /// 居中 1px 渐变线（--border-color，与
+    /// Web 导出 flow 画法同式），栏自身零内距
+    /// 零边框、不再单侧堆叠。PDF 打印主路复用
+    /// 本 CSS、自绘回落 PdfDrawFlow.emitDual-
+    /// Lane 同画法（页心中线 + 两侧等距）。
+    /// 文档面内距基准（shell 4.0712%）是文档
+    /// 几何、不随编辑面横屏形态改（不认 852
+    /// 横屏缘距 66/内距 7）。
     static let css = """
 *{box-sizing:border-box}
 html{color-scheme:light}
@@ -520,7 +531,7 @@ mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);bo
 .md-fn{margin:3px 0}
 .md-fn-num{margin-right:6px}
 .md-fn-back{color:var(--color-accent);margin-left:5px}
-.export-columns{display:flex;gap:7.7562%;align-items:flex-start}
+.export-columns{display:flex;gap:7.7562%;align-items:flex-start;background-image:linear-gradient(to right,transparent calc(50% - .5px),var(--border-color) calc(50% - .5px),var(--border-color) calc(50% + .5px),transparent calc(50% + .5px));background-repeat:no-repeat}
 .export-col{flex:1 1 0;min-width:0}
 .export-col>*:first-child{margin-top:0}
 @page{size:auto;margin:0}

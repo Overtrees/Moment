@@ -360,7 +360,7 @@ struct MdQuoteMark: View {
 /// tex 等宽+公式面底、divider 线—装饰—线、
 /// 媒体图标 chip（型名+件数+说明）。几何行
 /// 内紧凑档（内距 10/6、面宽随文测量封顶
-/// 320 超宽面内折行、圆角钳半高）；面帧即
+/// min(320,文宽−8) 超宽面内折行、圆角钳半高）；面帧即
 /// 点按热区（面外空白落文本，见 TextView
 /// handleAtomTap 认实际帧不扩边）。栅格而非附件视图：
 /// 编辑游程/单块面/PDF 自绘三消费面共用同一
@@ -393,9 +393,24 @@ enum InlineAtomFace {
     static let padV: CGFloat = T.mdFaceInlinePadV
     static let maxWidth: CGFloat = 320
 
+    /// 同行混排封顶单点：min(320, 文宽−8)——
+    /// 8 = gapH 两侧外距，面+外距恒不超文宽
+    /// （双栏窄栏 320 面溢出裁切根治）；文宽
+    /// 未知（0，导出/旧调用）回 320 上限。
+    /// 下限 64 保领标+内距+数文在场、面内
+    /// 折行不裁字。
+    static func cap(textWidth: CGFloat) -> CGFloat {
+        textWidth > 0
+            ? max(64, min(maxWidth, textWidth - 8))
+            : maxWidth
+    }
+
     static func render(node: [String: Any],
                        baseFont: UIFont,
-                       dark: Bool) -> Render {
+                       dark: Bool,
+                       textWidth: CGFloat = 0)
+        -> Render {
+        let capW = cap(textWidth: textWidth)
         let type = BlockKind.canonicalAtomType(node)
             ?? "quote"
         let variant = BlockState.atomVariant(node)
@@ -413,6 +428,10 @@ enum InlineAtomFace {
             "\(BlockState.atomStart(node))",
             "\(BlockState.atomMediaCount(node))",
             "\(scale)", dark ? "1" : "0",
+            // 封顶入缓存键：文宽变（单↔双栏/
+            // 旋转）同原子按新封顶重渲，不吃
+            // 旧宽面图。
+            "\(Int(capW.rounded()))",
             Lang.t(BlockState.atomTitleKey(node)),
         ]
         let key = keyParts.joined(separator: "|")
@@ -422,7 +441,8 @@ enum InlineAtomFace {
         }
         let out = draw(node: node, type: type,
                        variant: variant, body: body,
-                       scale: scale, dark: dark)
+                       scale: scale, dark: dark,
+                       capW: capW)
         cache.setObject(Box(out), forKey: key)
         return out
     }
@@ -432,7 +452,8 @@ enum InlineAtomFace {
                              variant: String,
                              body: String,
                              scale: CGFloat,
-                             dark: Bool) -> Render {
+                             dark: Bool,
+                             capW: CGFloat) -> Render {
         let isCallout = type == "callout"
         let isCode = type == "codeBlock"
         let isMedia = type == "image"
@@ -639,7 +660,8 @@ enum InlineAtomFace {
             leadW = 24 * scale
         default: leadW = 0
         }
-        let maxTextW = maxWidth - padH * 2 - leadW
+        let maxTextW = max(16,
+                           capW - padH * 2 - leadW)
         let measured = text.length == 0
             ? CGRect.zero
             : text.boundingRect(
@@ -657,9 +679,9 @@ enum InlineAtomFace {
         // （下限 120 保证线段在场），高定档。
         let isDivider = type == "divider"
         let width = isDivider
-            ? max(120 * scale,
-                  padH * 2 + textW + 56 * scale)
-            : padH * 2 + leadW + textW
+            ? min(capW, max(120 * scale,
+                  padH * 2 + textW + 56 * scale))
+            : min(capW, padH * 2 + leadW + textW)
         let height = isDivider
             ? max(28 * scale, textH + padV * 2)
             : max(textH, isCallout ? chip : 0)

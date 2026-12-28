@@ -473,10 +473,38 @@
       sp.dataset.mnAtomFace = node.type || 'base';
     });
   }
+  // 公式超宽缩放（2026-12-28 与 iOS 同构）：块级
+  // 公式自然宽超栏宽时按比例缩字号整式入栏，
+  // 不横滚截断；未超宽恒 1em（负对照）。量测认
+  // math 本体 scrollWidth 与面内宽，重置后量
+  // 自然宽防缩放叠乘；resize 同步重算。
+  function fitMathBlocks(scope) {
+    (scope || root).querySelectorAll('.math-block math').forEach((m) => {
+      const box = m.closest('.math-block');
+      if (!box || !box.clientWidth) return;
+      m.style.fontSize = '';
+      const cs = getComputedStyle(box);
+      const avail = box.clientWidth
+        - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const natural = m.scrollWidth;
+      if (natural > avail && avail > 0) {
+        m.style.fontSize = Math.max(0.5, avail / natural) + 'em';
+      }
+    });
+  }
   decorateAtoms(root);
-  const atomObserver = new MutationObserver(() => decorateAtoms(root));
+  fitMathBlocks(root);
+  const atomObserver = new MutationObserver(() => {
+    decorateAtoms(root);
+    fitMathBlocks(root);
+  });
   atomObserver.observe(root, { childList: true, subtree: true });
-  bridgeDisposers.push(() => atomObserver.disconnect());
+  const fitMathOnResize = () => fitMathBlocks(root);
+  addEventListener('resize', fitMathOnResize);
+  bridgeDisposers.push(() => {
+    atomObserver.disconnect();
+    removeEventListener('resize', fitMathOnResize);
+  });
   // 原子点选/子编辑：单击直开子编辑（2026-12-13 裁定）；键盘/拖选整选
   // 仍一格语义（退格整删、整选打字/组字/粘贴进子编
   // 辑不替换销毁，见下方 selectedAtom 拦截）；双击同路开

@@ -57,7 +57,7 @@ final class RunCoordinator: NSObject,
     var attrShadow: [RunLayoutSig.AttrRun] = []
     /// 编辑面几何记行签名（面高变化才记，量测
     /// 判读整段包裹）。
-    var faceLogSig = ""
+    var faceLogSig = ""; var builtAtomCap: CGFloat = -1 // 建串时原子封顶（文宽变重建判据）
     /// 游程映射（RunTextView.reloadRun 整表重
     /// 建、didChange 增量平移——双路维护见设计
     /// 稿 §三.2）。

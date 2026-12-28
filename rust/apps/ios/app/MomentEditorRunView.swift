@@ -361,6 +361,8 @@ struct RunTextView: UIViewRepresentable {
                     tv, for: first, reason: "reload")
             }
         }
+        coord?.builtAtomCap = InlineAtomFace.cap(
+            textWidth: members.first?.rowW ?? 0)
         coord?.refreshDecorContext()
     }
 

@@ -784,7 +784,8 @@ extension PdfDrawFlow {
     /// 度量（面图按导出主题外观重渲）+ 透明
     /// 前景；无原子原样返回零成本。flowText/
     /// measureText 共用，量测与绘制同账。
-    func pdfAtomified(_ attr: NSAttributedString)
+    func pdfAtomified(_ attr: NSAttributedString,
+                      width: CGFloat = 0)
         -> NSAttributedString {
         let full = NSRange(location: 0,
                            length: attr.length)
@@ -811,7 +812,7 @@ extension PdfDrawFlow {
                 ?? Marks.dynFont(size: 16)
             let face = InlineAtomFace.render(
                 node: atom, baseFont: base,
-                dark: theme.dark)
+                dark: theme.dark, textWidth: width)
             let box = PdfAtomRunBox(
                 plain: BlockState.atomPlainText(atom),
                 render: PdfMathRender(

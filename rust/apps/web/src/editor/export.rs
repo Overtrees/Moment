@@ -740,6 +740,14 @@ const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:
 /// §73 锁）：@page 16mm 边距量 + 打印 shell 横向 padding 16px = 61.35
 /// （612 纸宽口径，与原生 MomentExportStyles calc(16mm + 16px) 同账）；
 /// 屏面 padding 24px 16px 40px 与窄屏面不在此列、不许随改。
+/// 双栏中分隔线（2026-12-28 与编辑面栏界只认中线对齐）：
+/// flow/independent 导出壳同画法——等宽两栏 + gap 对称围绕
+/// 容器中线，唯一区分 = .export-cols 居中 1px 渐变线；
+/// independent 旧左栏 padding-right:16px+border-right /
+/// 右栏 padding-left:16px 单侧堆叠（线偏中线、栏净宽不等）
+/// 整替退役，栏自身零内距零边框。文档面内距基准（屏面
+/// 24px 16px 40px / 打印 0 16px）是文档几何、不随编辑面
+/// 横屏形态改（不认 852 横屏缘距 66/内距 7）。
 /// 标题胶囊 -webkit- 滤镜字面量前置（fix_web_glass_frost：
 /// WebKit 前缀版对 var() 静默失效，字面量 = control 档
 /// 浅色首定义，verify §24 锁）。
@@ -769,9 +777,7 @@ const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;wid
 .moment-export-shell .editor-body.export-cols>.editor-column>*:first-child{margin-top:0}
 @media(min-width:768px) and (min-height:600px),(min-width:1100px){
 .moment-export-shell .editor-body.export-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,3.2vw,52px)}
-.moment-export-shell .editor-body.export-cols-independent>.editor-column[data-editor-column="left"]{padding-right:16px;border-right:1px solid var(--border-color)}
-.moment-export-shell .editor-body.export-cols-independent>.editor-column[data-editor-column="right"]{padding-left:16px}
-.moment-export-shell .editor-body.export-cols-flow{background-image:linear-gradient(to right,transparent calc(50% - .5px),var(--border-color) calc(50% - .5px),var(--border-color) calc(50% + .5px),transparent calc(50% + .5px));background-repeat:no-repeat}
+.moment-export-shell .editor-body.export-cols{background-image:linear-gradient(to right,transparent calc(50% - .5px),var(--border-color) calc(50% - .5px),var(--border-color) calc(50% + .5px),transparent calc(50% + .5px));background-repeat:no-repeat}
 .moment-export-shell .editor-body.export-cols .blk-wrap,.moment-export-shell .editor-body.export-cols .atomic,.moment-export-shell .editor-body.export-cols .img-text-card,.moment-export-shell .editor-body.export-cols .img-text-row,.moment-export-shell .editor-body.export-cols .link-card-block,.moment-export-shell .editor-body.export-cols .attachment-file{break-inside:avoid}
 }
 @page{size:auto;margin:16mm}
@@ -2367,6 +2373,88 @@ mod tests {
             !html1.contains("class=\"editor-body export-cols"),
             "phantom cols class: {html1}"
         );
+    }
+
+    /// 双栏中分隔线单一区分（2026-12-28）：flow 与
+    /// independent 导出壳同认 .export-cols 居中 1px
+    /// 渐变线（等宽栏 + gap 对称围绕中线），旧
+    /// independent 单侧内距/边框零残留；文档面内距
+    /// 基准不随横屏改（屏面 24/16/40、打印 0 16，
+    /// 无 852 横屏 66/7）。负对照：单栏实况无栏
+    /// 结构、线规则无消费面。
+    #[test]
+    fn export_cols_center_divider_single() {
+        use super::{doc_to_html, EXPORT_SHELL_CSS};
+        use moment_core::Node;
+        let line = ".moment-export-shell .editor-body.export-cols{background-image:linear-gradient(to right,transparent calc(50% - .5px),var(--border-color) calc(50% - .5px),var(--border-color) calc(50% + .5px),transparent calc(50% + .5px));background-repeat:no-repeat}";
+        assert_eq!(EXPORT_SHELL_CSS.matches(line).count(), 1);
+        for old in [
+            "export-cols-independent>",
+            "export-cols-flow{",
+            "padding-right:16px;border-right",
+            "export-cols-independent>.editor-column[data-editor-column=\"right\"]{padding-left:16px}",
+            "852",
+        ] {
+            assert!(
+                !EXPORT_SHELL_CSS.contains(old),
+                "old divider/padding residue {old}: {EXPORT_SHELL_CSS}"
+            );
+        }
+        // 间距对称账：等宽 1fr/1fr + 单一 gap，线在
+        // 容器 50% 即 gap 中心，两侧净距恒等。
+        assert!(EXPORT_SHELL_CSS.contains(
+            "grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,3.2vw,52px)"
+        ));
+        // 文档内距基准不变（不认横屏 66/7）。
+        assert!(EXPORT_SHELL_CSS
+            .contains("margin:0 auto;padding:24px 16px 40px"));
+        assert!(EXPORT_SHELL_CSS
+            .contains(".moment-export-shell{width:100%;max-width:none;margin:0;padding:0 16px}"));
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[
+              {"type":"paragraph","id":"a","children":[{"text":"甲"}]},
+              {"type":"paragraph","id":"b","children":[{"text":"乙"}]}
+            ]"#,
+        )
+        .unwrap();
+        for layout in ["flow", "independent"] {
+            let mut assets = bare_assets();
+            assets.layout = layout.to_string();
+            let html = doc_to_html(
+                "t",
+                &doc,
+                "",
+                None,
+                "",
+                &assets,
+                &std::collections::HashMap::new(),
+                &std::collections::HashMap::new(),
+                None,
+                moment_core::ExportImageOptions::default(),
+            );
+            assert!(
+                html.contains(line),
+                "{layout} missing center divider: {html}"
+            );
+            assert!(
+                !html.contains("padding-right:16px;border-right"),
+                "{layout} old independent divider residue: {html}"
+            );
+        }
+        // 负对照：单栏无栏结构（线规则在壳内但无消费面）。
+        let html1 = doc_to_html(
+            "t",
+            &doc,
+            "",
+            None,
+            "",
+            &bare_assets(),
+            &std::collections::HashMap::new(),
+            &std::collections::HashMap::new(),
+            None,
+            moment_core::ExportImageOptions::default(),
+        );
+        assert!(!html1.contains("class=\"editor-body export-cols"));
     }
 
     /// 缺口三：video 块与带 fileId 的 musicCard 在兜底

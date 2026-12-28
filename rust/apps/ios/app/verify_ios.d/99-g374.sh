@@ -21,19 +21,24 @@ def viewport_ok(s):
         and ".padding(.bottom, 8)" not in s
         and s.count("maxWidth: .infinity") >= 2
         and "alignLeading: true" in s)
-# 852 横屏几何账：安全区右 59、钮贴缘后右预留下限 16
-trail = max(16, 24 - 59)
-content_w = 852 - 59 - 59 - 16 - trail
+# 852 横屏几何账（2026-12-28 对称右扩改
+# 判，血统：旧内距 16/缘距屏 75）：安全区
+# 左右各 59，内距 = max(7, 66-59) = 7，
+# 缘距屏 66、正文宽 720、分隔线居屏心。
+lead = trail = max(7, 31 + 23 + 12 - 59)
+content_w = 852 - 59 - 59 - lead - trail
 col_w = (content_w - 1) / 2
-divider_x = 59 + 16 + col_w + 0.5
-center_x = 59 + 16 + content_w / 2
+divider_x = 59 + lead + col_w + 0.5
+center_x = 852 / 2
 checks = {
   "viewport_full": viewport_ok(ind),
   "viewport_mutation_red": not viewport_ok(
       ind.replace("duoChrome.editorTopPad",
                   "0")),
-  "trailing_deduct": "railContentReserve\n                - insets.trailing" in duo
-      or "- insets.trailing" in duo,
+  "trailing_deduct": "editorContentPad(insets.trailing)" in duo
+      and "editorContentPad(insets.leading)" in duo
+      and "max(7, Self.phoneRailCenterFromTrailing" in duo
+      and content_w - 720 == 0 and lead - 7 == 0,
   "divider_centered": abs(divider_x - center_x) <= 1,
   "columns_equal": col_w > 250,
   "landscape_dock": "editorDockLandscapeCompact" in duo
@@ -50,5 +55,5 @@ PYEOF
 if printf '%s\n' "$ord374" | grep -qv '=1$'; then
   bad "374 横屏编辑页布局锁未过：$ord374"
 else
-  ok "374 横屏视口满高/等宽中线/右预留扣回/横排坞"
+  ok "374 横屏视口满高/等宽中线/内距对称右扩/横排坞"
 fi

@@ -284,13 +284,26 @@ final class DuoChrome: ObservableObject {
         return railColumnWidth + railTrailingPad + 14
     }
 
-    /// 编辑正文右内距单点（方案 A）：手机横
-    /// 屏控件入右竖栏，正文右预留认
-    /// railContentReserve（90）防右栏正文钻
-    /// 钮下（同首页网格口径）；Duo 展开竖
+    /// 编辑正文左右内距单点（2026-12-28 对
+    /// 称右扩定版）：手机横屏正文缘距屏恒
+    /// 66 = 钮心距缘 31 + 钮半径 23 + 正文
+    /// 与钮左缘净空 12，内距 = 66 − 本侧
+    /// 安全区、下限 7（852 横屏安全区 59
+    /// → 内距 16→7、左右缘距屏 75→66，单
+    /// 列正文宽 +18、双栏每栏 +9，分隔线
+    /// 恒居屏心）；844 档内距随式放大保净
+    /// 空与线居中。双栏不呈现档（667/812）
+    /// 无中线约束，左距恒 16 不为对称白让
+    /// 可视宽，右距仍认净空式。Duo 展开竖
     /// 右距认 railContentReserve（见下）；
-    /// 其余形态恒 16 逐值不变（系统竖栏内
-    /// 容已在安全区内）。
+    /// 其余形态恒 16 逐值不变。消费方禁散算。
+    var editorContentLeadingPad: CGFloat {
+        if homeForm == .phoneLandscapeRail
+            && !twoPaneVisibleNow(winSize) {
+            return 16
+        }
+        return editorContentPad(insets.leading)
+    }
     var editorContentTrailingPad: CGFloat {
         // Duo 展开竖应用竖栏无 trailing 安全
         // 区，正文右内距认 railContentReserve
@@ -305,14 +318,13 @@ final class DuoChrome: ObservableObject {
         if duoUnfoldedPortrait {
             return railContentReserve
         }
-        // 横屏右预留扣回已计安全区（2026-12-28
-        // 双栏挤中左+钮右空同族）：正文在安全
-        // 区内，钮右移贴缘后预留 24 已是内距
-        // 口径，本式扣 inset 后取下限 16，正
-        // 文右缘距屏 75、与栏列左界间隙 16。
-        return homeForm == .phoneLandscapeRail
-            ? max(16, railContentReserve
-                - insets.trailing) : 16
+        return editorContentPad(insets.trailing)
+    }
+    private func editorContentPad(
+        _ inset: CGFloat) -> CGFloat {
+        homeForm == .phoneLandscapeRail
+            ? max(7, Self.phoneRailCenterFromTrailing
+                + 23 + 12 - inset) : 16
     }
     /// 编辑滚动条右净空单点（2026-12-28 真
     /// 机：钮贴边后给滚动条留协调空间）：单
@@ -322,12 +334,15 @@ final class DuoChrome: ObservableObject {
     /// 距屏 31+23=54，无 margin 净空仅 8。
     /// 经 contentMargins scrollIndicators
     /// 把指示条左移至与钮左缘净空 12，指示
-    /// 条落内容右缘（距屏 75）与钮左缘之间
-    /// 的间隙带；852 横屏 margin=4。双栏
-    /// independent 右栏框外已有 trailing 内
-    /// 距 16，指示条距屏 78、与钮净空 24，
-    /// 左栏指示条贴分隔线，均不加 margin。
-    /// 其余形态恒 0 逐值不变。
+    /// 条落内容右缘（距屏 66）与钮左缘之间
+    /// 的间隙带；852 横屏 margin=4，指示条
+    /// 右缘与正文右缘同距屏 66、与钮净空
+    /// 同为 12。双栏 independent 两栏指示
+    /// 条恒隐藏（2026-12-28 定版：左栏条贴
+    /// 分隔线成伪栏界、右栏条压正文右缘，
+    /// 隐藏后栏界只认中分隔线，每栏扩得的
+    /// 9 不被指示条预留回收，滚动独立不
+    /// 变），不加 margin。其余形态恒 0。
     var editorScrollIndicatorTrailingMargin:
         CGFloat {
         guard homeForm == .phoneLandscapeRail
@@ -559,7 +574,8 @@ struct DuoChromeProbe: View {
 extension View {
     /// 编辑滚动条净空应用单点：单列/flow 滚动
     /// 面同消费 DuoChrome 令牌（非手机横屏恒
-    /// 0），双栏两栏不挂（净空已足，见令牌注）。
+    /// 0），双栏两栏不挂（指示条隐藏，见令牌
+    /// 注与 ViewContent 双栏面）。
     func editorIndicatorMargin(
         _ duo: DuoChrome) -> some View {
         contentMargins(.trailing,

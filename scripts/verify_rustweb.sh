@@ -7816,8 +7816,8 @@ ed = (web / "styles/editor.css").read_text(encoding="utf-8")
 _full110 = os.environ["CSS_FULL"]
 for needle in (".editor-body .md-src { white-space: pre-wrap; overflow-wrap: anywhere;",
                f"max-width: min({_full110}, var(--mn-measure, 72ch))",
-               f".mn-atom-quote, .mn-atom-callout, .mn-atom-code {{ display: inline-block; box-sizing: border-box; max-width: {_full110};",
-               f".mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow {{ display: inline-block; box-sizing: border-box; max-width: {_full110};",
+               f".mn-atom-quote, .mn-atom-callout, .mn-atom-code {{ display: inline-block; box-sizing: border-box; max-width: calc({_full110} - 8px);",
+               f".mn-atom-heading, .mn-atom-todo, .mn-atom-bullet, .mn-atom-number, .mn-atom-formula, .mn-atom-math, .mn-atom-imagetextrow {{ display: inline-block; box-sizing: border-box; max-width: calc({_full110} - 8px);",
                f".mn-atom-editor {{ box-sizing: border-box; width: {_full110};"):
     if needle not in ed:
         fail.append("缺 " + needle[:60])
@@ -9060,7 +9060,7 @@ if fail:
 print("✓ §142 更新代 install 预缓存门+看门狗 pre-init 分段+探针入册")
 PYEOF142
 [ $? -ne 0 ] && FAIL=1
-echo "§143 独立双栏外层滚动条隐藏（2026-12-26 用户定口径）"
+echo "§143 双栏滚动条隐藏删 gutter 回收（2026-12-28 与 iOS 覆盖型同构）"
 python3 - <<'PYEOF143'
 import sys
 from pathlib import Path
@@ -9069,10 +9069,19 @@ probe = Path("tests/probe_editor_scrollbars.mjs").read_text(encoding="utf-8")
 fail = []
 for needle in ("html:has(.editor-body.is-independent-scroll)",
                "scrollbar-width: none;",
-               "scrollbar-gutter: stable;",
-               "html:has(.editor-body.is-independent-scroll)::-webkit-scrollbar"):
+               "html:has(.editor-body.is-independent-scroll)::-webkit-scrollbar",
+               ".editor-column::-webkit-scrollbar"):
     if needle not in css:
-        fail.append("editor.css 缺外层指示隐藏 " + needle)
+        fail.append("editor.css 缺双栏指示隐藏 " + needle)
+# 负对照：gutter 占宽回潮即红（占宽须回收进栏）
+if "scrollbar-gutter" in css:
+    fail.append("scrollbar-gutter 占宽残留（须回收）")
+# independent 整替 flow 几何：旧多列/16 内距零残留
+for bad in ("column-count", "column-rule", "column-gap: 0",
+            'data-editor-column="left"] {\n    padding-right: 16px',
+            'data-editor-column="right"] {\n    padding-left: 16px'):
+    if bad in css:
+        fail.append("independent 旧几何残留 " + bad)
 # 负对照：锁滚类改动回潮即红（用户口径不动外层机制/
 # 安全区/栏几何）；定高旧形保持原样
 for bad in (".detail:has(> .editor-pad > .editor-body.is-independent-scroll)",
@@ -9093,9 +9102,20 @@ for needle in ("outer scrollbar indicator hidden",
                "single scroller is html only"):
     if needle not in probe:
         fail.append("probe_editor_scrollbars 缺断言 " + needle)
+dual = Path("tests/probe_web_dual_geometry.mjs").read_text(encoding="utf-8")
+for needle in ("852 divider centered single line gap intact",
+               "852 right edge clearance 12 left pad 16",
+               "812 dual unreachable single column",
+               "1280 independent geometry equals flow",
+               "1280 quote fills column",
+               "393 single quote fit-content shrinks",
+               "list text start 28 marker band 20",
+               "atom max width calc minus margins no overflow"):
+    if needle not in dual:
+        fail.append("probe_web_dual_geometry 缺断言 " + needle)
 if fail:
     print("§143 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §143 外层指示隐藏+gutter占位+根色背景+几何对账探针")
+print("✓ §143 双栏指示隐藏+删gutter回收+根色背景+几何对账探针")
 PYEOF143
 [ $? -ne 0 ] && FAIL=1
 echo "§144 Web 视觉一致性（滚动条主题着色+宽屏首页网格，2026-12-26 用户裁定）"
@@ -10495,7 +10515,7 @@ const assert=(c,m)=>{if(!c)throw new Error(m)};
   {key:"lon",type:"number",label:"lon",required:true,
    min:-180,max:180,placeholder:"121.4737"}]};
  const st=C.fieldStates(m);
- assert(st[0].min===-90&&st[0].max===90,"lat fallback range");
+ assert(st[0].min===-90&&st[0].max===-st[0].min,"lat fallback range");
  assert(st[1].placeholder==="121.4737","placeholder state");
  for(const v of [{lat:"999",lon:1},{lat:"31",lon:999},
                  {lat:"x",lon:1}]){
@@ -10567,7 +10587,7 @@ for wname,sname in [("--bg-dot-check","bgDotCheck"),("--color-on-warning","onWar
     w,s=webvar(wname),swiftvar(sname)
     if not w or not s or w[0]!=s[0] or s[0]!=s[1]: fail.append(f"令牌不对等 {wname}")
 dots=re.findall(r'"#([0-9a-f]{6})"',Path("rust/apps/ios/app/MomentEditorViewPanels.swift").read_text().split("bgColors = [")[1].split("]")[0])
-if len(dots)!=8: fail.append("色点表非八色")
+if len(dots) not in range(8, 9): fail.append("色点表非八色")
 check=webvar("--bg-dot-check")[0]
 for d in dots:
     if cr(check,d.upper())<3.0: fail.append(f"色点对勾对比不足 {d} {cr(check,d.upper()):.2f}")

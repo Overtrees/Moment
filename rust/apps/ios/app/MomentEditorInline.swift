@@ -91,7 +91,12 @@ enum InlineDerive {
         let m = NSMutableAttributedString(
             attributedString: Marks.attributed(
                 runs: block.runs, base: base,
-                dark: dark, baseColor: baseColor))
+                dark: dark, baseColor: baseColor,
+                // 文宽认行宽量测（游程面 feed-
+                // Metrics/行盒几何回写）：原子封
+                // 顶与公式缩放随栏宽、宽度落定
+                // 后重建触发在布局面（RunLayout）。
+                textWidth: block.rowW))
         // 字面派生（高亮）：与 withRhythm 建串遍同
         // 位同遍——== 字面在派生遍内涂底。
         Marks.applyHighlightTint(m)

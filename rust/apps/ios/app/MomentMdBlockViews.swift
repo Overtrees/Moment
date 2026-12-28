@@ -270,6 +270,13 @@ struct MdBlockView: View {
             .padding(.vertical, wideTop ? 9 : 10)
             .padding(.leading, wideTop ? T.mdFaceQuoteTextXWide : T.mdFaceQuoteTextX)
             .padding(.trailing, wideTop ? 12 : 14)
+            // 只双栏填栏：顶层双栏面宽恒满文栏
+            // （右缘与正文右缘对齐），单列收宽
+            // 保留（任务21）；嵌套引用非顶层恒
+            // 收宽。帧在背景前、面随帧满宽。
+            .frame(maxWidth: wideTop
+                       ? .infinity : nil,
+                   alignment: .leading)
             .background(quoteDepth > 0
                             ? T.mdFaceBgNested
                             : T.mdFaceBg,
@@ -299,7 +306,8 @@ struct MdBlockView: View {
                 folding: lv["folding"] as? String,
                 blocks: lv["blocks"] as? [Any] ?? [],
                 block: block, library: library,
-                editor: editor, taskBase: taskBase)
+                editor: editor, taskBase: taskBase,
+                fillColumn: wideTop)
         case "List":
             let ordered = lv["ordered"] as? Bool ?? false
             let start = lv["start"] as? Int ?? 1
@@ -738,23 +746,30 @@ struct MdTableCellView: View {
                 : T.mdTableFontSize,
             weight: isHead ? .bold : .regular,
             style: .subheadline)
+        // cell 文宽 = cell 上限 − 横内距（公式
+        // 超宽缩放认此宽、不认整行宽）。
+        let cellTextW = T.mdTableCellMaxWidth
+            - (wide ? T.mdTableCellPadHWide
+               : T.mdTableCellPadH) * 2
         let builtAttr = MdRender.attributed(
             cell, base: font, block: block, dark: cs == .dark,
             baseColor: T.textMainUI,
             lineHeightFactor: T.mdTableLineHeight,
-            textAlignment: textAlignment)
+            textAlignment: textAlignment,
+            textWidth: cellTextW)
         MdTextGroupView(
             attr: builtAttr,
             interactive: MdRender.hasInteractive(cell),
             textColor: T.textMainUI,
             displayBlockId: block.id,
             mathRebuild: MdRender.hasInlineMath(cell)
-                ? { MdRender.attributed(
+                ? { _ in MdRender.attributed(
                     cell, base: font, block: block, dark: cs == .dark,
                     baseColor: T.textMainUI,
                     lineHeightFactor:
                         T.mdTableLineHeight,
-                    textAlignment: textAlignment) }
+                    textAlignment: textAlignment,
+                    textWidth: cellTextW) }
                 : nil,
             onOpenURL: { url in
                 MdRender.openLink(url, via: openURL)
@@ -811,6 +826,9 @@ struct MdCalloutView: View {
     /// View 口径，父层传递）。
     var editor: EditorModel? = nil
     var taskBase: Int = 0
+    /// 只双栏填栏（顶层双栏由 MdBlockView
+    /// wideTop 喂入）；单列/嵌套收宽保留。
+    var fillColumn: Bool = false
     @StateObject private var state = CalloutState()
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .caption2)
@@ -874,6 +892,9 @@ struct MdCalloutView: View {
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 14)
+        .frame(maxWidth: fillColumn
+                   ? .infinity : nil,
+               alignment: .leading)
         // 去描边留淡色面（任务39 融合二选一）。
         .background(T.mdFaceCalloutBg(style),
                     in: RoundedRectangle(

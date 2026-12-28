@@ -378,27 +378,32 @@ struct CardBlockView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 10)
+        // 卡内距收敛 14 + 满宽帧（与 ready 卡
+        // 同构造：帧在 contentCard 前、面恒满
+        // 行宽，不与行尾 Spacer 分宽收缩）。
+        .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentCard(radius: Radius.cardL)
     }
 
-    // ── 音乐 input 胶囊（Web .music-input-pill：───
-    // padding 12/18、radius 999、glass-control 底、
-    // 14 号主色、纯文本无图标） ───────────────────
+    // ── 音乐 input 胶囊（radius 999、glass-
+    // control 底、14 号主色、纯文本无图标；
+    // 内距收敛 14、满宽帧，旧 Web 12/18 退役）─
     private var inputPill: some View {
         Text(Lang.t("media.music_paste_hint"))
             .font(FontFactory.font(size: f14, weight: .regular))
             .foregroundStyle(T.textMain)
             .lineLimit(1)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 14)
             .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .glassControl(radius: Radius.pill)
     }
 
-    // ── 音乐空态胶囊（Web .music-pill：图标 17 + ──
-    // 点击粘贴提示，padding 12/16、glass-content
-    // 底；Web 为纯呈现 div、无点按行为） ──────────
+    // ── 音乐空态胶囊（图标 17 + 点击粘贴提示，
+    // 内距收敛 14、满宽帧、glass-content 底；
+    // Web 为纯呈现 div、无点按行为） ──────────
     private var emptyPill: some View {
         HStack(spacing: 10) {
             Image(systemName: Icons.musicNote)
@@ -410,8 +415,9 @@ struct CardBlockView: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentCard(radius: Radius.pill)
     }
 
@@ -437,8 +443,9 @@ struct CardBlockView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentCard(radius: Radius.pill)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

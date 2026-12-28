@@ -606,6 +606,18 @@ enum RunFormation {
                     || block.type == "quote"
             }
         }
+
+        /// 代码左锚谓词单点：真型代码块收宽面
+        /// 双栏两模式（flow/independent）恒左
+        /// 锚文栏左缘，不随 flow 居中钳宽漂移；
+        /// MD 代码预览面在满宽预览盒内本就左
+        /// 锚、不入本谓词。
+        var codeLeftAnchored: Bool {
+            if case .single(let block) = self {
+                return block.type == "codeBlock"
+            }
+            return false
+        }
     }
 
     static func isRunType(_ b: BlockState) -> Bool {

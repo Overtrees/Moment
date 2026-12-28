@@ -156,9 +156,13 @@ struct MdTextGroupView: UIViewRepresentable {
     /// 源）；nil = 不入册（无块归属的组）。
     var displayBlockId: String? = nil
     /// store 终态直达重建闭包（以当前输入重跑
-    /// 归因构建）；仅含公式的组传入，非 nil 即
-    /// 订阅 store——Coordinator 据此换串。
-    var mathRebuild: (() -> NSAttributedString)? = nil
+    /// 归因构建，参数 = 承载文宽、0 未知）；
+    /// 仅含公式的组传入，非 nil 即订阅
+    /// store——Coordinator 据此换串，文宽变
+    /// （单↔双栏/旋转）亦经此重建使行内公
+    /// 式超宽缩放随栏宽。
+    var mathRebuild:
+        ((CGFloat) -> NSAttributedString)? = nil
     // 声明序与全部调用点同形（onOpenURL 末位）：
     // 本线三调用点（段落组/表头/表体）皆以
     // displayBlockId/mathRebuild 在前、onOpenURL
@@ -356,6 +360,24 @@ struct MdTextGroupView: UIViewRepresentable {
                       uiView: MdCarrierTextView,
                       context: Context) -> CGSize? {
         let w = proposal.width ?? .infinity
+        // 文宽落定触发公式重建：提案宽与上次
+        // 建串宽差 >0.5 时异步换串（布局期不
+        // 直写 attributedText）；swap 等值守
+        // 卫防无公式图时空转，lastMathWidth 先
+        // 落账防 invalidate 后重入循环。
+        if let rebuild = mathRebuild, w.isFinite,
+           abs(w - context.coordinator
+               .lastMathWidth) > 0.5 {
+            context.coordinator.lastMathWidth = w
+            DispatchQueue.main.async {
+                if MdTextGroupView.swap(
+                    uiView, to: rebuild(w),
+                    via: "width") {
+                    uiView
+                        .invalidateIntrinsicContentSize()
+                }
+            }
+        }
         if fitWidth {
             // 任务21：预览面收至最长行宽+内距。
             let maxW = w.isFinite ? w
@@ -381,6 +403,9 @@ struct MdTextGroupView: UIViewRepresentable {
         /// 布局，不依赖 SwiftUI 观察链重演。
         private var storeSink: AnyCancellable?
         private weak var textView: UITextView?
+        /// 上次公式建串文宽（sizeThatFits 提案
+        /// 落账，store 路重建同认此宽）。
+        var lastMathWidth: CGFloat = 0
 
         init(parent: MdTextGroupView) {
             self.parent = parent
@@ -473,7 +498,9 @@ struct MdTextGroupView: UIViewRepresentable {
                             self.parent.mathRebuild
                     else { return }
                     if MdTextGroupView.swap(
-                        tv, to: rebuild(), via: "store") {
+                        tv, to: rebuild(
+                            self.lastMathWidth),
+                        via: "store") {
                         MdDisplayRegistry.shared.sync(
                             blockId: self.parent
                                 .displayBlockId,

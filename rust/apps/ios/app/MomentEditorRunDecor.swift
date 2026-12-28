@@ -241,10 +241,19 @@ extension RunCoordinator {
                 width = max(width, face.textX + chip
                     + 8 + titleW + face.rightPad)
             }
+            // 只双栏填栏：引用/提示双栏面宽恒
+            // 满栏（右缘与正文对齐、与预览同
+            // 口径），单列收宽保留；代码/公式
+            // 两态恒收宽左锚不变。
+            let fillColumn = (face.kind == .quote
+                || face.kind == .callout)
+                && Marks.spreadWidth > 0
             let rect = CGRect(
                 x: 0,
                 y: frame.minY - face.padV - titleH,
-                width: min(tv.bounds.width, width),
+                width: fillColumn
+                    ? tv.bounds.width
+                    : min(tv.bounds.width, width),
                 height: frame.height
                     + face.padV * 2 + titleH)
             CATransaction.begin()

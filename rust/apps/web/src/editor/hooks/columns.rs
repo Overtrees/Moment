@@ -28,9 +28,13 @@ pub(in crate::editor) enum PaneForm {
 }
 
 pub(in crate::editor) fn pane_form(w: f64, h: f64) -> PaneForm {
+    // 模式可达谓词与 iOS twoPaneVisible 同账
+    // （2026-12-28）：大屏通用式，或手机横屏长边
+    // ≥844（6.1 档起）且高 ≤560；667/812 横屏
+    // 不可达双栏（开关隐藏、恒单列）。
     if (w >= 768.0 && h >= 600.0) || w >= 1100.0 {
         PaneForm::Large
-    } else if w > h && w >= 600.0 && h < 600.0 {
+    } else if w > h && w >= 844.0 && h <= 560.0 && h > 0.0 {
         PaneForm::PhoneLandscape
     } else {
         PaneForm::Narrow
@@ -104,7 +108,7 @@ let mut phone_landscape = use_signal(|| form_init == PaneForm::PhoneLandscape);
 use_effect(move || {
     spawn(async move {
         let mut eval = document::eval(
-            "(() => { if (window.__mnWideCleanup) window.__mnWideCleanup(); const form = () => { const w = innerWidth, h = innerHeight; return ((w >= 768 && h >= 600) || w >= 1100) ? 'large' : (w > h && w >= 600 && h < 600) ? 'phone-landscape' : 'narrow'; }; let last = form(); const h = () => { const f = form(); if (f !== last) { last = f; dioxus.send(f); } }; addEventListener('resize', h); window.__mnWideCleanup = () => { removeEventListener('resize', h); window.__mnWideCleanup = null; }; dioxus.send(last); })();",
+            "(() => { if (window.__mnWideCleanup) window.__mnWideCleanup(); const form = () => { const w = innerWidth, h = innerHeight; return ((w >= 768 && h >= 600) || w >= 1100) ? 'large' : (w > h && w >= 844 && h <= 560 && h > 0) ? 'phone-landscape' : 'narrow'; }; let last = form(); const h = () => { const f = form(); if (f !== last) { last = f; dioxus.send(f); } }; addEventListener('resize', h); window.__mnWideCleanup = () => { removeEventListener('resize', h); window.__mnWideCleanup = null; }; dioxus.send(last); })();",
         );
         while let Ok(v) = eval.recv::<String>().await {
             let can = v != "narrow";
@@ -199,7 +203,10 @@ mod pane_form_tests {
     #[test]
     fn form_classification() {
         assert_eq!(pane_form(852.0, 393.0), PaneForm::PhoneLandscape);
-        assert_eq!(pane_form(667.0, 375.0), PaneForm::PhoneLandscape);
+        assert_eq!(pane_form(844.0, 390.0), PaneForm::PhoneLandscape);
+        // 负对照：6.1 档以下横屏不可达双栏（iOS 同账）
+        assert_eq!(pane_form(812.0, 375.0), PaneForm::Narrow);
+        assert_eq!(pane_form(667.0, 375.0), PaneForm::Narrow);
         assert_eq!(pane_form(393.0, 852.0), PaneForm::Narrow);
         assert_eq!(pane_form(540.0, 720.0), PaneForm::Narrow);
         assert_eq!(pane_form(1114.0, 720.0), PaneForm::Large);

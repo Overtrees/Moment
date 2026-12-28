@@ -407,10 +407,14 @@ enum Marks {
     static let atomKey =
         NSAttributedString.Key("moment.atom")
 
+    /// textWidth = 宿主文宽（0 未知）：同行
+    /// 原子封顶 min(320,文宽−8)、行内公式超
+    /// 宽等比缩放不裁，两面共用本通道。
     static func attributed(runs: [[String: Any]],
                            base: UIFont,
                            dark: Bool,
-                           baseColor: UIColor = T.textMainUI)
+                           baseColor: UIColor = T.textMainUI,
+                           textWidth: CGFloat = 0)
         -> NSAttributedString {
         let out = NSMutableAttributedString()
         var mathOrdinal = 0
@@ -543,7 +547,8 @@ enum Marks {
                 if BlockState.isInlineAtom(atom) {
                     atomFace = InlineAtomFace.render(
                         node: atom, baseFont: base,
-                        dark: dark)
+                        dark: dark,
+                        textWidth: textWidth)
                 } else {
                     attrs[.backgroundColor]
                         = T.fillHoverUI
@@ -572,10 +577,18 @@ enum Marks {
                         = T.mdFaceMathBgUI
                     let att = NSTextAttachment()
                     att.image = img
+                    // 超宽等比缩放不裁：附件宽超
+                    // 文宽时整图缩至文宽、高与基
+                    // 线下沉同因子（图本身不重渲、
+                    // bounds 缩放）；文宽未知不缩。
+                    let k = textWidth > 0
+                        && img.size.width > textWidth
+                        ? textWidth / img.size.width
+                        : 1
                     att.bounds = CGRect(
-                        x: 0, y: -descent,
-                        width: img.size.width,
-                        height: img.size.height)
+                        x: 0, y: -descent * k,
+                        width: img.size.width * k,
+                        height: img.size.height * k)
                     attrs[.attachment] = att
                     attrs[.font] = base
                     text = "\u{FFFC}"

@@ -106,21 +106,24 @@ extension EditorView {
     private func panelLeftX(block: BlockState?,
                             panelW: CGFloat,
                             viewW: CGFloat) -> CGFloat {
-        guard let block else { return 16 }
-        var x = 16 + block.frameMinX
+        let leadPad = duoChrome.editorContentLeadingPad
+        guard let block else { return leadPad }
+        var x = leadPad + block.frameMinX
         if editor.twoPaneIndependent && ui.wide,
            let idx = editor.blocks.firstIndex(
             where: { $0.id == block.id }),
            idx >= min(editor.columnBoundaryIndex,
                       editor.blocks.count) {
             let contentW = min(viewW, 1440)
-            let margin = (viewW - contentW) / 2 + 16
+            let margin = (viewW - contentW) / 2 + leadPad
             let gap = min(52, max(28, viewW * 0.032))
             // 右栏原点账（等宽对称后）：栏宽 =
-            // （内容宽 − 左距 16 − 右预留 − 线
-            // 1）/ 2，其后线 1 + 右内距 half 即
-            // 右内容左缘。
-            let colW = (contentW - 16
+            // （内容宽 − 左内距令牌 − 右内距令
+            // 牌 − 线 1）/ 2，其后线 1 + 右内距
+            // half 即右内容左缘。852 横屏左右
+            // 内距各 7，旧写死左距 16 致面板锚
+            // 偏右 9（2026-12-28 对称右扩随改）。
+            let colW = (contentW - leadPad
                 - duoChrome.editorContentTrailingPad
                 - 1) / 2
             x = margin + colW + 1 + (gap - 1) / 2

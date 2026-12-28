@@ -105,7 +105,7 @@ extension EditorView {
             // 后的等价补偿；无键盘时恒 0、账面不变）。
             .frame(minHeight: max(0, ui.viewH - 195),
                    alignment: .top)
-            .padding(.leading, 16)
+            .padding(.leading, duoChrome.editorContentLeadingPad)
             .padding(.trailing,
                      duoChrome.editorContentTrailingPad)
             .padding(.top, duoChrome.editorTopPad)
@@ -557,16 +557,16 @@ extension EditorView {
                     .onAppear {
                         editor.noteFirstBlockVisible()
                     }
+                    // independent 窄栏 fit-content 左对齐填栏（居中错位裁左缘，2026-12-28 真机）；代码两模式统一左锚（codeLeftAnchored）；余 flow 居中不变。两帧同认左锚，内帧居中不再推离收宽面。
                     .frame(maxWidth: (ui.wide
                                        && unit.textualClamp)
-                           ? 640 : .infinity)
-                    // independent 窄栏 fit-content
-                    // 块左对齐填栏（居中对齐与栏视
-                    // 口错位致表格左缘被裁，2026-
-                    // 12-28 真机）；flow 宽栏居中
-                    // 口径不变。
+                           ? 640 : .infinity,
+                           alignment: (alignLeading
+                               || unit.codeLeftAnchored)
+                               ? .leading : .center)
                     .frame(maxWidth: .infinity,
-                           alignment: alignLeading
+                           alignment: (alignLeading
+                               || unit.codeLeftAnchored)
                                ? .leading : .center)
                 // 行间 6pt 可点带（与单列同体，见
                 // contentArea 注）。
@@ -725,6 +725,8 @@ extension EditorView {
                 } action: { frame in
                     ui.scrollWinByKey["col0"] = frame
                 }
+                // 双栏指示条隐藏（栏界只认中分隔线，见 DuoRail 令牌注）；滚动独立不变。
+                .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: caretScrollSig) { _ in
                     followCaret(proxy, surface: "col0",
@@ -745,11 +747,8 @@ extension EditorView {
                 // 宽、分隔线偏离中线）；分隔线锁
                 // 内容区中线，栏内距两侧各 half
                 // 对称（废左 16/右 gap+15 单侧堆）。
-                .frame(maxWidth: .infinity,
-                       maxHeight: .infinity)
-                Rectangle()
-                    .fill(T.borderSoft)
-                    .frame(width: 1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Rectangle().fill(T.borderSoft).frame(width: 1)
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading,
@@ -791,6 +790,7 @@ extension EditorView {
                 } action: { frame in
                     ui.scrollWinByKey["col1"] = frame
                 }
+                .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: caretScrollSig) { _ in
                     followCaret(proxy, surface: "col1",
@@ -804,13 +804,12 @@ extension EditorView {
                 }
                 .scrollClipDisabled(
                     editor.draggingId != nil)
-                .frame(maxWidth: .infinity,
-                       maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
-            // 横向边距在视口外不截断纵滚；顶/底
-            // 距已移栏内，视口满高无实心栏。
-            .padding(.leading, 16)
+            // 横向边距在视口外不截断纵滚；顶/底距已移栏内，视口满高无实心栏。
+            // 左右内距认令牌对称式（852 横屏各 7、缘距屏 66）。
+            .padding(.leading, duoChrome.editorContentLeadingPad)
             .padding(.trailing,
                      duoChrome.editorContentTrailingPad)
             .frame(maxWidth: 1440)
@@ -855,7 +854,7 @@ extension EditorView {
                 // 下距同单列加 ui.kbPad（0.9.48）。
                 .frame(minHeight: max(0, ui.viewH - 179),
                        alignment: .top)
-                .padding(.leading, 16)
+                .padding(.leading, duoChrome.editorContentLeadingPad)
                 .padding(.trailing,
                          duoChrome.editorContentTrailingPad)
                 .padding(.top, duoChrome.editorTopPad)

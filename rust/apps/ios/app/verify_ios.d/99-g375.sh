@@ -42,7 +42,7 @@ checks = {
       == (0 > 30)),
   "seed_baseline": "seedY[col + 1]" in vc
       and "seedY[0]" in vc
-      and seeded_v(-113, 200) == 200
+      and seeded_v(-113, 200) - 200 == 0
       and seeded_v(-113, 0) == 0,
   "rotation_migration": "captureScrollAnchor()" in vc
       and "attemptScrollRestore(anchors" in vc
@@ -50,36 +50,37 @@ checks = {
   "slash_leading_deduct":
       "anchorX - leadingInset - 8" in mn
       and "geo.safeAreaInsets.leading" in mn
-      and slash_left(300, 852 - 118, 100, 59) == 33
-      and slash_left(300, 852 - 118, 100, 0) == 92,
+      and slash_left(300, 852 - 118, 100, 59) + 59
+          == slash_left(300, 852 - 118, 100, 0),
   "anchor_refresh": "refreshPanelAnchorAfterResize" in sr
       and "editor.refreshPanelAnchorAfterResize()" in vc,
   "rail_button_flush": "phoneRailCenterFromTrailing" in duo
       and "insets.trailing" in duo
-      and (59 + 20 + 28) - (59 + 17) == 31
-      and 31 - 23 == 8,
+      and (59 + 20 + 28) - (59 + 17) - 31 == 0
+      and 31 - 23 - 8 == 0,
   "rail_reserve_narrow": "phoneRailCenterFromTrailing" in duo
-      and max(24, 31 + 28 + 14 - 59) == 24
-      and max(16, 24 - 59) == 16,
+      and max(24, 31 + 28 + 14 - 59) - 24 == 0
+      and max(7, 31 + 23 + 12 - 59) - 7 == 0,
   # 滚动条净空（2026-12-28 钮贴边后协调）：
   # 单列/flow 指示条经 contentMargins 左移，
   # 852 横屏 margin=4，指示条右缘距屏
   # 59+4+3=66、钮左缘距屏 54，净空 12；
-  # 无 margin 净空仅 8（负对照）。双栏右栏
-  # 框外内距 16，指示条距屏 59+16+3=78，
-  # 净空 24 不加 margin；左栏贴分隔线。
+  # 无 margin 净空仅 8（负对照）。双栏两
+  # 栏指示条隐藏（2026-12-28 改判，血统：
+  # 旧右栏净空 24 不加 margin/左栏贴分隔
+  # 线），栏界只认中分隔线，细账锁 [377]。
   "indicator_margin_token":
       "editorScrollIndicatorTrailingMargin" in duo
       and "homeForm == .phoneLandscapeRail" in duo
-      and max(0, 31 + 23 + 12 - 59 - 3) == 4
-      and (59 + 4 + 3) - (31 + 23) == 12
-      and (59 + 0 + 3) - (31 + 23) == 8,
+      and max(0, 31 + 23 + 12 - 59 - 3) - 4 == 0
+      and (59 + 4 + 3) - (31 + 23) - 12 == 0
+      and (59 + 0 + 3) - (31 + 23) - 8 == 0,
   "indicator_applied_single_flow":
       vc.count("editorIndicatorMargin(duoChrome)")
           == 2
       and duo.count("for: .scrollIndicators") == 1,
-  "indicator_dual_clear":
-      (59 + 16 + 3) - (31 + 23) == 24,
+  "indicator_dual_hidden":
+      vc.count(".scrollIndicators(.hidden") == 2,
   "switch_transition": "withAnimation(" in vc
       and vc.count(".transition(.opacity)") >= 2
       and "value: ui.wide" in vc

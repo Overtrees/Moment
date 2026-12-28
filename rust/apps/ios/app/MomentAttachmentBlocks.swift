@@ -67,6 +67,9 @@ func shareAttachmentFile(library: Library,
 /// 附件文件行（Web .attachment-file 口径）：内边距
 /// 16/20、图标 26、名 14 中粗单行省略、右侧提示胶囊
 /// （11 号次级字 + 强悬停底 + 2/10 内边距）。
+/// 卡内距收敛 14 的登记例外：本行单列 20 认 Web
+/// .attachment-file 血统、双栏已 14（见 wide 注），
+/// 不随音乐/链接卡面收敛，断言白名单登记此血统。
 struct AttachmentRow: View {
     var icon: String
     var name: String

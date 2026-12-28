@@ -59,6 +59,8 @@ extension RunCoordinator {
         computeSegmentBoxes(tv)
         layoutFaceLayers(tv)
         feedMetrics(tv)
+        // 原子封顶随文宽：宽落定后封顶变即异步重建（组字期 handleLayout 已 defer）；builtAtomCap 在 reloadRun 落账防循环。
+        if parent.memberBlocks.contains(where: { $0.hasAtomRun }), abs(InlineAtomFace.cap(textWidth: tv.bounds.width) - builtAtomCap) > 0.5 { DispatchQueue.main.async { [weak self] in self?.presentFromModel(reason: "atom-cap", deliverCaret: false) } }
         layoutEdgeSubviews(tv)
         registerDragRows(tv)
         // 布局面决策记行（fix_run_decor_todo_

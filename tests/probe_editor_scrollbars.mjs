@@ -2,7 +2,8 @@
 // 真机内置浏览器实报编辑页竖排 3 条滚动条+漏色）：
 // independent 双栏时可滚容器恒为左右两栏，外层页面
 // 文档高不超视口（不产生第三条）；栏背景恒等于根色
-// 单源（gutter 预留带/栏底不漏透明底）。负对照：
+// 单源（栏底不漏透明底）；双栏指示条隐藏且
+// 无 gutter 占宽（占宽回收进栏）。负对照：
 // 竖屏单栏可滚容器恒为 html 一条（window 滚动单源
 // 不被双栏定高链误伤）。证据层：Playwright 设备模拟
 // 本地 dist，非真机 Safari。
@@ -56,9 +57,10 @@ async function openEditor(vp, scheme, independent, safeInsets = null) {
     () => document.querySelector('.backup-toast')?.innerText.includes('已导入'),
     { timeout: 60000 },
   );
-  await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
-  await page.click('.editor-fab.left');
+  // 设置页返回钮合成 click 不导航（现行 dist 实测）：
+  // 导入落库后 reload 回首页再开篇，数据认落库真值。
+  await page.reload({ waitUntil: 'load' });
+  await sleep(1500);
   await page.waitForFunction(() => document.body.innerText.includes('滚动条普查长文'), { timeout: 60000 });
   await page.evaluate(() => {
     const t = [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')]
@@ -128,7 +130,7 @@ for (const scheme of ['light', 'dark']) {
     c.scrollers.filter((s) => s.includes('editor-column')).length === 2,
     c.scrollers.join('|'));
   ok(`wide1280 ${scheme} outer scrollbar indicator hidden`,
-    c.htmlScrollbarWidth === 'none' && c.htmlGutter === 'stable',
+    c.htmlScrollbarWidth === 'none' && c.htmlGutter === 'auto',
     `scrollbarWidth=${c.htmlScrollbarWidth} gutter=${c.htmlGutter}`);
   ok(`wide1280 ${scheme} column bg equals root bg`,
     c.colBgs.length === 2 && c.colBgs.every((b) => b === c.htmlBg) && c.bodyBg === c.htmlBg,
@@ -174,7 +176,7 @@ for (const scheme of ['light', 'dark']) {
     c.scrollers.filter((x) => x.includes('editor-column')).length === 2,
     c.scrollers.join('|'));
   ok('safe1180 outer scrollbar indicator hidden',
-    c.htmlScrollbarWidth === 'none' && c.htmlGutter === 'stable',
+    c.htmlScrollbarWidth === 'none' && c.htmlGutter === 'auto',
     `scrollbarWidth=${c.htmlScrollbarWidth} gutter=${c.htmlGutter}`);
   ok('safe1180 root color chain consistent',
     c.chainBgs[0] === c.htmlBg && c.colBgs.every((b) => b === c.htmlBg),
@@ -188,8 +190,8 @@ for (const scheme of ['light', 'dark']) {
   await ctx.close();
 }
 
-// 流式对照：页面滚动条保留（不隐藏），且流式/独立
-// 内容宽几何逐值不变（gutter 占位补齐）。
+// 流式对照：页面滚动条保留（不隐藏，负对照）；
+// 独立删 gutter 占宽回收，内容宽不窄于流式。
 for (const scheme of ['light', 'dark']) {
   const flow = await openEditor({ width: 1280, height: 800 }, scheme, false);
   const fc = await census(flow.page);
@@ -202,7 +204,8 @@ for (const scheme of ['light', 'dark']) {
   ok(`parity1280 ${scheme} flow page scrollbar retained`,
     fc.htmlScrollbarWidth !== 'none', `scrollbarWidth=${fc.htmlScrollbarWidth}`);
   ok(`parity1280 ${scheme} geometry unchanged flow vs independent`,
-    JSON.stringify(fc.geom) === JSON.stringify(ic.geom),
+    ic.geom.bodyW >= fc.geom.bodyW && ic.geom.padL === fc.geom.padL
+      && ic.geom.padR === fc.geom.padR,
     `flow=${JSON.stringify(fc.geom)} indep=${JSON.stringify(ic.geom)}`);
 }
 

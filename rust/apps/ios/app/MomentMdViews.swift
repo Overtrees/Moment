@@ -148,7 +148,8 @@ enum MdRender {
                            baseColor: UIColor = T.textMainUI,
                            lineHeightFactor: CGFloat? = nil,
                            textAlignment: NSTextAlignment
-                               = .natural)
+                               = .natural,
+                           textWidth: CGFloat = 0)
         -> NSAttributedString {
         // 基准色随串构建（fix_dark_mode_full）：与
         // 承载 MdTextGroupView 的 textColor 同值同
@@ -160,7 +161,13 @@ enum MdRender {
             attributedString: Marks.withRhythm(
                 Marks.attributed(runs: runs(segs),
                                  base: base, dark: dark,
-                                 baseColor: baseColor),
+                                 baseColor: baseColor,
+                                 // 文宽：调用面显式给（表
+                                 // 格 cell/承载提案）优先，
+                                 // 余认行宽量测。
+                                 textWidth: textWidth > 0
+                                     ? textWidth
+                                     : block.rowW),
                 block: block))
         if (lineHeightFactor != nil
             || textAlignment != .natural),
@@ -502,7 +509,11 @@ struct MdSegsView: View {
                         displayBlockId: block.id,
                         mathRebuild: MdRender.hasInlineMath(
                             g.segs)
-                            ? { buildGroupAttr(g.segs) }
+                            ? { w in
+                                buildGroupAttr(
+                                    g.segs,
+                                    textWidth: w)
+                            }
                             : nil,
                         onOpenURL: { url in
                             if url.scheme == "wiki" {
@@ -612,11 +623,13 @@ struct MdSegsView: View {
     /// 组串构建单点：构建后即记呈现构建行（见
     /// logBuildIfMath），body 与承载重建闭包同
     /// 经 MdRender.attributed、口径一致。
-    private func buildGroupAttr(_ segs: [Any])
+    private func buildGroupAttr(
+        _ segs: [Any], textWidth: CGFloat = 0)
         -> NSAttributedString {
         let attr = NSMutableAttributedString(
             attributedString: MdRender.attributed(
-                segs, base: base, block: block, dark: colorScheme == .dark))
+                segs, base: base, block: block, dark: colorScheme == .dark,
+                textWidth: textWidth))
         InlineDerive.applyDoneStyle(attr, done: done)
         logBuildIfMath(segs, attr: attr)
         return attr

@@ -380,6 +380,11 @@ final class PdfDrawFlow {
     /// 形，合成时重登记；单栏直绘不入表）。
     var recordedLinks:
         [(page: Int, url: URL, rect: CGRect)] = []
+    /// lane 逐页内容底（页序 0 基）：合成面中
+    /// 分隔线高认两 lane 该页内容底大者（与
+    /// HTML .export-columns 容器高 = 高栏同
+    /// 义），短页不把线拖到页底边距。
+    var lanePageBottoms: [CGFloat] = []
     /// 公式渲染缓存（同篇 lane 间共享：同式
     /// 只栅格一次、失败只计一次 mathfail）。
     let mathCache: PdfMathCache
@@ -494,6 +499,10 @@ final class PdfDrawFlow {
                 drawBlock(b)
                 firstBlock = false
             }
+            if isLaneRender,
+               lanePageBottoms.count < pageCount {
+                lanePageBottoms.append(cursorY)
+            }
         }
         gtx = nil
     }
@@ -549,6 +558,32 @@ final class PdfDrawFlow {
                     c.setURL(link.url as CFURL,
                         for: Self.pdfRect(link.rect))
                 }
+            }
+            // 中分隔线（2026-12-28 与 HTML 主
+            // 路同画法）：栏界只认页心中线 1pt、
+            // 两栏等宽且 gap 对称围绕中线（列
+            // 几何 prepare 单点），栏自身零边框
+            // 零额外内距；线高 = 本页两 lane 内
+            // 容底大者，首页顶认页眉底、续页顶
+            // 认边距顶（与 lane 首块顶同账）。
+            // 文档边距恒 margin（16/393 比例
+            // 基准），不随编辑面横屏 66/7 改。
+            let divTop = i == 0
+                ? PdfDrawEngine.margin
+                    + theme.headerH + 4 * scaleK
+                : PdfDrawEngine.margin
+            let divBottom = min(
+                PdfDrawEngine.contentBottom,
+                laneFlows.compactMap {
+                    i < $0.lanePageBottoms.count
+                        ? $0.lanePageBottoms[i] : nil
+                }.max() ?? PdfDrawEngine.contentBottom)
+            if divBottom > divTop {
+                theme.border.setFill()
+                c.fill(CGRect(
+                    x: PdfDrawEngine.pageW / 2 - 0.5,
+                    y: divTop, width: 1,
+                    height: divBottom - divTop))
             }
             if i == 0 {
                 // 页眉全宽压 lane 之上（lane 内
@@ -608,6 +643,13 @@ final class PdfDrawFlow {
 
     // ── 页与背景（T2：逐页满幅）──
     func beginPage() {
+        // lane 换页前登记本页内容底（中线高
+        // 账，见 lanePageBottoms）；首入 page-
+        // Count=0 不登记。
+        if isLaneRender, pageCount > 0,
+           lanePageBottoms.count < pageCount {
+            lanePageBottoms.append(cursorY)
+        }
         UIGraphicsBeginPDFPageWithInfo(
             CGRect(x: 0, y: 0,
                    width: PdfDrawEngine.pageW,

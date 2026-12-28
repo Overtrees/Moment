@@ -494,8 +494,11 @@ struct MusicPillView: View {
                     }
                 }
         }
-        .padding(.horizontal, 18)
+        // 卡内距收敛 14 + 满宽帧（与 CardBlock-
+        // View inputPill 同面同值，面恒满行宽）。
+        .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .glassControl(radius: Radius.pill)
     }
 }

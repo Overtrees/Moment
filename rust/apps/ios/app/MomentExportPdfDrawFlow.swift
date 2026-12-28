@@ -43,7 +43,7 @@ extension PdfDrawFlow {
     /// 测高（整串在给定宽下所需高，帧建议单读）。
     func measureText(_ attr: NSAttributedString,
                      width: CGFloat) -> CGFloat {
-        let attr = pdfAtomified(attr)
+        let attr = pdfAtomified(attr, width: width)
         let setter = CTFramesetterCreateWithAttributedString(
             attr as CFAttributedString)
         let size = CTFramesetterSuggestFrameSizeWithConstraints(
@@ -67,7 +67,7 @@ extension PdfDrawFlow {
                       _ isLast: Bool) -> Void)? = nil
     ) -> Bool {
         guard attr.length > 0 else { return false }
-        let attr = pdfAtomified(attr)
+        let attr = pdfAtomified(attr, width: width)
         let setter = CTFramesetterCreateWithAttributedString(
             attr as CFAttributedString)
         var start = 0

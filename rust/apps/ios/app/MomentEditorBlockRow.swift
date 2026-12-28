@@ -541,7 +541,12 @@ struct BlockRow: View {
                     BlockTextView(block: block, editor: editor) {
                         editor.scheduleSave()
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // 只双栏填栏、单列收宽保留
+                    // （与预览/游程面同口径）。
+                    .frame(maxWidth: editor
+                               .columnsActive
+                               ? .infinity : nil,
+                           alignment: .leading)
                 }
             } else if block.isList {
                 ListBlockView(block: block, editor: editor)
@@ -559,9 +564,13 @@ struct BlockRow: View {
                     // 代码块编辑面随文本自适配封顶
                     // （任务24，与预览面同口径）：不
                     // 强制满宽帧，宽由 BlockTextView
-                    // 最长行量测回报；余型满宽不变。
+                    // 最长行量测回报；引用只双栏填
+                    // 栏、单列收宽；余型满宽不变。
                     .frame(maxWidth: block.type
                                == "codeBlock"
+                               || (block.type == "quote"
+                                   && !editor
+                                       .columnsActive)
                                ? nil : .infinity,
                            alignment: .leading)
                     // H1 下划线退役（任务39 融合）。
@@ -619,9 +628,13 @@ struct BlockRow: View {
             // 代码块编辑面收宽（任务24）：不挂尾随
             // Spacer 撑满行盒，面宽 = 最长行 + 内
             // 距封顶容器（BlockTextView 量测回报），
-            // 与预览面同口径交接零跳变；余型恒满
-            // 宽行盒不变。
-            if block.type != "codeBlock" {
+            // 与预览面同口径交接零跳变；引用/提
+            // 示只双栏填栏、单列不挂 Spacer 收
+            // 宽保留；余型恒满宽行盒不变。
+            if block.type != "codeBlock"
+                && !((block.type == "quote"
+                      || block.type == "callout")
+                     && !editor.columnsActive) {
                 Spacer(minLength: 0)
             }
         }
