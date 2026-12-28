@@ -1,9 +1,16 @@
-// ── 桥只读工具 plugins_list /
-// plugin_config_get（2026-12-28 补齐批）：
-// AI 桥盘点面，read 层配对即授；宿主专属
-// （BridgeToolDeclaration.hostOnlyTools，
-// 插件不可声明，防插件枚举他插件配置）。
-// 数据认 BridgePluginStore /
+// ── 桥工具 plugins_list / plugin_config_get
+// / plugins_run（2026-12-28 补齐批）：AI
+// 桥盘点面 read 层配对即授；plugins_run
+// 远程运行已安装插件归 ops 维护层（权限
+// 勾选只决定插件能用什么工具、桥面原缺
+// 运行入口本身，用户质疑补齐）。三件宿
+// 主专属（BridgeToolDeclaration
+// .hostOnlyTools，插件不可声明，防枚举
+// 他插件配置与套娃运行）。被运行插件工
+// 具仍认其声明∩配对勾选逐项门、uiDrive
+// 仍认第四层勾选+逐插件声明+横幅指示+
+// 安全面免疫，plugins_run 不绕权限。数
+// 据认 BridgePluginStore /
 // BridgePluginConfigStore 单源，与扩展页
 // 同源计数；secret 只回 hasValue 布尔，
 // 明文无出口。索引认缓存+新鲜度字段，
@@ -66,6 +73,11 @@ enum BridgePluginTools {
                 if let item {
                     row["installedVersion"] =
                         item.package.manifest.version
+                }
+                if !entry.minHost.isEmpty {
+                    row["minHost"] = entry.minHost
+                    row["hostGateSatisfied"] =
+                        entry.hostGateSatisfied
                 }
                 return row
             }
@@ -152,5 +164,179 @@ enum BridgePluginTools {
                 BridgePluginConfigStore
                     .missingRequired(m),
         ])
+    }
+
+    // ── plugins_run 远程运行 + 结果回读 ──
+    // {pluginId, waitMs?} 启动（waitMs 钳
+    // 0..15000，缺省 0 立即回 runId）；
+    // {runId} 轮询回读。插件 confirm 等待
+    // 可逾桥单调超时，故异步登记不阻塞分
+    // 发；登记保留最近 20 次。运行本体认
+    // BridgePluginHost.run 同路（启用态/
+    // 配置/签名/单并发/声明∩勾选/uiDrive
+    // 横幅全门不变），本面只做登记与回读。
+    private struct RunRecord {
+        let runId: String
+        let pluginId: String
+        let startedAtMs: Int
+        var status = "running"
+        var ok: Bool?
+        var detail = ""
+        var calls = 0
+        var ms = 0
+    }
+    private static let runLock = NSLock()
+    private static var runRecords:
+        [String: RunRecord] = [:]
+    private static var runOrder: [String] = []
+
+    private static func runPayload(
+        _ r: RunRecord
+    ) -> [String: Any] {
+        var d: [String: Any] = [
+            "runId": r.runId,
+            "pluginId": r.pluginId,
+            "status": r.status,
+            "startedAtMs": r.startedAtMs,
+            "calls": r.calls, "ms": r.ms,
+        ]
+        if let ok = r.ok {
+            d["ok"] = ok
+            if ok {
+                // 脚本返回值 JSON 文本解析回嵌
+                // （非 JSON 认原文串），远程直
+                // 读报告不二次解码。
+                if let obj = BridgeJSON
+                    .parseObject(r.detail) {
+                    d["result"] = obj
+                } else if !r.detail.isEmpty {
+                    d["result"] = r.detail
+                }
+            } else {
+                d["code"] = r.detail
+            }
+        }
+        return d
+    }
+
+    static func pluginsRun(
+        _ args: [String: Any],
+        coordinator: BridgeCoordinator,
+        source: String,
+        completion: @escaping (
+            Result<[String: Any], BridgeToolError>)
+            -> Void) {
+        // 套娃纵深：声明门已拒插件声明本工
+        // 具，本地插件调用再拒一层。
+        if source.hasPrefix("plugin:") {
+            completion(.failure(BridgeToolError(
+                code: "scope_denied",
+                message: "plugins_run is "
+                    + "host-only; plugins cannot "
+                    + "run other plugins")))
+            return
+        }
+        if let runId = args["runId"] as? String,
+           !runId.isEmpty {
+            runLock.lock()
+            let rec = runRecords[runId]
+            runLock.unlock()
+            guard let rec else {
+                completion(.failure(BridgeToolError(
+                    code: "plugin_run_not_found",
+                    message: "no plugin run with "
+                        + "id \(runId) (records keep "
+                        + "last 20)")))
+                return
+            }
+            completion(.success(runPayload(rec)))
+            return
+        }
+        guard let pluginId = args["pluginId"]
+                as? String, !pluginId.isEmpty
+        else {
+            completion(.failure(.invalidParams(
+                "pluginId or runId required")))
+            return
+        }
+        let store = BridgePluginStore.shared
+        store.reload()
+        guard let item = store.installed
+            .first(where: { $0.id == pluginId })
+        else {
+            completion(.failure(BridgeToolError(
+                code: "plugin_not_found",
+                message: "plugin not installed: "
+                    + pluginId)))
+            return
+        }
+        let waitMs = min(15000, max(0,
+            (args["waitMs"] as? NSNumber)?
+                .intValue ?? 0))
+        let runId = "prun_" + UUID().uuidString
+            .replacingOccurrences(of: "-", with: "")
+            .lowercased()
+        let rec = RunRecord(
+            runId: runId, pluginId: pluginId,
+            startedAtMs: Int(
+                Date().timeIntervalSince1970
+                    * 1000))
+        runLock.lock()
+        runRecords[runId] = rec
+        runOrder.append(runId)
+        while runOrder.count > 20 {
+            runRecords.removeValue(
+                forKey: runOrder.removeFirst())
+        }
+        runLock.unlock()
+        DiagLog.shared.log(.info,
+            "PLUGIN remote_run id=\(pluginId) "
+            + "runId=\(runId) waitMs=\(waitMs) "
+            + "src=\(source)")
+        // waitMs 内完成即同调回结果，逾时回
+        // running+runId 轮询（confirm 等待
+        // 不占桥单调）。
+        var replied = false
+        let replyLock = NSLock()
+        func reply() {
+            replyLock.lock()
+            let first = !replied
+            replied = true
+            replyLock.unlock()
+            guard first else { return }
+            runLock.lock()
+            let cur = runRecords[runId] ?? rec
+            runLock.unlock()
+            completion(.success(runPayload(cur)))
+        }
+        BridgePluginHost.shared.run(
+            item, coordinator: coordinator) { r in
+            runLock.lock()
+            if var cur = runRecords[runId] {
+                cur.status = "done"
+                cur.ok = r.ok
+                cur.detail = r.detail
+                cur.calls = r.calls
+                cur.ms = r.ms
+                runRecords[runId] = cur
+            }
+            runLock.unlock()
+            DiagLog.shared.log(.info,
+                "PLUGIN remote_run_done "
+                + "id=\(pluginId) runId=\(runId) "
+                + "ok=\(r.ok ? 1 : 0) "
+                + "calls=\(r.calls) ms=\(r.ms) "
+                + "src=\(source)")
+            reply()
+        }
+        if waitMs > 0 {
+            DispatchQueue.global().asyncAfter(
+                deadline: .now()
+                    + .milliseconds(waitMs)) {
+                reply()
+            }
+        } else {
+            reply()
+        }
     }
 }

@@ -761,9 +761,23 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "plugins_run",
+    description: "远程运行已安装插件+结果回读（需 ops 维护层，宿主专属插件不可声明防套娃）：{pluginId,waitMs?（0..15000，缺省 0）} 启动回 {runId,pluginId,status:running|done,ok?,result?/code?,calls,ms}，waitMs 内完成同调回结果；{runId} 轮询回读（登记保留最近 20 次，未知回 plugin_run_not_found，未安装回 plugin_not_found）。被运行插件工具仍认其声明∩配对勾选逐项门、界面操控仍认第四层勾选+逐插件声明+运行时横幅+确认面免疫，本工具不绕权限；可选 _e2e 加密帧。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pluginId: { type: "string", minLength: 1, maxLength: 128 },
+        runId: { type: "string", minLength: 1, maxLength: 128 },
+        waitMs: { type: "integer", minimum: 0, maximum: 15000 },
+        _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
-const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot"]);
+const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot", "plugins_run"]);
 const WRITE_SCOPE_TOOLS = new Set([
   "settings_set_language", "settings_set_toggle", "settings_clear_weather_key",
   "notes_soft_delete", "notes_restore_deleted",

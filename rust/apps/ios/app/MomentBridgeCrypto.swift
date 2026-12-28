@@ -218,12 +218,14 @@ enum BridgeToolDeclaration {
         "queue_list", "queue_result",
     ]
 
-    /// 宿主专属只读两件（2026-12-28）：AI 桥
-    /// 可调、插件不可声明——防插件枚举全部
-    /// 插件与他插件非密配置。分发器 read 门
-    /// 不受影响（不在 write/ops 集）。
+    /// 宿主专属三件（2026-12-28）：AI 桥可
+    /// 调、插件不可声明——防插件枚举全部插
+    /// 件与他插件非密配置、防插件套娃运行他
+    /// 插件（plugins_run）。plugins_run 归
+    /// ops 集（分发器维护门），余两件 read。
     static let hostOnlyTools: Set<String> = [
         "plugins_list", "plugin_config_get",
+        "plugins_run",
     ]
 
     /// 某 scope 集下可调工具集（与分发器能力门

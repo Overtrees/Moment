@@ -11,7 +11,10 @@
    不继承旧授权。scope 名 `ui`，与 read/write/ops 同链（配对确认→中继存储
    →welcome 回带→协调器 scopes）。
 2. **逐插件 manifest 声明**：`uiDrive` 数组逐项声明能力（`tap`/`scroll`/
-   `input`），未声明能力运行时拒绝；未知能力值安装预览与 conformance 拒绝。
+   `input`/`compose`），未声明能力运行时拒绝；未知能力值安装预览与
+   conformance 拒绝。`compose`（组字模拟半拟真，宿主 API 1.1）声明门认
+   显式 `compose` 或既有 `input`（组字注入与直插同风险类；`input` 兼容使
+   旧宿主可装插件声明不破旧值域、靠能力探针降级）。
    声明进入 Ed25519 签名载荷（非空时追加 `ui:<排序逗号连接>` 行，空声明
    载荷与旧版逐字相同，存量插件验签不受影响），更新扩权必重签、安装页明示。
 3. **运行时横幅 + 一键停止**：驱动会话期间根层常驻横幅「插件「X」正在操控
@@ -24,7 +27,13 @@
 ## 能力集与宿主 API
 
 插件脚本经 `moment.ui.tap(x, y)` / `moment.ui.scroll(dx, dy)` /
-`moment.ui.input(text)` 驱动，坐标为窗口逻辑点。宿主 API 面，不进 MCP
+`moment.ui.input(text)` / `moment.ui.compose(steps)` 驱动，坐标为窗口
+逻辑点。`compose` 步序 `{marked}|{commit}|{unmark:true}|{probe:true}`：
+对第一响应者 UITextView 驱动 setMarkedText 逐字增长→折行→候选上屏
+（commit 以 insertText 替换 marked），每拍回读 sel/marked 区间/lag/
+caretRect/帧高。半拟真边界：程序化注入无真键盘候选时序，不等价真
+IME，真机手打格不销（插件报告与指南明示）。旧宿主无此动作，插件须先
+探 `typeof moment.ui.compose` 降级跳过、不假跑。宿主 API 面，不进 MCP
 工具清单（远程 AI 链接不可直接驱动界面；驱动只经已安装插件，声明+签名+
 安装确认在前）。每动作过四门：deadline、配额（与 moment.call 共用 200）、
 声明能力、配对 `ui` scope、停止标志、安全面。
@@ -43,4 +52,6 @@
 ## 未验
 
 真机驱动全链、横幅呈现、安全面落空实证待真机一趟；模拟器景未配（驱动面
-为 L2，行为锁 [310] 静态负对照先行）。
+为 L2，行为锁 [310] 静态负对照先行）。compose 半拟真与 plugins_run
+远程运行锁 [398]；真机半拟真全套待 282 装机后远程跑，真手打格仍入
+一趟清单。

@@ -1,93 +1,366 @@
 /* moment-plugin
-{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.0.0","apiVersion":"1.0","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"author":"Moment 官方","publicKey":"ofQwLBBVUx5MS41DDkSAGJgLI2aZ+wjiLSUukw94shg=","signature":"N5BFytsBmkZ6XS1kjO6BVL88Uyzmr1Q8kb8wNEyLQOA1hmrxmqXSFf7R2SdrW1OhXTO3qKf9rOR1ZaMm//z4DQ==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
+{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.1.0","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"LVyvqcKXFUsh4ITpusBFQKrjmA6NqRPqo0+MbQhv3kM=","signature":"EYjmOl7FxSSpUtWwwjqAJvKNRYMfL5Nr97Yvk+CBBfegmJLL69A99upag/k5RyjcixeL7RTBNIOrNdc5NFmdDA==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
 */
-// 官方诊断插件：输入态自检。把输入/光标多轮
-// 根治机制逐项编成一键自检：建测试篇（长无
-// 空格串/空行/卡面隔断/混排近似/文末空白），
-// 逐块落焦 start/end 回读聚焦块，插入/更新/
-// 转型后保存对账，读 diag 决策行核组字提交
-// （commit-fix/commit-reassert/folds）、点按
-// （tap-place）、长按（caret-menu/system-
-// select）、全选（select-all scope）证据。
-// 真组字候选上屏/真点按/真长按是系统手势，
-// 插件注入不了：该格只读事后决策行并列手工
-// 清单，不冒充已测。跑完经确认软删测试篇。
+// 官方诊断插件：输入态自检 1.1.0。半拟真
+// 组字模拟（宿主 API 1.1 / 282 宿主）：
+// moment.ui.compose 驱动 setMarkedText
+// 逐字 marked 增长→折行→候选上屏，每拍
+// 断言 sel 数值/lag/caretRect 与 commit-
+// reassert/drop 决策行。半拟真边界：程序
+// 化注入无真键盘候选时序，不等价真 IME，
+// 真机手打格不销、仍列手工清单。
+// 独立发布口径：签名入 index 随 main 即
+// 发布不等 app 包；声明只用旧值域 input
+// （组字注入与直插同第四层门），旧宿主
+// 可装可跑——启动先探 compose 动作，缺
+// 失明示需宿主升级、组字格跳过不假跑，
+// 其余格照跑。index minHost=1.1 标门。
 (function () {
   var cases = [];
   function run(name, fn) {
     try {
       var detail = fn();
-      cases.push({ name: name, pass: true,
-        detail: detail || "" });
+      cases.push({ name: name, status: "pass",
+        pass: true, detail: detail || "" });
     } catch (e) {
-      cases.push({ name: name, pass: false,
+      cases.push({ name: name, status: "fail",
+        pass: false,
         detail: String(e && e.message || e) });
     }
+  }
+  function skip(name, why) {
+    cases.push({ name: name, status: "skip",
+      pass: false, detail: why });
   }
   function assert(cond, msg) {
     if (!cond) throw new Error(msg);
   }
+  var caps = {};
+  try { caps = moment.capabilities() || {}; }
+  catch (e) { caps = {}; }
+  var hostVersion = caps.hostVersion || "?";
+  var platform = caps.platform || "?";
+  var composeFn = moment.ui
+    && typeof moment.ui.compose === "function";
+  var composeAvailable = !!composeFn
+    && platform === "ios";
+  var degraded = !composeAvailable;
+  var degradeWhy = !composeFn
+    ? "宿主无 compose 动作（hostApi "
+      + hostVersion + "），需升级宿主至 "
+      + "282（hostApi 1.1）后组字格才跑"
+    : "平台 " + platform
+      + " 无组字模拟面，组字格跳过";
   var app = moment.call("app_state", {});
   var stamp = new Date().toISOString();
-  var longRun = "";
-  for (var i = 0; i < 40; i++) longRun += "组字长串无空格";
   var made = moment.call("notes_create", {
     title: "输入态自检 " + stamp.slice(0, 16),
     idempotencyKey: "input-selftest:" + stamp,
     blocks: [
       { type: "heading", text: "输入态自检" },
-      { type: "paragraph", text: longRun },
       { type: "paragraph", text: "" },
+      { type: "paragraph", text: "" },
+      { type: "paragraph", text: "" },
+      { type: "quote", text: "引用面：" },
+      { type: "callout", text: "卡面：" },
+      { type: "codeBlock", text: "let x = " },
       { type: "paragraph",
-        text: "混排近似：文本 + 公式占位 + 文本" },
-      { type: "callout", text: "卡面隔断：全选应止于此" },
-      { type: "paragraph", text: "卡下文本，全选认焦点区" },
-      { type: "todo", text: "待办行落焦" },
-      { type: "quote", text: "引用行落焦" },
+        text: "卡下文本，全选认焦点区" },
       { type: "paragraph", text: "" }
     ]
   });
-  var memoId = made.targetId || made.id || made.memoId;
+  var memoId = made.targetId || made.id
+    || made.memoId;
   assert(memoId, "notes_create 未回 memoId");
-  var opened = null, state = null;
+  var state = null;
   run("editor_open 在席", function () {
-    opened = moment.call("editor_open",
-      { memoId: memoId });
+    moment.call("editor_open", { memoId: memoId });
     state = moment.call("editor_get_state",
       { memoId: memoId });
     assert(state && state.seated !== false,
       "editor_get_state 未在席");
-    return "seated";
+    return "seated columnsActive="
+      + (state.columnsActive ? 1 : 0);
   });
-  var blocks = (state && (state.blocks ||
-    state.blockOrder)) || [];
+  var blocks = (state && (state.blocks
+    || state.blockOrder)) || [];
   run("块序回读", function () {
     assert(blocks.length >= 9,
       "块数 " + blocks.length + " < 9");
     return blocks.length + " blocks";
   });
+  function bid(idx) {
+    var b = blocks[idx];
+    return b && (b.id || b.blockId || b);
+  }
   blocks.forEach(function (b, idx) {
-    var bid = b.id || b.blockId || b;
     ["start", "end"].forEach(function (caret) {
-      run("落焦 块" + idx + " " + caret, function () {
-        moment.call("editor_focus_block", {
-          memoId: memoId, blockId: bid, caret: caret });
-        var s = moment.call("editor_get_state",
-          { memoId: memoId });
-        var focused = s.focusedBlockId ||
-          s.focusBlockId || s.focused;
-        assert(!focused || focused === bid,
-          "聚焦块 " + focused + " != " + bid);
-        return caret;
-      });
+      run("落焦 块" + idx + " " + caret,
+        function () {
+          moment.call("editor_focus_block", {
+            memoId: memoId, blockId: bid(idx),
+            caret: caret });
+          var s = moment.call("editor_get_state",
+            { memoId: memoId });
+          var focused = s.focusedBlockId
+            || s.focusBlockId || s.focused;
+          assert(!focused || focused === bid(idx),
+            "聚焦块 " + focused
+            + " != " + bid(idx));
+          return caret;
+        });
     });
   });
+  // ── diag 决策行增量（ts 水位）──
+  function diagEntries() {
+    var snap = moment.call(
+      "diag_stream_snapshot", { limit: 200 });
+    return snap.entries || [];
+  }
+  function diagCount(entries, sinceTs, needle) {
+    return entries.filter(function (e) {
+      return (e.ts || 0) >= sinceTs - 1
+        && (e.text || "").indexOf(needle) >= 0;
+    }).length;
+  }
+  function diagLine(entries, sinceTs, needle) {
+    var hit = entries.filter(function (e) {
+      return (e.ts || 0) >= sinceTs - 1
+        && (e.text || "").indexOf(needle) >= 0;
+    });
+    return hit.length
+      ? hit[hit.length - 1].text : "";
+  }
+  // ── 组字格地基 ──
+  function focusEnd(idx) {
+    moment.call("editor_focus_block", {
+      memoId: memoId, blockId: bid(idx),
+      caret: "end" });
+  }
+  function markedSteps(word) {
+    var steps = [], cur = "";
+    for (var i = 0; i < word.length; i++) {
+      cur += word[i];
+      steps.push({ marked: cur });
+    }
+    return steps;
+  }
+  function composeRetry(steps) {
+    // 落焦认领异步：无第一响应者时以
+    // editor_get_state 让主队列转一拍重试，
+    // 上限 8 次不忙等。
+    var lastErr = null;
+    for (var i = 0; i < 8; i++) {
+      try {
+        return moment.ui.compose(steps);
+      } catch (e) {
+        lastErr = e;
+        if (!e || e.code !== "ui_drive_no_target")
+          throw e;
+        moment.call("editor_get_state",
+          { memoId: memoId });
+      }
+    }
+    throw lastErr;
+  }
+  function assertBeats(r, expectCommitLen) {
+    assert(r && r.semiReal === true,
+      "compose 回包缺 semiReal 标记");
+    assert(r.maxLag === 0,
+      "maxLag=" + r.maxLag + " != 0");
+    var beats = r.beats || [];
+    beats.forEach(function (b) {
+      if (b.kind === "marked") {
+        assert(b.lag === 0,
+          "拍" + b.i + " lag=" + b.lag);
+        assert(b.sel === b.markedEnd,
+          "拍" + b.i + " sel=" + b.sel
+          + " markedEnd=" + b.markedEnd);
+        assert(b.caretH > 0,
+          "拍" + b.i + " caretH="
+          + b.caretH);
+      }
+    });
+    var last = beats[beats.length - 1];
+    if (expectCommitLen !== null && last) {
+      var first = beats.filter(function (b) {
+        return b.kind === "marked";
+      })[0];
+      var start = first ? first.markedStart : 0;
+      assert(last.sel === start + expectCommitLen,
+        "提交 sel=" + last.sel + " 期望 "
+        + (start + expectCommitLen));
+      assert(last.selLen === 0,
+        "提交 selLen=" + last.selLen);
+      assert(last.caretH > 0
+        && last.caretX >= 0
+        && last.caretX <= last.tvW + 1,
+        "提交 caretRect 异常 x=" + last.caretX
+        + " tvW=" + last.tvW);
+    }
+    return beats;
+  }
+  var composeCases = [
+    "短拼音同行不折行+重断言触发格",
+    "长无空格串 folds 折行格",
+    "lag 格",
+    "快速连选 drop 格",
+    "块面格 引用",
+    "块面格 callout",
+    "块面格 代码",
+    "当前形态组字格"
+  ];
+  if (!composeAvailable) {
+    composeCases.forEach(function (n) {
+      skip(n, degradeWhy);
+    });
+  } else {
+    // 短拼音：同行不折行 + 提交重断言恒触发
+    run(composeCases[0], function () {
+      focusEnd(1);
+      var t0 = Date.now() / 1000;
+      var steps = markedSteps("nihao");
+      steps.push({ commit: "你好" });
+      var r = composeRetry(steps);
+      var beats = assertBeats(r, 2);
+      var ys = beats.filter(function (b) {
+        return b.kind === "marked";
+      }).map(function (b) { return b.caretY; });
+      var spread = Math.max.apply(null, ys)
+        - Math.min.apply(null, ys);
+      assert(spread <= 1,
+        "短拼音折行 caretY spread=" + spread);
+      var entries = diagEntries();
+      var re = diagCount(entries, t0,
+        "commit-reassert phase=")
+        + diagCount(entries, t0, "commit-fix phase=");
+      assert(re >= 1,
+        "无 commit-reassert/fix 决策行");
+      return "sel=" + r.commitEnd
+        + " reassertLines=" + re
+        + " caretYspread=" + spread;
+    });
+    // 长无空格串：逐字增长折行 + lag
+    var longResult = null;
+    run(composeCases[1], function () {
+      focusEnd(2);
+      var t0 = Date.now() / 1000;
+      var word = "";
+      while (word.length < 240)
+        word += "nidingdingni";
+      var steps = markedSteps(word);
+      var r = composeRetry(steps);
+      longResult = r;
+      var beats = assertBeats(r, null);
+      var marked = beats.filter(function (b) {
+        return b.kind === "marked";
+      });
+      var y0 = marked[0].caretY;
+      // flush 落定后 probe 量几何（连发同
+      // 拍 caret 可为未落定帧）。
+      var probe = composeRetry([{ probe: true }]);
+      var pb = probe.beats[0];
+      assert(pb.caretY > y0 + 10,
+        "未折行 caretY " + y0 + "->"
+        + pb.caretY);
+      assert(pb.tvH > marked[0].tvH,
+        "帧高未随折行增长 tvH "
+        + marked[0].tvH + "->" + pb.tvH);
+      var commit = composeRetry(
+        [{ commit: "定" }]);
+      assertBeats(commit, null);
+      var entries = diagEntries();
+      var line = diagLine(entries, t0,
+        "commit-reassert phase=")
+        || diagLine(entries, t0, "commit-fix phase=");
+      assert(line, "长串提交无重断言决策行");
+      assert(line.indexOf("folds=") >= 0,
+        "决策行缺 folds 字段：" + line);
+      return "len=" + word.length
+        + " foldRows=" + r.foldRows
+        + " caretY " + y0 + "->" + pb.caretY
+        + " tvH=" + pb.tvH
+        + " diag=" + line.slice(0, 120);
+    });
+    run(composeCases[2], function () {
+      assert(longResult, "长串格未跑");
+      assert(longResult.maxLag === 0,
+        "maxLag=" + longResult.maxLag);
+      return "maxLag=0 beats="
+        + longResult.beats.length;
+    });
+    // 快速连选：提交后立即新 marked 起，
+    // defer 被吞必记 drop 行
+    run(composeCases[3], function () {
+      focusEnd(3);
+      var t0 = Date.now() / 1000;
+      var steps = markedSteps("kuai");
+      steps.push({ commit: "快" });
+      steps = steps.concat(markedSteps("su"));
+      var r = composeRetry(steps);
+      assertBeats(r, null);
+      var entries = diagEntries();
+      var drop = diagLine(entries, t0,
+        "commit-reassert-drop");
+      assert(drop,
+        "defer 被吞无 drop 决策行");
+      assert(drop.indexOf("reason=new-marked")
+        >= 0, "drop reason 非 new-marked："
+        + drop);
+      var commit = composeRetry(
+        [{ commit: "速" }]);
+      var beats = assertBeats(commit, null);
+      var last = beats[beats.length - 1];
+      assert(last.selLen === 0 && last.caretH > 0,
+        "连选第二提交 sel/caret 异常");
+      return "drop=" + drop.slice(0, 120)
+        + " sel=" + last.sel;
+    });
+    // 块面格：引用/callout/代码同账
+    [[4, "引用"], [5, "callout"], [6, "代码"]]
+      .forEach(function (pair, i) {
+        run(composeCases[4 + i], function () {
+          focusEnd(pair[0]);
+          var t0 = Date.now() / 1000;
+          var steps = markedSteps("mian");
+          steps.push({ commit: "面" });
+          var r = composeRetry(steps);
+          assertBeats(r, 1);
+          var entries = diagEntries();
+          var re = diagCount(entries, t0,
+            "commit-reassert phase=")
+            + diagCount(entries, t0,
+              "commit-fix phase=");
+          assert(re >= 1,
+            pair[1] + "面无重断言决策行");
+          return pair[1] + " sel="
+            + r.commitEnd + " reassert=" + re;
+        });
+      });
+    // 当前形态（横屏单列/双栏可达范围）：
+    // 认 columnsActive + tvW 记账，另一形
+    // 态入手工清单不冒充已测。
+    run(composeCases[7], function () {
+      var s = moment.call("editor_get_state",
+        { memoId: memoId });
+      var form = s.columnsActive
+        ? "双栏" : "单列";
+      var probe = composeRetry(
+        [{ probe: true }]);
+      var pb = probe.beats[0];
+      assert(pb.caretH > 0 && pb.tvW > 0,
+        "当前形态 caret/tvW 异常");
+      return "form=" + form + " tvW=" + pb.tvW
+        + " caretX=" + pb.caretX
+        + " caretY=" + pb.caretY;
+    });
+  }
   var docHash = null;
   run("notes_get docHash", function () {
     var got = moment.call("notes_get",
       { memoId: memoId });
-    docHash = got.docHash ||
-      (got.item && got.item.docHash);
+    docHash = got.docHash
+      || (got.item && got.item.docHash);
     assert(docHash, "无 docHash");
     return "ok";
   });
@@ -95,7 +368,8 @@
     function () {
       var r = moment.call("editor_insert_block", {
         memoId: memoId, expectedDocHash: docHash,
-        idempotencyKey: "input-selftest:ins:" + stamp,
+        idempotencyKey:
+          "input-selftest:ins:" + stamp,
         block: { type: "paragraph",
           text: "插入段：斜杠全项插入后渲染近似" }
       });
@@ -110,47 +384,66 @@
   });
   var diagText = "";
   run("diag 决策行证据", function () {
-    var snap = moment.call("diag_stream_snapshot",
-      { limit: 200 });
-    diagText = (snap.entries || []).map(
-      function (e) { return e.text || ""; })
-      .join("\n");
-    return (snap.entries || []).length + " entries";
+    diagText = diagEntries().map(function (e) {
+      return e.text || "";
+    }).join("\n");
+    return diagText.split("\n").length
+      + " entries";
   });
   var evidence = {};
-  ["commit-fix", "commit-reassert", "commit-skip",
+  ["commit-fix", "commit-reassert",
+   "commit-reassert-drop", "commit-skip",
    "tap-place", "caret-menu", "system-select",
-   "select-all", "sel-write", "longpress-release"
+   "select-all", "sel-write",
+   "longpress-release", "UIDRIVE compose"
   ].forEach(function (k) {
     evidence[k] = diagText.split(k).length - 1;
   });
   var manual = [
-    "真组字：长无空格串组字候选上屏，caret 落末字右侧（查 commit-reassert folds>0）",
+    "真机手打（半拟真不销）：长无空格串真组字候选上屏，caret 落末字右侧",
+    "真机手打：竖屏快速拼音短组字连选上屏，caret 不停末字左侧",
     "真点按：同行多点列向跟随，不卡行末（查 tap-place caret 跟随 x）",
     "真长按：光标位长按出系统菜单光标不跳；光标外长按选词（查 caret-menu/system-select）",
     "全选：卡下文本全选只覆盖焦点区不越卡面（查 select-all scope）",
     "双击选词/三击选段/折叠光标菜单无删除项",
-    "横屏双栏左右栏各打字：可见带约五行、组字行不被顶切",
+    "横屏另一形态（单列/双栏未跑面）左右栏各打字：可见带约五行、组字行不被顶切",
     "文末空白点按新建段落焦"
   ];
   var passed = cases.filter(function (c) {
-    return c.pass; }).length;
+    return c.status === "pass"; }).length;
+  var failed = cases.filter(function (c) {
+    return c.status === "fail"; }).length;
+  var skipped = cases.filter(function (c) {
+    return c.status === "skip"; }).length;
   var cleanup = "kept";
   if (moment.confirm("输入态自检",
-      "自检完成 " + passed + "/" + cases.length +
-      " 通过。软删测试篇？取消则保留供手工复测。")) {
+      "半拟真自检完成 " + passed + " 通过 / "
+      + failed + " 失败 / " + skipped
+      + " 跳过。软删测试篇？取消则保留供"
+      + "手工复测。")) {
     try {
       moment.call("notes_soft_delete",
         { memoId: memoId });
       cleanup = "soft_deleted";
     } catch (e) { cleanup = "delete_failed"; }
   }
-  moment.log("input-selftest " + passed + "/" +
-    cases.length);
+  moment.log("input-selftest " + passed
+    + " pass " + failed + " fail "
+    + skipped + " skip semiReal=1");
   return {
-    healthy: passed === cases.length,
+    healthy: failed === 0,
+    semiReal: true,
+    disclaimer: "半拟真：程序化 setMarkedText"
+      + " 注入无真键盘候选时序，不等价真"
+      + " IME；真机手打格不销。",
+    degraded: degraded,
+    degradeWhy: degraded ? degradeWhy : "",
+    hostVersion: hostVersion,
+    platform: platform,
+    composeAvailable: composeAvailable,
     appVersion: app.appVersion, build: app.build,
     memoId: memoId, passed: passed,
+    failed: failed, skipped: skipped,
     total: cases.length, cases: cases,
     diagEvidence: evidence,
     manualChecklist: manual, cleanup: cleanup

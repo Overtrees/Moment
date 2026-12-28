@@ -35,6 +35,7 @@ PR 入册、签名 + 评审、轻运营；不自建分发服务器，
 | `name` | string | 展示名，与 manifest `name` 一致 |
 | `version` | string | 插件 semver（`MAJOR.MINOR.PATCH`），与 manifest `version` 一致 |
 | `apiVersion` | string | 宿主 API 版本声明（如 `1.0`），与 manifest 一致；宿主按主版本兼容矩阵拒载不兼容插件 |
+| `minHost` | string? | 宿主能力门：所需最低宿主 API 版（如 `1.1`），与 manifest apiVersion 同账；旧宿主不识此字段靠插件 capability 探针降级，新宿主呈现门满足态。只用既有宿主 API 的插件不标门、走 index 独立发布不排 app 包 |
 | `author` | string | 作者展示名，与 manifest `author` 一致 |
 | `description` | string | 一句话说明（索引侧字段，manifest 无此项；评审时核与实际行为相符） |
 | `nameI18n` / `descriptionI18n` | object? | 五语展示名/说明（键 zh-CN/zh-TW/en-US/ja-JP/ko-KR，出现即须五语齐非空）；宿主按当前语言取文、回落 zh-CN 再回落 name/description，manifest 本体不承载本地化 |

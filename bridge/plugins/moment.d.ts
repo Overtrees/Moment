@@ -97,6 +97,19 @@ interface MomentPluginApi {
     tap(x: number, y: number): unknown;
     scroll(dx: number, dy: number): unknown;
     input(text: string): unknown;
+    /** 组字模拟半拟真（宿主 API 1.1）：步序
+     * {marked}|{commit}|{unmark:true}|
+     * {probe:true}，逐拍回 sel/marked/lag/
+     * caretRect。旧宿主无此函数，插件须先
+     * 探 typeof 降级、不假跑。不等价真 IME。 */
+    compose(steps: Array<
+      { marked: string } | { commit: string }
+      | { unmark: true } | { probe: true }>):
+      { action: "compose"; semiReal: true;
+        beats: Array<Record<string, number
+          | string>>;
+        maxLag: number; foldRows: number;
+        commitEnd: number };
   };
   /** 插件隔离区（双端同语义同配额）。 */
   data: {

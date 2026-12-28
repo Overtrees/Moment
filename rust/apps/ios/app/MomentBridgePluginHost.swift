@@ -651,6 +651,9 @@ final class PluginRunSession {
               input: function (text) {
                 return drive("input",
                   {text: String(text)});
+              },
+              compose: function (steps) {
+                return drive("compose", {steps: steps || []});
               }
             }),
             share: function (payload) {
@@ -757,9 +760,15 @@ final class PluginRunSession {
                 code: "plugin_quota_exceeded",
                 message: "call quota exceeded")
         }
-        guard package.manifest.uiDrive
+        // compose 声明门认显式 compose 或
+        // 既有 input（同风险类同四门；input
+        // 兼容旧宿主可装、靠探针降级）。
+        let declared = package.manifest.uiDrive
             .contains(action)
-        else {
+            || (action == "compose"
+                && package.manifest.uiDrive
+                    .contains("input"))
+        guard declared else {
             DiagLog.shared.log(.warn,
                 "UIDRIVE refused action=\(action) "
                 + "code=scope_denied "
@@ -790,6 +799,7 @@ final class PluginRunSession {
         }
         let sem = DispatchSemaphore(value: 0)
         var refusal: String?
+        var payload: [String: Any]?
         let pid = package.id
         DispatchQueue.main.async {
             let engine = BridgeUIDriveEngine.shared
@@ -802,11 +812,22 @@ final class PluginRunSession {
                 refusal = engine.scroll(
                     dx: num("dx"), dy: num("dy"),
                     pluginId: pid)
-            default:
+            case "input":
                 refusal = engine.input(
                     text: args["text"] as? String
                         ?? "",
                     pluginId: pid)
+            case "compose":
+                // 组字模拟半拟真：逐拍回读随
+                // payload 回插件断言。
+                let out = engine.compose(
+                    steps: (args["steps"]
+                        as? [[String: Any]]) ?? [],
+                    pluginId: pid)
+                refusal = out.refusal
+                payload = out.payload
+            default:
+                refusal = "invalid_params"
             }
             sem.signal()
         }
@@ -828,7 +849,7 @@ final class PluginRunSession {
         }
         return BridgeJSON.stringify([
             "ok": true,
-            "result": ["action": action],
+            "result": payload ?? ["action": action],
         ]) ?? Self.envelopeError(
             code: "internal",
             message: "result encode failed")
@@ -976,21 +997,3 @@ final class PluginRunSession {
             message: "result encode failed")
     }
 }
-
-// ── 界面操控第四层驱动引擎（uiDrive）──
-// 设计 docs/UI-DRIVE-DESIGN.md 四门；合成认
-// UIControl/无障碍/UIScrollView/UITextInput，
-// 不伪造原始 UITouch，无目标诚实落空。
-
-/// uiDrive 能力集单源（manifest 声明校验、
-/// conformance、宿主门同集）。
-enum BridgeUIDriveCapability {
-    static let all = ["tap", "scroll", "input"]
-    static let scopeName = "ui"
-    /// 安全面标记前缀：配对勾选/确认、吊销、
-    /// 插件安装确认、驱动横幅以
-    /// accessibilityIdentifier 标记，驱动命中
-    /// 即落空。
-    static let safetyPrefix = "moment.safety."
-}
-

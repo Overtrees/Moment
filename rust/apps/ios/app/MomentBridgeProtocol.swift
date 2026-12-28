@@ -196,6 +196,15 @@ enum BridgeProto {
         // manifestHash 随之更新（配对不失效）。
         "plugins_list",
         "plugin_config_get",
+        // 远程运行已安装插件（2026-12-28 用
+        // 户质疑补齐：权限勾选只决定插件能用
+        // 什么工具、桥面缺运行入口本身）：
+        // ops 维护层、宿主专属不可声明（防
+        // 插件套娃运行）；被运行插件工具仍认
+        // 其声明∩配对勾选逐项门，plugins_run
+        // 本身不绕权限。清单合计 62 件，中继
+        // TOOLS 同批，manifestHash 随之更新。
+        "plugins_run",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

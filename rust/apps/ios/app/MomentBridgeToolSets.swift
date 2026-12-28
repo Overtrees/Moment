@@ -46,6 +46,10 @@ extension BridgeDispatcher {
         // 隐私面，归维护层与 diag.stream 主题
         // 同门；未授回 scope_denied。
         "diag_stream_snapshot",
+        // 远程触发插件执行（2026-12-28）归维
+        // 护层：未授 ops 不可远程运行；插件
+        // 内部工具仍逐项认声明∩勾选。
+        "plugins_run",
     ]
     /// 诊断回读两件（一期⑥）：含隐私面归
     /// ops 层（安全模式救援豁免）；不入

@@ -41,6 +41,17 @@ enum BridgeSafetySurface {
     ]
 }
 
+/// uiDrive 能力集单源（manifest 声明校验、
+/// conformance、宿主门同集）。设计
+/// docs/UI-DRIVE-DESIGN.md 四门。
+enum BridgeUIDriveCapability {
+    static let all = ["tap", "scroll", "input",
+                      "compose"]
+    static let scopeName = "ui"
+    /// 安全面标记前缀：驱动命中即落空。
+    static let safetyPrefix = "moment.safety."
+}
+
 /// 笔记锁定验证面标记（安全面注册表双端同
 /// id）：锁定验证呈现（生物识别/PIN 入口整
 /// 面）套此修饰，界面操控 tap/scroll/input
@@ -312,6 +323,188 @@ final class BridgeUIDriveEngine: ObservableObject {
             "UIDRIVE input len=\(text.count) "
             + "src=plugin:\(pluginId)")
         return nil
+    }
+
+    /// 组字模拟（半拟真，2026-12-28 用户
+    /// 裁定）：对第一响应者 UITextView 驱动
+    /// setMarkedText 序列（逐字 marked 增长
+    /// 由插件编步）→ 候选上屏（commit 以
+    /// insertText 替换 marked / unmark 认
+    /// marked 原文上屏），每拍回读 sel/
+    /// marked 区间/lag/caretRect/帧高供插件
+    /// 断言。半拟真边界：程序化注入无真键
+    /// 盘候选时序与系统 IME 事务节奏，结论
+    /// 不等价真 IME（插件报告与指南明示，
+    /// 真机手打格不销）。probe 步只回读当
+    /// 前拍（跨调用 flush 落定后量几何）。
+    /// 安全面/停止/alert 门与 input 同口径。
+    func compose(steps: [[String: Any]],
+                 pluginId: String)
+        -> (refusal: String?,
+            payload: [String: Any]?) {
+        if stopped {
+            return (refuse("ui_drive_stopped",
+                           action: "compose",
+                           pluginId: pluginId), nil)
+        }
+        if alertPresented() {
+            return (refuse(
+                "ui_drive_safety_surface",
+                action: "compose",
+                pluginId: pluginId), nil)
+        }
+        guard steps.count <= 800 else {
+            return (refuse("invalid_params",
+                           action: "compose",
+                           pluginId: pluginId), nil)
+        }
+        guard let window = keyWindow(),
+              let responder = window
+                  .firstResponderView,
+              let tv = responder as? UITextView
+        else {
+            return (refuse("ui_drive_no_target",
+                           action: "compose",
+                           pluginId: pluginId), nil)
+        }
+        if isSafetySurface(responder) {
+            return (refuse(
+                "ui_drive_safety_surface",
+                action: "compose",
+                pluginId: pluginId), nil)
+        }
+        // 全步先验后执行：非法步不半执行。
+        for step in steps {
+            let kinds = ["marked", "commit"]
+                .filter { step[$0] is String }.count
+                + ((step["unmark"] as? Bool) == true
+                    ? 1 : 0)
+                + ((step["probe"] as? Bool) == true
+                    ? 1 : 0)
+            let lenOK = ["marked", "commit"]
+                .allSatisfy {
+                    ((step[$0] as? String)?
+                        .utf16.count ?? 0) <= 2000
+                }
+            guard kinds == 1, lenOK else {
+                return (refuse("invalid_params",
+                               action: "compose",
+                               pluginId: pluginId), nil)
+            }
+        }
+        var beats: [[String: Any]] = []
+        var maxLag = 0
+        var foldRows = 0
+        var prevMarkedY: CGFloat? = nil
+        var commitEnd = -1
+        func beat(_ kind: String) {
+            let sel = tv.selectedRange
+            var mStart = -1, mEnd = -1, lag = 0
+            if let mr = tv.markedTextRange {
+                mStart = tv.offset(
+                    from: tv.beginningOfDocument,
+                    to: mr.start)
+                mEnd = tv.offset(
+                    from: tv.beginningOfDocument,
+                    to: mr.end)
+                lag = mEnd - sel.location
+                if kind == "marked" {
+                    maxLag = max(maxLag, lag)
+                }
+            }
+            let cr = tv.position(
+                from: tv.beginningOfDocument,
+                offset: sel.location)
+                .map { tv.caretRect(for: $0) }
+                ?? .zero
+            if kind == "marked", cr.height > 0 {
+                if let py = prevMarkedY,
+                   cr.minY > py + 1 {
+                    foldRows += 1
+                }
+                if prevMarkedY == nil
+                    || cr.minY > (prevMarkedY ?? 0) {
+                    prevMarkedY = cr.minY
+                }
+            }
+            if kind == "commit" || kind == "unmark" {
+                commitEnd = sel.location
+            }
+            beats.append([
+                "i": beats.count, "kind": kind,
+                "sel": sel.location,
+                "selLen": sel.length,
+                "markedStart": mStart,
+                "markedEnd": mEnd,
+                "markedLen": mEnd >= 0
+                    ? mEnd - mStart : 0,
+                "lag": lag,
+                "caretX": Double(cr.minX),
+                "caretY": Double(cr.minY),
+                "caretW": Double(cr.width),
+                "caretH": Double(cr.height),
+                "tvW": Double(tv.bounds.width),
+                "tvH": Double(tv.bounds.height),
+                "storageLen": tv.textStorage.length,
+            ])
+        }
+        for step in steps {
+            if let marked = step["marked"]
+                as? String {
+                guard marked.utf16.count <= 2000
+                else {
+                    return (refuse(
+                        "invalid_params",
+                        action: "compose",
+                        pluginId: pluginId), nil)
+                }
+                tv.setMarkedText(
+                    marked,
+                    selectedRange: NSRange(
+                        location: marked.utf16.count,
+                        length: 0))
+                beat("marked")
+            } else if let commit = step["commit"]
+                as? String {
+                guard commit.utf16.count <= 2000
+                else {
+                    return (refuse(
+                        "invalid_params",
+                        action: "compose",
+                        pluginId: pluginId), nil)
+                }
+                // 候选上屏拍：insertText 替换
+                // marked（无 marked 时直插，与
+                // 真 IME 选候选同落点语义）。
+                tv.insertText(commit)
+                beat("commit")
+            } else if (step["unmark"] as? Bool)
+                == true {
+                tv.unmarkText()
+                beat("unmark")
+            } else if (step["probe"] as? Bool)
+                == true {
+                beat("probe")
+            } else {
+                return (refuse("invalid_params",
+                               action: "compose",
+                               pluginId: pluginId),
+                        nil)
+            }
+        }
+        DiagLog.shared.log(.info,
+            "UIDRIVE compose steps=\(steps.count) "
+            + "maxLag=\(maxLag) folds=\(foldRows) "
+            + "commitEnd=\(commitEnd) "
+            + "semiReal=1 src=plugin:\(pluginId)")
+        return (nil, [
+            "action": "compose",
+            "semiReal": true,
+            "beats": beats,
+            "maxLag": maxLag,
+            "foldRows": foldRows,
+            "commitEnd": commitEnd,
+        ])
     }
 }
 

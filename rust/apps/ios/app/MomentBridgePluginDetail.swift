@@ -115,6 +115,9 @@ extension BridgePluginSectionView {
                     case "scroll":
                         return Lang.t(
                             "bridge.plugin_uidrive_scroll")
+                    case "compose":
+                        return Lang.t(
+                            "bridge.plugin_uidrive_compose")
                     default:
                         return Lang.t(
                             "bridge.plugin_uidrive_input")

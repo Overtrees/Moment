@@ -34,8 +34,8 @@ struct BridgePluginManifest: Identifiable {
     let version: String
     let apiVersion: String
     let tools: [String]
-    /// 界面操控逐项声明（uiDrive 第四层）：tap/scroll/input 子集，空 =
-    /// 不驱动。
+    /// 界面操控逐项声明（uiDrive 第四层）：tap/scroll/input/compose
+    /// 子集（compose=组字模拟半拟真），空 = 不驱动。
     let uiDrive: [String]
     /// 网络去向声明（连接器形态）：目标域白名单，空 = 不出网，签名载荷
     /// net 段绑定；精确条目认下方 net 声明。
@@ -97,7 +97,12 @@ struct BridgePluginInstalled: Identifiable {
 enum BridgePluginPackageParser {
     /// 宿主 API 版本（主版本兼容矩阵：仅认主版本 1，apiVersion 主版本不
     /// 符拒载明示）。
-    static let hostApiVersion = "1.0"
+    /// 1.1（2026-12-28，282 宿主）：moment.ui.compose
+    /// 组字模拟半拟真 + plugins_run 远程运行。
+    /// 插件 apiVersion/minHost 门认此版；旧宿主
+    /// 1.0 装新插件靠插件 capability 探针降级
+    /// （声明只用旧值域、签名载荷旧式不变）。
+    static let hostApiVersion = "1.1"
     /// 脚本体积上限（内存面硬上限之一）。
     static let maxSourceBytes = 256 * 1024
     /// 插件文件后缀单源（2026-12-26 用户裁定 .mplugin）：导入/链接直装/

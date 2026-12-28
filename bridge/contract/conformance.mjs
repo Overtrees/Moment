@@ -502,12 +502,27 @@ for (const entry of index.plugins || []) {
   const testDeclared = overlap(declared, iosTestOnly);
   check(`${tag} tools 非测试专用`,
     testDeclared.length === 0, testDeclared.join(", "));
-  // uiDrive 第四层声明值域（tap/scroll/input
-  // 子集，未知能力拒绝；与宿主解析同口径）。
+  // uiDrive 第四层声明值域（tap/scroll/input/
+  // compose 子集，未知能力拒绝；与宿主解析
+  // 同口径）。
   const uiDeclared = new Set(entry.uiDrive || []);
-  checkSubset(`${tag} uiDrive ⊆ tap/scroll/input`,
-    uiDeclared, new Set(["tap", "scroll", "input"]),
+  checkSubset(`${tag} uiDrive ⊆ tap/scroll/input/compose`,
+    uiDeclared,
+    new Set(["tap", "scroll", "input", "compose"]),
     "uiDrive", "能力集");
+  // minHost 宿主能力门（2026-12-28 独立发布
+  // 口径）：标门件 apiVersion 须 ≥ minHost，
+  // 门形态 \d+.\d+；无门不判（旧件照跑）。
+  if (entry.minHost !== undefined) {
+    const ver = (v) => String(v || "").split(".")
+      .map((x) => parseInt(x, 10) || 0);
+    const [a1, a2] = ver(entry.apiVersion);
+    const [m1, m2] = ver(entry.minHost);
+    check(`${tag} minHost 门形态与 apiVersion 同账`,
+      /^\d+\.\d+$/.test(entry.minHost)
+      && (a1 > m1 || (a1 === m1 && a2 >= m2)),
+      `minHost=${entry.minHost} apiVersion=${entry.apiVersion}`);
+  }
 
   // network 域白名单值域（小写域名形态，
   // 与宿主解析同口径）。
@@ -1113,7 +1128,7 @@ for (const entry of index.plugins || []) {
         && webSrc.includes(key + ":Object.freeze"));
   }
   for (const key of ["tap", "scroll", "input",
-      "get", "set", "delete", "keys"]) {
+      "compose", "get", "set", "delete", "keys"]) {
     check(`moment 子面 ${key} 双端在位`,
       hostSwift.includes(key + ": function")
       && webSrc.includes(key + "("));
@@ -1197,14 +1212,15 @@ for (const entry of index.plugins || []) {
       { read: true, write: true, ops: false }))
       === JSON.stringify(
         ["notes_create", "notes_list"]));
-  // 宿主专属只读两件：声明即拒、有效集剔除、
-  // pluginStore 更新判定与面板同源。
+  // 宿主专属三件（含 plugins_run 防套娃）：
+  // 声明即拒、有效集剔除、pluginStore 更新
+  // 判定与面板同源。
   check("hostOnly 声明拒 + 有效集剔除",
     (() => {
       let rejected = false;
       try {
         H.declarationCheck(
-          { tools: ["plugins_list"] });
+          { tools: ["plugins_run"] });
       } catch (e) {
         rejected = String(e.message)
           .includes("host_only_tool");
@@ -1212,8 +1228,9 @@ for (const entry of index.plugins || []) {
       return rejected
         && !H.effectiveTools(
             { tools: ["plugins_list",
-              "plugin_config_get", "notes_list"] },
-            { read: true })
+              "plugin_config_get", "plugins_run",
+              "notes_list"] },
+            { read: true, ops: true })
           .some((t) => t.startsWith("plugin"));
     })());
   check("pluginStore 更新判定同源",

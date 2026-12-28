@@ -880,6 +880,19 @@ final class BridgeDispatcher {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
+        case "plugins_run":
+            // ops 门在分发器能力门（opsScope
+            // Tools 集）；宿主专属声明门另拒插
+            // 件套娃。异步登记回读见
+            // BridgePluginTools.pluginsRun。
+            BridgePluginTools.pluginsRun(
+                args, coordinator: coordinator,
+                source: source) { result in
+                switch result {
+                case .success(let p): ok(p)
+                case .failure(let e): fail(e)
+                }
+            }
         default:
             fail(BridgeToolError(
                 code: "unknown_tool",

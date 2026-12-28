@@ -37,11 +37,11 @@
   // ── 工具注册表（conformance 对账源，勿手改漂移）──
   const REGISTRY = {
     protocolVersion: "2025-06-18",
-    apiVersion: "1.0",
-    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get"],
-    hostOnly: ["plugins_list","plugin_config_get"],
+    apiVersion: "1.1",
+    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get","plugins_run"],
+    hostOnly: ["plugins_list","plugin_config_get","plugins_run"],
     write: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch"],
-    ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot"],
+    ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot","plugins_run"],
     testOnly: ["uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","export_probe","export_fail_probe"],
     implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot","plugins_list","plugin_config_get"],
     // 以下三集与 iOS BridgeDispatcher 同名集逐字
@@ -62,7 +62,7 @@
     logMaxPerRun: 100, logMaxChars: 512 };
   // 宿主 API 实现版本（capabilities.hostVersion；
   // 与 apiVersion 同步演进，非 App 营销版本）。
-  const HOST_VERSION = "1.0";
+  const HOST_VERSION = "1.1";
   const TOOLSET = new Set(REGISTRY.tools);
   const WRITE = new Set(REGISTRY.write);
   const OPS = new Set(REGISTRY.ops);
@@ -691,7 +691,7 @@
         + " not supported by host "
         + REGISTRY.apiVersion);
     if (manifest.uiDrive.some(
-        (u) => !["tap","scroll","input"].includes(u)))
+        (u) => !["tap","scroll","input","compose"].includes(u)))
       throw err("invalid_params",
         "plugin uiDrive capability unknown");
     if (manifest.network.some((d) =>
@@ -903,7 +903,7 @@
         bad.push(t + ":host_only_tool");
     }
     for (const u of manifest.uiDrive || [])
-      if (!["tap","scroll","input"].includes(u))
+      if (!["tap","scroll","input","compose"].includes(u))
         bad.push("uiDrive:" + u);
     // network 域值域与 icon 值域同 iOS 解析：
     // 小写域名形态、symbol 字符集 + tint 分类集，
@@ -4164,10 +4164,13 @@
             && hooks.uiStopped())
           throw err("ui_drive_stopped",
             "stopped by user from banner");
-        if (!["tap", "scroll", "input"].includes(action))
+        if (!["tap", "scroll", "input", "compose"].includes(action))
           throw err("invalid_params",
             "unknown ui action: " + action);
-        if (!(manifest.uiDrive || []).includes(action))
+        if (!(manifest.uiDrive || []).includes(action)
+            && !(action === "compose"
+              && (manifest.uiDrive || [])
+                .includes("input")))
           throw err("scope_denied",
             "uiDrive " + action + " not declared");
         if (grants.ui !== true)
@@ -4191,6 +4194,10 @@
             && typeof a.text !== "string")
           throw err("invalid_params",
             "input requires text string");
+        if (action === "compose"
+            && !Array.isArray(a.steps))
+          throw err("invalid_params",
+            "compose requires steps array");
         const r = await hooks.uiDrive(
           action, a, manifest);
         if (!r || typeof r !== "object" || r.ok === false)
@@ -4450,6 +4457,9 @@
             input(text){return unwrap(syncRequest(
               {kind:"ui",action:"input",
                args:{text:String(text)}}));},
+            compose(steps){return unwrap(syncRequest(
+              {kind:"ui",action:"compose",
+               args:{steps:steps||[]}}));},
           }),
           data:Object.freeze({
             get(key){return unwrap(syncRequest(

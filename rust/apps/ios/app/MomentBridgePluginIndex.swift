@@ -41,6 +41,19 @@ struct BridgePluginIndexEntry: Identifiable {
     let phase3: BridgePluginPhase3?
     let nameI18n: [String: String]
     let descriptionI18n: [String: String]
+    /// 宿主能力门（2026-12-28 独立发布口径）：
+    /// 插件所需最低宿主 API 版（与 manifest
+    /// apiVersion 同账），空 = 无门。旧宿主不
+    /// 识此字段靠插件探针降级；新宿主呈现与
+    /// plugins_list 回读门满足态，不假跑。
+    let minHost: String
+
+    var hostGateSatisfied: Bool {
+        minHost.isEmpty
+            || BridgePluginIndex.compareVersion(
+                BridgePluginPackageParser
+                    .hostApiVersion, minHost) >= 0
+    }
 
     var displayName: String {
         nameI18n[LangStore.shared.code]
@@ -146,7 +159,8 @@ enum BridgePluginIndex {
                 nameI18n: (d["nameI18n"]
                     as? [String: String]) ?? [:],
                 descriptionI18n: (d["descriptionI18n"]
-                    as? [String: String]) ?? [:])
+                    as? [String: String]) ?? [:],
+                minHost: str("minHost"))
             // net 声明坏形态整索引拒绝（不部分呈现半真清单）。
             let netOK = BridgePluginNet.parse(
                 d["net"], network: entry.network)
