@@ -1070,14 +1070,64 @@
       ui: ["var(--icon-connect)",
         "M22 2 11 13|M22 2l-7 20-4-9-9-4z"],
     };
-    const capSvg = (layer) => {
-      const [color, d] = CAP_ICONS[layer];
+    const capSvg = (layer, granted) => {
+      const [token, d] = CAP_ICONS[layer];
+      const color = granted
+        ? token : "var(--text-secondary,#888)";
       const paths = d.split("|").map((seg) =>
-        `<path d="${seg}" stroke="${color}" stroke-width="2.2"`
+        `<path d="${seg}" stroke="${color}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round"`
         + ` fill="none"/>`).join("");
-      return `<svg viewBox="0 0 24 24" width="22" height="22"`
+      return `<svg viewBox="0 0 24 24" width="34" height="34"`
         + ` fill="none" aria-hidden="true">${paths}</svg>`;
+    };
+    // 授权圆勾（与 iOS PermGrantCheck 同几何
+    // 同色）：已授绿描边淡绿底绿勾，未授灰
+    // 空心圆灰勾无颜色贴合禁止态。
+    const capCheck = (granted) => {
+      const c = granted
+        ? "var(--color-success,var(--icon-safe))"
+        : "var(--text-secondary,#888)";
+      return `<svg viewBox="0 0 24 24" width="24" height="24"`
+        + ` fill="none" aria-hidden="true" style="flex:none">`
+        + `<circle cx="12" cy="12" r="10.5"`
+        + ` fill="${granted
+          ? "color-mix(in srgb, var(--icon-safe) 12%, transparent)"
+          : "none"}" stroke="${c}"`
+        + ` stroke-opacity="${granted ? 1 : 0.5}"`
+        + ` stroke-width="1.5"/>`
+        + `<path d="M7 12.5 10.5 16 17 8.5" stroke="${c}"`
+        + ` stroke-width="2.2" stroke-linecap="round"`
+        + ` stroke-linejoin="round"/></svg>`;
+    };
+    // 除外小标（与 iOS PermExclusionBadge 同
+    // 几何）：查看/修改锁+斜杠（锁定笔记除
+    // 外）、界面盾+斜杠（确认面除外）、维护
+    // 无标；描述文字只在调整面详细说明保留。
+    const capExclusion = (layer, granted) => {
+      if (layer === "ops") return "";
+      const tint = granted
+        ? "var(--glass-label-color,#48494f)"
+        : "var(--text-secondary,#888)";
+      const glyph = layer === "ui"
+        ? `<path d="M12 3 19 5.5V11c0 4.5-3 7.5-7 9.5`
+          + `C8 18.5 5 15.5 5 11V5.5Z"/>`
+        : `<rect x="6" y="11" width="12" height="9" rx="2"/>`
+          + `<path d="M9 11V8a3 3 0 0 1 6 0v3"/>`;
+      return `<span aria-hidden="true" style="position:absolute;`
+        + `right:-4px;bottom:-4px;width:22px;height:22px;`
+        + `border-radius:50%;display:flex;align-items:center;`
+        + `justify-content:center;`
+        + `background:var(--glass-control-bg,rgba(127,127,127,.25))">`
+        + `<svg viewBox="0 0 24 24" width="15" height="15"`
+        + ` fill="none" stroke="${tint}" stroke-width="2"`
+        + ` stroke-linecap="round" stroke-linejoin="round">`
+        + `${glyph}</svg>`
+        + `<svg viewBox="0 0 22 22" width="22" height="22"`
+        + ` style="position:absolute;inset:0" fill="none"`
+        + ` stroke="${tint}" stroke-width="1.6"`
+        + ` stroke-linecap="round">`
+        + `<path d="M4 18 18 4"/></svg></span>`;
     };
     // 卸载清隔离区：插件数据仓条目 + 前缀键 +
     // events 订阅（owner=id）+ queue 条目
@@ -1752,8 +1802,10 @@
         // 点切换期望（updateScopes 单写者、有效
         // 集=期望∩上限），按钮文案变收起；文案认
         // lang bridge.permission_adjust/
-        // calls_show_less，STR adjust/collapse 回落，
-        // 格注认 pair_cap_*_note 同源。查看层恒锁。
+        // calls_show_less，STR adjust/collapse 回落；
+        // 格去描述文字认除外小标+圆勾（2026-12-28
+        // 效果图），详细说明只在调整面保留。
+        // 查看层恒锁。
         + (paired ? card(
             `<div style="display:flex;align-items:center;
                 margin-bottom:12px">
@@ -1773,35 +1825,33 @@
             + ["read", "write", "ops", "ui"].map((layer) => {
               const adjustable = capAdjusting && canAdjust
                 && layer !== "read";
-              const capNote = lt("bridge.pair_cap_"
-                + { read: "view", write: "edit",
-                    ops: "maintain", ui: "uidrive" }[layer]
-                + "_note", "");
+              const granted = !!grants[layer];
               return `<button type="button" data-cap="${layer}"
                 ${adjustable ? "" : "disabled"}
-                aria-pressed="${!!grants[layer]}"
-                style="display:block;padding:12px;
+                aria-pressed="${granted}"
+                aria-label="${esc(t[layer])}，${esc(granted
+                  ? t.granted : t.notGranted)}"
+                style="display:flex;align-items:center;gap:10px;
+                min-height:64px;box-sizing:border-box;
+                padding:12px;
                 text-align:left;border-radius:16px;border:0;
-                font:inherit;color:inherit;
+                font:inherit;
+                color:${granted
+                  ? "inherit" : "var(--text-secondary,#888)"};
                 background:var(--glass-content-bg,
-                  rgba(127,127,127,.12));
+                  rgba(127,127,127,${granted ? ".12" : ".06"}));
                 cursor:${adjustable ? "pointer" : "default"};
                 opacity:1">
-                <span style="display:flex;align-items:center;
-                  gap:8px">
-                  ${capSvg(layer)}
-                  <strong style="font-size:15px;
-                    font-weight:600">${esc(t[layer])}</strong>
-                  <span style="margin-left:auto;font-size:12px;
-                    color:${grants[layer]
-                      ? "var(--color-success,var(--icon-safe))"
-                      : "var(--text-secondary,#888)"}">
-                    ${esc(grants[layer]
-                      ? t.granted : t.notGranted)}</span>
+                <span style="position:relative;flex:none;
+                  width:38px;height:38px;display:flex;
+                  align-items:center;justify-content:center">
+                  ${capSvg(layer, granted)}
+                  ${capExclusion(layer, granted)}
                 </span>
-                ${capNote ? `<span style="display:block;
-                  font-size:12px;opacity:.65;margin-top:6px">
-                  ${esc(capNote)}</span>` : ""}
+                <strong style="flex:1;font-size:16px;
+                  font-weight:700;white-space:nowrap">
+                  ${esc(t[layer])}</strong>
+                ${capCheck(granted)}
               </button>`; }).join("")
             + `</div>`,
             capEnter ? `class="mn-cap-in"` : "",

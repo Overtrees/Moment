@@ -592,6 +592,7 @@ enum PermGlyph {
 struct PermGlyphIcon: View {
     let glyph: PermGlyph
     var colorOverride: Color? = nil
+    var size: CGFloat = 22
     var body: some View {
         Canvas { ctx, size in
             let k = size.width / 24
@@ -633,11 +634,132 @@ struct PermGlyphIcon: View {
             }
             ctx.stroke(
                 path,
-                with: .color(glyph.color),
+                with: .color(colorOverride
+                    ?? glyph.color),
                 style: StrokeStyle(
                     lineWidth: 2 * k,
                     lineCap: .round,
                     lineJoin: .round))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 除外小标种类（2026-12-28 权限卡效果图
+/// 敲定）：锁定笔记除外认锁+斜杠、确认面
+/// 除外认盾+斜杠、维护无除外不加标；描述
+/// 文字只在调整 sheet 详细说明保留。
+enum PermExclusionKind {
+    case lock, shield, none
+}
+
+/// 授权圆勾：已授绿描边淡绿底绿勾
+/// （T.success），未授灰空心圆灰勾无颜色
+/// 贴合禁止态。Web capCheck 同几何同色。
+struct PermGrantCheck: View {
+    let granted: Bool
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(granted
+                    ? T.success.opacity(
+                        T.capsuleTintOpacity)
+                    : Color.clear)
+            Circle()
+                .stroke(granted
+                    ? T.success
+                    : T.textSecondary.opacity(0.5),
+                        lineWidth: 1.5)
+            Canvas { ctx, size in
+                let k = size.width / 24
+                var path = Path()
+                path.move(to: CGPoint(
+                    x: 7 * k, y: 12.5 * k))
+                path.addLine(to: CGPoint(
+                    x: 10.5 * k, y: 16 * k))
+                path.addLine(to: CGPoint(
+                    x: 17 * k, y: 8.5 * k))
+                ctx.stroke(
+                    path,
+                    with: .color(granted
+                        ? T.success
+                        : T.textSecondary),
+                    style: StrokeStyle(
+                        lineWidth: 2.2 * k,
+                        lineCap: .round,
+                        lineJoin: .round))
+            }
+            .frame(width: 24, height: 24)
+        }
+        .frame(width: 24, height: 24)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 除外小标：小圆底+锁/盾+斜杠，未授
+/// 随整卡压灰。Web capExclusion 同几何。
+struct PermExclusionBadge: View {
+    let kind: PermExclusionKind
+    let granted: Bool
+    var body: some View {
+        let tint = granted
+            ? T.glassLabel : T.textSecondary
+        return ZStack {
+            Circle().fill(T.glassControlTint)
+            if kind == .shield {
+                PermGlyphIcon(
+                    glyph: .shield,
+                    colorOverride: tint, size: 15)
+            } else {
+                Canvas { ctx, size in
+                    let k = size.width / 24
+                    var path = Path()
+                    path.addRoundedRect(
+                        in: CGRect(
+                            x: 6 * k, y: 11 * k,
+                            width: 12 * k,
+                            height: 9 * k),
+                        cornerSize: CGSize(
+                            width: 2 * k,
+                            height: 2 * k))
+                    path.move(to: CGPoint(
+                        x: 9 * k, y: 11 * k))
+                    path.addLine(to: CGPoint(
+                        x: 9 * k, y: 8 * k))
+                    path.addCurve(
+                        to: CGPoint(
+                            x: 15 * k, y: 8 * k),
+                        control1: CGPoint(
+                            x: 9 * k, y: 5 * k),
+                        control2: CGPoint(
+                            x: 15 * k, y: 5 * k))
+                    path.addLine(to: CGPoint(
+                        x: 15 * k, y: 11 * k))
+                    ctx.stroke(
+                        path, with: .color(tint),
+                        style: StrokeStyle(
+                            lineWidth: 2 * k,
+                            lineCap: .round,
+                            lineJoin: .round))
+                }
+                .frame(width: 15, height: 15)
+            }
+            Canvas { ctx, size in
+                var path = Path()
+                path.move(to: CGPoint(
+                    x: size.width * 0.18,
+                    y: size.height * 0.82))
+                path.addLine(to: CGPoint(
+                    x: size.width * 0.82,
+                    y: size.height * 0.18))
+                ctx.stroke(
+                    path, with: .color(tint),
+                    style: StrokeStyle(
+                        lineWidth: 1.6,
+                        lineCap: .round))
+            }
+            .frame(width: 22, height: 22)
         }
         .frame(width: 22, height: 22)
         .accessibilityHidden(true)

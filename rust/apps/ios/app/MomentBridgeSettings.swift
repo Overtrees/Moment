@@ -499,14 +499,10 @@ struct BridgeSettingsView: View {
                 GridItem(.flexible(), spacing: 10),
                 GridItem(.flexible(), spacing: 10),
             ], spacing: 10) {
-                permCell(.eye, "read",
-                         "bridge.pair_cap_view_note")
-                permCell(.pencil, "write",
-                         "bridge.pair_cap_edit_note")
-                permCell(.wrench, "ops",
-                         "bridge.pair_cap_maintain_note")
-                permCell(.cursor, "ui",
-                         "bridge.pair_cap_uidrive_note")
+                permCell(.eye, "read", .lock)
+                permCell(.pencil, "write", .lock)
+                permCell(.wrench, "ops", .none)
+                permCell(.cursor, "ui", .shield)
             }
         }
         .padding(.horizontal, 16)
@@ -523,50 +519,58 @@ struct BridgeSettingsView: View {
 
     private func permCell(
         _ glyph: PermGlyph, _ scope: String,
-        _ noteKey: String) -> some View {
+        _ exclusion: PermExclusionKind) -> some View {
         let granted = scope == "read"
             || bridge.scopes.contains(scope)
-        return VStack(alignment: .leading,
-                      spacing: 8) {
-            HStack(spacing: 8) {
-                PermGlyphIcon(glyph: glyph)
-                    .frame(width: 24, height: 24)
-                Text(scopeName(scope))
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(T.textMain)
-                Spacer()
-                Text(Lang.t(granted
-                    ? "bridge.plugin_scope_granted"
-                    : "bridge.plugin_scope_not_granted"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .bold))
-                    .foregroundStyle(granted
-                        ? T.success : T.textSecondary)
+        return HStack(spacing: 10) {
+            ZStack(alignment: .bottomTrailing) {
+                PermGlyphIcon(
+                    glyph: glyph,
+                    colorOverride: granted
+                        ? nil : T.textSecondary,
+                    size: 34)
+                    .frame(width: 38, height: 38)
+                if exclusion != .none {
+                    PermExclusionBadge(
+                            kind: exclusion,
+                            granted: granted)
+                        .offset(x: 4, y: 4)
+                }
             }
-            Text(Lang.t(noteKey))
+            Text(scopeName(scope))
                 .font(FontFactory.font(
-                    size: f12, weight: .regular))
-                .foregroundStyle(T.glassLabel)
+                    size: f16, weight: .bold))
+                .foregroundStyle(granted
+                    ? T.textMain : T.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Spacer(minLength: 4)
+            PermGrantCheck(granted: granted)
         }
         .frame(maxWidth: .infinity,
-               maxHeight: .infinity,
-               alignment: .topLeading)
+               minHeight: 64,
+               alignment: .leading)
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
         // 格内去独立 glassCard：中性淡染底
-        // 圆角，半径认外卡同心派生。
+        // 圆角，半径认外卡同心派生；未授底
+        // 更淡贴合禁止态。
         .background(
-            T.textSecondary.opacity(
-                T.capsuleTintOpacity),
+            T.textSecondary.opacity(granted
+                ? T.capsuleTintOpacity
+                : T.capsuleTintOpacity / 2),
             in: RoundedRectangle(
                 cornerRadius: Radius.concentric(
                     outer: Radius.panel,
                     inset: 16)))
-        // 未授格弱化（半屏审计补差）：整格降
-        // 透明，已授格保持全强度对照。
-        .opacity(granted ? 1 : 0.55)
+        // 视觉去已授/未授字，读屏语义保留。
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            scopeName(scope) + "，"
+            + Lang.t(granted
+                ? "bridge.plugin_scope_granted"
+                : "bridge.plugin_scope_not_granted"))
     }
+
     /// 插件卡（2026-12-27 重构）：无分组
     /// 标签/副标题，插件单入口（商店/已安
     /// 装在插件页内分卡），天气行保留已安

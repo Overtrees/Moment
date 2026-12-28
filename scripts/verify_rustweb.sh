@@ -9506,7 +9506,8 @@ for needle in ("notification_permission",
 # AI 四层只在扩展面板 2x2 格、只呈授予状态
 for needle in ('data-role="cap-grid"',
                "grid-template-columns:1fr 1fr",
-               "CAP_ICONS", "t.granted", "t.notGranted"):
+               "CAP_ICONS", "capCheck", "capExclusion",
+               "t.granted", "t.notGranted"):
     if needle not in panel:
         fail.append("扩展面板四层缺 " + needle)
 # AI 权限卡片分组（与 iOS 同值）：仅配对出现、
@@ -9523,7 +9524,7 @@ for needle in ("capAdjusting && canAdjust",
                "if (!capAdjusting) return",
                "bridge.permission_adjust",
                "bridge.calls_show_less",
-               "bridge.pair_cap_", "mnCapIn", "mnCapFade",
+               "capCheck(granted)", "mnCapIn", "mnCapFade",
                "translateY", "prefers-reduced-motion",
                "capShown", "data-adjusting"):
     if needle not in panel:
@@ -9541,12 +9542,16 @@ _cap = _home[_home.find("paired ? card("):]
 for pat in (r"padding:[0-9]+px [0-9]+px",
             r"margin-bottom:[0-9]+px",
             r"gap:[0-9]+px", r"padding:[0-9]+px;",
-            r"font-weight:600", r"font-size:[0-9]+px"):
+            r"font-weight:700", r"font-size:[0-9]+px",
+            r"min-height:64px", r"white-space:nowrap"):
     if not re.search(pat, _cap):
         fail.append("权限卡容量几何缺 " + pat)
 # 负对照：恒显卡/点格即调整旧形态回潮即红
 for bad in ('+ card(`<div data-role="cap-grid"',
-            "const adjustable = paired && layer"):
+            "const adjustable = paired && layer",
+            "capNote"):
+    if bad == "capNote" and bad not in _home:
+        continue
     if bad in panel:
         fail.append("权限卡旧形态残留 " + bad)
 # 四层图标同路径：panel 与 icons.rs 路径字面一致

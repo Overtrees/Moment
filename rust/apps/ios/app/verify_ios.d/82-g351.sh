@@ -19,6 +19,7 @@ perm = code("MomentPermissions.swift")
 permv = code("MomentPermissionsView.swift")
 bridge = code("MomentBridgeSettings.swift")
 extux = code("MomentBridgeExtUX.swift") + code("MomentBridgeScopeEditor.swift")  # SZ216 拆分合读
+icons = code("MomentIcons.swift")
 root = code("MomentSettings.swift")
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
@@ -59,25 +60,36 @@ checks = {
       # 2026-12-27 改判：互链副标题随扩展
       # 页副标题退役清零，两面靠入口分工。
       and "perm_split_note" not in bridge,
-  # 扩展 2×2 四格（格距10）+ 已授予态 +
-  # 未授弱化；格内淡染底圆角、无独立
-  # glassCard，图标24/名f14粗/状态注f12、
-  # 格 padding 横12纵10。
+  # 扩展 2×2 四格（2026-12-28 效果图）：
+  # 去描述文字、格高64、图标34放大、标题
+  # f16完整不截断、除外小标锁/盾+斜杠、
+  # 已授绿圆勾/未授灰圆勾禁止态、读屏保留
+  # 已授/未授语义；负对照描述键/已授字
+  # 回潮格内即红（详细说明只在调整面）。
   "grid_2x2":
       all(f"permCell(.{g}" in grid
           for g in ("eye", "pencil",
                     "wrench", "cursor"))
       and grid.count("spacing: 10") >= 3
+      and "pair_cap_" not in grid
+      and "minHeight: 64" in cell
+      and "size: 34" in cell
+      and "size: f16, weight: .bold" in cell
+      and ".lineLimit(1)" in cell
+      and "PermGrantCheck(granted: granted)" in cell
+      and "PermExclusionBadge(" in cell
+      and grid.count(".lock") >= 2
+      and ".shield" in grid
+      and "accessibilityLabel(" in cell
       and "plugin_scope_granted" in cell
-      and "opacity(granted ? 1 : 0.55)" in cell
+      and "plugin_scope_not_granted" in cell
       and "glassCard" not in cell
-      and "T.textSecondary.opacity(" in cell
+      and "T.capsuleTintOpacity / 2" in cell
       and "Radius.concentric(" in cell
-      and "frame(width: 24, height: 24)" in cell
-      and "size: f14, weight: .bold" in cell
-      and cell.count("size: f12") == 2
       and ".padding(.horizontal, 12)" in cell
-      and ".padding(.vertical, 10)" in cell,
+      and "struct PermGrantCheck" in icons
+      and "T.success" in icons
+      and "struct PermExclusionBadge" in icons,
   # 单张 glassCard 卡片分组：卡 padding
   # 横16纵14、调整行与网格间距12，sheet
   # 保留。
