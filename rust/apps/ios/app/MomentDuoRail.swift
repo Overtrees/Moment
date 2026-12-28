@@ -594,6 +594,27 @@ final class DuoChrome: ObservableObject {
         return dual ? 24 : 40
     }
 
+    /// 光标揭示底预留单源：胶囊高+间距+余量
+    /// （followCaret targetBottom 同式）。键盘
+    /// 在位内容底距须 ≥ kbPad+本预留，否则文
+    /// 末/栏尾光标推滚被 contentSize 钳短
+    /// （短缺=预留−静息底距：双栏 24 档约
+    /// 17、大屏缩放档约 27、横屏 32 档约 9、
+    /// 单列 40 档约 1，2026-12-28 双栏跟随
+    /// 全面审计定因）；静息底距呼吸档不变，
+    /// 只补键盘期滚动余量，与竖屏同账。
+    var caretRevealReserve: CGFloat {
+        mdBarCapsuleH + kbCapsuleGap
+            + caretRevealMargin
+    }
+    func editorKbBottomPad(dual: Bool,
+                           kbPad: CGFloat) -> CGFloat {
+        kbPad > 0
+            ? kbPad + max(editorBottomPad(dual: dual),
+                          caretRevealReserve)
+            : editorBottomPad(dual: dual)
+    }
+
     /// 双栏分隔线纵向内收单点（持平档）：
     /// 手机横屏线顶 = 内容顶（与首行持平）、
     /// 线底距屏 = 底距 32，只在正文区呈现；

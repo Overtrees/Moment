@@ -133,8 +133,8 @@ extension EditorView {
                      duoChrome.editorContentTrailingPad)
             .padding(.top, editorTopPadNow)
             .padding(.bottom,
-                duoChrome.editorBottomPad(dual: false)
-                + ui.kbPad)
+                duoChrome.editorKbBottomPad(dual: false,
+                kbPad: ui.kbPad))
             .onGeometryChange(for: CGFloat.self) {
                 geo in geo.size.height
             } action: { _ in
@@ -767,8 +767,8 @@ extension EditorView {
                     .padding(.top,
                              editorTopPadNow)
                     .padding(.bottom,
-                        duoChrome.editorBottomPad(dual: true)
-                        + ui.kbPad)
+                        duoChrome.editorKbBottomPad(dual: true,
+                        kbPad: ui.kbPad))
                     .onGeometryChange(for: CGFloat.self) {
                         geo in geo.size.height
                     } action: { _ in
@@ -838,8 +838,8 @@ extension EditorView {
                         .padding(.top,
                                  editorTopPadNow)
                         .padding(.bottom,
-                            duoChrome.editorBottomPad(dual: true)
-                            + ui.kbPad)
+                            duoChrome.editorKbBottomPad(dual: true,
+                            kbPad: ui.kbPad))
                         .onGeometryChange(
                             for: CGFloat.self) {
                             geo in geo.size.height
@@ -935,8 +935,8 @@ extension EditorView {
                          duoChrome.editorContentTrailingPad)
                 .padding(.top, editorTopPadNow)
                 .padding(.bottom,
-                    duoChrome.editorBottomPad(dual: true)
-                    + ui.kbPad)
+                    duoChrome.editorKbBottomPad(dual: true,
+                    kbPad: ui.kbPad))
                 .onGeometryChange(for: CGFloat.self) {
                     geo in geo.size.height
                 } action: { _ in

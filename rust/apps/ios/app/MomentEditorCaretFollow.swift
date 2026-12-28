@@ -220,10 +220,8 @@ extension EditorView {
         ui.followRetryWorkByKey[surface] = nil
         guard rowBottom > rowTop else { return }
         let kbTop = ui.kbTopWinY
-        let capsuleH = duoChrome.mdBarCapsuleH
         let targetBottom = kbTop
-            - (capsuleH + duoChrome.kbCapsuleGap
-               + duoChrome.caretRevealMargin)
+            - duoChrome.caretRevealReserve
         // 顶界全形态同认当刻内容顶+8（2026-
         // 12-28 真机双栏组字行顶到屏顶切掉、
         // 下方整片空白）：旧双栏支恒 8 不认页

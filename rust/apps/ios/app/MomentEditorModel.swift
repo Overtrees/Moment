@@ -133,6 +133,15 @@ final class EditorModel: ObservableObject {
     /// 当前是否处于宽屏双栏呈现（EditorView 同步进来，
     /// 供拖拽栏内钳制与落锚判定）。
     var columnsActive = false
+    /// flow 分界编辑期冻结账（2026-12-28 双栏
+    /// 跟随审计）：规范分界认估高，连续输入
+    /// 折行长高致分界漂移、编辑块跨栏迁移、
+    /// 跟随面与光标行同拍跳栏，与竖屏单面
+    /// 跟随不等价。编辑会话内冻结右栏首块
+    /// id（nil=右栏空、恒文末），会话结束解
+    /// 冻重衡；independent 锚分界本不漂移。
+    var frozenFlowBoundaryActive = false
+    var frozenFlowBoundaryBlockId: String?
     private var anchorCaptureDone = false
     @Published var focusBlockId: String?
     @Published var focusCaretEnd = false

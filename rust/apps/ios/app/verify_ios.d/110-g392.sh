@@ -67,13 +67,34 @@ else
 fi
 
 # 双栏光标全面审计根治（2026-12-28）：手动账/重试槽按面分键、段末 marked 派生、面板锚滚动跟随、栏尾点按不跳栏、空段全选不回落、原子面板期 mdBar 让位、Web 块粘贴删选区/原子面板认键盘带/长按空白时长门。
-need 'userScrollAtByKey' "$A/MomentEditorUI.swift" '手动账按面分键'
-need 'followRetryWorkByKey\[surface\]' "$A/MomentEditorCaretFollow.swift" '重试槽按面分键'
-need 'noteUserScrollGesture' "$A/MomentEditorViewContent.swift" '逐栏手动记账'
-need 'seg.range.location' "$A/MomentEditorCaretFollow.swift" '段末 marked 派生'
-need 'refreshPanelAnchorAfterResize' "$A/MomentEditorCaretFollow.swift" '面板锚滚动跟随'
-need 'col-tail' "$A/MomentEditorModelMd.swift" '栏尾点按不跳栏'
-need '零长范围' "$A/MomentEditorTextView.swift" '空段全选不回落'
-need 'atomEdit == nil' "$A/MomentEditorModelSlashDetect.swift" '原子面板期斜杠守卫'
+# select 定向模式 need 未入抽取面时本地同式定义，
+# 防 need: command not found 假绿（全量模式认既有）。
+type need >/dev/null 2>&1 || need() {
+  if grep -q "$1" "$2"; then ok "392 $3";
+  else bad "392 $3 缺失：$1"; fi
+}
+need 'userScrollAtByKey' "MomentEditorUI.swift" '手动账按面分键'
+need 'followRetryWorkByKey\[surface\]' "MomentEditorCaretFollow.swift" '重试槽按面分键'
+need 'noteUserScrollGesture' "MomentEditorViewContent.swift" '逐栏手动记账'
+need 'seg.range.location' "MomentEditorCaretFollow.swift" '段末 marked 派生'
+need 'refreshPanelAnchorAfterResize' "MomentEditorCaretFollow.swift" '面板锚滚动跟随'
+need 'col-tail' "MomentEditorModelMd.swift" '栏尾点按不跳栏'
+need '零长范围' "MomentEditorTextView.swift" '空段全选不回落'
+need 'atomEdit == nil' "MomentEditorModelSlashDetect.swift" '原子面板期斜杠守卫'
 need 'paste-blocks' "../../web/src/editor/js/canvas.js" 'Web 块粘贴删选区'
 need 'mn-kb-h' "../../web/src/editor/js/apply.js" 'Web 原子面板认键盘带'
+# 双栏跟随全面审计（2026-12-28）：键盘期底距须
+# ≥kbPad+揭示预留（文末/栏尾钳短根治，四面同
+# 认 editorKbBottomPad、targetBottom 同认预留单
+# 源）；flow 分界编辑期冻结双端（连续输入折行
+# 不跨栏迁移）。负对照：任一回潮即红。
+need 'caretRevealReserve' "MomentDuoRail.swift" '揭示预留单源'
+need 'editorKbBottomPad' "MomentEditorViewContent.swift" '键盘期底距四面'
+need 'caretRevealReserve' "MomentEditorCaretFollow.swift" 'targetBottom认预留'
+need 'frozenFlowBoundaryActive' "MomentEditorModelDragExport.swift" 'iOS flow分界冻结'
+need 'frozen_flow_boundary' "../../web/src/editor.rs" 'Web flow分界冻结'
+if grep -q '+ ui.kbPad)' "MomentEditorViewContent.swift"; then
+  bad "392 键盘底距旧式回潮（静息底距+kbPad钳短）"
+else
+  ok "392 键盘底距旧式零残留"
+fi

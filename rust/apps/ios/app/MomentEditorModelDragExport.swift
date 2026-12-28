@@ -511,9 +511,35 @@ extension EditorModel {
     /// 当前有效分界：independent 走锚优先、flow 恒走
     /// 规范估高（Web 口径：flow 不读不写 layout 分界）。
     var columnBoundaryIndex: Int {
-        Self.columnBoundary(blocks: blocks,
-                            layout: layout,
-                            independent: twoPaneIndependent)
+        let canonical = Self.columnBoundary(
+            blocks: blocks, layout: layout,
+            independent: twoPaneIndependent)
+        // flow 编辑期冻结（账见 Model 声明）：
+        // 首读捕获右栏首块 id，会话内分界只认
+        // 该 id 当前位置（插入/删除随块移），
+        // 块被删或会话结束解冻回规范分界。
+        guard columnsActive, !twoPaneIndependent,
+              editingBlockId != nil else {
+            frozenFlowBoundaryActive = false
+            frozenFlowBoundaryBlockId = nil
+            return canonical
+        }
+        if !frozenFlowBoundaryActive {
+            frozenFlowBoundaryActive = true
+            frozenFlowBoundaryBlockId =
+                canonical < blocks.count
+                ? blocks[canonical].id : nil
+            return canonical
+        }
+        guard let fid = frozenFlowBoundaryBlockId
+        else { return blocks.count }
+        guard let idx = blocks.firstIndex(
+            where: { $0.id == fid }) else {
+            frozenFlowBoundaryActive = false
+            frozenFlowBoundaryBlockId = nil
+            return canonical
+        }
+        return idx
     }
 
     /// 有效分界派生单点（实例面与首页多选导出共用：

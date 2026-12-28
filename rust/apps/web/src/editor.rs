@@ -280,6 +280,17 @@ fn EditorInner(
     // BacklinkCache 的 use_hook 持有口径）。
     let tail_recovered = use_hook(|| std::rc::Rc::new(std::cell::Cell::new(0usize)));
     let tail_cell = tail_recovered.clone();
+    // flow 分界编辑期冻结账（2026-12-28 双栏跟随审计，
+    // 与 iOS 同账）：规范分界认估高，连续输入折行长高
+    // 致分界漂移、编辑块跨栏迁移。编辑会话内冻结右栏
+    // 首块 id（内层 None=右栏空恒文末），会话结束解冻
+    // 重衡；independent 锚分界本不漂移。非响应式持有，
+    // 渲染期读写不触发重渲。
+    let frozen_flow_boundary = use_hook(|| {
+        std::rc::Rc::new(std::cell::RefCell::new(
+            Option::<Option<String>>::None,
+        ))
+    });
     let mut doc = use_signal(|| {
         let mut d = memo.doc.clone();
         ensure_ids(&mut d);
@@ -798,7 +809,36 @@ fn EditorInner(
         column_boundary(&doc_snapshot, layout.as_ref())
     } else if show_cols {
         boundary_src = "flow-canonical";
-        canonical_boundary(&doc_snapshot)
+        let canonical = canonical_boundary(&doc_snapshot);
+        let editing_now = md_edit.read().is_some()
+            || active_edit.read().is_some();
+        if !editing_now {
+            *frozen_flow_boundary.borrow_mut() = None;
+            canonical
+        } else {
+            let mut frozen = frozen_flow_boundary.borrow_mut();
+            match &*frozen {
+                None => {
+                    *frozen = Some(
+                        doc_snapshot
+                            .get(canonical)
+                            .and_then(|n| n.id.as_ref().map(|i| i.to_string())),
+                    );
+                    canonical
+                }
+                Some(None) => doc_snapshot.len(),
+                Some(Some(fid)) => match doc_snapshot
+                    .iter()
+                    .position(|n| n.id.as_deref() == Some(fid.as_str()))
+                {
+                    Some(idx) => idx,
+                    None => {
+                        *frozen = None;
+                        canonical
+                    }
+                },
+            }
+        }
     } else {
         0
     };
