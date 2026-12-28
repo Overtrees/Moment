@@ -174,8 +174,12 @@ extension BridgePluginSectionView {
     func detailSheet(
         _ target: DetailTarget) -> some View {
         if let data = detailData(target) {
-            VStack(spacing: 0) {
-                detailChrome()
+            // 页眉浮层叠滚动面（2026-12-28
+            // 用户真机实心栏根治）：页眉不再
+            // 占 VStack 固定栏，内容满高滚动
+            // 透到玻璃返回/标题胶囊下；首卡
+            // 顶距让位页眉高（14+46+14）。
+            ZStack(alignment: .top) {
                 ScrollView {
                     VStack(alignment: .leading,
                            spacing: 14) {
@@ -190,12 +194,13 @@ extension BridgePluginSectionView {
                         }
                     }
                     .padding(.horizontal, 20)
+                    .padding(.top, 74)
                     .padding(.bottom, 24)
                 }
+                detailChrome()
             }
-            // 底色认呈现层 presentationBackground
-            // (T.bg) 单源，内容层不另落底（键盘
-            // 白角根治删层，见 PluginSettings）。
+            // 底认呈现层浮层玻璃单源，内容层
+            // 不另落实底（见 PluginSettings）。
         }
     }
     /// 骨架段渲染分发（显隐仍宿主各段自判；

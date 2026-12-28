@@ -267,15 +267,24 @@ checks = {
           "bridge.plugin_version",
           "bridge.plugin_author"))
           for p in packs.values()),
-  "detail_sheet_bg_kb_corner":
-      ".presentationBackground(T.bg)" in code(
-          "MomentBridgePluginSettings.swift")
+  "detail_sheet_glass_no_solid":
+      # 实心栏根治：sheet 底认浮层玻璃
+      # （满幅含键盘角区非白底），T.bg
+      # 实底退役；页眉浮层叠滚动面不占
+      # 固定栏，内容顶距让位。
+      "Color.clear.overlayCard(radius: 0)" in pl
+      and ".presentationBackground(T.bg)" not in pl
       and ".background(T.bg)" not in code(
+          "MomentBridgePluginDetail.swift")
+      and "ZStack(alignment: .top)" in code(
+          "MomentBridgePluginDetail.swift")
+      and ".padding(.top, 74)" in code(
           "MomentBridgePluginDetail.swift"),
-  "detail_sheet_bg_mutation_red":
-      ".presentationBackground(T.bg)" not in code(
-          "MomentBridgePluginSettings.swift").replace(
-          ".presentationBackground(T.bg)", ""),
+  "detail_sheet_glass_mutation_red":
+      "Color.clear.overlayCard(radius: 0)" not in
+      pl.replace(
+          "Color.clear.overlayCard(radius: 0)",
+          ".presentationBackground(T.bg)"),
   "detail_ux_mutation_red":
       "detailChrome" not in code(
           "MomentBridgePluginDetail.swift").replace(
