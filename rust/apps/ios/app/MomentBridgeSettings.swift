@@ -526,15 +526,14 @@ struct BridgeSettingsView: View {
                 .presentationDetents(
                     [.medium, .large])
                 .presentationDragIndicator(.visible)
-                // sheet 底认浮层玻璃族（2026-12-28
-                // 用户真机横屏：无底面时系统玻璃
-                // 满幅透出双栏页、调整面与底页
-                // 重叠错位；同详情/导出面板
-                // overlayCard 单点，玻璃底遮蔽底页，
-                // 内容宽限在 ScopeEditor 内）。
-                .presentationBackground {
-                    Color.clear.overlayCard(radius: 0)
-                }
+                // 全透异常唯一修复（2026-12-28
+                // 对照定因：详情此前有 T.bg 呈现
+                // 底故无异常，本面此前无
+                // presentationBackground 且内容
+                // 根无底，系统玻璃 sheet 横屏满幅
+                // 透出双栏底页重叠；补同款 T.bg
+                // 实底遮蔽，不动其他弹窗材质）。
+                .presentationBackground(T.bg)
         }
     }
 

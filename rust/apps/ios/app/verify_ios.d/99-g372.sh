@@ -268,39 +268,40 @@ checks = {
           "bridge.plugin_version",
           "bridge.plugin_author"))
           for p in packs.values()),
-  "detail_sheet_glass_no_solid":
-      # 实心栏根治：sheet 底认浮层玻璃
-      # （满幅含键盘角区非白底），T.bg
-      # 实底退役；页眉浮层叠滚动面不占
-      # 固定栏，内容顶距让位。
-      "Color.clear.overlayCard(radius: 0)" in pl
-      and ".presentationBackground(T.bg)" not in pl
+  "detail_sheet_bg_restored":
+      # 材质恢复此前：详情 sheet 底回
+      # T.bg 实底（此前无全透异常），
+      # 双列布局与页眉浮层不动。
+      ".presentationBackground(T.bg)" in pl
+      and "Color.clear.overlayCard(radius: 0)"
+          not in pl
       and ".background(T.bg)" not in code(
           "MomentBridgePluginDetail.swift")
       and "ZStack(alignment: .top)" in code(
           "MomentBridgePluginDetail.swift")
       and "SheetDualColumn" in code(
           "MomentBridgePluginDetail.swift"),
-  "detail_sheet_glass_mutation_red":
-      "Color.clear.overlayCard(radius: 0)" not in
+  "detail_sheet_bg_mutation_red":
+      ".presentationBackground(T.bg)" not in
       pl.replace(
-          "Color.clear.overlayCard(radius: 0)",
-          ".presentationBackground(T.bg)"),
-  "scope_sheet_glass_width":
-      # 横屏权限调整弹窗重叠根治：sheet
-      # 底认浮层玻璃遮蔽双栏底页、内容
-      # 限宽居中不拉满；调用详情同族。
-      "Color.clear.overlayCard(radius: 0)" in bs
+          ".presentationBackground(T.bg)",
+          "Color.clear.overlayCard(radius: 0)"),
+  "scope_sheet_bg_only_fix":
+      # 全透异常只修权限调整一处：补
+      # T.bg 呈现底（此前无底+内容根无
+      # 底透出底页）；调用详情恢复此前
+      # 无呈现底，双列布局两面不动。
+      ".presentationBackground(T.bg)" in bs
       and "SheetDualColumn" in code(
           "MomentBridgeScopeEditor.swift")
-      and "Color.clear.overlayCard(radius: 0)"
-          in code("MomentBridgeAdvanced.swift")
+      and "presentationBackground" not in code(
+          "MomentBridgeAdvanced.swift")
       and "SheetDualColumn" in code(
           "MomentBridgeAdvanced.swift"),
-  "scope_sheet_glass_mutation_red":
-      "Color.clear.overlayCard(radius: 0)" not in
+  "scope_sheet_bg_mutation_red":
+      ".presentationBackground(T.bg)" not in
       bs.replace(
-          "Color.clear.overlayCard(radius: 0)",
+          ".presentationBackground(T.bg)",
           "Color.clear", 1)
       or "SheetDualColumn" not in code(
           "MomentBridgeScopeEditor.swift").replace(

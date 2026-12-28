@@ -183,16 +183,12 @@ struct BridgePluginSectionView: View {
             detailSheet(target)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
-                // sheet 底认浮层玻璃族（2026-12-28
-                // 用户真机：T.bg 实心底呈实心栏；
-                // 同导出面板 overlayCard 单点）：
-                // 呈现层满幅玻璃延展含键盘圆角后
-                // 角区（天气填 API 白角同治、玻璃底
-                // 非系统白底），内容层不另落底，
-                // 深浅/降低透明度认玻璃栈自适应。
-                .presentationBackground {
-                    Color.clear.overlayCard(radius: 0)
-                }
+                // sheet 底恢复此前 T.bg 实底
+                // （2026-12-28 用户裁定：详情此前
+                // 无全透异常、所有弹窗材质恢复
+                // 之前；呈现层满幅延展含键盘圆角
+                // 后角区，内容层不另落底）。
+                .presentationBackground(T.bg)
         }
         .confirmationDialog(
             Lang.t("bridge.adv_dev_confirm_title"),

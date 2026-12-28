@@ -402,9 +402,6 @@ struct BridgeStatusView: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationBackground {
-            Color.clear.overlayCard(radius: 0)
-        }
     }
     private func detailLine(
         _ a: String, _ b: String) -> some View {
