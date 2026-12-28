@@ -66,10 +66,23 @@ function parse(source) {
 // 在 share 后、att/p3/icon/net2 前（段序
 // ui/net/share/cfg/att/p3/icon/net2）；
 // 缺省载荷逐字节不变。
+// 可选 min/max/placeholder（2026-12-28 天气
+// 根治，与 iOS/Web 同形）：min/max 仅
+// number、有限且 min≤max，default 在位须落
+// 范围内；placeholder 仅 text/number/
+// secret、≤80 字且禁分隔符。规范形只在字段
+// 带新键任一时行尾追加
+// |min=<n或->|max=<n或->|ph=<text或-> 三段
+// 齐追加，存量包规范形逐字节不变、签名不
+// 破。天气宿主托管 secret 键 qweatherKey/
+// caiyunKey 为 key 形态唯一例外（仅 secret
+// 型，与双端宿主同口径），余 key 恒
+// ^[a-z][a-z0-9_]{0,63}$。
 const CONFIG_TYPES = ["text", "secret", "number",
   "boolean", "select"];
 const CONFIG_KEYS = ["key", "type", "label",
-  "required", "options", "default"];
+  "required", "options", "default",
+  "min", "max", "placeholder"];
 const hasControl = (s) => [...s].some((c) => {
   const v = c.codePointAt(0);
   return v < 0x20 || v === 0x7f;
@@ -91,7 +104,10 @@ function validateConfig(raw) {
       if (!CONFIG_KEYS.includes(k)) bad();
     const { key, type, label } = item;
     if (typeof key !== "string"
-        || !/^[a-z][a-z0-9_]{0,63}$/.test(key)
+        || (!/^[a-z][a-z0-9_]{0,63}$/.test(key)
+          && !((key === "qweatherKey"
+              || key === "caiyunKey")
+            && type === "secret"))
         || seen.has(key)) bad();
     seen.add(key);
     if (!CONFIG_TYPES.includes(type)) bad();
@@ -134,6 +150,39 @@ function validateConfig(raw) {
           && typeof d !== "boolean") bad();
       out.default = d;
     }
+    for (const bound of ["min", "max"]) {
+      if (item[bound] === undefined) continue;
+      if (type !== "number"
+          || typeof item[bound] !== "number"
+          || !Number.isFinite(item[bound]))
+        bad();
+      out[bound] = item[bound];
+    }
+    if (out.min !== undefined
+        && out.max !== undefined
+        && out.min > out.max) bad();
+    if (item.placeholder !== undefined) {
+      if ((type !== "text" && type !== "number"
+            && type !== "secret")
+          || typeof item.placeholder !== "string"
+          || !item.placeholder
+          || [...item.placeholder].length > 80
+          || hasCanonicalSeparator(
+            item.placeholder)) bad();
+      out.placeholder = item.placeholder;
+    }
+    if (out.default !== undefined
+        && (out.min !== undefined
+          || out.max !== undefined)) {
+      const n = type === "number"
+        ? out.default
+        : Number(String(out.default).trim());
+      if (!Number.isFinite(n)
+          || (out.min !== undefined
+            && n < out.min)
+          || (out.max !== undefined
+            && n > out.max)) bad();
+    }
     return out;
   });
 }
@@ -146,6 +195,16 @@ function configCanonical(config) {
         ? f.options.join("\u001f") : "-",
       f.default === undefined ? "-"
         : "=" + String(f.default),
+      ...(f.min === undefined
+          && f.max === undefined
+          && f.placeholder === undefined
+        ? [] : [
+          "min=" + (f.min === undefined
+            ? "-" : String(f.min)),
+          "max=" + (f.max === undefined
+            ? "-" : String(f.max)),
+          "ph=" + (f.placeholder === undefined
+            ? "-" : f.placeholder)]),
     ].join("|")).join("\n");
 }
 

@@ -88,114 +88,30 @@ enum UITestScenarioSettings {
         }
     }
 
-    /// 天气 UI 路径（SET-03/04）：两槽来源读；
-    /// 自填腿只在 qweather 无用户自填 key 时
-    /// 跑（有则跳过写入段——不毁用户 key）：
-    /// setText 假 key → custom → clear → 回
-    /// 初始来源。
+    /// 天气独立页退役（2026-12-28）：设置
+    /// 面无 openWeather 动作、无 weather
+    /// 路由，天气配置归天气插件详情。
     static func weatherStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
-            label: "weather fields roundtrip") {
+            label: "weather page retired") {
             ctx, done in
             var out = UITestStepOutcome()
-            guard let settings = ctx.surface(
-                "settings.view") else {
-                out.ok = false
-                out.note = "surface_missing: "
-                    + "settings.view"
-                done(out)
-                return
-            }
-            settings.actions["openWeather"]?(nil)
-            ctx.poll(timeoutMs: 5000) {
-                ctx.state("settings.view",
-                          "route") == "weather"
-                    && UITestRegistry.shared
-                        .entry(
-                            id: "settings.weather",
-                            instance: "qweather")
-                        != nil
-            } done: { ok in
-                out.assertions.append(a(
-                    "weather_page", ok,
-                    "route=weather + fields",
-                    "route="
-                    + (ctx.state("settings.view",
-                        "route") ?? "none")))
-                func wstate(
-                    _ inst: String, _ key: String
-                ) -> String? {
-                    UITestRegistry.shared.entry(
-                        id: "settings.weather",
-                        instance: inst)?
-                        .state[key]?()
-                }
-                let qw0 = wstate(
-                    "qweather", "source") ?? ""
-                let cy0 = wstate(
-                    "caiyun", "source") ?? ""
-                out.assertions.append(a(
-                    "sources_readable",
-                    !qw0.isEmpty && !cy0.isEmpty,
-                    "both sources non-empty",
-                    "qw=\(qw0) cy=\(cy0)"))
-                func closeRoute(
-                    _ finish: @escaping () -> Void
-                ) {
-                    settings.actions[
-                        "closeRoute"]?(nil)
-                    ctx.poll(timeoutMs: 5000) {
-                        ctx.state("settings.view",
-                                  "route") == ""
-                    } done: { _ in finish() }
-                }
-                guard qw0 != "custom",
-                      let field = UITestRegistry
-                        .shared.entry(
-                            id: "settings.weather",
-                            instance: "qweather")
-                else {
-                    out.assertions.append(a(
-                        "custom_key_leg",
-                        true,
-                        "skipped: user custom "
-                        + "key present",
-                        "source=\(qw0)"))
-                    out.ok = out.assertions
-                        .allSatisfy { $0.pass }
-                    closeRoute { done(out) }
-                    return
-                }
-                field.setText?(
-                    "uitestdummykey0000000000000000")
-                ctx.poll(timeoutMs: 5000) {
-                    wstate("qweather",
-                           "hasCustom") == "true"
-                } done: { ok2 in
-                    out.assertions.append(a(
-                        "set_custom_via_ui", ok2,
-                        "hasCustom=true",
-                        wstate("qweather",
-                            "hasCustom") ?? "none"))
-                    field.actions["clear"]?(nil)
-                    ctx.poll(timeoutMs: 5000) {
-                        wstate("qweather",
-                               "source") == qw0
-                    } done: { ok3 in
-                        out.assertions.append(a(
-                            "clear_restores_source",
-                            ok3,
-                            "source=\(qw0)",
-                            wstate("qweather",
-                                "source")
-                                ?? "none"))
-                        out.ok = out.assertions
-                            .allSatisfy { $0.pass }
-                        closeRoute { done(out) }
-                    }
-                }
-            }
+            let settings = ctx.surface("settings.view")
+            out.assertions.append(a(
+                "no_weather_route",
+                settings != nil
+                    && settings?.actions["openWeather"]
+                        == nil
+                    && ctx.state("settings.view",
+                                 "route") != "weather",
+                "no openWeather action/route",
+                "route="
+                + (ctx.state("settings.view",
+                    "route") ?? "none")))
+            out.ok = out.assertions
+                .allSatisfy { $0.pass }
+            done(out)
         }
     }
 

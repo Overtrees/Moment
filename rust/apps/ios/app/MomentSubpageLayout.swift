@@ -214,7 +214,7 @@ enum SubpageTier: Equatable {
         return grid ? duo.gridCols : 1
     }
 
-    /// 独立卡页（语言/天气/指南）网格列数，
+    /// 独立卡页（语言/指南）网格列数，
     /// 同谓词（槽距 20 独立卡口径）。
     var cardColumns: Int {
         columnCount(

@@ -170,10 +170,23 @@
   // 禁含 | 与控制字符（<0x20、0x7f），防
   // 不同 schema 撞同一规范形；三端同式
   // 同回 invalid_params。
+  // 可选 min/max/placeholder（2026-12-28
+  // 天气根治，与 iOS 同形）：min/max 仅
+  // number、有限且 min≤max，default 在位
+  // 须落范围内；placeholder 仅
+  // text/number/secret、≤80 字且禁分隔符。
+  // 规范形只在字段带新键任一时行尾追加
+  // |min=<n或->|max=<n或->|ph=<text或->
+  // 三段齐追加，存量包规范形逐字节不变、
+  // 签名不破。天气宿主托管 secret 键
+  // qweatherKey/caiyunKey 由 manifest 声明，
+  // 为 key 形态唯一例外（仅 secret 型，与
+  // iOS/作者工具同口径），余 key 恒小写式。
   const CONFIG_TYPES = ["text", "secret", "number",
     "boolean", "select"];
   const CONFIG_KEYS = ["key", "type", "label",
-    "required", "options", "default"];
+    "required", "options", "default",
+    "min", "max", "placeholder"];
   const hasCanonicalSeparator = (s) =>
     hasControl(s) || s.includes("|");
   function validateConfig(raw) {
@@ -191,7 +204,10 @@
         if (!CONFIG_KEYS.includes(k)) bad();
       const { key, type, label } = item;
       if (typeof key !== "string"
-          || !/^[a-z][a-z0-9_]{0,63}$/.test(key)
+          || (!/^[a-z][a-z0-9_]{0,63}$/.test(key)
+            && !((key === "qweatherKey"
+                || key === "caiyunKey")
+              && type === "secret"))
           || seen.has(key)) bad();
       seen.add(key);
       if (!CONFIG_TYPES.includes(type)) bad();
@@ -234,6 +250,39 @@
             && typeof d !== "boolean") bad();
         out.default = d;
       }
+      for (const bound of ["min", "max"]) {
+        if (item[bound] === undefined) continue;
+        if (type !== "number"
+            || typeof item[bound] !== "number"
+            || !Number.isFinite(item[bound]))
+          bad();
+        out[bound] = item[bound];
+      }
+      if (out.min !== undefined
+          && out.max !== undefined
+          && out.min > out.max) bad();
+      if (item.placeholder !== undefined) {
+        if ((type !== "text" && type !== "number"
+              && type !== "secret")
+            || typeof item.placeholder !== "string"
+            || !item.placeholder
+            || [...item.placeholder].length > 80
+            || hasCanonicalSeparator(
+              item.placeholder)) bad();
+        out.placeholder = item.placeholder;
+      }
+      if (out.default !== undefined
+          && (out.min !== undefined
+            || out.max !== undefined)) {
+        const n = type === "number"
+          ? out.default
+          : Number(String(out.default).trim());
+        if (!Number.isFinite(n)
+            || (out.min !== undefined
+              && n < out.min)
+            || (out.max !== undefined
+              && n > out.max)) bad();
+      }
       return out;
     });
   }
@@ -246,6 +295,16 @@
           ? f.options.join("\u001f") : "-",
         f.default === undefined ? "-"
           : "=" + String(f.default),
+        ...(f.min === undefined
+            && f.max === undefined
+            && f.placeholder === undefined
+          ? [] : [
+            "min=" + (f.min === undefined
+              ? "-" : String(f.min)),
+            "max=" + (f.max === undefined
+              ? "-" : String(f.max)),
+            "ph=" + (f.placeholder === undefined
+              ? "-" : f.placeholder)]),
       ].join("|")).join("\n");
   }
   // ── 三期声明（命令位/触发/AI 契约段）──
@@ -2717,14 +2776,25 @@
             ["qweather", "QWEATHER_API_KEY"],
             ["caiyun", "CAIYUN_API_KEY"]]) {
           const injected = !!global.__APP_CONFIG__?.[field];
-          const userKey = lsRaw(
+          // 自填 key 认天气插件 secret 配置仓
+          // （qweather_key/caiyun_key 与 camel
+          // 拼写双认，只判在位不读密文）与旧
+          // 明文存量（迁移前）；自填在位优先
+          // 于已清账（清后重填如实报 user）。
+          let secretSet = false;
+          try {
+            const raw = lsRaw(
+              "moment_web_plugin_secret_v1:"
+              + "app.moment.official.weather");
+            const bag = raw ? JSON.parse(raw) : null;
+            secretSet = !!(bag
+              && (bag[name + "_key"]
+                || bag[name + "Key"]));
+          } catch (_) {}
+          const userKey = secretSet || lsRaw(
             "moment_weather_key_" + name)
             || lsRaw("weatherKey_" + name);
-          if (settingsLedger.weatherCleared?.[name]) {
-            weather[name] = {
-              state: injected ? "set" : "empty",
-              source: injected ? "bundle" : "none" };
-          } else if (userKey) {
+          if (userKey) {
             weather[name] = { state: "set",
               source: "user" };
           } else if (snap.weather?.[name]) {
@@ -3401,6 +3471,26 @@
         lsSetRaw("moment_weather_key_" + args.provider,
           null);
         lsSetRaw("weatherKey_" + args.provider, null);
+        // 天气插件 secret 配置同清（双拼写），
+        // 清后首页天气回部署注入内置链并刷新。
+        try {
+          const storeKey =
+            "moment_web_plugin_secret_v1:"
+            + "app.moment.official.weather";
+          const raw = lsRaw(storeKey);
+          const bag = raw ? JSON.parse(raw) : null;
+          if (bag && typeof bag === "object") {
+            delete bag[args.provider + "_key"];
+            delete bag[args.provider + "Key"];
+            lsSetRaw(storeKey,
+              Object.keys(bag).length
+                ? JSON.stringify(bag) : null);
+          }
+          lsSetRaw("weather_cache", null);
+          if (global.dispatchEvent)
+            global.dispatchEvent(new CustomEvent(
+              "moment-weather-config-changed"));
+        } catch (_) {}
         settingsLedger.weatherCleared = {
           ...(settingsLedger.weatherCleared || {}),
           [args.provider]: true };

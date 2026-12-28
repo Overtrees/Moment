@@ -9761,11 +9761,17 @@ for bad in ("permission-line", "permissionHtml",
             "perm-adjust", "scope-editor"):
     if bad in conn:
         fail.append("connection 权限重复面残留 " + bad)
-for needle in ("data-home-row", "weatherNote",
+for needle in ("data-home-row",
                "recordsDiag", "backgroundTask",
                "pluginsUpdateBadge", "data-cap"):
     if needle not in panel:
         fail.append("panel 十二条主页缺 " + needle)
+# 改判（2026-12-28 天气根治）：扩展主页天气
+# 静态假行删除，天气只在插件详情配置；
+# weatherNote/t.weather 假行残留即红（§165 详锁）。
+for bad in ("weatherNote", "t.weather"):
+    if bad in panel:
+        fail.append("panel 天气静态假行残留 " + bad)
 # 2026-12-28 插件行只留可更新胶囊：>0 才显
 # 红胶囊白字、=0 隐藏，旧全量摘要零残留，
 # 深色填充认令牌压暗（亮度序不锁色值）。
@@ -10188,19 +10194,44 @@ PYEOF160
 [ $? -ne 0 ] && FAIL=1
 
 
-echo "§161 语言页代码字标（2026-12-27 修正：zh/tw/us/jp/kr 小写单色无包裹国旗主色双端同值，跟随系统保留 globe）"
+echo "§161 语言页代码字标（2026-12-27 小写单色无包裹国旗主色；2026-12-28 深色同色相提亮档，锁深色对比度下限与双端令牌对等不锁色值拼写）"
 python3 - <<'PYEOF161'
-import pathlib, sys
+import pathlib, sys, re, colorsys
 fail=[]
 ios=pathlib.Path("rust/apps/ios/app/MomentSettingsLanguage.swift").read_text()
 i18n=pathlib.Path("rust/apps/web/src/i18n.rs").read_text()
 main=pathlib.Path("rust/apps/web/src/main.rs").read_text()
 css=pathlib.Path("rust/apps/web/styles/panels.css").read_text()
-pairs=[("zh-CN","zh","#de2910"),("zh-TW","tw","#000095"),("en-US","us","#3c3b6e"),("ja-JP","jp","#bc002d"),("ko-KR","kr","#0047a0")]
-for code,badge,hexcol in pairs:
+tokens=pathlib.Path("rust/apps/web/styles/tokens.css").read_text()
+swift_tok=pathlib.Path("rust/apps/ios/app/MomentTokens.swift").read_text()
+# 行为锁：双端令牌解析对等 + 深色档压最差玻璃合成底
+# #404042 对比度 >=3（图形下限）+ 深浅分档 + 色相族
+# 不漂移（深档与浅档色相差 <=20 度）。负对照：旧单值
+# tw/us/kr/jp 深色对比 1.11-2.46 必红。
+def lum(rgb):
+    f=lambda c: c/12.92 if c<=0.03928 else ((c+0.055)/1.055)**2.4
+    r,g,b=map(f,rgb); return .2126*r+.7152*g+.0722*b
+def cr(hexv,bg="404042"):
+    a=tuple(int(hexv[i:i+2],16)/255 for i in (0,2,4))
+    b=tuple(int(bg[i:i+2],16)/255 for i in (0,2,4))
+    la,lb=lum(a),lum(b); return (max(la,lb)+.05)/(min(la,lb)+.05)
+for code,badge,cap in [("zh-CN","zh","Zh"),("zh-TW","tw","Tw"),("en-US","us","Us"),("ja-JP","jp","Jp"),("ko-KR","kr","Kr")]:
     if f'badge: "{badge}"' not in i18n: fail.append(f"Web徽章缺 {code}->{badge}")
     if f'("{badge}"' not in ios: fail.append(f"iOS徽章缺 {code}->{badge}")
-    if f".lang-badge-{badge}" not in css or hexcol not in css: fail.append(f"Web旗色缺 {badge} {hexcol}")
+    if f".lang-badge-{badge}" not in css or f"var(--lang-{badge})" not in css: fail.append(f"Web字标未认令牌 {badge}")
+    if f"T.lang{cap}" not in ios: fail.append(f"iOS字标未认令牌 {badge}")
+    wm=re.findall(rf"--lang-{badge}:\s*#([0-9a-fA-F]{{6}})",tokens)
+    sm=re.search(rf"lang{cap}: Color \{{ dyn\(0x([0-9A-Fa-f]{{6}}), 0x([0-9A-Fa-f]{{6}})\)",swift_tok)
+    if len(wm)!=2 or not sm: fail.append(f"令牌深浅双档缺 {badge}"); continue
+    wl,wd=[x.upper() for x in wm]; sl,sd=sm.group(1).upper(),sm.group(2).upper()
+    if (wl,wd)!=(sl,sd): fail.append(f"双端令牌不对等 {badge}")
+    if wl==wd: fail.append(f"深浅未分档 {badge}")
+    if cr(wd)<3.0: fail.append(f"深色对比不足 {badge} {cr(wd):.2f}<3")
+    def hue(hx):
+        rgb=tuple(int(hx[i:i+2],16)/255 for i in (0,2,4))
+        return colorsys.rgb_to_hls(*rgb)[0]*360
+    dh=abs(hue(wl)-hue(wd)); dh=min(dh,360-dh)
+    if dh>20: fail.append(f"深档色相漂移 {badge} {dh:.0f}度")
 if "LangCodeBadge(code: badge)" not in ios: fail.append("iOS行未接徽章")
 if "lang-badge-{lang.badge}" not in main: fail.append("Web行未接徽章")
 import re
@@ -10212,7 +10243,7 @@ if "Circle()" in ios: fail.append("iOS字标圆形包裹回潮")
 if ios.count("Icons.globe") != 1: fail.append("globe 残留非跟随系统单处")
 if fail:
     print("§161 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §161 五语代码字标双端同值+国旗主色单色无包裹+globe仅跟随系统")
+print("✓ §161 五语代码字标双端令牌对等+深色对比>=3同色相+单色无包裹+globe仅跟随系统")
 PYEOF161
 [ $? -ne 0 ] && FAIL=1
 
@@ -10267,6 +10298,30 @@ panel=Path("rust/apps/web/plugin-host/panel.js").read_text()
 fail=[]
 for k in ("create","data","diag","connect","plugin","weather","safe","warn","danger"):
     if f"--icon-{k}:" not in tok: fail.append("缺令牌 "+k)
+# 深色可辨性行为锁（2026-12-28）：九语义色深色档
+# 解析变量链实算，压最差玻璃合成底 #404042 对比
+# >=3（图形下限）；负对照旧 danger 同值 2.48 必红。
+import re as _re
+_dark=tok[tok.find("prefers-color-scheme: dark"):]
+def _vars(text):
+    return dict(_re.findall(r"(--[\w-]+):\s*([^;]+);",text))
+_light=_vars(tok[:tok.find("prefers-color-scheme: dark")])
+_darkv={**_light,**_vars(_dark)}
+def _resolve(name,seen=()):
+    v=_darkv.get(name,"").strip()
+    m=_re.fullmatch(r"var\((--[\w-]+)\)",v)
+    return _resolve(m.group(1),seen+(name,)) if m and m.group(1) not in seen else v
+def _lum(rgb):
+    f=lambda c: c/12.92 if c<=0.03928 else ((c+0.055)/1.055)**2.4
+    r,g,b=map(f,rgb); return .2126*r+.7152*g+.0722*b
+def _cr(hexv,bg="404042"):
+    a=tuple(int(hexv[i:i+2],16)/255 for i in (0,2,4))
+    b=tuple(int(bg[i:i+2],16)/255 for i in (0,2,4))
+    la,lb=_lum(a),_lum(b); return (max(la,lb)+.05)/(min(la,lb)+.05)
+for k in ("create","data","diag","connect","plugin","weather","safe","warn","danger"):
+    v=_resolve(f"--icon-{k}").lstrip("#")
+    if not _re.fullmatch(r"[0-9a-fA-F]{6}",v): fail.append(f"语义色深档不可解析 {k}={v}")
+    elif _cr(v)<3.0: fail.append(f"语义色深色对比不足 {k} {_cr(v):.2f}<3")
 if setr.count("var(--icon-")<10: fail.append("设置行语义色不足")
 if "guide_icon_color" not in guide: fail.append("指南语义色缺")
 if "slash_icon_color" not in render: fail.append("斜杠语义色缺")
@@ -10323,6 +10378,110 @@ if fail:
     print("§164 FAIL: "+"; ".join(fail)); raise SystemExit(1)
 print("✓ §164 Web配置实现段密文存储+脚本只读+表单安全标记+装载序在位")
 PYEOF164
+[ $? -ne 0 ] && FAIL=1
+
+echo "§165 Web 天气根治（2026-12-28：假行删/插件单一入口、key迁插件secret+旧存量迁移、配置必填范围占位、定位预填、首页认坐标单位key、和风空走彩云）"
+python3 - <<'PYEOF165'
+import subprocess, sys
+from pathlib import Path
+panel=Path("rust/apps/web/plugin-host/panel.js").read_text()
+cfg=Path("rust/apps/web/plugin-host/config.js").read_text()
+host=Path("rust/apps/web/plugin-host/host.js").read_text()
+weather=Path("rust/apps/web/src/weather.rs").read_text()
+main=Path("rust/apps/web/src/main.rs").read_text()
+fail=[]
+# 假行/独立天气页零残留，插件详情首页天气段单一入口
+for bad in ("weatherNote","t.weather"):
+    if bad in panel: fail.append("天气假行残留 "+bad)
+for needle in ("WEATHER_PLUGIN_ID","effectiveManifest",
+               "qweatherKey","caiyunKey",
+               "weather.home_title",
+               "weather.use_current_location",
+               "weather.location_denied_manual",
+               "moment-weather-config-changed",
+               "data-config-locate","autoLocatedFor",
+               "locateInto(form, true)",
+               "inputmode=\"decimal\"",
+               "data-config-required","data-config-min",
+               "permLines(m, !!installedId)",
+               "hasSecret ? note(t.configSecretNote)"):
+    if needle not in panel: fail.append("panel 缺 "+needle)
+# 首页认插件配置 + 和风空走彩云 + 保存刷新监听
+for needle in ("plugin_config()","cfg.coords",
+               "present_temp","effective_key",
+               "resolveWeatherSecret",
+               "qweather key empty, falling back to caiyun",
+               "spawn_config_listener","CONFIG_GEN",
+               "reason=config-coords","reason=unit"):
+    if needle not in weather: fail.append("weather.rs 缺 "+needle)
+if "spawn_config_listener(weather)" not in main:
+    fail.append("main 未挂天气配置监听")
+# 负对照：和风空 key 旧熄火门回潮即红
+if "no api key injected, skip qweather" in weather:
+    fail.append("和风空key熄火门回潮")
+# 行为锁：node 实跑 config/host（范围拒、旧key迁移
+# 加密落盘零明文、secret优先、规范形存量不变/新段追加）
+js=r'''
+const store=new Map();
+globalThis.localStorage={getItem:k=>store.has(k)?store.get(k):null,
+ setItem:(k,v)=>store.set(k,String(v)),
+ removeItem:k=>store.delete(k)};
+require("./rust/apps/web/plugin-host/config.js");
+require("./rust/apps/web/plugin-host/host.js");
+const C=globalThis.MomentPluginConfig,H=globalThis.MomentPluginHost;
+const assert=(c,m)=>{if(!c)throw new Error(m)};
+(async()=>{
+ const m={id:"app.moment.official.weather",config:[
+  {key:"lat",type:"text",label:"lat",required:true},
+  {key:"lon",type:"number",label:"lon",required:true,
+   min:-180,max:180,placeholder:"121.4737"}]};
+ const st=C.fieldStates(m);
+ assert(st[0].min===-90&&st[0].max===90,"lat fallback range");
+ assert(st[1].placeholder==="121.4737","placeholder state");
+ for(const v of [{lat:"999",lon:1},{lat:"31",lon:999},
+                 {lat:"x",lon:1}]){
+  let ok=false; try{await C.save(m,v)}catch(e){ok=true}
+  assert(ok,"range reject "+JSON.stringify(v));}
+ await C.save(m,{lat:"31.2304",lon:121.4737});
+ store.set("weatherKey_qweather","QK165");
+ store.set("moment_weather_key_caiyun","CK165");
+ const mig=await C.migrateLegacyWeatherKeys();
+ assert(mig.migrated===2,"migrate count");
+ assert(!store.has("weatherKey_qweather")
+   &&!store.has("moment_weather_key_caiyun"),"legacy gone");
+ assert(await C.resolveWeatherSecret("qweather")==="QK165",
+   "resolve qweather");
+ assert(![...store.values()].join(" ").includes("QK165"),
+   "secret plaintext at rest");
+ store.set("weatherKey_qweather","OLD165");
+ const mig2=await C.migrateLegacyWeatherKeys();
+ assert(mig2.superseded===1
+   &&await C.resolveWeatherSecret("qweather")==="QK165",
+   "secret wins over legacy");
+ const old=H.configCanonical(H.validateConfig(
+   [{key:"lat",type:"text",label:"lat",required:true}]));
+ assert(old==="lat|text|lat|1|-|-","legacy canonical "+old);
+ const neu=H.configCanonical(H.validateConfig(
+   [{key:"lat",type:"number",label:"lat",required:true,
+     min:-90,max:90,placeholder:"31.2304"}]));
+ assert(neu==="lat|number|lat|1|-|-|min=-90|max=90|ph=31.2304",
+   "new canonical "+neu);
+ for(const bad of [
+   [{key:"lat",type:"text",label:"x",min:-90}],
+   [{key:"lat",type:"number",label:"x",min:2,max:1}],
+   [{key:"a",type:"boolean",label:"x",placeholder:"y"}]]){
+  let ok=false; try{H.validateConfig(bad)}catch(e){ok=true}
+  assert(ok,"schema reject");}
+ console.log("weather165 behavior ok");
+})().catch(e=>{console.error(e);process.exit(1)});
+'''
+r=subprocess.run(["node","-e",js],capture_output=True,text=True)
+if r.returncode!=0:
+    fail.append("node行为锁失败 "+(r.stderr or r.stdout)[:400])
+if fail:
+    print("§165 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §165 Web天气根治假行删+key迁移secret+必填范围占位+定位预填+首页认插件配置+和风空走彩云")
+PYEOF165
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

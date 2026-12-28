@@ -706,9 +706,8 @@ echo "[61] 全页面内容框收敛（用户 2026-11-28 裁定：除编辑页/�
 # 本组顺延 [61] 并改断言名 PF61-*，全文引用（定案报告与两批连带改判注）同步。
 # page_frame_align_all.md §二）应接入页 8 页
 PFSEG_SET=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
-PFSEG_BAK=$(awk '/^struct BackupView/,/^struct WeatherView/' "$SETALL")
+PFSEG_BAK=$(awk '/^struct BackupView/,/^struct UserGuideView/' "$SETALL")
 PFSEG_GES=$(awk '/^struct UserGuideView/,/^struct LanguageView/' "$SETALL")
-PFSEG_WEA=$(awk '/^struct WeatherView/,/^struct UserGuideView/' "$SETALL")
 # PFSEG_LAN 段尾锚沿革：拆分 B3 后ImagePageView 迁出、语言页后即 @main，段尾锚改 @main（与 [13] LV
 # 同步、段容不变）。
 PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
@@ -717,10 +716,9 @@ PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
 # 硬编清理 A 路：认双栏/单列分支派生。
 ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if wide {' '} else {' 'private func subPage')  # 272批A/H改判同 W18-8
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
-   'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_WEA "$PFSEG_WEA" \
-   'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
+   'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
    'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' "=$ha_bsetframe" @f MomentPermissionsView.swift 'settingsContentFrame(' =1 && [ "$ha_bsetframe" -gt 1 ]; then
-  ok "PF61-1 内容框消费全集（应接入 8 页逐段在位）"
+  ok "PF61-1 内容框消费全集（应接入 7 页逐段在位，天气页已删）"
 else
   bad "PF61-1 内容框消费全集缺页或漂移"
 fi
@@ -1527,7 +1525,7 @@ fi
 # U68-6 U5 注册面十件：首页两面 + 设置六面 +桥面 + 图片页面 + RowFrameStore 存储盒。沿革：拆分 B3
 # 后 image.view 注册随ImagePageView 迁 MomentImagePage.swift，
 if census @f "$HOMEALL" 'id: "home.view"' P 'id: "home.row"' P 'final class RowFrameStore' P @f "$SETALL" \
-   'id: "settings.view"' P 'id: "settings.weather",' P @f "$DIAGVIEW" 'id: "settings.diag",' P @f "$IPAGE" \
+   'id: "settings.view"' P @f "$DIAGVIEW" 'id: "settings.diag",' P @f "$IPAGE" \
    'id: "image.view"' P @f "$BSET" 'id: "settings.bridge"' P; then
   ok "U68-6 U5 注册面（home/settings/bridge/image）"
 else

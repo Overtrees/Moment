@@ -1477,10 +1477,10 @@ if fi < 0 or "FontFactory.font(size: f20" not in fseg \
 # Language 1→2（HEAD 既存语言名+徽章两出口补钉）、TextSize 2→4（背景/双栏行标题新增）、
 # NoteLock 4→6（FW94 两档 semibold 改 bold 入工厂出口）；旁路零判据不变。
 _outlet_want = {
-    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 10,  # 2026-12-28 条目1/2 插件/后台行状态收敛粗体出口-1 "MomentBridgeExtUX.swift": 16, "MomentBridgeScopeEditor.swift": 3, "MomentBridgeAdvanced.swift": 8,  # SZ216 拆分粗体出口随迁 3（Advanced 条目原被行尾注释吞，2026-12-27 修复）  # 272批H合并页：权限行标题+1、配对子页撤-1、高级队列卡退役-1  # 阶段二引导卡标题 +1、五组重组链路状态行标题 +1、配对链过期重开钮 +1、扩展页刷新队列独立卡标题 +1、方案 A 配对卡胶囊/主按钮/授予标题/扫码标题 +4 −旧确认/重开/开始钮 −3（2026-12-26 改判）
+    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 10, "MomentBridgeExtUX.swift": 16, "MomentBridgeScopeEditor.swift": 3, "MomentBridgeAdvanced.swift": 8,
     "MomentBridgePluginSettings.swift": 14,  # 三期运行面粗体+1（2026-12-27 static清账补钉）
     "MomentBridgePluginAIUI.swift": 1, "MomentBridgePluginCommands.swift": 3,
-    "MomentBridgePluginConfig.swift": 3, "MomentBridgePluginTriggerUI.swift": 2,  # 二/三期新文件工厂粗体出口补钉（旁路零不变）  # 272批D插件分段职责+1  # 阶段四管理面 4 + 阶段五索引区 4 + 超时横幅 2 − 五组重组插件标题迁组头 1（2026-12-26 改判）
+    "MomentBridgePluginConfigForm.swift": 4, "MomentBridgePluginTriggerUI.swift": 2,
     "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 12,  # 诊断分类/导出行粗体+2（2026-12-27 改判）
     "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
     "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
@@ -1496,7 +1496,7 @@ _outlet_want = {
     "MomentRescue.swift": 6,
     "MomentSettings.swift": 1, "MomentSettingsBackup.swift": 9,  # 设置五组重组行迁 Advanced/备份锁定提示（2026-12-27 改判）
     "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 2, "MomentSettingsAdvanced.swift": 6,
-    "MomentSettingsWeather.swift": 2, "MomentSubpageLayout.swift": 1, "MomentBridgePluginNet.swift": 2,  # 2026-12-28 net 授权段标题/条目 host 粗体出口+2
+"MomentSubpageLayout.swift": 1, "MomentBridgePluginNet.swift": 2,  # 2026-12-28 net 授权段标题/条目 host 粗体出口+2
     "MomentTextSize.swift": 4,
     "MomentBridgeUIDrive.swift": 2}  # uiDrive 横幅粗体随引擎拆分迁入（2026-12-26）
 _outlet_got = {}

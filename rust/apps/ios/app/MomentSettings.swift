@@ -3,9 +3,8 @@
 // plan_godfile_split.md）。设置原子（CompactTitle/
 // ChromeView/SectionHeader/BackupSectionTitle/SetRow/
 // BackupRow）+ SettingsView + BackupView + GesturesView
-// + WeatherView + LanguageView 整段迁出。WeatherView
-// 随设置族入本文件（B11 定判：设置页视图——导航/
-// 文案/骨架与设置族绑定，对 WeatherService 仅消费）。
+// + LanguageView 整段迁出。独立天气页已删
+// （2026-12-28，归天气插件详情配置）。
 import Foundation
 import SwiftUI
 import UIKit
@@ -246,9 +245,6 @@ struct SettingsView: View {
                  "subpage-language-dark": route = .language
             case "settings-permissions": route = .permissions
             case "settings-backup", "settings-backup-export", "settings-backup-export-dark": route = .backup
-            case "kb-corner2-weather",
-                 "kb-corner2-weather-dark",
-                 "kb-corner2-weather-off": route = .weather
             case "subpage-diaglog",
                  "subpage-diaglog-backtap",
                  "subpage-diag",
@@ -315,15 +311,13 @@ struct SettingsView: View {
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
         case backup, guide, language, visual,
-             weather, permissions, recycle, bridge,
-             diag
+             permissions, recycle, bridge, diag
         var id: String {
             switch self {
             case .backup: return "backup"
             case .guide: return "guide"
             case .language: return "language"
             case .visual: return "visual"
-            case .weather: return "weather"
             case .permissions: return "permissions"
             case .recycle: return "recycle"
             case .bridge: return "bridge"
@@ -331,13 +325,6 @@ struct SettingsView: View {
             }
         }
     }
-
-    // 通用组天气行副标题 = 固定说明键
-    // settings.weather_sub（数据源令牌配置），
-    // 不再合成双 key 来源状态；逐源状态只在
-    // WeatherView 二级页呈现（sourceWord /
-    // effectiveText，键 builtin/custom/unset /
-    // effective_* 仍归该页消费）。
 
     /// 新鲜度（Web 口径）：上次备份 {when}；≥2 天追加
     /// 「· {n} 天前」；超 7 天且期间有编辑 → 警示。
@@ -748,9 +735,6 @@ struct SettingsView: View {
                     },
                     "openBridge": { _ in
                         nav.open(.bridge)
-                    },
-                    "openWeather": { _ in
-                        nav.open(.weather)
                     },
                     "openPermissions": { _ in
                         nav.open(.permissions)

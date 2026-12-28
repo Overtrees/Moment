@@ -3271,6 +3271,9 @@ fn App() -> Element {
     // view=='list' 效应 + 计时器口径），fetch_weather 内
     // 先查缓存、并发去重，重复触发无额外请求。
     let mut weather = use_signal(|| weather::cached());
+    // 天气插件配置保存后刷新首页卡（变更
+    // 事件监听单点在 weather.rs，世代守卫）。
+    use_hook(move || weather::spawn_config_listener(weather));
     use_effect(move || {
         let list_visible_now = page.read().is_empty() && selected.read().is_none();
         if list_visible_now {
@@ -5481,7 +5484,7 @@ fn App() -> Element {
                 } else if *multi_toast.kind.read() == "success" {
                     span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"check-circle\", 19, \"2.5\", \"var(--color-success)\")}" }
                 } else {
-                    span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"x-circle\", 19, \"2.5\", \"var(--color-danger)\")}" }
+                    span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"x-circle\", 19, \"2.5\", \"var(--color-danger-fg)\")}" }
                 }
                 span { class: "backup-toast-text", "{multi_toast.msg.read()}" }
             }

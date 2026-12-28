@@ -473,17 +473,19 @@ schema 哈希进签名载荷）随 275 合批，实现
 ### 声明规格
 
 manifest 可选 `config` 数组，≤32 项；缺省
-或空数组即无配置声明。每项只许下表六键，
+或空数组即无配置声明。每项只许下表九键，
 出现未知键整包拒：
 
 | 键 | 必填 | 值域 |
 |---|---|---|
-| `key` | 是 | `^[a-z][a-z0-9_]{0,63}$`，项间唯一 |
+| `key` | 是 | `^[a-z][a-z0-9_]{0,63}$`，项间唯一；天气宿主托管 secret 键 `qweatherKey`/`caiyunKey` 为唯一例外（仅 secret 型） |
 | `type` | 是 | `text` / `secret` / `number` / `boolean` / `select` |
 | `label` | 是 | 非空、≤80 字符、禁含 `\|` 与控制字符（<0x20、0x7f） |
 | `required` | 否 | 布尔，缺省 `false` |
 | `options` | select 必填 | 2..32 个唯一字符串，每项非空、≤80 字符、禁含 `\|` 与控制字符；非 select 禁带 |
 | `default` | 否 | `secret` 禁带；其余须与 type 同型，select 须在 options 内；text/select 字符串值禁含 `\|` 与控制字符 |
+| `min` / `max` | 否 | 仅 `number` 型，有限数且 min≤max；`default` 在位须落范围内，保存值同认此域 |
+| `placeholder` | 否 | 仅 `text`/`number`/`secret` 型，非空、≤80 字符、禁含 `\|` 与控制字符；表单占位示例 |
 
 任一不合规整包拒绝，回 `invalid_params`、
 消息 `plugin config declaration invalid`，
@@ -500,7 +502,13 @@ schema 规范形：字段按 `key` 排序，每项一
 回 `=` + 规范值（text/select 原文、number
 最短十进制、boolean `true`/`false`；`=` 前
 缀防 text default 恰为 `-` 与缺省撞形）。
-label/options 的 ≤80 按 Unicode 码点计，
+可选 `min`/`max`/`placeholder` 任一在位时
+行尾追加三段
+`|min=<n或->|max=<n或->|ph=<text或->`
+（缺位回 `-`，number 回最短十进制）；三键
+全缺省行与旧规范形逐字节一致，存量包签名
+不破。label/options/placeholder 的 ≤80
+按 Unicode 码点计，
 双端同口径。行以 `\n`
 连接，UTF-8 编码后 sha256 取小写 hex 为
 schema 哈希。规范形以 `|`、U+001F、`\n`

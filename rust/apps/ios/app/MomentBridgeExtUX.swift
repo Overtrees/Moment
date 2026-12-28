@@ -462,11 +462,10 @@ extension BridgePluginSectionView {
                 network: m.network, net: m.net,
                 signed: m.isSigned,
                 iconSymbol: m.iconSymbol,
-                iconTint: m.iconTint,
-                configLabels: m.config.map {
-                    $0.label
-                        + ($0.required ? " *" : "")
-                })
+                iconTint: m.iconTint)
+            // 已装详情不显配置摘要行：配置表单
+            // 本身即呈现，摘要与表单标签重复；
+            // configLabels 只供安装确认（pending）。
         case .index(let id):
             guard let e = store.indexEntries
                 .first(where: { $0.id == id })
@@ -593,7 +592,11 @@ extension BridgePluginSectionView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     detailHeader(data)
-                    if !data.description.isEmpty {
+                    // 描述与名称/版本逐字重复时不
+                    // 再显（头已呈名称与版本）。
+                    if !data.description.isEmpty,
+                       data.description != data.name,
+                       data.description != data.version {
                         Text(data.description)
                             .font(FontFactory.font(
                                 size: f14, weight: .regular))

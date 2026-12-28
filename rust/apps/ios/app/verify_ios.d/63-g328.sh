@@ -22,12 +22,14 @@ checks = {
   # 2026-12-27 重构改判：天气归扩展插件
   # 卡、应用权限只在扩展分组、诊断不在设
   # 置（扩展后台任务面）、无分组标题键。
+  # 2026-12-28 改判：独立天气页与扩展
+  # 主页天气行全删，天气归插件详情。
   "weather_in_general":
       '"settings.weather"' not in root
       and '"settings.general"' not in root
       and '"settings.extensions_group"'
           not in root
-      and '"settings.weather"' in strip(
+      and '"settings.weather"' not in strip(
           "MomentBridgeSettings.swift"),
   "perm_in_permissions":
       root.find("extensionsSection")
@@ -40,9 +42,10 @@ checks = {
           "MomentBridgeSettings.swift")
       and '"settings.visual"' in root,
   "routes": all(s in adv for s in (
-      "WeatherView()", "PermissionsView()",
+      "PermissionsView()",
       "DiagView(library:"))
-      and '"openWeather"' in root
+      and "WeatherView()" not in adv
+      and '"openWeather"' not in root
       and '"openPermissions"' in root
       and '"openDiag"' in root,
 }

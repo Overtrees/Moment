@@ -32,6 +32,8 @@ import { payload as signPayload,
 import { visibleCommands as p3Visible,
   triggerRunId as p3RunId }
   from "../plugins/phase3-host.mjs";
+import { validateNetDeclaration,
+  canonicalNetSegment } from "./net-contract.mjs";
 import { existsSync, readFileSync, readdirSync }
   from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -230,6 +232,23 @@ function entryMismatches(entry, manifest) {
   if (JSON.stringify(manifest.icon || null)
       !== JSON.stringify(entry.icon || null))
     out.push("icon");
+  // net 条目对账认规范段（与双端宿主同式：
+  // 条目缺 net 而 manifest 声明即漂移）。
+  const netSegOf = (x) => {
+    const decl = validateNetDeclaration(x || {});
+    return decl.ok
+      ? canonicalNetSegment(decl.entries)
+      : "invalid";
+  };
+  if (netSegOf(entry) !== netSegOf(manifest))
+    out.push("net");
+  // config 条目镜像在位时认规范形对账（含
+  // min/max/placeholder 段）；条目不承载
+  // config 时不冒充漂移（宿主不认条目侧）。
+  if (entry.config !== undefined
+      && configCanonical(entry.config || [])
+        !== configCanonical(manifest.config || []))
+    out.push("config");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -265,12 +284,17 @@ function entryMismatches(entry, manifest) {
 // text default "-" 与缺省撞形），\n 连接后
 // sha256 小写
 // hex；载荷 net 段后、icon 段前追加
-// \ncfg:<hex>（段序 ui/net/share/cfg/icon）。
+// \ncfg:<hex>（段序 ui/net/share/cfg/att/
+// p3/icon/net2）。
 // config 缺省或空数组不占位，
 // 存量包载荷逐字节不变。default 规范值：
 // text/select 原文、number 最短十进制、
 // boolean true/false；secret 禁带 default
 // （校验在宿主解析面，本函数只做规范形）。
+// 可选 min/max/placeholder（2026-12-28）任一
+// 在位行尾追加 |min=<n或->|max=<n或->|
+// ph=<text或-> 三段齐追加，全缺省行与旧
+// 规范形逐字节一致。
 function configCanonical(config) {
   const rows = [...config]
     .sort((a, b) => (a.key < b.key ? -1 : 1))
@@ -281,6 +305,16 @@ function configCanonical(config) {
         ? item.options.join("\u001f") : "-",
       item.default === undefined
         ? "-" : "=" + String(item.default),
+      ...(item.min === undefined
+          && item.max === undefined
+          && item.placeholder === undefined
+        ? [] : [
+          "min=" + (item.min === undefined
+            ? "-" : String(item.min)),
+          "max=" + (item.max === undefined
+            ? "-" : String(item.max)),
+          "ph=" + (item.placeholder === undefined
+            ? "-" : item.placeholder)]),
     ].join("|"));
   return rows.join("\n");
 }
@@ -357,11 +391,16 @@ function contractPayload(manifest, body) {
           .join(",")
       : "")
     + cfgSegment(manifest)
+    + (manifest.attachments === true
+      ? "\natt:1" : "")
     + p3Segment(manifest)
     + (manifest.icon
       ? "\nicon=" + manifest.icon.symbol + ":"
-          + manifest.icon.tint + "\n"
-      : "\n");
+          + manifest.icon.tint
+      : "")
+    + canonicalNetSegment(
+        validateNetDeclaration(manifest).entries)
+    + "\n";
   return Buffer.concat([
     Buffer.from(head, "utf8"),
     Buffer.from(body, "utf8")]);
@@ -513,11 +552,15 @@ for (const entry of index.plugins || []) {
 // 负对照：改 icon tint / 加 network 域 / 改正文
 // 一字节，Web 验签必拒（漏段实现会在此红）。
 {
-  // config.js 先于 host.js 装载（同生产
-  // plugin_host.rs 懒加载序），features.config
-  // 认模块在位。
+  // config.js/net.js 先于 host.js 装载（同
+  // 生产 plugin_host.rs 懒加载序），
+  // features.config 认模块在位，net 声明
+  // 解析认 net.js 单源（缺席 fail-closed，
+  // 带 net 声明的官方天气包须先载 net.js）。
   (0, eval)(read(
     "rust/apps/web/plugin-host/config.js"));
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/net.js"));
   (0, eval)(webSrc);
   const H = globalThis.MomentPluginHost;
   check("Web 宿主本体可加载", !!H);
@@ -2212,6 +2255,45 @@ check("Web 宿主可直载且导出一期面",
       .equals(contractPayload({ ...base, config }, body))
     && signPayload(base, body)
         .equals(contractPayload(base, body)));
+  // min/max/placeholder 段（2026-12-28）：
+  // 带新键签名包 Web 验签过、作者工具同式；
+  // 篡改任一新键验签拒；全缺省字段规范形
+  // 与旧式逐字节同（存量不破，正对照即上）。
+  const rangedConfig = [
+    { key: "lat", type: "number", label: "纬度",
+      required: true, min: -90, max: 90,
+      placeholder: "31.2304" },
+    { key: "qweatherKey", type: "secret",
+      label: "和风密钥", required: false },
+    { key: "note", type: "text", label: "备注",
+      placeholder: "示例" },
+  ];
+  const rangedSource = signedSource(
+    { ...base, config: rangedConfig });
+  check("config min/max/placeholder 包 Web 验签过",
+    await runCode(rangedSource) === "ok"
+    && signPayload({ ...base, config: rangedConfig },
+        body)
+      .equals(contractPayload(
+        { ...base, config: rangedConfig }, body)));
+  const rangedTamper = (mutate) => {
+    const m = JSON.parse(rangedSource.slice(
+      rangedSource.indexOf("{"),
+      rangedSource.indexOf("\n*/")));
+    mutate(m);
+    return "/* moment-plugin\n"
+      + JSON.stringify(m) + "\n*/" + body;
+  };
+  check("config 篡改 min/max/placeholder 验签拒",
+    (await runCode(rangedTamper((m) => {
+      m.config[0].max = 91;
+    }))).startsWith(sigInvalid)
+    && (await runCode(rangedTamper((m) => {
+      delete m.config[0].placeholder;
+    }))).startsWith(sigInvalid)
+    && (await runCode(rangedTamper((m) => {
+      m.config[2].placeholder = "别的示例";
+    }))).startsWith(sigInvalid));
   // 声明负例同拒：invalid_params +
   // "plugin config declaration invalid"，
   // 作者工具 signPayload 同文案拒签/拒验。
@@ -2234,7 +2316,31 @@ check("Web 宿主可直载且导出一期面",
        { key: "a", type: "text", label: "乙" }]],
     ["未知键",
       [{ key: "a", type: "text", label: "甲",
+        hint: "x" }]],
+    ["min 非 number 型",
+      [{ key: "a", type: "text", label: "甲",
+        min: 0 }]],
+    ["max 非有限数",
+      [{ key: "a", type: "number", label: "甲",
+        max: "90" }]],
+    ["min 大于 max",
+      [{ key: "a", type: "number", label: "甲",
+        min: 2, max: 1 }]],
+    ["default 越 min/max 域",
+      [{ key: "a", type: "number", label: "甲",
+        min: -90, max: 90, default: 91 }]],
+    ["placeholder 非 text/number/secret 型",
+      [{ key: "a", type: "boolean", label: "甲",
         placeholder: "x" }]],
+    ["placeholder 含竖线",
+      [{ key: "a", type: "number", label: "甲",
+        placeholder: "1|2" }]],
+    ["placeholder 空",
+      [{ key: "a", type: "secret", label: "甲",
+        placeholder: "" }]],
+    ["天气键非 secret 型",
+      [{ key: "qweatherKey", type: "text",
+        label: "甲" }]],
     ["select options 缺失",
       [{ key: "a", type: "select", label: "甲" }]],
     ["key 形态坏",
@@ -2507,14 +2613,14 @@ check("Web 宿主可直载且导出一期面",
   const weatherMissing =
     C.missingRequired(officialWeather);
   await C.save(officialWeather,
-    { lat: "31.2", lon: "121.5" });
+    { lat: 31.2, lon: 121.5 });
   check("config 官方天气插件配置面",
     JSON.stringify(weatherMissing)
       === '["lat","lon"]'
     && C.scriptGet(officialWeather, "units")
       === "摄氏"
     && C.scriptGet(officialWeather, "lat")
-      === "31.2"
+      === 31.2
     && C.missingRequired(officialWeather)
       .length === 0);
   C.clearPlugin(officialWeather.id);

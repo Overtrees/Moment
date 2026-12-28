@@ -360,8 +360,9 @@ checks = {
   "guide_weather":
       '"weather"' in guide
       and "guide.weather_body" in guide
-      and "onOpenWeather" in guide
-      and "onOpenWeather" in shared,
+      and "onOpenBridge" in guide
+      and "onOpenWeather" not in guide
+      and "onOpenWeather" not in shared,
   # 双栏三形态：手机横屏显/竖屏隐、Duo/iPad
   # 显；手机默认关、Duo/iPad 默认开；存量
   # mode 优先不回改；设置面无第二开关。

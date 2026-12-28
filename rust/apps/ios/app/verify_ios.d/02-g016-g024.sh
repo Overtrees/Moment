@@ -32,16 +32,16 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 307, # 2026-12-28 SZ216拆MomentGlass增一遍兼两面+2锚值305→307；276三期HostOps遍入册增一遍+net/ai/trigger/command六遍锚值298→304，Attributes兼两面+2=306；276 net两新文件入册增两遍296→298，Attributes兼两面+2=300；275合批校正：295遍入册锚值未同步（289→295）+二期配置契约新文件入册增一遍→296，Attributes兼两面+2=298；锁定批新文件入册增一遍 290→291； # 状态优先四面批三新文件入册增三遍 287→290； # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 306, # 2026-12-28 SZ216拆MomentGlass增一遍锚值305、IOS27兼const遍+1=306；锚值304、IOS27兼const遍+1=305；276 net增两遍锚值298、IOS27兼const遍+1=299；275合批校正同上：锚值296、IOS27兼const遍+1=297；锁定批新文件入册增一遍 289→290； # 状态优先四面批增三遍 286→289； # 阶段五增两遍 282→284；阶段四增三遍 279→282；
-       "MomentBridgePluginSettings.swift": 305} # 2026-12-28 SZ216拆MomentGlass增一遍与锚值同305；与锚值同304；276 net增两遍与锚值同298；275合批校正同上与锚值同296；锁定批增一遍与锚值同 289 # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
+       "MomentLiveOpsAttributes.swift": 308, # 2026-12-28 SZ216拆MomentGlass增一遍兼两面+2锚值305→307；276三期HostOps遍入册增一遍+net/ai/trigger/command六遍锚值298→304，Attributes兼两面+2=306；276 net两新文件入册增两遍296→298，Attributes兼两面+2=300；275合批校正：295遍入册锚值未同步（289→295）+二期配置契约新文件入册增一遍→296，Attributes兼两面+2=298；锁定批新文件入册增一遍 290→291； # 状态优先四面批三新文件入册增三遍 287→290； # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 307, # 2026-12-28 SZ216拆MomentGlass增一遍锚值305、IOS27兼const遍+1=306；锚值304、IOS27兼const遍+1=305；276 net增两遍锚值298、IOS27兼const遍+1=299；275合批校正同上：锚值296、IOS27兼const遍+1=297；锁定批新文件入册增一遍 289→290； # 状态优先四面批增三遍 286→289； # 阶段五增两遍 282→284；阶段四增三遍 279→282；
+       "MomentBridgePluginSettings.swift": 306} # 2026-12-28 SZ216拆MomentGlass增一遍与锚值同305；与锚值同304；276 net增两遍与锚值同298；275合批校正同上与锚值同296；锁定批增一遍与锚值同 289 # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 305) # 2026-12-28 SZ216拆MomentGlass增一遍304→305；276三期新文件六遍+HostOps遍入册锚值298→304；276 net两新文件入册增两遍296→298；275合批校正：98b0584a构建名单入册295遍锚值未同步289→295+二期配置MomentBridgePluginConfig入册增一遍295→296；锁定批新文件入册增一遍 288→289； # 状态优先四面批三新文件入册增三遍 285→288； # 持续处理新文件入册增一遍 284→285； # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 306) # 2026-12-28 天气根治拆配置表单新文件入册增一遍305→306（天气页删与三期文件净零） # 2026-12-28 SZ216拆MomentGlass增一遍304→305；276三期新文件六遍+HostOps遍入册锚值298→304；276 net两新文件入册增两遍296→298；275合批校正：98b0584a构建名单入册295遍锚值未同步289→295+二期配置MomentBridgePluginConfig入册增一遍295→296；锁定批新文件入册增一遍 288→289； # 状态优先四面批三新文件入册增三遍 285→288； # 持续处理新文件入册增一遍 284→285； # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -247,9 +247,9 @@ fi
 # 只有清（removeObject自填覆盖）无写——桥六文件 weatherKey_ 仅此一处落点。
 tgset=$(sed -n '/static let toggleRegistry/,/\]/p' "$BTOOLSALL" \
   | grep -o '"[a-zA-Z_]*"' | tr -d '"')
-wkline=$(grep -h 'weatherKey_' "$BPROTO" "$BTRANS" \
+wkline=$(grep -h 'clearCustomKey' "$BPROTO" "$BTRANS" \
   "$BRIDGEALL" "$BTOOLSALL" "$BOPSALL" "$BSET")
-if census @e wkline "$wkline" 'forKey: "weatherKey_"' P && [ "$tgset" = "diagAutodel" ] \
+if census @e wkline "$wkline" 'clearCustomKey(provider)' P && [ "$tgset" = "diagAutodel" ] \
    && [ "$(echo "$wkline" | wc -l | tr -d ' ')" = 1 ]; then
   ok "B16-16 开关白名单仅 diagAutodel + 天气 key 只清不写"
 else
@@ -865,13 +865,12 @@ else
 fi
 
 echo "[18] 设置页天气分组重构（方案 plan_weather_settings.md + 差距账 S1–S7/I1–I7）"
-WV=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETALL")
-# W18-1 二级页与路由接线：WeatherView 在位、Sub.weather case、destination 构造；
-# 分组差项批天气行归扩展插件段，设置主页行与副标题键退役。
-if census @f "$SETALL" 'struct WeatherView' P 'case .weather' P 'WeatherView()' P; then
-  ok "W18-1 WeatherView 二级页 + Sub 路由在位（设置行归扩展）"
+# W18-1 独立天气页退役（2026-12-28）：WeatherView/Sub.weather
+# 路由零残留，天气配置归天气插件详情（[373] 锁迁移与认领）。
+if census @f "$SETALL" 'struct WeatherView' A 'case \\.weather' A 'WeatherView()' A; then
+  ok "W18-1 独立天气页/路由退役零残留"
 else
-  bad "W18-1 天气二级页/路由/主页行缺失"
+  bad "W18-1 天气独立页/路由回潮"
 fi
 # W18-2 旧形态零残留（只查代码行）：内嵌表单类、自绘行、整组保存钮与 placeholder 混合信号全退役；
 # 主页状态合成机器（weatherMeta/weatherSourceWord与 weather_status 模板键引用）随副标题定案同退役。
@@ -882,23 +881,22 @@ if census @e CODE "$CODE" 'WeatherKeyUI' A 'weatherKeyRow' A 'weatherUI' A 'weat
 else
   bad "W18-2 旧天气表单残留（WeatherKeyUI/weatherKeyRow/旧键/状态合成）"
 fi
-# W18-3 来源派生单一真源 + bundle 进程级缓存：keySource/customKey/bundleKeys 三件齐，key() 走派生。
+# W18-3 来源派生单一真源 + bundle 进程级缓存：keySource/pluginKey/bundleKeys 三件齐，key() 走派生。
 # （拆分第一步改指：WeatherService 已迁 MomentWeather.swift，本组取段来源随迁为 $WEATHER，
 # 锁内容不变。）
-if census @f "$WEATHER" 'enum KeySource' P 'static func keySource' P 'static func customKey' P \
+if census @f "$WEATHER" 'enum KeySource' P 'static func keySource' P 'static func pluginKey' P \
    'private static let bundleKeys' P; then
   ok "W18-3 keySource 派生 + bundleKeys 单次缓存 在位"
 else
   bad "W18-3 keySource/缓存缺失（状态判据可能分叉或重复读盘）"
 fi
-# W18-4 逐字段即时提交面（WeatherView 段内）：进入打点、来源口径 saved 打点、
-# 粘贴/清除/显隐/聚焦提交。（显隐腿沿革：图标批后显隐符号改引单源 Icons.eyeSlash，值腿改钉 $ICONS
-# 定义行，锁值不变。）
-if census @e WV "$WV" 'SET weather enter' P 'SET weather key saved' P 'UIPasteboard.general' P 'func clear' \
-   P 'Icons.eyeSlash' P 'FocusState' P @f "$ICONS" 'static let eyeSlash = "eye.slash"' P; then
-  ok "W18-4 即时提交/粘贴/清除/显隐/进入打点 在位"
+# W18-4 key 编辑面改判（2026-12-28）：独立页即时提交退役，
+# key 在天气插件配置表单 secret 字段编辑（掩码/已设置/清除）。
+if census @f MomentBridgePluginConfigForm.swift 'SecureField' P 'plugin_config_set' P \
+   'plugin_config_clear' P 'moment.safety.config' P; then
+  ok "W18-4 插件配置 secret 编辑面在位"
 else
-  bad "W18-4 WeatherView 交互面缺件（提交/粘贴/清除/显隐）"
+  bad "W18-4 插件配置 secret 编辑面缺件"
 fi
 # W18-5 关于组头组距重推：前置卡为导航行卡时关于组头 topPad 应为 32（.backup-card 口径；前置卡沿革：
 # 天气卡 → fix_settings_reorg 后手势卡，同型同值）。
@@ -923,13 +921,18 @@ for c in codes:
     if "settings.weather_active" in pack: sys.exit(1)
     if "settings.weather_status" in pack: sys.exit(1)
     if "settings.weather_sub" in pack: sys.exit(1)
-    for k in ("settings.weather_builtin",
+    # 2026-12-28 独立天气页删：旧页键全退役，
+    # 只留拒绝文案（插件表单消费）。
+    for k in ("settings.weather",
+              "settings.weather_builtin",
               "settings.weather_custom",
               "settings.weather_paste",
               "settings.weather_clear",
               "settings.weather_show",
               "settings.weather_hide"):
-        if k not in pack: sys.exit(1)
+        if k in pack: sys.exit(1)
+    if "settings.weather_custom_rejected" not in pack:
+        sys.exit(1)
 sys.exit(0)
 PYEOF
 then
@@ -1074,17 +1077,20 @@ fi
 # W18-9 天气 key 变更失效收敛（W-T1，设计impl_weather_tail §3.5 编号 W18-8..10，因
 # W18-8 已被宽屏批占用整体顺延一位）：编辑器commit/clear 两处均调 invalidateAfterKey-
 # 硬编清理 A 路：认 commit/clear 双上下文集派生（两写点逐点在位）。
-ha_w189=$(printf '%s' "$WV" | partA eq - 'invalidateAfterKeyChange()' 'func commit' 'func clear')
-if census @e WV "$WV" 'invalidateAfterKeyChange()' "=$ha_w189" 'weatherCacheV1' =0 && [ "$ha_w189" -gt 1 ]; then
-  ok "W18-9 key 变更经服务失效单点（编辑器两处调用 + 段内缓存键零残留）"
+# 2026-12-28 改判：独立页编辑器退役，配置保存/清除/对账
+# 经 notifyWeatherIfNeeded 通知失效单点，表单不直删缓存。
+if census @f MomentBridgePluginConfig.swift 'notifyWeatherIfNeeded' P \
+   'invalidateAfterPluginConfigChange()' P @f MomentBridgePluginConfigForm.swift \
+   'weatherCacheV1' =0; then
+  ok "W18-9 配置变更经通知失效单点（表单零直删缓存）"
 else
-  bad "W18-9 编辑器仍直删缓存或失效调用缺失"
+  bad "W18-9 配置变更失效通知缺失"
 fi
 # W18-10 失效单点本体四件（设计 W18-9 顺延）：世代自增 / 清呈现 now=nil / 删缓存 / 主动重拉
 # refreshIfNeeded + Diag 失效行在位。（拆分第一步改指：取段来源随 WeatherService
-INV=$(awk '/func invalidateAfterKeyChange/,/^    }/' "$WEATHER")
+INV=$(awk '/private func invalidate\(src/,/^    }/' "$WEATHER")
 if census @e INV "$INV" 'keyGeneration += 1' P 'now = nil' P 'weatherCacheV1' P 'refreshIfNeeded()' P \
-   'WEATHER invalidate src=keychange' P; then
+   'WEATHER invalidate src=' P; then
   ok "W18-10 invalidateAfterKeyChange 四件 + Diag 行在位"
 else
   bad "W18-10 失效单点缺件（世代/清呈现/删缓存/重拉/打点）"
@@ -1092,7 +1098,7 @@ fi
 # W18-11 世代守卫落点（设计 W18-10 顺延）：fetch 入口捕获世代恰一处；gen 校验恰 4 =fetch 置 now
 # 两点 + 双源落盘 writeCache 两点（均主线程串行校验）；在飞期间刷新请求
 # 硬编清理 A 路：认双源双落点上下文集派生（和风/彩云呈现+落盘逐点在位）。
-ha_w1811=$(partA eq "$WEATHER" 'gen == self.keyGeneration' 'if let w = await fetchQWeather' 'if let w = await fetchCaiyun' 'private func fetchQWeather' 'private func fetchCaiyun')
+ha_w1811=$(partA eq "$WEATHER" 'gen == self.keyGeneration' 'let w = await fetchQWeather' 'if let w = await fetchCaiyun' 'private func fetchQWeather' 'private func fetchCaiyun')
 if census @f "$WEATHER" 'let gen = keyGeneration' =1 'gen == self.keyGeneration' "=$ha_w1811" 'refreshPending = true' \
    P 'self.refreshPending = false' P && [ "$ha_w1811" -gt 1 ]; then
   ok "W18-11 世代守卫四落点 + 在飞刷新接续 在位"

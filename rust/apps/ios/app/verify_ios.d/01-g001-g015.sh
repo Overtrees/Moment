@@ -1058,7 +1058,10 @@ FUNC_SPANS = {"envHeaderText", "buildExportFile",
               # 门控的证据面夹具函数（对照组条目+
               # 读回对账字面），非界面文案，整函数
               # 归类。
-              "sceneProbe"}
+              "sceneProbe",
+              # 天气插件 units 选项值（摄氏/华氏
+              # manifest 声明值比对，非界面文案）
+              "pluginConfig"}
 TEMPLATE_VALUES = {"==文字==", "$文字$", "文字"}
 PH_TEMPLATES = {"点击输入文字", "点击输入说明文字"}
 AUTONYMS = {"繁體中文", "日本語", "简体中文"}

@@ -18,7 +18,6 @@ setall = "".join(strip(f) for f in (
     "MomentSettingsAdvanced.swift",
     "MomentSettingsBackup.swift",
     "MomentSettingsLanguage.swift",
-    "MomentSettingsWeather.swift",
     "MomentDiagView.swift",
     "MomentRecycleBin.swift",
     "MomentUserGuide.swift"))
@@ -84,7 +83,6 @@ checks = {
       and "diag.summary_detail" in setall,
   "danger_toast": all(k in setall for k in (
       "backup.replace_consequence",
-      "settings.weather_clear_consequence",
       "diag.rescue_consequence",
       "recycle.restored_toast",
       "diag.cache_cleared")),

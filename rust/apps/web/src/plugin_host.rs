@@ -288,15 +288,17 @@ async fn apply_side_ops(
             }
             "settings_clear_weather_key"
             | "clear_weather_key" => {
-                // Web 天气 key 仅部署注入、无用户
-                // 自填覆盖仓，无可清之物；注入来源
-                // 不变，如实记行不假成功。
+                // 自填 key 仓在天气插件 secret
+                // 配置，host.js 已清本地仓并派发
+                // 首页刷新；部署注入来源不变，
+                // 此处只记账不重复清。
                 let provider = op.get("provider")
                     .and_then(|v| v.as_str()).unwrap_or("");
-                diag::log_warn("PLUGIN", &format!(
+                diag::log("PLUGIN", &format!(
                     "op settings_clear_weather_key \
-                     unavailable provider={provider} \
-                     (bundle-injected only) src=plugin"));
+                     provider={provider} \
+                     (plugin secret cleared, bundle \
+                     unchanged) src=plugin"));
             }
             "delete_permanent" | "notes_delete_permanent" => {
                 let id = op.get("id")

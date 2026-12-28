@@ -995,16 +995,16 @@
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "按配置经纬度取当日天气写入日记篇；网络未就绪时诚实回报不建空篇。",
+      "description": "按配置经纬度取当日天气写入日记篇；联网授权默认关，开启后逐次确认才外发。",
       "id": "app.moment.official.weather",
       "name": "天气",
-      "publicKey": "ORhHqjT59F3ChdYhoADynbJ751EYLM6Mvz/VFo5sE2I=",
-      "sha256": "19b5d2ad47cd943df81749a0c3e993c583f8fc2688fc86642ef696e357295e3f",
+      "publicKey": "beL9bRK8dYhp91QIFfAzn4+xdNj9z0HOOekr+dPo3BY=",
+      "sha256": "6213a049317fb723b7147b69e2709f0484a69e75bedecfc0fe2a11b3755ed10d",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weather-official.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "cloud.sun",
         "tint": "connector"
@@ -1017,27 +1017,45 @@
         "ko-KR": "날씨"
       },
       "descriptionI18n": {
-        "zh-CN": "按配置经纬度取当日天气写入日记篇；网络未就绪时诚实回报不建空篇。",
-        "zh-TW": "按配置經緯度取當日天氣寫入日記篇；網路未就緒時誠實回報不建空篇。",
-        "en-US": "Fetches today's weather for the configured coordinates into a journal note; reports honestly without creating an empty note when networking is unavailable.",
-        "ja-JP": "設定した緯度経度の当日天気を日記ノートへ。ネットワーク未対応時は正直に報告し空ノートを作りません。",
-        "ko-KR": "설정한 위경도의 오늘 날씨를 일기 노트에 기록합니다. 네트워크가 없으면 빈 노트를 만들지 않고 정직하게 보고합니다."
+        "zh-CN": "按配置经纬度取当日天气写入日记篇；联网授权默认关，开启后逐次确认才外发。",
+        "zh-TW": "按設定經緯度取當日天氣寫入日記篇；聯網授權預設關，開啟後逐次確認才外發。",
+        "en-US": "Fetches today's weather for the configured coordinates into a journal note; network access is off by default and each request asks for confirmation once enabled.",
+        "ja-JP": "設定した緯度経度の当日天気を日記ノートへ。ネットワーク許可は初期状態でオフ、有効化後も送信ごとに確認します。",
+        "ko-KR": "설정한 위경도의 오늘 날씨를 일기 노트에 기록합니다. 네트워크 권한은 기본 꺼짐이며, 켠 뒤에도 전송마다 확인합니다."
       },
       "network": [
         "api.open-meteo.com"
       ],
+      "net": [
+        {
+          "host": "api.open-meteo.com",
+          "methods": [
+            "GET"
+          ],
+          "paths": [
+            "/v1/forecast"
+          ],
+          "purpose": "获取当日天气预报"
+        }
+      ],
       "config": [
         {
           "key": "lat",
-          "type": "text",
-          "label": "纬度（-90 到 90）",
-          "required": true
+          "type": "number",
+          "label": "纬度",
+          "required": true,
+          "min": -90,
+          "max": 90,
+          "placeholder": "31.2304"
         },
         {
           "key": "lon",
-          "type": "text",
-          "label": "经度（-180 到 180）",
-          "required": true
+          "type": "number",
+          "label": "经度",
+          "required": true,
+          "min": -180,
+          "max": 180,
+          "placeholder": "121.4737"
         },
         {
           "key": "units",
@@ -1049,6 +1067,18 @@
             "华氏"
           ],
           "default": "摄氏"
+        },
+        {
+          "key": "qweatherKey",
+          "type": "secret",
+          "label": "和风密钥",
+          "required": false
+        },
+        {
+          "key": "caiyunKey",
+          "type": "secret",
+          "label": "彩云密钥",
+          "required": false
         }
       ]
     },
@@ -1404,6 +1434,6 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-27T20:15:35+08:00",
+  "updatedAt": "2026-12-28T09:34:34+08:00",
   "version": 1
 }

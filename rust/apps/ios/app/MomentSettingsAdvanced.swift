@@ -174,14 +174,11 @@ struct SettingsSubPage: View {
         case .guide:
             UserGuideView(
                 onOpenBridge: { onRoute?(.bridge) },
-                onOpenBackup: { onRoute?(.backup) },
-                onOpenWeather: { onRoute?(.weather) })
+                onOpenBackup: { onRoute?(.backup) })
         case .language:
             LanguageView()
         case .visual:
             VisualView()
-        case .weather:
-            WeatherView()
         case .permissions:
             PermissionsView()
         case .bridge:

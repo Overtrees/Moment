@@ -168,7 +168,6 @@ struct UserGuideView: View {
     var initialAnchor: String? = nil
     var onOpenBridge: (() -> Void)? = nil
     var onOpenBackup: (() -> Void)? = nil
-    var onOpenWeather: (() -> Void)? = nil
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
@@ -654,8 +653,10 @@ struct UserGuideView: View {
                     dismiss()
                 }
             case "weather":
-                if let onOpenWeather {
-                    onOpenWeather()
+                // 独立天气页已删：天气配置归
+                // 扩展页天气插件详情。
+                if let onOpenBridge {
+                    onOpenBridge()
                 } else {
                     dismiss()
                 }

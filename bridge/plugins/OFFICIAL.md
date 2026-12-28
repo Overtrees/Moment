@@ -209,3 +209,14 @@ api.open-meteo.com，宿主网络面未就绪诚实
 声明须逐域名精确声明、任意源无法预声明，
 先入册准备态不抓取，逐源声明与抓取随网
 络面同批升级）。
+
+## 天气 1.1.0（2026-12-28）
+
+天气升 1.1.0：补 net 声明（api.open-meteo
+.com GET /v1/forecast，授权默认关、逐次
+确认），lat/lon 改 number 型带 min/max 与
+placeholder 示例，新增 qweatherKey/
+caiyunKey secret 配置（首页天气宿主托管
+密钥，脚本面不可读）。新钥签名、私钥丢弃，
+已装用户经更新提示全量确认后升级（换钥
+不沿用旧授权静默更新）。

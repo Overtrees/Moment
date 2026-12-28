@@ -573,8 +573,9 @@ struct BridgeSettingsView: View {
 
     /// 插件卡（2026-12-27 重构）：无分组
     /// 标签/副标题，插件单入口（商店/已安
-    /// 装在插件页内分卡），天气行保留已安
-    /// 装状态文本；插件行只留可更新胶囊。
+    /// 装在插件页内分卡）；天气假已安装行
+    /// 已删（2026-12-28，天气归天气插件
+    /// 详情配置）；插件行只留可更新胶囊。
     private var pluginSection: some View {
         VStack(spacing: 0) {
             SetRow(
@@ -587,18 +588,6 @@ struct BridgeSettingsView: View {
                 selected: wide
                     && nav.wideSub == .plugins) {
                 openSub(.plugins)
-            }
-            entryDivider
-            SetRow(
-                title: Lang.t("settings.weather"),
-                status: Lang.t(
-                    "bridge.plugin_tab_installed"),
-                icon: Icons.cloudSun,
-                iconColor: T.iconWeather,
-                chevron: !wide,
-                selected: wide
-                    && nav.wideSub == .weather) {
-                openSub(.weather)
             }
         }
         .glassCard(radius: Radius.panel)
@@ -829,8 +818,6 @@ private func openSub(_ sub: Sub) {
                        alignment: .leading)
         case .status:
             statusGroup
-        case .weather:
-            WeatherView()
         case .diag:
             // 诊断入口归扩展后台任务卡：同一引擎
             // 扩展面 .ext；library 未接线时回落
@@ -846,9 +833,9 @@ private func openSub(_ sub: Sub) {
 
     @ViewBuilder
     private func subPage(_ sub: Sub) -> some View {
-        // 天气/诊断页自带 ChromeView，不再套
+        // 诊断页自带 ChromeView，不再套
         // 子页壳免双页头。
-        if sub == .weather || sub == .diag {
+        if sub == .diag {
             subContent(sub)
         } else {
             BridgeSubPage(
@@ -858,19 +845,17 @@ private func openSub(_ sub: Sub) {
         }
     }
 
-    /// 子页：插件/后台任务/天气/诊断
-    /// （天气与诊断入口入扩展页；配对子页
+    /// 子页：插件/后台任务/诊断（天气独立
+    /// 页已删、归天气插件详情；配对子页
     /// 已撤、路由零残留）。
     enum Sub: Identifiable, Hashable {
         case plugins
         case status
-        case weather
         case diag
         var id: String {
             switch self {
             case .plugins: return "plugins"
             case .status: return "status"
-            case .weather: return "weather"
             case .diag: return "diag"
             }
         }
@@ -880,8 +865,6 @@ private func openSub(_ sub: Sub) {
                 return "bridge.plugins_title"
             case .status:
                 return "bridge.background_tasks"
-            case .weather:
-                return "settings.weather"
             case .diag:
                 return "bridge.records_diag_title"
             }

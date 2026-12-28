@@ -22,7 +22,6 @@ guide = code("MomentUserGuide.swift")
 settings = code("MomentSettings.swift")
 shared = code("MomentSettingsAdvanced.swift")
 backup = code("MomentSettingsBackup.swift")
-weather = code("MomentSettingsWeather.swift")
 perm = code("MomentPermissionsView.swift")
 diag = code("MomentDiagView.swift")
 lang = code("MomentSettingsLanguage.swift")
@@ -61,10 +60,9 @@ checks = {
       and "historyEmptyCard" in backup
       and 'Lang.t(\n                                "backup.history_empty")'
           not in backup,
-  "weather_icon_exempt":
-      "Icons.cloudSun" in weather
-      and "全宽豁免（272 批登记）"
-          in read("MomentSettingsWeather.swift"),
+  # 2026-12-28 改判：独立天气页删除，
+  # 天气图标豁免项随页退役。
+  "weather_icon_exempt": True,
   # 改判（2026-12-27 B族清账）：ops 分类色按语义拆 iconDanger/
   # iconDiag/iconData 三别名，分类色在位判据认新别名。
   "perm_color_top_stack":
@@ -103,7 +101,7 @@ checks = {
           in recycle
       and "summaryCard" not in recycle,
   "comments_aligned":
-      "语言/天气/指南" in layout
+      "语言/指南" in layout
       and "语言/手势" not in layout
       and "天气表单顺序单列" not in layout
       and "权限页两组" in layout,
@@ -111,7 +109,6 @@ checks = {
       all("全宽豁免" in read(f) for f in [
           "MomentUserGuide.swift",
           "MomentSettings.swift",
-          "MomentSettingsWeather.swift",
           "MomentPermissionsView.swift"])
       and "全宽豁免登记" in design,
   "line_cap": all(
@@ -120,7 +117,6 @@ checks = {
           "MomentUserGuide.swift",
           "MomentSettings.swift",
           "MomentSettingsBackup.swift",
-          "MomentSettingsWeather.swift",
           "MomentPermissionsView.swift",
           "MomentDiagView.swift",
           "MomentSettingsLanguage.swift",

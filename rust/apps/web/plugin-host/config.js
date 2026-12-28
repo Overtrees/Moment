@@ -81,16 +81,49 @@
   // 值校验单点（与声明同型）：select 须在
   // options 内、number 须有限、boolean 须
   // 布尔、text/secret UTF-8 ≤8192 字节。
+  // schema 可选 min/max（number 与数值型
+  // text，如天气 lat/lon）保存时验范围，
+  // 越界回 invalid_params 不落盘；lat/lon
+  // 无 schema 范围时认地理兜底
+  // -90..90 / -180..180（与面板同口径，
+  // 防旧版天气包文本坐标越界落盘）。
   // 不合规回 invalid_params 明示字段，
   // 不静默截断或改型。
+  const COORD_RANGE = { lat: [-90, 90],
+    lon: [-180, 180] };
+  function rangeOf(field) {
+    const lo = typeof field.min === "number"
+      && Number.isFinite(field.min)
+      ? field.min : null;
+    const hi = typeof field.max === "number"
+      && Number.isFinite(field.max)
+      ? field.max : null;
+    if (lo !== null || hi !== null)
+      return [lo, hi];
+    return COORD_RANGE[field.key] || null;
+  }
   function validateValue(field, value) {
     const bad = () => {
       throw err("invalid_params",
         "plugin config value invalid: "
         + field.key);
     };
+    const range = rangeOf(field);
+    const inRange = (n) => Number.isFinite(n)
+      && (!range || ((range[0] === null
+          || n >= range[0])
+        && (range[1] === null
+          || n <= range[1])));
     switch (field.type) {
       case "text":
+        if (typeof value !== "string"
+            || enc.encode(value).length
+              > MAX_VALUE_BYTES) bad();
+        if (range
+            && !inRange(Number(value.trim()))
+            || range && value.trim() === "")
+          bad();
+        break;
       case "secret":
         if (typeof value !== "string"
             || enc.encode(value).length
@@ -98,7 +131,7 @@
         break;
       case "number":
         if (typeof value !== "number"
-            || !Number.isFinite(value)) bad();
+            || !inRange(value)) bad();
         break;
       case "boolean":
         if (typeof value !== "boolean") bad();
@@ -121,14 +154,35 @@
     const secrets = loadSecrets(manifest.id);
     return fieldsOf(manifest).map((f) => {
       const stored = plain[f.key];
+      // 天气 secret 双拼写：camel 字段呈现态
+      // 认 snake 存量在位（保存时归一 camel）。
+      const alias = manifest.id
+          === "app.moment.official.weather"
+          && f.type === "secret"
+        ? { qweatherKey: "qweather_key",
+            caiyunKey: "caiyun_key" }[f.key]
+        : null;
       const hasStored = f.type === "secret"
         ? !!secrets[f.key]
+          || !!(alias && secrets[alias])
         : !!stored && stored.type === f.type;
       const state = { key: f.key, type: f.type,
         label: f.label,
         required: f.required === true,
         hasValue: hasStored
           || f.default !== undefined };
+      // schema 可选 min/max/placeholder 透传
+      // 渲染面；min/max 缺省时 lat/lon 认
+      // 地理兜底范围（rangeOf 单源），面板
+      // 保存校验与本模块落盘校验同值。
+      const range = rangeOf(f);
+      if (range) {
+        if (range[0] !== null) state.min = range[0];
+        if (range[1] !== null) state.max = range[1];
+      }
+      if (typeof f.placeholder === "string"
+          && f.placeholder)
+        state.placeholder = f.placeholder;
       if (f.type === "select")
         state.options = [...(f.options || [])];
       if (f.type !== "secret")
@@ -284,6 +338,16 @@
           { type: f.type, value };
       saved.push(f.key);
     }
+    // 天气 secret 保存归一 camel 键：snake
+    // 存量同批删除，清除 camel 亦清 snake，
+    // 双拼写不并存分叉。
+    if (manifest.id
+        === "app.moment.official.weather")
+      for (const [camel, snake] of [
+          ["qweatherKey", "qweather_key"],
+          ["caiyunKey", "caiyun_key"]])
+        if (camel in input)
+          delete pendingSecrets[snake];
     lsSet(LS_CONFIG_PREFIX + manifest.id,
       Object.keys(pendingPlain).length
         ? pendingPlain : null);
@@ -346,6 +410,15 @@
     const secrets = loadSecrets(pluginId);
     const nextPlain = {};
     const nextSecrets = {};
+    // 首页天气 secret 为宿主托管字段（天气
+    // 插件详情「首页天气」段），manifest 未
+    // 声明时更新对账不得误删；换签名钥仍
+    // 清（防冒名继承，同 secret 通则）。
+    if (pluginId === "app.moment.official.weather"
+        && !(opts && opts.keyChanged))
+      for (const k of ["qweather_key", "caiyun_key",
+          "qweatherKey", "caiyunKey"])
+        if (secrets[k]) nextSecrets[k] = secrets[k];
     for (const f of fieldsOf(newManifest)) {
       const old = oldManifest
         ? fieldOf(oldManifest, f.key) : null;
@@ -381,11 +454,109 @@
       removedPlain: Object.keys(plain).length,
       removedSecrets: Object.keys(secrets).length };
   }
+  // ── 首页天气 key 归位（2026-12-28 裁定）：
+  // Web 无独立天气页，宿主 key 迁入官方天气
+  // 插件配置 secret 字段 qweatherKey /
+  // caiyunKey（与 iOS 同键，snake 拼写
+  // qweather_key/caiyun_key 双认存量）。
+  // 旧明文存储
+  // moment_weather_key_<provider> /
+  // weatherKey_<provider> 存量迁移：插件
+  // secret 已在位则旧键删除（新值优先），
+  // 未在位则加密落 secret 后删旧键；加密
+  // 失败保留旧键不丢 key（首页链仍可读
+  // 旧键兜底，下次再迁）。迁移单点供面板
+  // 打开与首页天气拉取共用，key 值不回
+  // 调用方、不记日志，只回迁移计数。
+  const WEATHER_PLUGIN_ID =
+    "app.moment.official.weather";
+  const WEATHER_SECRET_FIELDS = [
+    { key: "qweatherKey", type: "secret",
+      label: "qweatherKey", required: false },
+    { key: "caiyunKey", type: "secret",
+      label: "caiyunKey", required: false },
+  ];
+  const weatherManifest = () => ({
+    id: WEATHER_PLUGIN_ID,
+    config: WEATHER_SECRET_FIELDS });
+  function legacyWeatherKey(provider) {
+    try {
+      if (!global.localStorage) return null;
+      const raw = global.localStorage.getItem(
+        "moment_weather_key_" + provider)
+        || global.localStorage.getItem(
+          "weatherKey_" + provider);
+      if (!raw) return null;
+      const v = raw.startsWith("\"")
+        ? JSON.parse(raw) : raw;
+      return typeof v === "string" && v.trim()
+        ? v.trim() : null;
+    } catch (_) { return null; }
+  }
+  function dropLegacyWeatherKey(provider) {
+    try {
+      if (!global.localStorage) return;
+      global.localStorage.removeItem(
+        "moment_weather_key_" + provider);
+      global.localStorage.removeItem(
+        "weatherKey_" + provider);
+    } catch (_) {}
+  }
+  async function migrateLegacyWeatherKeys() {
+    let migrated = 0;
+    let superseded = 0;
+    const secrets = loadSecrets(WEATHER_PLUGIN_ID);
+    for (const [provider, field] of [
+        ["qweather", "qweatherKey"],
+        ["caiyun", "caiyunKey"]]) {
+      const legacy = legacyWeatherKey(provider);
+      if (!legacy) continue;
+      if (secrets[field]
+          || secrets[provider + "_key"]) {
+        dropLegacyWeatherKey(provider);
+        superseded++;
+        continue;
+      }
+      try {
+        await save(weatherManifest(),
+          { [field]: legacy });
+        dropLegacyWeatherKey(provider);
+        migrated++;
+      } catch (_) { /* 保留旧键，下次再迁 */ }
+    }
+    return { migrated, superseded };
+  }
+  // 首页天气 secret 解析（宿主内部）：先迁
+  // 存量，再认 qweatherKey/caiyunKey 与
+  // snake 拼写双认；未填回 null（调用方走
+  // 部署注入内置链），解密失败亦回 null
+  // 不抛（首页天气不因密钥仓损坏整链熄火，
+  // Diag 由调用方记来源）。
+  async function resolveWeatherSecret(provider) {
+    await migrateLegacyWeatherKeys()
+      .catch(() => null);
+    const field = provider + "Key";
+    const snake = provider + "_key";
+    const secrets = loadSecrets(WEATHER_PLUGIN_ID);
+    const key = secrets[field] ? field
+      : secrets[snake] ? snake : null;
+    if (key) {
+      try {
+        return await decryptSecret(secrets[key]);
+      } catch (_) { return null; }
+    }
+    // 迁移未成（加密不可用）时旧明文仍在，
+    // 本次拉取认旧键兜底不丢功能。
+    return legacyWeatherKey(provider);
+  }
   global.MomentPluginConfig = {
     MAX_VALUE_BYTES,
     LS_CONFIG_PREFIX, LS_SECRET_PREFIX,
+    WEATHER_PLUGIN_ID, WEATHER_SECRET_FIELDS,
     validateValue, fieldStates, missingRequired,
     scriptGet, scriptHas, save, resolveSecret,
     resolveCredential, reconcile, clearPlugin,
+    migrateLegacyWeatherKeys,
+    resolveWeatherSecret,
   };
 })(typeof window !== "undefined" ? window : globalThis);

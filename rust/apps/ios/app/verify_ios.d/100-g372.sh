@@ -19,7 +19,7 @@ def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-config = code("MomentBridgePluginConfig.swift")
+config = code("MomentBridgePluginConfig.swift") + code("MomentBridgePluginConfigForm.swift")
 plugin = code("MomentBridgePlugin.swift")
 host = code("MomentBridgePluginHost.swift")
 index = code("MomentBridgePluginIndex.swift")

@@ -25,7 +25,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 plugin = code("MomentBridgePlugin.swift")
-config = code("MomentBridgePluginConfig.swift")
+config = code("MomentBridgePluginConfig.swift") + code("MomentBridgePluginPhase3.swift")
 index = code("MomentBridgePluginIndex.swift")
 payload = plugin.split("func signingPayload")[1] \
     .split("func keyFingerprint")[0]

@@ -665,7 +665,6 @@ if subp:
                  "LanguageView()",
                  "BridgeSettingsView()",
                  "DiagView(library:",
-                 "WeatherView()",
                  "PermissionsView()"):
         if page not in subp:
             problems.append(
@@ -1320,16 +1319,18 @@ if 'noteKeyOutcome("caiyun",keyUsed:key,rejected:true)' \
         not in flat:
     problems.append("AU132-2 caiyun rejection note missing")
 if "customKeyRejected = []" not in seg(
-        weather, "func invalidateAfterKeyChange"):
+        weather, "private func invalidate"):
     problems.append("AU132-3 invalidate clear missing")
+form = open("MomentBridgePluginConfigForm.swift",
+            encoding="utf-8").read()
 if "@ObservedObject private var weatherService" \
-        not in settings:
+        not in form:
     problems.append("AU132-4 weather observation missing")
-if "weatherService.customKeyRejected.contains(name)" \
-        not in settings:
+if "customKeyRejected.contains(provider)" \
+        not in form:
     problems.append("AU132-4 downgrade check missing")
 if 'Lang.t("settings.weather_custom_rejected")' \
-        not in settings:
+        not in form:
     problems.append("AU132-4 rejected copy missing")
 
 if problems:

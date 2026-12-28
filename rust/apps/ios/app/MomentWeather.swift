@@ -8,10 +8,15 @@ import CoreLocation
 import Combine
 
 // ── 天气（Web weather.rs 口径原生化） ──────────────
-// 链：列表可见后 1.5s 触发 → 30 分钟缓存 → GPS 定位
-// （5s 超时）→ ipapi IP 兜底 → 和风主链 → 彩云兜底。
-// key 优先序（用户裁定）：设置页自填 > 构建注入的
-// bundle weather-keys.json；和风 key 为空整链不发请求。
+// 链：列表可见后 1.5s 触发 → 30 分钟缓存 → 天气
+// 插件配置坐标（已装且 lat/lon/units 有效时优先）
+// 或 GPS 定位（5s 超时）→ ipapi IP 兜底 → 和风
+// 主链 → 彩云兜底。
+// key 优先序（2026-12-28 裁定）：天气插件配置
+// secret（qweatherKey/caiyunKey，旧独立页 key
+// 已一次性迁移）> 构建注入 bundle
+// weather-keys.json；和风 key 为空不挡彩云，
+// 双 key 皆空才不发请求。
 final class WeatherService: NSObject, ObservableObject,
     CLLocationManagerDelegate {
     static let shared = WeatherService()
@@ -106,7 +111,7 @@ final class WeatherService: NSObject, ObservableObject,
         _ name: String, keyUsed: String,
         rejected: Bool) async {
         guard !keyUsed.isEmpty,
-              keyUsed == Self.customKey(name)
+              keyUsed == Self.pluginKey(name)
         else { return }
         await MainActor.run {
             if rejected {
@@ -179,13 +184,26 @@ final class WeatherService: NSObject, ObservableObject,
         return obj
     }()
 
-    static func customKey(_ name: String) -> String {
-        UserDefaults.standard
+    /// 插件 secret key（qweather→qweatherKey、
+    /// caiyun→caiyunKey）：读前跑旧 key 一次
+    /// 性迁移；迁移写失败时旧键仍在、回读旧
+    /// 值兜底不丢 key（成功后旧键已删）。
+    static func pluginKey(_ name: String) -> String {
+        let field = name == "qweather"
+            ? "qweatherKey" : "caiyunKey"
+        if let value = BridgePluginConfigStore
+            .hostSecret(
+                pluginId: BridgePluginConfigStore
+                    .weatherPluginId,
+                key: field), !value.isEmpty {
+            return value
+        }
+        return UserDefaults.standard
             .string(forKey: "weatherKey_" + name) ?? ""
     }
 
     static func keySource(_ name: String) -> KeySource {
-        if !customKey(name).isEmpty { return .custom }
+        if !pluginKey(name).isEmpty { return .custom }
         if !(bundleKeys[name] ?? "").isEmpty {
             return .builtin
         }
@@ -195,12 +213,88 @@ final class WeatherService: NSObject, ObservableObject,
     static func key(_ name: String) -> String {
         switch keySource(name) {
         case .custom:
-            return customKey(name)
+            return pluginKey(name)
         case .builtin:
             return bundleKeys[name] ?? ""
         case .none:
             return ""
         }
+    }
+
+    /// 清插件 secret key 单点（桥
+    /// clearWeatherKey 消费）：连旧键残留
+    /// 一并清后失效重拉（回落内置/无 key）。
+    func clearCustomKey(_ name: String) {
+        BridgePluginConfigStore.clearHostSecret(
+            pluginId: BridgePluginConfigStore
+                .weatherPluginId,
+            key: name == "qweather"
+                ? "qweatherKey" : "caiyunKey",
+            legacyKey: "weatherKey_" + name)
+        invalidateAfterKeyChange()
+    }
+
+    /// 天气插件配置认领（首页卡）：已装且
+    /// lat/lon 有效（number 或存量 text 数值，
+    /// 坐标范围内）时回坐标+单位；units
+    /// 摄氏/华氏（缺省摄氏，非法整组不认）；
+    /// 余回 nil 走内置定位链兜底。值认配置
+    /// 存储真源 fieldStates（存值 ?? default）。
+    struct PluginConfig {
+        let lat: Double
+        let lon: Double
+        let fahrenheit: Bool
+        var signature: String {
+            "plugin:\(lat),\(lon),"
+                + (fahrenheit ? "f" : "c")
+        }
+    }
+    static func pluginConfig() -> PluginConfig? {
+        guard let item = BridgePluginStore.shared
+            .installed.first(where: {
+                $0.id == BridgePluginConfigStore
+                    .weatherPluginId })
+        else { return nil }
+        let states = BridgePluginConfigStore
+            .fieldStates(item.package.manifest)
+        func number(_ key: String) -> Double? {
+            guard let state = states.first(
+                where: { $0.field.key == key })
+            else { return nil }
+            switch state.value {
+            case .number(let v): return v
+            case .string(let v):
+                return Double(v.trimmingCharacters(
+                    in: .whitespaces))
+            default: return nil
+            }
+        }
+        guard let lat = number("lat"),
+              let lon = number("lon"),
+              (-90...90).contains(lat),
+              (-180...180).contains(lon)
+        else { return nil }
+        var fahrenheit = false
+        if let state = states.first(
+            where: { $0.field.key == "units" }),
+           case .string(let units)? = state.value {
+            switch units {
+            case "摄氏", "celsius", "C", "°C":
+                fahrenheit = false
+            case "华氏", "fahrenheit", "F", "°F":
+                fahrenheit = true
+            default:
+                return nil
+            }
+        }
+        return PluginConfig(lat: lat, lon: lon,
+                            fahrenheit: fahrenheit)
+    }
+    /// 缓存配置签名：插件配置在位认其坐标/
+    /// 单位，余 builtin；配置变更后旧缓存
+    /// 签名不符即弃（不串旧坐标/单位数据）。
+    private static var cacheSignature: String {
+        pluginConfig()?.signature ?? "builtin"
     }
 
     /// 缓存 v2（G-5）：载荷记取数语言 lang 与状
@@ -239,6 +333,21 @@ final class WeatherService: NSObject, ObservableObject,
                 + " cur=\(LangStore.shared.code) src=weather")
             return nil
         }
+        // 配置签名守卫：插件坐标/单位变更后
+        // 旧缓存弃置；无 cfg 的存量缓存只在
+        // builtin 口径下认（插件配置在位时
+        // 来源不明不冒充）。
+        let cfg = obj["cfg"] as? String
+        guard cfg == Self.cacheSignature
+                || (cfg == nil
+                    && Self.cacheSignature == "builtin")
+        else {
+            DiagLog.shared.logOnce(
+                "weather-cache-discard-cfg", .info,
+                "WEATHER cache discard reason=cfg"
+                + " src=weather")
+            return nil
+        }
         return (Now(temp: temp,
                     city: obj["city"] as? String ?? "",
                     text: obj["text"] as? String ?? "",
@@ -250,6 +359,7 @@ final class WeatherService: NSObject, ObservableObject,
             "temp": w.temp, "city": w.city, "text": w.text,
             "ts": Date().timeIntervalSince1970,
             "v": 2, "lang": LangStore.shared.code,
+            "cfg": Self.cacheSignature,
         ]
         if let k = w.condKey { obj["condKey"] = k }
         if let data = try? JSONSerialization.data(
@@ -273,6 +383,21 @@ final class WeatherService: NSObject, ObservableObject,
     /// 同类，W-T10 交叉口径）；Diag 行使其在指
     /// 令禁用期亦可审计。
     func invalidateAfterKeyChange() {
+        invalidate(src: "keychange")
+    }
+    /// 插件配置变更失效（配置保存/清除/
+    /// 对账通知单点）：同 key 变更口径清
+    /// 呈现与缓存后按新配置重拉首页卡。
+    func invalidateAfterPluginConfigChange() {
+        if Thread.isMainThread {
+            invalidate(src: "plugin-config")
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.invalidate(src: "plugin-config")
+            }
+        }
+    }
+    private func invalidate(src: String) {
         keyGeneration += 1
         now = nil
         // 判读面状态源同步清（diag_gaps_fill）。
@@ -283,7 +408,7 @@ final class WeatherService: NSObject, ObservableObject,
         UserDefaults.standard.removeObject(
             forKey: "weatherCacheV1")
         DiagLog.shared.log(.info,
-            "WEATHER invalidate src=keychange")
+            "WEATHER invalidate src=\(src)")
         refreshIfNeeded()
         logPresent()
     }
@@ -334,7 +459,16 @@ final class WeatherService: NSObject, ObservableObject,
             }
         }
         var ipCity = ""
-        var coords = await gpsCoords()
+        // 插件配置优先：已装且坐标/单位有效
+        // 时认配置坐标，不走 GPS/IP 定位；
+        // 余内置定位链兜底。
+        let plugin = Self.pluginConfig()
+        var coords: (Double, Double)? = plugin.map {
+            ($0.lat, $0.lon)
+        }
+        if coords == nil {
+            coords = await gpsCoords()
+        }
         if coords == nil {
             if let ip = await fetchJSON(
                 "https://ipapi.co/json/") {
@@ -372,17 +506,22 @@ final class WeatherService: NSObject, ObservableObject,
             return
         }
         let qwKey = Self.key("qweather")
-        if qwKey.isEmpty {
+        let cyKey = Self.key("caiyun")
+        // 双 key 皆空才不发请求；和风空时
+        // 直接走彩云兜底（旧整链早退根治）。
+        if qwKey.isEmpty && cyKey.isEmpty {
             lastFailReason = "nokey"
             DiagLog.shared.log(.warn,
                 "WEATHER no api key, skip src=weather")
             logPresent()
             return
         }
-        if let w = await fetchQWeather(
+        let fahrenheit = plugin?.fahrenheit ?? false
+        if !qwKey.isEmpty, let w = await fetchQWeather(
             lat: lat, lng: lng, key: qwKey,
             ipCity: ipCity, gen: gen,
-            langGen: langGen) {
+            langGen: langGen,
+            fahrenheit: fahrenheit) {
             await MainActor.run {
                 if gen == self.keyGeneration,
                    langGen == self.langGeneration {
@@ -409,7 +548,8 @@ final class WeatherService: NSObject, ObservableObject,
         }
         if let w = await fetchCaiyun(
             lat: lat, lng: lng, ipCity: ipCity,
-            gen: gen, langGen: langGen) {
+            gen: gen, langGen: langGen,
+            fahrenheit: fahrenheit) {
             await MainActor.run {
                 if gen == self.keyGeneration,
                    langGen == self.langGeneration {
@@ -448,9 +588,20 @@ final class WeatherService: NSObject, ObservableObject,
             with: data)) as? [String: Any]
     }
 
+    /// 呈现温度：提供方恒摄氏取数，插件
+    /// units=华氏时换算呈现（缓存同存呈现
+    /// 值、签名含单位不串）。
+    private static func displayTemp(
+        _ celsius: Int, fahrenheit: Bool) -> Int {
+        fahrenheit
+            ? Int((Double(celsius) * 9 / 5 + 32)
+                .rounded())
+            : celsius
+    }
     private func fetchQWeather(lat: Double, lng: Double,
                                key: String, ipCity: String,
-                               gen: Int, langGen: Int)
+                               gen: Int, langGen: Int,
+                               fahrenheit: Bool)
         async -> Now? {
         let nowURL = "https://jq3dna235e.re.qweatherapi.com"
             + "/v7/weather/now?location=\(lng),\(lat)"
@@ -487,7 +638,10 @@ final class WeatherService: NSObject, ObservableObject,
         }
         let (city, citySource) = await resolveCity(
             lat: lat, lng: lng, key: key, ipCity: ipCity)
-        let w = Now(temp: temp, city: city, text: text)
+        let w = Now(
+            temp: Self.displayTemp(temp,
+                                   fahrenheit: fahrenheit),
+            city: city, text: text)
         // 世代守卫（W-T1）：落盘与 fetched 打点同
         // 在主线程与 invalidate 的世代自增/删缓存
         // 串行化——旧世代结果不回写缓存、不冒充
@@ -513,7 +667,7 @@ final class WeatherService: NSObject, ObservableObject,
             self.writeCache(w)
             DiagLog.shared.log(.trace,
                 "WEATHER fetched provider=qweather "
-                + "\(temp)° \(city) \(text)"
+                + "\(w.temp)° \(city) \(text)"
                 + " citysrc=\(citySource)"
                 + " lang=\(Self.qweatherLang())")
         }
@@ -597,7 +751,8 @@ final class WeatherService: NSObject, ObservableObject,
 
     private func fetchCaiyun(lat: Double, lng: Double,
                              ipCity: String, gen: Int,
-                             langGen: Int)
+                             langGen: Int,
+                             fahrenheit: Bool)
         async -> Now? {
         let key = Self.key("caiyun")
         if key.isEmpty {
@@ -645,8 +800,15 @@ final class WeatherService: NSObject, ObservableObject,
         // weather.cond.* 键、呈现层按当前语言解
         // 析；未命中保留 skycon 原文（旧透传口径，
         // core 解析已分置 condKey/condition）。
+        // 城市名：IP 城市优先，插件/GPS 坐标
+        // 无 IP 城市时系统反查兜底不空白。
+        let city = ipCity.isEmpty
+            ? await geocoderCity(lat: lat, lng: lng) ?? ""
+            : ipCity
         let w = Now(
-            temp: temp, city: ipCity,
+            temp: Self.displayTemp(temp,
+                                   fahrenheit: fahrenheit),
+            city: city,
             text: parsed["condition"] as? String ?? "",
             condKey: parsed["condKey"] as? String)
         // 世代守卫（W-T1）：同 fetchQWeather 落盘
@@ -668,7 +830,7 @@ final class WeatherService: NSObject, ObservableObject,
             self.writeCache(w)
             DiagLog.shared.log(.trace,
                 "WEATHER fetched provider=caiyun-fallback "
-                + "\(temp)° \(ipCity) \(w.displayText)"
+                + "\(w.temp)° \(city) \(w.displayText)"
                 + " lang=\(Self.qweatherLang())")
         }
         // 成功清拒绝账（C-4）。
@@ -719,13 +881,30 @@ final class WeatherService: NSObject, ObservableObject,
         return s
     }
 
-    // GPS：WhenInUse 授权 + 单次定位，5s 超时回 nil。
-    private func gpsCoords() async -> (Double, Double)? {
+    enum LocationOutcome {
+        case coords(lat: Double, lon: Double)
+        case denied
+        case failed
+    }
+    /// 一次性定位单点（首页链与插件配置
+    /// 表单预填共用）：直用 app 系统定位
+    /// 权限、公里级、5s 超时，不开常驻；
+    /// 未授权走系统弹窗，拒绝/失败分账回
+    /// 供手填兜底明示。在飞请求串行等待
+    /// 有界（6s）不串 continuation。
+    func requestCurrentCoords() async -> LocationOutcome {
+        var waited = 0
+        while locContinuation != nil && waited < 60 {
+            try? await Task.sleep(
+                nanoseconds: 100_000_000)
+            waited += 1
+        }
+        if locContinuation != nil { return .failed }
         let status = manager.authorizationStatus
         if status == .denied || status == .restricted {
-            return nil
+            return .denied
         }
-        return await withCheckedContinuation { cont in
+        let result = await withCheckedContinuation { cont in
             locContinuation = cont
             locResumed = false
             manager.delegate = self
@@ -741,6 +920,19 @@ final class WeatherService: NSObject, ObservableObject,
                 self.resumeLoc(nil)
             }
         }
+        if let (lat, lon) = result {
+            return .coords(lat: lat, lon: lon)
+        }
+        let after = manager.authorizationStatus
+        return after == .denied || after == .restricted
+            ? .denied : .failed
+    }
+    private func gpsCoords() async -> (Double, Double)? {
+        if case .coords(let lat, let lon) =
+            await requestCurrentCoords() {
+            return (lat, lon)
+        }
+        return nil
     }
 
     private func resumeLoc(_ v: (Double, Double)?) {

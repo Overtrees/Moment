@@ -422,9 +422,10 @@ export function aiGateDecision(ctx, args) {
 // ---------- 索引条目与权限 diff（§2/§7）----------
 // 条目镜像 manifest 全字段（含三面声明），
 // 校验认 sign-plugin.mjs 同式（config+三面
-// 值域），坏声明同文案拒。config 不进条目
-// （凭据槽只查形态，指向 secret 由 manifest
-// 侧全核）。
+// 值域），坏声明同文案拒。net/config 镜像
+// 进条目（宿主索引对账认 net 规范段、商店
+// 呈现认 config 镜像；凭据槽指向 secret
+// 仍由 manifest 侧全核）。
 export function indexEntry(manifest, opts) {
   const o = opts || {};
   validateConfig(manifest.config);
@@ -441,7 +442,8 @@ export function indexEntry(manifest, opts) {
     sha256: o.sha256 || "",
   };
   for (const f of ["icon", "uiDrive", "network",
-      "share", "contributes", "triggers", "ai",
+      "net", "config", "share", "contributes",
+      "triggers", "ai",
       "nameI18n", "descriptionI18n"]) {
     const v = o[f] !== undefined ? o[f]
       : manifest[f];
@@ -471,6 +473,15 @@ export function permissionDiff(before, after) {
   setDiff("uiDrive", a.uiDrive, b.uiDrive);
   setDiff("network", a.network, b.network);
   setDiff("share", a.share, b.share);
+  const netKeyOf = (e) => [e.host,
+    [...(e.methods || [])].sort().join("+"),
+    [...(e.paths || [])].sort().join("+"),
+    e.credentialSlot || "-",
+    e.credentialIn || "-",
+    e.credentialHeader || "-",
+    e.redirects || "none"].join("|");
+  setDiff("net", (a.net || []).map(netKeyOf),
+    (b.net || []).map(netKeyOf));
   const byId = (list, key) => new Map(
     (list || []).map((x) => [x[key], x]));
   const idDiff = (label, x, y, key = "id") => {

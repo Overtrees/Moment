@@ -117,7 +117,6 @@
       notifyDefault: "浏览器通知尚未请求",
       notifyAsk: "请求通知授权",
       pluginsUpdateBadge: "可更新 {updates}",
-      weather: "天气", weatherNote: "已安装 · 首页天气数据源",
       recordsDiag: "记录与诊断",
       advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
       firstCall: "最近：{source} · {tool} · {result}",
@@ -193,7 +192,6 @@
       notifyDefault: "瀏覽器通知尚未請求",
       notifyAsk: "請求通知授權",
       pluginsUpdateBadge: "可更新 {updates}",
-      weather: "天氣", weatherNote: "已安裝 · 首頁天氣資料源",
       recordsDiag: "記錄與診斷",
       advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
       firstCall: "最近：{source} · {tool} · {result}",
@@ -283,7 +281,6 @@
       notifyDefault: "Browser notifications not requested yet",
       notifyAsk: "Request notification permission",
       pluginsUpdateBadge: "{updates} to update",
-      weather: "Weather", weatherNote: "Installed · home weather source",
       recordsDiag: "Records & diagnostics",
       advSummaryQueue: "Queue {pending} pending · {failed} failed",
       firstCall: "Latest: {source} · {tool} · {result}",
@@ -366,7 +363,6 @@
       notifyDefault: "ブラウザ通知は未リクエスト",
       notifyAsk: "通知許可をリクエスト",
       pluginsUpdateBadge: "更新 {updates}",
-      weather: "天気", weatherNote: "インストール済み · ホーム天気ソース",
       recordsDiag: "記録と診断",
       advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
       firstCall: "最新：{source} · {tool} · {result}",
@@ -446,7 +442,6 @@
       notifyDefault: "브라우저 알림 미요청",
       notifyAsk: "알림 권한 요청",
       pluginsUpdateBadge: "업데이트 {updates}",
-      weather: "날씨", weatherNote: "설치됨 · 홈 날씨 소스",
       recordsDiag: "기록 및 진단",
       advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
       firstCall: "최근: {source} · {tool} · {result}",
@@ -673,7 +668,36 @@
     let capAdjusting = false;
     let capShown = false;
     let detailId = null;
+    // 坐标自动预填账：进详情读一次系统定位
+    // 只填空字段（已填不覆盖），详情关/换
+    // 插件重置；不另设插件定位开关，认已
+    // 允许的系统定位权限，未授权走浏览器
+    // 授权弹窗或手填（2026-12-28 裁定）。
+    let autoLocatedFor = null;
     const log = (msg) => opts.onLog && opts.onLog(msg);
+    // 旧天气 key 存量迁移（config.js 单点）：
+    // 开面板即迁入天气插件 secret 配置，
+    // 迁移成功记计数不记值；详情已开时
+    // 重渲染呈现已设置态。
+    if (global.MomentPluginConfig
+        && global.MomentPluginConfig
+          .migrateLegacyWeatherKeys)
+      global.MomentPluginConfig
+        .migrateLegacyWeatherKeys()
+        .then((out) => {
+          if (out && (out.migrated
+              || out.superseded)) {
+            log("plugin weather_key_migrated n="
+              + out.migrated + " superseded="
+              + out.superseded
+              + " src=plugin-panel");
+            if (view === "plugins"
+                && document.getElementById(
+                  "mn-plugin-panel") === root)
+              renderInstalled();
+          }
+        })
+        .catch(() => {});
     const ERR_TEXT = {
       plugin_link_https_only: t.errHttps,
       plugin_link_invalid: t.errLink,
@@ -812,7 +836,10 @@
     }
     // 权限用户话清单：按层分组、工具名经
     // tool.* 映射，未授层点名（有效集交集）。
-    function permLines(m) {
+    // hideConfig：已装详情已有配置表单，
+    // 不再复述配置摘要（2026-12-28 统一）；
+    // 安装确认与商店详情仍明示声明。
+    function permLines(m, hideConfig) {
       const grants = liveGrants();
       const byLayer = {};
       for (const tool of m.tools || []) {
@@ -848,7 +875,7 @@
           + "。" + t.networkNote);
       // config 声明明示标签与必填（安装确认
       // 面，secret 只列标签不显值）。
-      if ((m.config || []).length)
+      if (!hideConfig && (m.config || []).length)
         lines.push(t.config + "："
           + m.config.map((f) => f.label
             + (f.required
@@ -1081,7 +1108,7 @@
     // 界面操控 navigation 橙；图标路径与 icons.rs
     // 同源字面，色认令牌回落值。
     const CAP_ICONS = {
-      read: ["var(--color-accent)",
+      read: ["var(--color-accent-fg)",
         "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
       write: ["var(--icon-create)",
         "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"],
@@ -1114,7 +1141,7 @@
         + ` fill="${granted
           ? "color-mix(in srgb, var(--icon-safe) 12%, transparent)"
           : "none"}" stroke="${c}"`
-        + ` stroke-opacity="${granted ? 1 : 0.5}"`
+        + ` stroke-opacity="${granted ? 1 : 0.85}"`
         + ` stroke-width="1.5"/>`
         + `<path d="M7 12.5 10.5 16 17 8.5" stroke="${c}"`
         + ` stroke-width="2.2" stroke-linecap="round"`
@@ -1371,23 +1398,68 @@
     // 预填；整面挂安全标记 moment.safety.
     // config，界面操控不可驱动。保存认
     // config.js save 单点，Diag 只记 key 名。
+    // 天气插件详情即「首页天气」段（2026-
+    // 12-28 裁定）：坐标/单位认声明字段，
+    // 和风/彩云 key 为宿主托管 secret 字段
+    // qweatherKey/caiyunKey 合成进表单单一
+    // 入口（manifest 若声明同名/snake 拼写
+    // 去重不双显），无独立天气页/静态假行。
+    const WEATHER_PLUGIN_ID =
+      "app.moment.official.weather";
+    const WEATHER_SECRET_KEYS = ["qweatherKey",
+      "caiyunKey", "qweather_key", "caiyun_key"];
+    function effectiveManifest(m) {
+      if (m.id !== WEATHER_PLUGIN_ID) return m;
+      const declared = (m.config || []).filter(
+        (f) => !WEATHER_SECRET_KEYS.includes(f.key));
+      return { ...m, config: [...declared,
+        { key: "qweatherKey", type: "secret",
+          label: lt("settings.weather_qweather",
+            "和风天气密钥"), required: false },
+        { key: "caiyunKey", type: "secret",
+          label: lt("settings.weather_caiyun",
+            "彩云天气密钥"), required: false }] };
+    }
+    function notifyWeatherConfigChanged() {
+      try {
+        localStorage.removeItem("weather_cache");
+      } catch (_) {}
+      global.dispatchEvent(new CustomEvent(
+        "moment-weather-config-changed"));
+    }
     function configFormHtml(m) {
       const C = global.MomentPluginConfig;
-      if (!C || !(m.config || []).length)
+      const eff = effectiveManifest(m);
+      if (!C || !(eff.config || []).length)
         return "";
-      const rows = C.fieldStates(m).map((s) => {
+      const states = C.fieldStates(eff);
+      const hasSecret = states.some(
+        (s) => s.type === "secret");
+      const hasCoords = states.some(
+        (s) => s.key === "lat")
+        && states.some((s) => s.key === "lon");
+      const rows = states.map((s) => {
         const req = s.required
           ? ` <span style="opacity:.65">`
             + `${esc(t.configRequired)}</span>`
           : "";
         let control = "";
+        const meta = ` data-config-required="${
+            s.required ? "1" : "0"}"`
+          + ` data-config-has-value="${
+            s.hasValue ? "1" : "0"}"`
+          + (s.min !== undefined
+            ? ` data-config-min="${s.min}"` : "")
+          + (s.max !== undefined
+            ? ` data-config-max="${s.max}"` : "");
         if (s.type === "secret") {
           control = `<input type="password"
               data-config-key="${esc(s.key)}"
-              data-config-type="secret"
+              data-config-type="secret"${meta}
               autocomplete="off"
               placeholder="${esc(s.hasValue
-                ? t.configSet : t.configUnset)}"
+                ? t.configSet
+                : s.placeholder || t.configUnset)}"
               style="flex:1;min-width:160px">`
             + (s.hasValue
               ? `<button data-config-clear="${esc(s.key)}">`
@@ -1396,22 +1468,41 @@
         } else if (s.type === "boolean") {
           control = `<input type="checkbox"
             data-config-key="${esc(s.key)}"
-            data-config-type="boolean"
+            data-config-type="boolean"${meta}
             ${s.value === true ? "checked" : ""}>`;
         } else if (s.type === "select") {
           control = `<select
               data-config-key="${esc(s.key)}"
-              data-config-type="select">`
+              data-config-type="select"${meta}>`
             + s.options.map((o) =>
               `<option value="${esc(o)}"`
               + (o === s.value ? " selected" : "")
               + `>${esc(o)}</option>`).join("")
             + `</select>`;
         } else {
+          // number 与坐标 text 认 decimal 键盘；
+          // 占位认 schema placeholder，lat/lon
+          // 无声明时给示例坐标（只占位不预填）。
+          const decimal = s.type === "number"
+            || s.key === "lat" || s.key === "lon";
+          const ph = s.placeholder
+            || (s.key === "lat" ? "31.2304"
+              : s.key === "lon" ? "121.4737" : "");
           control = `<input type="${s.type === "number"
               ? "number" : "text"}"
             data-config-key="${esc(s.key)}"
-            data-config-type="${esc(s.type)}"
+            data-config-type="${esc(s.type)}"${meta}
+            ${decimal
+              ? `inputmode="decimal"` : ""}
+            ${s.type === "number"
+              ? `step="any"` : ""}
+            ${s.type === "number"
+                && s.min !== undefined
+              ? `min="${s.min}"` : ""}
+            ${s.type === "number"
+                && s.max !== undefined
+              ? `max="${s.max}"` : ""}
+            ${ph ? `placeholder="${esc(ph)}"` : ""}
             value="${esc(s.value ?? "")}"
             style="flex:1;min-width:160px">`;
         }
@@ -1422,13 +1513,32 @@
             align-items:center;margin-top:4px">`
           + control + `</div></div>`;
       }).join("");
+      const isWeather = m.id === WEATHER_PLUGIN_ID;
       return `<div data-role="plugin-config"
           data-plugin="${esc(m.id)}"
           data-safety="moment.safety.config"
           style="margin-top:12px">
         <div style="font-weight:600">`
-        + `${esc(t.config)}</div>` + rows
-        + note(t.configSecretNote)
+        + `${esc(isWeather
+            ? lt("weather.home_title", "首页天气")
+            : t.config)}</div>` + rows
+        + (hasCoords
+          ? `<div style="margin-top:10px;display:flex;
+              gap:8px;align-items:center;flex-wrap:wrap">
+              <button data-config-locate="${esc(m.id)}">`
+            + `${esc(lt(
+                "weather.use_current_location",
+                "使用当前位置"))}</button>
+              <span data-role="config-locate-status"
+                style="font-size:12px;opacity:.75"></span>
+            </div>`
+          : "")
+        + (isWeather
+          ? note(lt("weather.config_note",
+              "未配置时首页走内置来源；填了坐标、"
+              + "单位与密钥后认插件配置。"))
+          : "")
+        + (hasSecret ? note(t.configSecretNote) : "")
         + `<div style="margin-top:10px">
             <button data-config-save="${esc(m.id)}">`
         + `${esc(t.configSave)}</button></div></div>`;
@@ -1439,7 +1549,7 @@
         ${desc ? `<div>${esc(desc)}</div>` : ""}
         <div style="font-weight:600;margin-top:8px">
           ${esc(t.declaredPerms)}</div>
-        ${permLines(m).map((s) =>
+        ${permLines(m, !!installedId).map((s) =>
           `<div style="opacity:.8">${esc(s)}</div>`).join("")}
         <div style="opacity:.6;margin-top:6px">
           ${esc(m.version)} · ${esc(m.author)} · ${esc(t.signed)}
@@ -1852,7 +1962,7 @@
             gap:10px">
             <span style="width:10px;height:10px;border-radius:50%;
               background:${connected ? "var(--icon-safe)"
-                : paired ? "var(--icon-warn)" : "rgba(128,128,128,.6)"}">
+                : paired ? "var(--icon-warn)" : "var(--text-secondary)"}">
             </span>
             <strong data-role="status">${esc(status)}</strong>
             <span style="flex:1"></span>
@@ -1928,16 +2038,13 @@
             + `</div>`,
             capEnter ? `class="mn-cap-in"` : "",
             "padding:14px 16px") : "")
-        // 双卡双列（宽档）：插件卡（天气状态行+
-        // 插件单入口，状态摘要在入口行；无商店/
-        // 已安装分入口）与后台任务卡（后台任务+
-        // 记录与诊断，均入运行状态面；无自动化
-        // 入口、高级改后台任务）。
+        // 双卡双列（宽档）：插件卡（插件单入口；
+        // 天气只在插件详情配置，无静态假行/独立
+        // 天气页，无商店/已安装分入口）与后台
+        // 任务卡（后台任务+记录与诊断，均入运行
+        // 状态面；无自动化入口、高级改后台任务）。
         + `<div class="mn-cols">`
-        + card(`<div data-home-row="${esc(t.weather)}"
-              style="padding:10px 0;display:flex;gap:10px">
-              <span style="flex:1"><strong>${esc(t.weather)}</strong>
-              ${note(t.weatherNote)}</span></div>`
+        + card(
           // 插件行只留可更新胶囊（2026-12-28）：
           // updates 认 refreshUpdates 真源（已装
           // 版本 vs 商店索引），>0 才显、=0 隐藏。
@@ -2164,12 +2271,15 @@
             triggerStore.clearPlugin(id);
           log("plugin " + (el.checked ? "enable" : "disable")
             + " id=" + id + " src=plugin-panel");
+          if (id === WEATHER_PLUGIN_ID)
+            notifyWeatherConfigChanged();
           renderInstalled();
         });
       colEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
           detailId = detailId === el.dataset.detail
             ? null : el.dataset.detail;
+          autoLocatedFor = null;
           renderInstalled();
         });
       colEl.querySelectorAll("[data-remove]")
@@ -2191,6 +2301,8 @@
           save(LS_PLUGINS, plugins);
           log("plugin remove id=" + id
             + " cleared=" + cleared + " src=plugin-panel");
+          if (id === WEATHER_PLUGIN_ID)
+            notifyWeatherConfigChanged();
           renderInstalled();
           renderStore();
         });
@@ -2347,6 +2459,72 @@
             el.dataset.triggerDismiss);
           renderInstalled();
         });
+      // 坐标定位填充：系统定位一次预填可手
+      // 改、不自动保存。按钮显式点按填两格；
+      // 进详情自动读一次只填空字段。拒绝/
+      // 不可用明示手填，不静默。
+      const locateInto = (form, onlyEmpty) => {
+        const latEl = form.querySelector(
+          "[data-config-key=\"lat\"]");
+        const lonEl = form.querySelector(
+          "[data-config-key=\"lon\"]");
+        const status = form.querySelector(
+          "[data-role=config-locate-status]");
+        if (!latEl || !lonEl) return;
+        const denied = () => {
+          if (status) status.textContent = lt(
+            "weather.location_denied_manual",
+            "定位被拒，请手填坐标（经纬度）。");
+          log("plugin config_locate denied"
+            + " src=plugin-panel");
+        };
+        if (!navigator.geolocation) {
+          denied();
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const fmt = (n) =>
+              String(Math.round(n * 1e6) / 1e6);
+            if (!onlyEmpty || !latEl.value.trim())
+              latEl.value = fmt(
+                pos.coords.latitude);
+            if (!onlyEmpty || !lonEl.value.trim())
+              lonEl.value = fmt(
+                pos.coords.longitude);
+            if (status) status.textContent = "";
+            log("plugin config_locate ok"
+              + " src=plugin-panel");
+          },
+          denied,
+          { timeout: 8000,
+            enableHighAccuracy: false });
+      };
+      colEl.querySelectorAll("[data-config-locate]")
+        .forEach((el) => el.onclick = () => {
+          const form = el.closest(
+            "[data-role=plugin-config]");
+          if (form) locateInto(form, false);
+        });
+      // 进配置页自动读一次：仅当 lat/lon 有
+      // 空字段且本详情未自动读过。
+      if (detailId
+          && autoLocatedFor !== detailId) {
+        const form = colEl.querySelector(
+          "[data-role=plugin-config]");
+        const latEl = form && form.querySelector(
+          "[data-config-key=\"lat\"]");
+        const lonEl = form && form.querySelector(
+          "[data-config-key=\"lon\"]");
+        if (latEl && lonEl
+            && (!latEl.value.trim()
+              || !lonEl.value.trim())) {
+          autoLocatedFor = detailId;
+          locateInto(form, true);
+        } else if (latEl && lonEl) {
+          autoLocatedFor = detailId;
+        }
+      }
       // 配置表单接线：清除只标记待清（保存
       // 时落盘），保存收集全字段认 config.js
       // save 单点；secret 空输入保持现值。
@@ -2374,6 +2552,19 @@
             const form = el.closest(
               "[data-role=plugin-config]");
             const values = {};
+            // 保存前验必填与范围（2026-12-28
+            // 配置统一）：必填空/清除必填、
+            // number 非有限或越 schema/坐标
+            // 兜底范围、坐标 text 非数值或越界
+            // 一律 invalid 不落盘、不报已保存；
+            // config.js save 同验作第二道。
+            const invalid = () => {
+              throw err("invalid_params",
+                id === WEATHER_PLUGIN_ID
+                  ? lt("weather.config_invalid",
+                      t.configInvalid)
+                  : t.configInvalid);
+            };
             form.querySelectorAll(
               "[data-config-key]").forEach(
               (input) => {
@@ -2381,32 +2572,64 @@
                   input.dataset.configKey;
                 const type =
                   input.dataset.configType;
+                const required =
+                  input.dataset.configRequired
+                    === "1";
+                const hasValue =
+                  input.dataset.configHasValue
+                    === "1";
+                const lo = input.dataset.configMin
+                    !== undefined
+                  ? Number(input.dataset.configMin)
+                  : null;
+                const hi = input.dataset.configMax
+                    !== undefined
+                  ? Number(input.dataset.configMax)
+                  : null;
+                const inRange = (n) =>
+                  Number.isFinite(n)
+                  && (lo === null || n >= lo)
+                  && (hi === null || n <= hi);
                 if (type === "secret") {
                   if (input.dataset
-                      .configCleared)
+                      .configCleared) {
+                    if (required) invalid();
                     values[key] = null;
-                  else if (input.value)
+                  } else if (input.value)
                     values[key] = input.value;
+                  else if (required && !hasValue)
+                    invalid();
                 } else if (type === "boolean") {
                   values[key] = input.checked;
                 } else if (type === "number") {
                   const raw = input.value.trim();
-                  if (!raw) values[key] = null;
-                  else if (Number.isFinite(
-                      Number(raw)))
+                  if (!raw) {
+                    if (required) invalid();
+                    values[key] = null;
+                  } else if (inRange(Number(raw)))
                     values[key] = Number(raw);
-                  else throw err(
-                    "invalid_params",
-                    t.configInvalid);
+                  else invalid();
                 } else if (type === "text") {
-                  values[key] = input.value
-                    ? input.value : null;
+                  const raw = input.value.trim();
+                  if (!raw) {
+                    if (required) invalid();
+                    values[key] = null;
+                  } else if ((lo !== null
+                        || hi !== null)
+                      && !inRange(Number(raw)))
+                    invalid();
+                  else values[key] = input.value;
                 } else {
+                  if (required && !input.value)
+                    invalid();
                   values[key] = input.value;
                 }
               });
             const out = await C.save(
-              rec.manifest, values);
+              effectiveManifest(rec.manifest),
+              values);
+            if (id === WEATHER_PLUGIN_ID)
+              notifyWeatherConfigChanged();
             log("plugin config_save id=" + id
               + " saved=" + out.saved.join(",")
               + " cleared="

@@ -12,6 +12,7 @@ ja-JP:bg.title
 ja-JP:bridge.call_ok
 ja-JP:bridge.notify
 ja-JP:bridge.plugin_ai_title
+ja-JP:bridge.plugin_config_example
 ja-JP:bridge.plugin_index_update
 ja-JP:bridge.plugin_net_purpose
 ja-JP:bridge.scope_save
@@ -74,6 +75,7 @@ zh-TW:bridge.plugin_cancel
 zh-TW:bridge.plugin_cat_all
 zh-TW:bridge.plugin_commands
 zh-TW:bridge.plugin_config_clear
+zh-TW:bridge.plugin_config_example
 zh-TW:bridge.plugin_config_required
 zh-TW:bridge.plugin_index_update
 zh-TW:bridge.plugin_index_update_available

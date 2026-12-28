@@ -56,7 +56,7 @@ The Settings page has the same structure on both platforms: General → Extensio
 - **Language (same)**: five languages — Simplified Chinese, Traditional Chinese, English, Japanese, and Korean — or follow the system.
 - **Note background (mostly the same)**: 8 background colors to choose from; the gradient at the top adapts to the background color automatically. On iOS, an individual note can also use a background image.
 - **Avatar (same)**: a dinosaur avatar by default; you can replace it with your own image (long-press to enter the editing state, then change it). Per-note avatars move with ZIP backups; the home-screen profile avatar stays on this device and does not move with backups.
-- **Weather (differs)**: weather stays in the General group in Settings for now. On iOS you can check its status and enter your own weather service key there. The Web app has no weather setting.
+- **Weather (same)**: Weather is an official plugin, configured only from the single Plugins entry; there is no separate weather page. Open Moment Extensions → Plugins → Weather and enter coordinates, unit, and key in the plugin settings (the key stays on this device). Use current location to fill in coordinates, or enter them manually if location is denied. The home weather card follows the plugin settings; when unconfigured it uses the built-in source.
 - **User guide (same)**: the guide lives in the Other group in Settings. Gesture notes are part of the guide.
 - **Permissions (separate faces)**: app permissions live in the Permissions group in Settings. Extension grants live in the Permissions row on the extensions page.
 - **Diagnostics (separate views)**: the diagnostics log lives in the Other group in Settings. App and extension entries show in separate views.

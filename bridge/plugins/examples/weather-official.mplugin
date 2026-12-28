@@ -1,17 +1,21 @@
 /* moment-plugin
-{"id":"app.moment.official.weather","name":"天气","version":"1.0.0","apiVersion":"1.0","tools":["notes_create"],"network":["api.open-meteo.com"],"config":[{"key":"lat","type":"text","label":"纬度（-90 到 90）","required":true},{"key":"lon","type":"text","label":"经度（-180 到 180）","required":true},{"key":"units","type":"select","label":"温度单位","required":false,"options":["摄氏","华氏"],"default":"摄氏"}],"author":"Moment 官方","publicKey":"ORhHqjT59F3ChdYhoADynbJ751EYLM6Mvz/VFo5sE2I=","signature":"o+KTqlKXRR4OZ913uUE6cNa5z76sdCW3YfFb4KYUmzGGrnv+TIak3auvbDAGIhE0QzxxmkDHfKMp5q8l8rOEBA==","icon":{"symbol":"cloud.sun","tint":"connector"}}
+{"id":"app.moment.official.weather","name":"天气","version":"1.1.0","apiVersion":"1.0","tools":["notes_create"],"network":["api.open-meteo.com"],"net":[{"host":"api.open-meteo.com","methods":["GET"],"paths":["/v1/forecast"],"purpose":"获取当日天气预报"}],"config":[{"key":"lat","type":"number","label":"纬度","required":true,"min":-90,"max":90,"placeholder":"31.2304"},{"key":"lon","type":"number","label":"经度","required":true,"min":-180,"max":180,"placeholder":"121.4737"},{"key":"units","type":"select","label":"温度单位","required":false,"options":["摄氏","华氏"],"default":"摄氏"},{"key":"qweatherKey","type":"secret","label":"和风密钥","required":false},{"key":"caiyunKey","type":"secret","label":"彩云密钥","required":false}],"author":"Moment 官方","publicKey":"beL9bRK8dYhp91QIFfAzn4+xdNj9z0HOOekr+dPo3BY=","signature":"o2Fk/eTG6FHDQdXpXvhw7B0WBVPA1/mFHzjzkzoXQZ4qb/ROQ8q2AUbt0HUbD73pLn5vuYeDGChr11sYs6hlAA==","icon":{"symbol":"cloud.sun","tint":"connector"}}
 */
 // 官方连接器插件：天气。读配置经纬度，经宿主
 // moment.net.request（bridge/contract/NET.md）
 // 请求 Open-Meteo 当日预报，写成一篇日记，
 // 幂等键按日期（同日重复运行不重建）。
-// 诚实边界：宿主网络面分段开关默认全关、
-// moment.net 未注入、capabilities.features.net
-// 恒 false 时回 net_unavailable，不冒充已取
-// 天气、不建空篇；配置渲染/存储未落地前
-// moment.config.get 亦可能无值，如实回
-// plugin_config_missing。Open-Meteo 无需凭据，
-// 故 net 声明无 credentialSlot。
+// 诚实边界：net 授权默认关，须用户在插件
+// 详情勾选网络授权后才可外发，且默认逐次
+// 确认（确认面预览 host/路径/用途）；未授权、
+// 未确认或宿主网络面未就绪时回
+// net_unavailable，不冒充已取天气、不建
+// 空篇。经纬度未填如实回
+// plugin_config_missing。Open-Meteo 无需
+// 凭据，故 net 声明无 credentialSlot；
+// 和风/彩云密钥为首页天气宿主托管 secret
+// 配置（qweatherKey/caiyunKey），脚本面
+// 不可读，本件不消费。
 (function () {
   function netUnavailable() {
     return { ready: false, reason: "net_unavailable" };

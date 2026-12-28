@@ -104,8 +104,9 @@ enum BridgeSettingsTools {
         ])
     }
 
-    /// 只清用户自填覆盖（UserDefaults），不提供
-    /// 经桥写入天气 key 的工具（凭据不经 MCP）。
+    /// 只清天气插件 secret 自填覆盖（连旧键
+    /// 残留），不提供经桥写入天气 key 的
+    /// 工具（凭据不经 MCP）。
     static func clearWeatherKey(
         _ args: [String: Any]
     ) -> Result<[String: Any], BridgeToolError> {
@@ -121,8 +122,7 @@ enum BridgeSettingsTools {
             return .failure(.invalidParams(
                 "idempotencyKey required"))
         }
-        UserDefaults.standard.removeObject(
-            forKey: "weatherKey_" + provider)
+        WeatherService.shared.clearCustomKey(provider)
         let src = WeatherService.keySource(provider)
         return .success([
             "provider": provider,
