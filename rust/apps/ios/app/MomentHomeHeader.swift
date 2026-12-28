@@ -699,12 +699,12 @@ struct HomeSearchKeyboardCapsule: View {
                        ? duo.searchKbCapsuleH : 0)
                 .glassControl(radius: Radius.pill)
                 .padding(.horizontal, 16)
-                // 贴键盘间距 1：kb.bottom 为键盘帧高
-                // （含底安全区），容器在安全区内，
-                // 扣除底安全区后 +1（2026-12-11 横
-                // 屏实证 UIScreen bounds 恒竖屏高、
-                // h−minY 把胶囊顶出屏顶，帧高同编
-                // 辑页 kbHeight 口径）。
+                // 贴键盘间距 1：kb.bottom 为键盘与
+                // 窗重叠高（KeyboardFrameFact 单
+                // 点，同编辑页 kbHeight 口径；帧高
+                // 本身横屏不含主屏指示条区、直认
+                // 短缺约 21pt 胶囊沉入键盘），容器
+                // 在安全区内扣除底安全区后 +1。
                 .padding(.bottom, (searchFocus.wrappedValue != nil)
                          ? max(0, kb.bottom
                                - geo.safeAreaInsets.bottom)
@@ -719,14 +719,19 @@ struct HomeSearchKeyboardCapsule: View {
                 .onReceive(NotificationCenter.default
                     .publisher(for: UIResponder
                         .keyboardWillChangeFrameNotification)) { n in
-                    guard let f = n.userInfo?[
-                        UIResponder
-                            .keyboardFrameEndUserInfoKey]
-                        as? CGRect else { return }
-                    kb.bottom = f.height
-                    DiagLog.shared.log(.trace,
+                    guard let fact =
+                        KeyboardFrameFact.from(n)
+                    else { return }
+                    kb.bottom = fact.overlap
+                    DiagLog.shared.logOnce(
+                        "search-kb-frame-"
+                            + "\(Int(kb.bottom))",
+                        .info,
                         "APP search kb frame bottom="
-                        + "\(Int(kb.bottom))")
+                        + "\(Int(kb.bottom)) "
+                        + "frameH="
+                        + "\(Int(fact.frameHeight)) "
+                        + "src=home-search")
                 }
                 .onReceive(NotificationCenter.default
                     .publisher(for: UIResponder

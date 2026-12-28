@@ -88,8 +88,9 @@ extension EditorView {
         /// 测——只许由平台通知喂入，不许再从任何
         /// 几何量派生（防回潮，F29-2 锁）。
         @Published var kbVisible = false
-        /// 键盘真高（同一通知单点喂入：keyboard-
-        /// FrameEnd 的 height、隐藏归 0）——悬浮
+        /// 键盘真高（同一通知单点喂入：帧转换
+        /// 后与窗的重叠高、隐藏归 0，认
+        /// KeyboardFrameFact 不认帧高本身）——悬浮
         /// MD 条的停靠单源（0.9.125 根治：122 的
         /// kbPad 安全区派生在真机令浮条落点失
         /// 准，本量只认平台给的键盘帧、不从任
@@ -357,19 +358,17 @@ extension EditorView {
         }
 
         /// 键盘通知单点收口：帧事实 → 可见位/真
-        /// 高/顶窗位/动画时长。可见判定认 end 帧
-        /// 与窗口的交叠（minY < 窗高）：hide 的
-        /// ChangeFrame end 帧在屏外、判不可见；
-        /// WillHide 无帧亦不可见。窗高认 key
-        /// window bounds（旋转后即新朝向高，
-        /// UIScreen bounds 横屏恒竖屏高不可用，
-        /// 首页搜索胶囊同证）。
+        /// 高/顶窗位/动画时长。帧事实认
+        /// KeyboardFrameFact 单点（屏幕系转换+
+        /// 窗交叠，官方口径）：真高 = 窗底−帧顶
+        /// 重叠高，不认帧高本身（横屏帧高不含
+        /// 主屏指示条区、直认短缺约 21pt 令斜
+        /// 杠钮沉入键盘，2026-12-28 真机 281）；
+        /// 可见判定认重叠 >1：hide 的 Change-
+        /// Frame end 帧在屏外重叠 0、判不可见；
+        /// WillHide 无帧亦不可见。
         private func noteKbFrame(
             _ n: Notification, src: String) {
-            let frame = n.userInfo?[
-                UIResponder
-                    .keyboardFrameEndUserInfoKey]
-                as? CGRect
             if let d = n.userInfo?[
                 UIResponder
                     .keyboardAnimationDurationUserInfoKey]
@@ -382,19 +381,11 @@ extension EditorView {
                 as? NSNumber {
                 kbAnimCurve = c.intValue
             }
-            let winH = UIApplication.shared
-                .connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap(\.windows)
-                .first(where: \.isKeyWindow)?
-                .bounds.height ?? 0
+            let fact = KeyboardFrameFact.from(n)
             let visible = src != "hide"
-                && frame != nil
-                && (winH <= 0
-                    || (frame?.minY ?? 0) < winH - 1)
-                && (frame?.height ?? 0) > 0
+                && (fact?.overlap ?? 0) > 1
             kbTopWinY = visible
-                ? (frame?.minY ?? 0) : 0
+                ? (fact?.top ?? 0) : 0
             // kbPad 单源派生（220 根治）：底距恒
             // kbVisible ? kbHeight : 0，与键盘事实
             // 同拍同源——willShow 同拍入账消首推
@@ -406,8 +397,9 @@ extension EditorView {
             setKbVisible(
                 visible,
                 height: visible
-                    ? (frame?.height ?? 0) : 0,
-                src: src)
+                    ? (fact?.overlap ?? 0) : 0,
+                src: src,
+                fact: fact)
         }
 
         deinit {
@@ -421,21 +413,33 @@ extension EditorView {
         /// 侧据此行与 donecapsule expand/collapse
         /// 行对读，可判「键盘事实 → 状态位 → 派
         /// 生 → 呈现」断在哪段。
-        private func setKbVisible(_ visible: Bool,
-                                  height: CGFloat,
-                                  src: String) {
-            // 真高随写（可见期换输入法等帧高变化
-            // 经 ChangeFrame 同步更新、停靠随之移
-            // 位）；帧决策恒记行（src/h/top/visible
-            // 一行可判胶囊间距断在哪段），可见位
-            // 翻转另记既有行（桥侧对读口径不变）。
+        private func setKbVisible(
+            _ visible: Bool,
+            height: CGFloat,
+            src: String,
+            fact: KeyboardFrameFact.Fact?) {
+            // 真高随写（可见期换输入法等帧变经
+            // ChangeFrame 同步更新、停靠随之移
+            // 位）；帧决策行 info 导出可见
+            // （frameH 与 overlap 差值即帧高短缺
+            // 量，一行可判胶囊间距断在哪段，
+            // src=editor-kb 锁 L1 停靠决策），同
+            // 值去重防交互收键盘逐帧刷行；可见
+            // 位翻转另记既有行（桥侧对读不变）。
             kbHeight = visible ? height : 0
-            DiagLog.shared.log(.trace,
-                "EDIT kb frame src=\(src) "
+            DiagLog.shared.logOnce(
+                "kb-frame-\(src)-\(visible ? 1 : 0)"
+                    + "-\(Int(height))",
+                .info,
+                "EDIT kb frame via=\(src) "
                 + "visible=\(visible ? 1 : 0) "
                 + "h=\(Int(kbHeight)) "
-                + "kbPad=\(Int(visible ? height : 0)) "
-                + "top=\(Int(kbTopWinY))")
+                + "frameH="
+                + "\(Int(fact?.frameHeight ?? -1)) "
+                + "winH="
+                + "\(Int(fact?.windowHeight ?? -1)) "
+                + "top=\(Int(kbTopWinY)) "
+                + "src=editor-kb")
             guard kbVisible != visible else { return }
             kbVisible = visible
             if !visible {

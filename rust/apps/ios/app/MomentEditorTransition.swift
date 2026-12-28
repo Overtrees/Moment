@@ -288,35 +288,56 @@ final class EditorHostingController: UIViewController {
             owner: bgSurfaceOwner)
     }
 
+    /// 承载帧自愈单点（2026-12-27 真机横屏
+    /// 整页上移 32.5pt、2026-12-28 真机 281
+    /// 单列横屏页眉不可视右上钮只露半截定
+    /// 因）：栏恒隐口径下承载帧恒 = 导航视
+    /// 图 bounds 全帧（原点+尺寸，尺寸残留
+    /// 同令底停靠面整体偏移）；旋转/栏隐动
+    /// 画残留把帧顶偏时归位并记决策行
+    /// （src=editor-host，L1 编辑面）。触发
+    /// 面须覆盖落定拍：布局遍在转场在飞时
+    /// 跳过（不与系统转场动画抢帧），但转
+    /// 场落定后未必再有布局遍——旧形态只
+    /// 挂布局遍+在飞跳过，落定残留可恒存
+    /// 至下一次偶然布局。故落定点
+    /// （viewDidAppear/旋转完成）直调本单
+    /// 点 settled=true 不认在飞守卫，布局遍
+    /// settled=false 认守卫。
+    private func healHostFrame(
+        via: String, settled: Bool) {
+        guard let nav = navigationController,
+              view.window != nil,
+              settled
+                || nav.transitionCoordinator == nil
+        else { return }
+        let target = nav.view.bounds
+        let f = view.frame
+        guard abs(f.origin.x - target.origin.x) > 0.5
+            || abs(f.origin.y - target.origin.y) > 0.5
+            || abs(f.width - target.width) > 0.5
+            || abs(f.height - target.height) > 0.5
+        else { return }
+        DiagLog.shared.log(.info,
+            "EDIT hostframe heal via=\(via) "
+            + "y=\(Int(f.origin.y)) "
+            + "h=\(Int(f.height)) "
+            + "targetH=\(Int(target.height)) "
+            + "barHidden="
+            + "\(nav.isNavigationBarHidden ? 1 : 0) "
+            + "safeT="
+            + "\(Int(view.safeAreaInsets.top)) "
+            + "src=editor-host")
+        if !nav.isNavigationBarHidden {
+            nav.setNavigationBarHidden(
+                true, animated: false)
+        }
+        view.frame = target
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // 承载帧原点自愈（2026-12-27 真机横
-        // 屏整页上移 32.5pt=横屏 compact 导航
-        // 栏高 32+分隔线、返回钮入栏区短暂无
-        // 反应定因）：栏恒隐口径下承载帧原点
-        // 恒为导航视图原点；旋转/栏隐动画残
-        // 留把原点顶到负值时，无转场在飞即当
-        // 拍归位并记决策行（src=editor-host，
-        // L1 编辑面），不靠下一次布局偶然自愈。
-        if let nav = navigationController,
-           view.window != nil,
-           nav.transitionCoordinator == nil,
-           abs(view.frame.origin.y
-               - nav.view.bounds.origin.y) > 0.5 {
-            DiagLog.shared.log(.info,
-                "EDIT hostframe heal y="
-                + "\(Int(view.frame.origin.y))"
-                + " barHidden="
-                + "\(nav.isNavigationBarHidden ? 1 : 0)"
-                + " safeT="
-                + "\(Int(view.safeAreaInsets.top))"
-                + " src=editor-host")
-            if !nav.isNavigationBarHidden {
-                nav.setNavigationBarHidden(
-                    true, animated: false)
-            }
-            view.frame = nav.view.bounds
-        }
+        healHostFrame(via: "layout", settled: false)
         // 背景专层帧恒 = 容器 bounds（autoresizing 之
         // 外的确定性同步：转场宿主 push 前以 view.
         // frame 预置帧、布局遍在此把两托管帧对齐落定
@@ -349,18 +370,18 @@ final class EditorHostingController: UIViewController {
             UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(
             to: size, with: coordinator)
-        // 旋转落定纠帧：落定拍重申栏隐并触
-        // 发布局，承载原点自愈在布局遍收口。
+        // 旋转落定纠帧：落定拍直调自愈单点
+        // （settled 不认在飞守卫——完成回调
+        // 拍 transitionCoordinator 可能仍在
+        // 位，旧形态靠布局遍收口被守卫跳过
+        // 后无再布局、残留恒存），再触发布
+        // 局对齐子帧。
         coordinator.animate(
             alongsideTransition: nil) {
             [weak self] _ in
-            guard let self,
-                  let nav = self.navigationController
-            else { return }
-            if !nav.isNavigationBarHidden {
-                nav.setNavigationBarHidden(
-                    true, animated: false)
-            }
+            guard let self else { return }
+            self.healHostFrame(
+                via: "rotate", settled: true)
             self.view.setNeedsLayout()
             self.view.layoutIfNeeded()
         }
@@ -368,6 +389,10 @@ final class EditorHostingController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // push 落定拍自愈承载帧（转场期布局遍
+        // 跳过、落定后未必再布局，见
+        // healHostFrame 注）。
+        healHostFrame(via: "appear", settled: true)
         // 转场落定后重申右滑返回门（SwiftUI 可能在
         // push 更新中重置 delegate，见 NavSwipeBackGate）。
         if let nav = navigationController {

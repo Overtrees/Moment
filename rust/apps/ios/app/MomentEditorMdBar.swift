@@ -22,8 +22,9 @@ extension EditorView {
     /// 期胶囊与面板重叠），挂载点在
     /// EditorView 本体 ZStack、显隐随键盘（宿
     /// 主层以 kbVisible 把关）。
-    /// 停靠：底距认 EditorUI.kbHeight（键盘通知
-    /// end 帧真高，与 kbVisible 同一单点喂入），
+    /// 停靠：底距认 EditorUI.kbHeight（键盘与
+    /// 窗重叠高，KeyboardFrameFact 单点喂入、
+    /// 不认帧高本身），
     /// 胶囊外框底边紧贴键盘顶（间距 ≤1，用户
     /// 2026-12-08 裁定；选中态套用条同层同口
     /// 径）；层帧显式满幅（Spacer 顶底定位有

@@ -744,6 +744,54 @@ struct DuoChromeProbe: View {
     }
 }
 
+/// 键盘帧事实单点（2026-12-28 真机 281 横
+/// 屏斜杠钮被键盘盖约 21pt 定因）：通知帧
+/// 在屏幕坐标系（Apple 官方 keyboardFrame-
+/// EndUserInfoKey 文档：须转换到视图坐标
+/// 系再与窗求交、底距认窗底−交叠顶），帧
+/// 高本身不等于键盘遮挡高——横屏帧底止于
+/// 安全区底（主屏指示条区不入帧高），直认
+/// frame.height 令停靠底距短缺底安全区一
+/// 截、胶囊主体沉入键盘后只露顶。编辑页
+/// kbHeight 与首页搜索胶囊同消费本单点，
+/// 禁各面直读帧高。overlap = 窗底−转换后
+/// 帧顶（钳 [0, 窗高]），top = 转换后帧
+/// 顶窗位；无窗/无帧回 nil 由调用方守卫。
+enum KeyboardFrameFact {
+    struct Fact {
+        var top: CGFloat
+        var overlap: CGFloat
+        var frameHeight: CGFloat
+        var windowHeight: CGFloat
+    }
+    static func from(_ n: Notification) -> Fact? {
+        guard let frame = n.userInfo?[
+            UIResponder
+                .keyboardFrameEndUserInfoKey]
+            as? CGRect else { return nil }
+        let window = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)
+        guard let window else { return nil }
+        let screen = (n.object as? UIScreen)
+            ?? window.windowScene?.screen
+        let converted = screen.map {
+            $0.coordinateSpace.convert(
+                frame, to: window.coordinateSpace)
+        } ?? frame
+        let winH = window.bounds.height
+        let overlap = min(max(
+            window.bounds.maxY - converted.minY,
+            0), winH)
+        return Fact(top: converted.minY,
+                    overlap: overlap,
+                    frameHeight: frame.height,
+                    windowHeight: winH)
+    }
+}
+
 extension View {
     /// 编辑滚动条净空应用单点：单列/flow 滚动
     /// 面同消费 DuoChrome 令牌（非手机横屏恒

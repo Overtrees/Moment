@@ -1096,7 +1096,7 @@ fi
 # 常驻层命中与焦点同源；置焦字面全仓恰一处（具名入口内，见 F30-11）——任何第二
 if census @e CAP30 "$CAP30" 'struct HomeSearchKeyboardCapsule: View' PF 'if duo.searchUsesKeyboardCapsule' PF \
    '? duo.searchKbCapsuleH : 0' PF '.frame(maxWidth: 560)' PF \
-   'kb.bottom = f.height' PF 'geo.safeAreaInsets.bottom' PF \
+   'kb.bottom = fact.overlap' PF 'geo.safeAreaInsets.bottom' PF \
    'UIScreen.main.bounds' =0F 'keyboardWillChangeFrameNotification' PF \
    '.allowsHitTesting((searchFocus.wrappedValue != nil))' PF @f "$HOMEALL" 'searchFocused = true' =1F \
    'safeAreaInset(edge: .bottom' =0F 'HomeSearchKeyboardCapsule(' PF; then
