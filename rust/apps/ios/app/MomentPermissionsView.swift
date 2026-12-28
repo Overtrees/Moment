@@ -117,6 +117,7 @@ struct PermissionsView: View {
                                     .token ?? "unknown"
                             })
                         })
+            )
         })
         .onAppear {
             DiagLog.shared.log(.trace,
