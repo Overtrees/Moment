@@ -101,8 +101,9 @@ moment.data               // 双端隔离区同语义同配额
   启用（manifest `attachments:true` 进签名
   att 段、Worker `moment.attachments`、面板
   钩子接 Rust 真存储、锁定篇默认不可读）；
-  iOS 注入未落地 `features.attachments` 恒
-  false 如实分端。
+  iOS 282 注入批同形翻开（JSC 注入+Library
+  真存储，`features.attachments` 认开关∩
+  声明）。
 - 声明式命令扩展位（三期启用段 slash 已
   落）：斜杠面板宿主原生渲染插件组、点击
   运行对应 commandId、逐插件授权默认关

@@ -707,7 +707,7 @@ enum DiagCoverage {
                     "MomentBridgeEvents.swift",
                     "MomentBridgePluginIndex.swift",
                     "MomentBridgePluginConfig.swift", "MomentBridgePluginConfigForm.swift", "MomentBridgePluginConfigLayout.swift", "MomentBridgePluginPhase3.swift",
-                    "MomentBridgePluginHostOps.swift", "MomentBridgePluginTools.swift", "MomentBridgePluginNet.swift", "MomentBridgePluginNetTransport.swift", "MomentBridgePluginTriggers.swift",
+                    "MomentBridgePluginHostOps.swift", "MomentBridgePluginAttachments.swift", "MomentBridgePluginTools.swift", "MomentBridgePluginNet.swift", "MomentBridgePluginNetTransport.swift", "MomentBridgePluginTriggers.swift",
                     "MomentBridgePluginCommands.swift", "MomentBridgePluginTriggerUI.swift", "MomentBridgePluginAI.swift", "MomentBridgePluginAIUI.swift",
                     "MomentBridgeOps.swift",
                     "MomentBridgeOpsCommand.swift",

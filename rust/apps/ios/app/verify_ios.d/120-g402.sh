@@ -6,7 +6,7 @@
 # formula/musicCard/link-card/imgTextCard/
 # imageTextRow）、update 卡/媒体文本位+
 # numbered start、set 转卡透传。负对照：
-# 卡 url 门放行/空源媒体入册/start 不落
+# 卡 url 门放行/空源媒体放行/start 不落
 # 键/附件字段被 update 冲写，任一回潮红。
 echo "[402] 编辑页census补齐（负对照：卡url门/空源媒体/start落键回潮即红）"
 ord402=$(python3 - <<'PYEOF'
@@ -29,11 +29,14 @@ checks = {
       'url.hasPrefix("http://")' in body
       and '"status": "loading"' in body
       and "card block requires" in body,
+  # 线 K 改判：媒体族入册认 fileId 引用，
+  # 空源仍拒（requires fileId 门在位）；
+  # video/embedCard 仍不在面。
   "no_empty_media":
-      '"attachment"' not in body.split(
-          "creatableTypes")[1].split("}")[0]
-      and '"video"' not in body
-      and '"embedCard"' not in body,
+      '"video"' not in body
+      and '"embedCard"' not in body
+      and "requires fileId" in body
+      and "validateMediaRefs" in body,
   "numbered_start":
       'attrs["start"] = st' in body
       and 'removeValue(forKey: "start")' in body,

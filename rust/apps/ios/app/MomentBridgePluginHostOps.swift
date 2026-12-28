@@ -1,4 +1,4 @@
-// ── 插件宿主运行会话外发面（net/share/confirm）──
+// ── 插件宿主运行会话外发面（net/share/confirm/ui）──
 // 自 MomentBridgePluginHost.swift 拆出守单文件
 // 1000 行上限；同会话类扩展，门序与计数不变。
 
@@ -353,4 +353,129 @@ func confirm(
                 code: e.code, message: e.message)
         }
     }
+
+/// moment.ui 原生侧四门：deadline/配额
+/// 共用、manifest 逐项声明、配对 ui
+/// scope、引擎停止/安全面（引擎内判）。
+/// 未声明或未勾选一律 scope_denied 记行。
+func driveUI(
+    _ action: String,
+    argsJSON: String) -> String {
+    if let denied = preauthGate(
+        kind: "ui") { return denied }
+    if cancelled {
+        return Self.envelopeError(
+            code: "plugin_cancelled",
+            message: "plugin run cancelled "
+                + "by user or system")
+    }
+    guard Date() < currentDeadline else {
+        return Self.envelopeError(
+            code: "plugin_timeout",
+            message: "plugin execution "
+                + "deadline exceeded")
+    }
+    callCount += 1
+    onProgress?(callCount)
+    guard callCount
+        <= BridgePluginHost.maxCallsPerRun
+    else {
+        return Self.envelopeError(
+            code: "plugin_quota_exceeded",
+            message: "call quota exceeded")
+    }
+    // compose 声明门认显式 compose 或
+    // 既有 input（同风险类同四门；input
+    // 兼容旧宿主可装、靠探针降级）。
+    let declared = package.manifest.uiDrive
+        .contains(action)
+        || (action == "compose"
+            && package.manifest.uiDrive
+                .contains("input"))
+    guard declared else {
+        DiagLog.shared.log(.warn,
+            "UIDRIVE refused action=\(action) "
+            + "code=scope_denied "
+            + "why=undeclared "
+            + "src=plugin:\(package.id)")
+        return Self.envelopeError(
+            code: "scope_denied",
+            message: "uiDrive \(action) "
+                + "not declared")
+    }
+    guard coordinator.scopes.contains("ui")
+    else {
+        DiagLog.shared.log(.warn,
+            "UIDRIVE refused action=\(action) "
+            + "code=scope_denied "
+            + "why=ui_scope_ungranted "
+            + "src=plugin:\(package.id)")
+        return Self.envelopeError(
+            code: "scope_denied",
+            message: "ui scope not granted "
+                + "in pairing")
+    }
+    let args = BridgeJSON.parseObject(argsJSON)
+        ?? [:]
+    func num(_ k: String) -> Double {
+        (args[k] as? NSNumber)?.doubleValue
+            ?? 0
+    }
+    let sem = DispatchSemaphore(value: 0)
+    var refusal: String?
+    var payload: [String: Any]?
+    let pid = package.id
+    DispatchQueue.main.async {
+        let engine = BridgeUIDriveEngine.shared
+        switch action {
+        case "tap":
+            refusal = engine.tap(
+                x: num("x"), y: num("y"),
+                pluginId: pid)
+        case "scroll":
+            refusal = engine.scroll(
+                dx: num("dx"), dy: num("dy"),
+                pluginId: pid)
+        case "input":
+            refusal = engine.input(
+                text: args["text"] as? String
+                    ?? "",
+                pluginId: pid)
+        case "compose":
+            // 组字模拟半拟真：逐拍回读随
+            // payload 回插件断言。
+            let out = engine.compose(
+                steps: (args["steps"]
+                    as? [[String: Any]]) ?? [],
+                pluginId: pid)
+            refusal = out.refusal
+            payload = out.payload
+        default:
+            refusal = "invalid_params"
+        }
+        sem.signal()
+    }
+    let remain = currentDeadline.timeIntervalSinceNow
+    guard remain > 0,
+          sem.wait(timeout: .now() + remain)
+            == .success
+    else {
+        return Self.envelopeError(
+            code: "plugin_timeout",
+            message: "ui drive exceeded "
+                + "plugin deadline")
+    }
+    if let refusal {
+        return Self.envelopeError(
+            code: refusal,
+            message: "ui drive refused: "
+                + refusal)
+    }
+    return BridgeJSON.stringify([
+        "ok": true,
+        "result": payload ?? ["action": action],
+    ]) ?? Self.envelopeError(
+        code: "internal",
+        message: "result encode failed")
+}
 }

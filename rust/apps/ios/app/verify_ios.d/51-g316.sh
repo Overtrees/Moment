@@ -11,7 +11,7 @@ def strip(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 cont = strip("MomentContinuedProcessing.swift")
-host = strip("MomentBridgePluginHost.swift")
+host = strip("MomentBridgePluginHost.swift") + strip("MomentBridgePluginHostOps.swift")  # HostOps拆分合读（driveUI搬移，线K）
 disp = strip("MomentBridgeTools.swift")
 attrs = strip("MomentLiveOpsAttributes.swift")
 widget = strip("MomentLiveOpsWidget.swift")

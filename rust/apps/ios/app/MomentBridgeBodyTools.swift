@@ -13,12 +13,15 @@
 // 卡族 musicCard/link-card（url 必填、status
 // loading 同粘贴成卡形）/imgTextCard/
 // imageTextRow（text 占位同斜杠形，图经附件
-// 通道后塞）。image/gallery/attachment/video/
-// embedCard 构造不在本面（字节须附件句柄通道，
-// iOS 注入未落地，调用回 invalid_params 点名，
-// 不造空源卡）。2026-12-28 编辑页 census 补齐
-// （docs/EDITOR-COVERAGE-CENSUS.md）：不新造
-// 工具，扩既有三件入参面，注册表仍 65 件。
+// 通道后塞）。媒体族 image/gallery/attachment
+// 认已入店 fileId 引用构造（字节经
+// moment.attachments 分块入店，桥面不传字节
+// 不造空源卡；fileId 须在店且非锁定篇独占
+// 引用，见 validateMediaRefs）。video/
+// embedCard 构造不在本面。2026-12-28 编辑页
+// census 补齐（docs/EDITOR-COVERAGE-CENSUS.md）：
+// 不新造工具，扩既有三件入参面，注册表仍
+// 65 件；线 K 附件注入批媒体族入册。
 
 import Foundation
 
@@ -37,9 +40,85 @@ enum BridgeBodyTools {
         "musicCard", "link-card",
         "imgTextCard", "imageTextRow",
     ]
+    /// 媒体族：认已入店 fileId 引用（image/
+    /// attachment 单 fileId，gallery fileIds
+    /// 多引用成组同斜杠选多图形）；字节入店
+    /// 认 moment.attachments 通道，本面只落
+    /// 引用块（插入直达、字节可达）。
+    static let mediaTypes: [String] = [
+        "image", "gallery", "attachment",
+    ]
     static var creatableTypes: [String] {
         textTypes + listTypes + cardTypes
-            + ["divider"]
+            + mediaTypes + ["divider"]
+    }
+
+    /// 媒体引用校验（插块/新建/转型/update
+    /// 塞图共用）：fileId 须在附件店内（不
+    /// 在店回 attachment_not_found 不造死
+    /// 块）；仅被锁定篇引用的附件不得引用
+    /// 进其他篇（锁定内容不经引用外泄，回
+    /// note_locked；同被未锁篇引用则内容本
+    /// 已可达、放行）。清单拉取失败时不把
+    /// 故障伪装成不存在（storedIds nil 跳过
+    /// 在店判，锁定判照常）。
+    static func validateMediaRefs(
+        _ node: [String: Any], library: Library
+    ) -> BridgeToolError? {
+        let refs = BridgePluginAttachments
+            .fileRefs(in: node)
+        guard !refs.isEmpty else { return nil }
+        if let stored = BridgePluginAttachments
+            .storedIds(library) {
+            for fid in refs.sorted()
+            where !stored.contains(fid) {
+                return BridgeToolError(
+                    code: "attachment_not_found",
+                    message: "attachment not in "
+                        + "store: \(fid)")
+            }
+        }
+        let memos = BridgeReadTools.allMemos(library)
+        for fid in refs.sorted() {
+            var lockedRef = false
+            var openRef = false
+            for m in memos
+            where BridgePluginAttachments
+                .memoRefs(m).contains(fid) {
+                if m.locked { lockedRef = true }
+                else { openRef = true }
+            }
+            if lockedRef && !openRef {
+                return BridgeToolError(
+                    code: "note_locked",
+                    message: "attachment is only "
+                        + "referenced by a locked "
+                        + "note: \(fid)")
+            }
+        }
+        return nil
+    }
+
+    /// attachment 块名补真：name 缺省形
+    /// （== fileId）经清单名表补真实文件名，
+    /// 调用方显式给名不覆写。
+    static func mediaNameFilled(
+        _ node: [String: Any], library: Library
+    ) -> [String: Any] {
+        guard node["type"] as? String
+                == "attachment",
+              var attrs = node["attrs"]
+                as? [String: Any],
+              let fid = attrs["fileId"] as? String,
+              (attrs["name"] as? String) == fid,
+              let real = library
+                .attachmentNames[fid],
+              !real.isEmpty
+        else { return node }
+        var out = node
+        attrs["name"] = real
+        out["attrs"] = attrs
+        return out
     }
 
     private static func newBlockId() -> String {
@@ -114,6 +193,79 @@ enum BridgeBodyTools {
                 node["attrs"] = attrs
             }
             return .success(node)
+        }
+        if mediaTypes.contains(type) {
+            // 媒体族构造认引用不认字节：fileId
+            // 必填非空（空源拒不造死块），在店/
+            // 锁定校验在落盘面 validateMediaRefs。
+            if type == "gallery" {
+                var fids: [String] = []
+                if let raw = spec["fileIds"]
+                    as? [String] {
+                    fids = raw.filter { !$0.isEmpty }
+                } else if let items = spec["items"]
+                    as? [[String: Any]] {
+                    fids = items.compactMap {
+                        $0["fileId"] as? String
+                    }.filter { !$0.isEmpty }
+                }
+                guard !fids.isEmpty else {
+                    return .failure(.invalidParams(
+                        "gallery block requires "
+                        + "fileIds (stored "
+                        + "attachment ids)"))
+                }
+                var node: [String: Any] = [
+                    "id": id, "type": type,
+                    "attrs": ["items": fids.map {
+                        ["fileId": $0]
+                            as [String: Any]
+                    }],
+                    "children": [[String: Any]](),
+                ]
+                if let cap = spec["caption"]
+                    as? String, !cap.isEmpty {
+                    node["caption"] = cap
+                }
+                return .success(node)
+            }
+            guard let fid = spec["fileId"]
+                    as? String, !fid.isEmpty else {
+                return .failure(.invalidParams(
+                    "\(type) block requires fileId "
+                    + "(stored attachment id)"))
+            }
+            if type == "image" {
+                var node: [String: Any] = [
+                    "id": id, "type": type,
+                    "attrs": ["fileId": fid],
+                    "children": [[String: Any]](),
+                ]
+                if let cap = spec["caption"]
+                    as? String, !cap.isEmpty {
+                    node["caption"] = cap
+                }
+                return .success(node)
+            }
+            // attachment：name 缺省认 fileId
+            // （落盘面可经清单名补真，见
+            // insertBlock/createNote 补名）。
+            var attrs: [String: Any] = [
+                "fileId": fid,
+                "name": (spec["name"] as? String)
+                    .flatMap { $0.isEmpty ? nil : $0 }
+                    ?? fid,
+            ]
+            if let size = (spec["size"]
+                    as? NSNumber)?.intValue,
+               size >= 0 {
+                attrs["size"] = size
+            }
+            return .success([
+                "id": id, "type": type,
+                "attrs": attrs,
+                "children": [[String: Any]](),
+            ])
         }
         if cardTypes.contains(type) {
             if type == "musicCard"
@@ -218,6 +370,14 @@ enum BridgeBodyTools {
                 "type": "paragraph",
                 "children": [["text": ""]],
             ]]
+        }
+        for i in nodes.indices {
+            if let e = validateMediaRefs(
+                nodes[i], library: library) {
+                return .failure(e)
+            }
+            nodes[i] = mediaNameFilled(
+                nodes[i], library: library)
         }
         let snap: String
         switch BridgeWriteSupport.shared.ensureSnapshot(
@@ -343,11 +503,16 @@ enum BridgeBodyTools {
             return .failure(.invalidParams(
                 "block required"))
         }
-        let node: [String: Any]
+        var node: [String: Any]
         switch makeNode(spec) {
         case .success(let n): node = n
         case .failure(let e): return .failure(e)
         }
+        if let e = validateMediaRefs(
+            node, library: library) {
+            return .failure(e)
+        }
+        node = mediaNameFilled(node, library: library)
         let newId = node["id"] as? String ?? ""
         guard !nodes.contains(where: {
             ($0["id"] as? String) == newId
@@ -488,16 +653,37 @@ enum BridgeBodyTools {
             node["attrs"] = attrs
             touched = true
         } else if cardTypes.contains(type)
-            || type == "image"
-            || type == "gallery" {
-            // 卡/媒体既有块只改文本位：图文
+            || mediaTypes.contains(type) {
+            // 卡/媒体既有块改文本位：图文
             // text、媒体 caption、音乐/链接
-            // url+title；fileId/items 等附件
-            // 字段恒不动（字节通道不在本面）。
+            // url+title、attachment name；图文
+            // 两型 fileId 塞图位（附件通道入店
+            // 后塞，校验同 validateMediaRefs），
+            // 媒体块既有 fileId/items 不经本面
+            // 改指（换图走删+插，不静默改引用）。
             if type == "imgTextCard"
-                || type == "imageTextRow",
-               let text = args["text"] as? String {
-                node["text"] = text
+                || type == "imageTextRow" {
+                if let text = args["text"]
+                    as? String {
+                    node["text"] = text
+                    touched = true
+                }
+                if let fid = args["fileId"]
+                    as? String, !fid.isEmpty {
+                    var attrs = node["attrs"]
+                        as? [String: Any] ?? [:]
+                    attrs["fileId"] = fid
+                    node["attrs"] = attrs
+                    touched = true
+                }
+            }
+            if type == "attachment",
+               let name = args["name"] as? String,
+               !name.isEmpty {
+                var attrs = node["attrs"]
+                    as? [String: Any] ?? [:]
+                attrs["name"] = name
+                node["attrs"] = attrs
                 touched = true
             }
             if type == "image" || type == "gallery",
@@ -535,7 +721,14 @@ enum BridgeBodyTools {
                 "no updatable field for block type "
                 + "\(type) (text/checked/level/"
                 + "variant/lang/items/start/"
-                + "caption/url/title)"))
+                + "caption/url/title/name/fileId)"))
+        }
+        // 引用校验只认本次新塞 fileId：存量
+        // 死引用块改 caption/name 不连带拒。
+        if args["fileId"] != nil,
+           let e = validateMediaRefs(
+            node, library: library) {
+            return .failure(e)
         }
         nodes[idx] = node
         return commitNodes(
@@ -628,9 +821,22 @@ enum BridgeBodyTools {
             if let st = args["start"] {
                 spec["start"] = st
             }
+            // 转媒体族：fileId/fileIds/items/
+            // caption/name 透传（缺引用由
+            // makeNode 点名拒，不造空源块）。
+            for k in ["fileId", "fileIds",
+                      "items", "caption", "name"] {
+                if let v = args[k] { spec[k] = v }
+            }
         }
         switch makeNode(spec) {
-        case .success(let n): nodes[idx] = n
+        case .success(let n):
+            if let e = validateMediaRefs(
+                n, library: library) {
+                return .failure(e)
+            }
+            nodes[idx] = mediaNameFilled(
+                n, library: library)
         case .failure(let e): return .failure(e)
         }
         return commitNodes(

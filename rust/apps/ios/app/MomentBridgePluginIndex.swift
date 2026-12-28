@@ -790,9 +790,14 @@ enum BridgePluginCapabilities {
                     .scheduleEnabled
                     && BridgePluginTriggers
                         .eventEnabled,
+                // attachments 注入批翻开（线 K）：
+                // 认注入开关∩manifest 声明，未
+                // 声明回 false 不缺键；read/write
+                // 授权逐 op 在注册表判（Web 认
+                // 声明∩面板钩子同式）。
                 "attachments":
-                    BridgeAttachmentHandles
-                        .featureEnabled,
+                    BridgePluginAttachments.enabled
+                    && package.manifest.attachments,
             ] as [String: Any],
             "events": [
                 "transport": "relay-sealed",

@@ -4,9 +4,10 @@
 `docs/HOST-API-UPGRADE.md` §4.4，对齐规格见
 `WEB-HOST.md`）。276 Web 启用批已翻开：
 Worker 注入 `moment.attachments`、面板钩子
-接 Rust 真存储； iOS 同形状态机在位、脚本
-注入未落地，`features.attachments` iOS 恒
-`false` 如实分端，不回假成功。
+接 Rust 真存储；282 iOS 注入批（线 K）翻
+开：JSC 注入同形脚本面、注册表接 Library
+真存储，`features.attachments` 双端认声明
+∩宿主在位，不回假成功。
 
 ## 形态
 
@@ -113,8 +114,9 @@ moment.attachments.abortWrite(uploadId)
 
 ## capabilities
 
-`features.attachments` Web 认声明∩面板钩子
-（缺一回 false 不缺键），iOS 恒 false；`limits` 加
+`features.attachments` Web 认声明∩面板钩子、
+iOS 认注入开关∩声明（缺一回 false 不缺键，
+read/write 授权逐 op 判）；`limits` 加
 `attachmentChunkBytes:65536`、
 `attachmentMaxBytes:33554432`、
 `attachmentHandleTtlMs:300000`、
@@ -135,8 +137,19 @@ moment.attachments.abortWrite(uploadId)
 - iOS：`MomentBridgeToolSets.swift` 内
   `BridgeAttachmentHandles` 同形状态机 +
   manifest attachments 声明/att 签名段/索引
-  对账 + capabilities 键恒 false；脚本注入
-  待后续批。
+  对账；282 注入批 `MomentBridgePlugin
+  Attachments.swift` 接线（JSC
+  `moment.attachments` 同形注入、声明∩配对
+  read/write 分层、resolve 篇属主引用校验+
+  锁定只回 locked、commit 经入店漏斗原子落
+  image/attachment 块、在席编辑篇 memo_busy
+  拒写、预授权默认拒、运行结束 revoke 全
+  清）。`featureEnabled` 常量翻转与
+  conformance 断言改判随 G2 合并（本批显式
+  enabled:true 构造）。桥面媒体引用插入
+  （editor_insert_block image/gallery/
+  attachment 认已入店 fileId、在店+锁定独占
+  校验）在 `MomentBridgeBodyTools.swift`。
 - conformance：`bridge/contract/conformance.mjs`
   附件句柄节实跑 Web 模块向量（开关翻开/关
   负对照、不透明、跨属主、purpose、锁定、

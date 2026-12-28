@@ -1,7 +1,7 @@
 // ── Moment 扩展脚本宿主（JavaScriptCore 沙箱）──
 // 阶段四（docs/MCP-BRIDGE-UPGRADE.md §1.4/§2.3）：
 // JSC 系统框架零打包；无 DOM/文件/网络，宿主只
-// 注入 moment 对象（call/log/confirm/capabilities/ui/data/share/config/net/ai）。
+// 注入 moment 对象（call/log/confirm/capabilities/ui/data/share/config/net/ai/attachments）。
 // moment.call 与 MCP 工具同路分发：同一
 // BridgeDispatcher、同一 scope 门、同一两段提交
 // 与快照管线、同一 Diag 记行（src=plugin:<id>），
@@ -279,7 +279,19 @@ final class BridgePluginHost: ObservableObject {
 final class PluginRunSession {
     let package: BridgePluginPackage
     private let effectiveTools: Set<String>
-    private let coordinator: BridgeCoordinator
+    // internal：attachments 扩展跨文件认
+    // coordinator.scopes/library 同会话真值。
+    let coordinator: BridgeCoordinator
+    /// moment.attachments 本次运行注册表
+    /// （懒构造、运行结束 revoke 全清，句
+    /// 柄不超本次运行）+ uploadId→noteId
+    /// 登记（commit 在席守卫反查）+ runId
+    /// 属主绑定（跨运行句柄不可复用）。
+    var attachmentRegistry:
+        BridgeAttachmentHandles.Registry?
+    var attachmentUploadNotes: [String: String] = [:]
+    let attachmentRunId = "run-"
+        + UUID().uuidString.lowercased()
     /// 调用上下文与预授权位（PHASE3 §3/§4）：
     /// 手动运行 manual/假，触发运行认调度器。
     let invocation: BridgeTriggerInvocation
@@ -377,6 +389,9 @@ final class PluginRunSession {
             package.body,
             withSourceURL: URL(string:
                 "moment-plugin://\(package.id)"))
+        // 附件句柄/上传不超本次运行：脚本
+        // 结束即全清（成功/异常同路）。
+        revokeAttachments()
         if let err = scriptError {
             DiagLog.shared.log(.warn,
                 "PLUGIN script_error id=\(package.id) "
@@ -562,6 +577,7 @@ final class PluginRunSession {
             uiBlock,
             forKeyedSubscript: "__momentUI"
                 as NSString)
+        injectAttachmentsNative(into: context)
         context.setObject(
             BridgeJSON.stringify(
                 invocation.jsonObject) ?? "{}",
@@ -579,6 +595,18 @@ final class PluginRunSession {
           var net = __momentNet;
           var ai = __momentAI;
           var config = __momentConfig;
+          var attachments = __momentAttachments;
+          function attOp(op, args) {
+            var env = JSON.parse(attachments(op,
+              JSON.stringify(args || {})));
+            if (!env.ok) {
+              var e = new Error(
+                env.message || env.code);
+              e.code = env.code;
+              throw e;
+            }
+            return env.result;
+          }
           var invocation = Object.freeze(
             JSON.parse(__momentInvocation));
           function configOp(op, key) {
@@ -716,6 +744,43 @@ final class PluginRunSession {
               has: function (key) {
                 return configOp("has", key);
               }
+            }),
+            attachments: Object.freeze({
+              open: function (args) {
+                return attOp("open", args);
+              },
+              stat: function (handle) {
+                return attOp("stat",
+                  {handle: handle});
+              },
+              readChunk: function (handle, args) {
+                var a = args || {};
+                return attOp("readChunk", {
+                  handle: handle,
+                  offset: a.offset,
+                  maxBytes: a.maxBytes});
+              },
+              close: function (handle) {
+                return attOp("close",
+                  {handle: handle});
+              },
+              beginWrite: function (args) {
+                return attOp("beginWrite", args);
+              },
+              writeChunk: function (uploadId, args) {
+                var a = args || {};
+                return attOp("writeChunk", {
+                  uploadId: uploadId,
+                  seq: a.seq, dataB64: a.dataB64});
+              },
+              commitWrite: function (uploadId) {
+                return attOp("commitWrite",
+                  {uploadId: uploadId});
+              },
+              abortWrite: function (uploadId) {
+                return attOp("abortWrite",
+                  {uploadId: uploadId});
+              }
             })
           });
         })();
@@ -728,131 +793,6 @@ final class PluginRunSession {
             "ok": false, "code": code,
             "message": message,
         ]) ?? "{\"ok\":false,\"code\":\"internal\"}"
-    }
-
-    /// moment.ui 原生侧四门：deadline/配额
-    /// 共用、manifest 逐项声明、配对 ui
-    /// scope、引擎停止/安全面（引擎内判）。
-    /// 未声明或未勾选一律 scope_denied 记行。
-    private func driveUI(
-        _ action: String,
-        argsJSON: String) -> String {
-        if let denied = preauthGate(
-            kind: "ui") { return denied }
-        if cancelled {
-            return Self.envelopeError(
-                code: "plugin_cancelled",
-                message: "plugin run cancelled "
-                    + "by user or system")
-        }
-        guard Date() < deadline else {
-            return Self.envelopeError(
-                code: "plugin_timeout",
-                message: "plugin execution "
-                    + "deadline exceeded")
-        }
-        callCount += 1
-        onProgress?(callCount)
-        guard callCount
-            <= BridgePluginHost.maxCallsPerRun
-        else {
-            return Self.envelopeError(
-                code: "plugin_quota_exceeded",
-                message: "call quota exceeded")
-        }
-        // compose 声明门认显式 compose 或
-        // 既有 input（同风险类同四门；input
-        // 兼容旧宿主可装、靠探针降级）。
-        let declared = package.manifest.uiDrive
-            .contains(action)
-            || (action == "compose"
-                && package.manifest.uiDrive
-                    .contains("input"))
-        guard declared else {
-            DiagLog.shared.log(.warn,
-                "UIDRIVE refused action=\(action) "
-                + "code=scope_denied "
-                + "why=undeclared "
-                + "src=plugin:\(package.id)")
-            return Self.envelopeError(
-                code: "scope_denied",
-                message: "uiDrive \(action) "
-                    + "not declared")
-        }
-        guard coordinator.scopes.contains("ui")
-        else {
-            DiagLog.shared.log(.warn,
-                "UIDRIVE refused action=\(action) "
-                + "code=scope_denied "
-                + "why=ui_scope_ungranted "
-                + "src=plugin:\(package.id)")
-            return Self.envelopeError(
-                code: "scope_denied",
-                message: "ui scope not granted "
-                    + "in pairing")
-        }
-        let args = BridgeJSON.parseObject(argsJSON)
-            ?? [:]
-        func num(_ k: String) -> Double {
-            (args[k] as? NSNumber)?.doubleValue
-                ?? 0
-        }
-        let sem = DispatchSemaphore(value: 0)
-        var refusal: String?
-        var payload: [String: Any]?
-        let pid = package.id
-        DispatchQueue.main.async {
-            let engine = BridgeUIDriveEngine.shared
-            switch action {
-            case "tap":
-                refusal = engine.tap(
-                    x: num("x"), y: num("y"),
-                    pluginId: pid)
-            case "scroll":
-                refusal = engine.scroll(
-                    dx: num("dx"), dy: num("dy"),
-                    pluginId: pid)
-            case "input":
-                refusal = engine.input(
-                    text: args["text"] as? String
-                        ?? "",
-                    pluginId: pid)
-            case "compose":
-                // 组字模拟半拟真：逐拍回读随
-                // payload 回插件断言。
-                let out = engine.compose(
-                    steps: (args["steps"]
-                        as? [[String: Any]]) ?? [],
-                    pluginId: pid)
-                refusal = out.refusal
-                payload = out.payload
-            default:
-                refusal = "invalid_params"
-            }
-            sem.signal()
-        }
-        let remain = deadline.timeIntervalSinceNow
-        guard remain > 0,
-              sem.wait(timeout: .now() + remain)
-                == .success
-        else {
-            return Self.envelopeError(
-                code: "plugin_timeout",
-                message: "ui drive exceeded "
-                    + "plugin deadline")
-        }
-        if let refusal {
-            return Self.envelopeError(
-                code: refusal,
-                message: "ui drive refused: "
-                    + refusal)
-        }
-        return BridgeJSON.stringify([
-            "ok": true,
-            "result": payload ?? ["action": action],
-        ]) ?? Self.envelopeError(
-            code: "internal",
-            message: "result encode failed")
     }
 
     static func topViewController()

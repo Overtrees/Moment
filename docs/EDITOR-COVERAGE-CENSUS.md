@@ -26,13 +26,23 @@ hostOnly/测试/中继四件外全部编辑工具，
 | 时点 | 直达 | 可达 | 故意不开放 | 真缺口 | 总数 |
 |---|---:|---:|---:|---:|---:|
 | census 时 | 42（59%） | 12 | 6 | 11 | 71 |
-| 本批补齐后 | 47（66%） | 12 | 6 | 6 | 71 |
+| 线 J 补齐后 | 47（66%） | 12 | 6 | 6 | 71 |
+| 线 K 附件注入后 | 47（66%） | 17 | 6 | 1 | 71 |
 
-直达+可达 = 59/71（83%）；余故意不开放
-6 + 真缺口 6。真缺口 6 项同根两处：
-iOS 附件句柄未注入（5 项，Web 已注入
-moment.attachments 可达）+ 选区区间设置
-1 项（与 G2 在飞文件重叠，停报协调者）。
+直达+可达 = 64/71（90%）；余故意不开放
+6 + 真缺口 1。线 K（282，用户裁定
+17:44）iOS moment.attachments 注入翻开
+（声明∩配对 read/write、真存储 resolve/
+commit、锁定拒、在席 memo_busy），附件
+5 项真缺口→插件 API 可达（与 Web 同账；
+桥面 editor_insert_block 媒体引用插入
+image/gallery/attachment 直达半程，字节
+入店认插件分块故整项计可达不冒充直达）。
+余真缺口 1：选区区间设置（editor_focus
+_block length，落点文件与 G2 在飞 dirty
+重叠——EditorTools/host.js/relay 描述，
+停报协调者随 G2 合并落，落后 65/71
+（92%）真缺口 0）。
 
 ## 矩阵
 
@@ -49,8 +59,10 @@ strikethrough、formula、mathBlock、table
 本批补直达 3：imgTextCard、imageTextRow
 （text 占位同斜杠形）、musicCard（url 必填
 status=loading 同粘贴成卡形）。
-真缺口 2：image、gallery（字节须附件句柄，
-iOS 未注入；Web 插件 attachments 可达）。
+插件 API 可达 2（线 K）：image、gallery
+（插件 attachments 分块入店 commit 落
+image 块/多图逐件入店后桥面 gallery
+fileIds 成组插入；字节不经桥面）。
 插件斜杠命令位（commands placement=slash）
 为插件自有面，计数据组。
 
@@ -83,9 +95,13 @@ uiDrive 可达 5：关闭/返回、背景色、背景
 系统选图器不在安全面内但无坐标树）。
 故意不开放 2：锁定切换、立即锁定
 （§8 生物识别不可远程）。
-真缺口 1：选区区间设置（focus 只认 caret
-offset，无 length；扩既有件即可，与 G2
-EditorTools 在飞重叠未落）。
+真缺口 1：选区区间设置（G2 已扩 focus
+offset+get_state selection offsets 未提交；
+length 设置扩同一件即可——解析 length、
+offset+length 超块长拒不钳制、
+pendingSelectionLength=length 投递链已
+消费、Web host.js 同扩；落点全在 G2 dirty
+文件，线 K 停报随合并落）。
 
 ### 菜单/面板 11
 
@@ -99,8 +115,12 @@ EditorTools 在飞重叠未落）。
 故意不开放 4：撤销、重做（会话栈语义
 §8）、导出 PDF、导出卡图（桥只回元数据、
 二进制不出桥 §8.2）。
-真缺口 2：附件选媒体、附件选文件
-（iOS 附件句柄未注入同根；Web 可达）。
+插件 API 可达 2（线 K）：附件选媒体、
+附件选文件（数据路：插件 beginWrite/
+writeChunk/commitWrite 入店落块，image
+mime 落 image 块余落 attachment 块；
+系统选图/文件器本身仍须用户手势不在
+远程面，与 Web 同账）。
 
 ### 数据/其他 10
 
@@ -115,7 +135,9 @@ export_note ids。
 插件 API 可达 1：插件命令位
 （slash/toolbar/noteMenu，invocation 带
 selectionText）。
-真缺口 1：粘贴图片（iOS 附件句柄同根）。
+插件 API 可达 1（线 K）：粘贴图片等价路
+（插件写入 image mime 字节 commit 落
+image 块，同粘贴成块形）。
 
 ## 本批补齐账
 
@@ -137,3 +159,26 @@ index 不动）。
 
 未验：Swift 真编译待 CI、真机终判未报、
 Web 未部署。
+
+## 线 K 附件注入账（282）
+
+不新造工具（注册表仍 65 件、无新 UI 文案
+五语无新键）：iOS moment.attachments 注入
+（MomentBridgePluginAttachments 新文件+
+PluginHost 注入面+capabilities 认开关∩
+声明；driveUI 纯搬移 HostOps 守单文件
+上限）；正文写三件媒体族入册（creatable
+15→18 型 image/gallery/attachment 认已
+入店 fileId/fileIds、在店+锁定独占引用
+校验、图文 fileId 塞图、attachment name
+改）；锁 [403] 带负对照、[402] 空源媒体
+断言改判。安全面同 Web：篇属主引用校验、
+32MiB/64KiB 分块/16 句柄/4 上传/300s
+TTL、锁定拒读拒写、purpose 绑定、预授权
+默认拒、确认面不可驱动不变、无 mime 白
+名单（任意类型落 attachment 块）。重叠
+停报随 G2 合并：选区 length 设置（iOS+
+Web+relay 描述）、featureEnabled 常量翻
+转+conformance 断言改判、Web 媒体型面
+同步（host.js）、HOST-API §8 与 CHANGELOG
+条目、d.ts iOS 恒 false 表述。
