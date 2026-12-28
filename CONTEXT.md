@@ -6,7 +6,7 @@
 
 | 项 | 现行状态 |
 |---|---|
-| iOS 现行包 | 2.2.0/279（源码 build；已交付包 278，279 出包中） |
+| iOS 现行包 | 2.2.0/280（源码 build；已交付包 279，280 出包中） |
 | Web 生产戳 | `b38e0726e4` |
 | L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
@@ -97,7 +97,7 @@ iOS 第三、四章）；入口：构建
 ## 当前状态（2026-12-27）
 
 
-- **iOS**：现行包 2.2.0/279（源码 build，已交付包 278）（配置骨架 v1、41 件插件描述用户向、骨架三期详情段序与模型增强参数面、分期二诊断/权限骨架）；279 交付前不得记已发布，判定与包账交付时回填 `docs/reports/v2.2.md`。官方插件索引 41 件全官方、示例退役，准备态边界认 `bridge/plugins/OFFICIAL.md`。宿主二三期真源认 `docs/HOST-API-UPGRADE.md`，分端未落地如实标注。交付口径见 `docs/WORKFLOW.md` 3.8。
+- **iOS**：现行包 2.2.0/280（源码 build，已交付包 279）（双签退役单签、详情运行卸载同行、调用记录拦截标、锁定横屏与后台遮蔽、菜单可读、双栏限高、首页滚动条隐藏、刷新钮玻璃同档）；280 交付前不得记已发布，判定与包账交付时回填 `docs/reports/v2.2.md`。官方插件索引 41 件全官方、示例退役，准备态边界认 `bridge/plugins/OFFICIAL.md`。宿主二三期真源认 `docs/HOST-API-UPGRADE.md`，分端未落地如实标注。交付口径见 `docs/WORKFLOW.md` 3.8。
 - **Web**：生产戳 `b38e0726e4`（2026-12-28 部署：整批同步至 2.2.0 build278 头 `9bd52bf8`，verify_live deploy 档 46/46 PASS、LIVE == ARCHIVE；main 已推进 build279，源码领先生产戳待下次部署同步），部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/GATES.md` 5.3。
 - **天气根治口径（2026-12-28）**：天气为官方插件、插件页单一入口，独立天气页与扩展页独立行退役；坐标/单位/密钥（secret）归天气插件配置，首页天气卡认插件配置、未配置走内置来源。插件联网文案如实分档：有 net 声明为单独授权逐次确认，仅 legacy network 为未声明联网权限。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
