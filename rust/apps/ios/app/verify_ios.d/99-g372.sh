@@ -160,6 +160,19 @@ checks = {
   "run_mode_mutation_red":
       "needsManualRun" not in panel.replace(
           "needsManualRun", "alwaysRun"),
+  "config_input_hitbox":
+      (lambda cf: cf.count(
+          ".configInputBox(f14)") >= 3
+          and "maxWidth: .infinity, minHeight: 44"
+              in cf
+          and "bridge.plugin_config_unset" in cf
+          and 'type="password"' in panel
+          and "flex:1;min-width:160px" in panel)(
+          code("MomentBridgePluginConfigForm.swift")),
+  "config_input_hitbox_mutation_red":
+      ".configInputBox(f14)" not in code(
+          "MomentBridgePluginConfigForm.swift")
+          .replace(".configInputBox(f14)", ""),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

@@ -139,8 +139,14 @@ struct BridgePluginConfigForm: View {
                 "bridge.plugin_config_example",
                 ["value": "113.2644"])
         default:
-            if field.type == .secret, state.hasValue {
-                return Lang.t("bridge.plugin_config_set")
+            // secret 未存亦给占位：空占位 +
+            // 无框输入在 HStack 内宽度塌缩
+            // 至近零，真机点不中（2026-12-28
+            // 天气两密钥项点按无反应定因）。
+            if field.type == .secret {
+                return Lang.t(state.hasValue
+                    ? "bridge.plugin_config_set"
+                    : "bridge.plugin_config_unset")
             }
             return ""
         }
@@ -209,17 +215,21 @@ struct BridgePluginConfigForm: View {
                     .keyboardType(field.isCoordinate
                         ? numericKeyboard(field) : .default)
                     .accessibilityLabel(field.label)
+                    .configInputBox(f14)
             case .secret:
                 HStack(spacing: 12) {
                     SecureField(placeholderText(state),
                                 text: secretBinding(field.key))
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .accessibilityLabel(field.label)
+                        .configInputBox(f14)
                     if state.hasValue {
                         Button(Lang.t("bridge.plugin_config_clear")) {
                             ui.secretClears.insert(field.key)
                             ui.secretDrafts[field.key] = ""
                         }.font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.dangerFg)
+                        .frame(minHeight: 44)
                     }
                 }
                 // 天气 key 被服务端拒绝明示
@@ -242,6 +252,7 @@ struct BridgePluginConfigForm: View {
                           prompt: Text(placeholderText(state)))
                     .keyboardType(numericKeyboard(field))
                     .accessibilityLabel(field.label)
+                    .configInputBox(f14)
             case .boolean:
                 Toggle(field.label, isOn: boolBinding(field.key)).labelsHidden()
                     .tint(T.switchOn).accessibilityLabel(field.label)
@@ -382,5 +393,36 @@ struct BridgePluginConfigForm: View {
             ui.notice = Lang.t("bridge.plugin_config_invalid")
             ui.noticeOk = false
         }
+    }
+}
+
+/// 配置输入框单源：满宽 + 44 高热区 +
+/// 可见框面（Web panel 输入框同口径
+/// flex:1/描边/内距）。无框无帧时空
+/// secret 字段在 HStack 内按占位宽塌缩、
+/// 不可见且点不中（2026-12-28 真机
+/// 天气两密钥项定因），文本/数字同族
+/// 一并入框防同病。
+private extension View {
+    func configInputBox(_ size: CGFloat) -> some View {
+        font(FontFactory.font(size: size, weight: .regular))
+            .foregroundStyle(T.textMain)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 44,
+                   alignment: .leading)
+            .background(
+                RoundedRectangle(
+                    cornerRadius: Radius.controlS,
+                    style: .continuous)
+                    .fill(T.fillHoverStrong))
+            .overlay(
+                RoundedRectangle(
+                    cornerRadius: Radius.controlS,
+                    style: .continuous)
+                    .strokeBorder(T.glassBorder,
+                                  lineWidth: 0.5))
+            .contentShape(RoundedRectangle(
+                cornerRadius: Radius.controlS,
+                style: .continuous))
     }
 }
