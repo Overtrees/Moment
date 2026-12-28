@@ -8,10 +8,17 @@
 // → 在席守卫 memo_busy → 快照先行 → flushedNode
 // 重组 → Library.persist → 回读校验。
 // 块型面：文本族 paragraph/heading/todo/quote/
-// callout/codeBlock + 列表 bulleted-list/
-// numbered-list + divider；媒体/卡块构造不在本
-// 面（附件字节通道未入册，调用回 invalid_params
-// 点名，不造空源卡）。
+// callout/codeBlock + 公式 mathBlock/formula +
+// 列表 bulleted-list/numbered-list + divider +
+// 卡族 musicCard/link-card（url 必填、status
+// loading 同粘贴成卡形）/imgTextCard/
+// imageTextRow（text 占位同斜杠形，图经附件
+// 通道后塞）。image/gallery/attachment/video/
+// embedCard 构造不在本面（字节须附件句柄通道，
+// iOS 注入未落地，调用回 invalid_params 点名，
+// 不造空源卡）。2026-12-28 编辑页 census 补齐
+// （docs/EDITOR-COVERAGE-CENSUS.md）：不新造
+// 工具，扩既有三件入参面，注册表仍 65 件。
 
 import Foundation
 
@@ -19,12 +26,20 @@ enum BridgeBodyTools {
     static let textTypes: [String] = [
         "paragraph", "heading", "todo", "quote",
         "callout", "codeBlock",
+        "mathBlock", "formula",
     ]
     static let listTypes: [String] = [
         "bulleted-list", "numbered-list",
     ]
+    /// 卡族：music/link 认 url（+可选 title），
+    /// 图文两型认 text（图位留附件通道）。
+    static let cardTypes: [String] = [
+        "musicCard", "link-card",
+        "imgTextCard", "imageTextRow",
+    ]
     static var creatableTypes: [String] {
-        textTypes + listTypes + ["divider"]
+        textTypes + listTypes + cardTypes
+            + ["divider"]
     }
 
     private static func newBlockId() -> String {
@@ -88,9 +103,49 @@ enum BridgeBodyTools {
                 "children": items,
             ]
             if type == "numbered-list" {
-                node["attrs"] = [String: Any]()
+                // 起始号：start>1 落 attrs.start，
+                // =1 缺省形不落键（core 同口径）。
+                var attrs = [String: Any]()
+                if let st = (spec["start"]
+                        as? NSNumber)?.intValue,
+                   st > 1 {
+                    attrs["start"] = st
+                }
+                node["attrs"] = attrs
             }
             return .success(node)
+        }
+        if cardTypes.contains(type) {
+            if type == "musicCard"
+                || type == "link-card" {
+                guard let url = spec["url"]
+                        as? String,
+                      url.hasPrefix("http://")
+                        || url.hasPrefix("https://")
+                else {
+                    return .failure(.invalidParams(
+                        "card block requires "
+                        + "http(s) url"))
+                }
+                var node: [String: Any] = [
+                    "id": id, "type": type,
+                    "url": url,
+                    "status": "loading",
+                ]
+                if let t = spec["title"]
+                        as? String, !t.isEmpty {
+                    node["title"] = t
+                }
+                return .success(node)
+            }
+            // 图文两型：text 占位同斜杠落盘形
+            // （node.text），图经附件通道后塞
+            // fileId，不在本面造空源图。
+            let text = spec["text"] as? String ?? ""
+            return .success([
+                "id": id, "type": type,
+                "text": text,
+            ])
         }
         guard let text = spec["text"] as? String else {
             return .failure(.invalidParams(
@@ -422,12 +477,65 @@ enum BridgeBodyTools {
                 ].contains(lv) ? lv : "note"
                 touched = true
             }
+        } else if type == "numbered-list",
+                  let st = (args["start"]
+                      as? NSNumber)?.intValue {
+            // 仅改起始号不重建 items（正文保真）。
+            var attrs = node["attrs"]
+                as? [String: Any] ?? [:]
+            if st > 1 { attrs["start"] = st }
+            else { attrs.removeValue(forKey: "start") }
+            node["attrs"] = attrs
+            touched = true
+        } else if cardTypes.contains(type)
+            || type == "image"
+            || type == "gallery" {
+            // 卡/媒体既有块只改文本位：图文
+            // text、媒体 caption、音乐/链接
+            // url+title；fileId/items 等附件
+            // 字段恒不动（字节通道不在本面）。
+            if type == "imgTextCard"
+                || type == "imageTextRow",
+               let text = args["text"] as? String {
+                node["text"] = text
+                touched = true
+            }
+            if type == "image" || type == "gallery",
+               let cap = args["caption"] as? String {
+                if cap.isEmpty {
+                    node.removeValue(forKey: "caption")
+                } else {
+                    node["caption"] = cap
+                }
+                touched = true
+            }
+            if type == "musicCard"
+                || type == "link-card" {
+                if let url = args["url"] as? String {
+                    guard url.hasPrefix("http://")
+                        || url.hasPrefix("https://")
+                    else {
+                        return .failure(
+                            .invalidParams(
+                                "card url must be "
+                                + "http(s)"))
+                    }
+                    node["url"] = url
+                    node["status"] = "loading"
+                    touched = true
+                }
+                if let t = args["title"] as? String {
+                    node["title"] = t
+                    touched = true
+                }
+            }
         }
         guard touched else {
             return .failure(.invalidParams(
                 "no updatable field for block type "
                 + "\(type) (text/checked/level/"
-                + "variant/lang/items)"))
+                + "variant/lang/items/start/"
+                + "caption/url/title)"))
         }
         nodes[idx] = node
         return commitNodes(
@@ -485,6 +593,9 @@ enum BridgeBodyTools {
             } else {
                 spec["text"] = nodeText(old)
             }
+            if let st = args["start"] {
+                spec["start"] = st
+            }
         } else if target != "divider" {
             if listTypes.contains(oldType) {
                 spec["text"] = (old["children"]
@@ -505,6 +616,17 @@ enum BridgeBodyTools {
             }
             if let l = args["lang"] {
                 spec["lang"] = l
+            }
+            // 转卡族：url/title 透传（music/link
+            // 缺 url 由 makeNode 点名拒，不造空卡）。
+            if let u = args["url"] {
+                spec["url"] = u
+            }
+            if let t = args["title"] {
+                spec["title"] = t
+            }
+            if let st = args["start"] {
+                spec["start"] = st
             }
         }
         switch makeNode(spec) {
