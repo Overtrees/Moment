@@ -310,8 +310,12 @@ fi
 # 内）；增量归因运行模式审计/配置输入框/插件
 # 详情 UX 三笔 Web 面（panel.js 与五语文案）。
 # DIST 基数=总-津贴2,365,536+3,000，WASM 不变。
-DIST_BUDGET=6386196
-WASM_BUDGET=4438297
+# 2026-12-28 骨架三期/详情动作栏/调用拦截/双栏限高/
+# 玻璃可读叠加本地实测 dist 总 8,778,442 B、主 wasm
+# 4,439,721 B（CI #1142 verify rustweb 红定因同笔）；
+# DIST 基数=总-津贴2,365,536+3,000，WASM=实测+3,000。
+DIST_BUDGET=6415906
+WASM_BUDGET=4442721
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -1549,8 +1553,10 @@ TOK="$WEB/styles/tokens.css"
 # content<control<overlay 与磨砂可见定版（2026-12-27
 # fix_web_glass_frost：内容 .52/.58 最透、浮层 .58/.64
 # 中档、控件 .60/.66 保字可读）冲突，改判锁行为——
-# 三档 alpha 上限 ≤0.66（磨砂可见上限，与
-# probe_glass_frost 同账）且内容最透、同档浅<深，
+# 内容/控件档 alpha 上限 ≤0.66（磨砂可见上限，与
+# probe_glass_frost 同账），浮层档 ≤0.78（2026-12-28
+# 菜单压饱和图卡可读改判：染层透28/22保磨砂、副文
+# 箭头不被背板吞）；内容最透、同档浅<深，
 # 不再锁 control/overlay 相对序；负对照在位（超上限
 # 与内容非最透的合成序必判红）。滤镜 = blur+saturate
 # 浅/深对（同档 blur 同值、
@@ -1581,20 +1587,25 @@ for tier in ("CONTENT", "CONTROL", "OVERLAY"):
     elif tail:
         fail.append(f"§24 --glass-{tier.lower()}-bg 不应有相对色尾段（现 {tail}）")
 def glass_alpha_ok(seq):
-    # seq = [content, control, overlay]：上限 ≤0.66 且内容最透
-    return None not in seq and max(seq) <= 0.66 \
+    # seq = [content, control, overlay]：内容/控件
+    # ≤0.66、浮层 ≤0.78 且内容最透
+    return None not in seq and seq[0] <= 0.66 \
+        and seq[1] <= 0.66 and seq[2] <= 0.78 \
         and seq[0] < seq[1] and seq[0] < seq[2]
-# 负对照：超上限（旧浮层 .80 盖磨砂形）与内容非最透必红，
-# 定版序（内容最透、控件最高）必绿——判据本身先自证。
+# 负对照：超上限（旧浮层 .80 盖磨砂形/控件 .72）、
+# 内容非最透必红，定版序（浅 .52/.60/.72、深
+# .58/.66/.78）必绿——判据本身先自证。
 if glass_alpha_ok([0.52, 0.60, 0.80]) \
-        or glass_alpha_ok([0.60, 0.52, 0.58]) \
-        or not glass_alpha_ok([0.52, 0.60, 0.58]):
+        or glass_alpha_ok([0.52, 0.72, 0.72]) \
+        or glass_alpha_ok([0.60, 0.52, 0.72]) \
+        or not glass_alpha_ok([0.52, 0.60, 0.72]) \
+        or not glass_alpha_ok([0.58, 0.66, 0.78]):
     fail.append("§24 玻璃 alpha 判据负对照失效（超上限/内容非最透未判红或定版序误红）")
 if all(len(tiers[t]) >= 4 for t in tiers):
     for i in (2, 3):
         seq = [alpha(tiers[t][i]) for t in ("CONTENT", "CONTROL", "OVERLAY")]
         if not glass_alpha_ok(seq):
-            fail.append(f"§24 玻璃 alpha 应三档上限≤0.66 且内容最透（第 {i - 1} 段现 {seq}）")
+            fail.append(f"§24 玻璃 alpha 应内容/控件≤0.66、浮层≤0.78 且内容最透（第 {i - 1} 段现 {seq}）")
 blurs = {}
 for tier in ("CONTENT", "CONTROL", "OVERLAY"):
     ft = cascade(f"TOKALL_GLASS_{tier}_FILTER")
@@ -1694,7 +1705,7 @@ for f in fail:
     print("✗ " + f)
 sys.exit(1 if fail else 0)
 PYEOF
-[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 上限≤0.66+内容最透（负对照在位）、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联结构与 alpha 内容/控件≤0.66、浮层≤0.78+内容最透（负对照在位）、滤镜 blur/saturate 档序、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对可展开、内联字面量认 control 令牌、构建双展开与减少透明关断在位"
 
 # --- 25) 设置页分区锁（2026-12-27 十二条重构改判，
 # 取代同日扩展融合五组形态）：无分组标题标签、无副
@@ -1711,8 +1722,10 @@ sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
 sp_vis=$(sp_ln 'settings\.visual\\"')
 sp_lang=$(sp_ln 'settings\.language\\"')
 sp_ext=$(sp_ln 'settings\.extensions\\"')
-sp_notif=$(sp_ln 'supported_rows')
-sp_loc=$(sp_ln 'for (row, label) in perm_view')
+# 权限行认渲染循环序（2026-12-28 改判：supported_rows
+# 是渲染前数据准备恒在扩展行前，旧锚认准备点属锁滞后；
+# 准备点在位由下方计数守，通知<定位认表序）
+sp_perm=$(sp_ln 'for (row, label) in perm_view')
 perm_notif=$(grep -n 'item_notifications' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
 perm_loc=$(grep -n 'item_location' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
 sp_bak=$(sp_ln 'settings\.backup\\"')
@@ -1721,17 +1734,16 @@ sp_ver=$(sp_ln 'settings\.version\\"')
 sp_bg=$(sp_ln 'settings\.background\\"')
 sp_font=$(sp_ln 'settings\.font_size\\"')
 if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
-   && [ -n "$sp_notif" ] && [ -n "$sp_loc" ] \
+   && [ -n "$sp_perm" ] \
    && [ -n "$sp_bak" ] && [ -n "$sp_guide" ] \
    && [ -n "$sp_ver" ] && [ -n "$sp_bg" ] \
    && [ -n "$sp_font" ] \
    && [ "$sp_vis" -lt "$sp_lang" ] \
    && [ "$sp_lang" -lt "$sp_ext" ] \
-   && [ "$sp_ext" -lt "$sp_notif" ] \
-   && [ "$sp_notif" -lt "$sp_loc" ] \
-   && [ "$sp_loc" -lt "$sp_bak" ] \
+   && [ "$sp_ext" -lt "$sp_perm" ] \
+   && [ "$sp_perm" -lt "$sp_bak" ] \
+   && [ "$(sp_cnt 'supported_rows')" = 1 ] \
    && [ -n "$perm_notif" ] && [ -n "$perm_loc" ] \
-   && [ "$perm_notif" -lt "$perm_loc" ] \
    && [ "$perm_notif" -lt "$perm_loc" ] \
    && [ "$sp_bak" -lt "$sp_guide" ] \
    && [ "$sp_guide" -lt "$sp_ver" ] \
@@ -1752,7 +1764,7 @@ if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
    && [ "$(sp_cnt 'on_language')" = 2 ]; then
   ok "设置十二条锁：界面视觉<语言<扩展<通知<定位<备份<指南<版本号+视觉页背景色<文字大小（分组标题/编辑卡/通知卡/诊断入口/应用权限入口/关于旧形态零残留）"
 else
-  bad "设置分区漂移：视觉=$sp_vis 语言=$sp_lang 扩展=$sp_ext 通知=$sp_notif 定位=$sp_loc 备份=$sp_bak 指南=$sp_guide 版本=$sp_ver 背景=$sp_bg 字号=$sp_font"
+  bad "设置分区漂移：视觉=$sp_vis 语言=$sp_lang 扩展=$sp_ext 权限循环=$sp_perm 备份=$sp_bak 指南=$sp_guide 版本=$sp_ver 背景=$sp_bg 字号=$sp_font"
 fi
 # §24 附 手势三级命名值锁（与原生 SR-4 同账）：行键
 # settings.gesture_quick_view 五语 = 手势速览组、页标题键
@@ -2026,7 +2038,9 @@ PYEOF
 # 图区高钳跨端单源：iOS HeightCappedLayout cap 解析派生。
 BLKC="$WEB/src/blocks.rs"
 ISZ="$WEB/src/imgsize.rs"
-ITC_CAP=$(grep -oE 'HeightCappedLayout\(cap: [0-9.]+\)' "$ROOT/rust/apps/ios/app/MomentAttachmentBlocks.swift" | grep -oE '[0-9.]+' | head -1)
+# cap 认 mediaCap ?? 默认值（2026-12-28 双栏限高注入
+# mediaCap，单列默认 468 与 Web 满宽钳同值）
+ITC_CAP=$(grep -oE 'cap: mediaCap \?\? [0-9.]+' "$ROOT/rust/apps/ios/app/MomentAttachmentBlocks.swift" | grep -oE '[0-9.]+$' | head -1)
 [ -n "$ITC_CAP" ] || bad "iOS HeightCappedLayout cap 解析失败（图区高钳单源缺失，零回落）"
 grep '^\.editor-body \.img-text-card {' "$EDC" | grep -q "; width: $CSS_FULL;" || bad ".img-text-card 缺显式满宽声明（满宽单点）"
 ITCWRAP=$(grep '^\.editor-body \.img-text-card \.itc-img-wrap {' "$EDC")
@@ -2311,7 +2325,7 @@ CARD = "background: var(--glass-content-bg)"
 for css, sel, name in [
     (ed, ".itc-placeholder", "图文卡图区占位"),
     (ed, ".itr-img", "图文行图区"),
-    (ed, ".gallery-empty-tile {", "画廊空瓦"),
+    (ed, "\n.gallery-empty-tile {", "画廊空瓦"),
     (ed, ".gallery-add-bar", "画廊操作条"),
     (ed, ".lkc-cover", "链接卡封面"),
     (ed, ".link-card-skeleton-cover", "链接卡骨架封面"),
@@ -9624,10 +9638,13 @@ if "on_diag" in settings or "on_diag" in main:
 if settings.count("on_visual.call") != 1 \
         or '"visual"' not in main:
     fail.append("界面视觉入口/路由缺失")
-# 应用权限在扩展卡扩展项下方（条3/4/7）：扩展行
-# <通知<定位<数据卡，且无权限组/通知组/入口行
+# 应用权限在扩展卡扩展项下方（条3/4/7）：认渲染
+# 序扩展卡<扩展行<权限行循环<数据卡（2026-12-28
+# 改判：supported_rows 是渲染前数据准备、恒在
+# 扩展行之前，旧锚认准备点非渲染点属锁滞后；
+# 准备点在位由下方 needle 单独守）
 _seq = [settings.find(k) for k in
-        ("settings.extensions\\\"", "supported_rows",
+        ("set-g-extensions", "settings.extensions\\\"",
          "for (row, label) in perm_view", "set-g-data")]
 if any(x < 0 for x in _seq) or _seq != sorted(_seq):
     fail.append(f"应用权限未在扩展项下方 {_seq}")
@@ -10510,7 +10527,33 @@ for k in ("create","data","diag","connect","plugin","weather","safe","warn","dan
     v=_resolve(f"--icon-{k}").lstrip("#")
     if not _re.fullmatch(r"[0-9a-fA-F]{6}",v): fail.append(f"语义色深档不可解析 {k}={v}")
     elif _cr(v)<3.0: fail.append(f"语义色深色对比不足 {k} {_cr(v):.2f}<3")
-if setr.count("var(--icon-")<10: fail.append("设置行语义色不足")
+# 设置行语义色认渲染行为不认字面计数（2026-12-28
+# 改判：权限行骨架表驱动后色经 row.tone.
+# icon_color() 单点、settings.rs 字面少 2 属锁
+# 滞后）：每行 SetRowIcon 色源须语义令牌或
+# tone 映射（版本 info 中性次级唯一例外），
+# tone 每臂回语义令牌，支持行须有图标进渲染，
+# 手势 tone 类须在 base.css 有定义。负对照：
+# 任一行改硬编色/tone 臂改非语义即红。
+_srows=_re.findall(r'SetRowIcon \{ name: ([^,]+), color: ([^}]+) \}',setr)
+if not _srows: fail.append("设置行图标缺失")
+for _nm2,_col in _srows:
+    _col=_col.strip()
+    if _nm2.strip()=='"info"' and _col=='"var(--text-secondary)"': continue
+    if not (_re.fullmatch(r'"var\(--icon-[a-z]+\)"',_col) or _col=="row.tone.icon_color()"):
+        fail.append(f"设置行色源非语义 {_nm2.strip()} {_col}")
+if not any(c.strip()=="row.tone.icon_color()" for _,c in _srows):
+    fail.append("权限行未认 tone 映射")
+_perm=Path("rust/apps/web/src/permissions.rs").read_text()
+_arms=_re.findall(r'PermTone::\w+ => "([^"]+)"',_perm)
+if not _arms or any(not _re.fullmatch(r'var\(--icon-[a-z]+\)',a) for a in _arms):
+    fail.append("tone 映射非全语义令牌")
+for _blk in _re.findall(r'PermRow \{(.*?)\n    \},',_perm,_re.S):
+    if "support: Support::Supported" in _blk and "icon: Some(" not in _blk:
+        fail.append("支持权限行缺图标")
+_base=Path("rust/apps/web/styles/base.css").read_text()
+for _cls in sorted(set(_re.findall(r'"(icon-tone-[a-z]+)"',setr))):
+    if f".{_cls} {{" not in _base: fail.append("手势 tone 类无定义 "+_cls)
 if "guide_icon_color" not in guide: fail.append("指南语义色缺")
 if "slash_icon_color" not in render: fail.append("斜杠语义色缺")
 # 语义色认类名不认内联（§39 F-2 棘轮）：三消费面须
@@ -10519,7 +10562,12 @@ for _nm,_tx in (("guide",guide),("render",render),("settings",setr)):
     if "icon-tone-" not in _tx: fail.append(_nm+" 语义色类消费缺")
 if 'style: "color:{guide_icon_color' in guide or 'style: "color:{slash_icon_color' in render:
     fail.append("语义色内联回潮")
-if layers.count("var(--icon-")<6: fail.append("编辑菜单语义色不足")
+# 编辑菜单同口径认行为：每枚 menu-icon stroke
+# 须令牌源（--icon-*/--panel-icon-*/菜单令牌），
+# 硬编色回潮即红，不认字面计数。
+_mstrokes=_re.findall(r'class: "menu-icon".*?stroke: "([^"]+)"',layers)
+if not _mstrokes or any(not _re.fullmatch(r'var\(--[\w-]+\)',s) for s in _mstrokes):
+    fail.append("编辑菜单图标色源非令牌")
 if "var(--cat-" in panel or "#34c759" in panel: fail.append("面板直认cat/硬编回潮")
 # 负对照：锁定异色/备份硬编 accent 回潮即红
 for rel in ("rust/apps/web/src/note_lock_gate.rs","rust/apps/web/src/note_lock_admin.rs"):
@@ -10868,13 +10916,21 @@ const noLayout={...man}; delete noLayout.configLayout;
 assert(!new TextDecoder().decode(
  H.signaturePayload(noLayout,"body"))
  .includes("cfgL"),"no layout no cfgL");
-// 双签名旧路：legacy 载荷无 cfgL 且与无
-// layout 载荷逐字节等（旧宿主可验 signature）
-assert(new TextDecoder().decode(
- H.legacySignaturePayload(man,"body"))
- ===new TextDecoder().decode(
- H.signaturePayload(noLayout,"body")),
- "legacy payload equals no-layout payload");
+// 单签退役负对照（64700f3b 双签名兼容退役、
+// 只留全载荷单签）：legacy 载荷面不存在，
+// 残留第二签名段解析即标记待拒（verifyPackage
+// 认 hasLegacySecondSignature 拒，conformance
+// 单签向量同守）
+assert(typeof H.legacySignaturePayload==="undefined",
+ "legacy payload retired");
+const legacyPkg=H.parsePackage("/* moment-plugin\n"
+ +JSON.stringify({id:"a.b",name:"n",
+  version:"1.0.0",apiVersion:"1.0",author:"au",
+  tools:["notes_list"],signature:"AAAA",
+  signatureV2:"BBBB"})
+ +"\n*/\nreturn 1;");
+assert(legacyPkg.manifest.hasLegacySecondSignature===true,
+ "legacy second signature flagged");
 // 坏 layout 解析不拒、签名覆盖、渲染降级
 const pkg=H.parsePackage("/* moment-plugin\n"
  +JSON.stringify({id:"a.b",name:"n",
