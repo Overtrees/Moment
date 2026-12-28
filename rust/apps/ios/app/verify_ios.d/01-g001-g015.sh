@@ -1252,10 +1252,11 @@ fi
 echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
 # G 分组序（扩展融合改判 2026-12-27）：通用→扩展→数据→权限→其他，
 # 定义序认组函数、展示序由 [348] 锁 body 组装（原 [344] 撞号顺延）。
-ln_app=$(grep -n 'visualSection' "$SETALL" | head -1 | cut -d: -f1)
-ln_ext=$(grep -n 'extensionsSection' "$SETALL" | head -1 | cut -d: -f1)
-ln_dat=$(grep -n 'dataSection' "$SETALL" | head -1 | cut -d: -f1)
-ln_oth=$(grep -n 'otherSection' "$SETALL" | head -1 | cut -d: -f1)
+# 线N改判：四卡序认settingsRows声明表段键序（骨架分期四整替段函数，乱序/缺段即红）
+ln_app=$(grep -n 'key: "visual", page: .root' MomentTextSize.swift | head -1 | cut -d: -f1)
+ln_ext=$(grep -n 'key: "extensions", page: .root' MomentTextSize.swift | head -1 | cut -d: -f1)
+ln_dat=$(grep -n 'key: "data", page: .root' MomentTextSize.swift | head -1 | cut -d: -f1)
+ln_oth=$(grep -n 'key: "other", page: .root' MomentTextSize.swift | head -1 | cut -d: -f1)
 if [ -n "$ln_app" ] && [ -n "$ln_ext" ] \
    && [ -n "$ln_dat" ] && [ -n "$ln_oth" ] \
    && [ "$ln_app" -lt "$ln_ext" ] \
@@ -1268,7 +1269,9 @@ fi
 SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
 # S1 卡距（2026-12-27 改判）：无组头，
 # 四卡统一 top 12、分组键零消费。
-if [ "$(echo "$SV" | grep -c 'padding(.top, 12)')" -ge 4 ] \
+# 线N改判：四卡共用rootCard单点top12（声明表迭代，删单点即红）
+if echo "$SV" | grep -A2 'glassCard(radius: Radius.panel)' | grep -q 'padding(.top, 12)' \
+   && echo "$SV" | grep -q 'rootCard($0)' \
    && ! echo "$SV" | grep -q '"settings.data"'; then
   ok "S1 四卡卡距 top12/无组头"
 else
@@ -1286,14 +1289,15 @@ else
 fi
 sv_ln() { echo "$SV" | grep -n "$1" | tail -1 | cut -d: -f1; }
 sv_cnt() { echo "$SV" | grep -c "$1"; }
-p_app=$(sv_ln '"settings.visual"')
-p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
+# 线N改判：行归属认声明表行序（语言行在visual段内、指南在other段、天气不在根表）
+p_app=$(grep -n 'titleKey: "settings.visual"' MomentTextSize.swift | head -1 | cut -d: -f1)
+p_lang=$(grep -n 'titleKey: "settings.language"' MomentTextSize.swift | head -1 | cut -d: -f1)
 p_wea=$(sv_ln '"settings.weather"') # 分组差项批：天气归扩展，设置行零残留
-p_grow=$(sv_ln '"guide.title"')
+p_grow=$(grep -n 'titleKey: "guide.title"' MomentTextSize.swift | head -1 | cut -d: -f1)
 if [ -n "$p_app" ] && [ -n "$p_lang" ] \
    && [ -z "$p_wea" ] && [ -n "$p_grow" ] \
    && [ "$p_app" -lt "$p_lang" ] \
-   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
+   && [ "$(grep -c 'key: "language", kind: .nav' MomentTextSize.swift)" = 1 ] \
    && [ "$p_lang" -lt "$p_grow" ]; then
   ok "SR-2 行归属：语言∈视觉卡 / 天气归扩展不在设置 / 指南∈其他卡"
 else
@@ -1303,7 +1307,9 @@ if python3 - "$SETALL" "$UITESTALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
-ok = ('"visual,extensions,data,other"' in src
+# 线N改判：sections串认声明表派生（map key joined），uitest前缀期望不变
+ok = ('SettingsSkeleton.sections(page: .root).map' in src
+      and 'joined(separator: ",")' in src
       and '"visual,extensions,"' in uit
       and "appearance,data,tips,about" not in src
       and "appearance,data,tips,about" not in uit)
@@ -1362,15 +1368,18 @@ for lit, want in (
 ):
     if seg.count(lit) != want:
         ok = False
-order = ["visualSection", "extensionsSection",
-         "dataSection", "otherSection"]
-pos = [seg.rfind(x) for x in order]
+# 线N改判：四卡序与行归属认声明表（MomentTextSize骨架表）
+decl = pathlib.Path("MomentTextSize.swift").read_text(encoding="utf-8")
+order = ['key: "visual", page: .root',
+         'key: "extensions", page: .root',
+         'key: "data", page: .root',
+         'key: "other", page: .root']
+pos = [decl.find(x) for x in order]
 if any(x < 0 for x in pos) or pos != sorted(pos):
     ok = False
 if '"settings.weather"' in seg:
     ok = False
-gen = seg[seg.find("visualSection"):
-          seg.find("extensionsSection")]
+gen = decl[decl.find(order[0]):decl.find(order[1])]
 if not (0 <= gen.find('"settings.visual"')
         < gen.find('"settings.language"')):
     ok = False

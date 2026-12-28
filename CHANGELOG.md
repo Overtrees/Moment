@@ -13,6 +13,8 @@
 
 ## 未发布
 
+- CI 静态存量清账批二（2026-12-28，线 N）：设置簇锁改判认 settingsRows 声明表与 rootCard 单点（G/S1/SR-2/SR-3/SR-5/W18-5/PC44-6/RB151，段函数整替后锁认旧式）、桥/权限页构造带互链参改判（B16-7/BR126）、B16-3 工具枚举补四件与协议清单镜像（B25-10）、设置写白名单改判三键（B16-16）。
+
 - CI 静态存量清账批一（2026-12-28，线 N）：三新文件入册（MomentBridgePluginAttachments/MomentEditorCompose/MomentEditorSelectAll 各增一遍 primary+全遍输入+链接，锚值 312→315，附件文件此前不在构建名单为真缺陷）、DiagCoverage 认领四文件、B16-24 清单哈希按 65 件复算+连接器 ALLOWED 补四件、@State 三处迁 ObservableObject 状态盒（fieldFocus/linkFieldFocused/atomDraftFocused，$ 投影改 Binding）、7c 豁免登记三键、I5 sim 夹具豁免随立。静态红 80→批一后复跑核账，Swift 真编译待 CI、真机终判未报。
 
 - 宿主缺口补齐（2026-12-28，锁 [401]）：桥工具 62→65 新增 plugins_manage（ops+两段提交+宿主专属防套娃，install/update 仅商店索引件认 sha 对账/验签/条目对账单源，更新权限 diff/换钥回码拒须扩展页确认，config_set 非密整批校验、secret 整批拒）、notes_update_meta（write+加密帧改标题/置顶）、backup_snapshots_list（ops 只读闭环恢复面）；扩 plugins_list 授权态、editor 选区 offsets 与 focus offset+length 区间（超长拒不钳制）、设置白名单 recycleAutopurge/diagTrace、export_note 多篇 ids 合并（md/html、2..50 篇、512KiB 上限分块续读）；moment.d.ts 补 net/config/attachments 类型；Web plugins_run 补实现、两段令牌账模块级根治 relay 跨调丢失；relay 恢复描述过期修正。G2 合并同批线 K/J 重叠项：featureEnabled 翻 true、Web 媒体/卡型面同步 18 型、d.ts 双端已注入表述，编辑页 census 真缺口清零（直达+可达 65/71=92%）。故意不开放 12 项不动。Swift 真编译待 CI、真机终判未报，Web 只改源码未部署。

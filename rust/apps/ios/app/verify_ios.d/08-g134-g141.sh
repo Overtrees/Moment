@@ -663,9 +663,9 @@ if subp:
                  "RecycleBinView(library:",
                  "UserGuideView(",
                  "LanguageView()",
-                 "BridgeSettingsView()",
+                 "BridgeSettingsView(", # 线N改判：互链参构造
                  "DiagView(library:",
-                 "PermissionsView()"):
+                 "PermissionsView(") # 线N改判：互链参构造:
         if page not in subp:
             problems.append(
                 "BR126-3 destination page missing: "

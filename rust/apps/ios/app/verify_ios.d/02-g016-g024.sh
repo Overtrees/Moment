@@ -95,7 +95,9 @@ for t in bridge_status app_state diag_tail \
          notes_batch export_note events_subscribe \
          events_unsubscribe events_poll \
          diag_stream_snapshot queue_list \
-         queue_result plugins_list plugin_config_get; do
+         queue_result plugins_list plugin_config_get \
+         plugins_run plugins_manage notes_update_meta \
+         backup_snapshots_list; do
   grep -q "\"$t\"" "$BPROTO" || toolsok=0
 done
 # 阶段三改判（2026-12-26 裁定 A）：正文四件+批量
@@ -148,7 +150,7 @@ problems = []
 for lit, src, where in (
         ("case .bridge", sv, "SETALL"),
         ('"settings.bridge"', sv, "SETALL"),
-        ("BridgeSettingsView()", sv, "SETALL"),
+        ("BridgeSettingsView(", sv, "SETALL"), # 线N改判：构造带onOpenPermissions互链参
         ("struct BridgeSettingsView", bset, "BSET")):
     if lit not in src:
         problems.append(f"{where} missing {lit}")
@@ -243,15 +245,17 @@ if [ -n "$protonames" ] && [ "$protonames" = "$relaynames" ]; then
 else
   bad "B16-15 App/中继工具清单不一致"
 fi
-# B16-16 设置写白名单（M2）：toggleRegistry 只含 diagAutodel；天气 key
+# B16-16 设置写白名单（M2，线N改判G2扩三键）：toggleRegistry 只含 diagAutodel/recycleAutopurge/diagTrace；天气 key
 # 只有清（removeObject自填覆盖）无写——桥六文件 weatherKey_ 仅此一处落点。
 tgset=$(sed -n '/static let toggleRegistry/,/\]/p' "$BTOOLSALL" \
   | grep -o '"[a-zA-Z_]*"' | tr -d '"')
 wkline=$(grep -h 'clearCustomKey' "$BPROTO" "$BTRANS" \
   "$BRIDGEALL" "$BTOOLSALL" "$BOPSALL" "$BSET")
-if census @e wkline "$wkline" 'clearCustomKey(provider)' P && [ "$tgset" = "diagAutodel" ] \
+if census @e wkline "$wkline" 'clearCustomKey(provider)' P && [ "$tgset" = "diagAutodel
+recycleAutopurge
+diagTrace" ] \
    && [ "$(echo "$wkline" | wc -l | tr -d ' ')" = 1 ]; then
-  ok "B16-16 开关白名单仅 diagAutodel + 天气 key 只清不写"
+  ok "B16-16 开关白名单三键 + 天气 key 只清不写"
 else
   bad "B16-16 设置写白名单漂移或出现经桥写天气 key 路径"
 fi
@@ -900,7 +904,9 @@ fi
 SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
 # 2026-12-27 改判：无组头，其他卡卡距
 # top 12 与四卡统一。
-if echo "$SV2" | grep -A20 'otherSection' | grep -q 'padding(.top, 12)' \
+# 线N改判：其他卡与四卡共用rootCard单点top12（声明表迭代）
+if echo "$SV2" | grep -A2 'glassCard(radius: Radius.panel)' | grep -q 'padding(.top, 12)' \
+   && grep -q 'key: "other", page: .root' MomentTextSize.swift \
    && ! echo "$SV2" | grep -q '"settings.other"'; then
   ok "W18-5 其他卡卡距 top12/无组头（重构改判）"
 else

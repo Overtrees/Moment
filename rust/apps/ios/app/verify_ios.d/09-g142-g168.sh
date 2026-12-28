@@ -533,13 +533,16 @@ if "library.restorePendingDeletion(id: id)" \
         "RB151-3 toast undo not via restore core")
 
 # RB151-4
+# 线N改判：回收行认声明表recycle行（titleKey+route），标题经rootRow Lang.t(row.titleKey)消费
 for needle in ("case .recycle:",
-               "nav.open(.recycle)",
                '"openRecycle"',
-               'Lang.t("recycle.title")',
                "library.pendingDeletions.count"):
     if needle not in sv:
         problems.append("RB151-4 settings: " + needle)
+if 'key: "recycle", kind: .nav' not in allsrc \
+        or 'titleKey: "recycle.title"' not in allsrc \
+        or "route: .recycle" not in allsrc:
+    problems.append("RB151-4 settings: decl recycle row")
 
 # RB151-5
 if "library.pendingDeletions.values.sorted" \

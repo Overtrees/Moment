@@ -382,10 +382,12 @@ if python3 - <<'PYEOF'
 import pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
 adv = pathlib.Path("MomentSettingsAdvanced.swift").read_text(encoding="utf-8")
+# 线N改判：入口行认声明表appPermissions行route=.permissions，目的地认SettingsSubPage
+decl = pathlib.Path("MomentTextSize.swift").read_text(encoding="utf-8")
 ok = ('case .permissions: return "permissions"' in root
       and '"openPermissions"' in root
-      and 'SetRow(title: Lang.t("perm.app_title")' in root
-      and 'nav.open(.permissions)' in root
+      and 'key: "appPermissions"' in decl
+      and 'route: .permissions' in decl
       and 'case .permissions:' in adv
       and 'PermissionsView(' in adv)
 sys.exit(0 if ok else 1)
