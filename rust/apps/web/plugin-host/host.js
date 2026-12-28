@@ -5,7 +5,7 @@
 // 需跨源隔离）、manifest Ed25519 验签、声明∩授权
 // 权限交集、商店/已安装最小面。
 // 工具注册表与 iOS/relay 四方对账（conformance
-// 脚本实读本文件 REGISTRY 段）；现行实现 46 件
+// 脚本实读本文件 REGISTRY 段）；现行实现 48 件
 // （全部生产工具：首波十件 + 工具分发补齐批 +
 // 本批剩余 20 件 ops/rescue/settings 写/editor
 // 导航/永删/快照恢复），13 件 testOnly 永不实现、
@@ -38,11 +38,12 @@
   const REGISTRY = {
     protocolVersion: "2025-06-18",
     apiVersion: "1.0",
-    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result"],
+    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get"],
+    hostOnly: ["plugins_list","plugin_config_get"],
     write: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch"],
     ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot"],
     testOnly: ["uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","export_probe","export_fail_probe"],
-    implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot"],
+    implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot","plugins_list","plugin_config_get"],
     // 以下三集与 iOS BridgeDispatcher 同名集逐字
     // 对账（conformance 实读）：安全模式受限集、
     // 两段提交集、数据写集。分发门认此三集单源，
@@ -67,6 +68,7 @@
   const OPS = new Set(REGISTRY.ops);
   const TESTONLY = new Set(REGISTRY.testOnly);
   const IMPLEMENTED = new Set(REGISTRY.implemented);
+  const HOST_ONLY = new Set(REGISTRY.hostOnly);
   const SAFE_LIMITED = new Set(REGISTRY.safeLimited);
   const TWO_STAGE = new Set(REGISTRY.twoStage);
   const DATA_WRITE = new Set(REGISTRY.dataWrite);
@@ -848,6 +850,8 @@
     for (const t of manifest.tools || []) {
       if (!TOOLSET.has(t)) bad.push(t + ":unknown_tool");
       else if (TESTONLY.has(t)) bad.push(t + ":test_only_tool");
+      else if (HOST_ONLY.has(t))
+        bad.push(t + ":host_only_tool");
     }
     for (const u of manifest.uiDrive || [])
       if (!["tap","scroll","input"].includes(u))
@@ -910,6 +914,7 @@
     grants = grants || {};
     return [...new Set(manifest.tools || [])]
       .filter((t) => TOOLSET.has(t) && !TESTONLY.has(t)
+        && !HOST_ONLY.has(t)
         && IMPLEMENTED.has(t)
         && grants[toolLayer(t)] === true)
       .sort();
@@ -1265,6 +1270,69 @@
       }
     } catch (_) { /* 内存账已留 */ }
   }
+  // ── 插件商店/已安装单源（面板与桥只读工
+  // 具 plugins_list 共用，计数不双算）──
+  const PLUGIN_INDEX_URL =
+    "https://raw.githubusercontent.com/"
+    + "Overtrees/Moment/main/bridge/plugins/index.json";
+  const LS_PLUGINS = "moment_web_plugins_v1";
+  const parseSemver = (v) => {
+    const m = /^(\d+)\.(\d+)\.(\d+)$/
+      .exec(String(v || ""));
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  };
+  const compareVersion = (a, b) => {
+    const pa = parseSemver(a), pb = parseSemver(b);
+    if (!pa || !pb) return null;
+    for (let i = 0; i < 3; i++)
+      if (pa[i] !== pb[i])
+        return pa[i] < pb[i] ? -1 : 1;
+    return 0;
+  };
+  const pluginIndexCache = { entries: null,
+    state: "not_loaded", updatedAtMs: null };
+  async function fetchPluginIndex() {
+    pluginIndexCache.state = "loading";
+    try {
+      const resp = await fetch(PLUGIN_INDEX_URL);
+      if (!resp.ok)
+        throw err("plugin_index_fetch_failed");
+      const index = await resp.json();
+      if (!index || index.version !== 1
+          || !Array.isArray(index.plugins))
+        throw err("plugin_index_invalid");
+      pluginIndexCache.entries = index.plugins
+        .filter((p) => p && p.id && p.name
+          && parseSemver(p.version)
+          && typeof p.url === "string"
+          && p.url.startsWith("https://")
+          && /^[0-9a-f]{64}$/.test(p.sha256 || ""));
+      pluginIndexCache.state = "loaded";
+      pluginIndexCache.updatedAtMs = Date.now();
+    } catch (ex) {
+      pluginIndexCache.state =
+        pluginIndexCache.entries ? "loaded" : "failed";
+      throw ex;
+    }
+    return pluginIndexCache.entries;
+  }
+  const pluginStore = {
+    INDEX_URL: PLUGIN_INDEX_URL, LS_PLUGINS,
+    parseSemver, compareVersion,
+    loadInstalled: () => lsGet(LS_PLUGINS) || {},
+    indexCache: pluginIndexCache,
+    fetchIndex: fetchPluginIndex,
+    updatesOf(entries, installed) {
+      const updates = {};
+      for (const p of entries || []) {
+        const cur = (installed || {})[p.id];
+        if (cur && compareVersion(p.version,
+            cur.manifest.version) > 0)
+          updates[p.id] = p;
+      }
+      return updates;
+    },
+  };
   function lsBytes() {
     let n = 0;
     try {
@@ -2757,6 +2825,94 @@
         s.targetId = m.id;
         s.postDocHash = s.docHash;
         return s;
+      },
+      async plugins_list() {
+        const installedMap =
+          pluginStore.loadInstalled();
+        if (!pluginIndexCache.entries
+            && pluginIndexCache.state !== "loading")
+          fetchPluginIndex().catch(() => {});
+        const entries =
+          pluginIndexCache.entries || [];
+        const updates = pluginStore.updatesOf(
+          entries, installedMap);
+        const installed = Object.values(installedMap)
+          .map((rec) => {
+            const m = rec.manifest || {};
+            const up = updates[m.id];
+            const row = { id: m.id, name: m.name,
+              version: m.version, author: m.author,
+              apiVersion: m.apiVersion,
+              enabled: rec.enabled !== false,
+              unsigned: !m.publicKey,
+              signed: !!m.publicKey,
+              tools: m.tools || [],
+              hasConfig: !!(m.config || []).length,
+              configFieldCount:
+                (m.config || []).length,
+              updateAvailable: !!up };
+            if (up) row.storeVersion = up.version;
+            return row;
+          });
+        const store = entries.map((p) => {
+          const cur = installedMap[p.id];
+          const row = { id: p.id, name: p.name,
+            version: p.version, author: p.author,
+            description: p.description || "",
+            apiVersion: p.apiVersion,
+            installed: !!cur,
+            updateAvailable: !!updates[p.id] };
+          if (cur)
+            row.installedVersion =
+              cur.manifest.version;
+          return row;
+        });
+        const index = { state:
+            pluginIndexCache.state,
+          count: entries.length };
+        if (pluginIndexCache.updatedAtMs)
+          index.updatedAtMs =
+            pluginIndexCache.updatedAtMs;
+        return { installed, store,
+          counts: { installed: installed.length,
+            enabled: installed
+              .filter((r) => r.enabled).length,
+            store: store.length,
+            updates: Object.keys(updates).length },
+          updateCount: Object.keys(updates).length,
+          index };
+      },
+      async plugin_config_get(args) {
+        if (!args.pluginId)
+          throw err("invalid_params",
+            "pluginId required");
+        const rec = pluginStore
+          .loadInstalled()[args.pluginId];
+        if (!rec)
+          throw err("plugin_not_found",
+            "plugin not installed: "
+            + args.pluginId);
+        const m = rec.manifest || {};
+        const C = global.MomentPluginConfig;
+        const fields = C ? C.fieldStates(m)
+          .map((st) => {
+            const row = { key: st.key,
+              type: st.type, label: st.label,
+              required: st.required,
+              hasValue: st.hasValue,
+              value: st.type === "secret"
+                ? null
+                : (st.value === undefined
+                  ? null : st.value) };
+            if (st.options) row.options = st.options;
+            return row;
+          }) : [];
+        return { pluginId: m.id, name: m.name,
+          version: m.version,
+          enabled: rec.enabled !== false,
+          fields,
+          missingRequired: C
+            ? C.missingRequired(m) : [] };
       },
       async settings_get() {
         const snap = snapshot.settings || {};
@@ -4576,7 +4732,7 @@
     makeDispatcher, runPlugin, drainQueue,
     queueSnapshot: () => loadQueueEntries()
       .map((e) => ({ ...e })),
-    sha256Hex, docHashOf, utf8Slice,
+    sha256Hex, docHashOf, utf8Slice, pluginStore,
     toolLayer, clearPluginData,
     DATA_LIMITS: { quotaBytes: DATA_QUOTA_BYTES,
       maxKeys: DATA_MAX_KEYS,

@@ -743,6 +743,24 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "plugins_list",
+    description: "插件盘点（read 级，宿主专属插件不可声明）：回已安装全量 {id,name,version,enabled,unsigned,signed,tools,hasConfig,updateAvailable}、商店索引全量、计数与 updateCount（与扩展页同源）、索引新鲜度 index{state:loaded|not_loaded|loading|failed,count,updatedAtMs?}。首调可能 not_loaded 并触发后台拉取，次调即 loaded；可选 _e2e 加密帧。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
+  },
+  {
+    name: "plugin_config_get",
+    description: "插件配置盘点（read 级，宿主专属插件不可声明）：参数 {pluginId}；回字段声明序 {key,type,label,required,hasValue,value,options?} 与 missingRequired。secret 只回 hasValue 布尔、value 恒 null，永不回明文；未安装回 plugin_not_found；可选 _e2e 加密帧。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pluginId: { type: "string", minLength: 1, maxLength: 128 },
+        _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false },
+      },
+      required: ["pluginId"],
+      additionalProperties: false,
+    },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
 const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot"]);

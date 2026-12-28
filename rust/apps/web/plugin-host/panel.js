@@ -30,9 +30,8 @@
 (function (global) {
   "use strict";
   const H = global.MomentPluginHost;
-  const INDEX_URL = "https://raw.githubusercontent.com/"
-    + "Overtrees/Moment/main/bridge/plugins/index.json";
-  const LS_PLUGINS = "moment_web_plugins_v1";
+  const INDEX_URL = H.pluginStore.INDEX_URL;
+  const LS_PLUGINS = H.pluginStore.LS_PLUGINS;
   const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
   const LS_QUEUE = "moment_web_plugin_queue_v1";
   const LS_CALLS = "moment_web_recent_calls_v1";
@@ -564,17 +563,8 @@
       '"': "&quot;" }[c]));
   const err = (code, message) =>
     Object.assign(new Error(message || code), { code });
-  const parseSemver = (s) => {
-    const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(s || ""));
-    return m ? [+m[1], +m[2], +m[3]] : null;
-  };
-  const cmpSemver = (a, b) => {
-    const pa = parseSemver(a), pb = parseSemver(b);
-    if (!pa || !pb) return null;
-    for (let i = 0; i < 3; i++)
-      if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
-    return 0;
-  };
+  const parseSemver = H.pluginStore.parseSemver;
+  const cmpSemver = H.pluginStore.compareVersion;
   // 最近调用账（高级记录组单源）：插件运行逐
   // 工具调用与 relay 分发共用此账，上限 50。
   function recordCall(source, tool, ok, code) {
@@ -1052,37 +1042,18 @@
         sourceLabel: name });
     }
     async function fetchIndex() {
-      let index;
+      // 索引拉取/更新判定认 host pluginStore
+      // 单源（与桥 plugins_list 同计数）。
       try {
-        const resp = await fetch(INDEX_URL);
-        if (!resp.ok) throw err("plugin_index_fetch_failed");
-        index = await resp.json();
+        return await H.pluginStore.fetchIndex();
       } catch (ex) {
-        throw ex.code ? ex : err("plugin_index_fetch_failed");
+        throw ex.code ? ex
+          : err("plugin_index_fetch_failed");
       }
-      if (!index || index.version !== 1
-          || !Array.isArray(index.plugins))
-        throw err("plugin_index_invalid");
-      return index.plugins.filter((p) => {
-        const okEntry = p && p.id && p.name
-          && parseSemver(p.version)
-          && typeof p.url === "string"
-          && p.url.startsWith("https://")
-          && /^[0-9a-f]{64}$/.test(p.sha256 || "");
-        if (!okEntry)
-          log("plugin index entry skipped id="
-            + (p && p.id) + " src=plugin-index");
-        return okEntry;
-      });
     }
     function refreshUpdates(entries) {
-      updates = {};
-      for (const p of entries) {
-        const cur = plugins[p.id];
-        if (cur && cmpSemver(p.version,
-            cur.manifest.version) > 0)
-          updates[p.id] = p;
-      }
+      updates = H.pluginStore
+        .updatesOf(entries, plugins);
       return updates;
     }
     async function loadStore(force) {

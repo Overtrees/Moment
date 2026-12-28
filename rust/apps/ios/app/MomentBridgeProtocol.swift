@@ -190,6 +190,12 @@ enum BridgeProto {
         "diag_stream_snapshot",
         "queue_list",
         "queue_result",
+        // 插件盘点只读两件（2026-12-28 补齐
+        // 批）：read 层、宿主专属不可声明。
+        // 清单合计 61 件，中继 TOOLS 同批，
+        // manifestHash 随之更新（配对不失效）。
+        "plugins_list",
+        "plugin_config_get",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

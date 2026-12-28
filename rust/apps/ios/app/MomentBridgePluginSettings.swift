@@ -337,7 +337,7 @@ struct BridgePluginSectionView: View {
     /// 工具名用户话映射单源（2026-12-26）：
     /// 权限面只显用户话，工具名仅开发者模式
     /// 副行保留。映射键 tool.<name> 五语，
-    /// 锁 [308] 核 56 件全覆盖。
+    /// 锁 [308] 核 61 件全覆盖。
     func toolLabel(_ name: String) -> String {
         let label = Lang.t("tool." + name)
         return store.developerMode

@@ -211,6 +211,16 @@ checkSubset("Web implemented ⊆ 工具清单",
   webSet("implemented"), iosSet, "implemented", "清单");
 check("Web implemented 与测试专用无交集",
   overlap(webSet("implemented"), iosTestOnly).length === 0);
+// 宿主专属集双端对账（plugins_list/
+// plugin_config_get 插件不可声明）。
+const iosHostOnly = new Set(
+  [...read("rust/apps/ios/app/MomentBridgeCrypto.swift")
+    .match(/hostOnlyTools: Set<String> = \[([^\]]*)\]/)[1]
+    .matchAll(/"([a-z0-9_]+)"/g)].map((x) => x[1]));
+checkSetEq("hostOnly 集 iOS == Web",
+  iosHostOnly, webSet("hostOnly"), "iOS", "Web");
+checkSubset("hostOnly 集 ⊆ 工具清单",
+  iosHostOnly, iosSet, "hostOnly", "清单");
 
 // 条目↔manifest 不一致判定单点（合成负对照
 // 向量共用）：任一字段漂移点名。
@@ -1122,6 +1132,33 @@ for (const entry of index.plugins || []) {
       { read: true, write: true, ops: false }))
       === JSON.stringify(
         ["notes_create", "notes_list"]));
+  // 宿主专属只读两件：声明即拒、有效集剔除、
+  // pluginStore 更新判定与面板同源。
+  check("hostOnly 声明拒 + 有效集剔除",
+    (() => {
+      let rejected = false;
+      try {
+        H.declarationCheck(
+          { tools: ["plugins_list"] });
+      } catch (e) {
+        rejected = String(e.message)
+          .includes("host_only_tool");
+      }
+      return rejected
+        && !H.effectiveTools(
+            { tools: ["plugins_list",
+              "plugin_config_get", "notes_list"] },
+            { read: true })
+          .some((t) => t.startsWith("plugin"));
+    })());
+  check("pluginStore 更新判定同源",
+    H.pluginStore.compareVersion("1.1.0", "1.0.0") > 0
+    && Object.keys(H.pluginStore.updatesOf(
+        [{ id: "a", version: "1.1.0" },
+         { id: "b", version: "1.0.0" }],
+        { a: { manifest: { version: "1.0.0" } },
+          b: { manifest: { version: "1.0.0" } } }))
+      .join() === "a");
 
   // 分发门序回码（声明→未知→测试面→安全模式
   // →层授权→两段），负对照逐门

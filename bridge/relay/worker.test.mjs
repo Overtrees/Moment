@@ -747,9 +747,17 @@ test("阶段五清单：四新工具 read 配对可见、形态与受理口径",
                       "events_unsubscribe", "events_poll"]) {
     assert.ok(byName.has(name), name + " 须对 read 配对可见");
   }
-  // 全量 58 件（档3 queue_list/queue_result 入册）
-  // − write15 − ops9 − uitest4 = read 可见 30
-  assert.equal(tools.length, 30);
+  // 全量 61 件（plugins_list/plugin_config_get
+  // 只读盘点入册）read 配对可见 32
+  assert.equal(tools.length, 32);
+  for (const name of ["plugins_list",
+      "plugin_config_get"]) {
+    assert.ok(byName.has(name),
+      name + " 须对 read 配对可见");
+    assert.ok(byName.get(name)
+      .inputSchema.properties._e2e,
+      name + " 须带可选 _e2e");
+  }
   const exp = byName.get("export_note").inputSchema;
   // 一期+导出线改判：四格式 + metaOnly/分块
   // 参数入 schema（旧断言只认 md/html）。

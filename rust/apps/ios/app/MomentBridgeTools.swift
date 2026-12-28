@@ -854,6 +854,14 @@ final class BridgeDispatcher {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
+        case "plugins_list":
+            ok(BridgePluginTools.pluginsList())
+        case "plugin_config_get":
+            switch BridgePluginTools
+                .pluginConfigGet(args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
         default:
             fail(BridgeToolError(
                 code: "unknown_tool",

@@ -980,6 +980,8 @@
   "bridge.plugin_net_declared_note": "ネットワーク接続には別途許可が必要で、送信のたびに確認します。",
   "tool.queue_list": "オフラインキュー表示",
   "tool.queue_result": "キュー結果表示",
+  "tool.plugins_list": "プラグイン一覧",
+  "tool.plugin_config_get": "プラグイン設定表示",
   "tool.diag_stream_snapshot": "診断ストリーム読取",
   "bridge.status_paired_off": "ペアリング済み · オフ",
   "bridge.status_paired_link": "ペアリング済み · {link}",

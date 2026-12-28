@@ -689,6 +689,8 @@ enum BridgePluginCapabilities {
             "implementedTools": BridgeProto.toolNames
                 .filter {
                     !relayOnly.contains($0)
+                    && !BridgeToolDeclaration
+                        .hostOnlyTools.contains($0)
                     && !BridgeDispatcher
                         .bridgeTestTools.contains($0)
                 }.sorted(),

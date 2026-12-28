@@ -708,7 +708,7 @@ plugin_signature_required）走消息回落。
 （语言/开关读本地真源、天气 key 只报状态）、
 `editor_get_state`（快照在席面，无在席回
 `seated:false`）、events/queue 本地形态
-（见上节）；implemented 现行 46 件（生产面全集，59−13 测试专用）。验证层：
+（见上节）；implemented 现行 48 件（生产面全集，61−13 测试专用；plugins_list/plugin_config_get 宿主专属，插件声明即拒）。验证层：
 探针 `tests/probe_web_plugin_host.mjs`
 （Playwright 本地 dist，断言数以探针输出
 为准、不在本文写死；含 batch 回滚负对照、

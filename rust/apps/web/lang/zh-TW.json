@@ -980,6 +980,8 @@
   "bridge.plugin_net_declared_note": "連網需單獨授權，每次傳送前都會請你確認。",
   "tool.queue_list": "查看離線佇列",
   "tool.queue_result": "查看佇列結果",
+  "tool.plugins_list": "查看外掛清單",
+  "tool.plugin_config_get": "查看外掛設定",
   "tool.diag_stream_snapshot": "讀取診斷聯動",
   "bridge.status_paired_off": "已配對 · 未開啟",
   "bridge.status_paired_link": "已配對 · {link}",

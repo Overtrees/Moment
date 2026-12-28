@@ -980,6 +980,8 @@
   "bridge.plugin_net_declared_note": "Network access needs separate permission, and you confirm before every send.",
   "tool.queue_list": "View offline queue",
   "tool.queue_result": "View queue result",
+  "tool.plugins_list": "List plugins",
+  "tool.plugin_config_get": "View plugin config",
   "tool.diag_stream_snapshot": "Read diagnostics stream",
   "bridge.status_paired_off": "Paired · Off",
   "bridge.status_paired_link": "Paired · {link}",
