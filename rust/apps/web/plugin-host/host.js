@@ -1133,6 +1133,8 @@
       marker: "moment.safety.net-confirm" },
     { id: "ai-grant", kind: "dom",
       marker: "moment.safety.ai-grant" },
+    { id: "net-grant", kind: "dom",
+      marker: "moment.safety.net-grant" },
     { id: "commands", kind: "dom",
       marker: "moment.safety.commands" },
     { id: "confirm", kind: "native",

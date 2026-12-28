@@ -532,6 +532,26 @@
       grant: "슬래시 메뉴에 이 플러그인 명령 표시(기본 꺼짐)",
       note: "켜면 슬래시 위치로 선언된 명령이 편집 슬래시 메뉴에 나타나며, 누르면 이 플러그인이 실행됩니다." },
   };
+  // net 启用段文案（第五维授权总开关+逐
+  // 条目勾选，默认关）五语，面板专属串；
+  // 与 lang bridge.plugin_net_* 同文。
+  const NET_STR = {
+    "zh-CN": { title: "联网请求",
+      note: "独立授权，默认关。勾选条目后，每次发送前仍会请你确认。",
+      grant: "允许联网（默认关）", purpose: "用途：", slot: "凭据槽：" },
+    "zh-TW": { title: "聯網請求",
+      note: "獨立授權，預設關。勾選條目後，每次傳送前仍會請你確認。",
+      grant: "允許連網（預設關）", purpose: "用途：", slot: "憑據槽：" },
+    "en-US": { title: "Network requests",
+      note: "Separate permission, off by default. You still confirm before every send.",
+      grant: "Allow network access (off by default)", purpose: "Purpose: ", slot: "Credential slot: " },
+    "ja-JP": { title: "ネットワーク接続",
+      note: "独立した許可で既定オフ。項目を選んでも、送信のたびに確認します。",
+      grant: "ネットワーク接続を許可（既定オフ）", purpose: "用途：", slot: "認証情報スロット：" },
+    "ko-KR": { title: "네트워크 연결",
+      note: "별도 권한이며 기본 꺼짐. 항목을 선택해도 보낼 때마다 확인합니다.",
+      grant: "네트워크 연결 허용(기본 꺼짐)", purpose: "용도: ", slot: "자격 증명 슬롯: " },
+  };
   const load = (k, d) => {
     try { return JSON.parse(localStorage.getItem(k)) || d; }
     catch (_) { return d; }
@@ -816,7 +836,7 @@
       if ((m.net || []).length) {
         // net 声明逐条目明示 host/方法/用途
         // （安装确认面，NET.md §2）；授权勾选
-        // 归设置/扩展面，本面只呈现不代勾。
+        // 归详情 net 段，本面只呈现不代勾。
         for (const e of m.net)
           lines.push(t.network + e.host + " "
             + (e.methods || []).join("/")
@@ -1426,7 +1446,8 @@
         </div>${installedId ? configFormHtml(m) : ""}
         ${installedId ? aiGrantHtml(m) : ""}
         ${installedId ? commandHtml(m) : ""}
-        ${installedId ? triggerHtml(m) : ""}</div>`;
+        ${installedId ? triggerHtml(m) : ""}
+        ${installedId ? netHtml(m) : ""}</div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
     // 认关）+ 去向/模型/密钥槽明示 + 日上
@@ -1583,6 +1604,57 @@
         ${ledger.length ? `<div style="font-weight:600;
           margin-top:8px">${esc(tt.ledger)}</div>
           ${ledHtml}` : ""}</div>`;
+    }
+    // net 详情段：第五维授权总开关+逐条目
+    // 勾选（默认关），条目认 validateDeclaration
+    // 规范化真值；无声明/模块缺席不呈现。安
+    // 全面标记 moment.safety.net-grant，界面
+    // 操控不可代勾；总开关关时条目禁用。
+    function netHtml(m) {
+      const N = global.MomentPluginNet;
+      if (!N) return "";
+      const decl = N.validateDeclaration(m);
+      if (!decl.ok || !decl.entries.length)
+        return "";
+      const nt = NET_STR[opts.lang]
+        || NET_STR["zh-CN"];
+      const grant = N.loadGrants(m.id);
+      const rows = decl.entries.map((e) => {
+        const key = N.entryKey(e);
+        return `<label style="display:flex;gap:8px;
+            align-items:flex-start;margin-top:6px;
+            ${grant.net ? "" : "opacity:.55"}">
+          <input type="checkbox"
+            data-net-entry-plugin="${esc(m.id)}"
+            data-net-entry-key="${esc(key)}"
+            data-safety="moment.safety.net-grant"
+            ${grant.netEntries.includes(key)
+              ? "checked" : ""}
+            ${grant.net ? "" : "disabled"}>
+          <span><b>${esc(e.host)}</b>
+            ${esc(e.methods.join("/"))}
+            ${esc(e.paths.join(" "))}<br>
+            <span style="opacity:.7">${esc(
+              nt.purpose + e.purpose)}${e.credentialSlot
+              ? "<br>" + esc(nt.slot
+                + e.credentialSlot) : ""}</span>
+          </span></label>`;
+      }).join("");
+      return `<div data-role="plugin-net"
+          data-plugin="${esc(m.id)}"
+          data-safety="moment.safety.net-grant"
+          style="margin-top:12px">
+        <div style="font-weight:600">${esc(
+          nt.title)}</div>
+        <div style="opacity:.7">${esc(nt.note)}</div>
+        <label style="display:flex;gap:8px;
+            align-items:center;margin-top:6px">
+          <input type="checkbox"
+            data-net-grant="${esc(m.id)}"
+            data-safety="moment.safety.net-grant"
+            ${grant.net ? "checked" : ""}>
+          <span>${esc(nt.grant)}</span></label>
+        ${rows}</div>`;
     }
     // relay 状态现读单一真源：opts.relay 的
     // getState/state 双读优先（注入面兼容），
@@ -2194,6 +2266,58 @@
             + " src=plugin-panel");
           renderInstalled();
         });
+      // net 第五维授权接线：总开关+逐条目认
+      // net.js saveGrant 单点，写前裁剪到声明
+      // entryKey 集、保留 policy，不信 DOM 键。
+      const wireNet = (id, mutate) => {
+        const rec = plugins[id];
+        const N = global.MomentPluginNet;
+        if (!rec || !N) return;
+        const decl = N.validateDeclaration(
+          rec.manifest);
+        if (!decl.ok) return;
+        const declared = new Set(
+          decl.entries.map((e) => N.entryKey(e)));
+        const grant = N.loadGrants(id);
+        const next = mutate(grant, declared);
+        if (!next) return;
+        const policy = {};
+        for (const k of Object.keys(
+            grant.policy || {}))
+          if (declared.has(k))
+            policy[k] = grant.policy[k];
+        N.saveGrant(id, { net: next.net,
+          netEntries: [...next.checked]
+            .filter((k) => declared.has(k))
+            .sort(),
+          policy });
+        log("plugin net grant id=" + id
+          + " on=" + (next.net ? 1 : 0)
+          + " entries=" + next.checked.size
+          + " src=plugin-panel");
+        renderInstalled();
+      };
+      colEl.querySelectorAll("[data-net-grant]")
+        .forEach((el) => el.onchange = () => {
+          wireNet(el.dataset.netGrant,
+            (grant) => ({ net: el.checked,
+              checked: new Set(
+                grant.netEntries) }));
+        });
+      colEl.querySelectorAll(
+        "[data-net-entry-plugin]")
+        .forEach((el) => el.onchange = () => {
+          const key = el.dataset.netEntryKey;
+          wireNet(el.dataset.netEntryPlugin,
+            (grant, declared) => {
+              if (!declared.has(key)) return null;
+              const checked = new Set(
+                grant.netEntries);
+              if (el.checked) checked.add(key);
+              else checked.delete(key);
+              return { net: grant.net, checked };
+            });
+        });
       colEl.querySelectorAll(
         "[data-trigger-policy]")
         .forEach((el) => el.onchange = () => {
@@ -2743,6 +2867,7 @@
             const pseudo = { tools: p.tools || [],
               uiDrive: p.uiDrive || [],
               network: p.network || [],
+              net: p.net || [],
               version: p.version, author: p.author };
             return row(locName(p), locDesc(p),
               `${p.version} · ${p.author}`,

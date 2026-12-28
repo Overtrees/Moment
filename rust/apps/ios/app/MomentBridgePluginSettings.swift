@@ -355,6 +355,9 @@ struct BridgePluginSectionView: View {
         let tools: [String]
         let uiDrive: [String]
         let network: [String]
+        /// net 精确条目声明（三态同源：已装/
+        /// 待装认 manifest，商店认索引条目）。
+        var net: [BridgePluginNetEntry] = []
         let signed: Bool
         let iconSymbol: String
         let iconTint: String

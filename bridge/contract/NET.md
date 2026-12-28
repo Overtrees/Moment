@@ -232,13 +232,17 @@ iOS 不回此码）。
 解析与声明校验镜像 ✓、签名段三方（iOS/
 Web/作者工具）同式 ✓、索引对账 `net`
 字段 ✓、第五维授权存储（本机账默认空，
-双端同形）✓ 与安装确认呈现（Web 面板
-逐条目明示 ✓；iOS 安装页/授权勾选 UI 归
-Settings/ExtUX 属主线）、确认面原生渲染
+双端同形）✓ 与安装确认呈现（双端逐条目
+明示 ✓，安装确认只明示不代勾）、授权勾
+选 UI（双端插件详情 net 段总开关+逐条
+目，安全面 moment.safety.net-grant）✓、
+确认面原生渲染
 与安全面登记 ✓、capabilities 加性面 ✓、
 传输层 §7 ✓、Diag 决策行 ✓、conformance
 同向量（Web 实跑 + iOS 静态对账）✓。
 `net-conformance.mjs` 进 CI bridge 面。
-未闭：授权勾选 UI（属主线）、Telegram
-直发升级（授权+凭据+重签名同批）、真机/
-生产域真外发终判。
+未闭：免逐次确认改设 UI（policy 写者，
+capabilities confirmPolicy 恒 always）、
+Telegram 直发升级（授权+凭据+重签名同
+批）、真机/生产域真外发终判（须用户真机
+勾选+逐次确认）。

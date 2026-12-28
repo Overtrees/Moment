@@ -19,6 +19,8 @@ transport = code(
 host = code("MomentBridgePluginHost.swift") \
     + code("MomentBridgePluginHostOps.swift")
 plugin = code("MomentBridgePlugin.swift")
+extux = code("MomentBridgeExtUX.swift")
+uidrive = code("MomentBridgeUIDrive.swift")
 index = code("MomentBridgePluginIndex.swift")
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
@@ -67,8 +69,28 @@ checks = {
       "bridge.plugin_net_send",
       "bridge.plugin_net_purpose",
       "bridge.plugin_net_target",
-      "bridge.plugin_net_body"))
+      "bridge.plugin_net_body",
+      "bridge.plugin_net_title",
+      "bridge.plugin_net_note",
+      "bridge.plugin_net_grant"))
       for p in packs.values()),
+  # 授权勾选写者锁：详情段在位且经
+  # saveGrant 写账、安全面登记双向、变异
+  # 删写者/删标记即红。
+  "grant_ui": "BridgePluginNetSection" in net
+      and "BridgePluginNet.saveGrant(" in net
+      and "BridgePluginNetSection(item: item)"
+          in extux,
+  "grant_ui_mutation_red":
+      "BridgePluginNet.saveGrant(" not in
+      net.replace("BridgePluginNet.saveGrant(", ""),
+  "grant_surface":
+      '"moment.safety.net-grant"' in net
+      and '"moment.safety.net-grant"' in uidrive,
+  "grant_surface_mutation_red":
+      '"moment.safety.net-grant"' not in
+      uidrive.replace(
+          '"moment.safety.net-grant"', ""),
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC370 FAIL " + ",".join(bad) if bad

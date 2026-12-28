@@ -459,7 +459,7 @@ extension BridgePluginSectionView {
                     .first(where: { $0.id == id })?
                     .description ?? "",
                 tools: m.tools, uiDrive: m.uiDrive,
-                network: m.network,
+                network: m.network, net: m.net,
                 signed: m.isSigned,
                 iconSymbol: m.iconSymbol,
                 iconTint: m.iconTint,
@@ -476,7 +476,7 @@ extension BridgePluginSectionView {
                 author: e.author,
                 description: e.description,
                 tools: e.tools, uiDrive: e.uiDrive,
-                network: e.network,
+                network: e.network, net: e.net,
                 signed: !e.publicKey.isEmpty,
                 iconSymbol: e.iconSymbol,
                 iconTint: e.iconTint)
@@ -492,7 +492,7 @@ extension BridgePluginSectionView {
                 name: m.name, version: m.version,
                 author: m.author, description: "",
                 tools: m.tools, uiDrive: m.uiDrive,
-                network: m.network,
+                network: m.network, net: m.net,
                 signed: m.isSigned,
                 iconSymbol: m.iconSymbol,
                 iconTint: m.iconTint,
@@ -705,7 +705,27 @@ extension BridgePluginSectionView {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.warning)
             }
-            if !data.network.isEmpty {
+            // net 声明逐条目明示（安装确认/
+            // 商店详情同面，NET.md §2）；有
+            // net 时 legacy 域名行不重复。
+            ForEach(data.net, id: \.entryKey) {
+                entry in
+                Text(entry.host + " "
+                    + entry.methods
+                        .joined(separator: "/")
+                    + " "
+                    + entry.paths
+                        .joined(separator: " ")
+                    + "。"
+                    + Lang.t(
+                        "bridge.plugin_net_purpose")
+                    + entry.purpose)
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+            }
+            if data.net.isEmpty
+                && !data.network.isEmpty {
                 Text(Lang.tf(
                     "bridge.plugin_network_declared",
                     ["domains": data.network.sorted()
@@ -781,6 +801,10 @@ extension BridgePluginSectionView {
                     // 运行账，PHASE3 §4）。
                     BridgePluginTriggerSection(
                         item: item)
+                    // net 段（第五维授权总开关+
+                    // 逐条目勾选，默认关；无声明
+                    // 不呈现）。
+                    BridgePluginNetSection(item: item)
                     Button(role: .destructive) {
                         ui.confirmUninstallId = id
                     } label: {

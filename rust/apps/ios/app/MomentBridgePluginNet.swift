@@ -13,6 +13,7 @@
 // conformance 同向量双端同判。
 
 import Foundation
+import SwiftUI
 import UIKit
 import Darwin
 
@@ -30,7 +31,8 @@ struct BridgePluginNetEntry {
     let redirects: String
 
     /// 条目键：第五维授权按条目勾选绑此键，
-    /// 声明任一字段变更键即变、旧授权不沿用。
+    /// 键内字段变更键即变、旧授权不沿用
+    /// （purpose 为呈现文案不入键，NET.md）。
     var entryKey: String {
         [host, methods.sorted().joined(separator: "+"),
          paths.sorted().joined(separator: "+"),
@@ -83,6 +85,11 @@ enum BridgePluginNet {
         "net_cors_unreachable"]
     static let confirmSurface =
         "moment.safety.net-confirm"
+    /// 授权勾选安全面（详情段总开关+条目
+    /// Toggle）：界面操控不可代勾，与
+    /// ai-grant 同级独立登记。
+    static let grantSurface =
+        "moment.safety.net-grant"
 
     private static func hasControl(_ s: String) -> Bool {
         s.unicodeScalars.contains {
@@ -367,9 +374,10 @@ enum BridgePluginNet {
 
     // ── 第五维授权存储（本机账，默认全关）──
     // 形 {<pluginId>:{net,entries,policy}} 与
-    // Web 同形；设置/扩展面（属主线）经
-    // saveGrant 写、安装确认页逐条目勾选，
-    // 本面只认现读真值，无远程开启面。
+    // Web 同形；插件详情段（总开关+逐条目
+    // 勾选）经 saveGrant 写，安装确认只明示
+    // 不代勾（同 AI/命令位/触发先例），本面
+    // 只认现读真值，无远程开启面。
     // 卸载 clearGrant 随删。
     struct Grants {
         var net = false
@@ -414,6 +422,11 @@ enum BridgePluginNet {
             UserDefaults.standard.set(
                 raw, forKey: grantsKey)
         }
+        DiagLog.shared.log(.info,
+            "PLUGIN net grant "
+            + (grants.net ? "on" : "off")
+            + " entries=\(grants.entries.count)"
+            + " id=\(pluginId) src=plugin:\(pluginId)")
     }
     static func clearGrant(pluginId: String) {
         var book = grantBook()
@@ -811,5 +824,168 @@ enum BridgePluginNet {
             completion(.accepted)
         })
         top.present(alert, animated: true)
+    }
+}
+
+// ── 详情页 net 段（第五维授权总开关+逐条
+// 目勾选，默认关）：状态真源授权账现读，
+// 控件安全面标记 moment.safety.net-grant，
+// 界面操控不可代勾。无 net 声明整段不呈
+// 现（legacy network 单独在位不构成授权，
+// 声明行在权限卡明示）。关总开关保留条目
+// 勾选（再开恢复，判定仍双门）；写前裁剪
+// 到当前声明 entryKey 集，旧键不复活。
+struct BridgePluginNetSection: View {
+    @EnvironmentObject private var langStore: LangStore
+    let item: BridgePluginInstalled
+    final class NetSectionUI: ObservableObject {
+        @Published var revision = 0
+    }
+    @StateObject private var ui = NetSectionUI()
+
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .headline)
+    }
+
+    var body: some View {
+        let entries = item.package.manifest.net
+        if !entries.isEmpty {
+            let grants = BridgePluginNet
+                .loadGrants(pluginId: item.id)
+            VStack(alignment: .leading,
+                   spacing: 10) {
+                Text(Lang.t("bridge.plugin_net_title"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Text(Lang.t("bridge.plugin_net_note"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                HStack {
+                    Text(Lang.t(
+                        "bridge.plugin_net_grant"))
+                        .font(FontFactory.font(
+                            size: f14, weight: .regular))
+                        .foregroundStyle(T.textMain)
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { grants.net },
+                        set: { on in
+                            write(entries: entries,
+                                  net: on,
+                                  checked: Set(
+                                      grants.entries),
+                                  policy: grants.policy)
+                        }))
+                        .labelsHidden()
+                        .tint(T.accent)
+                        .accessibilityIdentifier(
+                            BridgePluginNet.grantSurface)
+                        .accessibilityLabel(Lang.t(
+                            "bridge.plugin_net_grant"))
+                }
+                ForEach(entries, id: \.entryKey) {
+                    entry in
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading,
+                               spacing: 2) {
+                            Text(entry.host)
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.textMain)
+                            Text(entry.methods
+                                    .joined(separator: "/")
+                                + " "
+                                + entry.paths
+                                    .joined(separator: " "))
+                                .font(FontFactory.font(
+                                    size: f12,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                            Text(Lang.t(
+                                    "bridge.plugin_net_purpose")
+                                + entry.purpose)
+                                .font(FontFactory.font(
+                                    size: f12,
+                                    weight: .regular))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                            if !entry.credentialSlot
+                                .isEmpty {
+                                Text(Lang.t(
+                                        "bridge.plugin_net_credential")
+                                    + entry.credentialSlot)
+                                    .font(FontFactory.font(
+                                        size: f12,
+                                        weight: .regular))
+                                    .foregroundStyle(
+                                        T.textSecondary)
+                            }
+                        }
+                        Spacer()
+                        Toggle("", isOn: Binding(
+                            get: {
+                                grants.entries.contains(
+                                    entry.entryKey)
+                            },
+                            set: { on in
+                                var checked = Set(
+                                    grants.entries)
+                                if on {
+                                    checked.insert(
+                                        entry.entryKey)
+                                } else {
+                                    checked.remove(
+                                        entry.entryKey)
+                                }
+                                write(
+                                    entries: entries,
+                                    net: grants.net,
+                                    checked: checked,
+                                    policy: grants.policy)
+                            }))
+                            .labelsHidden()
+                            .tint(T.accent)
+                            .disabled(!grants.net)
+                            .accessibilityIdentifier(
+                                BridgePluginNet
+                                    .grantSurface)
+                            .accessibilityLabel(entry.host)
+                    }
+                    .opacity(grants.net ? 1 : 0.55)
+                }
+            }
+            .padding(16)
+            .glassCard(radius: Radius.panel)
+            .accessibilityIdentifier(
+                BridgePluginNet.grantSurface)
+        }
+    }
+
+    private func write(
+        entries: [BridgePluginNetEntry],
+        net: Bool, checked: Set<String>,
+        policy: [String: String]) {
+        let declared = Set(entries.map(\.entryKey))
+        var grants = BridgePluginNet.Grants()
+        grants.net = net
+        grants.entries = checked
+            .intersection(declared).sorted()
+        grants.policy = policy.filter {
+            declared.contains($0.key)
+        }
+        BridgePluginNet.saveGrant(
+            pluginId: item.id, grants: grants)
+        ui.revision += 1
     }
 }

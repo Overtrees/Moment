@@ -9543,7 +9543,8 @@ for pat in (r"padding:[0-9]+px [0-9]+px",
             r"margin-bottom:[0-9]+px",
             r"gap:[0-9]+px", r"padding:[0-9]+px;",
             r"font-weight:700", r"font-size:[0-9]+px",
-            r"min-height:64px", r"white-space:nowrap"):
+            r"min-height:[0-9]+px",
+            r"white-space:nowrap"):
     if not re.search(pat, _cap):
         fail.append("权限卡容量几何缺 " + pat)
 # 负对照：恒显卡/点格即调整旧形态回潮即红

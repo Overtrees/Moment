@@ -419,9 +419,10 @@
   }
   // ── 第五维授权存储（本机账，默认全关）──
   // 形 {<pluginId>:{net,entries:[entryKey],
-  // policy:{<entryKey>:"granted"}}}；设置/
-  // 扩展面（属主线）经 saveGrant 写、安装
-  // 确认页逐条目勾选，本模块只认现读真值，
+  // policy:{<entryKey>:"granted"}}}；插件
+  // 详情 net 段经 saveGrant 写（总开关+逐
+  // 条目），安装确认只明示不代勾，本模块
+  // 只认现读真值，
   // 无远程开启面。卸载 clearGrant 随删。
   const LS_GRANTS = "moment_web_net_grants_v1";
   function defaultStorage() {

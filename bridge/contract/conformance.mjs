@@ -786,12 +786,13 @@ for (const entry of index.plugins || []) {
     return missing;
   };
   // 血统：命令位启用段加 commands 面、
-  // AI 段加 ai-grant 面，八面改判十面。
-  check("安全面注册表十面齐",
-    H.SAFETY_SURFACES.length === 10
+  // AI 段加 ai-grant 面、net 授权段加
+  // net-grant 面，八面改判十一面。
+  check("安全面注册表十一面齐",
+    H.SAFETY_SURFACES.length === 11
     && ["install", "pairing", "revoke", "config",
         "share", "net-confirm", "ai-grant",
-        "commands", "confirm",
+        "net-grant", "commands", "confirm",
         "note-lock-verify"]
       .every((id) =>
         H.SAFETY_SURFACES.some((x) => x.id === id)));
@@ -2708,6 +2709,45 @@ check("Web 宿主可直载且导出一期面",
         segments: { declare: true, confirm: true,
           transportIos: true, transportWeb: true } })
         .net));
+  // 授权存储真路径锁（详情段勾选写者）：
+  // 默认关拒、勾选总开关+条目后判定放行到
+  // 确认面（confirm 不直放行）、关总开关保
+  // 留条目仍拒、条目未勾拒。
+  {
+    const mem = new Map();
+    const fakeStore = {
+      getItem: (k) => mem.has(k) ? mem.get(k) : null,
+      setItem: (k, v) => mem.set(k, String(v)),
+    };
+    const key = decl.entries.map(N.entryKey)[0];
+    const authWith = (g) => N.authorize({
+      manifest: tg, platform: "web",
+      segments: N.SEGMENTS, grants: g,
+      request: tgReq,
+      context: { foreground: true } });
+    const dflt = N.loadGrants(tg.id, fakeStore);
+    const saved = N.saveGrant(tg.id,
+      { net: true, netEntries: [key], policy: {} },
+      fakeStore);
+    const after = N.loadGrants(tg.id, fakeStore);
+    N.saveGrant(tg.id,
+      { net: false, netEntries: [key], policy: {} },
+      fakeStore);
+    const offKept = N.loadGrants(tg.id, fakeStore);
+    check("net 授权存储默认关/勾选到确认面/关保留条目仍拒",
+      dflt.net === false
+      && dflt.netEntries.length === 0
+      && authWith(dflt).code === "net_not_granted"
+      && saved === true
+      && after.net === true
+      && after.netEntries.includes(key)
+      && authWith(after).outcome === "confirm"
+      && offKept.net === false
+      && offKept.netEntries.includes(key)
+      && authWith(offKept).code === "net_not_granted"
+      && authWith({ net: true, netEntries: [],
+          policy: {} }).code === "net_not_granted");
+  }
   // 传输实跑：确认接受 + 凭据路径注入 +
   // 回形 {status,headers,bodyText}，预览/
   // Diag 不见明文凭据与 query 值。
