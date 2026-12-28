@@ -84,7 +84,12 @@ const readPersisted = () => page.evaluate(() => new Promise((resolve) => {
 
 // ── boot1：标记已置位 + 旧形存量 ─────────────────────
 await page.goto(BASE + '__seed.html', { waitUntil: 'load' }).catch(() => {});
-let lines = await waitDiag((ls) => ls.some((l) => l.includes('persisted state applied') || l.includes('parse err')), 15000);
+// 等待窗 45s 有界（2026-12-28 L1 红定因：verify_live 并行
+// 抢 CPU 时 15s 窗内 boot 未落定、切段读到上一轮行判红，
+// 产品链串行复跑全绿；条件等待认 loaded+applied 双行落定，
+// 不睡后断言、不放宽期望值）。
+let lines = await waitDiag((ls) => ls.some((l) => l.includes('parse err'))
+  || (ls.some((l) => l.includes('loaded persisted memos=')) && ls.some((l) => l.includes('persisted state applied'))), 45000);
 ok('boot1 loaded persisted memos=6', lines.some((l) => l.includes('loaded persisted memos=6')));
 ok('boot1 persisted state applied', lines.some((l) => l.includes('persisted state applied')));
 ok('boot1 无 parse err', !lines.some((l) => l.includes('persisted memos_json parse err')));
@@ -162,8 +167,10 @@ await page.goto(BASE, { waitUntil: 'load' }).catch(() => {});
 lines = await waitDiag((ls) => {
   const starts = ls.map((l, i) => (l.includes('APP start') ? i : -1)).filter((i) => i >= 0);
   if (starts.length < 2) return false;
-  return ls.slice(starts[starts.length - 1]).some((l) => l.includes('persisted state applied') || l.includes('parse err'));
-}, 15000);
+  const seg = ls.slice(starts[starts.length - 1]);
+  return seg.some((l) => l.includes('parse err'))
+    || (seg.some((l) => l.includes('loaded persisted memos=')) && seg.some((l) => l.includes('persisted state applied')));
+}, 45000);
 const startIdx = lines.map((l, i) => (l.includes('APP start') ? i : -1)).filter((i) => i >= 0);
 const seg2 = lines.slice(startIdx[startIdx.length - 1] ?? 0);
 ok(`boot2 loaded persisted memos=${fixtureIds.length + 2}（追加已落盘、不重追加）`,
