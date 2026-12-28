@@ -16,9 +16,22 @@ extension EditorView {
         return GeometryReader { geo in
             let menuBid = editor.cardMenuBlockId ?? ""
             let blk = editor.blocks.first { $0.id == menuBid }
-            // 栏视口满高后 frameMinY 即链坐标，
-            // 不再加顶距（旧视口外顶距账退役）。
-            let top = blk?.frameMinY ?? 160
+            // 锚顶认窗帧换安全区系（线E F4：
+            // frameMinY 已统一内容坐标，不再充
+            // 视口链坐标）；未回报回落 160。
+            let top = blk.map {
+                $0.rowW > 0
+                    ? $0.winMinY
+                        - duoChrome.insets.top
+                    : 160
+            } ?? 160
+            let place = Self.panelPlacement(
+                desiredW: 216,
+                anchorX: (blk?.winMinX ?? 0)
+                    - duoChrome.insets.leading,
+                bounds: panelColumnBounds(
+                    anchorBlockId: blk?.id,
+                    viewW: geo.size.width))
             let bh = blk?.height ?? 24
             let hasEdit = blk.map {
                 EditorModel.editCardTypes.contains($0.type)
@@ -46,12 +59,18 @@ extension EditorView {
                 .allowsHitTesting(
                     editor.draggingId == nil)
             cardMenuPanel(block: blk, hasEdit: hasEdit)
-                .frame(width: 216)
-                .position(x: panelLeftX(block: blk,
-                                        panelW: 216,
-                                        viewW: geo.size.width)
-                            + 108,
+                .frame(width: place.width)
+                .position(x: place.left
+                            + place.width / 2,
                           y: panelTop + panelH / 2)
+                .onAppear {
+                    DiagLog.shared.log(.info,
+                        "EDIT panel place kind=cardMenu"
+                        + " left=\(Int(place.left))"
+                        + " w=\(Int(place.width))"
+                        + " top=\(Int(panelTop))"
+                        + " src=panel")
+                }
         }
         // 自检驱动注册（fix_card_edit_chrome_
         // lifecycle）：卡菜单面——edit 动作与菜单
@@ -99,37 +118,44 @@ extension EditorView {
         })
     }
 
-    /// 浮层面板左缘（屏幕坐标）：锚触发块所在栏左缘，
-    /// 视口两侧 12 钳制。单列/flow 下块的 frameMinX 已
-    /// 是全内容坐标；independent 右栏是栏内坐标，须加
-    /// 栏原点（边距 + 栏宽 + 栏距）。
-    private func panelLeftX(block: BlockState?,
-                            panelW: CGFloat,
-                            viewW: CGFloat) -> CGFloat {
-        let leadPad = duoChrome.editorContentLeadingPad
-        guard let block else { return leadPad }
-        var x = leadPad + block.frameMinX
-        if editor.twoPaneIndependent && ui.wide,
-           let idx = editor.blocks.firstIndex(
-            where: { $0.id == block.id }),
-           idx >= min(editor.columnBoundaryIndex,
-                      editor.blocks.count) {
-            let contentW = min(viewW, 1440)
-            let margin = (viewW - contentW) / 2 + leadPad
-            let gap = min(52, max(28, viewW * 0.032))
-            // 右栏原点账（等宽对称后）：栏宽 =
-            // （内容宽 − 左内距令牌 − 右内距令
-            // 牌 − 线 1）/ 2，其后线 1 + 右内距
-            // half 即右内容左缘。852 横屏左右
-            // 内距各 7，旧写死左距 16 致面板锚
-            // 偏右 9（2026-12-28 对称右扩随改）。
-            let colW = (contentW - leadPad
-                - duoChrome.editorContentTrailingPad
-                - 1) / 2
-            x = margin + colW + 1 + (gap - 1) / 2
-                + block.frameMinX
-        }
-        return min(max(x, 12), max(12, viewW - panelW - 12))
+    /// 面板栏界派生（线E F2）：锚块所在栏认
+    /// 分界序，几何认 DuoChrome 单源；锚缺失
+    /// 或单列认视口界。flow/independent 同账。
+    func panelColumnBounds(
+        anchorBlockId: String?, viewW: CGFloat)
+        -> (left: CGFloat, right: CGFloat) {
+        let rightColumn = ui.wide
+            && anchorBlockId.flatMap { id in
+                editor.blocks.firstIndex {
+                    $0.id == id
+                        || $0.itemStates.contains {
+                            $0.id == id
+                        }
+                }
+            }.map {
+                $0 >= min(editor.columnBoundaryIndex,
+                          editor.blocks.count)
+            } ?? false
+        return duoChrome.editorPanelColumnBounds(
+            viewW: viewW, wide: ui.wide,
+            rightColumn: rightColumn)
+    }
+    /// 面板放置单点（线E F2，Web 栏钳同式）：
+    /// 宽先钳栏界宽、左再钳栏内，锚 X 左偏
+    /// 8；斜杠/原子/链接/卡菜单同消费，旧
+    /// 只钳视口致双栏面板溢入邻栏整替。
+    static func panelPlacement(
+        desiredW: CGFloat, anchorX: CGFloat,
+        bounds: (left: CGFloat, right: CGFloat))
+        -> (left: CGFloat, width: CGFloat) {
+        let width = min(desiredW,
+                        max(0, bounds.right
+                            - bounds.left))
+        let left = min(
+            max(anchorX - 8, bounds.left),
+            max(bounds.left,
+                bounds.right - width))
+        return (left, width)
     }
 
     /// 删除项标题键分派（形态 U 等价账）：统一层
@@ -215,16 +241,14 @@ extension EditorView {
     /// 道同源）——belowTop = 行底 + 10、上翻与限
     /// 高按行顶算；锚缺失/异块回退：优先块
     /// winMinY（.global，与浮层 .position 同系），
-    /// 窗口量未到再退 frameMinY +（independent
-    /// ? 155 : 0）。底安全距 12（Web 判翻 vh−8
+    /// 窗口量未到回落 160（frameMinY 为内容
+    /// 坐标不充视口，线E F4）。底安全距 12（Web 判翻 vh−8
     /// 的既有近似）。本层忽略键盘安全区，使
     /// geo.size.height / 上翻阈值按满屏计。
     var slashLayer: some View {
         let _ = editor.geometryEpoch
         return GeometryReader { geo in
-            let anchorId = editor.atomEdit?.blockId
-                ?? editor.linkFormBlockId
-                ?? editor.slashBlockId
+            let anchorId = editor.panelAnchorBlockId
             // 锚块：顶层块或列表项（原子子编辑可
             // 锚列表项，量测字段同 BlockState）。
             let blk = editor.blocks.first {
@@ -235,13 +259,26 @@ extension EditorView {
                 .first { $0.id == anchorId }
             let top: CGFloat = {
                 guard let b = blk else { return 160 }
-                // 未回报判据与行宽同点：rowW==0。
+                // 未回报判据与行宽同点：rowW==0；
+                // frameMinY 已统一内容坐标（线E
+                // F4），不再充视口回退。
                 if b.rowW > 0 { return b.winMinY }
-                return b.frameMinY
+                return 160
             }()
             let bh = blk?.height ?? 24
-            let panelW = slashPanelWidth(
+            // 栏钳放置（线E F2）：宽先钳栏界、
+            // 左再钳栏内，锚 X 窗系扣 leading
+            // 安全区入 geo 系。
+            let bounds = panelColumnBounds(
+                anchorBlockId: anchorId,
                 viewW: geo.size.width)
+            let place = Self.panelPlacement(
+                desiredW: slashPanelWidth(
+                    viewW: geo.size.width),
+                anchorX: editor.slashAnchorX
+                    - geo.safeAreaInsets.leading,
+                bounds: bounds)
+            let panelW = place.width
             let viewH = geo.size.height
             // 高度账按面板型分离（线H）：原子/链接
             // 面板认自有实测/估高，不再吃斜杠列表
@@ -289,8 +326,7 @@ extension EditorView {
             // 翻——旧 160 阈值下 callout 内容约
             // 246、下方可用约 210 不翻、帧高封顶
             // 210，按钮半溢面板底缘（真机照片）。
-            let needH = editor.atomEdit != nil
-                || editor.linkFormBlockId != nil
+            let needH = editor.panelKind != "slash"
                 ? hRaw : 160
             let flipped = belowSpace < needH
                 && aboveSpace > belowSpace
@@ -313,6 +349,28 @@ extension EditorView {
             let panelTop = Self.panelTopClamped(
                 desired: desiredTop, height: h,
                 visBottom: visBottom)
+            // 放置决策行单点（分叉点真值，src=
+            // panel 锁 L1 面板放置）：型/锚/栏界/
+            // 钳后左宽顶底同行，溢栏/沉键盘可判。
+            let placeLog = {
+                DiagLog.shared.log(.info,
+                    "EDIT panel place kind="
+                    + editor.panelKind
+                    + " anchorTop=\(Int(anchorTop))"
+                    + " belowTop=\(Int(belowTop))"
+                    + " visBottom=\(Int(visBottom))"
+                    + " kb=\(ui.kbVisible ? 1 : 0)"
+                    + " kbH=\(Int(ui.kbHeight))"
+                    + " flipped=\(flipped ? 1 : 0)"
+                    + " left=\(Int(place.left))"
+                    + " w=\(Int(panelW))"
+                    + " boundL=\(Int(bounds.left))"
+                    + " boundR=\(Int(bounds.right))"
+                    + " top=\(Int(panelTop))"
+                    + " bottom=\(Int(panelTop + h))"
+                    + " h=\(Int(h))"
+                    + " maxH=\(Int(maxH)) src=panel")
+            }
             Group {
                 if editor.atomEdit != nil {
                     atomEditPanel(maxH: maxH)
@@ -339,56 +397,19 @@ extension EditorView {
                 }
             }
             .position(
-                x: Self.slashPanelLeft(
-                        panelW: panelW,
-                        viewW: geo.size.width,
-                        anchorX: editor.slashAnchorX,
-                        leadingInset:
-                            geo.safeAreaInsets.leading)
-                    + panelW / 2,
+                x: place.left + panelW / 2,
                 y: panelTop + h / 2)
             // 放置决策行（分叉点真值）：首开键盘
             // 未升与升起后重算各一行，锚/可见底
             // 界/翻转/钳后顶底同行可判面板沉键盘
             // 断在哪段；同值不重记（onChange 认
             // 放置签名）。
-            .onAppear {
-                DiagLog.shared.log(.info,
-                    "EDIT panel place kind="
-                    + (editor.atomEdit != nil
-                        ? "atom"
-                        : editor.linkFormBlockId != nil
-                            ? "link" : "slash")
-                    + " anchorTop=\(Int(anchorTop))"
-                    + " belowTop=\(Int(belowTop))"
-                    + " visBottom=\(Int(visBottom))"
-                    + " kb=\(ui.kbVisible ? 1 : 0)"
-                    + " kbH=\(Int(ui.kbHeight))"
-                    + " flipped=\(flipped ? 1 : 0)"
-                    + " top=\(Int(panelTop))"
-                    + " bottom=\(Int(panelTop + h))"
-                    + " h=\(Int(h))"
-                    + " maxH=\(Int(maxH)) src=panel")
-            }
+            .onAppear { placeLog() }
             .onChange(of: "\(Int(panelTop))|"
                 + "\(Int(visBottom))|"
+                + "\(Int(place.left))|"
                 + "\(flipped ? 1 : 0)") { _ in
-                DiagLog.shared.log(.info,
-                    "EDIT panel place kind="
-                    + (editor.atomEdit != nil
-                        ? "atom"
-                        : editor.linkFormBlockId != nil
-                            ? "link" : "slash")
-                    + " anchorTop=\(Int(anchorTop))"
-                    + " belowTop=\(Int(belowTop))"
-                    + " visBottom=\(Int(visBottom))"
-                    + " kb=\(ui.kbVisible ? 1 : 0)"
-                    + " kbH=\(Int(ui.kbHeight))"
-                    + " flipped=\(flipped ? 1 : 0)"
-                    + " top=\(Int(panelTop))"
-                    + " bottom=\(Int(panelTop + h))"
-                    + " h=\(Int(h))"
-                    + " maxH=\(Int(maxH)) src=panel")
+                placeLog()
             }
         }
         // 锚 Y 为窗口系：本层须满屏忽略上下安全
@@ -434,20 +455,6 @@ extension EditorView {
         }
         return min(360, max(220, maxContent + 12,
                             viewW - 24))
-    }
-
-    /// 斜杠面板左缘（J2-F18，Web render.rs:650）：
-    /// left = min(视口宽 − 面板宽 − 12, 锚 X − 8)，
-    /// 再钳 ≥12。锚 X 为窗口系、本层 geo 原点
-    /// 在 leading 安全区内（只忽略上下），横屏
-    /// leading>0 时须扣回，旧形直入致左栏面
-    /// 板右偏一个 inset（2026-12-28 等价根治）。
-    static func slashPanelLeft(
-        panelW: CGFloat, viewW: CGFloat,
-        anchorX: CGFloat,
-        leadingInset: CGFloat) -> CGFloat {
-        max(min(viewW - panelW - 12,
-                anchorX - leadingInset - 8), 12)
     }
 
     /// 斜杠面板首帧构成估高（实测回写前避免跳变）：
@@ -745,10 +752,15 @@ extension EditorView {
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
+                        // 栏钳宽收缩（线E F2）：标题
+                        // 单行截断、副题同账，shortcut
+                        // 丸不挤压变形。
                         slashHlText(cmd.title, query: query,
                                     size: f14,
                                     weight: .bold,
                                     color: T.textMain)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                         if recent {
                             // 最近丸（Web .slash-recent-
                             // pill + 面板覆盖口径，J2-F24）：
@@ -948,15 +960,21 @@ extension EditorView {
     }
 
     /// 原子子编辑 chip 行单点（变体/级别/勾
-    /// 选/步进共用面语言）。
+    /// 选/步进共用面语言；线E F2 栏钳宽收缩
+    /// 时横滚内收，不挤压正文/溢出面板）。
     func atomChipRow(
         _ items: [(String, String)],
         selected: String,
         pick: @escaping (String) -> Void)
         -> some View {
+        ScrollView(.horizontal,
+                   showsIndicators: false) {
         HStack(spacing: 6) {
             ForEach(items, id: \.0) { item in
                 Button(item.1) { pick(item.0) }
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true,
+                               vertical: false)
                     .accessibilityLabel(item.1)
                     .font(FontFactory.font(
                         size: f12, weight: .bold))
@@ -970,6 +988,7 @@ extension EditorView {
                         ? T.accent : T.fillHover,
                         in: Capsule())
             }
+        }
         }
     }
 

@@ -591,14 +591,14 @@ else
   bad "T17-10 列表共演抑制缺失"
 fi
 # T17-11 双栏 independent 等宽对称（2026-12-28 横屏根治改判，血统：旧左16/右gap+15
-# 单侧堆叠致右栏净宽少约27、线偏中线）：两栏内距各 half、等宽帧，panelLeftX 原点账同步。
+# 单侧堆叠致右栏净宽少约27、线偏中线）：两栏内距各 half、等宽帧，面板栏界单点同步。
 WC=$(awk '/var wideColumns: some View/,/var twoPaneRow: some View/' "$EVIEWALL")
 if census @e WC "$WC" '.padding(.trailing, half)' PF '.padding(.leading, half)' PF \
    '.padding(.leading, gap + 15)' AF 'alignLeading: true' P \
-   @f "$EVIEWALL" 'editorContentTrailingPad' P 'colW + 1 + (gap - 1) / 2' P; then
+   @f "$EVIEWALL" 'editorContentTrailingPad' P 'editorPanelColumnBounds' P; then
   ok "T17-11 independent 等宽对称内距 + 菜单原点账同步"
 else
-  bad "T17-11 independent 栏内距或 panelLeftX 原点账漂移"
+  bad "T17-11 independent 栏内距或面板栏界漂移"
 fi
 # T17-12 正文顶距在滚动内容内（2026-12-28 改判：independent 顶距移栏内、视口满高，
 # 浮层不再加顶距偏移）：单列/左栏/右栏/flow 四落点、占位账 195/179，旧187/168 零残留。
@@ -1137,7 +1137,7 @@ else
 fi
 # J20-4 斜杠宽/锚（F17/F18）：公式函数、锚点状态、SLASH 打点在位。I1 改判：锚收 slashSession 会话值，锁发布单点。沿革：拆分 B13 后斜杠公式函数随
 # EditorView迁 MomentEditorView.swift 改指 $EVIEW；
-if census @f "$EVIEWALL" 'func slashPanelWidth' P 'func slashPanelLeft' P @f "$EMODELALL" \
+if census @f "$EVIEWALL" 'func slashPanelWidth' P 'func panelPlacement' P @f "$EMODELALL" \
    '@Published var slashSession' P 'SLASH open id=' P; then
   ok "J20-4 斜杠宽公式 + 光标锚 + 打点在位"
 else

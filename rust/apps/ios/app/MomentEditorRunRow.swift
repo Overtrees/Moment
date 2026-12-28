@@ -542,10 +542,11 @@ struct RunRow: View {
             host.height = geo.size.height
         }
         host.rowW = geo.size.width
+        // 内容坐标单系（线E F4，同 BlockRow）。
         host.frameMinY = geo.frame(
-            in: .named("editorScroll")).minY
+            in: .named("editorContent")).minY
         host.frameMinX = geo.frame(
-            in: .named("editorScroll")).minX
+            in: .named("editorContent")).minX
         host.winMinX = geo.frame(in: .global).minX
         host.winMinY = geo.frame(in: .global).minY
         host.faceMinX = host.frameMinX

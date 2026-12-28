@@ -36,8 +36,16 @@ extension EditorView {
     /// 双免疫才能让 kbHeight 按满屏语义生效。
     var mdBarLayer: some View {
         Group {
-            if editor.slashBlockId == nil,
-               editor.atomEdit == nil,
+            // 底位单占（线E F1/F3）：面板会话
+            // （含链接表单）/查找栏在位时让位，
+            // 标题期认输入带单谓词不呈现；正文
+            // 焦点为斜杠功能面自有要求。
+            if !editor.panelSessionActive,
+               !ui.showFind,
+               editor.inputBandActive(
+                   kbVisible: ui.kbVisible,
+                   titleFocused:
+                       ui.titleControl.focused),
                editor.editingBlockId != nil
                 || editor.focusBlockId != nil {
                 VStack(spacing: 0) {
@@ -191,5 +199,11 @@ extension EditorView {
         .animation(.easeOut(
             duration: ui.kbAnimDuration),
             value: ui.kbHeight)
+        // 输入带同拍（线E F3）：标题/面板/
+        // 查找底位切换与坞/内容顶同 0.25。
+        .animation(.easeInOut(duration: 0.25),
+                   value: editor.panelSessionActive
+                       || ui.showFind
+                       || ui.titleControl.focused)
     }
 }

@@ -167,34 +167,20 @@ extension EditorView {
         }
     }
 
-    /// 块顶内容坐标表（263 单源）：frameMinY
-    /// 两写者两系——游程成员 RunLayout 写内容
-    /// 坐标（convert to sv），单块/宿主行写
-    /// editorScroll 视口坐标；本表统一换算内容
-    /// 坐标（视口系 +contentOffset），capture/
-    /// restore 同表同系。262 前混系直比 pick
-    /// 恒 nil、save 全 block=none 实证。
+    /// 块顶内容坐标表（线E F4 单系）：全部
+    /// 写者恒 editorContent 内容坐标（游程
+    /// convert-to-sv、单块/宿主行命名空间），
+    /// 本表直认 frameMinY，旧双系分系
+    /// 分系换算退役；capture/restore 同表。
     func scrollContentTable(
-        offsetY: CGFloat, surface: String
+        surface: String
     ) -> [(id: String, top: Double, h: Double)] {
-        var runIds = Set<String>()
-        var sliceBlocks: [BlockState] = []
-        for slice in scrollSlices(surface: surface) {
-            sliceBlocks += slice
-            for unit in RunFormation.units(
-                for: slice, editor: editor) {
-                if case .run(let members) = unit {
-                    runIds.formUnion(members.map(\.id))
-                }
+        scrollSlices(surface: surface)
+            .flatMap { $0 }
+            .map { b in
+                (id: b.id, top: Double(b.frameMinY),
+                 h: Double(b.height))
             }
-        }
-        return sliceBlocks.map { b in
-            let top = runIds.contains(b.id)
-                ? Double(b.frameMinY)
-                : Double(b.frameMinY + offsetY)
-            return (id: b.id, top: top,
-                    h: Double(b.height))
-        }
     }
 
     /// 离开时写锚（onDisappear 单点）：逐面
@@ -204,17 +190,20 @@ extension EditorView {
     /// guard wide 整段跳过致双栏重进重置）。
     /// pick nil 分两类：页眉区合法不存（该面
     /// 无锚回顶部即原位）vs 几何缺失（sv 不
-    /// 在/块高全零，整表不写、不删旧锚）。
-    /// 返回锚集供旋转会话内迁移同拍 restore；
-    /// 几何缺失回空（不迁移、不删旧锚）。
+    /// 在/块高全零）。逐面独立 capture（线E
+    /// F4）：一面缺失只跳该面、余面照写，全
+    /// 面缺失才不写不删旧锚。顶线恒静息顶距
+    /// 口径（editorRestingTopPad），输入带回
+    /// 收值不入锚。返回锚集供旋转迁移。
     @discardableResult
     func captureScrollAnchor()
         -> [ScrollRestoreStore.Anchor] {
-        let topPad = Double(editorTopPadNow)
+        let topPad = Double(editorRestingTopPad)
         let surfaces = ScrollRestoreStore.surfaces(
             wide: ui.wide,
             independent: editor.twoPaneIndependent)
         var anchors: [ScrollRestoreStore.Anchor] = []
+        var captured = 0
         for surface in surfaces {
             guard let sv = ui.scrollViewByKey[surface]?.sv
             else {
@@ -224,11 +213,11 @@ extension EditorView {
                     + "surface=\(surface) "
                     + "block=none why=geom-missing "
                     + "src=editor-scroll")
-                return []
+                continue
             }
             let offsetY = sv.contentOffset.y
             let table = scrollContentTable(
-                offsetY: offsetY, surface: surface)
+                surface: surface)
             guard table.contains(where: { $0.h > 0 })
             else {
                 DiagLog.shared.log(.info,
@@ -238,8 +227,9 @@ extension EditorView {
                     + "block=none why=geom-missing "
                     + "offset=\(Int(offsetY)) "
                     + "src=editor-scroll")
-                return []
+                continue
             }
+            captured += 1
             let topLine = Double(offsetY) + topPad
             var anchor = ScrollRestoreStore.pick(
                 blocks: table, topLine: topLine)
@@ -254,13 +244,18 @@ extension EditorView {
                 + "why=\(anchor == nil ? "header" : "ok") "
                 + "offset=\(Int(offsetY)) "
                 + "topLine=\(Int(topLine)) "
+                + "topPad=\(Int(topPad)) "
+                + "band=\(inputBandActive ? 1 : 0) "
                 + "anchorTop=\(Int(anchor?.topY ?? -1)) "
                 + "firstTop=\(Int(table.first?.top ?? -1)) "
                 + "lastTop=\(Int(table.last?.top ?? -1)) "
                 + "src=editor-scroll")
         }
-        ScrollRestoreStore.save(
-            noteId: editor.item.id, anchors: anchors)
+        if captured > 0 {
+            ScrollRestoreStore.save(
+                noteId: editor.item.id,
+                anchors: anchors)
+        }
         return anchors
     }
 
@@ -291,11 +286,14 @@ extension EditorView {
                 + "src=editor-scroll")
             return
         }
-        func retry() {
+        func retry(
+            _ subset: [ScrollRestoreStore.Anchor]
+                ? = nil) {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.05) {
                 attemptScrollRestore(
-                    anchors, left: left - 1)
+                    subset ?? anchors,
+                    left: left - 1)
             }
         }
         guard ui.viewW > 0 else { retry(); return }
@@ -312,6 +310,11 @@ extension EditorView {
                     sv: UIScrollView,
                     row: (id: String, top: Double,
                           h: Double))] = []
+        // 逐面独立恢复（线E F4）：未就绪面进
+        // pending 有界重试子集，就绪面先落，
+        // 一面缺失不拖整表。
+        var pending: [ScrollRestoreStore.Anchor]
+            = []
         for anchor in live {
             guard let idx = editor.blocks.firstIndex(
                     where: { $0.id == anchor.blockId })
@@ -329,9 +332,8 @@ extension EditorView {
                 $0.surface == surface }) { continue }
             guard let sv = ui.scrollViewByKey[surface]?.sv,
                   sv.window != nil
-            else { retry(); return }
+            else { pending.append(anchor); continue }
             let table = scrollContentTable(
-                offsetY: sv.contentOffset.y,
                 surface: surface)
             guard let row = table.first(where: {
                       $0.id == anchor.blockId }),
@@ -339,7 +341,7 @@ extension EditorView {
                   row.top != 0
                       || table.first?.id
                           == anchor.blockId
-            else { retry(); return }
+            else { pending.append(anchor); continue }
             plan.append((surface, anchor, sv, row))
         }
         for item in plan {
@@ -349,7 +351,7 @@ extension EditorView {
                     curTop: item.row.top,
                     curH: item.row.h,
                     topPad: Double(
-                        editorTopPadNow))
+                        editorRestingTopPad))
             let sv = item.sv
             let minY = -sv.adjustedContentInset.top
             let maxY = max(minY,
@@ -395,6 +397,15 @@ extension EditorView {
                 + "curTop=\(Int(item.row.top)) "
                 + "src=editor-scroll")
         }
+        if !pending.isEmpty, left > 1 {
+            retry(pending)
+        } else if !pending.isEmpty {
+            DiagLog.shared.log(.info,
+                "EDIT scroll-restore giveup "
+                + "block=\(pending.first?.blockId ?? "none") "
+                + "why=geom-missing "
+                + "src=editor-scroll")
+        }
         ui.followTargetOffsetByKey.removeAll()
     }
 }
@@ -407,9 +418,10 @@ extension EditorModel {
     /// 行几何同拍更新）。geometryEpoch  bump
     /// 迫浮层按新锚重算放置。
     func refreshPanelAnchorAfterResize() {
-        guard let bid = slashAnchorBlockId
-            ?? atomEdit?.blockId
-            ?? linkFormBlockId else { return }
+        guard panelSessionActive,
+              let bid = slashAnchorBlockId
+                ?? panelAnchorBlockId
+        else { return }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 0.05) { [weak self] in
             guard let self else { return }

@@ -134,10 +134,14 @@ struct BlockRow: View {
     /// 尺寸类恒随布局在行盒背景回报。
     private func writeRowPosition(
         _ geo: GeometryProxy) {
+        // 内容坐标单系（线E F4）：与游程成员
+        // convert-to-sv 同系，滚动不改值，块
+        // 顶表直认；旧 editorScroll 视口系随
+        // 滚动陈旧、表靠 runIds 分系换算退役。
         block.frameMinY = geo.frame(
-            in: .named("editorScroll")).minY
+            in: .named("editorContent")).minY
         block.frameMinX = geo.frame(
-            in: .named("editorScroll")).minX
+            in: .named("editorContent")).minX
         block.winMinX = geo.frame(
             in: .global).minX
         block.winMinY = geo.frame(
@@ -150,7 +154,8 @@ struct BlockRow: View {
     /// 子视图面（image/gallery）位置单点，同门。
     private func writeFacePosition(
         _ geo: GeometryProxy) {
-        let f = geo.frame(in: .named("editorScroll"))
+        let f = geo.frame(
+            in: .named("editorContent"))
         block.faceMinX = f.minX
         block.faceMinY = f.minY
     }

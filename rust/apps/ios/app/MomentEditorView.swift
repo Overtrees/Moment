@@ -489,8 +489,10 @@ struct EditorView: View {
             EditorHeaderView(editor: editor, ui: ui,
                              scroll: editor.scrollState,
                              onBack: onClose)
-            if editor.slashBlockId != nil
-                || editor.atomEdit != nil {
+            // 面板挂载认会话单谓词（线E F1）：
+            // 链接表单同挂载，旧条件漏 linkForm
+            // 致斜杠转链接面板永不呈现。
+            if editor.panelSessionActive {
                 slashLayer
             }
             // MD 悬浮条（恢复 122 挂载形态、用户
@@ -697,6 +699,9 @@ struct EditorView: View {
                         editor.slashBlockId != nil
                             ? "true" : "false"
                     },
+                    // 面板型单派生（线E F1）：链接
+                    // 面板挂载判读认 kind=link。
+                    "kind": { editor.panelKind },
                     "query": { editor.slashQuery },
                     "sel": { "\(editor.slashSel)" },
                     "count": {

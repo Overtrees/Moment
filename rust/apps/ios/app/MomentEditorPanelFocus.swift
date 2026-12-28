@@ -25,6 +25,47 @@ extension EditorModel {
         case snapshot
         case none
     }
+    /// 面板会话单谓词（线E F1 根治）：斜杠/
+    /// 原子子编辑/链接表单三会话同源派生，
+    /// 挂载、mdBar/findBar 底位排除、跟随签
+    /// 名、锚刷新、几何门全认本谓词，消费方
+    /// 禁再散写三字段析取——旧挂载条件漏
+    /// linkForm，斜杠执行先清斜杠会话再置
+    /// linkForm 致链接面板全形态永不挂载。
+    var panelSessionActive: Bool {
+        slashBlockId != nil || atomEdit != nil
+            || linkFormBlockId != nil
+    }
+    /// 面板锚块单派生（原子>链接>斜杠，呈现
+    /// 分派同序）：放置/锚刷新认本值。
+    var panelAnchorBlockId: String? {
+        atomEdit?.blockId ?? linkFormBlockId
+            ?? slashBlockId
+    }
+    /// 面板型单派生（Diag/高度账分派同源）。
+    var panelKind: String {
+        atomEdit != nil ? "atom"
+            : linkFormBlockId != nil ? "link"
+            : slashBlockId != nil ? "slash"
+            : "none"
+    }
+    /// 输入带焦点单谓词（线E F3）：正文/卡
+    /// 编辑/面板子编辑入带，标题焦点不入；
+    /// 键盘事实与标题焦点由 EditorUI 单源喂
+    /// 入。内容顶/坞让位再认 DuoChrome 横屏
+    /// 令牌门（editorTopPad(inputBand:) 内
+    /// 含），mdBar 同认本谓词排除标题期。
+    /// Web 对照账 html.mn-kb-open 同义
+    /// （kb∧editing∧!titleEditing）。
+    func inputBandActive(kbVisible: Bool,
+                         titleFocused: Bool)
+        -> Bool {
+        kbVisible && !titleFocused
+            && (editingBlockId != nil
+                || focusBlockId != nil
+                || cardEditBlockId != nil
+                || panelSessionActive)
+    }
     /// 开启点快照捕获单点：活 tv 选区换算簇偏移
     /// （游程经 RunMap locate、块面直换）；tv 不可达
     /// 回退 pending 意图/段首，恒有账不空。

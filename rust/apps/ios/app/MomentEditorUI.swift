@@ -3,6 +3,7 @@
 // 按功能整段迁出、纯搬移零行为变更；键盘通知单点
 // 喂入/面板量测账/底表与菜单呈现态在此，视图本体
 // 留 MomentEditorView.swift）。
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
@@ -16,6 +17,16 @@ extension EditorView {
         // menuPanelFrame/bgSheetColumns/bgSheetH。
         static weak var simCurrent: EditorUI?
         #endif
+        /// 标题字段控制面单源（线E F3 上提）：
+        /// 旧由 EditorHeaderView 私有持有，内
+        /// 容顶谓词读不到标题焦点、与坞隐藏双
+        /// 谓词分叉。现归 EditorUI，页眉经别名
+        /// 消费；焦点翻转经 objectWillChange 转
+        /// 发本对象，内容/坞/mdBar 同拍重演算，
+        /// 不另立第二份焦点布尔。
+        let titleControl = TitleFieldControl()
+        private var titleControlSub:
+            AnyCancellable?
         @Published var showPhotoPicker = false
         @Published var showFilePicker = false
         @Published var showMenu = false
@@ -327,6 +338,11 @@ extension EditorView {
             #if MOMENT_SIM_SCREENSHOTS
             EditorUI.simCurrent = self
             #endif
+            titleControlSub = titleControl
+                .objectWillChange
+                .sink { [weak self] _ in
+                    self?.objectWillChange.send()
+                }
             let nc = NotificationCenter.default
             // 三通知同点喂入（体检线3 A1）：旧形态
             // 只听 WillShow/Hide，可见期切输入法/

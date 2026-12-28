@@ -34,8 +34,13 @@ checks = {
       in duo,
   "dock_height": "duo.editorDockHeight" in hdr
       and "Self.landscapeDockHeight" in duo,
+  # 底距消费面：静息式 2 处（栏高/flow 占
+  # 位）+ 键盘式 2 处（两栏/flow 内容底，
+  # 内含静息式单源），合计双栏面齐备。
   "bottom_unified": vc.count(
-      "editorBottomPad(dual: true)") >= 3
+      "editorBottomPad(dual: true)") >= 2
+      and vc.count(
+          "editorKbBottomPad(dual: true") >= 2
       and "editorBottomPad(dual: false)" in vc
       and "24 + ui.kbPad" not in vc
       and "40 + ui.kbPad" not in vc,

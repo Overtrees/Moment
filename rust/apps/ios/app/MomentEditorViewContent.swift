@@ -9,20 +9,31 @@ import UniformTypeIdentifiers
 
 extension EditorView {
     /// 横屏输入态谓词单点（2026-12-28 真机
-    /// 双栏打字几乎不可用）：手机横屏∧键盘
-    /// 在位∧正文焦点在位。标题编辑不入
-    /// （坞须在位编辑标题）；页眉坞隐藏与
-    /// 内容顶回收同认本谓词，几何令牌在
+    /// 双栏打字几乎不可用；线E F3 统一）：
+    /// 手机横屏∧输入带焦点单谓词（正文/卡/
+    /// 面板子编辑入、标题不入，模型单派生
+    /// EditorModel.inputBandActive，标题焦
+    /// 点认 EditorUI 单源）。页眉坞隐藏、内
+    /// 容顶回收、分隔线内收、mdBar 同认，
+    /// 动画同拍 0.25；几何令牌在
     /// DuoChrome.editorTopPad(inputBand:)。
-    var landscapeKbInputBand: Bool {
+    var inputBandActive: Bool {
         duoChrome.editorDockLandscapeCompact
-            && ui.kbVisible
-            && (editor.editingBlockId != nil
-                || editor.focusBlockId != nil)
+            && editor.inputBandActive(
+                kbVisible: ui.kbVisible,
+                titleFocused:
+                    ui.titleControl.focused)
     }
     var editorTopPadNow: CGFloat {
         duoChrome.editorTopPad(
-            inputBand: landscapeKbInputBand)
+            inputBand: inputBandActive)
+    }
+    /// 静息顶距（线E F4）：滚动锚恒认静息
+    /// 口径，不认当刻输入带回收值——横屏输
+    /// 入态 14 存、竖屏 159 恢复的口径漂移
+    /// 整替，锚点恒落静息顶线。
+    var editorRestingTopPad: CGFloat {
+        duoChrome.editorTopPad
     }
 
     /// 正文区（单列/双栏分流；从 body 拆出以免
@@ -135,6 +146,11 @@ extension EditorView {
             .padding(.bottom,
                 duoChrome.editorKbBottomPad(dual: false,
                 kbPad: ui.kbPad))
+            // 块顶表单系（线E F4）：内容根坐标
+            // 空间，行 frameMin* 恒内容坐标，
+            // 与游程 convert-to-sv 同系，滚动
+            // 恢复表不再靠 runIds 分系换算。
+            .coordinateSpace(name: "editorContent")
             .onGeometryChange(for: CGFloat.self) {
                 geo in geo.size.height
             } action: { _ in
@@ -172,6 +188,11 @@ extension EditorView {
         .animation(ui.wideSwitchAnimated
             ? .easeInOut(duration: 0.3) : nil,
                    value: ui.wide)
+        // 输入带同拍（线E F3）：内容顶回收与
+        // 坞让位/mdBar 同认 inputBandActive、
+        // 同 0.25 缓动，不再顶距跳变坞淡出。
+        .animation(.easeInOut(duration: 0.25),
+                   value: inputBandActive)
         // 背景不在本树（fix_bg_bottom_edge 承载重
         // 构立、fix_bg_bottom_band_5 收官）：合成
         // 面（图 > 色 > 默认三级派生）是承载宿主
@@ -212,9 +233,7 @@ extension EditorView {
         // O(1)（234 补移植）：旧形每 body 轮全
         // 文 reduce 字数；同块续打跟随触发由
         // caretEventAt 承接，拆/合块由块数承接。
-        let panel = editor.slashBlockId != nil
-            || editor.atomEdit != nil
-            || editor.linkFormBlockId != nil
+        let panel = editor.panelSessionActive
         return "\(editor.focusBlockId ?? "")|"
             + "\(editor.editingBlockId ?? "")|"
             + "\(editor.blocks.count)|"
@@ -440,9 +459,7 @@ extension EditorView {
                 CFAbsoluteTimeGetCurrent()
             ui.kbVisibleAtUserScrollByKey[surface]
                 = ui.kbVisible
-            if editor.slashAnchorBlockId != nil
-                || editor.atomEdit != nil
-                || editor.linkFormBlockId != nil {
+            if editor.panelSessionActive {
                 editor.refreshPanelAnchorAfterResize()
             }
         }
@@ -751,7 +768,8 @@ extension EditorView {
         // 栏等宽）；independent 旧左 16/右 gap+15
         // 单侧堆叠致右栏净宽少约 27、线偏中线，
         // 2026-12-28 与 flow 对称化。
-        let gap = min(52, max(28, ui.viewW * 0.032))
+        let gap = duoChrome.editorColumnGap(
+            viewW: ui.viewW)
         let half = (gap - 1) / 2
         if editor.twoPaneIndependent {
             // 整页落焦占位账（independent，2026-
@@ -785,6 +803,8 @@ extension EditorView {
                     .padding(.bottom,
                         duoChrome.editorKbBottomPad(dual: true,
                         kbPad: ui.kbPad))
+                    .coordinateSpace(
+                        name: "editorContent")
                     .onGeometryChange(for: CGFloat.self) {
                         geo in geo.size.height
                     } action: { _ in
@@ -833,7 +853,7 @@ extension EditorView {
                 Rectangle().fill(T.borderSoft)
                     .frame(width: 1)
                     .padding(.top,
-                             duoChrome.dividerTopInset(inputBand: landscapeKbInputBand))
+                             duoChrome.dividerTopInset(inputBand: inputBandActive))
                     .padding(.bottom,
                              duoChrome.dividerBottomInset)
                 ScrollViewReader { proxy in
@@ -856,6 +876,8 @@ extension EditorView {
                         .padding(.bottom,
                             duoChrome.editorKbBottomPad(dual: true,
                             kbPad: ui.kbPad))
+                        .coordinateSpace(
+                            name: "editorContent")
                         .onGeometryChange(
                             for: CGFloat.self) {
                             geo in geo.size.height
@@ -868,10 +890,9 @@ extension EditorView {
                             surface: "col1", ui: ui))
                 }
                 // 右栏同挂 editorScroll 坐标系
-                // （266）：行 frameMinY 视口系与
-                // 左栏/单列同口径，滚动恢复内容
-                // 表换算认本栏 offset；旧形右栏
-                // 无此系、量测落空。
+                // （266）；行 frameMinY 认
+                // editorContent 内容系（线E F4
+                // 单系），与左栏/单列同口径。
                 .coordinateSpace(name: "editorScroll")
                 .onGeometryChange(for: CGRect.self) {
                     geo in
@@ -907,31 +928,21 @@ extension EditorView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     scrollProbe
+                    // flow 落焦热区只留栏内一处
+                    // （线E F5）：blockColumn 栏尾
+                    // 热区已覆盖本栏空白，旧栏下共
+                    // 享双半热区双份 minHeight 220
+                    // 整删；栏间只留 gap 占位，分隔
+                    // 线改浮层认内收令牌（下）。
                     HStack(alignment: .top, spacing: 0) {
                         blockColumn(0..<b)
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
-                        Rectangle()
-                            .fill(T.borderSoft)
-                            .frame(width: 1)
-                            .padding(.horizontal, half)
+                        Spacer(minLength: 0)
+                            .frame(width: gap)
                         blockColumn(b..<n)
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
-                    }
-                    // 栏下共享热区按栏几何分两半（与上
-                    // 方栏列同构：等宽 + 1px 分隔 + half
-                    // 横距），左右各解本栏末文本块；栏内
-                    // 热区另覆盖高栏旁侧的矮栏空白。
-                    HStack(alignment: .top, spacing: 0) {
-                        focusHotZone(range: 0..<b)
-                            .frame(maxWidth: .infinity)
-                        Rectangle()
-                            .fill(T.borderSoft)
-                            .frame(width: 1)
-                            .padding(.horizontal, half)
-                        focusHotZone(range: b..<n)
-                            .frame(maxWidth: .infinity)
                     }
                     backlinksSection
                     caretScrollMarker("flow")
@@ -953,6 +964,7 @@ extension EditorView {
                 .padding(.bottom,
                     duoChrome.editorKbBottomPad(dual: true,
                     kbPad: ui.kbPad))
+                .coordinateSpace(name: "editorContent")
                 .onGeometryChange(for: CGFloat.self) {
                     geo in geo.size.height
                 } action: { _ in
@@ -963,6 +975,25 @@ extension EditorView {
                 .background(EditorScrollSurfaceProbe(
                     surface: "flow", ui: ui))
                 .frame(maxWidth: 1440)
+            }
+            // flow 分隔线浮层（线E F5）：与
+            // independent 同认 dividerTop/Bottom
+            // Inset 内收令牌、只在正文区，旧内容
+            // 内全高线穿页眉/热区整替；横位认内
+            // 容中线（左右内距差折算）。
+            .overlay {
+                Rectangle().fill(T.borderSoft)
+                    .frame(width: 1)
+                    .padding(.top,
+                        duoChrome.dividerTopInset(
+                            inputBand: inputBandActive))
+                    .padding(.bottom,
+                        duoChrome.dividerBottomInset)
+                    .offset(x: (duoChrome
+                        .editorContentLeadingPad
+                        - duoChrome
+                        .editorContentTrailingPad) / 2)
+                    .allowsHitTesting(false)
             }
             .coordinateSpace(name: "editorScroll")
             .onGeometryChange(for: CGRect.self) {

@@ -38,7 +38,11 @@ extension EditorView {
             + "/\(matches.count) src=editor-find")
     }
     @ViewBuilder var findBar: some View {
-        if ui.showFind {
+        // 底位单占（线E F1）：面板会话在位时
+        // 查找栏让位（同底位重叠），关面板后
+        // showFind 仍在位自动回呈。
+        if ui.showFind,
+           !editor.panelSessionActive {
             HStack(spacing: 8) {
                 Image(systemName: Icons.magnifyingglass)
                     .iconToken(.glyph, color: T.panelGlyphMuted)

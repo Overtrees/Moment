@@ -36,10 +36,22 @@ struct EditorHeaderView: View {
     /// 写。@FocusState 管不了 representable 字
     /// 段故退场；段内读点经 titleFocused 别名保
     /// 持不变（坞锁存/宽度/截断派生同源）。
-    @StateObject private var titleControl =
-        TitleFieldControl()
+    // 线E F3：控制面归 EditorUI 单源持有，
+    // 本段只留别名（内容顶/mdBar 同读焦点）。
+    private var titleControl: TitleFieldControl {
+        ui.titleControl
+    }
     private var titleFocused: Bool {
         titleControl.focused
+    }
+    /// 输入带单谓词（线E F3，模型单派生）：
+    /// 坞让位与内容顶回收、mdBar 同认本值，
+    /// 横屏门认 DuoChrome 令牌，动画同拍。
+    private var inputBandActive: Bool {
+        duo.editorDockLandscapeCompact
+            && editor.inputBandActive(
+                kbVisible: ui.kbVisible,
+                titleFocused: titleFocused)
     }
 
     /// 页眉量测通道（0.9.48，治 S2）：页眉可用宽只
@@ -279,18 +291,10 @@ private var railHeaderOverlay: some View {
         // KbInputBand 同账，标题编辑不入本支
         // ——标题焦点在位时坞恒显）；右竖栏
         // 返回/更多/完成钮不动，收键盘坞回。
-        .opacity(duo.editorDockLandscapeCompact
-            && ui.kbVisible && !titleFocused
-            && (editor.editingBlockId != nil
-                || editor.focusBlockId != nil)
-            ? 0 : 1)
-        .allowsHitTesting(
-            !(duo.editorDockLandscapeCompact
-                && ui.kbVisible && !titleFocused
-                && (editor.editingBlockId != nil
-                    || editor.focusBlockId != nil)))
+        .opacity(inputBandActive ? 0 : 1)
+        .allowsHitTesting(!inputBandActive)
         .animation(.easeInOut(duration: 0.25),
-                   value: ui.kbVisible)
+                   value: inputBandActive)
         .padding(.top, duo.chromeTopPad)
         // 无障碍顺序显式排序（方案 A）：竖栏
         // ZStack 子序为坞→钮列，与 inline 的

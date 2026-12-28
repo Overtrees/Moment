@@ -30,15 +30,15 @@ final class BlockState: ObservableObject, Identifiable {
     /// 高（差 = 行 padding + 非文构件），混喂即
     /// 上条双喂回潮。
     var contentH: CGFloat = 0
-    /// 块顶在 editorScroll 坐标中的位置（斜杠面板锚定
-    /// 用；非 Published——滚动每帧变化不触发重演算，
+    /// 块顶在 editorContent 内容坐标中的位置（线E
+    /// F4 单系，滚动恢复块顶表直认；非 Published——滚动每帧变化不触发重演算，
     /// 面板打开时读当前值）。
     var frameMinY: CGFloat = 0
     /// 行实测宽（非 Published；拾起双轴缩放的宽度基
     /// 准，与 height 同路由 GeometryReader 回报）。
     var rowW: CGFloat = 0
-    /// 块左缘在 editorScroll 坐标中的位置（面板横向
-    /// 锚栏用；independent 右栏为该栏自身空间坐标）。
+    /// 块左缘在 editorContent 内容坐标中的位置
+    /// （independent 右栏为该栏自身空间坐标）。
     var frameMinX: CGFloat = 0
     /// 块左缘/顶在窗口（.global）坐标中的位置（跨栏
     /// 拖拽几何面，P-08）：editorScroll 空间只左栏
@@ -51,7 +51,7 @@ final class BlockState: ObservableObject, Identifiable {
     var winMinX: CGFloat = 0
     var winMinY: CGFloat = 0
     /// 卡面量测通道（U2 地基，矩阵 §6.1）：卡面在
-    /// editorScroll 坐标中的帧（minX/minY/W/H）与
+    /// editorContent 内容坐标中的帧（minX/minY/W/H）与
     /// 面半径派生回读。回报分工：行级面块型（面 ≡
     /// 行槽）由 BlockRow 行盒 GeometryReader 与
     /// frameMinX 同点回报；image/gallery 的面在行

@@ -28,12 +28,12 @@ if census @f "$EVIEWALL" 'maxWidth: 1440' "=$ha_w1440" && [ "$ha_w1440" -gt 1 ];
 else
   bad "IPAD39-3 编辑正文 1440 上限漂移（须恰 2 处）"
 fi
-# IPAD39-4 浮层菜单锚块 + 视口钳制：panelLeftX左缘钳制式单点（锚栏左缘、两侧 12）；
+# IPAD39-4 浮层菜单锚块 + 栏钳制：panelPlacement 放置单点（宽钳栏界、左钳栏内，线E F2 改判）；
 # 上下翻转式（越底改上方、顶钳 12）在菜单层内一处。沿革：拆分 B13 后菜单层随 EditorView 迁
-if census @f "$EVIEWALL" 'min(max(x, 12), max(12, viewW - panelW - 12))' P '> geo.size.height - 12' =1; then
-  ok "IPAD39-4 菜单锚块定位 + 视口钳制/翻转单层守恒"
+if census @f "$EVIEWALL" 'static func panelPlacement' P 'editorPanelColumnBounds' P '> geo.size.height - 12' =1; then
+  ok "IPAD39-4 菜单锚块定位 + 栏钳制/翻转单层守恒"
 else
-  bad "IPAD39-4 菜单锚定或视口钳制漂移"
+  bad "IPAD39-4 菜单锚定或栏钳制漂移"
 fi
 # IPAD39-5 DiagLogPage 设计形态：日志卡全宽全高帧（段内 ≥1）+ 页眉 46 命中方（段内恰1 = 导出图标钮；
 # 返回钮归 ChromeView 单点，线 AI 页头入骨架后段内不再自持）——宽屏批刻意排除的全宽形态，

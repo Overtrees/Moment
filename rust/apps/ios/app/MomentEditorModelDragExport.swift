@@ -16,9 +16,7 @@ extension EditorModel {
     var rowGeometryLive: Bool {
         pressingId != nil || draggingId != nil
             || cardMenuBlockId != nil
-            || slashBlockId != nil
-            || atomEdit != nil
-            || linkFormBlockId != nil
+            || panelSessionActive
     }
     /// 锚行开门刷新后 bump 代次：浮层以新帧
     /// 重演算（非锚行刷新不触发）。

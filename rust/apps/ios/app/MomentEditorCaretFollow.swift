@@ -525,9 +525,7 @@ extension EditorView {
                 // 面板锚滚动跟随（双栏审计 D2）：
                 // 程序化滚栏落定后按活光标重写
                 // 锚，面板不偏一个滚动量。
-                if editor.slashAnchorBlockId != nil
-                    || editor.atomEdit != nil
-                    || editor.linkFormBlockId != nil {
+                if editor.panelSessionActive {
                     editor.refreshPanelAnchorAfterResize()
                 }
             }

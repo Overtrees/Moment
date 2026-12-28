@@ -638,6 +638,43 @@ final class DuoChrome: ObservableObject {
             ? Self.landscapeBottomPad : 0
     }
 
+    /// 双栏栏距单点（Web editor.css 同式）：
+    /// clamp(28, 3.2vw, 52)，flow/independent
+    /// 与面板栏界同消费，禁消费方散算。
+    func editorColumnGap(viewW: CGFloat)
+        -> CGFloat {
+        min(52, max(28, viewW * 0.032))
+    }
+    /// 面板栏界单点（线E F2，Web 栏钳同账）：
+    /// 入参 viewW 为浮层 geo 安全区宽，返回
+    /// 同系 (左界, 右界) 已含 12 内收。双栏
+    /// 认锚块所在栏（内容封顶 1440 居中、左
+    /// 右内距令牌、栏距单点派生等宽栏），单
+    /// 列栏界即视口界。面板宽先钳栏界宽、左
+    /// 再钳栏内（EditorView.panelPlacement），
+    /// 斜杠/原子/链接/卡菜单同消费，不溢邻栏。
+    func editorPanelColumnBounds(
+        viewW: CGFloat, wide: Bool,
+        rightColumn: Bool)
+        -> (left: CGFloat, right: CGFloat) {
+        guard wide, viewW > 0 else {
+            return (12, max(12, viewW - 12))
+        }
+        let contentW = min(viewW, 1440)
+        let contentX = (viewW - contentW) / 2
+        let innerL = contentX
+            + editorContentLeadingPad
+        let innerR = contentX + contentW
+            - editorContentTrailingPad
+        let gap = editorColumnGap(viewW: viewW)
+        let colW = max(0,
+            (innerR - innerL - gap) / 2)
+        let colL = rightColumn
+            ? innerL + colW + gap : innerL
+        return (colL + 12,
+                max(colL + 12, colL + colW - 12))
+    }
+
     /// 双栏媒体限高谓词单点（2026-12-28）：
     /// 仅手机窄屏横屏且双栏呈现中给 220，
     /// 单列/Duo/iPad 恒 nil 现行高度不变。

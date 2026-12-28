@@ -147,16 +147,23 @@ const INSTALL_JS: &str = r#"
   const NOTE = __NOTE_ID__, IS_NEW = __IS_NEW__;
   const KEY = 'moment_scroll_anchors_v1';
   const note = (s) => { try { if (window.__mnNote) window.__mnNote(s); } catch (_) {} };
-  const wideMq = () => window.matchMedia('(min-width: 768px) and (min-height: 600px), (min-width: 1100px)').matches;
+  // 形态谓词与 columns.rs pane_form 同账（线E F4）：
+  // Large 通用式或手机横屏（长边>=844、高<=560），
+  // 旧宽屏式漏手机横屏致双栏锚恒按单列错存。
+  const paneWide = () => {
+    const w = innerWidth, h = innerHeight;
+    return (w >= 768 && h >= 600) || w >= 1100
+      || (w > h && w >= 844 && h <= 560 && h > 0);
+  };
   const bodyEl = () => document.querySelector('#editor-root .editor-body');
   const surfaces = () => {
     const body = bodyEl(); if (!body) return null;
-    if (wideMq() && body.classList.contains('is-independent-scroll')) {
+    if (paneWide() && body.classList.contains('is-independent-scroll')) {
       const cols = [...body.querySelectorAll(':scope > .editor-column')];
       if (cols.length === 2 && getComputedStyle(cols[0]).overflowY === 'auto')
         return [{ name: 'col0', el: cols[0] }, { name: 'col1', el: cols[1] }];
     }
-    if (wideMq() && body.classList.contains('is-flow-columns')) return [{ name: 'flow', el: null }];
+    if (paneWide() && body.classList.contains('is-flow-columns')) return [{ name: 'flow', el: null }];
     return [{ name: 'single', el: null }];
   };
   // 块表（内容坐标单源）：window 面 top=rect.top+scrollY；
@@ -185,10 +192,22 @@ const INSTALL_JS: &str = r#"
     }
     return [...seen.values()];
   };
+  // 静息顶距口径（线E F4，iOS editorRestingTopPad
+  // 同账）：输入带 mn-kb-open 期 padding-top 回收
+  // 至 chrome-top，锚恒按静息 content-top 换算，
+  // 差值认令牌单源不写死数值。
   const topPad = (surf) => {
-    if (surf.el) return parseFloat(getComputedStyle(surf.el).paddingTop) || 0;
-    const pad = document.querySelector('#editor-root .editor-pad');
-    return pad ? (parseFloat(getComputedStyle(pad).paddingTop) || 0) : 0;
+    let base;
+    if (surf.el) base = parseFloat(getComputedStyle(surf.el).paddingTop) || 0;
+    else {
+      const pad = document.querySelector('#editor-root .editor-pad');
+      base = pad ? (parseFloat(getComputedStyle(pad).paddingTop) || 0) : 0;
+    }
+    if (!document.documentElement.classList.contains('mn-kb-open')) return base;
+    const root = getComputedStyle(document.documentElement);
+    const rest = parseFloat(root.getPropertyValue('--landscape-content-top')) || 0;
+    const band = parseFloat(root.getPropertyValue('--landscape-chrome-top')) || 0;
+    return base + Math.max(0, rest - band);
   };
   const offsetOf = (surf) => surf.el ? surf.el.scrollTop : (window.scrollY || 0);
   // pick 与 Rust 纯判据逐式对应（§141 双认）。
@@ -210,18 +229,23 @@ const INSTALL_JS: &str = r#"
   const capture = (why) => {
     const surfs = surfaces(); if (!surfs) return;
     const anchors = [];
+    let captured = 0;
     for (const surf of surfs) {
       const t = table(surf);
       if (!t.some((b) => b.h > 0)) {
+        // 逐面独立 capture（线E F4）：一面缺失
+        // 只跳该面，余面照写（iOS 同口径）。
         note(`scroll-restore save note=${NOTE} surface=${surf.name} block=none why=geom-missing via=${why} src=editor-scroll`);
-        return; // 几何缺失整表不写、不删旧锚（iOS 同口径）
+        continue;
       }
+      captured++;
       const off = offsetOf(surf);
       const topLine = off + topPad(surf);
       const a = pick(t, topLine);
       if (a) anchors.push(`${surf.name}|${a.block}|${a.frac}|${a.topY}`);
       note(`scroll-restore save note=${NOTE} surface=${surf.name} block=${a ? a.block : 'none'} frac=${a ? Math.round(a.frac * 100) : -1} why=${a ? 'ok' : 'header'} via=${why} offset=${Math.round(off)} src=editor-scroll`);
     }
+    if (!captured) return; // 全面缺失不写不删旧锚
     try {
       const store = loadStore();
       if (anchors.length) store[NOTE] = anchors.join(';'); else delete store[NOTE];

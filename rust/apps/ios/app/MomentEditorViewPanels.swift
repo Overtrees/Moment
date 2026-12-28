@@ -766,18 +766,16 @@ extension EditorView {
                         .contains(cur)
                     ? [] : [cur])
                     + BlockState.codeLangChips
-                ScrollView(.horizontal,
-                           showsIndicators: false) {
-                    atomChipRow(
-                        langs.map {
-                            ($0, $0.isEmpty
-                                ? Lang.t(
-                                    "editor.code_lang_none")
-                                : $0)
-                        },
-                        selected: cur) { v in
-                        editor.atomEdit?.lang = v
-                    }
+                // 横滚归 atomChipRow 单点（线E F2）。
+                atomChipRow(
+                    langs.map {
+                        ($0, $0.isEmpty
+                            ? Lang.t(
+                                "editor.code_lang_none")
+                            : $0)
+                    },
+                    selected: cur) { v in
+                    editor.atomEdit?.lang = v
                 }
             }
             if editor.atomEdit?.type

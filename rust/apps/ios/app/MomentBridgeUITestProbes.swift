@@ -18,7 +18,7 @@ import UIKit
 // 第二套读数路径。
 //
 // 几何前提账（逐项，落码与断言同读）：
-// ① 坐标系：编辑器内帧恒 editorScroll 命名空间
+// ① 坐标系：编辑器内帧恒 editorContent 内容坐标
 //   （BlockState frameMinX/frameMinY/rowW/height
 //   与 face 四值同系）；首页行帧恒 window 坐标
 //   （home.row frameInWindow = 行 GeometryReader
@@ -577,7 +577,7 @@ enum UITestProbes {
             ?? 0
         return .success([
             "probe": "card_alignment",
-            "coords": "editorScroll",
+            "coords": "editorContent",
             "blockId": b.id,
             "type": b.type,
             "row": rowFrame(b),
@@ -640,7 +640,7 @@ enum UITestProbes {
         let sy = liftScale(b.faceH)
         return .success([
             "probe": "lift_gaps",
-            "coords": "editorScroll",
+            "coords": "editorContent",
             "blockId": b.id,
             "type": b.type,
             "dragDy": Double(ed.dragDy),

@@ -23,9 +23,10 @@ css = open("../../web/styles/editor.css").read()
 render = open("../../web/src/editor/render.rs").read()
 checks = {
   "ios_predicate_single":
-      "var landscapeKbInputBand" in content
+      "var inputBandActive" in content
       and "editorDockLandscapeCompact" in content
-      and "ui.kbVisible" in content,
+      and "ui.kbVisible" in content
+      and "landscapeKbInputBand" not in content,
   "ios_top_reclaim_token":
       "func editorTopPad(inputBand: Bool)" in duo
       and "landscapeChromeTopPad" in duo
@@ -34,9 +35,8 @@ checks = {
       "editorTopPadNow + 8" in follow
       and 'hasPrefix("col")' not in follow,
   "ios_dock_yields":
-      "titleFocused" in header
-      and "ui.kbVisible" in header
-      and ".opacity(duo.editorDockLandscapeCompact" in header,
+      "inputBandActive" in header
+      and ".opacity(inputBandActive" in header,
   "web_kb_open_mark":
       "mn-kb-open" in core
       and "editor-title-dock" in core,
