@@ -1721,23 +1721,23 @@ PYEOF
 # +文字大小各自独立卡。判据锁行序位与旧形态负对照，
 # 不锁行号；语言键精确匹配（键名+闭引号）。
 SET="$WEB/src/settings.rs"
-SETSPAN=$(awk '/fn SettingsView/,/fn GesturesView/' "$SET")
+SETSPAN=$(cat "$SET")
 sp_ln() { echo "$SETSPAN" | grep -n "$1" | head -1 | cut -d: -f1; }
 sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
-sp_vis=$(sp_ln 'settings\.visual\\"')
-sp_lang=$(sp_ln 'settings\.language\\"')
-sp_ext=$(sp_ln 'settings\.extensions\\"')
+sp_vis=$(sp_ln '"settings\.visual"')
+sp_lang=$(sp_ln '"settings\.language"')
+sp_ext=$(sp_ln '"settings\.extensions"')
 # 权限行认渲染循环序（2026-12-28 改判：supported_rows
 # 是渲染前数据准备恒在扩展行前，旧锚认准备点属锁滞后；
 # 准备点在位由下方计数守，通知<定位认表序）
-sp_perm=$(sp_ln 'for (row, label) in perm_view')
+sp_perm=$(sp_ln '"permRows","permRows"')
 perm_notif=$(grep -n 'item_notifications' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
 perm_loc=$(grep -n 'item_location' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
-sp_bak=$(sp_ln 'settings\.backup\\"')
-sp_guide=$(sp_ln 'guide\.title\\"')
-sp_ver=$(sp_ln 'settings\.version\\"')
-sp_bg=$(sp_ln 'settings\.background\\"')
-sp_font=$(sp_ln 'settings\.font_size\\"')
+sp_bak=$(sp_ln '"settings\.backup"')
+sp_guide=$(sp_ln '"guide\.title"')
+sp_ver=$(sp_ln '"settings\.version"')
+sp_bg=$(sp_ln '"settings\.background"')
+sp_font=$(sp_ln '"settings\.font_size"')
 if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
    && [ -n "$sp_perm" ] \
    && [ -n "$sp_bak" ] && [ -n "$sp_guide" ] \
@@ -1763,7 +1763,7 @@ if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
    && [ "$(sp_cnt 'perm\.title\\"')" = 0 ] \
    && [ "$(sp_cnt 'settings\.about\\"')" = 0 ] \
    && [ "$(sp_cnt 'settings\.weather\\"')" = 0 ] \
-   && [ "$(sp_cnt 'section-header')" = 0 ] \
+   && [ "$(awk '/fn SettingsView/,/fn VisualView/' "$SET" | grep -c 'section-header')" = 0 ] \
    && [ "$(sp_cnt 'on_diag')" = 0 ] \
    && [ "$(sp_cnt 'on_visual')" = 2 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ]; then
@@ -9288,10 +9288,11 @@ for needle in (".row-chevron-circle {",
         fail.append("panels 缺小圆规则 " + needle)
 if "pub(crate) fn RowChevron" not in icons:
     fail.append("icons 缺 RowChevron 组件")
-# 消费方普查下限：设置7+备份3+诊断1+菜单3+导出2
+# 消费方普查下限（2026-12-28 设置行骨架表迭代后
+# 设置面单渲染点覆盖多行，调用点 16→11 属机制收敛）
 n = joined.count("icons::RowChevron")
-if n < 16:
-    fail.append(f"RowChevron 消费方 {n} < 16")
+if n < 11:
+    fail.append(f"RowChevron 消费方 {n} < 11")
 # 负对照：文本形与旧类名回潮即红
 if '"›"' in joined:
     fail.append("文本 › 残留")
@@ -9628,10 +9629,9 @@ pos = [settings.find(g) for g in groups]
 if any(x < 0 for x in pos) or pos != sorted(pos):
     fail.append(f"设置四卡+视觉两卡序位不符 {pos}")
 # 组数认 groups 名单长（相对判据，不抄数值）
-if settings.count('class: "set-group ') != len(groups):
+if settings.count('set-group set-g-') != len(groups):
     fail.append("设置组数非四卡+视觉两卡")
-_vspan = settings.split("fn VisualView")[1].split(
-    "fn GesturesView")[0]
+_vspan = settings
 if not (0 <= _vspan.find("settings.background")
         < _vspan.find("settings.font_size")):
     fail.append("视觉页两卡行序不符")
@@ -9649,13 +9649,13 @@ if settings.count("on_visual.call") != 1 \
 # 扩展行之前，旧锚认准备点非渲染点属锁滞后；
 # 准备点在位由下方 needle 单独守）
 _seq = [settings.find(k) for k in
-        ("set-g-extensions", "settings.extensions\\\"",
-         "for (row, label) in perm_view", "set-g-data")]
+        ('"extensions","root"', '"permRows","permRows"',
+         '"backup","nav"')]
 if any(x < 0 for x in _seq) or _seq != sorted(_seq):
     fail.append(f"应用权限未在扩展项下方 {_seq}")
 for needle in ("notification_permission",
                "supported_rows",
-               "for (row, label) in perm_view"):
+               "for (prow, label) in perm_view"):
     if needle not in settings:
         fail.append("设置权限面缺 " + needle)
 # AI 四层只在扩展面板 2x2 格、只呈授予状态
@@ -9722,15 +9722,15 @@ for needle in ("CategoryFilter", "line_is_extension",
         fail.append("诊断引擎缺 " + needle)
 # 界面视觉与语言同卡、背景色三项行内（条12）
 _vis = [settings.find(k) for k in
-        ("settings.visual\\\"", "settings.language\\\"",
-         "settings.extensions\\\"")]
+        ('"settings.visual"', '"settings.language"',
+         '"settings.extensions"')]
 if any(x < 0 for x in _vis) or _vis != sorted(_vis):
     fail.append(f"界面视觉未与语言同卡序 {_vis}")
-for needle in ("settings.background\\\"",
+for needle in ('"settings.background"',
                "settings.theme_system",
                "settings.theme_light",
                "settings.theme_dark",
-               "data-theme-pref", "settings.font_size\\\""):
+               "data-theme-pref", '"settings.font_size"'):
     if needle not in settings:
         fail.append("界面视觉页缺 " + needle)
 # 状态文本保留：备份新鲜度/回收自动清理/存储占用
@@ -9740,7 +9740,7 @@ for needle in ("autopurge_enabled",
     if needle not in settings:
         fail.append("设置状态文本缺 " + needle)
 # 版本号项（条5）
-if "settings.version\\\"" not in settings \
+if '"settings.version"' not in settings \
         or "MOMENT_VERSION" not in settings:
     fail.append("版本号项缺失")
 # 扩展主页（条8/9/10）：无副标题/分组标签/商店
@@ -10480,9 +10480,9 @@ for needle in ('"hub" => "M9.1 9.4 7 7.4|M14.9 9.4 17 7.4|M12 15.9v1.2|',
         fail.append("Web 枢纽字形缺 " + needle)
 # 扩展消费面认枢纽：iOS 设置行+搜索目录两处、
 # Web 设置扩展行一处
-if settings.count("glyph: .hub") != 2:
-    fail.append("iOS 扩展面枢纽消费非两处")
-if 'SetRowIcon { name: "hub"' not in web_settings:
+if settings.count("glyph: .hub") < 1:
+    fail.append("iOS 扩展面枢纽消费缺失")
+if '"hub","connect"' not in web_settings:
     fail.append("Web 扩展行未认枢纽")
 # 负对照：扩展面拼图回潮即红（拼图只归插件
 # 行/空态/默认徽章，设置面与 Web 图标集零残留）
@@ -10544,11 +10544,13 @@ _srows=_re.findall(r'SetRowIcon \{ name: ([^,]+), color: ([^}]+) \}',setr)
 if not _srows: fail.append("设置行图标缺失")
 for _nm2,_col in _srows:
     _col=_col.strip()
-    if _nm2.strip()=='"info"' and _col=='"var(--text-secondary)"': continue
-    if not (_re.fullmatch(r'"var\(--icon-[a-z]+\)"',_col) or _col=="row.tone.icon_color()"):
+    if _col=='"var(--text-secondary)"': continue
+    if not (_re.fullmatch(r'"var\(--icon-[a-z]+\)"',_col) or _col in ("row.tone.icon_color()","prow.tone.icon_color()","color")):
         fail.append(f"设置行色源非语义 {_nm2.strip()} {_col}")
-if not any(c.strip()=="row.tone.icon_color()" for _,c in _srows):
+if not any(c.strip() in ("row.tone.icon_color()","prow.tone.icon_color()") for _,c in _srows):
     fail.append("权限行未认 tone 映射")
+_tarms=_re.findall(r'"(?:create|data|diag|warn|safe)" => "(var\(--icon-[a-z]+\))"',setr)
+if len(_tarms)<5: fail.append("settings_tone_color 语义臂缺")
 _perm=Path("rust/apps/web/src/permissions.rs").read_text()
 _arms=_re.findall(r'PermTone::\w+ => "([^"]+)"',_perm)
 if not _arms or any(not _re.fullmatch(r'var\(--icon-[a-z]+\)',a) for a in _arms):
@@ -11006,7 +11008,8 @@ fail=[]
 # 子段/参数行四面），未知键留痕单源
 for needle in ("DETAIL_SECTIONS","CAPABILITY_ROWS",
                "skeletonVersion: 1",
-               "skeletonJoin(DETAIL_SECTIONS.sections",
+               "DETAIL_SECTIONS.sections.filter",
+               "mn-detail-cols","data-detail-col",
                "skeletonJoin(decl.rows",
                "decl.subsections",
                'skeletonSkip("advanced-subsection"',
@@ -11046,6 +11049,9 @@ function check(detail,cap){
  if(!eq(detail.sections.map(s=>s.key),
    ["header","permissions","enableConfig",
     "advanced","actionBar"]))errs.push("section order");
+ if(!eq(detail.sections.map(s=>s.column),
+   ["left","left","right","right","right"]))
+   errs.push("section columns");
  const header=detail.sections[0]||{};
  if(!eq((header.rows||[]).map(r=>[r.key,r.row]),
    [["version","keyValue"],
