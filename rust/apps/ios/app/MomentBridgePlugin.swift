@@ -4,31 +4,27 @@
 // 装；未签名仅开发者模式可装且常驻标记。权限只收紧：声明校验认
 // BridgeToolDeclaration（未知/测试专用/超配对 scope 三拒），运行时有效
 // 集 = 声明 ∩ 配对可调集 ∩ 桥总开关（宿主面 MomentBridgePluginHost）。
-//
 // 包格式（作者工具 bridge/plugins/sign-plugin.mjs 同口径，跨端契约）：
 //   /* moment-plugin
-//   {"id":"...","name":"...","version":"1.0.0",
-//    "apiVersion":"1.0","tools":["notes_list"],
-//    "author":"...","publicKey":"<b64 32B>",
-//    "signature":"<b64 64B>",
-//    "config":[{"key":"api_key","type":"secret",
-//     "label":"API Key","required":true}]}
-//   */
-//   <脚本正文>
+//   {"id":"...","name":"...","version":"1.0.0","apiVersion":"1.0",
+//    "tools":["notes_list"],"author":"...","publicKey":"<b64 32B>",
+//    "signature":"<b64 64B>","signatureV2":"<b64 64B，可选>",
+//    "config":[{"key":"api_key","type":"secret","label":"API Key","required":true}]}
+//   */ <脚本正文>
 // 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符防拼接歧义）：
-//   moment-plugin-v1\n<id>\n<name>\n<version>\n
-//   <apiVersion>\n<author>\n<publicKey b64>\n
-//   <tools 排序后逗号连接>\n<正文原文>
-// 可选声明段按序插入 tools 与正文之间，段序
-// ui/net/share/cfg/cfgL/att/p3/icon/net2：ui/net/share 非空追加 \n<段>:<排序
-// 逗号连接>，config 非空追加\ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
-// configLayout 在位在 cfg 段后追加 \ncfgL:<原始 layout 规范 JSON sha256>（绑定全量含未知行），
-// attachments 为 true 追加 \natt:1，三期声明非空追加 \np3:<规范形哈希>
-// （BridgePluginPhase3，PHASE3.md），icon 非空追加
+//   moment-plugin-v1\n<id>\n<name>\n<version>\n<apiVersion>\n<author>\n
+//   <publicKey b64>\n<tools 排序后逗号连接>\n<正文原文>
+// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/att/p3/
+// icon/net2：ui/net/share 非空追加 \n<段>:<排序逗号连接>，config 非空追加
+// \ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
+// configLayout 在位在 cfg 后追加 \ncfgL:<原始 layout 规范 JSON sha256>
+// （绑定全量含未知行），attachments 为 true 追加 \natt:1，三期声明非空
+// 追加 \np3:<规范形哈希>（BridgePluginPhase3，PHASE3.md），icon 非空追加
 // \nicon=<symbol>:<tint>，net 非空追加 \nnet2:<逐条目规范 JSON>（NET.md
-// §2）；全缺省时载荷与上式逐字节一致（存量签名不失效）。正文 = manifest
-// 注释块 */ 之后的全部字节原文。
-
+// §2）；全缺省时载荷与上式逐字节一致。正文 = manifest 注释块 */ 后全部原文。
+// 双签名（2026-12-28）：signature 认不含 cfgL 的旧载荷（骨架前旧宿主可
+// 验、layout 宽容忽略），signatureV2 认含 cfgL 全载荷；有 layout 必验
+// V2（缺失/无效拒），无 layout 单签名且不带 V2（带 V2 拒，防剥离残留）。
 import Foundation
 import CryptoKit
 
@@ -70,8 +66,10 @@ struct BridgePluginManifest: Identifiable {
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名包为空串。
     let publicKey: String
-    /// Ed25519 签名 base64（64 字节）；未签名包为空串。
+    /// Ed25519 签名 base64（64B，未签名为空）：signature 认旧载荷，
+    /// signatureV2 认全载荷（仅带 configLayout 时在位，见文件头）。
     let signature: String
+    var signatureV2: String = ""
 
     var isSigned: Bool {
         !publicKey.isEmpty && !signature.isEmpty
@@ -199,7 +197,8 @@ enum BridgePluginPackageParser {
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
-            signature: str("signature"))
+            signature: str("signature"),
+            signatureV2: str("signatureV2"))
         // 字段完整性 + 控制字符禁入（签名载荷拼接歧义防线）+ id 字符集
         // （落盘文件名与 Diag src 面共用，禁路径分隔）。
         let fields = [manifest.id, manifest.name,
@@ -333,9 +332,11 @@ enum BridgePluginPackageParser {
             source: source))
     }
 
-    /// 签名载荷单点（作者工具同式，见文件头）。
+    /// 签名载荷单点（作者工具同式，见文件头）；includeLayout=false
+    /// 为旧载荷（无 cfgL 段，signature 认此、旧宿主同式）。
     static func signingPayload(
-        _ package: BridgePluginPackage) -> Data {
+        _ package: BridgePluginPackage,
+        includeLayout: Bool = true) -> Data {
         let m = package.manifest
         let head = [
             "moment-plugin-v1", m.id, m.name,
@@ -356,7 +357,7 @@ enum BridgePluginPackageParser {
                : "\ncfg:"
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
-            + (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "")
+            + (includeLayout ? (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "") : "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""
@@ -369,24 +370,18 @@ enum BridgePluginPackageParser {
 
     /// 作者公钥指纹（换钥确认呈现单点，一期⑤）：sha256(公钥 raw) 前 16
     /// hex 大写四位分组，与设备指纹同式；未签名/形态坏回空串。
-    static func keyFingerprint(
-        publicKeyB64: String) -> String {
-        guard let raw = Data(
-                base64Encoded: publicKeyB64),
+    static func keyFingerprint(publicKeyB64: String) -> String {
+        guard let raw = Data(base64Encoded: publicKeyB64),
               raw.count == 32 else { return "" }
-        let hex = BridgeHash.sha256Hex(raw)
-            .uppercased()
-        let head = String(hex.prefix(16))
-        var out = ""
-        for (i, ch) in head.enumerated() {
-            if i > 0 && i % 4 == 0 { out += " " }
-            out.append(ch)
-        }
-        return out
+        let head = String(BridgeHash.sha256Hex(raw)
+            .uppercased().prefix(16))
+        return stride(from: 0, to: head.count, by: 4).map {
+            String(head.dropFirst($0).prefix(4))
+        }.joined(separator: " ")
     }
 
-    /// Ed25519 验签：公钥/签名形态坏或验签不过一律
-    /// plugin_signature_invalid，绝不降级为未签名安装。
+    /// Ed25519 双验签：signature 认旧载荷，有 layout 必验 signatureV2
+    /// 全载荷（缺失/无效拒），无 layout 带 V2 拒；一律不降级放行。
     static func verifySignature(
         _ package: BridgePluginPackage
     ) -> Result<Void, BridgeToolError> {
@@ -411,13 +406,17 @@ enum BridgePluginPackageParser {
                 message: "plugin public key or "
                     + "signature malformed"))
         }
-        guard pub.isValidSignature(
-            sigData, for: signingPayload(package))
+        let hasLayout = m.configLayoutHash != nil
+        let sig2 = Data(base64Encoded: m.signatureV2)
+        guard hasLayout == !m.signatureV2.isEmpty,
+              pub.isValidSignature(sigData, for: signingPayload(
+                  package, includeLayout: false)),
+              !hasLayout || (sig2.map { $0.count == 64
+                  && pub.isValidSignature($0, for: signingPayload(package)) } ?? false)
         else {
             return .failure(BridgeToolError(
                 code: "plugin_signature_invalid",
-                message: "plugin signature "
-                    + "verification failed"))
+                message: "plugin signature verification failed"))
         }
         return .success(())
     }

@@ -2,9 +2,13 @@
 # configLayout iOS 解释器（2026-12-28 定版契
 # 约）：宽容降级不拒包、secret 谓词忽略恒显、
 # cfgL 签名绑定原始全量、定位钮认 action 行、
-# 删 lat/lon 硬编占位。负对照：删 secret 谓词
-# 守卫/cfgL 段序错位/硬编坐标例回潮任一即红。
-echo "[383] 插件配置骨架解释器/降级/cfgL绑定（负对照：删secret守卫/段序错位/硬编占位回潮即红）"
+# 删 lat/lon 硬编占位。双签名（同日天气 278
+# 根治）：signature 认无 cfgL 旧载荷、
+# signatureV2 认全载荷，有 layout 必验 V2、
+# 无 layout 带 V2 拒。负对照：删 secret 谓词
+# 守卫/cfgL 段序错位/硬编坐标例回潮/双签门
+# 拆除任一即红（行为面 conformance 双签向量）。
+echo "[383] 插件配置骨架解释器/降级/cfgL绑定/双签名（负对照：删secret守卫/段序错位/硬编占位回潮/双签门拆除即红）"
 ord383=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -23,6 +27,12 @@ def cfgl_order(src):
 def no_hardcoded_example(src):
     return "23.1291" not in src \
         and "113.2644" not in src
+def dual_sign_gate(src):
+    return 'str("signatureV2")' in src \
+        and "includeLayout: false" in src \
+        and "hasLayout == !m.signatureV2.isEmpty" \
+            in src \
+        and "signingPayload(package)" in src
 def collapsed_strip(src):
     return "strippedForHash(raw)" in src \
         and 'removeValue(forKey: "collapsed")' \
@@ -127,6 +137,15 @@ checks = {
           frm + ' "23.1291"'),
   "key_rejected_kept":
       "customKeyRejected" in frm,
+  "dual_sign_gate": dual_sign_gate(plg),
+  "dual_sign_gate_mutation_red":
+      not dual_sign_gate(plg.replace(
+          "hasLayout == !m.signatureV2.isEmpty",
+          "true")),
+  "dual_legacy_mutation_red":
+      not dual_sign_gate(plg.replace(
+          "includeLayout: false",
+          "includeLayout: true")),
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC383 FAIL " + ",".join(bad) if bad

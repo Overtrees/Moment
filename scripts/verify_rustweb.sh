@@ -10868,6 +10868,13 @@ const noLayout={...man}; delete noLayout.configLayout;
 assert(!new TextDecoder().decode(
  H.signaturePayload(noLayout,"body"))
  .includes("cfgL"),"no layout no cfgL");
+// 双签名旧路：legacy 载荷无 cfgL 且与无
+// layout 载荷逐字节等（旧宿主可验 signature）
+assert(new TextDecoder().decode(
+ H.legacySignaturePayload(man,"body"))
+ ===new TextDecoder().decode(
+ H.signaturePayload(noLayout,"body")),
+ "legacy payload equals no-layout payload");
 // 坏 layout 解析不拒、签名覆盖、渲染降级
 const pkg=H.parsePackage("/* moment-plugin\n"
  +JSON.stringify({id:"a.b",name:"n",

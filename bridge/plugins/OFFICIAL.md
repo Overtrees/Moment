@@ -230,3 +230,32 @@ segmented、密钥折叠组；余件仅版本与签名
 变更）。已装用户经更新提示全量确认后
 升级（换钥不沿用旧授权静默更新，secret
 配置按换钥口径清理须重填）。
+
+## 天气 1.2.1 双签名（2026-12-28）
+
+定因：天气 1.2.0 为四十一件中唯一带
+configLayout 者，签名载荷含 cfgL 段；278
+包在骨架之前、验签载荷无 cfgL 段，旧 App
+更新天气必 plugin_signature_invalid（余件
+无 layout 不受影响，非文件损坏）。
+
+根治为向后兼容双签名（工具/双端宿主通用
+机制，非天气特判，未来带 configLayout 件
+同认）：manifest 新增可选 signatureV2，
+signature 认不含 cfgL 段的旧载荷（旧宿主
+可验、configLayout 宽容忽略），
+signatureV2 认含 cfgL 全载荷；新宿主有
+configLayout 必验 signatureV2（缺失/无效
+拒包，防剥离 V2 绕 layout 绑定），无
+layout 维持单签名且带 signatureV2 拒。
+sign-plugin 双签、plugin-cli publish 与
+conformance 同步双路校验。
+
+天气升 1.2.1 新钥重签（旧私钥已丢弃，
+新公钥指纹 26C4 D078 45DA A394，索引
+version/publicKey/sha256 同步）；已装用户
+经更新提示全量确认后升级（换钥不沿用旧
+授权静默更新，secret 配置按换钥口径清理
+须重填）。278 旧 App 亦可验 1.2.1 的
+signature 更新（layout 忽略、回字段序），
+新 App 双验后认骨架。

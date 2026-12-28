@@ -28,13 +28,13 @@
 // 签名/校验仍走 sign-plugin.mjs
 // keygen|sign|verify|validate，声明校验与
 // 宿主同式同文案（phase3-host 复用之）。
-import { createHash, createPublicKey, verify }
-  from "node:crypto";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync,
   writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { parse, payload, validateConfig,
-  validateConfigLayout, validatePhase3 }
+import { parse, verifyDualSignature,
+  validateConfig, validateConfigLayout,
+  validatePhase3 }
   from "./sign-plugin.mjs";
 import { buildInvocation, confirmPolicyDecision,
   createFakeHost, indexEntry, permissionDiff,
@@ -73,6 +73,7 @@ function scaffold(id, name, author) {
     id, name, version: "0.1.0", apiVersion: "1.0",
     tools: ["notes_list", "notes_create"],
     author, publicKey: "", signature: "",
+    signatureV2: "",
     icon: { symbol: "sparkles", tint: "create" },
     network: ["api.openai.com"],
     config: [
@@ -349,16 +350,10 @@ function cmdPublish(o) {
   if (!manifest.publicKey || !manifest.signature)
     fail("未签名包不进索引：先 sign-plugin.mjs"
       + " sign（私钥不经 argv）");
-  const pub = createPublicKey({
-    key: Buffer.concat([
-      Buffer.from("302a300506032b6570032100",
-        "hex"),
-      Buffer.from(manifest.publicKey, "base64")]),
-    format: "der", type: "spki" });
-  const ok = verify(null, payload(manifest, body),
-    pub, Buffer.from(manifest.signature,
-      "base64"));
-  if (!ok) fail("signature INVALID，不发布");
+  // 双签判定认 sign-plugin 单点：signature
+  // 旧载荷 + 带 layout 必 signatureV2 全载荷。
+  if (!verifyDualSignature(manifest, body))
+    fail("signature INVALID，不发布");
   const sha256 = createHash("sha256")
     .update(bytes).digest("hex");
   const entry = indexEntry(manifest, {

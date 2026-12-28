@@ -26,6 +26,8 @@ import { createHash, createPublicKey, verify,
   generateKeyPairSync, sign } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { payload as signPayload,
+  legacyPayload as signLegacyPayload,
+  verifyDualSignature as signVerifyDual,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -424,8 +426,11 @@ function cfgLayoutSegment(manifest) {
 }
 // conformance 自有载荷式（索引验签与 config
 // 向量共用；与作者工具 sign-plugin.mjs 载荷
-// 逐字节对账在 config 向量块）。
-function contractPayload(manifest, body) {
+// 逐字节对账在 config 向量块）。legacy=true
+// 省略 cfgL 段 = 旧载荷（signature 认此，
+// 骨架前宿主同式）；缺省全载荷认
+// signatureV2。双签名口径见 sign-plugin 头。
+function contractPayload(manifest, body, legacy) {
   const head = [
     "moment-plugin-v1", manifest.id, manifest.name,
     manifest.version, manifest.apiVersion,
@@ -445,7 +450,7 @@ function contractPayload(manifest, body) {
           .join(",")
       : "")
     + cfgSegment(manifest)
-    + cfgLayoutSegment(manifest)
+    + (legacy ? "" : cfgLayoutSegment(manifest))
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + p3Segment(manifest)
@@ -596,7 +601,6 @@ for (const entry of index.plugins || []) {
     mismatched.length === 0,
     mismatched.length ? "不一致: " + mismatched.join(", ") : "");
 
-  const payload = contractPayload(manifest, body);
   const pub = createPublicKey({
     key: Buffer.concat([
       Buffer.from("302a300506032b6570032100", "hex"),
@@ -604,9 +608,24 @@ for (const entry of index.plugins || []) {
     ]),
     format: "der", type: "spki",
   });
-  check(`${tag} Ed25519 验签`,
-    verify(null, payload, pub,
-      Buffer.from(manifest.signature, "base64")));
+  // 双签全件判定：signature 认旧载荷（无
+  // cfgL，旧宿主可验）；带 configLayout 必带
+  // signatureV2 认全载荷，无 layout 带 V2
+  // 拒。作者工具判定单点同判（防三式漂移）。
+  const hasLayout = manifest.configLayout
+    !== undefined && manifest.configLayout !== null;
+  const sigOk = (data, b64) => !!b64
+    && verify(null, data, pub,
+      Buffer.from(b64, "base64"));
+  check(`${tag} Ed25519 双签验签`,
+    sigOk(contractPayload(manifest, body, true),
+        manifest.signature)
+    && (hasLayout
+      ? sigOk(contractPayload(manifest, body),
+          manifest.signatureV2)
+      : !manifest.signatureV2)
+    && signVerifyDual(manifest, body),
+    hasLayout ? "layout 双签" : "单签");
 }
 
 // Web 宿主实跑（2026-12-27 宿主 API 一期）：
@@ -2754,9 +2773,9 @@ check("Web 宿主可直载且导出一期面",
     weatherLayoutEntry);
   weatherLayoutForged.configLayout.sections[0].title
     = "别处";
-  check("configLayout 天气1.2.0三组五语对账",
-    weatherLayoutMan.version === "1.2.0"
-    && weatherLayoutEntry.version === "1.2.0"
+  check("configLayout 天气1.2.1三组五语对账",
+    weatherLayoutMan.version === "1.2.1"
+    && weatherLayoutEntry.version === "1.2.1"
     && signLayoutCanonical(
         signValidateLayout(weatherLayoutMan))
       === signLayoutCanonical(
@@ -2772,6 +2791,101 @@ check("Web 宿主可直载且导出一期面",
         .includes("configLayout")
     && entryMismatches(weatherLayoutForged, weatherLayoutMan)
         .includes("configLayout"));
+  // ── 双签名向量（2026-12-28 天气 278 根治）──
+  // 带 layout 包：signature 认旧载荷（无
+  // cfgL，与剥除 layout 的载荷逐字节等 =
+  // 骨架前旧宿主验签式）、signatureV2 认全
+  // 载荷；Web 宿主实跑双验。负对照：篡改
+  // layout（旧路仍过、V2 红）、删 V2、删
+  // signature、只剥 layout 留 V2、无 layout
+  // 伪造 V2、旧式单签（signature 认全载荷
+  // 无 V2，即 1.2.0 形态）一律拒。
+  const dualMan = { ...layoutMan,
+    signature: sign(null,
+      signLegacyPayload(layoutMan, body),
+      privateKey).toString("base64"),
+    signatureV2: sign(null,
+      signPayload(layoutMan, body),
+      privateKey).toString("base64") };
+  const dualSource = (m) => "/* moment-plugin\n"
+    + JSON.stringify(m) + "\n*/" + body;
+  check("双签 旧载荷验signature/全载荷验V2",
+    verify(null, signLegacyPayload(dualMan, body),
+      pubObj, Buffer.from(dualMan.signature,
+        "base64"))
+    && verify(null, signPayload(dualMan, body),
+      pubObj, Buffer.from(dualMan.signatureV2,
+        "base64"))
+    && signLegacyPayload(dualMan, body).equals(
+        contractPayload(dualMan, body, true))
+    && signPayload(dualMan, body).equals(
+        contractPayload(dualMan, body))
+    && signVerifyDual(dualMan, body));
+  check("双签 旧载荷与无layout载荷逐字节等（旧宿主可验）",
+    signLegacyPayload(dualMan, body).equals(
+      signPayload({ ...dualMan,
+        configLayout: undefined }, body))
+    && !signLegacyPayload(dualMan, body)
+        .toString("utf8").includes("cfgL:"));
+  check("双签 带layout包 Web 解析+双验过",
+    await runCode(dualSource(dualMan)) === "ok");
+  const dualTamper = structuredClone(dualMan);
+  dualTamper.configLayout.sections[0].title = "别组";
+  check("双签 篡改layout V2红/旧路仍过/Web拒",
+    verify(null,
+        signLegacyPayload(dualTamper, body), pubObj,
+        Buffer.from(dualTamper.signature, "base64"))
+    && !verify(null, signPayload(dualTamper, body),
+        pubObj, Buffer.from(dualTamper.signatureV2,
+          "base64"))
+    && (await runCode(dualSource(dualTamper)))
+        .startsWith(sigInvalid)
+    && !signVerifyDual(dualTamper, body));
+  const dualNoV2 = { ...dualMan };
+  delete dualNoV2.signatureV2;
+  const dualOldStyle = { ...dualMan,
+    signature: dualMan.signatureV2 };
+  delete dualOldStyle.signatureV2;
+  const dualNoSig = { ...dualMan, signature: "" };
+  const dualStripped = { ...dualMan };
+  delete dualStripped.configLayout;
+  const dualStrippedBoth = { ...dualStripped };
+  delete dualStrippedBoth.signatureV2;
+  check("双签 删V2/旧式单签/只剥layout留V2 Web拒",
+    (await runCode(dualSource(dualNoV2)))
+        .startsWith(sigInvalid)
+    && (await runCode(dualSource(dualOldStyle)))
+        .startsWith(sigInvalid)
+    && (await runCode(dualSource(dualStripped)))
+        .startsWith(sigInvalid)
+    && !signVerifyDual(dualNoV2, body)
+    && !signVerifyDual(dualStripped, body));
+  check("双签 删signature回required/剥layout+V2回旧式单签过",
+    (await runCode(dualSource(dualNoSig)))
+        .startsWith("plugin_signature_required")
+    && await runCode(dualSource(dualStrippedBoth))
+        === "ok");
+  const plainDual = { ...base, config,
+    signature: sign(null,
+      signPayload({ ...base, config }, body),
+      privateKey).toString("base64"),
+    signatureV2: dualMan.signatureV2 };
+  check("双签 无layout伪造V2 Web拒/单签过",
+    (await runCode(dualSource(plainDual)))
+        .startsWith(sigInvalid)
+    && await runCode(dualSource(
+        { ...plainDual, signatureV2: undefined }))
+        === "ok");
+  // iOS 双签静态对账（行为面 Web/sign 实跑，
+  // iOS 无本地运行器不冒充实跑）：V2 字段
+  // 解析、旧载荷路、有 layout 必验 V2 门。
+  const iosDualSrc = read(
+    "rust/apps/ios/app/MomentBridgePlugin.swift");
+  check("双签 iOS V2字段/旧载荷路/必验门静态对账",
+    iosDualSrc.includes('str("signatureV2")')
+    && iosDualSrc.includes("includeLayout: false")
+    && iosDualSrc.includes(
+        "hasLayout == !m.signatureV2.isEmpty"));
   // 实现段落地：带 config 声明的插件
   // capabilities 报 features.config=true
   // （渲染/存储/脚本面齐备）。

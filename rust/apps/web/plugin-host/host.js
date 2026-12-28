@@ -652,6 +652,7 @@
       author: str("author"),
       publicKey: str("publicKey"),
       signature: str("signature"),
+      signatureV2: str("signatureV2"),
       tools: strList("tools"),
       uiDrive: strList("uiDrive"),
       network: strList("network"),
@@ -787,7 +788,13 @@
   // 缺段即全件带 icon 插件
   // 验签必拒（2026-12-27 一致共享审计定因，
   // conformance 以 Web 验签实跑索引全件锁此）。
-  function signaturePayload(manifest, body) {
+  // 双签名（2026-12-28）：signaturePayload =
+  // 全载荷（signatureV2 认此）；legacy 路省略
+  // cfgL 段（signature 认此，骨架前旧宿主
+  // 同式可验、layout 宽容忽略）。无 layout
+  // 两路逐字节等。
+  function signaturePayload(manifest, body,
+      legacy) {
     // config 先校验再规范形哈希：绕过
     // parsePackage 直调本函数的不合规声明
     // 同样整包拒，不产出 undefined 规范形。
@@ -824,7 +831,8 @@
         ? "\ncfg:" + sha256HexSync(
             enc.encode(configCanonical(config)))
         : "")
-      + (manifest.configLayout !== undefined
+      + (!legacy
+            && manifest.configLayout !== undefined
             && manifest.configLayout !== null
         ? "\ncfgL:" + configLayoutHash(
             manifest.configLayout)
@@ -845,9 +853,18 @@
     out.set(hb); out.set(bb, hb.length);
     return out;
   }
+  function legacySignaturePayload(manifest, body) {
+    return signaturePayload(manifest, body, true);
+  }
   // 开发模式（插件页已安装组下方开关）开启时
   // 未签名包放行并由面板常驻标记；默认（无
   // opts/关）恒拒，已签名包恒验签不降级。
+  // 双签判定：signature 认旧载荷（无 cfgL）；
+  // 有 configLayout 必带 signatureV2 认全
+  // 载荷，缺失/无效拒（防剥离 V2 绕 layout
+  // 绑定）；无 layout 带 signatureV2 拒
+  // （剥离 layout 残留）。两路都验，包在新旧
+  // 宿主同判。
   async function verifyPackage(pkg, opts) {
     const m = pkg.manifest;
     if (!m.publicKey || !m.signature) {
@@ -855,26 +872,40 @@
       throw err("plugin_signature_required",
         "unsigned plugin requires developer mode");
     }
-    let pub, sig;
+    const hasLayout = m.configLayout !== undefined
+      && m.configLayout !== null;
+    if (hasLayout !== !!m.signatureV2)
+      throw err("plugin_signature_invalid",
+        "plugin signature verification failed");
+    let pub, sig, sig2;
     try {
       pub = b64ToBytes(m.publicKey);
       sig = b64ToBytes(m.signature);
+      sig2 = hasLayout
+        ? b64ToBytes(m.signatureV2) : null;
     } catch (_) {
       throw err("plugin_signature_invalid",
         "plugin public key or signature malformed");
     }
-    if (pub.length !== 32 || sig.length !== 64)
+    if (pub.length !== 32 || sig.length !== 64
+        || (sig2 && sig2.length !== 64))
       throw err("plugin_signature_invalid",
         "plugin public key or signature malformed");
     // 载荷在 crypto try 外算：config 不合规的
     // invalid_params 不被掩成验签失败回码。
-    const payloadBytes = signaturePayload(m, pkg.body);
+    const legacyBytes =
+      legacySignaturePayload(m, pkg.body);
+    const fullBytes = hasLayout
+      ? signaturePayload(m, pkg.body) : null;
     let ok = false;
     try {
       const key = await crypto.subtle.importKey("raw",
         pub, { name: "Ed25519" }, false, ["verify"]);
       ok = await crypto.subtle.verify("Ed25519", key,
-        sig, payloadBytes);
+        sig, legacyBytes);
+      if (ok && hasLayout)
+        ok = await crypto.subtle.verify("Ed25519",
+          key, sig2, fullBytes);
     } catch (_) { ok = false; }
     if (!ok)
       throw err("plugin_signature_invalid",
@@ -4762,6 +4793,7 @@
 
   global.MomentPluginHost = { REGISTRY, LIMITS, HOST_VERSION,
     parsePackage, signaturePayload,
+    legacySignaturePayload,
     validateConfig, configCanonical,
     configLayoutHash,
     validatePhase3, phase3Canonical,
