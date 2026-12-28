@@ -941,3 +941,11 @@ enum BridgePluginShare {
         top.present(vc, animated: true)
     }
 }
+
+/// 插件图标分类色（运维/诊断/创作/连接器分色，商店/已安装/实况三面同源
+/// 单点）。
+enum BridgePluginIconTint {
+    static let all: Set<String> = [
+        "ops", "diag", "create", "connector"]
+}
+

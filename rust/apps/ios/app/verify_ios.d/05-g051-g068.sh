@@ -245,8 +245,8 @@ if census @e SBPIX "$SBPIX" 'func bandStrip(' =1 'class StatusBarBandSampler' =1
    SBROOT "$SBROOT" 'setBandContentSource' =1 'bandSampler' "=$ha_bandsampler" @e SBENG "$SBENG" \
    'func setBandContentSource(' =1 'func consumeBandOutcome(' =1 \
    'entry.surface == .root || entry.surface == .editor' =1 'bandDeferSurface' "=$ha_banddefer" @e SBEDT "$SBEDT" \
-   'StatusBarEngine.shared.inputChanged()' =1 @e SBAPP2E "$SBAPP2E" 'var bandTriggerProbe' =1 \
-   '\.background(bandTriggerProbe)' =1 @e SBAPP2H "$SBAPP2H" 'func noteHomeScrolled(' =1 \
+   'StatusBarEngine.shared.inputChanged()' =2 @e SBAPP2E "$SBAPP2E" 'scrollProbe(column: 0)' =1 \
+   'scrollProbe(column: 1)' =1 @e SBAPP2H "$SBAPP2H" 'func noteHomeScrolled(' =1 \
    'noteHomeScrolled(d)' =1 \
    && [ "$(( $(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2E" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2H" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(grep -v '^[[:space:]]*//' "$IMGVALL" | grep -c 'StatusBarEngine.shared.inputChanged()') ))" = 8 ] && [ "$ha_bandsampler" -gt 1 ] && [ "$ha_banddefer" -gt 1 ]; then
   ok "SB-19 带下内容采样（条带采样器 + 根容器登记 + 引擎带内容优先 + 滚动触发三线即时评估 + inputChanged 普查 8）"
@@ -984,8 +984,8 @@ echo "[62] 实况按功能样式设计（impl_liveops_design：kind 图标/色�
 # 分支在位。
 if census @f "$LIVEWIDGET" 'enum LiveOpStyle' =1 'wrench.and.screwdriver.fill' =1 '"checklist"' =1 \
    'square.and.arrow.up.fill' =1 'square.and.arrow.down.fill' =1 'antenna.radiowaves.left.and.right' =1 \
-   'case .bridgeOp: return .indigo' P 'case .scenario: return .teal' P 'case .export: return .orange' P \
-   'case .restore: return .purple' P 'case .bridge: return .blue' P; then
+   'case .bridgeOp: return ops' P 'case .scenario: return diag' P 'case .export: return connector' P \
+   'case .restore: return plugin' P 'case .bridge: return accentFg' P; then
   ok "LV62-1 kind 图标/主题色单点（五 kind 全映射）"
 else
   bad "LV62-1 kind 样式单点缺失或映射漂移"

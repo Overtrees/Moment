@@ -15,7 +15,7 @@ def strip(p):
 ext = strip("MomentBridgeExtUX.swift")
 adv = strip("MomentBridgeAdvanced.swift")
 setv = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
-plug = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
+plug = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgePluginStoreFilter.swift") + strip("MomentBridgeExtUX.swift")
 store = strip("MomentBridgePlugin.swift")
 guide = strip("MomentUserGuide.swift")
 perm = strip("MomentPermissions.swift")
@@ -30,8 +30,9 @@ checks = {
       and "disconnectAndRevoke()" in setv,
   "store_auto": "refreshIndex" in store
       and "indexFailed" in plug
-      and "categoryChips" in plug
-      and "showOtherInstall" in plug
+      and "storeFilterCard" in plug
+      and "otherInstallGroup" in plug
+      and "if store.developerMode" in plug
       # 2026-12-27 改判：开发模式移插件页
       # 已安装组下（原负对照回插件页即红作
       # 废，用户裁定归位）。

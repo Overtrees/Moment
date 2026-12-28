@@ -21,7 +21,7 @@ APP = ROOT / "rust/apps/ios/app"
 LANG = ROOT / "rust/apps/web/lang"
 LANGS = ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR")
 NEW_KEYS = (
-    "bridge.plugin_tab_installed_updates",
+    "bridge.plugins_update_badge",
     "bridge.plugin_badge_updatable",
     "bridge.plugin_view_installed",
 )
@@ -39,8 +39,16 @@ def read(name, overrides=None):
     return (APP / name).read_text()
 
 
-def section(src, start, end=None):
+def section(src, start, end=None, fails=None):
+    if start not in src:
+        if fails is not None:
+            fails.append(f"missing anchor {start!r}")
+        return ""
     i = src.index(start)
+    if end and end not in src[i:]:
+        if fails is not None:
+            fails.append(f"missing anchor {end!r}")
+        return src[i:]
     j = src.index(end, i) if end else len(src)
     return src[i:j]
 
@@ -55,21 +63,24 @@ def check(overrides=None):
     plug = read("MomentBridgePluginSettings.swift",
                 overrides)
     ext = read("MomentBridgeExtUX.swift", overrides)
+    settings = read("MomentBridgeSettings.swift", overrides)
     for name, src in (("PluginSettings", plug),
                       ("ExtUX", ext)):
         need(len(src.splitlines()) <= 1000,
              f"{name}: over 1000 lines")
 
     body = section(plug, "    var body: some View",
-                   "    /// 工具名用户话映射")
+                   "    /// 商店页", fails)
+    store_page = section(body, "case .store:",
+                         "case .installed:", fails)
+    installed_page = section(body, "case .installed:",
+                             "case .developer:", fails)
     installed_row = section(
         plug, "    private func pluginRow(",
         "    /// 超时横幅")
-    store = section(plug, "    private var indexSection",
-                    "    private var filteredEntries")
     sideload = section(
-        plug, "    private var otherInstallSection",
-        "    private var filteredEntries")
+        plug, "    private var otherInstallGroup",
+        "    private var filteredEntries", fails)
     store_row = section(
         plug, "    private func indexRow(",
         "    func downloadFromIndex(")
@@ -78,10 +89,11 @@ def check(overrides=None):
         actions, "        case .index(let id):",
         "        case .pending:")
 
-    # 分段计数徽章：可更新数挂已安装段
-    need("bridge.plugin_tab_installed_updates" in body
-         and "store.updateCount" in body,
-         "installed segment missing update badge count")
+    # 可更新徽章挂扩展主页插件行（条目1）
+    need("pluginsUpdateBadge" in settings
+         and "pluginStore.updateCount > 0" in settings
+         and "bridge.plugins_update_badge" in settings,
+         "plugins row missing update badge count")
 
     # 侧载只在商店段：共用 body 与已安装行
     # 零侧载键，商店段引用 otherInstallSection
@@ -92,10 +104,12 @@ def check(overrides=None):
              f"sideload key {key} in installed row")
         need(key in sideload,
              f"sideload key {key} missing in store segment")
-    need("otherInstallSection" in store,
-         "store segment missing sideload section")
-    need(body.count("otherInstallSection") == 0,
-         "sideload referenced from shared body")
+    need(body.count("otherInstallGroup") == 1
+         and "otherInstallGroup" in store_page
+         and "if store.developerMode" in store_page,
+         "sideload not store-page developer gated")
+    need("otherInstallGroup" not in installed_page,
+         "sideload referenced from installed page")
 
     # 更新执行面唯一：更新钮键只在已安装行，
     # 商店行/商店详情零更新执行
@@ -134,9 +148,8 @@ def check(overrides=None):
         for key in NEW_KEYS:
             need(key in data and data[key],
                  f"{code}: missing {key}")
-        need("{count}" in data.get(NEW_KEYS[0], "")
-             and "{updates}" in data.get(NEW_KEYS[0], ""),
-             f"{code}: tab updates placeholders drift")
+        need("{updates}" in data.get(NEW_KEYS[0], ""),
+             f"{code}: update badge placeholders drift")
         need("bridge.plugin_view_installed_name"
              not in data,
              f"{code}: retired view-installed-name back")
@@ -147,9 +160,11 @@ def check(overrides=None):
 def self_test():
     base = {n: read(n) for n in (
         "MomentBridgePluginSettings.swift",
-        "MomentBridgeExtUX.swift")}
+        "MomentBridgeExtUX.swift",
+        "MomentBridgeSettings.swift")}
     plug = base["MomentBridgePluginSettings.swift"]
     ext = base["MomentBridgeExtUX.swift"]
+    settings = base["MomentBridgeSettings.swift"]
     cases = {
         "store row update button back": (
             "MomentBridgePluginSettings.swift",
@@ -161,19 +176,19 @@ def self_test():
         "sideload back in shared body": (
             "MomentBridgePluginSettings.swift",
             plug.replace(
-                "            if store.developerMode,",
-                "            otherInstallSection\n"
-                "            if store.developerMode,", 1)),
+                "                case .installed:",
+                "                case .installed:\n"
+                "                    otherInstallGroup", 1)),
         "badge removed": (
             "MomentBridgePluginSettings.swift",
             plug.replace(
                 "bridge.plugin_badge_updatable",
                 "bridge.plugin_tab_installed", 1)),
         "segment update badge removed": (
-            "MomentBridgePluginSettings.swift",
-            plug.replace(
-                "bridge.plugin_tab_installed_updates",
-                "bridge.plugin_tab_installed_count")),
+            "MomentBridgeSettings.swift",
+            settings.replace(
+                "bridge.plugins_update_badge",
+                "bridge.plugins_update_count")),
         "store detail update back": (
             "MomentBridgeExtUX.swift",
             ext.replace(

@@ -46,7 +46,8 @@ checks = {
           "duoChrome.editorContentTrailingPad")
           >= 3
       and "homeForm == .phoneLandscapeRail" in duo
-      and "? railContentReserve : 16" in duo,
+      and "editorContentPad(insets.trailing)" in duo
+      and "max(7, Self.phoneRailCenterFromTrailing" in duo,
   # 胶囊宽按形态扣减：竖栏扣左16+右预留，
   # inline 扣124×缩放
   "capsule_deduct":

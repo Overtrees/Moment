@@ -21,6 +21,7 @@ A_FILES = [
     "MomentBridgeExtUX.swift",
     "MomentBridgeScopeEditor.swift",
     "MomentBridgePluginSettings.swift",
+    "MomentBridgePluginStoreFilter.swift",
     "MomentPermissionsView.swift",
     "MomentRescue.swift",
 ]
@@ -117,15 +118,16 @@ def check(overrides=None):
     plug = read("MomentBridgePluginSettings.swift", overrides)
     need("dualColumn" in plug and "innerW" in plug,
          "plugin grid not container-gated")
-    chips = plug.rsplit("categoryChips", 1)[-1][:1600]
-    need("frame(height: 34)" in chips,
-         "chips height not 34")
-    need("T.onAccent" not in chips
-         and "? T.accent\n" not in chips,
-         "chips selected still solid accent")
+    filt = read("MomentBridgePluginStoreFilter.swift",
+                overrides)
+    chips = filt.rsplit("storeFilterCard", 1)[-1]
+    need("frame(height: 40)" in chips,
+         "filter row height not 40")
+    need("T.onAccent" not in chips,
+         "filter selected still solid accent")
     need("T.fillHoverStrong" in chips
-         and "capsuleTintOpacity" in chips,
-         "chips tint/surface tokens missing")
+         and "Capsule()" in chips,
+         "filter tint/surface tokens missing")
 
     perm = read("MomentPermissionsView.swift", overrides)
     # 改判（2026-12-27 19:43 权限三条）：互链
@@ -171,10 +173,10 @@ def self_test():
             base["MomentBridgeSettings.swift"].replace(
                 "Image(systemName: Icons.lock)", "")),
         "chips solid accent": (
-            "MomentBridgePluginSettings.swift",
-            base["MomentBridgePluginSettings.swift"].replace(
-                "? T.accent : T.textSecondary",
-                "? T.onAccent : T.textSecondary")),
+            "MomentBridgePluginStoreFilter.swift",
+            base["MomentBridgePluginStoreFilter.swift"].replace(
+                "? T.fillHoverStrong",
+                "? T.onAccent")),
         "permissions sheet back": (
             "MomentPermissionsView.swift",
             base["MomentPermissionsView.swift"].replace(

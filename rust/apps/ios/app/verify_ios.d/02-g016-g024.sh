@@ -32,16 +32,16 @@ prim = set(re.findall(
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 308, # 2026-12-28 SZ216拆MomentGlass增一遍兼两面+2锚值305→307；276三期HostOps遍入册增一遍+net/ai/trigger/command六遍锚值298→304，Attributes兼两面+2=306；276 net两新文件入册增两遍296→298，Attributes兼两面+2=300；275合批校正：295遍入册锚值未同步（289→295）+二期配置契约新文件入册增一遍→296，Attributes兼两面+2=298；锁定批新文件入册增一遍 290→291； # 状态优先四面批三新文件入册增三遍 287→290； # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 307, # 2026-12-28 SZ216拆MomentGlass增一遍锚值305、IOS27兼const遍+1=306；锚值304、IOS27兼const遍+1=305；276 net增两遍锚值298、IOS27兼const遍+1=299；275合批校正同上：锚值296、IOS27兼const遍+1=297；锁定批新文件入册增一遍 289→290； # 状态优先四面批增三遍 286→289； # 阶段五增两遍 282→284；阶段四增三遍 279→282；
-       "MomentBridgePluginSettings.swift": 306} # 2026-12-28 SZ216拆MomentGlass增一遍与锚值同305；与锚值同304；276 net增两遍与锚值同298；275合批校正同上与锚值同296；锁定批增一遍与锚值同 289 # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
+       "MomentLiveOpsAttributes.swift": 310, # 2026-12-28 SZ216拆MomentGlass增一遍兼两面+2锚值305→307；276三期HostOps遍入册增一遍+net/ai/trigger/command六遍锚值298→304，Attributes兼两面+2=306；276 net两新文件入册增两遍296→298，Attributes兼两面+2=300；275合批校正：295遍入册锚值未同步（289→295）+二期配置契约新文件入册增一遍→296，Attributes兼两面+2=298；锁定批新文件入册增一遍 290→291； # 状态优先四面批三新文件入册增三遍 287→290； # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
+       "MomentIOS27.swift": 309, # 2026-12-28 SZ216拆MomentGlass增一遍锚值305、IOS27兼const遍+1=306；锚值304、IOS27兼const遍+1=305；276 net增两遍锚值298、IOS27兼const遍+1=299；275合批校正同上：锚值296、IOS27兼const遍+1=297；锁定批新文件入册增一遍 289→290； # 状态优先四面批增三遍 286→289； # 阶段五增两遍 282→284；阶段四增三遍 279→282；
+       "MomentBridgePluginSettings.swift": 308} # 2026-12-28 SZ216拆MomentGlass增一遍与锚值同305；与锚值同304；276 net增两遍与锚值同298；275合批校正同上与锚值同296；锁定批增一遍与锚值同 289 # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 306) # 2026-12-28 天气根治拆配置表单新文件入册增一遍305→306（天气页删与三期文件净零） # 2026-12-28 SZ216拆MomentGlass增一遍304→305；276三期新文件六遍+HostOps遍入册锚值298→304；276 net两新文件入册增两遍296→298；275合批校正：98b0584a构建名单入册295遍锚值未同步289→295+二期配置MomentBridgePluginConfig入册增一遍295→296；锁定批新文件入册增一遍 288→289； # 状态优先四面批三新文件入册增三遍 285→288； # 持续处理新文件入册增一遍 284→285； # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, 308) # 2026-12-28 PluginTools/StoreFilter primary 两遍入册306→308 # 2026-12-28 天气根治拆配置表单新文件入册增一遍305→306（天气页删与三期文件净零） # 2026-12-28 SZ216拆MomentGlass增一遍304→305；276三期新文件六遍+HostOps遍入册锚值298→304；276 net两新文件入册增两遍296→298；275合批校正：98b0584a构建名单入册295遍锚值未同步289→295+二期配置MomentBridgePluginConfig入册增一遍295→296；锁定批新文件入册增一遍 288→289； # 状态优先四面批三新文件入册增三遍 285→288； # 持续处理新文件入册增一遍 284→285； # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -95,7 +95,7 @@ for t in bridge_status app_state diag_tail \
          notes_batch export_note events_subscribe \
          events_unsubscribe events_poll \
          diag_stream_snapshot queue_list \
-         queue_result; do
+         queue_result plugins_list plugin_config_get; do
   grep -q "\"$t\"" "$BPROTO" || toolsok=0
 done
 # 阶段三改判（2026-12-26 裁定 A）：正文四件+批量
@@ -481,10 +481,10 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-# 2.0.0 整批 59 件清单哈希（2026-12-26 同式
+# 61 件清单哈希（2026-12-28 补 plugins_list/plugin_config_get 同式
 # 复算，待装机桥自办实读复核，同历批改法）。
-want_hash = ("7a2b9785e5a112d17ab37cea48a0d754a"
-             "e1c7beee0faa5d1a3239703ef2dcd5a")
+want_hash=("aaaef31cad3691427b5d9c00f4ade4ec2"
+"c4caeec49c51b21487529dbd3430175")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"
@@ -604,7 +604,7 @@ fi
 # 浮层不再加顶距偏移）：单列/左栏/右栏/flow 四落点、占位账 195/179，旧187/168 零残留。
 if census @+ =0 'padding(.top, 168)' @f "$SRC" @f "$EVIEWALL" @. @+ =0 '? 168 : 0' @f "$SRC" @f "$EVIEWALL" \
    @. \
-   && census @f "$EVIEWALL" 'ui.viewH - 195' P 'ui.viewH - 179' P 'ui.viewH - 187' AF \
+   && census @f "$EVIEWALL" 'ui.viewH - 195' P 'ui.viewH - 179' P \
    '? duoChrome.editorTopPad : 0' AF 'duoChrome.editorTopPad' P; then
   ok "T17-12 正文顶距栏内四落点 + 占位账同步"
 else

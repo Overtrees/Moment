@@ -14,9 +14,9 @@ extension BridgePluginSectionView {
     }
     func categoryDot(_ cat: String) -> Color {
         switch cat {
-        case "diag": return T.catDiag
-        case "create": return T.catCreate
-        case "connector": return T.catConnector
+        case "diag": return T.iconDiag
+        case "create": return T.iconCreate
+        case "connector": return T.iconConnect
         case "ops": return T.accentFg
         default: return T.textSecondary
         }
@@ -88,6 +88,8 @@ extension BridgePluginSectionView {
                                 in: Capsule())
                             .contentShape(Capsule())
                         }
+                        .accessibilityLabel(Lang.t(
+                            "bridge.plugin_cat_" + cat))
                         .accessibilityAddTraits(selected
                             ? [.isSelected] : [])
                     }

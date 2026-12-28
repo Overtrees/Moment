@@ -94,13 +94,6 @@ struct BridgePluginInstalled: Identifiable {
     var id: String { package.id }
 }
 
-/// 插件图标分类色（运维/诊断/创作/连接器分色，商店/已安装/实况三面同源
-/// 单点）。
-enum BridgePluginIconTint {
-    static let all: Set<String> = [
-        "ops", "diag", "create", "connector"]
-}
-
 enum BridgePluginPackageParser {
     /// 宿主 API 版本（主版本兼容矩阵：仅认主版本 1，apiVersion 主版本不
     /// 符拒载明示）。

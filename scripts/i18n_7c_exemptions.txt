@@ -80,7 +80,7 @@ zh-TW:bridge.plugin_config_required
 zh-TW:bridge.plugin_index_update
 zh-TW:bridge.plugin_index_update_available
 zh-TW:bridge.plugin_net_purpose
-zh-TW:bridge.plugin_tab_store_count
+zh-TW:bridge.plugin_tab_store
 zh-TW:bridge.plugin_timeout_dismiss
 zh-TW:bridge.plugin_trigger_dismiss
 zh-TW:bridge.plugin_trigger_shortcut

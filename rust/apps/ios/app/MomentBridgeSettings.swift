@@ -25,8 +25,6 @@ struct BridgeSettingsView: View {
     /// 插件专属页（2026-12-28）：页眉锤子
     /// 菜单三选一，默认商店；窄屏子页眉与
     /// 宽屏主眉右槽共用同一菜单钮。
-    @State private var pluginPage: PluginPage =
-        .store
     /// 宽屏右栏当前子页（左主右子）：单列走
     /// nav.route push，宽屏点入口只换右栏。
 
@@ -41,6 +39,7 @@ struct BridgeSettingsView: View {
         }
         #endif
         @Published var wideSub: Sub = .plugins
+        @Published var pluginPage: PluginPage = .store
         func open(_ sub: Sub) {
             withAnimation { route = sub }
         }
@@ -824,10 +823,10 @@ private func openSub(_ sub: Sub) {
                 Button {
                     withAnimation(
                         .easeInOut(duration: 0.25)) {
-                        pluginPage = p
+                        nav.pluginPage = p
                     }
                 } label: {
-                    if p == pluginPage {
+                    if p == nav.pluginPage {
                         Label(Lang.t(p.titleKey),
                               systemImage:
                                 Icons.checkmark)
@@ -862,7 +861,7 @@ private func openSub(_ sub: Sub) {
         case .plugins:
             BridgePluginSectionView(
                 containerW: subContainerW,
-                page: $pluginPage)
+                page: $nav.pluginPage)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
         case .status:

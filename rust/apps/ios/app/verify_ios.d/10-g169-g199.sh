@@ -1478,7 +1478,8 @@ if fi < 0 or "FontFactory.font(size: f20" not in fseg \
 # NoteLock 4→6（FW94 两档 semibold 改 bold 入工厂出口）；旁路零判据不变。
 _outlet_want = {
     "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 10, "MomentBridgeExtUX.swift": 16, "MomentBridgeScopeEditor.swift": 3, "MomentBridgeAdvanced.swift": 8,
-    "MomentBridgePluginSettings.swift": 14,  # 三期运行面粗体+1（2026-12-27 static清账补钉）
+    "MomentBridgePluginSettings.swift": 11,
+    "MomentBridgePluginStoreFilter.swift": 3,  # 筛选卡拆分迁移（总数不变）
     "MomentBridgePluginAIUI.swift": 1, "MomentBridgePluginCommands.swift": 3,
     "MomentBridgePluginConfigForm.swift": 4, "MomentBridgePluginTriggerUI.swift": 2,
     "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 12,  # 诊断分类/导出行粗体+2（2026-12-27 改判）

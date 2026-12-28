@@ -26,7 +26,8 @@ consumers = {
   # 改判（351）：未授组退役，权限页
   # RowChevron 消费 3→2。
   "MomentPermissionsView.swift": 2,
-  "MomentBridgePluginSettings.swift": 3,
+  "MomentBridgePluginSettings.swift": 2,
+  "MomentBridgePluginStoreFilter.swift": 1,
   "MomentBridgeAdvanced.swift": 1,
   "MomentBridgeExtUX.swift": 1,
   "MomentDiagView.swift": 1,
@@ -67,7 +68,7 @@ checks = {
                        "MomentMdBlockViews.swift")),
   "expanded_single": all(k in joined for k in (
       "RowChevron(expanded: ui.showQueueDetail)",
-      "RowChevron(expanded: ui.showOtherInstall)",
+      # showOtherInstall 折叠随三专属页退役。
       # showUnused 展开行随未授组退役（351）。
       "RowChevron(expanded: ui.categoryOpen)",
       "RowChevron(expanded: model.expanded)")),
