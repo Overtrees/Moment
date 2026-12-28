@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.monthly-review","name":"月度回顾汇总","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_create"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"OO/3+QWFnmlTi2L6SoPjEQI43+Kior/35A869KoVD41aOOXmd7lsJvg6zz8GaU7zD8tbXtzaWx7LalrbIa28Cw==","icon":{"symbol":"calendar","tint":"create"}}
+{"id":"app.moment.official.monthly-review","name":"月度回顾汇总","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_create"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"XSQ8W0kMGPZEMzcyOTdjEVECCeOcuCMxwuk+huVG31CZGawQ70CKGM4W0KG0K6H+bbDeARvJF0aT2F6uTlmvAw==","icon":{"symbol":"calendar","tint":"create"}}
 */
 // 官方创作插件：月度回顾汇总。分页扫描全部
 // 笔记（上限 1000 篇），统计本月新建、本月

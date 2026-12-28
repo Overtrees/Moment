@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.attachment-heavy","name":"附件大户盘点","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=","signature":"Km2uXvknxCTJz7DEfGmc+uZa0ON35XgnXQy2T7LDEx+t/bfIyDBv6/eGCCj4dE3T5yOIUIHvqrLJnrESP6cyDQ==","icon":{"symbol":"paperclip","tint":"ops"}}
+{"id":"app.moment.official.attachment-heavy","name":"附件大户盘点","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"x+O7gLGN7F1TrHA0CNMsnXyi1X1fGbq69HMKwQOfdTQ17NlaekcwRCFfcG5ZD/igj5S+GeR4H2QMdNONlKV1CQ==","icon":{"symbol":"paperclip","tint":"ops"}}
 */
 // 官方运维插件：附件大户盘点。抽样最近 100
 // 篇读正文（每篇至多 100 块），按附件引用数

@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.large-note-split","name":"大笔记拆分建议","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=","signature":"rOZZwiPPdyEVl/fOqEfBqgLm94C+VKtqdUyDJLL1iBfgLadGX+ItrGVO2fU63Gc90AX9gD7CK1R03MrqyIkGDA==","icon":{"symbol":"rectangle.split.2x1","tint":"ops"}}
+{"id":"app.moment.official.large-note-split","name":"大笔记拆分建议","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"aNC0HB+QAea0uK67+NE/U4e9DzrmOSKzYtpeT4ELonj1RQNBcMmv2q9Z6Z4CIX8xfhaqIHz12m6z+X3DvwCBAQ==","icon":{"symbol":"rectangle.split.2x1","tint":"ops"}}
 */
 // 官方运维插件：大笔记拆分建议。块数降序取
 // 前 5 篇（块数≥60 记大笔记），逐篇读块按

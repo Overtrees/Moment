@@ -14,7 +14,8 @@
 //     头的插件源（publicKey/signature 可为
 //     空），填入公钥与签名后原地写回。
 //   node sign-plugin.mjs validate <plugin.mplugin>
-//     只查声明值域（config/命令位/触发/AI），
+//     只查声明值域（config/configLayout/命令位/
+//     触发/AI），
 //     不验签不改文件（三期作者工具链面）。
 //   node sign-plugin.mjs verify <plugin.mplugin>
 //     按宿主同口径验签（载荷定义见
@@ -26,7 +27,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 // net 声明校验/规范段认契约单源（NET.md
 // §2），作者工具不另抄判定防三端漂移；
-// 签名段序 ui/net/share/cfg/att/p3/icon/net2。
+// 签名段序 ui/net/share/cfg/cfgL/att/p3/icon/net2。
 import { validateNetDeclaration,
   canonicalNetSegment }
   from "../contract/net-contract.mjs";
@@ -64,7 +65,7 @@ function parse(source) {
 // 规范形；三端同式同回码。schema 哈希 =
 // sha256(规范形 UTF-8) 小写 hex，载荷 cfg 段
 // 在 share 后、att/p3/icon/net2 前（段序
-// ui/net/share/cfg/att/p3/icon/net2）；
+// ui/net/share/cfg/cfgL/att/p3/icon/net2）；
 // 缺省载荷逐字节不变。
 // 可选 min/max/placeholder（2026-12-28 天气
 // 根治，与 iOS/Web 同形）：min/max 仅
@@ -206,6 +207,239 @@ function configCanonical(config) {
           "ph=" + (f.placeholder === undefined
             ? "-" : f.placeholder)]),
     ].join("|")).join("\n");
+}
+
+// ── configLayout 配置骨架（声明式布局）──
+// manifest 可选 configLayout:{version:1,
+// sections:[{id,title?,titleI18n?,collapsed?,
+// rows:[{row:"field",field,control?,
+// visibleWhen?}|{row:"pair",fields:[a,b],
+// visibleWhen?}|{row:"action",action,style?,
+// visibleWhen?}|{row:"note",text?,textI18n?,
+// visibleWhen?}|{row:"divider"}]}]}，
+// visibleWhen:{field,equals|notEquals|
+// truthy:true} 纯数据谓词。布局只排结构与
+// 顺序，视觉认宿主令牌，插件不带样式值。
+// 分工：工具严、宿主宽——本段为签名/
+// validate/conformance 严格面，未知键/行/
+// 控件/动作、超限、坏引用一律拒签拒验，
+// 商店审核面据此静态收口；宿主渲染面宽容
+// 降级（未知 version/row/control/action
+// 跳行或回默认控件、整表不可解析回字段序
+// 单组、未排字段自动追加末组，永不白屏），
+// 宿主宽容不反推工具放行。签名绑定：cfg
+// 段后追加 \ncfgL:<sha256(规范 JSON)>，
+// 规范 JSON = 递归键排序（UTF-16 码元序）、
+// 数组保序、JSON.stringify 式无空格转义，
+// UTF-8 哈希小写 hex；缺省不占位，存量
+// 载荷逐字节不变。规范化先行：collapsed
+// 仅 true 入形（false 与缺省同形），余键
+// 原样保序入形（键序由规范 JSON 收口）。
+// secret 红线：控件仅 secretBox 或缺省
+// （不可降级明文），visibleWhen 不得以
+// secret 字段为谓词（防侧信道探值）。
+const LAYOUT_LOCALES = ["zh-CN", "zh-TW",
+  "en-US", "ja-JP", "ko-KR"];
+const LAYOUT_CONTROLS = {
+  text: ["input", "textarea"],
+  number: ["input", "stepper", "slider"],
+  select: ["segmented", "menu"],
+  boolean: ["switch"],
+  secret: ["secretBox"],
+};
+const LAYOUT_ACTIONS = ["useCurrentLocation",
+  "pickNote", "pickDate"];
+const layoutObject = (v) => !!v
+  && typeof v === "object" && !Array.isArray(v);
+const layoutKeysOnly = (v, allowed) =>
+  Object.keys(v).every((k) => allowed.includes(k));
+// 文本限长（码点计）禁控制字符与孤代理
+// （孤代理在各端 JSON 转义口径不一，防
+// 规范 JSON 跨端漂移）；竖线不禁（规范形
+// 为 JSON 自带引号转义，无撞形面）。
+const layoutText = (s, max) => typeof s === "string"
+  && !!s && [...s].length <= max && !hasControl(s)
+  && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(s)
+  && !/(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s);
+function validateConfigLayout(manifest) {
+  const bad = () => {
+    throw new Error(
+      "plugin config layout declaration invalid");
+  };
+  const raw = (manifest || {}).configLayout;
+  if (raw === undefined) return null;
+  const fields = new Map(validateConfig(
+    (manifest || {}).config).map((f) => [f.key, f]));
+  const i18n = (v, max) => {
+    if (!layoutObject(v)
+        || !layoutKeysOnly(v, LAYOUT_LOCALES)
+        || !Object.keys(v).length) bad();
+    const out = {};
+    for (const k of Object.keys(v)) {
+      if (!layoutText(v[k], max)) bad();
+      out[k] = v[k];
+    }
+    return out;
+  };
+  const visibleWhen = (v) => {
+    if (v === undefined) return undefined;
+    if (!layoutObject(v)
+        || !layoutKeysOnly(v,
+          ["field", "equals", "notEquals",
+            "truthy"])) bad();
+    const preds = ["equals", "notEquals", "truthy"]
+      .filter((k) => v[k] !== undefined);
+    const target = fields.get(v.field);
+    if (preds.length !== 1 || !target
+        || target.type === "secret") bad();
+    const pred = preds[0];
+    if (pred === "truthy") {
+      if (v.truthy !== true) bad();
+    } else {
+      const want = v[pred];
+      // 谓词值须与字段类型同型（select 认
+      // 字符串面，不强绑 options：选项改名
+      // 时旧谓词恒假由宿主降级，工具不拒；
+      // text 空串谓词合法，不套非空限）。
+      if (target.type === "boolean"
+          ? typeof want !== "boolean"
+          : target.type === "number"
+            ? typeof want !== "number"
+              || !Number.isFinite(want)
+            : typeof want !== "string"
+              || [...want].length > 80
+              || hasControl(want)
+              || (want && !layoutText(want, 80)))
+        bad();
+    }
+    return { field: v.field, [pred]: v[pred] };
+  };
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw, ["version", "sections"])
+      || raw.version !== 1
+      || !Array.isArray(raw.sections)
+      || raw.sections.length < 1
+      || raw.sections.length > 8) bad();
+  const sectionIds = new Set();
+  const placed = new Set();
+  let rowTotal = 0;
+  const place = (key) => {
+    const f = fields.get(key);
+    if (!f || placed.has(key)) bad();
+    placed.add(key);
+    return f;
+  };
+  const sections = raw.sections.map((section) => {
+    if (!layoutObject(section)
+        || !layoutKeysOnly(section,
+          ["id", "title", "titleI18n",
+            "collapsed", "rows"])
+        || typeof section.id !== "string"
+        || !/^[a-z][a-z0-9_-]{0,31}$/
+            .test(section.id)
+        || sectionIds.has(section.id)
+        || (section.title !== undefined
+            && !layoutText(section.title, 60))
+        || (section.collapsed !== undefined
+            && typeof section.collapsed
+              !== "boolean")
+        || !Array.isArray(section.rows)
+        || section.rows.length < 1) bad();
+    sectionIds.add(section.id);
+    rowTotal += section.rows.length;
+    if (rowTotal > 40) bad();
+    const out = { id: section.id };
+    if (section.title !== undefined)
+      out.title = section.title;
+    if (section.titleI18n !== undefined)
+      out.titleI18n = i18n(section.titleI18n, 60);
+    if (section.collapsed === true)
+      out.collapsed = true;
+    out.rows = section.rows.map((row) => {
+      if (!layoutObject(row)) bad();
+      const vw = () => visibleWhen(row.visibleWhen);
+      const withVw = (o) => {
+        const v = vw();
+        if (v !== undefined) o.visibleWhen = v;
+        return o;
+      };
+      if (row.row === "field") {
+        if (!layoutKeysOnly(row,
+            ["row", "field", "control",
+              "visibleWhen"])) bad();
+        const f = place(row.field);
+        if (row.control !== undefined
+            && (!LAYOUT_CONTROLS[f.type]
+                .includes(row.control)
+              || (row.control === "segmented"
+                && f.options.length > 3))) bad();
+        return withVw({ row: "field",
+          field: row.field,
+          ...(row.control !== undefined
+            ? { control: row.control } : {}) });
+      }
+      if (row.row === "pair") {
+        if (!layoutKeysOnly(row,
+            ["row", "fields", "visibleWhen"])
+            || !Array.isArray(row.fields)
+            || row.fields.length !== 2) bad();
+        row.fields.forEach(place);
+        return withVw({ row: "pair",
+          fields: [...row.fields] });
+      }
+      if (row.row === "action") {
+        if (!layoutKeysOnly(row,
+            ["row", "action", "style",
+              "visibleWhen"])
+            || !LAYOUT_ACTIONS.includes(row.action)
+            || (row.style !== undefined
+              && !["capsule", "plain"]
+                  .includes(row.style))) bad();
+        return withVw({ row: "action",
+          action: row.action,
+          ...(row.style !== undefined
+            ? { style: row.style } : {}) });
+      }
+      if (row.row === "note") {
+        if (!layoutKeysOnly(row,
+            ["row", "text", "textI18n",
+              "visibleWhen"])
+            || (row.text === undefined
+              && row.textI18n === undefined)
+            || (row.text !== undefined
+              && !layoutText(row.text, 200)))
+          bad();
+        return withVw({ row: "note",
+          ...(row.text !== undefined
+            ? { text: row.text } : {}),
+          ...(row.textI18n !== undefined
+            ? { textI18n: i18n(row.textI18n, 200) }
+            : {}) });
+      }
+      if (row.row === "divider") {
+        if (!layoutKeysOnly(row, ["row"])) bad();
+        return { row: "divider" };
+      }
+      return bad();
+    });
+    return out;
+  });
+  return { version: 1, sections };
+}
+// 规范 JSON：递归键排序、数组保序、
+// JSON.stringify 式无空格（字符串/数字
+// 转义认 JS 语义，宿主同式复刻）。
+function layoutCanonical(value) {
+  if (value === null
+      || typeof value !== "object")
+    return JSON.stringify(value);
+  if (Array.isArray(value))
+    return "[" + value.map(layoutCanonical)
+      .join(",") + "]";
+  return "{" + Object.keys(value).sort()
+    .map((k) => JSON.stringify(k) + ":"
+      + layoutCanonical(value[k])).join(",")
+    + "}";
 }
 
 function validateNet(manifest) {
@@ -440,6 +674,7 @@ function phase3Canonical(p3) {
 }
 function payload(manifest, body) {
   const config = validateConfig(manifest.config);
+  const layout = validateConfigLayout(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -464,6 +699,11 @@ function payload(manifest, body) {
     + (config.length
       ? "\ncfg:" + createHash("sha256")
           .update(configCanonical(config), "utf8")
+          .digest("hex")
+      : "")
+    + (layout
+      ? "\ncfgL:" + createHash("sha256")
+          .update(layoutCanonical(layout), "utf8")
           .digest("hex")
       : "")
     + (manifest.attachments === true
@@ -500,7 +740,8 @@ function rawPubB64(keyObject) {
 }
 
 export { parse, payload, validateConfig,
-  configCanonical, validateNet,
+  configCanonical, validateConfigLayout,
+  layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
   && import.meta.url
@@ -586,14 +827,16 @@ if (!isMain) {
   console.log("signed " + manifest.id
     + " " + manifest.version);
 } else if (cmd === "validate") {
-  // 作者工具链校验面（三期契约）：只查声明
-  // 值域（config + 命令位/触发/AI），不验签
-  // 不改文件；坏声明以宿主同文案拒绝。
+  // 作者工具链校验面：只查声明值域
+  // （config/configLayout 严格面 + 命令位/
+  // 触发/AI），不验签不改文件；坏声明同
+  // 文案拒绝（宿主渲染宽容降级不适用此处）。
   const { manifest } = parse(
     readFileSync(file, "utf8"));
-  let p3;
+  let p3, layout;
   try {
     validateConfig(manifest.config);
+    layout = validateConfigLayout(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "
@@ -603,7 +846,13 @@ if (!isMain) {
   console.log("declarations ok commands="
     + p3.commands.length + " triggers="
     + p3.triggers.length + " ai="
-    + (p3.ai ? p3.ai.modes.join(",") : "none"));
+    + (p3.ai ? p3.ai.modes.join(",") : "none")
+    + " configLayout="
+    + (layout
+      ? layout.sections.length + "组/"
+        + layout.sections.reduce(
+            (n, s) => n + s.rows.length, 0) + "行"
+      : "none"));
 } else if (cmd === "verify") {
   const { manifest, body } =
     parse(readFileSync(file, "utf8"));

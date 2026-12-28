@@ -730,6 +730,9 @@
     manifest.icon = iconSymbol
       ? { symbol: iconSymbol, tint: iconTint } : null;
     manifest.config = validateConfig(manifest.config);
+    // configLayout 原文保留（签名 cfgL 段覆
+    // 盖、解释器宽容降级），解析面不校验不
+    // 拒包，结构坏回字段序渲染。
     // 三期声明校验（命令位/触发/AI）：只校验
     // 不回填规范形（manifest 保作者原文，签名
     // p3 段与索引对账各自规范化同认一式）；
@@ -741,11 +744,41 @@
       throw err("invalid_params", "plugin body empty");
     return { manifest, body };
   }
+  // configLayout 签名段（三端同式）：声明
+  // 在位（非 null/undefined，不论结构好坏）
+  // 即进载荷，值为 sha256(规范 JSON) 小写
+  // hex；规范 JSON 认本文件 canonical 单源
+  // （递归键排序、数组保序、键值无空格、
+  // 数字 JS 式）。规范化先行同作者工具
+  // sign-plugin.mjs：section collapsed 仅
+  // true 入形（false 与缺省同形），余键
+  // 原样入形。结构坏只在解释器降级回字段
+  // 序（config.js layoutSections），签名
+  // 覆盖不拒包。
+  function configLayoutHash(layout) {
+    let norm = layout;
+    if (layout && typeof layout === "object"
+        && !Array.isArray(layout)
+        && Array.isArray(layout.sections))
+      norm = { ...layout,
+        sections: layout.sections.map((s) => {
+          if (!s || typeof s !== "object"
+              || Array.isArray(s)
+              || s.collapsed === true) return s;
+          const { collapsed, ...rest } = s;
+          return rest;
+        }) };
+    return sha256HexSync(
+      enc.encode(canonical(norm)));
+  }
   // 签名载荷与 iOS signingPayload / 作者工具
   // sign-plugin.mjs 逐字同式：ui/net/share/
-  // cfg/att/p3/icon/net2 八段非空才追加
+  // cfg/cfgL/att/p3/icon/net2 段非空才追加
   // （cfg 在 share 后、值为 config schema
-  // 哈希；att 在 cfg 后，attachments:true
+  // 哈希；cfgL 紧随 cfg 后、值为
+  // configLayout 规范 JSON 哈希，config 缺
+  // 席而 layout 在位时 cfgL 仍占此位；att
+  // 在 cfgL 后，attachments:true
   // 追加 att:1；p3 在 att 后 icon 前、值为
   // 三期声明规范形哈希；net2 为
   // manifest.net 声明规范段、在 icon 后尾
@@ -790,6 +823,11 @@
       + (config.length
         ? "\ncfg:" + sha256HexSync(
             enc.encode(configCanonical(config)))
+        : "")
+      + (manifest.configLayout !== undefined
+            && manifest.configLayout !== null
+        ? "\ncfgL:" + configLayoutHash(
+            manifest.configLayout)
         : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
@@ -4725,6 +4763,7 @@
   global.MomentPluginHost = { REGISTRY, LIMITS, HOST_VERSION,
     parsePackage, signaturePayload,
     validateConfig, configCanonical,
+    configLayoutHash,
     validatePhase3, phase3Canonical,
     verifyPackage, declarationCheck, effectiveTools,
     capabilities, capabilitiesFor,

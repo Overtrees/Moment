@@ -761,10 +761,33 @@
       #mn-plugin-panel input[type=text],
       #mn-plugin-panel input[type=password],
       #mn-plugin-panel input[type=number],
+      #mn-plugin-panel textarea,
       #mn-plugin-panel select{font:inherit;color:inherit;
         background:rgba(128,128,128,.1);
         border:.5px solid rgba(128,128,128,.35);
         border-radius:10px;padding:6px 10px}
+      /* 配置骨架 switch 控件（layout 声明才
+         挂 data-config-control，无 layout 的
+         boolean 勾选框形态不变） */
+      #mn-plugin-panel input[data-config-control=switch]{
+        appearance:none;-webkit-appearance:none;
+        width:44px;height:26px;border-radius:999px;
+        background:rgba(128,128,128,.35);
+        position:relative;cursor:pointer;flex:none;
+        transition:background .2s ease}
+      #mn-plugin-panel input[data-config-control=switch]::before{
+        content:"";position:absolute;top:2px;left:2px;
+        width:22px;height:22px;border-radius:50%;
+        background:#fff;transition:left .2s ease}
+      #mn-plugin-panel input[data-config-control=switch]:checked{
+        background:var(--color-switch-on)}
+      #mn-plugin-panel input[data-config-control=switch]:checked::before{
+        left:20px}
+      /* pair 并排两格均分，输入可收缩不溢出 */
+      #mn-plugin-panel [data-config-pair] input,
+      #mn-plugin-panel [data-config-pair] textarea{
+        min-width:0 !important;width:100%;
+        box-sizing:border-box}
       /* 扩展页入子页族（2026-12-28 横屏同步）：
          sheet 限宽认 --subpage-cap（大屏 1020，
          旧 --sheet-cap 恒 720 退役）、双列槽距
@@ -1600,8 +1623,9 @@
           flex-wrap:wrap;align-items:center">
           ${buttons}</div>${extra || ""}</div>`;
     }
-    // 配置表单（宿主原生渲染，字段按声明
-    // 序）：secret 掩码输入、已存只显已设置
+    // 配置表单（宿主原生渲染：有 configLayout
+    // 认骨架分组/行型/控件，无 layout 字段
+    // 按声明序）：secret 掩码输入、已存只显已设置
     // 与清除入口永不回显明文，非密 default
     // 预填；整面挂安全标记 moment.safety.
     // config，界面操控不可驱动。保存认
@@ -1638,15 +1662,30 @@
     function configFormHtml(m) {
       const C = global.MomentPluginConfig;
       const eff = effectiveManifest(m);
-      if (!C || !(eff.config || []).length)
-        return "";
+      if (!C) return "";
       const states = C.fieldStates(eff);
+      // 配置骨架（configLayout v1）：解释器
+      // 认 config.js layoutSections 单源，
+      // 回 null（无 layout/版本或结构坏）回
+      // 字段序现行渲染逐字不变。分组/
+      // collapsed/pair 并排/segmented/action
+      // 胶囊/note/divider/visibleWhen 全认
+      // 声明，宿主无插件排版特判（天气定位
+      // 钮只认 action 行）；标题/脚注/标签
+      // 一律 esc 纯文本渲染防注入。
+      const sections = C.layoutSections
+        ? C.layoutSections(eff) : null;
+      if (!states.length && !sections)
+        return "";
       const hasSecret = states.some(
         (s) => s.type === "secret");
-      const hasCoords = states.some(
-        (s) => s.key === "lat")
-        && states.some((s) => s.key === "lon");
-      const rows = states.map((s) => {
+      const stateOf = new Map(
+        states.map((s) => [s.key, s]));
+      const values = {};
+      for (const s of states)
+        if (s.type !== "secret")
+          values[s.key] = s.value;
+      const fieldHtml = (s, controlKind) => {
         const req = s.required
           ? ` <span style="opacity:.65">`
             + `${esc(t.configRequired)}</span>`
@@ -1677,7 +1716,37 @@
           control = `<input type="checkbox"
             data-config-key="${esc(s.key)}"
             data-config-type="boolean"${meta}
+            ${controlKind === "switch"
+              ? `data-config-control="switch"`
+              : ""}
             ${s.value === true ? "checked" : ""}>`;
+        } else if (s.type === "select"
+            && controlKind === "segmented") {
+          // segmented（≤3 项，解释器已限）：
+          // 隐藏输入持值认保存/条件收集单路，
+          // 胶囊钮只改值不另设收集面。
+          control = `<input type="hidden"
+              data-config-key="${esc(s.key)}"
+              data-config-type="select"${meta}
+              value="${esc(s.value ?? "")}">`
+            + `<div role="radiogroup"
+              data-config-segmented="${esc(s.key)}"
+              style="display:inline-flex;gap:2px;
+              background:rgba(128,128,128,.14);
+              border-radius:999px;padding:2px">`
+            + s.options.map((o) => {
+              const on = o === s.value;
+              return `<button type="button"
+                role="radio" aria-checked="${on}"
+                data-config-seg-key="${esc(s.key)}"
+                data-config-seg-value="${esc(o)}"
+                style="border:0;padding:5px 12px;`
+                + (on
+                  ? `background:var(--color-switch-on);`
+                    + `color:#fff;font-weight:700`
+                  : `background:none`)
+                + `">${esc(o)}</button>`;
+            }).join("") + `</div>`;
         } else if (s.type === "select") {
           control = `<select
               data-config-key="${esc(s.key)}"
@@ -1687,6 +1756,35 @@
               + (o === s.value ? " selected" : "")
               + `>${esc(o)}</option>`).join("")
             + `</select>`;
+        } else if (s.type === "text"
+            && controlKind === "textarea") {
+          control = `<textarea rows="3"
+            data-config-key="${esc(s.key)}"
+            data-config-type="text"${meta}
+            ${s.placeholder
+              ? `placeholder="${esc(s.placeholder)}"`
+              : ""}
+            style="flex:1;min-width:160px;`
+            + `resize:vertical">`
+            + `${esc(s.value ?? "")}</textarea>`;
+        } else if (s.type === "number"
+            && controlKind === "slider"
+            && s.min !== undefined
+            && s.max !== undefined) {
+          const cur = typeof s.value === "number"
+            ? s.value : s.min;
+          control = `<input type="range"
+            data-config-key="${esc(s.key)}"
+            data-config-type="number"${meta}
+            data-config-control="slider"
+            min="${s.min}" max="${s.max}"
+            step="any" value="${cur}"
+            style="flex:1;min-width:140px;
+            accent-color:var(--color-switch-on)">`
+            + `<span data-config-range-out="`
+            + `${esc(s.key)}" style="min-width:`
+            + `44px;text-align:right">`
+            + `${esc(cur)}</span>`;
         } else {
           // number 与坐标 text 认 decimal 键盘；
           // 占位认 schema placeholder，lat/lon
@@ -1713,6 +1811,16 @@
             ${ph ? `placeholder="${esc(ph)}"` : ""}
             value="${esc(s.value ?? "")}"
             style="flex:1;min-width:160px">`;
+          if (s.type === "number"
+              && controlKind === "stepper")
+            control += [-1, 1].map((d) =>
+              `<button type="button"
+                data-config-step-key="${esc(s.key)}"
+                data-config-step="${d}"
+                aria-label="${d < 0 ? "−" : "+"}"
+                style="flex:none;width:36px;
+                padding:6px 0">${d < 0
+                  ? "−" : "+"}</button>`).join("");
         }
         if (s.type === "boolean"
             || s.type === "select")
@@ -1728,7 +1836,84 @@
           <div style="display:flex;gap:8px;
             align-items:center;margin-top:4px">`
           + control + `</div></div>`;
-      }).join("");
+      };
+      // 骨架行渲染：visibleWhen 初始态认现值
+      // 判定，活态由接线段 input/change 重判
+      // （条件只管显隐，保存收集不变）。
+      const rowHtml = (r) => {
+        let inner = "";
+        if (r.row === "field") {
+          const s = stateOf.get(r.field);
+          if (!s) return "";
+          inner = fieldHtml(s, r.control);
+        } else if (r.row === "pair") {
+          inner = `<div data-config-pair="1"
+            style="display:flex;`
+            + `gap:12px;align-items:start">`
+            + r.fields.map((one) => {
+              const s = stateOf.get(one.field);
+              return s
+                ? `<div style="flex:1;min-width:0">`
+                  + fieldHtml(s, one.control)
+                  + `</div>` : "";
+            }).join("") + `</div>`;
+        } else if (r.row === "action") {
+          // 动作白名单宿主执行：定位胶囊认
+          // action 行出现，无声明不呈现。
+          inner = `<div style="margin-top:10px;`
+            + `display:flex;gap:8px;`
+            + `align-items:center;flex-wrap:wrap">`
+            + `<button type="button"
+                data-config-locate="${esc(m.id)}"
+                data-config-action="${esc(r.action)}"`
+            + (r.style === "plain"
+              ? ` style="border:0;background:none;`
+                + `padding:6px 2px;color:`
+                + `var(--color-accent-fg)"` : "")
+            + `>${esc(lt(
+                "weather.use_current_location",
+                "使用当前位置"))}</button>`
+            + `<span data-role="config-locate-status"
+                style="font-size:12px;opacity:.75">`
+            + `</span></div>`;
+        } else if (r.row === "note") {
+          inner = note(C.layoutPick(
+            r.textI18n, r.text, opts.lang));
+        } else if (r.row === "divider") {
+          inner = `<div style="border-top:.5px `
+            + `solid var(--border-color);`
+            + `margin:14px 0 2px"></div>`;
+        } else return "";
+        if (!r.visibleWhen) return inner;
+        const shown = C.evalVisibleWhen(
+          r.visibleWhen, values);
+        return `<div data-config-row="1"
+          data-visible-when="${esc(JSON.stringify(
+            r.visibleWhen))}"`
+          + (shown ? "" : ` style="display:none"`)
+          + `>${inner}</div>`;
+      };
+      const sectionHtml = (sec) => {
+        const body = sec.rows.map(rowHtml)
+          .join("");
+        if (!body) return "";
+        const title = C.layoutPick(
+          sec.titleI18n, sec.title, opts.lang);
+        if (sec.collapsed)
+          return `<details style="margin-top:12px">
+            <summary style="cursor:pointer;
+              font-weight:600">${esc(title
+                || t.config)}</summary>${body}
+            </details>`;
+        return (title
+          ? `<div style="font-weight:600;`
+            + `margin-top:14px">${esc(title)}</div>`
+          : "") + body;
+      };
+      const rows = sections
+        ? sections.map(sectionHtml).join("")
+        : states.map((s) => fieldHtml(s, null))
+            .join("");
       const isWeather = m.id === WEATHER_PLUGIN_ID;
       return `<div data-role="plugin-config"
           data-plugin="${esc(m.id)}"
@@ -1738,18 +1923,7 @@
         + `${esc(isWeather
             ? lt("weather.home_title", "首页天气")
             : t.config)}</div>` + rows
-        + (hasCoords
-          ? `<div style="margin-top:10px;display:flex;
-              gap:8px;align-items:center;flex-wrap:wrap">
-              <button data-config-locate="${esc(m.id)}">`
-            + `${esc(lt(
-                "weather.use_current_location",
-                "使用当前位置"))}</button>
-              <span data-role="config-locate-status"
-                style="font-size:12px;opacity:.75"></span>
-            </div>`
-          : "")
-        + (isWeather
+        + (isWeather && !sections
           ? note(lt("weather.config_note",
               "未配置时首页走内置来源；填了坐标、"
               + "单位与密钥后认插件配置。"))
@@ -2845,6 +3019,8 @@
               lonEl.value = fmt(
                 pos.coords.longitude);
             if (status) status.textContent = "";
+            latEl.dispatchEvent(new Event(
+              "input", { bubbles: true }));
             log("plugin config_locate ok"
               + " src=plugin-panel");
           },
@@ -2857,6 +3033,110 @@
           const form = el.closest(
             "[data-role=plugin-config]");
           if (form) locateInto(form, false);
+        });
+      // 配置骨架接线：segmented 胶囊改隐藏
+      // 输入值、stepper 步进钳 min/max、
+      // slider 读数同步、visibleWhen 随输入
+      // 活判显隐。值收集仍认 [data-config-key]
+      // 单路，保存/校验逻辑不变。
+      colEl.querySelectorAll(
+        "[data-role=plugin-config]")
+        .forEach((configForm) => {
+        const C = global.MomentPluginConfig;
+        const fireInput = (input) => input
+          .dispatchEvent(new Event("input",
+            { bubbles: true }));
+        configForm.querySelectorAll(
+          "[data-config-seg-key]").forEach(
+          (el) => el.onclick = () => {
+            const input = configForm.querySelector(
+              "[data-config-key=\""
+              + el.dataset.configSegKey + "\"]");
+            if (!input) return;
+            input.value =
+              el.dataset.configSegValue;
+            configForm.querySelectorAll(
+              "[data-config-seg-key=\""
+              + el.dataset.configSegKey + "\"]")
+              .forEach((b) => {
+                const on = b === el;
+                b.setAttribute("aria-checked",
+                  String(on));
+                b.style.background = on
+                  ? "var(--color-switch-on)" : "none";
+                b.style.color = on ? "#fff" : "";
+                b.style.fontWeight = on
+                  ? "700" : "";
+              });
+            fireInput(input);
+          });
+        configForm.querySelectorAll(
+          "[data-config-step-key]").forEach(
+          (el) => el.onclick = () => {
+            const input = configForm.querySelector(
+              "[data-config-key=\""
+              + el.dataset.configStepKey + "\"]");
+            if (!input) return;
+            const lo = input.dataset.configMin
+                !== undefined
+              ? Number(input.dataset.configMin)
+              : null;
+            const hi = input.dataset.configMax
+                !== undefined
+              ? Number(input.dataset.configMax)
+              : null;
+            let v = (Number(input.value) || 0)
+              + Number(el.dataset.configStep);
+            if (lo !== null) v = Math.max(lo, v);
+            if (hi !== null) v = Math.min(hi, v);
+            input.value = String(v);
+            fireInput(input);
+          });
+        const syncConfigRows = () => {
+          configForm.querySelectorAll(
+            "[data-config-range-out]").forEach(
+            (out) => {
+              const input = configForm
+                .querySelector("[data-config-key=\""
+                  + out.dataset.configRangeOut
+                  + "\"]");
+              if (input)
+                out.textContent = input.value;
+            });
+          if (!C || !C.evalVisibleWhen) return;
+          const vals = {};
+          configForm.querySelectorAll(
+            "[data-config-key]").forEach(
+            (input) => {
+              const type =
+                input.dataset.configType;
+              if (type === "secret") return;
+              vals[input.dataset.configKey] =
+                type === "boolean"
+                  ? input.checked
+                : type === "number"
+                  ? (input.value.trim() === ""
+                      ? undefined
+                      : Number(input.value))
+                : input.value;
+            });
+          configForm.querySelectorAll(
+            "[data-visible-when]").forEach(
+            (rowEl) => {
+              let cond = null;
+              try {
+                cond = JSON.parse(
+                  rowEl.dataset.visibleWhen);
+              } catch (_) { /* 坏条件恒显 */ }
+              rowEl.style.display = C
+                .evalVisibleWhen(cond, vals)
+                ? "" : "none";
+            });
+        };
+        configForm.addEventListener("input",
+          syncConfigRows);
+        configForm.addEventListener("change",
+          syncConfigRows);
         });
       // 进配置页自动读一次：仅当 lat/lon 有
       // 空字段且本详情未自动读过。

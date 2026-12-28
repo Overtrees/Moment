@@ -34,7 +34,8 @@ import { existsSync, mkdirSync, readFileSync,
   writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parse, payload, validateConfig,
-  validatePhase3 } from "./sign-plugin.mjs";
+  validateConfigLayout, validatePhase3 }
+  from "./sign-plugin.mjs";
 import { buildInvocation, confirmPolicyDecision,
   createFakeHost, indexEntry, permissionDiff,
   triggerRunId, visibleCommands }
@@ -74,8 +75,35 @@ function scaffold(id, name, author) {
     author, publicKey: "", signature: "",
     icon: { symbol: "sparkles", tint: "create" },
     network: ["api.openai.com"],
-    config: [{ key: "ai_key", type: "secret",
-      label: "AI 密钥", required: false }],
+    config: [
+      { key: "mode", type: "select",
+        label: "服务模式",
+        options: ["自动", "手动"], default: "自动" },
+      { key: "endpoint", type: "text",
+        label: "服务地址",
+        placeholder: "https://api.example.com" },
+      { key: "ai_key", type: "secret",
+        label: "AI 密钥", required: false },
+    ],
+    // 配置骨架示例：分组/分段控件/条件显隐/
+    // 折叠密钥组只声明结构，视觉认宿主令牌；
+    // 无 configLayout 时宿主退化单组字段序。
+    configLayout: { version: 1, sections: [
+      { id: "general", title: "通用", rows: [
+        { row: "field", field: "mode",
+          control: "segmented" },
+        { row: "field", field: "endpoint",
+          visibleWhen: { field: "mode",
+            equals: "手动" } },
+        { row: "note",
+          text: "手动模式下才需要填写服务地址。" },
+      ] },
+      { id: "keys", title: "密钥",
+        collapsed: true, rows: [
+          { row: "field", field: "ai_key",
+            control: "secretBox" },
+        ] },
+    ] },
     contributes: { commands: [
       { id: "summarize", title: "总结本篇",
         placements: ["slash", "noteMenu"],
@@ -98,8 +126,9 @@ function scaffold(id, name, author) {
       credentialSlot: "ai_key",
       host: "api.openai.com", model: "gpt-x" },
   };
-  // 脚手架先过宿主同式校验，坏模板不落盘。
+  // 脚手架先过工具严格面校验，坏模板不落盘。
   validateConfig(manifest.config);
+  validateConfigLayout(manifest);
   validatePhase3(manifest);
   const body = `
 // ${name}：三期三面示例（命令位/触发/AI）。
@@ -178,6 +207,7 @@ function cmdSimulate(o) {
   const { manifest, body } = parse(
     readFileSync(file, "utf8"));
   validateConfig(manifest.config);
+  validateConfigLayout(manifest);
   const p3 = validatePhase3(manifest);
   const kind = o.kind || "manual";
   const now = parseTime(o.now, 1767225600000);
@@ -314,6 +344,7 @@ function cmdPublish(o) {
   const { manifest, body } = parse(
     bytes.toString("utf8"));
   validateConfig(manifest.config);
+  validateConfigLayout(manifest);
   validatePhase3(manifest);
   if (!manifest.publicKey || !manifest.signature)
     fail("未签名包不进索引：先 sign-plugin.mjs"

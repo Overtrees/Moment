@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.wechat-oa-draft","name":"公众号草稿推送准备","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","export_note"],"network":["api.weixin.qq.com"],"author":"Moment 官方","publicKey":"ft4Qoein9he3BWBuOksGVlBcw6e/LHuWA6QyfUVo8aU=","signature":"17Inhv3WoYLSXGl8ezQSAAa7/W6+E2MXHecrdT4fLuqMtFCN0zMxygHD0JAo13t8hjGyj7Wf9GXrkI6zTd+3Bg==","icon":{"symbol":"newspaper","tint":"connector"}}
+{"id":"app.moment.official.wechat-oa-draft","name":"公众号草稿推送准备","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note"],"network":["api.weixin.qq.com"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"fGph7rE9+2tqPvErUmw1e3LuRUAMi3f196mnvtnNIKpm0WpAPwHsZEqPEPYKqX/M57wMRjlZJ8JDgPu08z7sDA==","icon":{"symbol":"newspaper","tint":"connector"}}
 */
 // 官方连接器打样：微信公众号草稿推送准备。
 // 取最近一篇导出 Markdown，截标题/摘要/正文，

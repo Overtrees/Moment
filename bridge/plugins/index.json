@@ -6,14 +6,14 @@
       "description": "抽查最近笔记的 Markdown、HTML、PDF 与内容卡导出是否完整，含缺失附件与失败回码核对，只读不写。",
       "id": "app.moment.official.export-audit",
       "name": "导出核对",
-      "publicKey": "09w+89wTcqd2AdmKg2T5Pyr1L7mYZxI85xGqXVwTtP8=",
-      "sha256": "791b5030c51635e1336cc2e2f6f12378a99660c835115eadd45f4c852a1a8699",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "c297b03027160bfd676c9781884a4aea2e8cd66509c9640171a16554cc0e7735",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-audit.mplugin",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "icon": {
         "symbol": "doc.text.magnifyingglass",
         "tint": "ops"
@@ -39,13 +39,13 @@
       "description": "扫描至多 1000 篇笔记汇总标签分布、无标签篇数与孤标签，只读。",
       "id": "app.moment.official.tag-audit",
       "name": "标签审计",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "98cf142340014e9b4421effea648395940f849db09120cf0dfebc039bc91dadb",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "6f4782c1675e0cf316f4611c760d9eeb139ef10b33fac6a6699740689ade4783",
       "tools": [
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "chart.bar.doc.horizontal",
         "tint": "ops"
@@ -71,14 +71,14 @@
       "description": "扫描空笔记先预览清单经用户确认后移入回收站（可恢复），单次至多 50 篇，取消零删除。",
       "id": "app.moment.official.empty-cleanup",
       "name": "空笔记清理",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "f919d79a6742cac60f4696ac86a3163f4a3e6ca4dd81bd9a68bd81174b1f8fad",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "3d7c473f93946e910ef51d996e2a06e09a3357de3098d4172630c2ba512db9b6",
       "tools": [
         "notes_list",
         "notes_soft_delete"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/empty-cleanup.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "trash",
         "tint": "ops"
@@ -104,8 +104,8 @@
       "description": "汇总连接状态、启动模式、库状态与笔记计数对账，异常逐项点名，只读。",
       "id": "app.moment.official.health-check",
       "name": "健康检查",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "8dff15401d59917260c7abdfc39161963760095d0f0deefb7c55cc4dc6b2de03",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5d28f6489b5362d60d2672788ac3726aea49ff44dd39225a84881c4a75855e71",
       "tools": [
         "bridge_status",
         "app_state",
@@ -113,7 +113,7 @@
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/health-check.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "stethoscope",
         "tint": "diag"
@@ -139,14 +139,14 @@
       "description": "摘要面扫至多 1000 篇、块面查最近 100 篇，查重复、时间戳异常、空块与孤儿附件嫌疑，只读报告。",
       "id": "app.moment.official.data-audit",
       "name": "数据审计",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "e050d5ae183b5aff483511a5c790ea7df5523d1d42e9186821fd0baf911ce10a",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "355212d8ccbea9c1f8c1e1147a72110bdca2e6124ff5564183f8ade62ed8cdab",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "tablecells.badge.ellipsis",
         "tint": "diag"
@@ -172,15 +172,15 @@
       "description": "逐篇导出最近 30 篇核完整性并对账回收站恢复点，只读不写。",
       "id": "app.moment.official.backup-audit",
       "name": "备份核对",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "fb3f78c2932bb04d9b68f00ce717050150e48af2a48f9a625c6c7b76984702d1",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "9200de8ad64fb40f50ff0cf859207550c4172b437a72f9f38cec1235e5b210da",
       "tools": [
         "notes_list",
         "export_note",
         "app_state"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-audit.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "externaldrive.badge.checkmark",
         "tint": "ops"
@@ -206,15 +206,15 @@
       "description": "汇总诊断异常计数与最近决策行，附版本与授权状态，只读不写；需维护权限。",
       "id": "app.moment.official.diag-linkage",
       "name": "诊断联动",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "fbcd3ffbfcaa8c94325aa3a4fb63144c965d6ed039de1b61fc73fbfa9902298e",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "bda5c90361d310a8284e2400a6a41e36be0abc9776cee8c79b18a1c3442e9303",
       "tools": [
         "diag_stream_snapshot",
         "bridge_status",
         "app_state"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "waveform.path.ecg",
         "tint": "diag"
@@ -240,14 +240,14 @@
       "description": "确保今日日记存在（同日不重复建），是 AI 一句话写日记的落点篇。",
       "id": "app.moment.official.diary-today",
       "name": "今日日记",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "c7dfee50b7f601b16eb6b486a05f48ad2e786f21872d2b8a011dc0320a73e4f7",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "079bdab6080c0fbcbf743aa0682191e03dfb4378751015f05e7fa9e3762cac38",
       "tools": [
         "notes_list",
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diary-today.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "book.pages",
         "tint": "create"
@@ -273,13 +273,13 @@
       "description": "建文案草稿骨架（标题/钩子/正文/行动号召/标签），正文待 AI 填充。",
       "id": "app.moment.official.copywriting-draft",
       "name": "文案草稿",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "f1a4e6944bd5676a99707f0c3be1a0747fa13e2094e9ff33a6e8d7533dd788da",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "1c8c6684c42035664a6633a14c1e534967ff9095e6e72fa4212ab21c3e5f60aa",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/copywriting-draft.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "text.quote",
         "tint": "create"
@@ -305,13 +305,13 @@
       "description": "建排版模板篇（标题层级/引用/提示/列表搭配骨架），AI 按骨架落块。",
       "id": "app.moment.official.layout-template",
       "name": "排版模板",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "9f3858225dd782e088d421dc211b1e3747477e1cc34f816a35e85754beaed320",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "3ec823b64f3e1632251c59e45b8f7a5245bcc5706ca5ff8451425da9b9501aab",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/layout-template.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "rectangle.3.group",
         "tint": "create"
@@ -337,14 +337,14 @@
       "description": "把最近一篇整理成微博待发内容，经确认后生成，暂不直接发布。",
       "id": "app.moment.official.weibo-publish",
       "name": "微博发布准备",
-      "publicKey": "AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=",
-      "sha256": "686a9d435db50c56dfb66c7d3063cec73aee3ed05b23eea24141d59f89da0645",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "2126500cdfc2db032c35bef9e17bf42b74079d94d493a4256cf44d7cca3cc2dc",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weibo-publish.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "megaphone",
         "tint": "connector"
@@ -370,13 +370,13 @@
       "description": "扫描至多 1000 篇笔记按内容与标题摘要分组列重复组并建议保留最新，只读不删。",
       "id": "app.moment.official.duplicate-detect",
       "name": "重复笔记检测",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "7ea476675369dfeb2c939f7897ff70359ad64896f08aedc32a2149f1384151d5",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "d3bc7e80d9016553efef541d3911d6b157f7079111e6f7234816faad1cc9df10",
       "tools": [
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/duplicate-detect.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "doc.on.doc",
         "tint": "ops"
@@ -402,14 +402,14 @@
       "description": "抽查最近 50 篇列附件引用缺失的孤儿嫌疑清单，只读不自动删附件。",
       "id": "app.moment.official.attachment-orphan-cleanup",
       "name": "附件孤儿检查",
-      "publicKey": "dq2EiSHFUIVIxUH6UJD8iHhwziP0qqiibs/xDBjMHYc=",
-      "sha256": "f3bf679c47c8560ea82755f6229650f913185f6f5dcd93aefe3fd82e45fe7393",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "c733a5741e5a70820f745d15808172f181340cb33d45c7cedf28d992c3f1c4f3",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-orphan-cleanup.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "photo.on.rectangle.angled",
         "tint": "ops"
@@ -435,13 +435,13 @@
       "description": "列回收站中距 30 天自动清理到期不足 7 天与已逾期的笔记，只读提醒。",
       "id": "app.moment.official.recycle-expiry-reminder",
       "name": "回收站到期提醒",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "154e567737f82f3b5e3645fc69381bdbea5703563bfc9be0eddd47e3b2b6d1dd",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5a25eed06d5d952d0bc7b5e75e45f414b65c7c3194fda2b2579294bb09300e45",
       "tools": [
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-expiry-reminder.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "clock.arrow.circlepath",
         "tint": "ops"
@@ -467,14 +467,14 @@
       "description": "找块数最多的大笔记按标题层级给出拆分点建议，只读不改原文。",
       "id": "app.moment.official.large-note-split",
       "name": "大笔记拆分建议",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "2dc46f8106c8fa0d007daa26d788bb66440cd23c5459412ac38f22ccf0b74c25",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "4ceacfc3eaa58bbf6ca7c9a8ded6b0dcad3c026a1f5d17919a835dc74d41f98b",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/large-note-split.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "rectangle.split.2x1",
         "tint": "ops"
@@ -500,14 +500,14 @@
       "description": "汇总近 7 天更新笔记按标签分组建本周周报骨架，正文待 AI 填充，同周不重复建。",
       "id": "app.moment.official.weekly-report",
       "name": "周报汇总",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "7438f8cb2f68efa953333eb95a259519ff2265213f1efcf307922f3de47c9d32",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "55215026ed8f499419a984749be627731e80782b77ecb6719aa063ea0cb6e2f6",
       "tools": [
         "notes_list",
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weekly-report.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "calendar.badge.clock",
         "tint": "create"
@@ -533,15 +533,15 @@
       "description": "收集带读书/摘录标签的笔记至多 30 篇，把引用块汇成摘录整理篇，同日不重复建。",
       "id": "app.moment.official.reading-excerpts",
       "name": "读书摘录整理",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "e10331f9ad839b90762d53b1546f7b81693cdac100a5ff9ab0aed1d61c45f822",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "adc877623af8caa682186d4adb4e16674b0d5b95a3864edaf07eba561fbc0c0b",
       "tools": [
         "notes_list",
         "notes_get",
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/reading-excerpts.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "text.book.closed",
         "tint": "create"
@@ -567,13 +567,13 @@
       "description": "建会议纪要骨架（议程/讨论/决议/待办/参会），AI 按骨架填充。",
       "id": "app.moment.official.meeting-notes",
       "name": "会议纪要模板",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "c23219f0aa5cc522d7e0cf29002c39747042a8509009e4536917b7201884d1a8",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "855e3d95443d1613bfd40aa749e404996f4828bbefa80c9d3e7178d7696a616b",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/meeting-notes.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "person.3",
         "tint": "create"
@@ -599,14 +599,14 @@
       "description": "从 30 天未更新的旧笔记中按日种子抽一篇，经确认追加复活标记段。",
       "id": "app.moment.official.inspiration-revival",
       "name": "灵感随机复活",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "ce2384ea6962c9e85bb1c496275c115759c11eeeca3e54477ec5d039092aa9c8",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "02fd7b6076552439a342053a1bc94b5f592d4ada78f7e95e43bd122e6763de9c",
       "tools": [
         "notes_list",
         "editor_insert_block"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/inspiration-revival.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "lightbulb",
         "tint": "create"
@@ -632,14 +632,14 @@
       "description": "把最近一篇整理成 Telegram 频道待发内容，经确认后生成，暂不直接发送。",
       "id": "app.moment.official.telegram-channel",
       "name": "Telegram 频道连接器",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "3c07554f8f8f54e5520c6abf598f0791ec0e193f2230f4bd2315c81975f0b060",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "64e9f8e007963af43ab040c05e2fa9c31c48ed2d0603965ae9eb216db68a4d12",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/telegram-channel.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "paperplane",
         "tint": "connector"
@@ -665,14 +665,14 @@
       "description": "把最近一篇整理成 Threads 待发内容（至多 500 字），经确认后生成，暂不直接发布。",
       "id": "app.moment.official.threads-publish",
       "name": "Threads 发布连接器",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "d285e366aba9b8c2950a9d4666a28f8ef78f78aae32dc54ea47bfbda609ab387",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "f83df1fcf5fdd3ba96e1c6e84abdba07f566f69be22a21fa67e8d3d2e2b87f14",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/threads-publish.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "bubble.left.and.bubble.right",
         "tint": "connector"
@@ -698,14 +698,14 @@
       "description": "按关键词规则给无标签笔记建议标签，经确认预览后逐篇追加标签段，上限 20 篇。",
       "id": "app.moment.official.tag-auto-classify",
       "name": "标签自动归类",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "d6300ed7350a3f70f4ad8de03fd5a1bbc59aa9dda514d2a71bdf8b6b3df86c58",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "698208ece2d2e2518c88e827de2e2e182cee54cd7891343406885f354367eb19",
       "tools": [
         "notes_list",
         "editor_insert_block"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-auto-classify.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "square.grid.2x2",
         "tint": "create"
@@ -731,14 +731,14 @@
       "description": "抽查至多 50 篇笔记正文提及他篇标题却未加双链的配对，给出补链建议，只读。",
       "id": "app.moment.official.wikilink-suggest",
       "name": "双链补全建议",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "473f671180685042db8ebbcd1f5e04dca9e50f1a32a508133ecd68d60a95e9fd",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "a6211a2020dd7389d449401306647a1c3e1516f72eb2f737fbfe015f32966724",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wikilink-suggest.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "link",
         "tint": "create"
@@ -764,14 +764,14 @@
       "description": "抽查最近 50 篇未勾待办，列正文日期已过期与长期未更新的陈旧待办，只读。",
       "id": "app.moment.official.overdue-todos",
       "name": "过期待办扫描",
-      "publicKey": "wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=",
-      "sha256": "a2fe299bdfcb9562aa27fc8ce72c9d931d5a8fa25e0129cea006d6175a7c92b0",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "14cae612aaf7689c39b1e9503381c46343c08e13ee3dc09466efc78db8a0c142",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/overdue-todos.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "calendar.badge.exclamationmark",
         "tint": "ops"
@@ -797,8 +797,8 @@
       "description": "把最近一篇整理成公众号草稿内容（标题/摘要/正文），经确认后生成，暂不直接推送。",
       "id": "app.moment.official.wechat-oa-draft",
       "name": "公众号草稿推送准备",
-      "publicKey": "ft4Qoein9he3BWBuOksGVlBcw6e/LHuWA6QyfUVo8aU=",
-      "sha256": "5d928b8d7a4f9f8645d48b863d45fb4265feaa11fee96912204ef9be9068dfca",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "abd66a0affb5d3c823cd5c85a498fc081f385310abca3cca266021d8cf660275",
       "tools": [
         "notes_list",
         "export_note"
@@ -807,7 +807,7 @@
         "api.weixin.qq.com"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wechat-oa-draft.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "newspaper",
         "tint": "connector"
@@ -833,14 +833,14 @@
       "description": "把最近一篇整理成音乐分享卡（标题/摘要/来源，含音乐链接），确认后生成，暂不直接拉起分享。",
       "id": "app.moment.official.music-share-card",
       "name": "音乐分享卡",
-      "publicKey": "+MaVWXjB6e0q1bTyUQTunshcEUeuao9XANbVzMqPV70=",
-      "sha256": "a5c2cc632a64c4e50e77d77c2a1f63b2d3acc9f758f9ce89fce130a3114d4348",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "99e4ea565c2ac5542926c692f9828f34935e0f627a880d7114427deced9819b5",
       "tools": [
         "notes_list",
         "export_note"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/music-share-card.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "music.note",
         "tint": "connector"
@@ -866,15 +866,15 @@
       "description": "扫描最近 50 篇识别 Spotify 歌曲/专辑/歌单链接，确认后追加引用卡块；曲目信息暂不同步。",
       "id": "app.moment.official.spotify-reference",
       "name": "Spotify 引用",
-      "publicKey": "+MaVWXjB6e0q1bTyUQTunshcEUeuao9XANbVzMqPV70=",
-      "sha256": "62268a5204ca3815618bef0f3cb4b12ad86010d1cf3c33a3651840bf79a35c07",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "b62ac167541044340867ec001260592184da97c7776f5c555602941aff7d04a6",
       "tools": [
         "notes_list",
         "notes_get",
         "editor_insert_block"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/spotify-reference.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "music.note.list",
         "tint": "connector"
@@ -900,14 +900,14 @@
       "description": "掃描未置頂且超過 180 天未更新的筆記，預覽確認後移入回收站，單次至多 50 篇。",
       "id": "app.moment.official.stale-batch-cleanup",
       "name": "陈旧笔记批量清理",
-      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
-      "sha256": "781ff90475419386f7e47b4f0800f985489ec294a111e56fee77e1deee63d01b",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "40e42d6a39d6e7ee1db911b6cd7964f018baaae7bae63ae33becceb66e6e60dc",
       "tools": [
         "notes_list",
         "notes_soft_delete"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/stale-batch-cleanup.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "clock.arrow.circlepath",
         "tint": "ops"
@@ -933,14 +933,14 @@
       "description": "抽样最近 100 篇按正文字符集统计中日韩英分布，只读。",
       "id": "app.moment.official.language-inventory",
       "name": "语言分布盘点",
-      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
-      "sha256": "e157fba4a089b25afc5797ad8d86061c454365a4d0454c287d55c66703450c23",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "67561c0450cb8b7f6ece10d958169f68636a95dc83e7fec0280c8c273a8c1e66",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/language-inventory.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "globe",
         "tint": "create"
@@ -966,13 +966,13 @@
       "description": "统计回收站篇数、块数合计与最旧最新删除时间，只读。",
       "id": "app.moment.official.recycle-inventory",
       "name": "回收站容量盘点",
-      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
-      "sha256": "2ebd3c874b6bea50327b9064c484369870474ab24ba13cea9758f142b0ece735",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "ce921a908984802883da29da369fc6e3b1ae6fafabcdeca7c880a1949f6465a4",
       "tools": [
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-inventory.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "trash",
         "tint": "ops"
@@ -998,13 +998,13 @@
       "description": "按配置经纬度取当日天气写入日记篇；联网授权默认关，开启后逐次确认才外发。",
       "id": "app.moment.official.weather",
       "name": "天气",
-      "publicKey": "beL9bRK8dYhp91QIFfAzn4+xdNj9z0HOOekr+dPo3BY=",
-      "sha256": "6213a049317fb723b7147b69e2709f0484a69e75bedecfc0fe2a11b3755ed10d",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "737c88b9c5d3ca1e15261e6c7f80dea6d5888e44a958e6c90b7382475ec72ff8",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weather-official.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "cloud.sun",
         "tint": "connector"
@@ -1080,7 +1080,79 @@
           "label": "彩云密钥",
           "required": false
         }
-      ]
+      ],
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "location",
+            "title": "位置",
+            "titleI18n": {
+              "zh-CN": "位置",
+              "zh-TW": "位置",
+              "en-US": "Location",
+              "ja-JP": "位置",
+              "ko-KR": "위치"
+            },
+            "rows": [
+              {
+                "row": "pair",
+                "fields": [
+                  "lat",
+                  "lon"
+                ]
+              },
+              {
+                "row": "action",
+                "action": "useCurrentLocation",
+                "style": "capsule"
+              }
+            ]
+          },
+          {
+            "id": "display",
+            "title": "显示",
+            "titleI18n": {
+              "zh-CN": "显示",
+              "zh-TW": "顯示",
+              "en-US": "Display",
+              "ja-JP": "表示",
+              "ko-KR": "표시"
+            },
+            "rows": [
+              {
+                "row": "field",
+                "field": "units",
+                "control": "segmented"
+              }
+            ]
+          },
+          {
+            "id": "keys",
+            "title": "密钥",
+            "titleI18n": {
+              "zh-CN": "密钥",
+              "zh-TW": "密鑰",
+              "en-US": "Keys",
+              "ja-JP": "キー",
+              "ko-KR": "키"
+            },
+            "collapsed": true,
+            "rows": [
+              {
+                "row": "field",
+                "field": "qweatherKey",
+                "control": "secretBox"
+              },
+              {
+                "row": "field",
+                "field": "caiyunKey",
+                "control": "secretBox"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "apiVersion": "1.0",
@@ -1088,13 +1160,13 @@
       "description": "列出无标题、标题过长与纯符号标题清单，只读不改。",
       "id": "app.moment.official.title-normalize",
       "name": "无标题笔记盘点",
-      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
-      "sha256": "27af7f5cd6a07e12e578e2107b8b2e56e02c504e50e4a79a1d5154fe0657ab08",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "b3a923a616d3abb5e843990aca4c5492f25717be637df427ce3fbc0ee5cee297",
       "tools": [
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/title-normalize.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "textformat",
         "tint": "ops"
@@ -1120,13 +1192,13 @@
       "description": "报置顶篇数与置顶超 90 天未更新清单，只读。",
       "id": "app.moment.official.pinned-review",
       "name": "置顶笔记复核",
-      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
-      "sha256": "e134319d96900ff09b1693e49057db43bb74129b033a898a5ae6c25a7d589bbf",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "d8d1c34b31920856592c6f662a4f2e0c271588507b670749a1e42128ef70dc15",
       "tools": [
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/pinned-review.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "pin",
         "tint": "create"
@@ -1152,14 +1224,14 @@
       "description": "汇总本月新建与更新及标签分布，同月幂等建回顾篇。",
       "id": "app.moment.official.monthly-review",
       "name": "月度回顾汇总",
-      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
-      "sha256": "0b074ed970f34ca9741e54f8b5cd59ace6337bd71920cee0a17bcb5fead13598",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "3a0e4ef585188900ab932c699ccab07727364fc798db9f34d04ae94946e63d86",
       "tools": [
         "notes_list",
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/monthly-review.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "calendar",
         "tint": "create"
@@ -1185,14 +1257,14 @@
       "description": "抽样最近 100 篇提取外链域名分布，只读不访问外链。",
       "id": "app.moment.official.link-inventory",
       "name": "外链盘点",
-      "publicKey": "aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=",
-      "sha256": "d8503974d0e4ca2370077af7522f7bab8027f32d623613fce2a72b950e1118af",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "ca87522eb55469a4ebe6f9166633f49fb9f87211ecab495a5c5ed5f99252cf2b",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/link-inventory.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "link",
         "tint": "connector"
@@ -1218,14 +1290,14 @@
       "description": "抽样最近 100 篇按附件引用数排名列大户篇，只读不删附件。",
       "id": "app.moment.official.attachment-heavy",
       "name": "附件大户盘点",
-      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
-      "sha256": "fcf6b9152c2f0bc3113b915194f3ac50fff597ad3c7d5ee8190817c75683c80b",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "a7d82e061c9758d9d4cd90a790b7e57084577c8d20a1048e94d006c88647dd08",
       "tools": [
         "notes_list",
         "notes_get"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-heavy.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "paperclip",
         "tint": "ops"
@@ -1251,14 +1323,14 @@
       "description": "按记录的上次备份日期算新鲜度并提醒，超 7 天提醒、超 30 天强提醒，只读。",
       "id": "app.moment.official.backup-freshness",
       "name": "备份新鲜度提醒",
-      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
-      "sha256": "5996377862374ea356a61260bfa4f1b11bfd4db8c15f39fc201d1fef01a1904c",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "834ad6ca47953be5f0b9b84517325d203dab0467252a5fbad5e68774915cd18a",
       "tools": [
         "app_state",
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-freshness.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "clock.arrow.circlepath",
         "tint": "ops"
@@ -1292,15 +1364,15 @@
       "description": "汇总连接链路、配对授权与库计数对账，异常逐项点名，只读。",
       "id": "app.moment.official.sync-inventory",
       "name": "同步状态盘点",
-      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
-      "sha256": "ecd6fa4d1d535088a0212d7d39ee1de1b26436de1aaf1fcf9e74f55811a8fbf6",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "8573a429b462c3931a1d5849ea154c66a042d5ab2ad462788338ebd27de16f13",
       "tools": [
         "bridge_status",
         "app_state",
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/sync-inventory.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "arrow.triangle.2.circlepath",
         "tint": "diag"
@@ -1326,14 +1398,14 @@
       "description": "抽标题词逐篇回搜核命中率，验证搜索索引健康，只读。",
       "id": "app.moment.official.search-index-health",
       "name": "搜索索引健康",
-      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
-      "sha256": "df29b0804216e2afa47024f3f2eed9b6fbc2c3d217289321e12eb8ca48689ef0",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5fcf175fd619745b23cc81e9eecc0b262145a6ea485be47dc52b673ed2e45209",
       "tools": [
         "notes_list",
         "notes_search"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/search-index-health.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "magnifyingglass",
         "tint": "diag"
@@ -1359,13 +1431,13 @@
       "description": "登记 RSS 订阅地址建订阅篇，条目抓取待逐源开启，暂不抓取。",
       "id": "app.moment.official.rss-subscribe",
       "name": "RSS 订阅连接器",
-      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
-      "sha256": "d9ae54ac8f7d4da4542cbac28fc277e3a45622c3e6bd0ace339e4ab6286164e9",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "89f6cf30dceb310c4d27393f72f514975e6e7ab825a7edcbc3532311ac1f011c",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/rss-subscribe.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "dot.radiowaves.up.forward",
         "tint": "connector"
@@ -1399,13 +1471,13 @@
       "description": "登记网页来源建剪藏篇骨架，正文抓取待逐站开启，暂不抓取全文。",
       "id": "app.moment.official.web-clip",
       "name": "网页剪藏连接器",
-      "publicKey": "IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=",
-      "sha256": "d889ab12da3e240a865c185ba429685232b1fb2ffde0d5d01136dc1e226c11b6",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "089730505333d4423d45dd05575dbffaec2d6c53967497e875f1c90007fe2d35",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/web-clip.mplugin",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "icon": {
         "symbol": "scissors",
         "tint": "connector"
@@ -1434,6 +1506,6 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-28T09:34:34+08:00",
+  "updatedAt": "2026-12-28T04:59:46.173Z",
   "version": 1
 }

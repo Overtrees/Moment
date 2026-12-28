@@ -26,11 +26,15 @@ import { createHash, createPublicKey, verify,
   generateKeyPairSync, sign } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { payload as signPayload,
+  validateConfigLayout as signValidateLayout,
+  layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
   phase3Canonical as signPhase3Canonical }
   from "../plugins/sign-plugin.mjs";
 import { visibleCommands as p3Visible,
-  triggerRunId as p3RunId }
+  triggerRunId as p3RunId,
+  indexEntry as p3IndexEntry,
+  permissionDiff as p3PermissionDiff }
   from "../plugins/phase3-host.mjs";
 import { validateNetDeclaration,
   canonicalNetSegment } from "./net-contract.mjs";
@@ -259,6 +263,14 @@ function entryMismatches(entry, manifest) {
       && configCanonical(entry.config || [])
         !== configCanonical(manifest.config || []))
     out.push("config");
+  // configLayout 条目镜像认规范 JSON 对账
+  // （键序无关、数组保序；一侧缺席即漂移，
+  // publish 镜像面已同步产出）。
+  const layoutOf = (x) => x.configLayout
+    === undefined ? null
+    : signLayoutCanonical(x.configLayout);
+  if (layoutOf(entry) !== layoutOf(manifest))
+    out.push("configLayout");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -294,7 +306,7 @@ function entryMismatches(entry, manifest) {
 // text default "-" 与缺省撞形），\n 连接后
 // sha256 小写
 // hex；载荷 net 段后、icon 段前追加
-// \ncfg:<hex>（段序 ui/net/share/cfg/att/
+// \ncfg:<hex>（段序 ui/net/share/cfg/cfgL/att/
 // p3/icon/net2）。
 // config 缺省或空数组不占位，
 // 存量包载荷逐字节不变。default 规范值：
@@ -378,6 +390,38 @@ function cfgSegment(manifest) {
   return (manifest.config || []).length
     ? "\ncfg:" + configHash(manifest.config) : "";
 }
+// configLayout 骨架段（conformance 自有式，
+// 与作者工具逐字节对账在骨架向量块）：
+// cfg 后追加 \ncfgL:<sha256(规范 JSON)>，
+// 规范 JSON 递归键排序、数组保序、无空格；
+// collapsed:false 与缺省同形（规范化先行
+// 剥除），缺省不占位。严格校验认作者工具
+// validateConfigLayout（工具严），宿主
+// 渲染宽容降级不在本段判定。
+function layoutCanonicalOwn(value) {
+  if (Array.isArray(value))
+    return "[" + value.map(layoutCanonicalOwn)
+      .join(",") + "]";
+  if (value && typeof value === "object")
+    return "{" + Object.keys(value).sort()
+      .map((k) => JSON.stringify(k) + ":"
+        + layoutCanonicalOwn(value[k]))
+      .join(",") + "}";
+  return JSON.stringify(value);
+}
+function cfgLayoutSegment(manifest) {
+  const layout = manifest.configLayout;
+  if (!layout) return "";
+  const normalized = { ...layout,
+    sections: (layout.sections || []).map((s) => {
+      const { collapsed, ...rest } = s;
+      return collapsed === true
+        ? { ...rest, collapsed: true } : rest;
+    }) };
+  return "\ncfgL:" + createHash("sha256")
+    .update(layoutCanonicalOwn(normalized),
+      "utf8").digest("hex");
+}
 // conformance 自有载荷式（索引验签与 config
 // 向量共用；与作者工具 sign-plugin.mjs 载荷
 // 逐字节对账在 config 向量块）。
@@ -401,6 +445,7 @@ function contractPayload(manifest, body) {
           .join(",")
       : "")
     + cfgSegment(manifest)
+    + cfgLayoutSegment(manifest)
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + p3Segment(manifest)
@@ -2436,6 +2481,288 @@ check("Web 宿主可直载且导出一期面",
       signMsg
         === "plugin config declaration invalid");
   }
+  // ── configLayout 骨架向量（工具严格面）──
+  // 合法 layout 载荷段 cfg 后 cfgL、作者工具
+  // 与 conformance 自有式逐字节等、篡改验签
+  // 拒（负对照）；规范 JSON 键序无关、数组
+  // 保序（换行序必异）；负例未知行/坏引用/
+  // secret 谓词/超限等 validate 与 sign 同拒。
+  // 宿主渲染宽容降级不在此判（双端宿主面）。
+  const layout = { version: 1, sections: [
+    { id: "main", title: "主组",
+      titleI18n: { "zh-CN": "主组",
+        "en-US": "Main" },
+      rows: [
+        { row: "pair",
+          fields: ["retries", "ratio"] },
+        { row: "field", field: "mode",
+          control: "segmented" },
+        { row: "field", field: "endpoint",
+          control: "textarea",
+          visibleWhen: { field: "mode",
+            equals: "fast" } },
+        { row: "field", field: "enabled",
+          control: "switch" },
+        { row: "note",
+          textI18n: { "zh-CN": "脚注一句。",
+            "en-US": "A note." } },
+        { row: "divider" },
+        { row: "action", action: "pickNote",
+          style: "capsule",
+          visibleWhen: { field: "enabled",
+            truthy: true } },
+      ] },
+    { id: "keys", title: "密钥",
+      collapsed: true, rows: [
+        { row: "field", field: "token",
+          control: "secretBox" },
+      ] },
+  ] };
+  const layoutMan = { ...base, config,
+    configLayout: layout };
+  const layoutHead = signPayload(layoutMan, body)
+    .toString("utf8");
+  const cfgAt = layoutHead.indexOf("\ncfg:");
+  const cfgLAt = layoutHead.indexOf("\ncfgL:");
+  const iconAtL = layoutHead.indexOf("\nicon=");
+  check("configLayout 合法载荷段 cfg 后 cfgL",
+    cfgAt >= 0 && cfgLAt > cfgAt
+    && iconAtL > cfgLAt
+    && /\ncfgL:[0-9a-f]{64}\n/.test(layoutHead)
+    && layoutHead.slice(cfgLAt + 6, cfgLAt + 70)
+      === createHash("sha256").update(
+          signLayoutCanonical(
+            signValidateLayout(layoutMan)), "utf8")
+        .digest("hex")
+    && signPayload(layoutMan, body).equals(
+        contractPayload(layoutMan, body))
+    && !signPayload({ ...base, config }, body)
+        .toString("utf8").includes("cfgL:"));
+  const layoutSig = sign(null,
+    signPayload(layoutMan, body), privateKey);
+  const pubObj = createPublicKey({
+    key: Buffer.concat([
+      Buffer.from("302a300506032b6570032100",
+        "hex"),
+      Buffer.from(pubB64, "base64")]),
+    format: "der", type: "spki" });
+  const tamperedLayout = structuredClone(layoutMan);
+  tamperedLayout.configLayout.sections[0].title
+    = "别组";
+  check("configLayout 篡改标题验签拒（负对照）",
+    verify(null, signPayload(layoutMan, body),
+      pubObj, layoutSig)
+    && !verify(null,
+        signPayload(tamperedLayout, body),
+        pubObj, layoutSig));
+  const reverseKeys = (v) => Array.isArray(v)
+    ? v.map(reverseKeys)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.entries(v)
+          .reverse()
+          .map(([k, x]) => [k, reverseKeys(x)]))
+      : v;
+  const swappedRows = structuredClone(layout);
+  [swappedRows.sections[0].rows[0],
+    swappedRows.sections[0].rows[1]]
+    = [swappedRows.sections[0].rows[1],
+      swappedRows.sections[0].rows[0]];
+  check("configLayout 规范JSON键序无关/数组保序",
+    signLayoutCanonical(reverseKeys(layout))
+      === signLayoutCanonical(layout)
+    && signPayload({ ...layoutMan,
+        configLayout: reverseKeys(layout) }, body)
+        .equals(signPayload(layoutMan, body))
+    && signLayoutCanonical(swappedRows)
+        !== signLayoutCanonical(layout));
+  const collapsedFalse = structuredClone(layout);
+  collapsedFalse.sections[0].collapsed = false;
+  check("configLayout collapsed:false 与缺省同形",
+    signPayload({ ...layoutMan,
+        configLayout: collapsedFalse }, body)
+        .equals(signPayload(layoutMan, body))
+    && contractPayload({ ...layoutMan,
+        configLayout: collapsedFalse }, body)
+        .equals(contractPayload(layoutMan, body)));
+  // publish 索引镜像带 configLayout；只改
+  // 排版不进权限 diff（不触发重勾授权），
+  // 负对照：改工具声明 diff 必报。
+  const layoutEntry = p3IndexEntry(layoutMan,
+    { description: "d", url: "u", sha256: "s" });
+  const layoutDiff = p3PermissionDiff(
+    { ...layoutMan, configLayout: undefined },
+    layoutMan);
+  check("configLayout publish 镜像/排版不扩权",
+    signLayoutCanonical(layoutEntry.configLayout)
+      === signLayoutCanonical(layout)
+    && !layoutDiff.added.length
+    && !layoutDiff.removed.length
+    && !layoutDiff.changed.length
+    && p3PermissionDiff(layoutMan,
+        { ...layoutMan,
+          tools: ["notes_list", "notes_create"] })
+        .added.length === 1);
+  check("configLayout text 空串谓词合法",
+    !!signValidateLayout({ ...base, config,
+      configLayout: { version: 1, sections: [
+        { id: "s1", rows: [{ row: "note",
+            text: "注", visibleWhen:
+              { field: "endpoint",
+                equals: "" } }] }] } }));
+  const layoutInvalid
+    = "plugin config layout declaration invalid";
+  const layoutWith = (sections, cfg = config) =>
+    ({ ...base, config: cfg,
+      configLayout: { version: 1, sections } });
+  const oneSection = (rows, extra = {}) =>
+    layoutWith([{ id: "s1", rows, ...extra }]);
+  const badLayouts = [
+    ["version 非1",
+      { ...layoutMan,
+        configLayout: { version: 2,
+          sections: layout.sections } }],
+    ["未知行", oneSection([{ row: "grid" }])],
+    ["layout 未知键",
+      { ...layoutMan, configLayout:
+        { ...layout, theme: "dark" } }],
+    ["section 未知键",
+      oneSection([{ row: "divider" }],
+        { color: "red" })],
+    ["row 未知键",
+      oneSection([{ row: "field",
+        field: "mode", width: 2 }])],
+    ["超8组", layoutWith(Array.from(
+      { length: 9 }, (_, i) => ({ id: "s" + i,
+        rows: [{ row: "divider" }] })))],
+    ["超40行", oneSection(Array.from(
+      { length: 41 },
+      () => ({ row: "divider" })))],
+    ["section id 形态坏",
+      layoutWith([{ id: "Bad Id",
+        rows: [{ row: "divider" }] }])],
+    ["section id 重复", layoutWith([
+      { id: "s1", rows: [{ row: "divider" }] },
+      { id: "s1", rows: [{ row: "divider" }] }])],
+    ["title 超60",
+      oneSection([{ row: "divider" }],
+        { title: "题".repeat(61) })],
+    ["title 控制字符",
+      oneSection([{ row: "divider" }],
+        { title: "甲\u0001乙" })],
+    ["titleI18n 未知语种",
+      oneSection([{ row: "divider" }],
+        { titleI18n: { "fr-FR": "Titre" } })],
+    ["note 超200",
+      oneSection([{ row: "note",
+        text: "注".repeat(201) }])],
+    ["note 无文本", oneSection([{ row: "note" }])],
+    ["field 坏引用",
+      oneSection([{ row: "field",
+        field: "nope" }])],
+    ["field 重复排", oneSection([
+      { row: "field", field: "mode" },
+      { row: "pair",
+        fields: ["mode", "enabled"] }])],
+    ["pair 非恰2",
+      oneSection([{ row: "pair",
+        fields: ["retries"] }])],
+    ["pair 同字段两次",
+      oneSection([{ row: "pair",
+        fields: ["retries", "retries"] }])],
+    ["text 控件不兼容",
+      oneSection([{ row: "field",
+        field: "endpoint", control: "stepper" }])],
+    ["secret 降级明文控件",
+      oneSection([{ row: "field",
+        field: "token", control: "input" }])],
+    ["boolean 控件不兼容",
+      oneSection([{ row: "field",
+        field: "enabled", control: "input" }])],
+    ["segmented 超3项", layoutWith(
+      [{ id: "s1", rows: [{ row: "field",
+          field: "mode", control: "segmented" }] }],
+      [{ key: "mode", type: "select",
+         label: "模式",
+         options: ["a", "b", "c", "d"] }])],
+    ["action 未知",
+      oneSection([{ row: "action",
+        action: "openUrl" }])],
+    ["action style 未知",
+      oneSection([{ row: "action",
+        action: "pickDate", style: "neon" }])],
+    ["visibleWhen secret 谓词",
+      oneSection([{ row: "note", text: "注",
+        visibleWhen: { field: "token",
+          truthy: true } }])],
+    ["visibleWhen 坏字段",
+      oneSection([{ row: "note", text: "注",
+        visibleWhen: { field: "nope",
+          truthy: true } }])],
+    ["visibleWhen 双谓词",
+      oneSection([{ row: "note", text: "注",
+        visibleWhen: { field: "mode",
+          equals: "fast", truthy: true } }])],
+    ["visibleWhen truthy 非 true",
+      oneSection([{ row: "note", text: "注",
+        visibleWhen: { field: "enabled",
+          truthy: false } }])],
+    ["visibleWhen equals 异型",
+      oneSection([{ row: "note", text: "注",
+        visibleWhen: { field: "retries",
+          equals: "3" } }])],
+    ["divider 带 visibleWhen",
+      oneSection([{ row: "divider",
+        visibleWhen: { field: "enabled",
+          truthy: true } }])],
+    ["sections 空",
+      { ...layoutMan,
+        configLayout: { version: 1,
+          sections: [] } }],
+    ["rows 空", layoutWith([{ id: "s1",
+      rows: [] }])],
+  ];
+  for (const [name, bad] of badLayouts) {
+    let validateMsg = "ok", signMsg = "ok";
+    try { signValidateLayout(bad); }
+    catch (e) { validateMsg = e.message || ""; }
+    try { signPayload(bad, body); }
+    catch (e) { signMsg = e.message || ""; }
+    check(`configLayout 负例 ${name} 同拒`,
+      validateMsg === layoutInvalid
+      && signMsg === layoutInvalid);
+  }
+  // 天气迁移对账：manifest/index 同版同骨架
+  // （sha256/签名待主线重签回填，不在此判），
+  // 条目漂移负对照必点名 configLayout。
+  const weatherSrc = read(
+    "bridge/plugins/examples/weather-official.mplugin");
+  const weatherLayoutMan = JSON.parse(weatherSrc.slice(
+    weatherSrc.indexOf("{"),
+    weatherSrc.indexOf("\n*/")));
+  const weatherLayoutEntry = index.plugins.find(
+    (p) => p.id === weatherLayoutMan.id);
+  const weatherLayoutForged = structuredClone(
+    weatherLayoutEntry);
+  weatherLayoutForged.configLayout.sections[0].title
+    = "别处";
+  check("configLayout 天气1.2.0三组五语对账",
+    weatherLayoutMan.version === "1.2.0"
+    && weatherLayoutEntry.version === "1.2.0"
+    && signLayoutCanonical(
+        signValidateLayout(weatherLayoutMan))
+      === signLayoutCanonical(
+        signValidateLayout(weatherLayoutEntry))
+    && weatherLayoutMan.configLayout.sections
+        .map((s) => s.id).join(",")
+      === "location,display,keys"
+    && weatherLayoutMan.configLayout.sections.every(
+        (s) => ["zh-CN", "zh-TW", "en-US",
+          "ja-JP", "ko-KR"].every(
+          (c) => s.titleI18n[c]))
+    && !entryMismatches(weatherLayoutEntry, weatherLayoutMan)
+        .includes("configLayout")
+    && entryMismatches(weatherLayoutForged, weatherLayoutMan)
+        .includes("configLayout"));
   // 实现段落地：带 config 声明的插件
   // capabilities 报 features.config=true
   // （渲染/存储/脚本面齐备）。
@@ -4147,7 +4474,9 @@ check("Web 宿主可直载且导出一期面",
   const iosMenus = read(
     "rust/apps/ios/app/MomentEditorMenus.swift");
   const iosExtUx = read(
-    "rust/apps/ios/app/MomentBridgeExtUX.swift");
+    "rust/apps/ios/app/MomentBridgeExtUX.swift")
+    + read("rust/apps/ios/app/"
+      + "MomentBridgePluginDetail.swift");
   const iosDrive = read(
     "rust/apps/ios/app/MomentBridgeUIDrive.swift");
   const iosLists = readdirSync(join(ROOT,

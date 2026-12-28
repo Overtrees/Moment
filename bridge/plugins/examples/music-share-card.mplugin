@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.music-share-card","name":"音乐分享卡","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"+MaVWXjB6e0q1bTyUQTunshcEUeuao9XANbVzMqPV70=","signature":"EZHeh9YWygF11Pnd2U6ZQb8xd/gXg1KB9D79L7PnnLNVn1XQM06tnXojjHLc1BH7sdMXUMZBun4pCTF663U7Ag==","icon":{"symbol":"music.note","tint":"connector"}}
+{"id":"app.moment.official.music-share-card","name":"音乐分享卡","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"WdsJSyLKm9tEzIglaLdyKIOHM3SzpW0qWhHY60ZDiXOUvGYqwbRZdBnGRrrt654+ysKAHxgdQPALOhzq30osBA==","icon":{"symbol":"music.note","tint":"connector"}}
 */
 // 官方音乐联动插件：把最近一篇笔记整理成
 // 分享卡载荷（标题/摘要/来源，含文中音乐

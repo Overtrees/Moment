@@ -20,8 +20,9 @@
 //   <apiVersion>\n<author>\n<publicKey b64>\n
 //   <tools 排序后逗号连接>\n<正文原文>
 // 可选声明段按序插入 tools 与正文之间，段序
-// ui/net/share/cfg/att/p3/icon/net2：ui/net/share 非空追加 \n<段>:<排序
+// ui/net/share/cfg/cfgL/att/p3/icon/net2：ui/net/share 非空追加 \n<段>:<排序
 // 逗号连接>，config 非空追加\ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
+// configLayout 在位在 cfg 段后追加 \ncfgL:<原始 layout 规范 JSON sha256>（绑定全量含未知行），
 // attachments 为 true 追加 \natt:1，三期声明非空追加 \np3:<规范形哈希>
 // （BridgePluginPhase3，PHASE3.md），icon 非空追加
 // \nicon=<symbol>:<tint>，net 非空追加 \nnet2:<逐条目规范 JSON>（NET.md
@@ -61,6 +62,8 @@ struct BridgePluginManifest: Identifiable {
     /// 配置声明（≤32 项，空 = 未声明）：schema 哈希进签名载荷 cfg 段，
     /// 变更即签名失效；原生渲染 + 密钥存储认 BridgePluginConfigStore。
     let config: [BridgePluginConfigField]
+    var configLayout: BridgePluginConfigLayout? = nil // 骨架降级结果，nil 回退字段序单组、永不拒包
+    var configLayoutHash: String? = nil // 原始 layout 规范 JSON 哈希（cfgL 段，缺省不追加）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
@@ -169,19 +172,15 @@ enum BridgePluginPackageParser {
             .compactMap { $0 as? String } ?? []
         let attachmentsRaw = dict["attachments"]
         let icon = dict["icon"] as? [String: Any]
-        let iconSymbol =
-            (icon?["symbol"] as? String) ?? ""
-        let iconTint =
-            (icon?["tint"] as? String) ?? ""
-        // config 声明解析（nil = 不合规，整包拒的判定在 icon 值域之后按
-        // 序执行，不抢先既有错误码次序）。
-        let configFields =
-            BridgePluginConfigSchema
-                .parse(dict["config"])
-        // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序
-        // 执行）。
-        let netEntries = BridgePluginNet.parse(
-            dict["net"], network: network)
+        let iconSymbol = (icon?["symbol"] as? String) ?? ""
+        let iconTint = (icon?["tint"] as? String) ?? ""
+        // config 声明解析（nil = 不合规，整包拒判定在 icon 值域之后按序执行）。
+        let configFields = BridgePluginConfigSchema.parse(dict["config"])
+        // 骨架宽容降级永不拒包；cfgL 哈希认原始全量、与降级无关。
+        let configLayout = BridgePluginConfigLayoutSchema.resolve(raw: dict["configLayout"], config: configFields ?? [])
+        let configLayoutHash = BridgePluginConfigLayoutSchema.layoutHash(raw: dict["configLayout"])
+        // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
+        let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
         let phase3Decl = BridgePluginPhase3Schema.parse(
             contributes: dict["contributes"], triggers: dict["triggers"],
@@ -196,7 +195,7 @@ enum BridgePluginPackageParser {
             attachments: (attachmentsRaw as? Bool) ?? false,
             iconSymbol: iconSymbol,
             iconTint: iconTint,
-            config: configFields ?? [],
+            config: configFields ?? [], configLayout: configLayout, configLayoutHash: configLayoutHash,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
@@ -357,6 +356,7 @@ enum BridgePluginPackageParser {
                : "\ncfg:"
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
+            + (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""

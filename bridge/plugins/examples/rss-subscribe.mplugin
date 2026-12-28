@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.rss-subscribe","name":"RSS 订阅连接器","version":"1.0.0","apiVersion":"1.0","tools":["notes_create"],"config":[{"key":"feed_url","type":"text","label":"RSS 订阅地址（https）","required":true}],"author":"Moment 官方","publicKey":"IYDxwijRKnIo6Y7lDNDEqrM2VZDKvnpt6b9AZMKaYI8=","signature":"VWAIDtvNHxppRzkFzCe8C18xnbjHHjoSC+ME5rbju9Xni9yA2J19dxN27ETcaLLepl/lwruQDYArIWjsXl9BAg==","icon":{"symbol":"dot.radiowaves.up.forward","tint":"connector"}}
+{"id":"app.moment.official.rss-subscribe","name":"RSS 订阅连接器","version":"1.1.0","apiVersion":"1.0","tools":["notes_create"],"config":[{"key":"feed_url","type":"text","label":"RSS 订阅地址（https）","required":true}],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"eGDtThGQjN2RMlJm2/tB2GHiO2wHJmH54xe4V6baFvdaF5SUsCyjVOwjqYjbOJ6ux9RbAHMSDRaledqNVPbODQ==","icon":{"symbol":"dot.radiowaves.up.forward","tint":"connector"}}
 */
 // 官方连接器插件：RSS 订阅。读配置订阅地址
 // 校验 https 后建订阅登记篇（同地址幂等）。

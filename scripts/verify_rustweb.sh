@@ -305,7 +305,12 @@ fi
 # 总-津贴2,365,536+3,000，WASM 不变。
 # 2026-12-28 互链/开关浅蓝/已安装去钮三笔叠加
 # 本地实测 dist 总 8,742,798 B；DIST 基数同式。
-DIST_BUDGET=6380262
+# 2026-12-28 build278 头 9bd52bf8 本地构建实测
+# dist 总 8,748,732 B、主 wasm 4,437,652 B（预算
+# 内）；增量归因运行模式审计/配置输入框/插件
+# 详情 UX 三笔 Web 面（panel.js 与五语文案）。
+# DIST 基数=总-津贴2,365,536+3,000，WASM 不变。
+DIST_BUDGET=6386196
 WASM_BUDGET=4438297
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
@@ -10706,6 +10711,158 @@ if fail:
     print("§166 FAIL: "+"; ".join(fail)); raise SystemExit(1)
 print("✓ §166 前景分工零残留+色点对勾/warning字形对比+LiveOps双值+空态升档双端")
 PYEOF166
+[ $? -ne 0 ] && FAIL=1
+
+echo "§167 Web 插件配置骨架解释器（2026-12-28：configLayout v1 分组/pair/segmented/action/note/divider/visibleWhen、宽容降级不拒包、cfgL 签名段、天气排版特判删）"
+python3 - <<'PYEOF167'
+import subprocess, sys
+from pathlib import Path
+panel=Path("rust/apps/web/plugin-host/panel.js").read_text()
+fail=[]
+# 面板骨架消费面在位：解释器单源/行型/控件/活判接线
+for needle in ("layoutSections","data-config-pair",
+               "data-config-segmented","data-config-seg-key",
+               "data-config-step-key","data-config-range-out",
+               'data-config-control="switch"',
+               'data-config-control="slider"',
+               "data-config-action","data-visible-when",
+               "evalVisibleWhen","<details","<textarea"):
+    if needle not in panel: fail.append("panel 缺 "+needle)
+# 负对照：天气排版特判（hasCoords 定位钮）回潮即红，
+# 定位钮只认 action 行（data-config-action 同现）
+if "hasCoords" in panel:
+    fail.append("天气 hasCoords 排版特判回潮")
+if panel.count("data-config-locate") != 2:
+    fail.append("定位钮非 action 行单源")
+# 行为锁：node 实跑解释器降级/条件/截断/签名段，
+# 期望值认独立规范 JSON 字面哈希（node:crypto 对账）
+js=r'''
+const crypto=require("crypto");
+require("./rust/apps/web/plugin-host/config.js");
+require("./rust/apps/web/plugin-host/host.js");
+const C=globalThis.MomentPluginConfig,
+  H=globalThis.MomentPluginHost;
+const assert=(c,m)=>{if(!c)throw new Error(m)};
+const fields=[
+ {key:"lat",type:"number",label:"lat",min:-90,max:90},
+ {key:"lon",type:"number",label:"lon",min:-180,max:180},
+ {key:"units",type:"select",label:"units",
+  options:["c","f"],default:"c"},
+ {key:"mode",type:"select",label:"mode",
+  options:["a","b","c","d"]},
+ {key:"note1",type:"text",label:"note1"},
+ {key:"flag",type:"boolean",label:"flag"},
+ {key:"qweatherKey",type:"secret",label:"qk"}];
+const secs=C.layoutSections({id:"x",config:fields,
+ configLayout:{version:1,sections:[
+  {id:"loc",titleI18n:{"zh-CN":"位置","en-US":"Loc"},
+   rows:[{row:"pair",fields:["lat","lon"]},
+    {row:"action",action:"useCurrentLocation",
+     style:"capsule"},
+    {row:"action",action:"pickNote"},
+    {row:"bogus",field:"units"},
+    {row:"field",field:"ghost"},
+    {row:"field",field:"lat"}]},
+  {id:"disp",collapsed:true,rows:[
+    {row:"field",field:"units",control:"segmented"},
+    {row:"field",field:"mode",control:"segmented"},
+    {row:"field",field:"note1",control:"weird",
+     visibleWhen:{field:"units",equals:"f"}},
+    {row:"note",textI18n:{"zh-CN":"注"},
+     visibleWhen:{field:"qweatherKey",truthy:true}},
+    {row:"divider"},
+    {row:"field",field:"qweatherKey",
+     control:"input"}]}]}});
+assert(secs.length===2&&secs[0].rows.length===2
+ &&secs[0].rows[0].row==="pair"
+ &&secs[0].rows[1].row==="action","loc rows");
+const d=secs[1].rows;
+assert(secs[1].collapsed===true,"collapsed");
+assert(d[0].control==="segmented","segmented");
+assert(d[1].control==="menu","segmented>3 menu");
+assert(d[2].control==="input"
+ &&d[2].visibleWhen.equals==="f","unknown ctl+cond");
+assert(d[3].visibleWhen===null,"secret pred ignored");
+assert(d[5].control==="secret","secret forced");
+assert(d[d.length-1].field==="flag"
+ &&d[d.length-1].control==="switch","unplaced append");
+// visibleWhen 正负对照
+assert(C.evalVisibleWhen({field:"units",equals:"f"},
+ {units:"f"})===true,"eq");
+assert(C.evalVisibleWhen({field:"units",equals:"f"},
+ {units:"c"})===false,"eq neg");
+assert(C.evalVisibleWhen(
+ {field:"units",notEquals:"f"},{units:"c"})===true,
+ "neq");
+assert(C.evalVisibleWhen({field:"flag",truthy:true},
+ {flag:false})===false,"truthy neg");
+// 降级：版本/结构坏回字段序（null），不拒包
+for(const bad of [undefined,null,42,[],
+  {version:2,sections:[{rows:[]}]},{version:1},
+  {version:1,sections:"x"},{version:1,sections:[]}])
+ assert(C.layoutSections({id:"x",config:fields,
+  configLayout:bad})===null,"fallback");
+// 截断 ≤8 组 ≤40 行，未排字段仍追加不丢
+const s3=C.layoutSections({id:"x",config:fields,
+ configLayout:{version:1,sections:
+  Array.from({length:12},(_,i)=>({id:"s"+i,
+   rows:Array.from({length:10},
+    ()=>({row:"divider"}))}))}});
+assert(s3.length===8,"8 sections");
+assert(s3.reduce((n,s)=>n+s.rows.filter(
+ r=>r.row==="divider").length,0)===40,"40 rows");
+assert(s3[7].rows.some(r=>r.field==="lat"),
+ "truncated fields appended");
+// 签名段：cfg 后 cfgL、规范 JSON 独立字面对账、
+// 键序无关、collapsed:false 与缺省同形、无
+// layout 无 cfgL（负对照）
+const man={id:"a.b",name:"n",version:"1.0.0",
+ apiVersion:"1.0",author:"au",publicKey:"pk",
+ tools:["notes_list"],uiDrive:[],network:[],
+ share:[],attachments:true,
+ config:[{key:"lat",type:"number",label:"lat"}],
+ configLayout:{version:1,sections:[
+  {id:"a",rows:[{row:"divider"}]}]}};
+const payload=new TextDecoder().decode(
+ H.signaturePayload(man,"body"));
+const hash=crypto.createHash("sha256").update(
+ '{"sections":[{"id":"a","rows":'
+ +'[{"row":"divider"}]}],"version":1}').digest("hex");
+assert(payload.includes("\ncfgL:"+hash+"\natt:1\n"),
+ "cfgL segment order");
+assert(payload.indexOf("\ncfg:")
+ <payload.indexOf("\ncfgL:"),"cfg before cfgL");
+const shuffled={...man,configLayout:{sections:[
+ {rows:[{row:"divider"}],id:"a",collapsed:false}],
+ version:1}};
+assert(new TextDecoder().decode(
+ H.signaturePayload(shuffled,"body"))===payload,
+ "canonical key order + collapsed false");
+const noLayout={...man}; delete noLayout.configLayout;
+assert(!new TextDecoder().decode(
+ H.signaturePayload(noLayout,"body"))
+ .includes("cfgL"),"no layout no cfgL");
+// 坏 layout 解析不拒、签名覆盖、渲染降级
+const pkg=H.parsePackage("/* moment-plugin\n"
+ +JSON.stringify({id:"a.b",name:"n",
+  version:"1.0.0",apiVersion:"1.0",author:"au",
+  tools:["notes_list"],
+  configLayout:{version:99,sections:"bad"}})
+ +"\n*/\nreturn 1;");
+assert(new TextDecoder().decode(
+ H.signaturePayload(pkg.manifest,pkg.body))
+ .includes("\ncfgL:"),"bad layout signed");
+assert(C.layoutSections(pkg.manifest)===null,
+ "bad layout fallback");
+console.log("cfgl167 behavior ok");
+'''
+r=subprocess.run(["node","-e",js],capture_output=True,text=True)
+if r.returncode!=0:
+    fail.append("node行为锁失败 "+(r.stderr or r.stdout)[:400])
+if fail:
+    print("§167 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §167 配置骨架解释器分组/控件/条件/降级/截断/cfgL段/天气特判删")
+PYEOF167
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

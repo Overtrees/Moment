@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.recycle-expiry-reminder","name":"回收站到期提醒","version":"1.0.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=","signature":"Qim1WSc64DP7M/4UHvD+IChVA3C1TmCA0vdL7/jKKWR8K88DM9CHschv+XhCZ3fAaQfVzjgMwbhZxO+n8fenBg==","icon":{"symbol":"clock.arrow.circlepath","tint":"ops"}}
+{"id":"app.moment.official.recycle-expiry-reminder","name":"回收站到期提醒","version":"1.1.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"+FmTZ08MkLNz7s23Qq/aPfW81FFyEfX7Q0lLJeaUeLcTdnT7GQ9DrhVMicj+1OA5z6VP4KXrNsT7qr7cRDC7Cw==","icon":{"symbol":"clock.arrow.circlepath","tint":"ops"}}
 */
 // 官方运维插件：回收站到期提醒。自动清理
 // 阈值 30 天（PendingDeletionCore 登记值），

@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.duplicate-detect","name":"重复笔记检测","version":"1.0.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=","signature":"lqR5BW6bFC5wMCCYAu5PX3suOq5ljn39lUAb9IUkxVvAsbJVpEluQ51AWCMcABnYBzUTBa71kxlUliWDGz9WCg==","icon":{"symbol":"doc.on.doc","tint":"ops"}}
+{"id":"app.moment.official.duplicate-detect","name":"重复笔记检测","version":"1.1.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"26fhDN6WjZWF0bdNmDGymFLMvaCYThhl2M0iySM4xTxsC/KJIYOIgbgtfRKn/44AhNgFyKTtSX0OZQpA7lZ1CQ==","icon":{"symbol":"doc.on.doc","tint":"ops"}}
 */
 // 官方运维插件：重复笔记检测。docHash 相同
 // 为内容全同强重复；标题+摘要归一相同为疑似

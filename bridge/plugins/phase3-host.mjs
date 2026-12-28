@@ -13,8 +13,8 @@
 // 渲染/调度/注入，features 三面开关口径
 // 不变（默认关、恒 false 直至宿主接线）。
 import { createHash } from "node:crypto";
-import { validateConfig, validatePhase3 }
-  from "./sign-plugin.mjs";
+import { validateConfig, validateConfigLayout,
+  validatePhase3 } from "./sign-plugin.mjs";
 
 export const LIMITS = {
   selectionMaxBytes: 8192,
@@ -421,14 +421,19 @@ export function aiGateDecision(ctx, args) {
 
 // ---------- 索引条目与权限 diff（§2/§7）----------
 // 条目镜像 manifest 全字段（含三面声明），
-// 校验认 sign-plugin.mjs 同式（config+三面
-// 值域），坏声明同文案拒。net/config 镜像
-// 进条目（宿主索引对账认 net 规范段、商店
-// 呈现认 config 镜像；凭据槽指向 secret
-// 仍由 manifest 侧全核）。
+// 校验认 sign-plugin.mjs 同式（config/
+// configLayout 严格面+三面值域），坏声明
+// 同文案拒。net/config/configLayout 镜像
+// 进条目（宿主索引对账认 net 规范段与
+// configLayout 规范 JSON、商店呈现认
+// config 镜像；凭据槽指向 secret 仍由
+// manifest 侧全核）。configLayout 只排
+// 呈现结构、不扩权限，不进 permissionDiff
+// （改排版不触发重勾授权）。
 export function indexEntry(manifest, opts) {
   const o = opts || {};
   validateConfig(manifest.config);
+  validateConfigLayout(manifest);
   validatePhase3(manifest);
   const entry = {
     id: manifest.id, name: manifest.name,
@@ -442,8 +447,8 @@ export function indexEntry(manifest, opts) {
     sha256: o.sha256 || "",
   };
   for (const f of ["icon", "uiDrive", "network",
-      "net", "config", "share", "contributes",
-      "triggers", "ai",
+      "net", "config", "configLayout", "share",
+      "contributes", "triggers", "ai",
       "nameI18n", "descriptionI18n"]) {
     const v = o[f] !== undefined ? o[f]
       : manifest[f];

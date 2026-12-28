@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.title-normalize","name":"无标题笔记盘点","version":"1.0.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"Skcs4TPfkn7URbsSNylgl9a6V6LqrgJwK+wsRI1HzLLrUHl1uZ0Xu3vs+4HupJtoxfEGKSPd4fpx+eJTgSFAAg==","icon":{"symbol":"textformat","tint":"ops"}}
+{"id":"app.moment.official.title-normalize","name":"无标题笔记盘点","version":"1.1.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"+tjiqf23MkUsx1HV+mphJL2TFEMpc1yz7MxQpwKzMSz3UYQFhDu2enR+y5DLKpF0BfoeNX+4h9mOYIDN8X+6Ag==","icon":{"symbol":"textformat","tint":"ops"}}
 */
 // 官方运维插件：无标题笔记盘点。分页扫描全部
 // 笔记（上限 1000 篇），列出无标题、标题过长

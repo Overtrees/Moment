@@ -195,13 +195,13 @@ enum BridgePluginConfigSchema {
 
     /// JSON 布尔判别：NSNumber 桥接会把数字 1 也读成 Bool，认 objCType "c"（JSON 布尔的
     /// CFBoolean 编码，数字恒 q/d）才算布尔（同型校验单点）。
-    private static func jsonBool(_ value: Any) -> Bool? {
+    static func jsonBool(_ value: Any) -> Bool? {
         guard let number = value as? NSNumber, String(cString: number.objCType) == "c"
         else { return nil }
         return number.boolValue
     }
 
-    private static func jsonNumber(_ value: Any) -> Double? {
+    static func jsonNumber(_ value: Any) -> Double? {
         guard let number = value as? NSNumber, String(cString: number.objCType) != "c",
               number.doubleValue.isFinite else { return nil }
         return number.doubleValue
@@ -255,7 +255,7 @@ enum BridgePluginConfigSchema {
     /// 正确舍入（最近、平局取偶），首个解析回原值的档即最短档——Swift Double 描述的最短
     /// 串偶非最近值（如 123456789012345680000 给 …567 而 JS 给 …568），不可直用。再按
     /// ECMAScript 位值规则重排（定点区 [1e-6, 1e21)，外走指数形）。
-    private static func canonicalNumber(_ value: Double) -> String {
+    static func canonicalNumber(_ value: Double) -> String {
         if value == 0 { return "0" }
         let sign = value < 0 ? "-" : ""
         let magnitude = abs(value)

@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.link-inventory","name":"外链盘点","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"aVQvRuSMynXrn+ri/gIjrtjia5EpekMHfG0XShJGIu8=","signature":"Ai7vDspjwJoMpgMz9FeGs9gNk05OJmKROq5fPUNvWp3R9mebYbtma08Dg+WAehWqbkr4PLnHOwa0Vj4dnt36Cg==","icon":{"symbol":"link","tint":"connector"}}
+{"id":"app.moment.official.link-inventory","name":"外链盘点","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"YYFmPKTA/CmjSJVq73wwJ0OWVgX46J5Mwm9JchjeQtS+9g0Wledg7RW7DJTbwbmjqfuKx7JZHaA/JjIP2OwBAw==","icon":{"symbol":"link","tint":"connector"}}
 */
 // 官方连接器类插件：外链盘点。分页扫描笔记
 // 清单（上限 1000 篇），抽样前 100 篇读正文

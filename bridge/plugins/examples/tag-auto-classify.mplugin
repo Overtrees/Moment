@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.tag-auto-classify","name":"标签自动归类","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","editor_insert_block"],"author":"Moment 官方","publicKey":"wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=","signature":"vOcM8S/eJtPz4jjbW7gC+4GlGLqUG2LGeAgEfY/mQAcdWUI1jsAVHHOcS+kz5v+pQnctVAxF4WVEMVWRYC8QDw==","icon":{"symbol":"square.grid.2x2","tint":"create"}}
+{"id":"app.moment.official.tag-auto-classify","name":"标签自动归类","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","editor_insert_block"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"DMRbRBLs8k5Yq7KFbuRuRQ6yM57YmS4hWo0y94DWzHU/PInXNRZ8+eSeq9++L7JkeQLNFpW8qP9B64PImLcrBg==","icon":{"symbol":"square.grid.2x2","tint":"create"}}
 */
 // 官方创作插件：标签自动归类。无标签笔记按
 // 标题+摘要关键词规则建议标签，先经 confirm

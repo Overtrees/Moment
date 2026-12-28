@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.overdue-todos","name":"过期待办扫描","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=","signature":"w/12K1Uu42X+abgq256OgXJrGtl6sNCkC8eE0kjtJNpJPErwQBQC7Qtkz4V8grNMJNWlfMDgSdYB1dOntHv8Ag==","icon":{"symbol":"calendar.badge.exclamationmark","tint":"ops"}}
+{"id":"app.moment.official.overdue-todos","name":"过期待办扫描","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"cB9XD+6sLzRhbHCLzRCq9aUBSJvaMWVcdQsJ6vQodWFO4uUaXH4A2uLG7dcvWNYChP5mEMPywVOyP9QAIzocAQ==","icon":{"symbol":"calendar.badge.exclamationmark","tint":"ops"}}
 */
 // 官方运维插件：过期待办扫描。抽样 50 篇未
 // 勾 todo，正文含 YYYY-MM-DD 且早于今日记

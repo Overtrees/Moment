@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.spotify-reference","name":"Spotify 引用","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_get","editor_insert_block"],"author":"Moment 官方","publicKey":"+MaVWXjB6e0q1bTyUQTunshcEUeuao9XANbVzMqPV70=","signature":"jQFSQCnHS/YQ5gmOpkRVBDz+fnSESGYoLXP3E0RaLvPe4SFvMST7mKoochpY7PJMrnkotF9/My3jvu3ESZV/Dw==","icon":{"symbol":"music.note.list","tint":"connector"}}
+{"id":"app.moment.official.spotify-reference","name":"Spotify 引用","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_get","editor_insert_block"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"KIWcHCxpwhJsAl1vsEYGeMcI3+pAVlRESVUJ1aIxC3lu0iLgo4c8sgmVVag0AqYSxMy9eaT50/nPg52f5itcDw==","icon":{"symbol":"music.note.list","tint":"connector"}}
 */
 // 官方音乐联动插件：扫最近 50 篇笔记，识别
 // Spotify 歌曲/专辑/歌单/播客链接（open.

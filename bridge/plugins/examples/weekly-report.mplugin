@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.weekly-report","name":"周报汇总","version":"1.0.0","apiVersion":"1.0","tools":["notes_list","notes_create"],"author":"Moment 官方","publicKey":"wTVqW77CKV4iov89VmYXZm1md8sJqloUycQP4/3lfn0=","signature":"FW2ScQHb1FU2FcEj8HwU6NNTrMippRFjJXk/joh0hVNKhDGphb0+hdTnpmfdqsmZ0JiM2vDtkA3wnzAkF2t5Cw==","icon":{"symbol":"calendar.badge.clock","tint":"create"}}
+{"id":"app.moment.official.weekly-report","name":"周报汇总","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_create"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"ibrXrmrH52iB+KwoDOD/FPG8v7GNSmhXLUok8gDv24KSFfgzmXciLQ3crag4iUXeacllIbtz4QD7a5adn4+dBw==","icon":{"symbol":"calendar.badge.clock","tint":"create"}}
 */
 // 官方创作插件：周报汇总。近 7 天更新笔记按
 // 标签分组建周报骨架篇，标题含周起始日同周

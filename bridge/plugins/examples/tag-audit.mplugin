@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.tag-audit","name":"标签审计","version":"1.1.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"AifXeeWT1h3pLxvxniojSbKWOI/pU+zQU5aVsCBJox0=","signature":"rBmg1enl5I0QuGlo7L6JXKkcUggy7HS76O2yWUT0nh0+m8RtJbtPfyUzQhdYswx/stLAI4T7fKxlcnYGiXDqAg==","icon":{"symbol":"chart.bar.doc.horizontal","tint":"ops"}}
+{"id":"app.moment.official.tag-audit","name":"标签审计","version":"1.2.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"hV2Vycbjkn+cMmpg9mffxLJzmOueEvEj1+AsJtXI+eLm4bsvo7zJjJfU9hVNF2tjmeFIrU2n89SA9MW/LqY7Dg==","icon":{"symbol":"chart.bar.doc.horizontal","tint":"ops"}}
 */
 // 官方插件：分页扫描全部笔记（上限 1000 篇，
 // 调用配额内），汇总标签分布、无标签篇数与

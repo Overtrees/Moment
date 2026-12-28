@@ -221,6 +221,230 @@
     return (!!stored && stored.type === f.type)
       || f.default !== undefined;
   }
+  // ── 配置骨架解释器（configLayout v1，三端
+  // 同式）：manifest 可选声明分组/行型/控件/
+  // 条件，宿主只认原语渲染，插件不带样式。
+  // 解析宽容降级永不拒包不白屏：version≠1
+  // 或顶层结构坏回 null（面板回字段序单组，
+  // 现行行为）；未知行/未知动作跳过、未知
+  // 控件回默认、坏字段引用跳过、重复字段
+  // 首胜、未排字段追加末组（防漏排丢入口）、
+  // ≤8 组 ≤40 行截断（截断组内字段转未排
+  // 追加，不丢）。行型认 row 键（field/pair/
+  // action/note/divider），缺 row 时按键名
+  // 推断同义。secret 控件恒掩码，layout 不
+  // 能降级明文；visibleWhen 不得以 secret
+  // 作谓词（忽略条件恒显，防侧信道探值），
+  // 谓词字段不存在则该行跳过（字段转未排
+  // 追加，入口不丢）。动作白名单本端只认
+  // useCurrentLocation（宿主执行回填 lat/
+  // lon），pickNote/pickDate 跳过。文本只
+  // 收纯字符串，面板 esc 纯文本渲染。
+  const LAYOUT_LANGS = ["zh-CN", "zh-TW",
+    "en-US", "ja-JP", "ko-KR"];
+  const LAYOUT_MAX_SECTIONS = 8;
+  const LAYOUT_MAX_ROWS = 40;
+  const isPlainObj = (v) => !!v
+    && typeof v === "object" && !Array.isArray(v);
+  function layoutText(v, max) {
+    return typeof v === "string" && v
+      ? [...v].slice(0, max).join("") : null;
+  }
+  function layoutI18n(v, max) {
+    if (!isPlainObj(v)) return null;
+    const out = {};
+    for (const lang of LAYOUT_LANGS) {
+      const s = layoutText(v[lang], max);
+      if (s) out[lang] = s;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  // 控件解析：按字段 type 约束，未知/越界
+  // 回默认；select segmented 仅 ≤3 项，
+  // 超限回 menu；secret 恒 secret。
+  function layoutControl(field, control) {
+    switch (field.type) {
+      case "text":
+        return control === "textarea"
+          ? "textarea" : "input";
+      case "number":
+        return control === "stepper"
+            || control === "slider"
+          ? control : "input";
+      case "select":
+        return control === "segmented"
+            && (field.options || []).length <= 3
+          ? "segmented" : "menu";
+      case "boolean":
+        return "switch";
+      case "secret":
+        return "secret";
+      default:
+        return "input";
+    }
+  }
+  // visibleWhen 规范化：{field, equals|
+  // notEquals|truthy:true} 纯数据谓词。
+  // 回 {cond} / {cond:null}（无条件或 secret
+  // 谓词忽略恒显）/ {bad:true}（谓词字段
+  // 不存在，行跳过）。
+  function layoutCond(raw, byKey) {
+    if (raw === undefined || raw === null)
+      return { cond: null };
+    if (!isPlainObj(raw)
+        || typeof raw.field !== "string")
+      return { cond: null };
+    const pred = byKey.get(raw.field);
+    if (!pred) return { bad: true };
+    if (pred.type === "secret")
+      return { cond: null };
+    const scalar = (v) => v === null
+      || ["string", "number", "boolean"]
+        .includes(typeof v);
+    if ("equals" in raw && scalar(raw.equals))
+      return { cond: { field: raw.field,
+        equals: raw.equals } };
+    if ("notEquals" in raw
+        && scalar(raw.notEquals))
+      return { cond: { field: raw.field,
+        notEquals: raw.notEquals } };
+    if (raw.truthy === true)
+      return { cond: { field: raw.field,
+        truthy: true } };
+    return { cond: null };
+  }
+  function evalVisibleWhen(cond, values) {
+    if (!cond) return true;
+    const v = values ? values[cond.field]
+      : undefined;
+    if ("equals" in cond) return v === cond.equals;
+    if ("notEquals" in cond)
+      return v !== cond.notEquals;
+    return !!v;
+  }
+  // 规范化入口：回 sections 数组或 null
+  // （回字段序）。section {id,title,titleI18n,
+  // collapsed,rows}；row {row,visibleWhen,…}，
+  // field 行带解析后 control，pair 行 fields
+  // 为 [{field,control}×2]（坏引用降级单
+  // field 行），action/note/divider 同名键。
+  function layoutSections(manifest) {
+    const layout = manifest
+      && manifest.configLayout;
+    if (!isPlainObj(layout)
+        || layout.version !== 1
+        || !Array.isArray(layout.sections)
+        || !layout.sections.length)
+      return null;
+    const fields = fieldsOf(manifest);
+    const byKey = new Map(
+      fields.map((f) => [f.key, f]));
+    const placed = new Set();
+    const seenSection = new Set();
+    let seenAction = false;
+    let rowCount = 0;
+    const sections = [];
+    const placeField = (key, control) => {
+      const f = byKey.get(key);
+      if (!f || placed.has(key)) return null;
+      placed.add(key);
+      return { field: key,
+        control: layoutControl(f, control) };
+    };
+    for (const rawSec of layout.sections) {
+      if (sections.length
+          >= LAYOUT_MAX_SECTIONS) break;
+      if (!isPlainObj(rawSec)
+          || !Array.isArray(rawSec.rows))
+        continue;
+      const id = typeof rawSec.id === "string"
+        ? rawSec.id : "";
+      if (id && seenSection.has(id)) continue;
+      if (id) seenSection.add(id);
+      const sec = { id,
+        title: layoutText(rawSec.title, 120),
+        titleI18n: layoutI18n(
+          rawSec.titleI18n, 120),
+        collapsed: rawSec.collapsed === true,
+        rows: [] };
+      for (const raw of rawSec.rows) {
+        if (rowCount >= LAYOUT_MAX_ROWS) break;
+        if (!isPlainObj(raw)) continue;
+        const kind = typeof raw.row === "string"
+          ? raw.row
+          : Array.isArray(raw.fields) ? "pair"
+          : typeof raw.field === "string"
+            ? "field"
+          : typeof raw.action === "string"
+            ? "action"
+          : raw.text !== undefined
+              || raw.textI18n !== undefined
+            ? "note"
+          : raw.divider === true ? "divider"
+          : "";
+        const { cond, bad } = layoutCond(
+          raw.visibleWhen, byKey);
+        if (bad) continue;
+        let row = null;
+        if (kind === "field") {
+          const one = placeField(
+            raw.field, raw.control);
+          if (one) row = { row: "field", ...one };
+        } else if (kind === "pair") {
+          const pair = [];
+          for (const key of Array.isArray(
+              raw.fields) ? raw.fields : []) {
+            if (pair.length >= 2) break;
+            const one = placeField(key, null);
+            if (one) pair.push(one);
+          }
+          if (pair.length === 2)
+            row = { row: "pair", fields: pair };
+          else if (pair.length === 1)
+            row = { row: "field", ...pair[0] };
+        } else if (kind === "action") {
+          if (raw.action
+                !== "useCurrentLocation"
+              || seenAction) continue;
+          seenAction = true;
+          row = { row: "action",
+            action: raw.action,
+            style: raw.style === "plain"
+              ? "plain" : "capsule" };
+        } else if (kind === "note") {
+          const text = layoutText(raw.text, 500);
+          const textI18n = layoutI18n(
+            raw.textI18n, 500);
+          if (!text && !textI18n) continue;
+          row = { row: "note", text, textI18n };
+        } else if (kind === "divider") {
+          row = { row: "divider" };
+        } else continue;
+        if (!row) continue;
+        row.visibleWhen = cond;
+        sec.rows.push(row);
+        rowCount++;
+      }
+      sections.push(sec);
+    }
+    if (!sections.length) return null;
+    // 未排字段追加末组（声明序、默认控件）：
+    // 含截断/坏引用/重复落选字段，入口不丢。
+    const last = sections[sections.length - 1];
+    for (const f of fields)
+      if (!placed.has(f.key))
+        last.rows.push({ row: "field",
+          field: f.key,
+          control: layoutControl(f, null),
+          visibleWhen: null });
+    return sections;
+  }
+  // i18n 文本取词：当前语 → zh-CN → 原文
+  // （同面板 locName 口径），纯文本回值。
+  function layoutPick(i18n, text, lang) {
+    return (i18n && (i18n[lang]
+        || i18n["zh-CN"])) || text || "";
+  }
   // ── WebCrypto 密钥：non-extractable AES-GCM
   // 密钥存 IndexedDB（结构化克隆保不可导出），
   // 无 IDB 环境回落内存密钥（无头单测同算法
@@ -554,6 +778,8 @@
     LS_CONFIG_PREFIX, LS_SECRET_PREFIX,
     WEATHER_PLUGIN_ID, WEATHER_SECRET_FIELDS,
     validateValue, fieldStates, missingRequired,
+    layoutSections, evalVisibleWhen, layoutPick,
+    LAYOUT_MAX_SECTIONS, LAYOUT_MAX_ROWS,
     scriptGet, scriptHas, save, resolveSecret,
     resolveCredential, reconcile, clearPlugin,
     migrateLegacyWeatherKeys,
