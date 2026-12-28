@@ -247,12 +247,14 @@ final class DuoChrome: ObservableObject {
     /// 右距 20 致钮心距屏缘 107、钮右缘空
     /// 84，安全区与右距双扣（同双栏右预留
     /// 同族，hasRail 阈值 60 恰漏 59）。钮
-    /// 径 46，钮心 35 即钮右缘距屏 12 最小
-    /// 边距、热区完整在屏内；灵动岛在侧边
-    /// 纵向居中，钮列顶区不重叠。offset 探
-    /// 入安全区 = inset + (48−35)。
+    /// 径 46，钮心 31 即钮右缘距屏 8 边距
+    /// （2026-12-28 定版：三档渲染对比选 8，
+    /// 贴边感与边缘手势余量兼得）、热区完
+    /// 整在屏内；灵动岛在侧边纵向居中，钮
+    /// 列顶区不重叠。offset 探入安全区 =
+    /// inset + (48−31)。
     static let phoneRailCenterFromTrailing:
-        CGFloat = 35
+        CGFloat = 31
     var railOffsetX: CGFloat {
         if hasRail {
             return barTrailing + railCenterOffsetX
@@ -267,9 +269,9 @@ final class DuoChrome: ObservableObject {
     /// 网格内容右预留单点（安全区内距口径）：
     /// 系统竖栏恒 24；Duo 展开竖列宽+右距+
     /// 间隙 14≈95；手机横屏钮右移后栏列左
-    /// 界距屏 63（钮心 35+列半宽 28），内容
+    /// 界距屏 59（钮心 31+列半宽 28），内容
     /// 右缘让至左界+14、扣已计安全区 59 后
-    /// 内距 18，取网格标准下限 24（旧 90 为
+    /// 内距 14，取网格标准下限 24（旧 90 为
     /// 安全区内再叠全预留双扣）。
     var railContentReserve: CGFloat {
         if hasRail { return 24 }
@@ -293,7 +295,7 @@ final class DuoChrome: ObservableObject {
         // 双栏挤中左+钮右空同族）：正文在安全
         // 区内，钮右移贴缘后预留 24 已是内距
         // 口径，本式扣 inset 后取下限 16，正
-        // 文右缘距屏 75、与栏列左界间隙 12。
+        // 文右缘距屏 75、与栏列左界间隙 16。
         homeForm == .phoneLandscapeRail
             ? max(16, railContentReserve
                 - insets.trailing) : 16
@@ -303,14 +305,13 @@ final class DuoChrome: ObservableObject {
     /// 列/flow 滚动框在安全区内、框右缘距屏
     /// insets.trailing（852 横屏 59），指示
     /// 条默认贴框右缘（右内距约 3），钮左缘
-    /// 距屏 35+23=58，指示条与钮列几乎相贴
-    /// （净空约 4）。经 contentMargins
-    /// scrollIndicators 把指示条左移至与钮
-    /// 左缘净空 12（同钮右缘边距节奏），指示
+    /// 距屏 31+23=54，无 margin 净空仅 8。
+    /// 经 contentMargins scrollIndicators
+    /// 把指示条左移至与钮左缘净空 12，指示
     /// 条落内容右缘（距屏 75）与钮左缘之间
-    /// 的间隙带；852 横屏 margin=8。双栏
+    /// 的间隙带；852 横屏 margin=4。双栏
     /// independent 右栏框外已有 trailing 内
-    /// 距 16，指示条距屏 78、与钮净空 20，
+    /// 距 16，指示条距屏 78、与钮净空 24，
     /// 左栏指示条贴分隔线，均不加 margin。
     /// 其余形态恒 0 逐值不变。
     var editorScrollIndicatorTrailingMargin:
