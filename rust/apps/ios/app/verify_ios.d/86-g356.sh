@@ -160,6 +160,17 @@ checks = {
           not in lock
       and ".lock-primary { background: var(--color-switch-on)"
           in open("../../web/styles/base.css").read(),
+  # 遮蔽面表意（2026-12-28 真机图后台卡
+  # 空白）：shield 切片须含锁图标+通用文
+  # 案键且不带标题；纯底色回潮即红。
+  "shield_face": all(x in lock[lock.index(
+      "struct NoteLockPrivacyShieldView"):
+      lock.index("struct NoteLockCoverFace")]
+      for x in ("Icons.lockFill",
+                '"lock.shield_note"', "T.bg"))
+      and "Text(title" not in lock[lock.index(
+      "struct NoteLockPrivacyShieldView"):
+      lock.index("struct NoteLockCoverFace")],
   "size": len(open("MomentNoteLock.swift")
               .read().split("\n")) <= 1001,
 }

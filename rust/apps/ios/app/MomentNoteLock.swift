@@ -635,20 +635,22 @@ struct NoteLockGateView: View {
     }
 }
 
-/// 隐私遮屏专用面（锁定批一）：不透明整面挂
-/// 根视图全屏——任务切换器快照/非活跃期零正
-/// 文零标题透出（取代编辑页半透明斜纹层，
-/// 首页/设置等任一面同遮）。纯装饰面、VO 隐
-/// 藏，根内容 VO 树由挂载点同拍隐藏。
+/// 隐私遮屏面：不透明整面挂根视图，任务切换器快照零正文零标题；
+/// 居中锁图标+通用文案表意（2026-12-28 真机图纯底色后台卡空白，
+/// 与 Web lock-shield 同构），图标认门面同形同色同尺寸淡出不跳位。
 struct NoteLockPrivacyShieldView: View {
+    @ScaledMetric(relativeTo: .footnote) private var f13: CGFloat = 13
     var body: some View {
-        // 纯底色无图标（进入闪根治）：遮屏锁图
-        // 标与门面锁图标位置不同，淡出时图标
-        // 跳位闪烁；遮屏只遮不表意，图标单源
-        // 留门面。
-        T.bg
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
+        ZStack {
+            T.bg.ignoresSafeArea()
+            VStack(spacing: 14) {
+                Image(systemName: Icons.lockFill)
+                    .font(FontFactory.font(size: 44, weight: .regular)).foregroundStyle(T.iconSafe)
+                Text(Lang.t("lock.shield_note"))
+                    .font(FontFactory.font(size: f13, weight: .regular)).foregroundStyle(T.glassSubtitle)
+                    .multilineTextAlignment(.center)
+            }.padding(.horizontal, 32)
+        }.accessibilityHidden(true)
     }
 }
 
