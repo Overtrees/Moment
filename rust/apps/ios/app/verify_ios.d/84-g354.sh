@@ -22,22 +22,23 @@ packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ["zh-CN", "zh-TW", "en-US",
               "ja-JP", "ko-KR"]}
-vis = root[root.find("visualSection"):
-           root.find("extensionsSection")]
-ext = root[root.find("extensionsSection"):
-           root.find("dataSection")]
+# 2026-12-28 settingsRows 改判：卡内行序
+# 认声明表段，状态呈现认 rootRow 单点。
+vis = tsize[tsize.find('key: "visual"'):
+            tsize.find('key: "extensions"')]
+ext = tsize[tsize.find('key: "extensions"'):
+            tsize.find('key: "data"')]
 checks = {
   # 界面视觉+语言同卡序位，状态文本行尾。
   "visual_card":
       0 <= vis.find("settings.visual")
       < vis.find("settings.language")
-      and vis.count("status:") == 2
-      and "meta:" not in vis,
+      and vis.count("status: .") == 2
+      and "metaKey" not in vis,
   # 根页无分组标题标签（SectionHeader 只
   # 供二级子页，根段零消费）。
   "no_group_headers":
-      "SectionHeader(" not in root[
-          root.find("visualSection"):]
+      "SectionHeader(" not in root
       and "generalSection" not in root
       and "permissionsSection" not in root,
   # 已归扩展不在设置重复：天气/诊断行与
@@ -52,13 +53,13 @@ checks = {
   "extensions_card":
       0 <= ext.find("settings.bridge")
       < ext.find("perm.app_title")
-      and "permSummary" in ext
-      and "meta:" not in ext,
+      and "status: .permSummary" in ext
+      and "metaKey" not in ext,
   # 数据三行状态文本 + 回收站名落定。
   "data_rows":
       "settingsRecycleMeta" in root
       and "recycleAutopurgeEnabled" in adv
-      and "settings.storage_usage" in root
+      and "settings.storage_usage" in tsize
       and "settingsStorageMeta" in root
       and packs["zh-CN"]["recycle.title"]
           == "回收站",

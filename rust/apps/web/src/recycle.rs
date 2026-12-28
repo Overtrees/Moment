@@ -982,6 +982,9 @@ pub(crate) fn RecycleBinView(
                     // 述折次行不挤不截）；计数认日志
                     // count_label 单源。容量异步落定
                     // 前占位「…」，条恒在不跳版。
+                    // 段序认 settingsRows recycleMain 段（骨架分期四）。
+                    for srow in crate::settings::settings_rows("recycle", "recycleMain") {
+                    if srow.kind == "autopurge" {
                     div { class: "backup-card recycle-slimbar",
                         div { class: "recycle-capacity",
                             {
@@ -1018,6 +1021,7 @@ pub(crate) fn RecycleBinView(
                             }
                         }
                     }
+                    } else if srow.kind == "list" {
                     if entries.is_empty() {
                         div { class: "backup-card",
                             div { class: "recycle-empty", "{i18n::t(\"recycle.empty\")}" }
@@ -1049,6 +1053,10 @@ pub(crate) fn RecycleBinView(
                                 }
                             }
                         }
+                    }
+                    } else {
+                        { crate::settings::settings_note_unknown(srow.key, "recycle"); rsx! {} }
+                    }
                     }
                 }
             }

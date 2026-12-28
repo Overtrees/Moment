@@ -186,25 +186,19 @@ struct BackupView: View {
                                     .padding(
                                         .horizontal, 16)
                             }
-                            // 三行分色分图标（272 批）：
-                            // 导出 ops/导入 diag/MD
-                            // create，描述压一句。
-                            SetRow(title: Lang.t("backup.export_title"), meta: Lang.t("backup.export_desc"), icon: Icons.squareAndArrowUp, iconColor: T.iconData) {
-                                ui.confirmExport = true
-                            }
-                            Rectangle()
-                                .fill(T.borderSoft)
-                                .frame(height: 0.5)
-                                .padding(.horizontal, 16)
-                            SetRow(title: Lang.t("backup.import_title"), meta: Lang.t("backup.import_desc"), icon: Icons.squareAndArrowDown, iconColor: T.iconDiag) {
-                                ui.showImporter = true
-                            }
-                            Rectangle()
-                                .fill(T.borderSoft)
-                                .frame(height: 0.5)
-                                .padding(.horizontal, 16)
-                            SetRow(title: Lang.t("backup.md_import_title"), meta: Lang.t("backup.md_import_desc"), icon: Icons.docRichtext, iconColor: T.iconCreate) {
-                                ui.showMdImporter = true
+                            // 操作行认 settingsRows backupActions 段迭代。
+                            ForEach(Array((SettingsSkeleton.section("backupActions")?.visibleRows ?? []).enumerated()), id: \.element.id) { idx, row in
+                                if idx > 0 {
+                                    Rectangle().fill(T.borderSoft).frame(height: 0.5).padding(.horizontal, 16)
+                                }
+                                SetRow(title: Lang.t(row.titleKey), meta: row.metaKey.map { Lang.t($0) }, icon: row.icon, iconColor: row.tone.color) {
+                                    switch row.key {
+                                    case "export": ui.confirmExport = true
+                                    case "import": ui.showImporter = true
+                                    case "mdImport": ui.showMdImporter = true
+                                    default: SettingsSkeleton.noteUnknownRow(row.key, page: "backup")
+                                    }
+                                }
                             }
                         }
                         .glassCard(radius: Radius.panel)

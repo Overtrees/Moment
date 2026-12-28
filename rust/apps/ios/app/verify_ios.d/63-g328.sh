@@ -31,18 +31,22 @@ checks = {
           not in root
       and '"settings.weather"' not in strip(
           "MomentBridgeSettings.swift"),
+  # 2026-12-28 settingsRows 改判：卡序/行
+  # 归属认声明表（MomentTextSize 表段）。
   "perm_in_permissions":
-      root.find("extensionsSection")
-      < root.find('"perm.app_title"')
-      < root.find("dataSection")
+      (lambda t: t.find('key: "extensions"')
+          < t.find('"perm.app_title"')
+          < t.find('key: "data"'))(
+          strip("MomentTextSize.swift"))
       and "permissionsSection" not in root,
   "diag_in_other":
       '"settings.diag"' not in root
       and '"bridge.records_diag_title"' in strip(
           "MomentBridgeSettings.swift")
-      and '"settings.visual"' in root,
+      and '"settings.visual"' in strip(
+          "MomentTextSize.swift"),
   "routes": all(s in adv for s in (
-      "PermissionsView()",
+      "PermissionsView(",
       "DiagView(library:"))
       and "WeatherView()" not in adv
       and '"openWeather"' not in root

@@ -383,7 +383,14 @@ struct RecycleBinView: View {
                 ScrollView {
                     VStack(alignment: .leading,
                            spacing: 14) {
-                        slimBar
+                        // 段序认 settingsRows
+                        // recycleMain 段（骨架分期四）。
+                        ForEach(SettingsSkeleton
+                            .section("recycleMain")?
+                            .visibleRows ?? []) { row in
+                            if row.kind == .autopurge {
+                                slimBar
+                            } else if row.kind == .list {
                         if entries.isEmpty {
                             emptyCard
                         } else {
@@ -433,6 +440,14 @@ struct RecycleBinView: View {
                                         }
                                     }
                                 }
+                            }
+                        }
+                            } else {
+                                let _ = SettingsSkeleton
+                                    .noteUnknownRow(
+                                        row.key,
+                                        page: "recycle")
+                                EmptyView()
                             }
                         }
                     }

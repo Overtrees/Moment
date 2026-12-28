@@ -32,14 +32,15 @@ packs = {c: json.load(open(
 checks = {
   # 1/5/12 设置四卡状态文本、版本号、
   # 界面视觉与语言同卡。
+  # 2026-12-28 settingsRows 改判：四卡序
+  # 认声明表段序，状态源认表 status 字段。
   "settings_cards":
-      root.find("visualSection")
-      < root.find("extensionsSection")
-      < root.find("dataSection")
-      < root.find("otherSection")
-      and "SectionHeader(" not in root[
-          root.find("visualSection"):]
-      and root.count("status:") >= 6
+      tsize.find('key: "visual"')
+      < tsize.find('key: "extensions"')
+      < tsize.find('key: "data"')
+      < tsize.find('key: "other"')
+      and "SectionHeader(" not in root
+      and tsize.count("status: .") >= 6
       and "SettingsVersionRow()" in root,
   # 2/4/6/7 编辑通知诊断入口退役、功能
   # 归位（视觉页编辑卡/应用权限全集含
@@ -59,10 +60,10 @@ checks = {
       and "bridge.records_diag_title" in bridge,
   # 3 应用权限在扩展卡扩展项下方唯一。
   "perm_in_extensions":
-      root.count('"perm.app_title"') == 1
-      and root.find("extensionsSection")
-      < root.find('"perm.app_title"')
-      < root.find("dataSection"),
+      tsize.count('"perm.app_title"') == 2
+      and tsize.find('key: "extensions"')
+      < tsize.find('"perm.app_title"')
+      < tsize.find('key: "data"'),
   # 8/9/10 扩展无组头副标题、插件单入
   # 口、去自动化、高级改后台任务。
   "extensions_page":

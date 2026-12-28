@@ -11112,6 +11112,31 @@ print("✓ §168 骨架三期段序/子段collapsible/头部行/参数行型/按
 PYEOF168
 [ $? -ne 0 ] && FAIL=1
 
+echo "§169 Web 设置行骨架 settingsRows（2026-12-28 分期四：根页及全部子页认表迭代、平台差异行标明、未知行跳过留痕src=skeleton）"
+python3 - <<'PYEOF169'
+import re,sys
+web=open("rust/apps/web/src/settings.rs").read()
+main=open("rust/apps/web/src/main.rs").read()
+recycle=open("rust/apps/web/src/recycle.rs").read()
+fail=[]
+wseg=web[web.index("SETTINGS_ROWS"):web.index("settings_rows(page")]
+keys=re.findall(r'srow\("[A-Za-z]+","[a-z]+","[a-z]+","([A-Za-z]+)"|key: "([A-Za-z]+)", kind: "action"',wseg)
+keys=[a or b for a,b in keys]
+expect="visual,language,extensions,appPermissions,permRows,backup,recycle,lockManage,storage,guide,version,contact,background,textSize,followSystem,languageChoices,backupHero,export,import,mdImport,history,autopurge,recycleList".split(",")
+if keys!=expect: fail.append(f"表行序漂移 {keys}")
+for needle,src in [('settings_sections("root")',web),('settings_sections("visual")',web),
+  ('settings_rows("backup", "backupActions")',web),
+  ('settings_rows("language", "languageList")',main),
+  ('settings_rows("recycle", "recycleMain")',recycle),
+  ("settings_note_unknown",web)]:
+    if needle not in src: fail.append(f"消费方未认表 {needle}")
+if fail:
+    print("§169 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §169 settingsRows 表序/全子页认表迭代/未知行留痕")
+PYEOF169
+[ $? -ne 0 ] && FAIL=1
+
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

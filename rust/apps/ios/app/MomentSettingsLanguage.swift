@@ -49,16 +49,14 @@ struct LanguageView: View {
                                 GridItem(.flexible(),
                                          spacing: 20),
                             ], spacing: 20) {
-                            followCard
-                                .frame(
-                                    maxWidth: .infinity,
-                                    maxHeight: .infinity,
-                                    alignment: .topLeading)
-                                .glassCard(
-                                    radius: Radius.panel)
-                            ForEach(LangStore.codes,
-                                    id: \.self) { code in
-                                langCard(code)
+                            // 行序认 settingsRows
+                            // languageList 段（骨架
+                            // 分期四）：followSystem
+                            // 行 + languageChoices
+                            // 逐码展开。
+                            ForEach(languageRowKeys,
+                                    id: \.self) { key in
+                                languageRow(key)
                                     .frame(
                                         maxWidth: .infinity,
                                         maxHeight: .infinity,
@@ -69,14 +67,18 @@ struct LanguageView: View {
                         }
                     } else {
                         VStack(spacing: 0) {
-                            followCard
-                            ForEach(LangStore.codes,
-                                    id: \.self) { code in
-                                Rectangle()
-                                    .fill(T.borderSoft)
-                                    .frame(height: 0.5)
-                                    .padding(.horizontal, 16)
-                                langCard(code)
+                            ForEach(Array(languageRowKeys
+                                .enumerated()),
+                                id: \.element) {
+                                idx, key in
+                                if idx > 0 {
+                                    Rectangle()
+                                        .fill(T.borderSoft)
+                                        .frame(height: 0.5)
+                                        .padding(
+                                            .horizontal, 16)
+                                }
+                                languageRow(key)
                             }
                         }
                         .glassCard(radius: Radius.panel)
@@ -90,6 +92,32 @@ struct LanguageView: View {
             // 于 LangStore（LANG applied /
             // follow-system ->，不在本页重复记）。
             DiagLog.shared.log(.trace, "SET language enter")
+        }
+    }
+
+    /// 表行展开键序：followSystem 本行 +
+    /// languageChoices 逐语言码；未知行键
+    /// 跳过留决策行（src=skeleton）。
+    private var languageRowKeys: [String] {
+        (SettingsSkeleton.section("languageList")?
+            .visibleRows ?? []).flatMap { row in
+            switch row.kind {
+            case .choice: return [row.key]
+            case .choiceList:
+                return LangStore.codes
+            default:
+                SettingsSkeleton.noteUnknownRow(
+                    row.key, page: "language")
+                return []
+            }
+        }
+    }
+    @ViewBuilder private func languageRow(
+        _ key: String) -> some View {
+        if key == "followSystem" {
+            followCard
+        } else {
+            langCard(key)
         }
     }
 

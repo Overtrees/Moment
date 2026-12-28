@@ -6454,6 +6454,11 @@ fn LanguageView(
             PageHead { title: i18n::t("lang.title"), on_back }
             div { class: "{content_class} cq",
                 div { class: "list-group lang-group",
+                    // 行序认 settingsRows languageList 段（骨架分期四）：
+                    // followSystem 为原生独有行 Web 不假行，
+                    // languageChoices 逐语言展开。
+                    for srow in crate::settings::settings_rows("language", "languageList") {
+                    if srow.kind == "choiceList" {
                     for lang in i18n::LANGS {
                         {
                             let code = lang.code.to_string();
@@ -6509,6 +6514,10 @@ fn LanguageView(
                                 }
                             }
                         }
+                    }
+                    } else {
+                        { crate::settings::settings_note_unknown(srow.key, "language"); rsx! {} }
+                    }
                     }
                 }
                 if *failed.read() {

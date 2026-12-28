@@ -529,6 +529,22 @@ struct VisualView: View {
         TextSizeRow()
             .glassCard(radius: Radius.panel)
     }
+    // 界面视觉页认 settingsRows 表迭代
+    // （骨架分期四）：段序/双列归属认表，
+    // 卡内控件宿主供给，未知段跳过留行。
+    @ViewBuilder private func visualCard(
+        _ section: SettingsSectionDecl
+    ) -> some View {
+        switch section.key {
+        case "visualBackground": backgroundCard
+        case "visualText": textCard
+        default:
+            let _ = SettingsSkeleton
+                .noteUnknownRow(section.key,
+                                page: "visual")
+            EmptyView()
+        }
+    }
     var body: some View {
         ChromeView(title: Lang.t("settings.visual"),
                    onBack: { dismiss() },
@@ -544,15 +560,25 @@ struct VisualView: View {
                     SubpageTwoColumn(
                         gutter: SubpageTier
                             .groupGutter) {
-                        backgroundCard
+                        ForEach(SettingsSkeleton
+                            .sections(page: .visual)
+                            .filter {
+                                $0.column == "left"
+                            }) { visualCard($0) }
                     } right: {
-                        textCard
+                        ForEach(SettingsSkeleton
+                            .sections(page: .visual)
+                            .filter {
+                                $0.column == "right"
+                            }) { visualCard($0) }
                     }
                 } single: {
                     VStack(alignment: .leading,
                            spacing: 12) {
-                        backgroundCard
-                        textCard
+                        ForEach(SettingsSkeleton
+                            .sections(page: .visual)) {
+                            visualCard($0)
+                        }
                     }
                 }
                 .padding(.top, 12)
@@ -572,5 +598,239 @@ struct VisualView: View {
                     "background": { bg.mode },
                 ])
         })
+    }
+}
+
+// ── 设置子页行骨架声明表 settingsRows
+// （骨架分期四，skeletonVersion=1，双端同
+// 键同序，Web settings.rs SETTINGS_ROWS
+// 镜像，锁 [391] 对账）：设置根页及全部子
+// 页（界面视觉/语言/备份/回收站；权限/诊
+// 断/指南已各有声明表）的卡序、行序、行
+// 型、标题/说明键、图标、分类色、状态源
+// 与平台适用全认本表，渲染按表迭代、宿主
+// 只供状态真值与动作分发；增行/改序只改
+// 表行。未知行键跳过并留 Diag 决策行
+// src=skeleton（logOnce 防 body 重演刷
+// 屏）。平台差异行以 platform 标明（Web
+// 无对应物不假行、原生独有不外放）。
+enum SettingsSkeletonPage: String {
+    case root, visual, language, backup, recycle
+}
+
+enum SettingsRowKind: String {
+    case nav, status, segmented, textSize
+    case choice, choiceList, action, permRows
+    case version, contact, hero, history
+    case autopurge, list
+}
+
+enum SettingsRowTone: String {
+    case create, connect, data, diag, warn, safe
+    var color: Color {
+        switch self {
+        case .create: return T.iconCreate
+        case .connect: return T.iconConnect
+        case .data: return T.iconData
+        case .diag: return T.iconDiag
+        case .warn: return T.iconWarn
+        case .safe: return T.iconSafe
+        }
+    }
+}
+
+enum SettingsRowStatus: String {
+    case none, background, language, bridge
+    case permSummary, backupFresh, recycleMeta
+    case storage, lockStatus, version
+}
+
+enum SettingsRowPlatform: String {
+    case both, ios, web
+}
+
+struct SettingsRowDecl: Identifiable {
+    let key: String
+    let kind: SettingsRowKind
+    let titleKey: String
+    var metaKey: String? = nil
+    var icon: String = ""
+    var glyph: PermGlyph? = nil
+    var tone: SettingsRowTone = .connect
+    var status: SettingsRowStatus = .none
+    var route: SettingsView.Sub? = nil
+    var platform: SettingsRowPlatform = .both
+    var id: String { key }
+}
+
+struct SettingsSectionDecl: Identifiable {
+    let key: String
+    let page: SettingsSkeletonPage
+    /// 双列归属：left/right/single（单列恒
+    /// 认表序，single 段不入双列分栏）。
+    let column: String
+    let rows: [SettingsRowDecl]
+    var id: String { key }
+    /// 本平台适用行（表序不变）。
+    var visibleRows: [SettingsRowDecl] {
+        rows.filter { $0.platform != .web }
+    }
+}
+
+enum SettingsSkeleton {
+    static let skeletonVersion = 1
+    static let sections: [SettingsSectionDecl] = [
+        .init(key: "visual", page: .root,
+              column: "left", rows: [
+            .init(key: "visual", kind: .nav,
+                  titleKey: "settings.visual",
+                  icon: Icons.paintpalette,
+                  tone: .create,
+                  status: .background,
+                  route: .visual),
+            .init(key: "language", kind: .nav,
+                  titleKey: "settings.language",
+                  icon: Icons.globe,
+                  tone: .connect,
+                  status: .language,
+                  route: .language),
+        ]),
+        .init(key: "extensions", page: .root,
+              column: "left", rows: [
+            .init(key: "extensions", kind: .nav,
+                  titleKey: "settings.bridge",
+                  glyph: .hub, tone: .connect,
+                  status: .bridge, route: .bridge),
+            .init(key: "appPermissions",
+                  kind: .nav,
+                  titleKey: "perm.app_title",
+                  glyph: .shield, tone: .data,
+                  status: .permSummary,
+                  route: .permissions,
+                  platform: .ios),
+            .init(key: "permRows", kind: .permRows,
+                  titleKey: "perm.app_title",
+                  platform: .web),
+        ]),
+        .init(key: "data", page: .root,
+              column: "right", rows: [
+            .init(key: "backup", kind: .nav,
+                  titleKey: "settings.backup",
+                  icon: Icons.archivebox,
+                  tone: .data,
+                  status: .backupFresh,
+                  route: .backup),
+            .init(key: "recycle", kind: .nav,
+                  titleKey: "recycle.title",
+                  icon: Icons.trash, tone: .diag,
+                  status: .recycleMeta,
+                  route: .recycle),
+            .init(key: "lockManage", kind: .nav,
+                  titleKey: "lock.manage_title",
+                  tone: .safe, status: .lockStatus,
+                  platform: .web),
+            .init(key: "storage", kind: .status,
+                  titleKey: "settings.storage_usage",
+                  icon: Icons.docRichtext,
+                  tone: .warn, status: .storage),
+        ]),
+        .init(key: "other", page: .root,
+              column: "right", rows: [
+            .init(key: "guide", kind: .nav,
+                  titleKey: "guide.title",
+                  icon: Icons.lightbulb,
+                  tone: .create, route: .guide),
+            .init(key: "version", kind: .version,
+                  titleKey: "settings.version",
+                  icon: Icons.infoCircle,
+                  tone: .diag, status: .version),
+            .init(key: "contact", kind: .contact,
+                  titleKey: "settings.contact",
+                  icon: Icons.envelope,
+                  tone: .connect),
+        ]),
+        .init(key: "visualBackground",
+              page: .visual, column: "left",
+              rows: [
+            .init(key: "background",
+                  kind: .segmented,
+                  titleKey: "settings.background",
+                  icon: Icons.paintpalette,
+                  tone: .create,
+                  status: .background),
+        ]),
+        .init(key: "visualText", page: .visual,
+              column: "right", rows: [
+            .init(key: "textSize", kind: .textSize,
+                  titleKey: "settings.font_size"),
+        ]),
+        .init(key: "languageList", page: .language,
+              column: "single", rows: [
+            .init(key: "followSystem",
+                  kind: .choice,
+                  titleKey: "lang.follow_system",
+                  icon: Icons.globe,
+                  tone: .connect, platform: .ios),
+            .init(key: "languageChoices",
+                  kind: .choiceList,
+                  titleKey: "lang.title"),
+        ]),
+        .init(key: "backupStatus", page: .backup,
+              column: "left", rows: [
+            .init(key: "backupHero", kind: .hero,
+                  titleKey: "settings.backup",
+                  status: .backupFresh),
+        ]),
+        .init(key: "backupActions", page: .backup,
+              column: "left", rows: [
+            .init(key: "export", kind: .action,
+                  titleKey: "backup.export_title",
+                  metaKey: "backup.export_desc",
+                  icon: Icons.squareAndArrowUp,
+                  tone: .data),
+            .init(key: "import", kind: .action,
+                  titleKey: "backup.import_title",
+                  metaKey: "backup.import_desc",
+                  icon: Icons.squareAndArrowDown,
+                  tone: .diag),
+            .init(key: "mdImport", kind: .action,
+                  titleKey: "backup.md_import_title",
+                  metaKey: "backup.md_import_desc",
+                  icon: Icons.docRichtext,
+                  tone: .create),
+        ]),
+        .init(key: "backupHistory", page: .backup,
+              column: "right", rows: [
+            .init(key: "history", kind: .history,
+                  titleKey: "backup.history"),
+        ]),
+        .init(key: "recycleMain", page: .recycle,
+              column: "single", rows: [
+            .init(key: "autopurge",
+                  kind: .autopurge,
+                  titleKey: "recycle.autopurge"),
+            .init(key: "recycleList", kind: .list,
+                  titleKey: "recycle.title"),
+        ]),
+    ]
+
+    static func sections(
+        page: SettingsSkeletonPage
+    ) -> [SettingsSectionDecl] {
+        sections.filter { $0.page == page }
+    }
+    static func section(
+        _ key: String) -> SettingsSectionDecl? {
+        sections.first { $0.key == key }
+    }
+    static func noteUnknownRow(
+        _ key: String, page: String) {
+        DiagLog.shared.logOnce(
+            "skeleton-unknown-settings-\(page)-\(key)",
+            .warn,
+            "SKELETON unknown_section key=\(key) "
+                + "surface=settings-\(page) "
+                + "version=\(skeletonVersion) "
+                + "src=skeleton")
     }
 }

@@ -504,50 +504,69 @@ struct SettingsView: View {
     // 他（记录/信息卡），行数 2+2 对 3+3。
     @ObservedObject private var backgroundMode =
         BackgroundModeStore.shared
-    private var visualSection: some View {
-        VStack(spacing: 0) {
-            SetRow(title: Lang.t("settings.visual"),
-                   status: Lang.t(
-                       backgroundMode.wordKey),
-                   icon: Icons.paintpalette,
-                   iconColor: T.iconCreate) {
-                nav.open(.visual)
+    // 根页四卡认 settingsRows 声明表迭代
+    // （骨架分期四）：卡序/行序/标题/图标/
+    // 分类色/状态源认表，宿主只供状态真值
+    // 与路由分发；未知行键跳过留决策行。
+    private func statusText(
+        _ row: SettingsRowDecl) -> String? {
+        switch row.status {
+        case .background:
+            return Lang.t(backgroundMode.wordKey)
+        case .language:
+            return LangStore.nativeName(
+                langStore.code)
+        case .bridge:
+            return BridgeStatusSummary.text(bridge)
+        case .permSummary: return permSummary
+        case .backupFresh: return freshnessMain
+        case .recycleMeta:
+            return settingsRecycleMeta(library)
+        case .storage:
+            return settingsStorageMeta(library)
+        case .none, .lockStatus, .version:
+            return nil
+        }
+    }
+    @ViewBuilder private func rootRow(
+        _ row: SettingsRowDecl) -> some View {
+        switch row.kind {
+        case .version:
+            SettingsVersionRow()
+        case .contact:
+            SettingsContactRow()
+        case .nav, .status:
+            SetRow(title: Lang.t(row.titleKey),
+                   status: statusText(row),
+                   warnSuffix: row.key == "backup"
+                       ? freshnessWarn : nil,
+                   icon: row.icon, glyph: row.glyph,
+                   iconColor: row.tone.color,
+                   chevron: row.kind == .nav) {
+                if let route = row.route {
+                    nav.open(route)
+                }
             }
-            rowDivider
-            SetRow(title: Lang.t("settings.language"),
-                   status: LangStore.nativeName(
-                       langStore.code),
-                   icon: Icons.globe,
-                   iconColor: T.iconConnect) {
-                nav.open(.language)
+        default:
+            let _ = SettingsSkeleton
+                .noteUnknownRow(row.key, page: "root")
+            EmptyView()
+        }
+    }
+    private func rootCard(
+        _ section: SettingsSectionDecl
+    ) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(section.visibleRows
+                .enumerated()), id: \.element.id) {
+                idx, row in
+                if idx > 0 { rowDivider }
+                rootRow(row)
             }
         }
         .glassCard(radius: Radius.panel)
         .padding(.top, 12)
     }
-
-    private var extensionsSection: some View {
-        VStack(spacing: 0) {
-            SetRow(title: Lang.t("settings.bridge"),
-                   status: BridgeStatusSummary
-                       .text(bridge),
-                   icon: "", glyph: .hub,
-                   iconColor: T.iconConnect) {
-                nav.open(.bridge) }
-            rowDivider
-            // 应用权限只在扩展分组、位于扩展
-            // 项下方（设置其他面无入口）。
-            SetRow(title: Lang.t("perm.app_title"),
-                   status: permSummary,
-                   icon: "", glyph: .shield,
-                   iconColor: T.iconData) {
-                nav.open(.permissions)
-            }
-        }
-        .glassCard(radius: Radius.panel)
-        .padding(.top, 12)
-    }
-
     private var permSummary: String {
         // 计数认声明表摘要单点（与权限页摘要
         // 卡同源，授权组全集口径不变）。
@@ -562,50 +581,6 @@ struct SettingsView: View {
                  "denied": "\(denied)"])
             : Lang.tf("perm.summary_ok",
                 ["ok": "\(ok)", "total": "\(total)"])
-    }
-
-    private var dataSection: some View {
-        VStack(spacing: 0) {
-            SetRow(title: Lang.t("settings.backup"),
-                   status: freshnessMain,
-                   warnSuffix: freshnessWarn,
-                   icon: Icons.archivebox,
-                   iconColor: T.iconData) {
-                nav.open(.backup)
-            }
-            rowDivider
-            SetRow(title: Lang.t("recycle.title"),
-                   status: settingsRecycleMeta(library),
-                   icon: Icons.trash,
-                   iconColor: T.iconDiag) {
-                nav.open(.recycle)
-            }
-            rowDivider
-            SetRow(title: Lang.t(
-                       "settings.storage_usage"),
-                   status: settingsStorageMeta(library),
-                   icon: Icons.docRichtext,
-                   iconColor: T.iconWarn,
-                   chevron: false) {}
-        }
-        .glassCard(radius: Radius.panel)
-        .padding(.top, 12)
-    }
-
-    private var otherSection: some View {
-        VStack(spacing: 0) {
-            SetRow(title: Lang.t("guide.title"),
-                   icon: Icons.lightbulb,
-                   iconColor: T.iconCreate) {
-                nav.open(.guide)
-            }
-            rowDivider
-            SettingsVersionRow()
-            rowDivider
-            SettingsContactRow()
-        }
-        .glassCard(radius: Radius.panel)
-        .padding(.top, 12)
     }
 
     var body: some View {
@@ -629,23 +604,31 @@ struct SettingsView: View {
                                 .groupGutter) {
                             VStack(alignment: .leading,
                                    spacing: 0) {
-                                visualSection
-                                extensionsSection
+                                ForEach(SettingsSkeleton
+                                    .sections(page: .root)
+                                    .filter {
+                                        $0.column
+                                            == "left"
+                                    }) { rootCard($0) }
                             }
                         } right: {
                             VStack(alignment: .leading,
                                    spacing: 0) {
-                                dataSection
-                                otherSection
+                                ForEach(SettingsSkeleton
+                                    .sections(page: .root)
+                                    .filter {
+                                        $0.column
+                                            == "right"
+                                    }) { rootCard($0) }
                             }
                         }
                     } single: {
                         VStack(alignment: .leading,
                                spacing: 0) {
-                            visualSection
-                            extensionsSection
-                            dataSection
-                            otherSection
+                            ForEach(SettingsSkeleton
+                                .sections(page: .root)) {
+                                rootCard($0)
+                            }
                         }
                     }
 
@@ -749,7 +732,7 @@ struct SettingsView: View {
                     "lang": { langStore.code },
                     "bridgeLink": { bridge.linkState },
                     "sections": {
-                        "visual,extensions,data,other"
+                        SettingsSkeleton.sections(page: .root).map(\.key).joined(separator: ",")
                     },
                     "version": {
                         Bundle.main.object(
