@@ -64,7 +64,10 @@ pub struct SlashSpec {
     pub title_key: &'static str,
     /// 副标题语言包键。
     pub sub_key: &'static str,
-    /// 快捷键标记（面板行尾呈现）。
+    /// 快捷键标记（面板行尾呈现）：恒为可照抄直打的
+    /// 真实源码形（286 根治：todo/callout/table/link
+    /// 旧形照抄打不出，与源码构造规格同账；行内项
+    /// 带 text 占位、公式 $x$、标签 #tag，照抄即成形）。
     pub shortcut: &'static str,
     /// 分组：0 基础、1 媒体。
     pub group: u8,
@@ -85,22 +88,22 @@ pub const SLASH_SPECS: &[SlashSpec] = &[
     SlashSpec { act: "heading3", oid: "heading3", ty: "heading", title_key: "slash.heading3", sub_key: "", shortcut: "### ", group: 0, kw: "h3 heading3 标题 三级", py: "bt3" },
     SlashSpec { act: "paragraph", oid: "paragraph", ty: "paragraph", title_key: "slash.paragraph", sub_key: "", shortcut: "", group: 0, kw: "p paragraph 文本", py: "wb" },
     SlashSpec { act: "quote", oid: "quote", ty: "quote", title_key: "slash.quote", sub_key: "", shortcut: "> ", group: 0, kw: "q quote 引用", py: "yy" },
-    SlashSpec { act: "todo", oid: "todo", ty: "todo", title_key: "slash.todo", sub_key: "", shortcut: "[ ] ", group: 0, kw: "t todo 待办", py: "db" },
+    SlashSpec { act: "todo", oid: "todo", ty: "todo", title_key: "slash.todo", sub_key: "", shortcut: "- [ ] ", group: 0, kw: "t todo 待办", py: "db" },
     SlashSpec { act: "divider", oid: "divider", ty: "divider", title_key: "slash.divider", sub_key: "", shortcut: "---", group: 0, kw: "d divider 分割线", py: "fgx" },
-    SlashSpec { act: "bold", oid: "bold", ty: "inline_bold", title_key: "slash.bold", sub_key: "slash.bold_sub", shortcut: "** **", group: 0, kw: "b bold 加粗 粗体", py: "jc" },
-    SlashSpec { act: "italic", oid: "italic", ty: "inline_italic", title_key: "slash.italic", sub_key: "slash.italic_sub", shortcut: "* *", group: 0, kw: "i italic 斜体 倾斜", py: "xt" },
-    SlashSpec { act: "highlight", oid: "highlight", ty: "inline_highlight", title_key: "slash.highlight", sub_key: "slash.highlight_sub", shortcut: "== ==", group: 0, kw: "h highlight 高亮", py: "gl" },
-    SlashSpec { act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#", group: 0, kw: "tag hashtag 标签 #", py: "bq" },
+    SlashSpec { act: "bold", oid: "bold", ty: "inline_bold", title_key: "slash.bold", sub_key: "slash.bold_sub", shortcut: "**text**", group: 0, kw: "b bold 加粗 粗体", py: "jc" },
+    SlashSpec { act: "italic", oid: "italic", ty: "inline_italic", title_key: "slash.italic", sub_key: "slash.italic_sub", shortcut: "*text*", group: 0, kw: "i italic 斜体 倾斜", py: "xt" },
+    SlashSpec { act: "highlight", oid: "highlight", ty: "inline_highlight", title_key: "slash.highlight", sub_key: "slash.highlight_sub", shortcut: "==text==", group: 0, kw: "h highlight 高亮", py: "gl" },
+    SlashSpec { act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#tag", group: 0, kw: "tag hashtag 标签 #", py: "bq" },
     SlashSpec { act: "codeBlock", oid: "codeBlock", ty: "code_block", title_key: "slash.code_block", sub_key: "", shortcut: "```", group: 0, kw: "code codeblock 代码块", py: "dmk" },
     SlashSpec { act: "bulletList", oid: "unorderedList", ty: "unordered_list", title_key: "slash.bullet_list", sub_key: "slash.bullet_list_sub", shortcut: "- ", group: 0, kw: "list ul 无序列表 列表", py: "wxl" },
     SlashSpec { act: "numberList", oid: "orderedList", ty: "ordered_list", title_key: "slash.number_list", sub_key: "slash.number_list_sub", shortcut: "1. ", group: 0, kw: "ol list 有序列表 列表", py: "yxl" },
-    SlashSpec { act: "callout", oid: "callout", ty: "callout", title_key: "slash.callout", sub_key: "slash.callout_sub", shortcut: "> [!]", group: 0, kw: "callout note tip warning 提示 警告", py: "callout" },
-    SlashSpec { act: "link", oid: "link", ty: "inline_link", title_key: "slash.link", sub_key: "slash.link_sub", shortcut: "[](url)", group: 0, kw: "l link 链接 超链接", py: "lj" },
-    SlashSpec { act: "code", oid: "code", ty: "inline_code", title_key: "slash.code", sub_key: "slash.code_sub", shortcut: "` `", group: 0, kw: "c code 代码 内联", py: "dm" },
-    SlashSpec { act: "strikethrough", oid: "strikethrough", ty: "inline_strike", title_key: "slash.strikethrough", sub_key: "slash.strikethrough_sub", shortcut: "~~ ~~", group: 0, kw: "s strike strikethrough 删除线", py: "scx" },
-    SlashSpec { act: "formula", oid: "formula", ty: "inline_formula", title_key: "slash.formula", sub_key: "slash.formula_sub", shortcut: "$ $", group: 0, kw: "formula math tex 公式 数学", py: "gs" },
+    SlashSpec { act: "callout", oid: "callout", ty: "callout", title_key: "slash.callout", sub_key: "slash.callout_sub", shortcut: "> [!NOTE] ", group: 0, kw: "callout note tip warning 提示 警告", py: "callout" },
+    SlashSpec { act: "link", oid: "link", ty: "inline_link", title_key: "slash.link", sub_key: "slash.link_sub", shortcut: "[text](url)", group: 0, kw: "l link 链接 超链接", py: "lj" },
+    SlashSpec { act: "code", oid: "code", ty: "inline_code", title_key: "slash.code", sub_key: "slash.code_sub", shortcut: "`text`", group: 0, kw: "c code 代码 内联", py: "dm" },
+    SlashSpec { act: "strikethrough", oid: "strikethrough", ty: "inline_strike", title_key: "slash.strikethrough", sub_key: "slash.strikethrough_sub", shortcut: "~~text~~", group: 0, kw: "s strike strikethrough 删除线", py: "scx" },
+    SlashSpec { act: "formula", oid: "formula", ty: "inline_formula", title_key: "slash.formula", sub_key: "slash.formula_sub", shortcut: "$x$", group: 0, kw: "formula math tex 公式 数学", py: "gs" },
     SlashSpec { act: "mathBlock", oid: "mathBlock", ty: "math_block", title_key: "slash.math_block", sub_key: "slash.math_block_sub", shortcut: "$$", group: 0, kw: "math formula block 公式块 块级", py: "gsk" },
-    SlashSpec { act: "table", oid: "table", ty: "table", title_key: "slash.table", sub_key: "", shortcut: "| |", group: 0, kw: "table grid 表格", py: "bg" },
+    SlashSpec { act: "table", oid: "table", ty: "table", title_key: "slash.table", sub_key: "", shortcut: "| **A** | **B** |", group: 0, kw: "table grid 表格", py: "bg" },
     SlashSpec { act: "imgTextCard", oid: "imgTextCard", ty: "imgTextCard", title_key: "slash.img_text_card", sub_key: "slash.img_text_card_sub", shortcut: "", group: 1, kw: "image text card 图文 卡片", py: "twkp" },
     SlashSpec { act: "imageTextRow", oid: "imageTextRow", ty: "imageTextRow", title_key: "slash.image_text_row", sub_key: "slash.image_text_row_sub", shortcut: "", group: 1, kw: "image text row 图文 混排 左右", py: "twhp" },
     SlashSpec { act: "musicCard", oid: "musicCard", ty: "musicCard", title_key: "slash.music_card", sub_key: "slash.music_card_sub", shortcut: "", group: 1, kw: "m music 音乐 卡片", py: "yykp" },
@@ -476,6 +479,16 @@ mod tests {
         assert_eq!(tpl("bold"), ("inline_mark", "**", "**"));
         assert_eq!(tpl("hashtag"), ("inline_prefix", "#", ""));
         assert_eq!(tpl("formula"), ("inline_wrap", "$", "$"));
+        // shortcut 照抄直打锁（286）：面板右侧骨架恒
+        // 真实源码形，负对照旧形（[ ] /> [!]/| |/
+        // [](url)）回潮即红。
+        let sc = |a: &str| slash_spec(a).unwrap().shortcut;
+        assert_eq!(sc("todo"), "- [ ] ");
+        assert_eq!(sc("callout"), "> [!NOTE] ");
+        assert_eq!(sc("table"), "| **A** | **B** |");
+        assert_eq!(sc("link"), "[text](url)");
+        assert_eq!(sc("bold"), "**text**");
+        assert_eq!(sc("formula"), "$x$");
         // 种子键归属：行内族/链接/图文卡有键，公式与
         // 媒体无键（负对照防误填）。
         assert_eq!(slash_source_spec("bold").unwrap().seed_key, "editor.inline_seed");

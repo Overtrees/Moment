@@ -258,83 +258,6 @@ extension EditorModel {
         return materializeMixSegment(b)
     }
 
-    /// 提交边界物化（F2-1）：含原子段在交接时
-    /// （endEditingToPreview/commitMdEdit/会话
-    /// 转移 landEditingSession）物化字面 MD——
-    /// 手打定界符/粘贴/导入存量懒物化统一承接，
-    /// 不再只靠斜杠两调用点。组字 marked 未提交
-    /// 不物化（组字文非正文事实，下次交接再承
-    /// 接）；交接后本段无 caret，焦点转移落他段
-    /// 时他段落点按块身份+块内偏移锚还原、本段
-    /// 长度变化不扰。撤销不另压步（undo=fold）：
-    /// 文本爆发/结构 op 的返回点快照恒在物化前，
-    /// 物化并入既有步一次撤销同回；无编辑的存量
-    /// 懒物化与尾随段物化同口径不设步（语义等价
-    /// 归一、非用户编辑）。纯文本段不物化保双态。
-    @discardableResult
-    func commitMaterializeMixSegment(
-        _ b: BlockState, via: String) -> Bool {
-        guard b.type == "paragraph"
-                || b.type == "todo",
-              segmentHasInlineAtom(b)
-        else { return false }
-        if let tv = tvForBlock(b.id),
-           tv.markedTextRange != nil {
-            DiagLog.shared.log(.info,
-                "EDIT mix commit skip marked "
-                + "\(b.id) via=\(via) src=editor-md")
-            return false
-        }
-        guard materializeMixSegment(b) != nil
-        else { return false }
-        scheduleSave()
-        DiagLog.shared.log(.info,
-            "EDIT mix commit materialize \(b.id) "
-            + "via=\(via) undo=fold" + " src=editor-mix")
-        return true
-    }
-
-    /// forge 含原子段守卫（F2-3/I4，forgeMd 首
-    /// 判单点）：整段选区/多段套用入含原子段时
-    /// 骨架包原子恒字面残留、整段原子化压平内
-    /// 层原子身份。裁决：paragraph 先物化即脱
-    /// 骨架；余项一律否决保原文与原子身份（Web
-    /// op_md_apply veto 同口径，table/divider 单
-    /// 段入口先行分流拆段/原子插入）。回 true =
-    /// 已处理/已否决。token 已剥离、落点映射。
-    func forgeAtomSegmentGuard(
-        _ act: String, on b: BlockState) -> Bool {
-        guard segmentHasInlineAtom(b)
-        else { return false }
-        var caret = slashTokenStart
-        if let map = materializeMixSegment(b) {
-            caret = mapMixOffset(map, caret)
-        }
-        func focusAtomSegment(at: Int) {
-            noteFocusSessionBegan(b.id)
-            focusBlockId = b.id
-            focusCaretEnd = false
-            pendingCaretOffset = at
-            pendingSelectionLength = 0
-        }
-        switch act {
-        case "paragraph":
-            focusAtomSegment(
-                at: max(0, min(caret, b.text.count)))
-            DiagLog.shared.log(.info,
-                "EDIT md forge paragraph "
-                + "atom-materialize \(b.id)")
-            return true
-        default:
-            focusAtomSegment(
-                at: max(0, min(caret, b.text.count)))
-            DiagLog.shared.log(.info,
-                "EDIT md forge veto \(act) "
-                + "atom-identity \(b.id) src=editor-md")
-            return true
-        }
-    }
-
     /// 卡块拆段保文本（F2-4，比照 table 拆段）：
     /// imgTextCard/musicCard 无行内原子形，段内
     /// 有文时整段换卡吞文——改按落点拆前后段
@@ -820,6 +743,48 @@ extension EditorModel {
                     }
                 }
                 i = last + 1
+                continue
+            }
+            // 引用组（286 混排直打）：连续引用
+            // 行升一 quote 原子（多行正文保行
+            // 界），旧逐行单原子把多行引用拆碎。
+            if mdLines, !hasAtom(l),
+               trimmed.hasPrefix(">"),
+               !trimmed.hasPrefix("> [!") {
+                var group = l
+                var body: [String] = []
+                var j = i
+                while j < lines.count,
+                      !hasAtom(lines[j]) {
+                    let lt = lineText(lines[j])
+                        .trimmingCharacters(
+                            in: .whitespaces)
+                    guard lt.hasPrefix(">"),
+                          !lt.hasPrefix("> [!")
+                    else { break }
+                    if j > i {
+                        group += [breaks[j - 1]]
+                            + lines[j]
+                    }
+                    var bt = String(lt.dropFirst())
+                    if bt.hasPrefix(" ") {
+                        bt = String(bt.dropFirst())
+                    }
+                    body.append(bt)
+                    j += 1
+                }
+                emitAtom(group, node: BlockState
+                    .makeInlineAtom(
+                        type: "quote",
+                        children:
+                            markedLinesKids(body)),
+                    bodyStart: (l.first?.old
+                        ?? oldLen) + 2)
+                i = j - 1
+                if i < breaks.count {
+                    emit(breaks[i])
+                }
+                i += 1
                 continue
             }
             // callout 组：头行 + 续引用行升一原子。

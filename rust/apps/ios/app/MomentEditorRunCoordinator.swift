@@ -524,7 +524,10 @@ final class RunCoordinator: NSObject,
                 replacement: text)
             return true
         }
-        if text == "\n", ed.isMdEditing(block) {
+        if text == "\n", ed.isMdEnterEligible(
+            block, caretLine: EditorModel.mdCaretLine(
+                before: before.string,
+                after: after.string)) {
             // MD 回车分界（F10，audit_md_
             // menu_census_20261205）：执行单
             // 点 mdEnterPerform 四路、块面同

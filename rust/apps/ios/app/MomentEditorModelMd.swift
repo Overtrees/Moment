@@ -310,6 +310,7 @@ extension EditorModel {
         case nextItem(prefix: String)
         case dropItem
         case tableRow
+        case tableHeader(cols: Int)
     }
 
     /// 光标所在行全文（两协调器共用单点）：
@@ -386,9 +387,9 @@ extension EditorModel {
                       selCharLength: Int = 0)
         -> MdEnterRoute {
         let kind = mdKind(for: block)
-        let route: MdEnterRoute
-        let name: String
-        let why: String
+        var route: MdEnterRoute
+        var name: String
+        var why: String
         switch kind {
         case "code", "formula":
             // 代码/块公式（2026-12-08 公式改判双端
@@ -400,7 +401,22 @@ extension EditorModel {
             // 20261211 实测 $x^2+1$ 回车→kind=none），
             // 与其余行内 rich 同走整块提交。块公式
             // 判据走 RunStyle.isMathBlockSource 单点。
-            if kind == "formula",
+            let ct = caretLine.trimmingCharacters(
+                in: .whitespaces)
+            if (ct.hasPrefix("```")
+                    || ct.hasPrefix("~~~")
+                    || ct == "$$"),
+               block.text.components(
+                   separatedBy: "\n").count > 1,
+               !block.text.hasPrefix(caretLine) {
+                // 直打围栏闭合行回车 = 提交渲染
+                // （286：旧路续行把闭合行劈开、
+                // 围栏永不完成）。首行开围栏不入
+                // 本支（hasPrefix 守卫），走续行。
+                route = .commit
+                name = "commit"
+                why = "fence-close-commit"
+            } else if kind == "formula",
                !RunStyle.isMathBlockSource(block) {
                 route = .commit
                 name = "commit"
@@ -455,10 +471,14 @@ extension EditorModel {
                 name = "newline"
                 why = "non-item-line"
             }
+        case "quote", "callout":
+            (route, name, why) = mdSkeletonEnterRoute(
+                kind: kind, block: block,
+                caretLine: caretLine)
         default:
-            route = .commit
-            name = "commit"
-            why = "kind-commit"
+            (route, name, why) = mdSkeletonEnterRoute(
+                kind: kind, block: block,
+                caretLine: caretLine)
         }
         DiagLog.shared.log(.info,
             "EDIT md route \(block.id) "
@@ -509,6 +529,10 @@ extension EditorModel {
         case .tableRow:
             mdEnterTableRow(block,
                 caretChar: caretChar)
+            return false
+        case .tableHeader(let cols):
+            mdEnterTableHeader(block,
+                caretChar: caretChar, cols: cols)
             return false
         }
     }

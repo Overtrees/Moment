@@ -225,7 +225,12 @@ extension BlockTextView {
                     return true
                 }
                 if text == "\n",
-                   ed.isMdEditing(parent.block) {
+                   ed.isMdEnterEligible(
+                       parent.block,
+                       caretLine: EditorModel
+                           .mdCaretLine(
+                               before: before.string,
+                               after: after.string)) {
                     // MD 回车分界（F10，audit_
                     // md_menu_census_20261205）：
                     // 执行单点 mdEnterPerform 四

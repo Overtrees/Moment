@@ -276,8 +276,12 @@ enum UITestScenarioMdDualStateCycles {
         case "bulletList": contSuffix = "\n- "
         case "numberList": contSuffix = "\n2. "
         case "todo": contSuffix = "\n- [ ] "
-        case "codeBlock", "mathBlock":
-            contSuffix = "\n"
+        // 286 直打改判：引用/callout 第一拍续
+        // "> " 行、空引用行第二拍删行提交；
+        // 代码/公式光标在闭合围栏行第一拍即
+        // 提交（旧尾随换行两拍退役）。
+        case "quote", "callout":
+            contSuffix = "\n> "
         default: contSuffix = nil
         }
         sendEnter(ctx, ed, block) { sent in

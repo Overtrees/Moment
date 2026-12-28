@@ -309,7 +309,7 @@ extension EditorModel {
     /// 走查切分（toggleMdTaskItem 同位改写同
     /// 式），跨界 run 保其标记分头尾、插入串自
     /// 成无标记 run。区间按全文钳制。
-    private func mdSpliceText(
+    func mdSpliceText(
         _ block: BlockState,
         charRange: Range<Int>, replacement: String) {
         let chars = Array(block.text)
@@ -785,7 +785,9 @@ extension EditorModel {
                      lines: [String],
                      after: NSAttributedString) {
         guard !lines.isEmpty else { return }
-        if lines.count > 1, pasteStaysLiteral(b) {
+        if lines.count > 1,
+           pasteStaysLiteral(b)
+            || Self.pasteIsSkeletonConstruct(lines) {
             // MD 源码段多行粘贴整段留字面（Web
             // mdsrc/codeBlock 粘贴不拆块同口径，
             // canvas paste 支）：源码的换行是数据
