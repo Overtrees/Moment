@@ -4,8 +4,14 @@
 # body 直挂目的地、插件无分段即红。
 echo "[318] 扩展页子页拆分（负对照：整组回主页面/无摘要/宽屏非左主右子即红）"
 ord318=$(python3 - <<'PYEOF'
-import json
+import json, re
 b = open("MomentBridgeSettings.swift").read() + open("MomentBridgeExtUX.swift").read() + open("MomentBridgeAdvanced.swift").read()
+row = open("MomentSettingsAdvanced.swift").read()
+tok = open("MomentTokens.swift").read()
+m = re.search(r"updateBadgeBg.*?dyn\(0x([0-9A-Fa-f]+),\s*0x([0-9A-Fa-f]+)\)", tok, re.S)
+def lum(h):
+    v = int(h, 16)
+    return 0.2126 * (v >> 16 & 255) + 0.7152 * (v >> 8 & 255) + 0.0722 * (v & 255)
 pl = open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 ctrl = b[b.index("private var controlGroup"):
          b.index("private var statusGroup")]
@@ -15,9 +21,21 @@ checks = {
       "BridgePluginSectionView(" not in ctrl
       and "statusGroup" not in ctrl,
   "entry_rows_summary":
-      "pluginsSummary" in ctrl
+      "pluginsUpdateBadge" in ctrl
       and "statusSummary" in ctrl
       and ctrl.count("SetRow(") >= 2,
+  # 2026-12-28 插件行只留可更新胶囊：>0 才
+  # 显、=0 nil 隐藏不占位，旧全量摘要零残留，
+  # 胶囊红实心白字且深色填充更暗（认亮度序
+  # 不锁色值字面）。
+  "update_badge_only":
+      "pluginStore.updateCount > 0" in b
+      and "plugins_summary_full" not in b
+      and "statusBadge" in row
+      and "T.updateBadgeBg" in row
+      and "T.onAccent" in row
+      and m is not None
+      and lum(m.group(2)) < lum(m.group(1)),
   "wide_left_main_right_sub":
       "subContent(nav.wideSub)" in body
       and "controlGroup" in body,
@@ -45,7 +63,7 @@ checks = {
   "keys_five_lang": all(
       all(k in json.load(open(
           "../../web/lang/%s.json" % c))
-          for k in ("bridge.plugins_summary_full",
+          for k in ("bridge.plugins_update_badge",
                     "bridge.queue_empty",
                     "bridge.plugin_tab_installed"))
       for c in ("zh-CN", "zh-TW", "en-US",

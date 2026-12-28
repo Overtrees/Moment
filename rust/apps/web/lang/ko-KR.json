@@ -1007,7 +1007,7 @@
   "bridge.queue_failed": "실패",
   "bridge.queue_expired": "만료됨",
   "bridge.queue_detail_note": "상태별 개수입니다. 앱이 전면에 오면 자동으로 실행됩니다.",
-  "bridge.plugins_summary_full": "설치 {installed} · 켜짐 {enabled} · 업데이트 {updates} · 스토어 {store}개",
+  "bridge.plugins_update_badge": "업데이트 {updates}",
   "bridge.plugin_tab_installed_count": "설치됨 {count}",
   "bridge.plugin_tab_store_count": "스토어 {count}",
   "bridge.plugin_tab_installed_updates": "설치됨 {count} · 업데이트 {updates}개",

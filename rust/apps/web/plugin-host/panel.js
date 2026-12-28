@@ -116,7 +116,7 @@
       notifyDenied: "浏览器通知已拒绝，可在浏览器站点设置中开启",
       notifyDefault: "浏览器通知尚未请求",
       notifyAsk: "请求通知授权",
-      pluginsSummary: "已安装 {installed} · 已启用 {enabled} · 可更新 {updates} · 商店 {store} 件",
+      pluginsUpdateBadge: "可更新 {updates}",
       weather: "天气", weatherNote: "已安装 · 首页天气数据源",
       recordsDiag: "记录与诊断",
       advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
@@ -192,7 +192,7 @@
       notifyDenied: "瀏覽器通知已拒絕，可在瀏覽器網站設定中開啟",
       notifyDefault: "瀏覽器通知尚未請求",
       notifyAsk: "請求通知授權",
-      pluginsSummary: "已安裝 {installed} · 已啟用 {enabled} · 可更新 {updates} · 商店 {store} 件",
+      pluginsUpdateBadge: "可更新 {updates}",
       weather: "天氣", weatherNote: "已安裝 · 首頁天氣資料源",
       recordsDiag: "記錄與診斷",
       advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
@@ -282,7 +282,7 @@
       notifyDenied: "Browser notifications denied; enable them in site settings",
       notifyDefault: "Browser notifications not requested yet",
       notifyAsk: "Request notification permission",
-      pluginsSummary: "Installed {installed} · Enabled {enabled} · {updates} to update · Store {store}",
+      pluginsUpdateBadge: "{updates} to update",
       weather: "Weather", weatherNote: "Installed · home weather source",
       recordsDiag: "Records & diagnostics",
       advSummaryQueue: "Queue {pending} pending · {failed} failed",
@@ -365,7 +365,7 @@
       notifyDenied: "ブラウザ通知は拒否されています。サイト設定で有効化してください",
       notifyDefault: "ブラウザ通知は未リクエスト",
       notifyAsk: "通知許可をリクエスト",
-      pluginsSummary: "インストール済み {installed} · 有効 {enabled} · 更新 {updates} · ストア {store} 件",
+      pluginsUpdateBadge: "更新 {updates}",
       weather: "天気", weatherNote: "インストール済み · ホーム天気ソース",
       recordsDiag: "記録と診断",
       advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
@@ -445,7 +445,7 @@
       notifyDenied: "브라우저 알림 거부됨. 사이트 설정에서 켜세요",
       notifyDefault: "브라우저 알림 미요청",
       notifyAsk: "알림 권한 요청",
-      pluginsSummary: "설치됨 {installed} · 사용 중 {enabled} · 업데이트 {updates} · 스토어 {store}개",
+      pluginsUpdateBadge: "업데이트 {updates}",
       weather: "날씨", weatherNote: "설치됨 · 홈 날씨 소스",
       recordsDiag: "기록 및 진단",
       advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
@@ -1635,14 +1635,24 @@
     }
     // 主页行：标题+状态文本+箭头，插件/后台任务/
     // 记录与诊断行共用，data-home-row 供断言。
-    function homeRow(nav, title, meta) {
+    // badge 为可更新红胶囊（2026-12-28）：空值
+    // 整胶囊不渲染不占位，meta 空不留空注行。
+    function homeRow(nav, title, meta, badge) {
       return `<button data-nav="${nav}"`
         + ` data-home-row="${title}"
             style="width:100%;text-align:left;background:none;
               border:none;color:inherit;font:inherit;cursor:pointer;
               padding:10px 0;display:flex;align-items:center;gap:10px">
             <span style="flex:1"><strong>${esc(title)}</strong>
-            ${note(meta)}</span><span aria-hidden="true">›</span>
+            ${meta ? note(meta) : ""}</span>`
+        + (badge
+          ? `<span data-update-badge style="flex:none;
+              font-size:12px;font-weight:700;color:#fff;
+              background:var(--update-badge-bg);
+              border-radius:999px;padding:4px 10px">
+              ${esc(badge)}</span>`
+          : "")
+        + `<span aria-hidden="true">›</span>
           </button>`;
     }
     function renderHome() {
@@ -1667,9 +1677,6 @@
       const canAdjust = paired
         && global.MomentRelayClient
         && global.MomentRelayClient.updateScopes;
-      const ids = Object.keys(plugins);
-      const enabledN = ids.filter((id) =>
-        plugins[id].enabled !== false).length;
       const { counts } = queueCounts();
       const first = mergedCalls()[0];
       bodyEl.innerHTML =
@@ -1770,12 +1777,15 @@
               style="padding:10px 0;display:flex;gap:10px">
               <span style="flex:1"><strong>${esc(t.weather)}</strong>
               ${note(t.weatherNote)}</span></div>`
-          + homeRow("plugins", t.plugins,
-              tf(t.pluginsSummary, {
-                installed: ids.length, enabled: enabledN,
-                updates: Object.keys(updates).length,
-                store: storeEntries
-                  ? storeEntries.length : "…" })))
+          // 插件行只留可更新胶囊（2026-12-28）：
+          // updates 认 refreshUpdates 真源（已装
+          // 版本 vs 商店索引），>0 才显、=0 隐藏。
+          + homeRow("plugins", t.plugins, "",
+              Object.keys(updates).length > 0
+                ? tf(t.pluginsUpdateBadge, {
+                    updates:
+                      Object.keys(updates).length })
+                : ""))
         + card(homeRow("advanced", t.backgroundTask,
               tf(t.advSummaryQueue, counts))
           + homeRow("advanced", t.recordsDiag,

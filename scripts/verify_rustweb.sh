@@ -9757,9 +9757,26 @@ for bad in ("permission-line", "permissionHtml",
         fail.append("connection 权限重复面残留 " + bad)
 for needle in ("data-home-row", "weatherNote",
                "recordsDiag", "backgroundTask",
-               "pluginsSummary", "data-cap"):
+               "pluginsUpdateBadge", "data-cap"):
     if needle not in panel:
         fail.append("panel 十二条主页缺 " + needle)
+# 2026-12-28 插件行只留可更新胶囊：>0 才显
+# 红胶囊白字、=0 隐藏，旧全量摘要零残留，
+# 深色填充认令牌压暗（亮度序不锁色值）。
+if "pluginsSummary" in panel:
+    fail.append("panel 插件旧摘要残留")
+if "Object.keys(updates).length > 0" not in panel \
+        or "data-update-badge" not in panel \
+        or "var(--update-badge-bg)" not in panel:
+    fail.append("panel 可更新胶囊条件/呈现缺失")
+_tok = Path("rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
+import re as _re
+_vals = _re.findall(r"--update-badge-bg:\s*#([0-9A-Fa-f]{6})", _tok)
+def _lum(h):
+    v = int(h, 16)
+    return 0.2126 * (v >> 16 & 255) + 0.7152 * (v >> 8 & 255) + 0.0722 * (v & 255)
+if len(_vals) < 2 or _lum(_vals[1]) >= _lum(_vals[0]):
+    fail.append("update-badge 深色未压暗")
 # 负对照：旧形态回潮即红（独立 grants 账、read
 # 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
 for bad, src, name in (

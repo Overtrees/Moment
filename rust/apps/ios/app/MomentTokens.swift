@@ -100,6 +100,14 @@ enum T {
     static let capsuleTintOpacity: Double = 0.12
     static var warning: Color { dyn(0xFF9500, 0xFF9500) }
     static var danger: Color { dyn(0xE0433A, 0xE0433A) }
+    /// 可更新胶囊填充（2026-12-28 用户裁定）：
+    /// 浅色认 danger 红实心白字，深色适当
+    /// 压暗一档（与 Web --update-badge-bg
+    /// 同值）；只表真有可更新插件的计数徽标，
+    /// 无更新整胶囊隐藏不占位。
+    static var updateBadgeBg: Color {
+        dyn(0xE0433A, 0xB92E28)
+    }
     /// 成功色（Web --color-success #34C759，tokens.css:81
     /// 单点定义、明暗同值）：备份 toast 成功图标专用——
     /// 此前误用 accent 蓝（审计二轮 S4）。

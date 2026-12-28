@@ -1007,7 +1007,7 @@
   "bridge.queue_failed": "失敗",
   "bridge.queue_expired": "期限切れ",
   "bridge.queue_detail_note": "状態別の件数です。アプリが前面に戻ると自動実行されます。",
-  "bridge.plugins_summary_full": "インストール済み{installed} · 有効{enabled} · 更新{updates} · ストア{store}件",
+  "bridge.plugins_update_badge": "更新 {updates}",
   "bridge.plugin_tab_installed_count": "インストール済み {count}",
   "bridge.plugin_tab_store_count": "ストア {count}",
   "bridge.plugin_tab_installed_updates": "インストール済み {count} · 更新 {updates} 件",

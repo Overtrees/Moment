@@ -570,13 +570,13 @@ struct BridgeSettingsView: View {
     /// 插件卡（2026-12-27 重构）：无分组
     /// 标签/副标题，插件单入口（商店/已安
     /// 装在插件页内分卡），天气行保留已安
-    /// 装状态文本；状态摘要行尾呈现。
+    /// 装状态文本；插件行只留可更新胶囊。
     private var pluginSection: some View {
         VStack(spacing: 0) {
             SetRow(
                 title: Lang.t(
                     Sub.plugins.pageTitleKey),
-                status: pluginsSummary,
+                statusBadge: pluginsUpdateBadge,
                 icon: Icons.puzzlePiece,
                 iconColor: T.iconPlugin,
                 chevron: !wide,
@@ -763,14 +763,19 @@ private func openSub(_ sub: Sub) {
         }
     }
 
-    private var pluginsSummary: String {
-        Lang.tf("bridge.plugins_summary_full", [
-            "installed":
-                "\(pluginStore.installed.count)",
-            "enabled": "\(pluginStore.installed.filter(\.enabled).count)",
-            "updates": "\(pluginStore.updateCount)",
-            "store":
-                "\(pluginStore.indexEntries.count)"])
+    /// 插件行状态只留可更新（2026-12-28
+    /// 用户裁定）：判定认 store.updateCount
+    /// 真源（已安装 vs 商店索引版本比较，
+    /// 进页 reload+refreshIndex 后自动更新）；
+    /// >0 红胶囊显计数，=0 nil 整胶囊隐藏，
+    /// 已安装/已启用/商店件数文本退役。
+    private var pluginsUpdateBadge: String? {
+        guard pluginStore.updateCount > 0
+        else { return nil }
+        return Lang.tf(
+            "bridge.plugins_update_badge",
+            ["updates":
+                "\(pluginStore.updateCount)"])
     }
 
     /// 后台任务行状态：队列一句 + 首条调用一句

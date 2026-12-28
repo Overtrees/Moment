@@ -1007,7 +1007,7 @@
   "bridge.queue_failed": "失敗",
   "bridge.queue_expired": "已過期",
   "bridge.queue_detail_note": "這裡顯示佇列各狀態的數量。指令回到前景後自動執行。",
-  "bridge.plugins_summary_full": "已安裝 {installed} · 已啟用 {enabled} · 可更新 {updates} · 商店 {store} 件",
+  "bridge.plugins_update_badge": "可更新 {updates}",
   "bridge.plugin_tab_installed_count": "已安裝 {count}",
   "bridge.plugin_tab_store_count": "商店 {count}",
   "bridge.plugin_tab_installed_updates": "已安裝 {count} · {updates} 可更新",

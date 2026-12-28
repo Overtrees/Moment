@@ -17,6 +17,10 @@ struct SetRow: View {
     /// chevron 前；根页只留状态不留副标题
     /// 描述，meta 只供二级子页说明行。
     var status: String? = nil
+    /// 状态胶囊（2026-12-28 插件可更新）：
+    /// 红实心椭圆白字，nil 整胶囊不渲染
+    /// 不占位；与 status 文本互斥使用。
+    var statusBadge: String? = nil
     /// 警示后缀（B3/B4）：主 meta 保持 glass-label
     /// 色，仅后缀段着 warning 色、以空格续接。
     var warnSuffix: String? = nil
@@ -115,6 +119,18 @@ struct SetRow: View {
                             .multilineTextAlignment(
                                 .trailing)
                     }
+                }
+                if let statusBadge {
+                    Text(statusBadge)
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .bold))
+                        .foregroundStyle(T.onAccent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(T.updateBadgeBg,
+                                    in: Capsule())
+                        .fixedSize()
                 }
                 if selected {
                     Image(systemName:

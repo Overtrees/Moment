@@ -194,6 +194,10 @@
   --color-accent: #007aff;
   --color-accent-strong: #0a84ff;
   --color-danger: #E0433A;
+  /* 可更新胶囊填充（2026-12-28，与 iOS
+     T.updateBadgeBg 同值）：浅色 danger 红
+     实心白字，深色压暗一档见 dark 块。 */
+  --update-badge-bg: #E0433A;
   --color-danger-bright: #ff3b30;
   --color-danger-dark: #ff453a;
   --color-warning: #ff9500;
@@ -566,6 +570,8 @@
     --editor-menu-icon-color: #409cff;
     --panel-icon-purple: #c77dff;
     --panel-icon-danger: #ff453a;
+    /* 可更新胶囊深色压暗档（白字对比保 ≥4.5）。 */
+    --update-badge-bg: #B92E28;
     --panel-glyph-muted: rgba(216, 216, 222, 0.72);
     --icon-chevron-bg: rgba(255, 255, 255, 0.09);
     --cat-ops: #7d7aff; --cat-diag: #64d2ff;
