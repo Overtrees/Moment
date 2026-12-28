@@ -109,9 +109,9 @@ pub const SHELL_CSS: &str = r#"  /* 新版本提示条（外壳脚本独立渲�
      取页根色）——即 .backup-modal 的 background:
      var(--glass-overlay-bg)，同值复刻其 tokens.css
      级联：基础实色浅 #ffffff / 深 #1c1c1e，支持背景
-     模糊时浅 rgba(255, 255, 255, 0.58) / 深 rgba(28,
-     28, 30, 0.64)（2026-12-27 磨砂可见改判值：三档
-     分档 overlay alpha 浅0.58/深0.64，外壳以
+     模糊时浅 rgba(255, 255, 255, 0.72) / 深 rgba(28,
+     28, 30, 0.78)（2026-12-28 菜单压图卡可读改判值：
+     overlay 染层 alpha 浅0.72/深0.78，透28/22保磨砂，外壳以
      同套 prefers-color-scheme +
      @supports 判定取值）；卡与底表同口径带
      backdrop-filter（2026-11-25 用户指示补模糊）：
@@ -171,13 +171,13 @@ pub const SHELL_CSS: &str = r#"  /* 新版本提示条（外壳脚本独立渲�
      条与面板卡（卡在降级段只置滤镜 none、底色仍取
      基础实色不另复刻）。 */
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    #mn-rescue .mn-rescue-card { background: rgba(255, 255, 255, 0.58); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
-    #mn-swupd { background: rgba(255, 255, 255, 0.58); }
-    #mn-rescue-bar { background: rgba(255, 255, 255, 0.58); }
+    #mn-rescue .mn-rescue-card { background: rgba(255, 255, 255, 0.72); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
+    #mn-swupd { background: rgba(255, 255, 255, 0.72); }
+    #mn-rescue-bar { background: rgba(255, 255, 255, 0.72); }
     @media (prefers-color-scheme: dark) {
-      #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.64); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
-      #mn-swupd { background: rgba(28, 28, 30, 0.64); }
-      #mn-rescue-bar { background: rgba(28, 28, 30, 0.64); }
+      #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.78); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
+      #mn-swupd { background: rgba(28, 28, 30, 0.78); }
+      #mn-rescue-bar { background: rgba(28, 28, 30, 0.78); }
     }
   }
   @supports not (backdrop-filter: blur(1px)) and not (-webkit-backdrop-filter: blur(1px)) {
