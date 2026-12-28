@@ -60,7 +60,7 @@ struct BridgePluginConfigForm: View {
             }
             if let notice = ui.notice {
                 Text(notice).font(FontFactory.font(size: f13, weight: .regular))
-                    .foregroundStyle(ui.noticeOk ? T.success : T.danger)
+                    .foregroundStyle(ui.noticeOk ? T.success : T.dangerFg)
             }
             Button(Lang.t("bridge.plugin_config_save")) { save() }
                 .font(FontFactory.font(size: f14, weight: .bold))

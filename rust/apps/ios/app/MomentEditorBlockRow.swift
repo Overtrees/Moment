@@ -691,7 +691,7 @@ struct BlockRow: View {
                block.isStructuralAtomic {
                 RoundedRectangle(
                     cornerRadius: T.mdFaceRadius)
-                    .strokeBorder(T.accent,
+                    .strokeBorder(T.accentFg,
                                   lineWidth: 2)
                     .allowsHitTesting(false)
             }

@@ -492,17 +492,23 @@ struct MediaEmptyState: View {
     let text: String
     let textSize: CGFloat
     var textOpacity: Double = 1
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        // 深色可辨性（2026-12-28）：次级灰再压
+        // 0.3–0.5 alpha 压最差合成底仅 1.5–2.4，
+        // 深色升至 0.85 下限（Web 图库/图文空态
+        // 深色去稀释同账）；浅色档位不变。
+        let floor = scheme == .dark ? 0.85 : 0
         VStack(spacing: MediaGeom.gap) {
             Image(systemName: icon)
                 .font(FontFactory.font(
                     size: iconSize, weight: .regular))
-                .opacity(iconOpacity)
+                .opacity(max(iconOpacity, floor))
             Text(text)
                 .font(FontFactory.font(
                     size: textSize, weight: .regular))
-                .opacity(textOpacity)
+                .opacity(max(textOpacity, floor))
         }
         .foregroundStyle(T.textSecondary)
     }

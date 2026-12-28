@@ -272,7 +272,7 @@ struct EditStroke: View {
     var body: some View {
         RoundedRectangle(
             cornerRadius: Self.radius(face: faceRadius))
-            .stroke(T.accent, lineWidth: 2)
+            .stroke(T.accentFg, lineWidth: 2)
             .padding(-Self.offset)
             .allowsHitTesting(false)
     }

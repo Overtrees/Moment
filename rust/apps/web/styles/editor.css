@@ -498,7 +498,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .mn-atom-todo, .mn-atom-bullet, .mn-atom-number { position: relative; padding: 3px 8px 3px 26px; line-height: 1.35; border-radius: var(--md-face-inline-radius); background: var(--fill-subtle); }
 .mn-atom-todo::before { content: ""; position: absolute; left: 7px; top: 0.32em; width: 13px; height: 13px; border: 1.5px solid var(--text-secondary); border-radius: 50%; box-sizing: border-box; }
 .mn-atom-todo-done { color: var(--text-secondary); text-decoration: line-through; }
-.mn-atom-todo-done::before { background: var(--color-accent); border-color: var(--color-accent); }
+.mn-atom-todo-done::before { background: var(--md-checkbox-checked); border-color: var(--md-checkbox-checked); }
 .mn-atom-bullet::before { content: "\2022"; position: absolute; left: 10px; top: 0; font-weight: var(--font-weight-bold); }
 .mn-atom-number::before { content: attr(data-num) "."; position: absolute; left: 7px; top: 0; color: var(--text-secondary); font-weight: var(--font-weight-bold); }
 .mn-atom-formula, .mn-atom-math { background: var(--md-face-math-bg); border: 0.5px solid var(--md-face-border); border-radius: var(--md-face-inline-radius); padding: 3px 10px; line-height: 1.35; font-style: italic; }

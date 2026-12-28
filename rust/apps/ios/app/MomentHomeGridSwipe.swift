@@ -234,6 +234,7 @@ struct MultiGridCardFace<Content: View>: View {
                     icon: memo.pinned
                         ? Icons.pinSlash : Icons.pin,
                     color: T.iconWarn,
+                    fg: T.onWarning,
                     progress: pinProgress) {
                     closeReveal()
                     onPin()
@@ -401,7 +402,8 @@ struct MultiGridCardFace<Content: View>: View {
 
     private func swipeButton(
         title: String, icon: String,
-        color: Color, progress: CGFloat,
+        color: Color, fg: Color = T.onAccent,
+        progress: CGFloat,
         action: @escaping () -> Void) -> some View {
         let d = metrics.diameter
         return Button(action: action) {
@@ -417,7 +419,7 @@ struct MultiGridCardFace<Content: View>: View {
                         weight: .regular))
                     .lineLimit(1)
             }
-            .foregroundStyle(T.onAccent)
+            .foregroundStyle(fg)
             .frame(width: d, height: d)
             .background(Circle().fill(color))
             .contentShape(Circle())

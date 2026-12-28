@@ -286,7 +286,7 @@ extension BridgeSettingsView {
                 pairCapsule(Lang.t(expired
                     ? "bridge.pair_status_expired"
                     : "bridge.pair_status_pending"),
-                    expired ? T.warning : T.accent)
+                    expired ? T.warning : T.accentFg)
                 Spacer()
                 if !expired {
                     Text(Lang.tf("bridge.pair_expires",

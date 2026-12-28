@@ -1116,7 +1116,7 @@ pub(crate) fn MemoRow(
                             on_pin.call(mid.clone());
                         }
                     },
-                    { icons::Icon(icons::IconProps { name: "pin".to_string(), size: 17, stroke_width: "2.2".to_string(), stroke: "var(--color-white)".to_string() }) }
+                    { icons::Icon(icons::IconProps { name: "pin".to_string(), size: 17, stroke_width: "2.2".to_string(), stroke: "var(--color-on-warning)".to_string() }) }
                     span { if pinned { "{i18n::t(\"action.unpin\")}" } else { "{i18n::t(\"action.pin\")}" } }
                 }
                 // 左滑锁定钮（锁定批三）：置顶/锁定/

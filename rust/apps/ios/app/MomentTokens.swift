@@ -70,6 +70,15 @@ enum T {
     /// 同值别名，浅色与本体一致零回归）。
     static var accentFg: Color { panelIcon }
     static var dangerFg: Color { panelIconDanger }
+    /// 背景色点选中对勾：承载底是八色浅粉彩点
+    /// （明暗同值），对勾须恒深蓝压点对比
+    /// 4.5–6.0——认 accentFg 深色提亮档反压浅点
+    /// 仅约 1.9。Web --bg-dot-check 同值。
+    static var bgDotCheck: Color { dyn(0x005BBB, 0x005BBB) }
+    /// warning 实色面上的字形/文字：白压
+    /// #FF9500 仅 2.20，深字达 7.9（左滑置顶钮）。
+    /// Web --color-on-warning 同值。
+    static var onWarning: Color { dyn(0x1A1A1A, 0x1A1A1A) }
     static var dangerBrightFg: Color { dangerBright }
     /// 弱字形（chevron/空态图标）：alpha 双态 0.72
     /// （旧 0.45 深约 2.8:1、浅约 2.0:1），仍弱于正文。

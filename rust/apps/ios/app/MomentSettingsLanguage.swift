@@ -186,7 +186,7 @@ struct LangCodeBadge: View {
         case "ko-KR": return ("kr", T.langKr)
         default:
             return (String(code.prefix(2)).lowercased(),
-                    T.accent)
+                    T.accentFg)
         }
     }
     var body: some View {

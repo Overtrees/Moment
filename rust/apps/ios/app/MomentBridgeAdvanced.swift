@@ -180,7 +180,7 @@ struct BridgeStatusView: View {
                     title: Lang.t(
                         "bridge.adv_open_shortcuts"),
                     icon: Icons.shortcuts,
-                    iconColor: T.accent) {
+                    iconColor: T.accentFg) {
                     if let url = URL(
                         string: "shortcuts://") {
                         UIApplication.shared.open(url)

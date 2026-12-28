@@ -804,7 +804,7 @@ struct MultiListRowTail: ViewModifier {
                     Label(Lang.t("action.delete"),
                           systemImage: Icons.trash)
                 }
-                .tint(T.danger)
+                .tint(T.dangerFg)
                 Button {
                     onResignSearch()
                     library.togglePin(memo)
@@ -830,7 +830,7 @@ struct MultiListRowTail: ViewModifier {
                             ? Icons.lockOpen
                             : Icons.lock)
                 }
-                .tint(T.accent)
+                .tint(T.accentFg)
             }
             .background(FrameReporter(
                 store: frameStore, id: memo.id))

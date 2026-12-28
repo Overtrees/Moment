@@ -10508,6 +10508,73 @@ print("✓ §165 Web天气根治假行删+key迁移secret+必填范围占位+定
 PYEOF165
 [ $? -ne 0 ] && FAIL=1
 
+echo "§166 图标深色可辨性补账（2026-12-28 iOS盘点送达：前景残留/色点对勾/置顶钮/LiveOps/空态稀释，锁对比行为不锁色值拼写）"
+python3 - <<'PYEOF166'
+from pathlib import Path
+import re, glob
+fail=[]
+tok=Path("rust/apps/web/styles/tokens.css").read_text()
+swift=Path("rust/apps/ios/app/MomentTokens.swift").read_text()
+def lum(rgb):
+    f=lambda c: c/12.92 if c<=0.03928 else ((c+0.055)/1.055)**2.4
+    r,g,b=map(f,rgb); return .2126*r+.7152*g+.0722*b
+def cr(a,b):
+    la,lb=lum(tuple(int(a[i:i+2],16)/255 for i in (0,2,4))),lum(tuple(int(b[i:i+2],16)/255 for i in (0,2,4)))
+    return (max(la,lb)+.05)/(min(la,lb)+.05)
+def webvar(name):
+    m=re.findall(rf"{re.escape(name)}:\s*#([0-9a-fA-F]{{6}})",tok)
+    return [x.upper() for x in m]
+def swiftvar(name):
+    m=re.search(rf"{name}: Color \{{ dyn\(0x([0-9A-Fa-f]{{6}}), 0x([0-9A-Fa-f]{{6}})\)",swift)
+    return [m.group(1).upper(),m.group(2).upper()] if m else []
+# 双端新令牌对等 + 对比行为
+for wname,sname in [("--bg-dot-check","bgDotCheck"),("--color-on-warning","onWarning")]:
+    w,s=webvar(wname),swiftvar(sname)
+    if not w or not s or w[0]!=s[0] or s[0]!=s[1]: fail.append(f"令牌不对等 {wname}")
+dots=re.findall(r'"#([0-9a-f]{6})"',Path("rust/apps/ios/app/MomentEditorViewPanels.swift").read_text().split("bgColors = [")[1].split("]")[0])
+if len(dots)!=8: fail.append("色点表非八色")
+check=webvar("--bg-dot-check")[0]
+for d in dots:
+    if cr(check,d.upper())<3.0: fail.append(f"色点对勾对比不足 {d} {cr(check,d.upper()):.2f}")
+warn=webvar("--color-warning")[0]; onw=webvar("--color-on-warning")[0]
+if cr(onw,warn)<4.5: fail.append(f"warning面字形对比不足 {cr(onw,warn):.2f}")
+# iOS 前景面残留本体色（填充/开关/进度/淡染底不在此列）
+pat=re.compile(r"(foregroundStyle|iconColor:|strokeBorder\(|\.stroke\(|pairCapsule\(|color:)[^\n]*T\.(accent|danger)(?![A-Za-z])")
+for f in glob.glob("rust/apps/ios/app/*.swift"):
+    for i,line in enumerate(Path(f).read_text().splitlines(),1):
+        if pat.search(line) and "opacity" not in line and "dialogButtonGlass" not in line and "MomentHomeGridSwipe" not in f:
+            fail.append(f"iOS前景残留 {f}:{i} {line.strip()[:60]}")
+recycle=Path("rust/apps/ios/app/MomentRecycleBin.swift").read_text()
+if "tint: T.accentFg" not in recycle or "tint: T.dangerFg" not in recycle:
+    fail.append("回收悬浮钮前景未认提亮档")
+# LiveOps 双值对等主令牌 + 深色对比 + 系统裸色零残留
+live=Path("rust/apps/ios/app/MomentLiveOpsWidget.swift").read_text()
+for bare in (".indigo",".purple",".blue",".pink",".teal",".orange",".green",".red",".gray"):
+    if bare in live: fail.append("LiveOps系统裸色残留 "+bare)
+for name in ("ops","diag","create","connector","plugin","accentFg","dangerFg","success","muted"):
+    m=re.search(rf"var {name}: Color \{{[^}}]*dyn\(0x([0-9A-Fa-f]{{6}}), 0x([0-9A-Fa-f]{{6}})\)",live,re.S)
+    if not m: fail.append("LiveOps双值缺 "+name); continue
+    if cr(m.group(2).upper(),"404042")<3.0: fail.append(f"LiveOps深色对比不足 {name}")
+# 空态稀释升档 + Web 同面
+img=Path("rust/apps/ios/app/MomentImageViews.swift").read_text()
+if "max(iconOpacity, floor)" not in img or "max(textOpacity, floor)" not in img:
+    fail.append("iOS媒体空态深色升档缺")
+base=Path("rust/apps/web/styles/base.css").read_text()
+m=re.search(r"\.empty-state-icon \{[^}]*opacity: ([0-9.]+)",base)
+if not m or float(m.group(1))<0.85: fail.append("Web空态图标稀释未升档")
+if ".act-pin { background: var(--color-warning); color: var(--color-on-warning); }" not in base:
+    fail.append("Web置顶钮深字缺")
+layers=Path("rust/apps/web/src/editor/layers.rs").read_text()
+if "var(--bg-dot-check)" not in layers: fail.append("Web色点对勾未认令牌")
+ed=Path("rust/apps/web/styles/editor.css").read_text()
+if ".mn-atom-todo-done::before { background: var(--md-checkbox-checked)" not in ed:
+    fail.append("Web待办已选圆未认勾选令牌")
+if fail:
+    print("§166 FAIL: "+"; ".join(fail)); raise SystemExit(1)
+print("✓ §166 前景分工零残留+色点对勾/warning字形对比+LiveOps双值+空态升档双端")
+PYEOF166
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

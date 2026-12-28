@@ -323,7 +323,7 @@ struct RecycleBinView: View {
         HStack {
             actionCapsule(
                 title: Lang.t("recycle.restore"),
-                tint: T.accent,
+                tint: T.accentFg,
                 enabled: !ui.selection.isEmpty) {
                     let targets = selectedInOrder
                     DiagLog.shared.log(.info,
@@ -342,7 +342,7 @@ struct RecycleBinView: View {
             Spacer()
             actionCapsule(
                 title: Lang.t("recycle.purge"),
-                tint: T.danger,
+                tint: T.dangerFg,
                 enabled: !ui.selection.isEmpty) {
                     ui.confirmPurgeBatch = true
                 }
@@ -695,7 +695,7 @@ struct RecycleBinView: View {
                         cornerRadius: square
                             ? Radius.grid : Radius.cardL,
                         style: .continuous)
-                        .strokeBorder(T.accent,
+                        .strokeBorder(T.accentFg,
                                       lineWidth: 2)
                 }
             }

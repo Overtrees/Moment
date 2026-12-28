@@ -201,6 +201,12 @@
      color/描边/环认 -fg，background 填充认本体。 */
   --color-accent-fg: #007aff;
   --color-danger-fg: #E0433A;
+  /* 背景色点选中对勾恒深蓝压浅粉彩点（明暗同值，
+     iOS T.bgDotCheck 同账）；warning 实色面字形
+     恒深字（白压 #ff9500 仅 2.20，iOS
+     T.onWarning 同账）。 */
+  --bg-dot-check: #005bbb;
+  --color-on-warning: #1a1a1a;
   --color-danger-bright-fg: #ff3b30;
   /* 可更新胶囊填充（2026-12-28，与 iOS
      T.updateBadgeBg 同值）：浅色 danger 红

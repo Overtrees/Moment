@@ -1,5 +1,8 @@
 import SwiftUI
 import WidgetKit
+#if canImport(UIKit)
+import UIKit
+#endif
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -34,11 +37,50 @@ struct MomentLiveOpsWidgetBundle: WidgetBundle {
 // ── 样式单点（扩展自包含）─────────────────────
 //
 // kind → 图标 + 主题色；phase → 图标/色态覆盖。
-// 色取系统语义色族：桥系基调蓝与主 App accent
-// （0x007AFF）同族，其余按功能语义分色；扩展
-// 跨进程无共享令牌，故在本文件内自包含定义，
-// 不回读主 App 的 T 令牌。
+// 色认主 App 令牌双值（分类色 cat*/面板图标族/
+// accentFg/dangerFg/success/textSecondary）：系统
+// 裸色深色档（indigo/blue/purple/pink）压深底
+// 对比 2.0–2.9 低于图形下限（2026-12-28 深色
+// 排查），改明暗双值深色提亮档；扩展跨进程无
+// 共享令牌，故在本文件内自包含复刻同值，不回
+// 读主 App 的 T 令牌（§164 锁双值对等与对比）。
 private enum LiveOpStyle {
+    static func dyn(_ light: UInt32,
+                    _ dark: UInt32) -> Color {
+        #if canImport(UIKit)
+        return Color(UIColor { tc in
+            let v = tc.userInterfaceStyle == .dark
+                ? dark : light
+            return UIColor(
+                red: CGFloat((v >> 16) & 0xFF) / 255,
+                green: CGFloat((v >> 8) & 0xFF) / 255,
+                blue: CGFloat(v & 0xFF) / 255,
+                alpha: 1)
+        })
+        #else
+        return .primary
+        #endif
+    }
+    static var ops: Color { dyn(0x5856D6, 0x8582FF) }
+    static var diag: Color { dyn(0x008080, 0x64D2FF) }
+    static var create: Color { dyn(0xD6336C, 0xFF6482) }
+    static var connector: Color {
+        dyn(0xC93400, 0xFF9F0A)
+    }
+    static var plugin: Color {
+        dyn(0xAF52DE, 0xC77DFF)
+    }
+    static var accentFg: Color {
+        dyn(0x007AFF, 0x409CFF)
+    }
+    static var dangerFg: Color {
+        dyn(0xE0433A, 0xFF453A)
+    }
+    static var success: Color {
+        dyn(0x34C759, 0x34C759)
+    }
+    static var muted: Color { dyn(0x626267, 0x98989D) }
+
     static func kindSymbol(_ kind: LiveOpKind) -> String {
         switch kind {
         case .bridgeOp: return "wrench.and.screwdriver.fill"
@@ -52,12 +94,12 @@ private enum LiveOpStyle {
 
     static func kindTint(_ kind: LiveOpKind) -> Color {
         switch kind {
-        case .bridgeOp: return .indigo
-        case .scenario: return .teal
-        case .export: return .orange
-        case .restore: return .purple
-        case .bridge: return .blue
-        case .plugin: return .pink
+        case .bridgeOp: return ops
+        case .scenario: return diag
+        case .export: return connector
+        case .restore: return plugin
+        case .bridge: return accentFg
+        case .plugin: return create
         }
     }
 
@@ -80,10 +122,10 @@ private enum LiveOpStyle {
     /// 插件分类色（manifest icon.tint 同源）。
     static func pluginTint(_ tint: String) -> Color? {
         switch tint {
-        case "ops": return .indigo
-        case "diag": return .teal
-        case "create": return .pink
-        case "connector": return .orange
+        case "ops": return ops
+        case "diag": return diag
+        case "create": return create
+        case "connector": return connector
         default: return nil
         }
     }
@@ -94,9 +136,9 @@ private enum LiveOpStyle {
                      phase: LiveOpPhase,
                      tint: String = "") -> Color {
         switch phase {
-        case .done: return .green
-        case .failed: return .red
-        case .waiting: return .gray
+        case .done: return success
+        case .failed: return dangerFg
+        case .waiting: return muted
         case .running:
             return pluginTint(tint) ?? kindTint(kind)
         }
@@ -348,7 +390,7 @@ struct MomentHomeWidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: "note.text")
                 .font(.title2.weight(.bold))
-                .foregroundStyle(.blue)
+                .foregroundStyle(LiveOpStyle.accentFg)
                 .widgetAccentable()
             Text("Moment")
                 .font(.headline)
@@ -360,7 +402,7 @@ struct MomentHomeWidgetView: View {
             Spacer(minLength: 0)
             Label("新建笔记", systemImage: "square.and.pencil")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(.blue)
+                .foregroundStyle(LiveOpStyle.accentFg)
                 .widgetAccentable()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity,

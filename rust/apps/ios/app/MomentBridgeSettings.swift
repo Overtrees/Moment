@@ -151,7 +151,7 @@ struct BridgeSettingsView: View {
                         .font(FontFactory.font(size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     if let badge {
-                        pairCapsule(badge, T.accent)
+                        pairCapsule(badge, T.accentFg)
                     }
                 }
                 Text(note)

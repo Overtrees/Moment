@@ -201,7 +201,7 @@ struct BgSheetView: View {
                             if selected {
                                 Image(systemName: Icons.checkmark)
                                     .font(FontFactory.font(size: f20, weight: .bold))
-                                    .foregroundStyle(T.accentFg)
+                                    .foregroundStyle(T.bgDotCheck)
                             }
                         }
                     }

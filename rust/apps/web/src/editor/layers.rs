@@ -1441,7 +1441,7 @@ pub(super) fn BgSheetLayer(
                                         move |_| set_bg(Some(c.to_string()))
                                     },
                                     if bg_state.as_deref() == Some(c) {
-                                        span { dangerous_inner_html: "{crate::icons::svg_markup(\"check\", 20, \"2.5\", \"var(--color-accent)\")}" }
+                                        span { dangerous_inner_html: "{crate::icons::svg_markup(\"check\", 20, \"2.5\", \"var(--bg-dot-check)\")}" }
                                     }
                                 }
                             }

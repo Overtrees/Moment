@@ -82,7 +82,7 @@ struct SetRow: View {
                     Text(title)
                         .font(FontFactory.font(size: f16, weight: .bold))
                         .foregroundStyle(danger
-                            ? T.danger : T.textMain)
+                            ? T.dangerFg : T.textMain)
                     if let meta {
                         // meta 色（C2）：Web .item-meta
                         // 经级联覆盖实际渲染 glass-label
@@ -362,7 +362,7 @@ private struct SettingsToastModifier: ViewModifier {
                             : Icons.checkmarkCircleFill)
                             .iconToken(.glyph, color:
                                 toast.isError
-                                ? T.danger : T.success)
+                                ? T.dangerFg : T.success)
                         Text(toast.text)
                             .font(FontFactory.font(
                                 size: f14,

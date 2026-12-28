@@ -942,7 +942,7 @@ struct BackupView: View {
     private func opDot(
         _ op: Library.BackupOp) -> some View {
         Circle()
-            .fill(op.ok ? T.success : T.danger)
+            .fill(op.ok ? T.success : T.dangerFg)
             .frame(width: 8, height: 8)
     }
     private func opTexts(

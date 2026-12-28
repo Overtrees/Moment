@@ -729,7 +729,7 @@ struct BridgePluginSectionView: View {
                         weight: selected
                             ? .bold : .regular))
                     .foregroundStyle(selected
-                        ? T.accent : T.textSecondary)
+                        ? T.accentFg : T.textSecondary)
                     .padding(.horizontal, 12)
                     .frame(height: 34)
                     .background(selected
@@ -831,7 +831,7 @@ struct BridgePluginSectionView: View {
                         ? "bridge.plugin_badge_updatable"
                         : "bridge.plugin_tab_installed"),
                     color: updatable
-                        ? T.accent : T.success)
+                        ? T.accentFg : T.success)
             }
         }
         .padding(.vertical, 4)

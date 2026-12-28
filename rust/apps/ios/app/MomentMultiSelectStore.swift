@@ -133,7 +133,7 @@ struct MultiCheckCircle: View {
             .font(FontFactory.font(size: 20,
                                    weight: .regular))
             .foregroundStyle(selected
-                             ? T.accent : T.textSecondary)
+                             ? T.accentFg : T.textSecondary)
             .transition(.move(edge: .leading)
                 .combined(with: .opacity))
     }
