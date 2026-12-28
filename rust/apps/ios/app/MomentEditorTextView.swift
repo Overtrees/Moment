@@ -43,9 +43,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 组字末态账（双面单源，RunSig 提交拍
     /// caret 校正消费）：setMarkedText 写者点
     /// 记录，游程/块面同账不分叉。
-    var composeMarkedStart = 0
-    var composeMarkedLen = 0
-    var composeMarkedStorageLen = 0
+    var compose = ComposeSession()
     /// 布局回调钩（游程量测面）：RunTextView 注入
     /// ——layoutSubviews 后由 RunCoordinator 做
     /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
@@ -272,7 +270,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         let mEnd = offset(
             from: beginningOfDocument, to: mr.end)
         let lag = mEnd - selectedRange.location
-        if lag > 0, let rc = runCoordinator { rc.composeMaxLag = max(rc.composeMaxLag, lag) }
+        compose.noteLag(lag)
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
         // 231：常态拍（lag=0 且帧高足两行）零
@@ -314,11 +312,13 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 长差派生上屏末位；清 marked 不清账，
         // 提交消费后由校正单点清零。
         if let mr = markedTextRange {
-            composeMarkedStart = offset(
-                from: beginningOfDocument, to: mr.start)
-            composeMarkedLen = offset(
-                from: mr.start, to: mr.end)
-            composeMarkedStorageLen = textStorage.length
+            compose.noteMarked(
+                start: offset(
+                    from: beginningOfDocument,
+                    to: mr.start),
+                len: offset(from: mr.start,
+                            to: mr.end),
+                storageLen: textStorage.length)
         }
     }
     override func draw(_ rect: CGRect) {
@@ -387,10 +387,10 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 break
             }
         }
-        // 菜单可用性单点（253 折叠删除闪退）：复制/剪切/删除只认非零选区（全篇虚拟除外）。
+        // 菜单可用性单点（253 折叠删除闪退）：复制/剪切/删除只认非零选区（焦点区虚拟除外）。
         switch action {
         case #selector(copy(_:)), #selector(cut(_:)), #selector(delete(_:)):
-            return selectedRange.length > 0 || navEditor?.docSelectAll == true
+            return selectedRange.length > 0 || navEditor?.focusSelectAllActive == true
         default: break
         }
         return super.canPerformAction(action, withSender: sender)
@@ -495,9 +495,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         return true
     }
     override func copy(_ sender: Any?) {
-        // 全篇选区优先（线 N）：复制认全篇逐块
+        // 焦点区虚拟选区优先：复制认游程逐块
         // 文本，不认焦点宿主局部选区。
-        if navEditor?.copyDocSelectAll() == true {
+        if navEditor?.copyFocusSelectAll() == true {
             return
         }
         DiagLog.shared.log(.info,
@@ -558,15 +558,15 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.deleteBackward()
         return true
     }
-    /// 剪切：复制面同 copy 单点（全篇/原子双
+    /// 剪切：复制面同 copy 单点（焦点区/原子双
     /// 写/系统原生），删除面恒走漏斗单点——
     /// 旧形态无原子走 super.cut、含原子走
     /// deleteBackward，两路均绕 shouldChange，
     /// 跨段选区剪切同病（文本复活）。
     override func cut(_ sender: Any?) {
-        if let ed = navEditor, ed.docSelectAll {
-            ed.copyDocSelectAll()
-            ed.deleteDocSelectAll()
+        if let ed = navEditor, ed.focusSelectAllActive {
+            ed.copyFocusSelectAll()
+            ed.deleteFocusSelectAll()
             return
         }
         copy(sender)
@@ -576,30 +576,30 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// shouldChange 与剪切同病）。
     override func delete(_ sender: Any?) {
         // 入口决策行带选区真值（253 删除拍零行）；折叠恒走 deleteBackward 键盘同链，不落 super.delete。
-        DiagLog.shared.log(.info, "EDIT menu action=delete loc=\(selectedRange.location) len=\(selectedRange.length) storage=\(textStorage.length) docAll=\(navEditor?.docSelectAll == true ? 1 : 0) drag=\(navEditor?.draggingId ?? "nil") src=editor-menu")
-        if navEditor?.deleteDocSelectAll() != nil { return }
+        DiagLog.shared.log(.info, "EDIT menu action=delete loc=\(selectedRange.location) len=\(selectedRange.length) storage=\(textStorage.length) focusAll=\(navEditor?.focusSelectAllActive == true ? 1 : 0) drag=\(navEditor?.draggingId ?? "nil") src=editor-menu")
+        if navEditor?.deleteFocusSelectAll() != nil { return }
         if !deleteSelectionViaFunnel(src: "delete") { deleteBackward() }
     }
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
-        // 全篇选区粘贴文本：整篇替换为剪贴板纯
+        // 焦点区粘贴文本：整区替换为剪贴板纯
         // 文本（一步历史）；无文本载荷时先删全
         // 篇再走既有分流（图片成块等）。
-        if let ed = navEditor, ed.docSelectAll {
+        if let ed = navEditor, ed.focusSelectAllActive {
             if let nodes = ClipboardInlines
                 .readPasteboardBlocks(),
-               ed.replaceDocWithBlocks(
+               ed.replaceFocusSelectAllWithBlocks(
                    nodes: nodes) {
                 return
             }
             if let s = pb.string, !s.isEmpty {
-                ed.deleteDocSelectAll(
+                ed.deleteFocusSelectAll(
                     replacement: s.replacingOccurrences(
                         of: BlockState.atomPlaceholder,
                         with: ""))
                 return
             }
-            ed.deleteDocSelectAll()
+            ed.deleteFocusSelectAll()
         }
         // 结构化载荷优先（I5）：私有 UTI 在场且校
         // 验过（plain 三方对账）即恢复原子身份落
@@ -648,13 +648,10 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         }
         super.paste(sender)
     }
-    /// 全选全篇（线 N，2026-12-22，对齐 Web
-    /// 线 E/M 口径，D-3 限本游程口径退役）：
-    /// 普通段/列表起手一次覆盖全篇（模型级虚
-    /// 拟选区 + 本宿主原生选区同拍）；源码态
-    /// （codeBlock/MD 源码段）渐进——首按限本
-    /// 块、已全选本块再按扩全篇。组字期不接
-    /// 管（marked 态归输入法）。
+    /// 全选认全文焦点区单点（线H F6）：宿主
+    /// 投影回范围（游程/块面同注入），跨栏
+    /// 虚拟态复制/删除认模型账面；零长投影
+    /// 同认不回落系统全选。组字期不接管。
     override func selectAll(_ sender: Any?) {
         // 组字期不接管（250 census 补洞：注释
         // 早立此口径、守卫漏落，marked 中写选
@@ -688,10 +685,10 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + "\(textStorage.length)"
             + " src=editor-selection")
     }
-    /// 全篇选区退格/覆打：整篇删除（原子存
+    /// 焦点区退格/覆打：整区删除（隔断外
     /// 活、一步撤销），不落焦点宿主局部删除。
     override func deleteBackward() {
-        if navEditor?.deleteDocSelectAll() != nil {
+        if navEditor?.deleteFocusSelectAll() != nil {
             return
         }
         // 非零选区退格同漏斗（程序化/菜单面绕
@@ -705,9 +702,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.deleteBackward()
     }
     override func insertText(_ text: String) {
-        if let ed = navEditor, ed.docSelectAll,
+        if let ed = navEditor, ed.focusSelectAllActive,
            markedTextRange == nil {
-            ed.deleteDocSelectAll(replacement: text)
+            ed.deleteFocusSelectAll(replacement: text)
             return
         }
         super.insertText(text)
@@ -723,9 +720,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 不臆测按压态）。
         shiftHeld = event?.modifierFlags
             .contains(.shift) ?? false
-        // 全篇选区方向键/Esc 收拢（清态后原生
+        // 焦点区方向键/Esc 收拢（清态后原生
         // 移动照常，零副作用）。
-        if let ed = navEditor, ed.docSelectAll {
+        if let ed = navEditor, ed.focusSelectAllActive {
             for p in presses {
                 switch p.key?.keyCode {
                 case .keyboardUpArrow,
@@ -733,7 +730,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                      .keyboardLeftArrow,
                      .keyboardRightArrow,
                      .keyboardEscape:
-                    ed.clearDocSelectAll(
+                    ed.clearFocusSelectAll(
                         reason: "key")
                 default:
                     break
@@ -930,10 +927,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 旧、面板沉键盘区防线）：与斜杠锚同字段
         // 单源，slashLayer anchored 支消费。
         let win = convert(hitRect, to: nil)
-        ed.slashAnchorX = win.minX
-        ed.slashAnchorTopY = win.minY
-        ed.slashAnchorBottomY = win.maxY
-        ed.slashAnchorBlockId = face.block.id
+        ed.notePanelAnchor(blockId: face.block.id,
+                           windowRect: win, tv: self)
         DiagLog.shared.log(.info,
             "EDIT inline tap hit type=\(face.type) "
             + "atom=\(face.isAtom ? 1 : 0) "

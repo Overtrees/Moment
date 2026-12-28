@@ -24,25 +24,27 @@ import UIKit
 /// MD 预览承载文本视图（全选方案 A）：全篇
 /// 态入选区绘制面——可选+全长系统选区绘制
 /// （真系统样式、零覆盖轨），清态恢复基态
-/// 可选性/交互。长按菜单在全篇态路由模型
-/// 全篇单点（复制/剪切/粘贴/全选/删除认
-/// 全篇，不认承载局部选区）；非全篇态全走
+/// 可选性/交互。长按菜单在焦点区态路由模型
+/// 焦点区单点（复制/剪切/粘贴/全选/删除认
+/// 焦点区，不认承载局部选区）；非焦点区态全走
 /// 系统原生。基态由 MdTextGroupView 每拍
-/// update 写回，防 updateUIView 覆盖全篇态。
+/// update 写回，防 updateUIView 覆盖焦点区态。
 final class MdCarrierTextView: UITextView {
     weak var selectionEditor: EditorModel?
+    /// 承载归属块（焦点区投影判据，F6）。
+    var carrierBlockId: String?
     var baseInteractive = false
     var baseCharTap = false
     /// sync 写选区守卫：程序化全长/塌缩不
     /// 触发清态判读（塌缩清态只认用户点按）。
-    private(set) var applyingDocSelection = false
+    private(set) var applyingFocusSelection = false
 
-    func applyDocSelectAll(_ on: Bool) {
+    func applyFocusSelectAll(_ on: Bool) {
         // 组字期零自研选区写入（221 census；
         // 承载不可编辑本无 marked，守卫同轨）。
         guard markedTextRange == nil else { return }
-        applyingDocSelection = true
-        defer { applyingDocSelection = false }
+        applyingFocusSelection = true
+        defer { applyingFocusSelection = false }
         if on {
             isSelectable = true
             isUserInteractionEnabled = true
@@ -60,14 +62,18 @@ final class MdCarrierTextView: UITextView {
         }
     }
 
-    private var docOn: Bool {
-        selectionEditor?.docSelectAll == true
+    private var focusOn: Bool {
+        guard let ed = selectionEditor,
+              let bid = carrierBlockId
+        else { return false }
+        return ed.focusSelectAllIds?
+            .contains(bid) == true
     }
 
     override func canPerformAction(
         _ action: Selector, withSender sender: Any?
     ) -> Bool {
-        if docOn {
+        if focusOn {
             switch action {
             case #selector(copy(_:)),
                  #selector(cut(_:)),
@@ -79,9 +85,9 @@ final class MdCarrierTextView: UITextView {
                 return false
             }
         }
-        // 只读承载非全篇态不供删除/剪切（253
+        // 只读承载非焦点区态不供删除/剪切（253
         // 菜单删除闪退同族可用性单点）：选区
-        // 删除只认全篇虚拟选区，局部选区只供
+        // 删除只认焦点区虚拟选区，局部选区只供
         // 复制/全选系统面。
         if action == #selector(delete(_:))
             || action == #selector(cut(_:)) {
@@ -92,44 +98,50 @@ final class MdCarrierTextView: UITextView {
     }
 
     override func copy(_ sender: Any?) {
-        if selectionEditor?.copyDocSelectAll() == true {
+        if selectionEditor?.copyFocusSelectAll() == true {
             return
         }
         super.copy(sender)
     }
 
     override func cut(_ sender: Any?) {
-        if let ed = selectionEditor, ed.docSelectAll {
-            ed.copyDocSelectAll()
-            ed.deleteDocSelectAll()
+        if let ed = selectionEditor, ed.focusSelectAllActive {
+            ed.copyFocusSelectAll()
+            ed.deleteFocusSelectAll()
             return
         }
         super.cut(sender)
     }
 
     override func paste(_ sender: Any?) {
-        if let ed = selectionEditor, ed.docSelectAll {
+        if let ed = selectionEditor, ed.focusSelectAllActive {
             if let nodes = ClipboardInlines
                 .readPasteboardBlocks(),
-               ed.replaceDocWithBlocks(
+               ed.replaceFocusSelectAllWithBlocks(
                    nodes: nodes) {
                 return
             }
-            if ed.pasteDocSelectAllText() { return }
+            if ed.pasteFocusSelectAllText() { return }
             // 无文本载荷（图片等）：承载无成块
-            // 分流面，只删全篇并记行，不静默吞。
+            // 分流面，只删焦点区并记行，不静默吞。
             DiagLog.shared.log(.info,
                 "EDIT sel carrier paste non-text"
                 + " src=editor-selection")
-            ed.deleteDocSelectAll()
+            ed.deleteFocusSelectAll()
             return
         }
         super.paste(sender)
     }
 
     override func selectAll(_ sender: Any?) {
-        // 全选认本承载区域（用户 17:57 裁定），
-        // 系统原生单源。
+        // 全选认模型焦点区单点（F6）：承载为
+        // 预览隔断只选本块，投影即本承载全长。
+        if let ed = selectionEditor,
+           let bid = carrierBlockId {
+            _ = ed.beginFocusSelectAll(
+                anchorId: bid, hostBlockIds: [bid],
+                src: "editor-selection-carrier")
+        }
         super.selectAll(sender)
     }
 
@@ -138,12 +150,12 @@ final class MdCarrierTextView: UITextView {
             "EDIT menu action=delete loc="
             + "\(selectedRange.location) len="
             + "\(selectedRange.length) carrier=1"
-            + " docAll=\(docOn ? 1 : 0)"
+            + " focusAll=\(focusOn ? 1 : 0)"
             + " src=editor-menu")
-        if selectionEditor?.deleteDocSelectAll() != nil {
+        if selectionEditor?.deleteFocusSelectAll() != nil {
             return
         }
-        // 非全篇态只读承载删除恒空转记行，不
+        // 非焦点区态只读承载删除恒空转记行，不
         // 落 super.delete（253 闪退面同替）。
     }
 }
@@ -210,11 +222,12 @@ struct MdTextGroupView: UIViewRepresentable {
         tv.baseInteractive = interactive
         tv.baseCharTap = onCharTap != nil
         tv.selectionEditor = selectionEditor
+        tv.carrierBlockId = displayBlockId
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
             || onCharTap != nil
         tv.attributedText = attr
-        // 注册即按当前全篇态对齐（全篇态中
+        // 注册即按当前焦点区态对齐（焦点区态中
         // 新承载入册即全蓝）。
         selectionEditor?.registerMdCarrier(tv)
         context.coordinator.attach(to: tv, parent: self)
@@ -237,8 +250,8 @@ struct MdTextGroupView: UIViewRepresentable {
         context.coordinator.parent = self
         context.coordinator.syncMathTap(tv)
         tv.textColor = textColor
-        // 基态每拍写回、全篇态不被 update 覆盖：
-        // 有效可选性/交互认全篇态优先（方案 A
+        // 基态每拍写回、焦点区态不被 update 覆盖：
+        // 有效可选性/交互认焦点区态优先（方案 A
         // 同批处理 updateUIView 可选性写回）。
         tv.baseInteractive = interactive
         tv.baseCharTap = onCharTap != nil
@@ -246,20 +259,23 @@ struct MdTextGroupView: UIViewRepresentable {
             tv.selectionEditor?.unregisterMdCarrier(tv)
             tv.selectionEditor = selectionEditor
         }
-        let docOn = selectionEditor?.docSelectAll
-            == true
-        tv.isSelectable = docOn || interactive
-        tv.isUserInteractionEnabled = docOn
+        tv.carrierBlockId = displayBlockId
+        let focusOn = displayBlockId.map { bid in
+            selectionEditor?.focusSelectAllIds?
+                .contains(bid) == true
+        } ?? false
+        tv.isSelectable = focusOn || interactive
+        tv.isUserInteractionEnabled = focusOn
             || interactive || onCharTap != nil
         // 换串即重挂脚注锚点（新串可能带新 ref；
         // 未换串且已挂则不重复扫）。
         let changed = Self.swap(tv, to: attr, via: "ui")
-        // 换串重置选区：全篇态重申全长绘制；
+        // 换串重置选区：焦点区态重申全长绘制；
         // 注册对齐同拍（新入册/编辑器变更）。
         if let selectionEditor {
             selectionEditor.registerMdCarrier(tv)
-        } else if docOn {
-            tv.applyDocSelectAll(true)
+        } else if focusOn {
+            tv.applyFocusSelectAll(true)
         }
         if changed || !MdAnchorRegistry.shared.isBound(tv) {
             MdAnchorRegistry.shared.rebind(
@@ -451,9 +467,9 @@ struct MdTextGroupView: UIViewRepresentable {
         @discardableResult
         func handleTap(pointInTv point: CGPoint)
             -> Bool {
-            // 全篇态字符/公式点按不路由（选区面
+            // 焦点区态字符/公式点按不路由（选区面
             // 优先，塌缩清态走选区回调）。
-            if parent.selectionEditor?.docSelectAll
+            if parent.selectionEditor?.focusSelectAllActive
                 == true { return false }
             guard let tv = textView else { return false }
             var p = point
@@ -522,19 +538,19 @@ struct MdTextGroupView: UIViewRepresentable {
             mathTapRecognizer = nil
             textView = nil
         }
-        /// 全篇态承载选区塌缩即清全篇态（点按
+        /// 焦点区态承载选区塌缩即清焦点区态（点按
         /// 他处收起选区不留残留，与编辑宿主
         /// noteNativeSelection 同口径）；程序化
-        /// sync 写选区经 applyingDocSelection
+        /// sync 写选区经 applyingFocusSelection
         /// 守卫不误清。
         func textViewDidChangeSelection(
             _ textView: UITextView
         ) {
             guard let carrier = textView
                     as? MdCarrierTextView,
-                  !carrier.applyingDocSelection,
+                  !carrier.applyingFocusSelection,
                   let ed = carrier.selectionEditor,
-                  ed.docSelectAll,
+                  ed.focusSelectAllActive,
                   textView.selectedRange.length == 0
             else { return }
             ed.noteNativeSelection(length: 0)
@@ -547,8 +563,8 @@ struct MdTextGroupView: UIViewRepresentable {
                       in characterRange: NSRange,
                       interaction: UITextItemInteraction)
             -> Bool {
-            // 全篇态链接不打开（选区面优先）。
-            if parent.selectionEditor?.docSelectAll
+            // 焦点区态链接不打开（选区面优先）。
+            if parent.selectionEditor?.focusSelectAllActive
                 == true { return false }
             let r = parent.onOpenURL(URL)
             DiagLog.shared.log(

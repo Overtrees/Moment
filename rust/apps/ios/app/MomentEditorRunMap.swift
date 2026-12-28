@@ -694,77 +694,57 @@ enum RunFormation {
     }
 }
 
-// ── 全选范围单点（卡隔断一致性）──
+// ── 全选宿主投影（线H F6）──
 extension RunCoordinator {
-    /// 全选范围单点（卡隔断一致性，246 真机：
-    /// 上文本+卡段+下文本同游程，系统全选整
-    /// 宿主致复制含卡上文本、手柄视觉只在卡
-    /// 下区）：焦点文本区 = 光标段向两侧扩至
-    /// 卡面段（callout/math/code 编辑面，quote
-    /// 文本面不隔断）为界；光标在卡面段内只
-    /// 选本段。行内原子占位不切界（249 真机：
-    /// 段内卡型原子切界致混排行末全选只覆盖
-    /// 最近原子、文本行全选止于混排首原子，
-    /// 日志 20-41 scope len=1/250 of 256）——
-    /// 全选一次覆盖文本+同行原子混排整区，
-    /// 隔断只认卡面整段。回范
-    /// 围即选区真值，复制/剪切/删除/粘贴覆
-    /// 打同认 selectedRange 不另扩。空段（焦点
-    /// 区零长，2026-12-28 双栏审计漏网）：回光
-    /// 标位零长范围、不回 nil——回 nil 令消费
-    /// 方回落系统全选整宿主，空段全选漏出卡
-    /// 隔断外文本；零长即无选区，消费方认之
-    /// 不再以 length>0 把关回落。
+    /// 全选范围认模型全文焦点区单点，本面只
+    /// 做坐标投影：光标段为锚、宿主段集为界
+    /// 判虚拟态，投影区间 = 游程段在本宿主
+    /// 的并集（跨栏时邻栏宿主同投影绘制，
+    /// 复制/删除认模型账面不认本区间）。空
+    /// 段焦点区回零长不回 nil（回 nil 令消
+    /// 费方回落系统全选整宿主漏出隔断外）。
     func selectAllScope(
         tv: UITextView) -> NSRange? {
         let segs = runMap.segments
-        guard !segs.isEmpty else {
-            // 段表空而宿主在位：同回零长不回落
-            // 系统全选（位置钳宿主长内）。
+        guard !segs.isEmpty, let ed = editor else {
             let at = min(tv.selectedRange.location,
                          tv.textStorage.length)
             DiagLog.shared.log(.info,
                 "EDIT sel select-all scope loc=\(at)"
-                + " len=0 caret="
-                + "\(tv.selectedRange.location)"
-                + " segs=none src=editor-selection")
+                + " len=0 segs=none "
+                + "src=editor-selection")
             return NSRange(location: at, length: 0)
         }
         let caret = tv.selectedRange.location
-        func isCardFace(_ b: BlockState) -> Bool {
-            guard let f = RunStyle.editFace(b)
-            else { return false }
-            return f.kind != .quote
-        }
-        var idx = segs.firstIndex {
+        let idx = segs.firstIndex {
             caret <= $0.range.location
                 + $0.range.length
         } ?? segs.count - 1
-        if isCardFace(segs[idx].block) {
-            return segs[idx].range
+        let (ids, virtual) = ed.beginFocusSelectAll(
+            anchorId: segs[idx].block.id,
+            hostBlockIds: Set(segs.map(\.block.id)),
+            src: "editor-selection")
+        let idSet = Set(ids)
+        let mine = segs.filter {
+            idSet.contains($0.block.id)
         }
-        var lo = idx
-        while lo > 0,
-              !isCardFace(segs[lo - 1].block) {
-            lo -= 1
+        guard let first = mine.first,
+              let last = mine.last else {
+            return NSRange(
+                location: min(caret,
+                              tv.textStorage.length),
+                length: 0)
         }
-        var hi = idx
-        while hi + 1 < segs.count,
-              !isCardFace(segs[hi + 1].block) {
-            hi += 1
-        }
-        let start = segs[lo].range.location
-        let end = segs[hi].range.location
-            + segs[hi].range.length
-        // end==start（空段焦点区）回零长范围
-        // （见函数注），不回 nil 回落系统全选。
+        let start = first.range.location
+        let end = last.range.location
+            + last.range.length
         DiagLog.shared.log(.info,
-            "EDIT sel select-all scope loc=\(start)"
-            + " len=\(end - start) caret=\(caret)"
-            + " segs=\(lo)-\(hi)/\(segs.count)"
-            + " src=editor-selection")
+            "EDIT sel select-all project "
+            + "loc=\(start) len=\(end - start) "
+            + "caret=\(caret) blocks=\(ids.count) "
+            + "virtual=\(virtual ? 1 : 0) "
+            + "src=editor-selection")
         return NSRange(location: start,
                        length: end - start)
     }
-
 }

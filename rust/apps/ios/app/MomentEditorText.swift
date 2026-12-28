@@ -133,6 +133,21 @@ struct BlockTextView: UIViewRepresentable {
         tv.onCopyRuns = { attr, range in
             coord.copyRuns(attr, range: range)
         }
+        // 全选同注入（线H F6）：块面与游程面
+        // 同认模型全文焦点区，quote 块面扩相
+        // 邻文本、卡面只选本块；投影即整块。
+        tv.onSelectAllScope = { [weak tv] _ in
+            guard let tv, let ed = editor else {
+                return nil
+            }
+            _ = ed.beginFocusSelectAll(
+                anchorId: block.id,
+                hostBlockIds: [block.id],
+                src: "editor-selection-block")
+            return NSRange(
+                location: 0,
+                length: tv.textStorage.length)
+        }
         tv.onPasteInlines = { [weak tv] children in
             guard let tv else { return false }
             return coord.handlePasteInlines(
@@ -170,21 +185,22 @@ struct BlockTextView: UIViewRepresentable {
         // 真量测；代码块宽随最长行不冻结。
         if tv.markedTextRange != nil,
            block.type != "codeBlock" {
-            let coord = context.coordinator
             var top: CGFloat = -1
             if let end = tv.position(
                 from: tv.beginningOfDocument,
                 offset: tv.selectedRange.location) {
                 top = tv.caretRect(for: end).minY
             }
-            if coord.composeFrozenH > 0, top >= 0,
-               abs(top - coord.composeCaretTop) < 0.5,
+            let session = (tv as? EditorTextView)?.compose
+            if let session, session.frozenH > 0,
+               top >= 0,
+               abs(top - session.caretTop) < 0.5,
                abs(w - tv.bounds.width) < 0.5 {
                 return CGSize(
                     width: w,
-                    height: coord.composeFrozenH)
+                    height: session.frozenH)
             }
-            coord.composeCaretTop = top
+            (tv as? EditorTextView)?.compose.caretTop = top
         }
         // TextKit 2 惰性布局：长文本 sizeThatFits 只统
         // 计已布局片段、回报偏小高度——内容总高被算小
@@ -222,7 +238,7 @@ struct BlockTextView: UIViewRepresentable {
         let h = tv.sizeThatFits(CGSize(
             width: w, height: .greatestFiniteMagnitude)).height
         if tv.markedTextRange != nil {
-            context.coordinator.composeFrozenH = h
+            (tv as? EditorTextView)?.compose.frozenH = h
         }
         if !sigKey.isEmpty {
             context.coordinator.sizeCacheSig = sigKey
@@ -486,38 +502,15 @@ struct BlockTextView: UIViewRepresentable {
                 tv, ed: ed,
                 coordinator: context.coordinator)
         }
-        // 已聚焦块的光标落点请求（斜杠行内命令/转块后
-        // 落 token 起点）：视图已持焦点时直接落选区。
+        // 已聚焦块的光标落点请求（斜杠行内命
+        // 令/转块后落 token 起点）：持焦直投
+        // 单点，focusBlockId 退役归 didBegin/
+        // didEnd 收口（fix_editor_tap_session）。
         if let ed = editor, ed.focusBlockId == block.id,
-           let off = ed.pendingCaretOffset,
+           ed.pendingCaretOffset != nil,
            tv.markedTextRange == nil,
            tv.isFirstResponder {
-            // 落点/选长经字符→UTF-16 换算单点投递
-            // （audit_full_20261129 A-1）。
-            let text = tv.text ?? ""
-            let caretChar = min(off, text.count)
-            let caretNow = EditorModel.utf16Offset(
-                text: text, charOffset: caretChar)
-            let selEnd = EditorModel.utf16Offset(
-                text: text,
-                charOffset: min(
-                    caretChar + ed.pendingSelectionLength,
-                    text.count))
-            tv.selectedRange = NSRange(
-                location: caretNow, length: max(0, selEnd - caretNow))
-            // 意图不清账（fix_editor_tap_session）：
-            // isFirstResponder 只证响应者受理、非
-            // 会话已建立——本支与认领支同点清账是
-            // 0.9.115 意图早亡的第二清账点。落点副
-            // 产物（落点/选长）照清；focusBlockId
-            // 的退役归 didBeginEditing 单点，本支
-            // 服务的已编辑块（begin 先于意图发生）
-            // 其残留意图由 didEndEditing 的撤销单
-            // 点收口，有界不悬空。
-            let gen = ed.caretIntentGen
-            DispatchQueue.main.async {
-                ed.clearCaretIntent(ifGen: gen)
-            }
+            deliverBlockCaret(tv, ed: ed, via: "pending")
         }
         // 行内标签的非编辑态刷新（HT236）：
         // 编辑中（第一响应者）不刷新——键入期恒字
@@ -534,6 +527,32 @@ struct BlockTextView: UIViewRepresentable {
             DiagLog.shared.log(.info,
                 "EDIT hashtag tags \(block.id) n=\(n)")
         }
+    }
+
+    /// 块面落点投递（线H F7）：本体认模型
+    /// 单点，本面只供块内坐标换算（认活串
+    /// 文本）与 typing 刷新；意图退役归
+    /// didBegin、pending 同步消费。
+    private func deliverBlockCaret(
+        _ tv: UITextView, ed: EditorModel,
+        via: String) {
+        let text = tv.text ?? ""
+        ed.deliverCaretIntent(
+            tv: tv, block: block, via: via,
+            retireFocus: false,
+            rangeFor: { caretChar, selEndChar in
+                let loc = EditorModel.utf16Offset(
+                    text: text, charOffset: caretChar)
+                let endLoc = EditorModel.utf16Offset(
+                    text: text, charOffset: selEndChar)
+                return NSRange(
+                    location: loc,
+                    length: max(0, endLoc - loc))
+            },
+            refreshTyping: {
+                (tv as? EditorTextView)?
+                    .refreshTypingAfterTap()
+            })
     }
 
     /// 初始落焦认领的尝试单点（补丁债偿还批一
@@ -602,25 +621,7 @@ struct BlockTextView: UIViewRepresentable {
             ed.recordCreateClaim(ok: true,
                                  inWindow: tv.window != nil)
             ed.logCreateFocusTiming()
-            let text = tv.text ?? ""
-            let caretChar: Int
-            if let off = ed.pendingCaretOffset {
-                caretChar = min(off, text.count)
-                let gen = ed.caretIntentGen
-                DispatchQueue.main.async {
-                    ed.clearCaretIntent(ifGen: gen)
-                }
-            } else if ed.focusCaretEnd {
-                caretChar = text.count
-            } else {
-                caretChar = 0
-            }
-            // 落点经字符→UTF-16 换算单点投递
-            // （audit_full_20261129 A-1）。
-            let caret = EditorModel.utf16Offset(
-                text: text, charOffset: caretChar)
-            tv.selectedRange = NSRange(location: caret,
-                                       length: 0)
+            deliverBlockCaret(tv, ed: ed, via: "claim")
         } else {
             ed.createClaimAttempts += 1
             if ed.createClaimAttempts >= 3 {
@@ -717,47 +718,7 @@ struct BlockTextView: UIViewRepresentable {
         }
         coordinator.focusClaimFor = nil
         coordinator.focusClaimAttempts = 0
-        let text = tv.text ?? ""
-        let caretChar: Int
-        if let off = ed.pendingCaretOffset {
-            caretChar = min(off, text.count)
-            let gen = ed.caretIntentGen
-            DispatchQueue.main.async {
-                ed.clearCaretIntent(ifGen: gen)
-            }
-        } else if ed.focusCaretEnd {
-            caretChar = text.count
-        } else {
-            caretChar = 0
-        }
-        // E2/F-11：选区长度随落点一并投递（撤销
-        // 恢复的非零选区；其余路径恒 0 = 纯光标）。
-        // 落点/选长经字符→UTF-16 换算单点投递
-        // （audit_full_20261129 A-1）。
-        let caret = EditorModel.utf16Offset(
-            text: text, charOffset: caretChar)
-        let selEnd = EditorModel.utf16Offset(
-            text: text,
-            charOffset: min(
-                caretChar + ed.pendingSelectionLength,
-                text.count))
-        tv.selectedRange = NSRange(
-            location: caret, length: max(0, selEnd - caret))
-        // 意图退役不在此处（fix_editor_tap_
-        // session 更正）：旧形态在 claim 回 true
-        // 的下一周期即清 focusBlockId——但回 true
-        // 只证响应者受理、不证会话建立（begin 可
-        // 能永不到达，0.9.115 真机账）；意图是
-        // begin 之前唯一持门状态，清早一拍门即
-        // 回关、滞后的会话接合被拆除。成功路径
-        // 的意图退役单点 = Coordinator.textView-
-        // DidBeginEditing；本处只清选长（投递副
-        // 产物、与会话存亡无关）。失败耗尽与撤
-        // 销面（endEditing/done/删块）的清账不
-        // 在此列、逐字不变。
-        if ed.pendingCaretOffset == nil {
-            ed.pendingSelectionLength = 0
-        }
+        deliverBlockCaret(tv, ed: ed, via: "claim")
     }
 
     /// 入窗时补认领未决聚焦请求（与 attempt-

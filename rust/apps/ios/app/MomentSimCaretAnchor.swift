@@ -328,19 +328,18 @@ extension AuditMdRunner {
             // foldPending 时冻结命中必为 nil）。
             if let rc4 = tv.delegate
                 as? RunCoordinator {
-                rc4.composeFrozenH = tv.bounds.height
-                rc4.composeFoldPending = false
+                tv.compose.frozenH = tv.bounds.height
+                tv.compose.foldPending = false
                 let frozen = rc4.composeFrozenSize(
                     tv, width: tv.bounds.width)
-                rc4.composeFoldPending = true
+                tv.compose.foldPending = true
                 let foldFree = rc4.composeFrozenSize(
                     tv, width: tv.bounds.width)
-                rc4.composeFoldPending = false
+                tv.compose.foldPending = false
                 // 233 看门狗锁：退化/超容量必放行、
                 // 同行增长未超容量不放行（负对照
                 // folds 恒 0 形态必红）。
-                let wd = RunCoordinator
-                    .composeFoldWatchdog
+                let wd = ComposeSession.foldWatchdog
                 let wdPass = wd(-1, 10, 0, 40)
                     && wd(0, 50, 0, 40)
                     && !wd(0, 10, 0, 40)
@@ -350,10 +349,8 @@ extension AuditMdRunner {
                 // 态必红）+折行增量 needed（冻
                 // 结/帧取大+步长，负对照全文量
                 // 测形态 needed 与步长无关必红）。
-                let due = RunCoordinator
-                    .composeCaretCheckDue
-                let fn = RunCoordinator
-                    .composeFoldNeeded
+                let due = ComposeSession.caretCheckDue
+                let fn = ComposeSession.foldNeeded
                 let flushPass = due(0, -1)
                     && !due(5, 0) && due(6, 0)
                     && due(3, 10)
@@ -390,14 +387,13 @@ extension AuditMdRunner {
             // 储长差（拼音 332→上屏缩短形态），
             // marked 区间内 lag 签名校正（258 lag2~4）；零 lag/区间外/
             // 非零选区/取消上屏负对照必拒。
-            let ce = RunCoordinator.composeCommitEnd
-            let lf = RunCoordinator.composeCommitLagFix
+            let ce = ComposeSession.commitEnd
+            let lf = ComposeSession.lagFix
             // 上屏末位 = 起点 7369 + 上屏长
             // (7665-(7701-332)=296) = 7665
             // （251 CI 景期望 7633 算术错假红，
             // 产品派生与存储长恒等）。
-            let ra = RunCoordinator
-                .composeCommitReassert
+            let ra = ComposeSession.reassertDue
             let commitPass = ce(7369, 332, 7701, 7665) == 7665
                 && ce(100, 10, 200, 190) == 100
                 && ce(100, 0, 200, 200) == nil
@@ -419,35 +415,28 @@ extension AuditMdRunner {
                 // 拒负对照）+ caretRect 分类
                 // （caretX=0 折行亲和 vs 同行
                 // 退化负对照，sel337 形态）。
-                && RunCoordinator
-                    .composeReassertPrev(
+                && ComposeSession.reassertPrev(
                         end: 337, lastUnit: 0x6587)
                     == 336
-                && RunCoordinator
-                    .composeReassertPrev(
+                && ComposeSession.reassertPrev(
                         end: 10, lastUnit: 0xDE00)
                     == 8
-                && RunCoordinator
-                    .composeReassertPrev(
+                && ComposeSession.reassertPrev(
                         end: 0, lastUnit: nil)
                     == nil
-                && RunCoordinator
-                    .commitCaretRectClass(
+                && ComposeSession.rectClass(
                         caretX: 135, caretY: 991,
                         prevX: 119, prevY: 991)
                     == "ok"
-                && RunCoordinator
-                    .commitCaretRectClass(
+                && ComposeSession.rectClass(
                         caretX: 0, caretY: 323,
                         prevX: 340, prevY: 290)
                     == "wrap-fwd"
-                && RunCoordinator
-                    .commitCaretRectClass(
+                && ComposeSession.rectClass(
                         caretX: 0, caretY: 323,
                         prevX: 112, prevY: 323)
                     == "degen"
-                && RunCoordinator
-                    .commitCaretRectClass(
+                && ComposeSession.rectClass(
                         caretX: 0, caretY: 323,
                         prevX: 0, prevY: 323)
                     == "degen"
@@ -460,9 +449,9 @@ extension AuditMdRunner {
                 && EditorView.followCaretKey(
                     rowKey: "run-x", blockId: "b1")
                     == "run-x"
-                && EditorModel.composeHeartbeatDue(
+                && ComposeSession.heartbeatDue(
                     now: 10, lastEventAt: 9)
-                && !EditorModel.composeHeartbeatDue(
+                && !ComposeSession.heartbeatDue(
                     now: 10, lastEventAt: 9.9)
             self.log("caret-anchor compose-commit "
                 + "\(commitPass ? "PASS" : "FAIL") "

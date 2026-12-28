@@ -170,8 +170,8 @@ final class EditorModel: ObservableObject {
     /// 清除面：进入文本编辑（didBeginEditing）、选
     /// 中块被删、再次退格撞另一原子块时覆写。
     @Published var selectedBlockId: String?
-    /// 全篇选区态（线 N 全选全篇）：纯视图态不落盘，逻辑在 Nav 段 docSelectAll 族；离开/点按/方向键清，零副作用。
-    @Published var docSelectAll = false
+    /// 焦点区全选虚拟态（F6/F9）：游程伸出宿主时记叶块 id 列，宿主只投影；全在宿主内恒 nil 认系统选区。纯视图态。
+    @Published var focusSelectAllIds: [String]?
     /// 空图占位点按 → 选图替换该块（EditorView 呈现）。
     @Published var showReplacePicker = false
     var replaceImageBlockId: String?
@@ -907,14 +907,14 @@ final class EditorModel: ObservableObject {
     }
     /// 面板横向锚（J2-F18）：触发块光标矩形窗口 X，
     /// textViewDidChange 调 updateSlash 时同步写入。
-    var slashAnchorX: CGFloat {
-        get { slashSession.anchorX }
-        set { slashSession.anchorX = newValue }
+    var slashAnchorRelX: CGFloat {
+        get { slashSession.anchorRelX }
+        set { slashSession.anchorRelX = newValue }
     }
     /// 面板纵向锚（B-03）：触发行窗上下缘+块 id；缺失/异块回退块底公式。
-    var slashAnchorTopY: CGFloat {
-        get { slashSession.anchorTopY }
-        set { slashSession.anchorTopY = newValue }
+    var slashAnchorRelTopY: CGFloat {
+        get { slashSession.anchorRelTopY }
+        set { slashSession.anchorRelTopY = newValue }
     }
     /// 光标行底/顶窗口 Y（量测账、非 Published：
     /// 219 窗位退出跟随签名、发布只剩 body 自激）。
@@ -937,9 +937,9 @@ final class EditorModel: ObservableObject {
             { caretWinTop = rect.minY; changed = true }
         if changed { publishTotal += 1; caretEventAt = CFAbsoluteTimeGetCurrent() }
     }
-    var slashAnchorBottomY: CGFloat {
-        get { slashSession.anchorBottomY }
-        set { slashSession.anchorBottomY = newValue }
+    var slashAnchorRelBottomY: CGFloat {
+        get { slashSession.anchorRelBottomY }
+        set { slashSession.anchorRelBottomY = newValue }
     }
     var slashAnchorBlockId: String? {
         get { slashSession.anchorBlockId }

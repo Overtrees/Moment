@@ -384,9 +384,10 @@ struct ImgTextBlockView: View {
             get: { ui.editing },
             set: { ui.editing = $0 })) {
             NavigationStack {
-                TextEditor(text: Binding(
+                ComposeTextEditor(text: Binding(
                     get: { ui.draft },
-                    set: { ui.draft = $0 }))
+                    set: { ui.draft = $0 }),
+                    src: "editor-card-field")
                     .padding(12)
                     .navigationTitle(Lang.t("sheet.imgtext_title"))
                     .navigationBarTitleDisplayMode(.inline)

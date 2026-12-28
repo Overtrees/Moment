@@ -15,6 +15,7 @@ extension EditorModel {
                      caretX: CGFloat? = nil,
                      caretLineTop: CGFloat? = nil,
                      caretLineBottom: CGFloat? = nil,
+                     anchorTV: EditorTextView? = nil,
                      selectionOnly: Bool = false) {
         // 光标行窗位单点喂入（noteCaretRect，
         // 同值不发布防 body 环）。
@@ -61,15 +62,19 @@ extension EditorModel {
                 // 横移即时跟随（不绑纵向位移条
                 // 件），纵向锚只在行真移位时写。
                 if let caretX {
-                    slashAnchorX = caretX
+                    notePanelAnchorX(blockId: block.id,
+                        windowX: caretX, tv: anchorTV)
                 }
-                if let caretLineTop,
-                   let caretLineBottom,
-                   abs(caretLineTop
-                       - slashAnchorTopY) > 0.5 {
-                    slashAnchorTopY = caretLineTop
-                    slashAnchorBottomY = caretLineBottom
-                    slashAnchorBlockId = block.id
+                if let caretX, let caretLineTop,
+                   let caretLineBottom, abs(caretLineTop
+                       - (panelAnchorWindowRect()?.minY
+                          ?? -9999)) > 0.5 {
+                    notePanelAnchor(blockId: block.id,
+                        windowRect: CGRect(x: caretX,
+                            y: caretLineTop, width: 0,
+                            height: caretLineBottom
+                                - caretLineTop),
+                        tv: anchorTV)
                 }
                 return
             }
@@ -234,24 +239,26 @@ extension EditorModel {
         guard query.count <= 30 else {
             close("queryTooLong"); return
         }
-        if let caretX { slashAnchorX = caretX }
-        if let caretLineTop, let caretLineBottom {
-            // 纵向行锚与触发块绑定（B-03）：面板只
-            // 对绑定块用行锚，异块/缺失走块底回退。
-            slashAnchorTopY = caretLineTop
-            slashAnchorBottomY = caretLineBottom
-            slashAnchorBlockId = block.id
+        if let caretX, let caretLineTop,
+           let caretLineBottom {
+            // 锚认宿主相对坐标单点（F11/B-03）。
+            notePanelAnchor(blockId: block.id,
+                windowRect: CGRect(x: caretX,
+                    y: caretLineTop, width: 0,
+                    height: caretLineBottom
+                        - caretLineTop),
+                tv: anchorTV)
+        } else if let caretX {
+            notePanelAnchorX(blockId: block.id,
+                windowX: caretX, tv: anchorTV)
         }
         if slashBlockId != block.id || slashQuery != query {
             // 新开面板/查询变更：选中归零（首行）。
             slashSel = 0
         }
         if slashBlockId != block.id {
-            // 面板新开打点（结果侧量测）：锚点 X 在位
-            // 与否据此判读 F18 链路。
-            DiagLog.shared.log(.trace,
-                "SLASH open id=\(block.id) "
-                + "anchorX=\(Int(slashAnchorX))")
+            // 面板新开打点（F18 链路判读）。
+            DiagLog.shared.log(.trace, "SLASH open id=\(block.id) anchorX=\(Int(panelAnchorWindowRect()?.minX ?? -1)) src=panel")
         }
         slashBlockId = block.id
         slashQuery = query
@@ -277,10 +284,7 @@ extension EditorModel {
         slashSel = 0
         slashBrowse = true
         slashBlockId = sel.block.id
-        // 与 refreshSlash 同口径写入窗口系光标锚，
-        // 避免浏览入口无锚时 slashLayer 回退到
-        // editorScroll.frameMinY（浮层 .position
-        // 不同系，面板不跟光标）。
+        // 浏览入口同写相对锚（F11），免浮层回退。
         if let tv = tvForBlock(sel.block.id),
            let end = tv.position(
                from: tv.beginningOfDocument,
@@ -288,15 +292,10 @@ extension EditorModel {
                    + tv.selectedRange.length) {
             let rect = tv.convert(
                 tv.caretRect(for: end), to: nil)
-            slashAnchorX = rect.minX
-            slashAnchorTopY = rect.minY
-            slashAnchorBottomY = rect.maxY
-            slashAnchorBlockId = sel.block.id
+            notePanelAnchor(blockId: sel.block.id,
+                            windowRect: rect, tv: tv)
         }
-        DiagLog.shared.log(.trace,
-            "EDIT slash browse \(sel.block.id) "
-            + "anchorX=\(Int(slashAnchorX)) "
-            + "anchorY=\(Int(slashAnchorTopY))")
+        DiagLog.shared.log(.trace, "EDIT slash browse \(sel.block.id) anchorX=\(Int(panelAnchorWindowRect()?.minX ?? -1)) anchorY=\(Int(panelAnchorWindowRect()?.minY ?? -1)) src=panel")
     }
 
     /// 活选区现取：字符口径 (块, 父表, 起点,

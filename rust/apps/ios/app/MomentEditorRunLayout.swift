@@ -561,78 +561,42 @@ extension RunCoordinator {
               let seg = runMap.segment(forBlockId: fid)
         else { return }
         let block = seg.block
-        let caretChar: Int
-        if let off = ed.pendingCaretOffset {
-            caretChar = min(off, block.text.count)
-        } else {
+        if ed.pendingCaretOffset == nil {
             let caretBlockId = runMap.locate(
                 tv.selectedRange.location)?.block.id
             guard caretBlockId != fid else {
                 DiagLog.shared.logOnce("deliver-hold-\(fid)", .info, "EDIT deliver hold \(fid) sel=\(tv.selectedRange.location) src=editor-run")
-                // 光标已在落点段（重建选区复位
-                // 入新段）亦须同拍迁移会话：
-                // 程序化落点无选区回调、editing-
-                // BlockId 不自随光标（fix_plain_
-                // text_enter_sync）。
+                // 光标已在落点段亦同拍迁移会话
+                // +退役意图（零扰口径不变）。
                 ed.landEditingSession(to: fid, via: "deliver")
-                retireDeliveredFocus(ed, fid)
+                if ed.focusBlockId == fid {
+                    ed.focusBlockId = nil
+                }
                 return
             }
-            caretChar = ed.focusCaretEnd
-                ? block.text.count : 0
         }
-        let loc = seg.range.location
-            + EditorModel.utf16Offset(
-                text: block.text,
-                charOffset: caretChar)
-        let endLoc = seg.range.location
-            + EditorModel.utf16Offset(
-                text: block.text,
-                charOffset: min(
-                    caretChar + ed.pendingSelectionLength,
-                    block.text.count))
-        DiagLog.shared.crumb("EDIT deliver-step \(fid) caret=\(loc) pending=\(ed.pendingCaretOffset ?? -1)")
-        tv.selectedRange = NSRange(location: loc, length: max(0, endLoc - loc))
-        DiagLog.shared.crumb("EDIT deliver-step done")
-        // 落点同拍迁移会话（fix_plain_text_
-        // enter_sync）：split 等结构 op 已在
-        // 模型面迁移，本面兜其余 focus 意图
-        // 落点（桥 focus/插图/斜杠锻造），
-        // 会话恒随光标段、不滞留源段认错
-        // 组字/同步目标。
-        ed.landEditingSession(to: fid, via: "deliver")
-        (tv as? EditorTextView)?.navBlockId = fid
-        // 程序化落点不触发选区回调：输入属性随落
-        // 点同拍刷新（refreshTypingAttributes 单
-        // 点注），防上一段 spacingBefore 残留致新
-        // 行步长 33/45 不均。
-        refreshTypingAttributes(tv, for: block, reason: "deliver")
-        noteCaretWinBottom(tv)
-        // pending 同拍消费清零（fix_ios_panel129_
-        // freeze）：旧 async 清除在 body 更新环内
-        // 被饿死，pending 永在位使 updateUIView
-        // 每轮重投递、noteCaretWinBottom 每轮发
-        // 布，环自持整页卡死。投递即消费，同步
-        // 清零是消费语义本身；Diag 记决策。
-        retireDeliveredFocus(ed, fid)
-        if ed.pendingCaretOffset != nil {
-            ed.pendingCaretOffset = nil
-            ed.pendingSelectionLength = 0
-            DiagLog.shared.log(.trace,
-                "EDIT caret deliver consumed "
-                + "pending block=\(fid)")
-        }
-        // 跨段选区恢复收尾（线X C2）：恒为最后一笔。
-        ed.applyPendingSpanRestore()
-    }
-    /// 投递成功退役 focus 意图（公式后光标修复）：旧路 focus 长驻致 didEnd 误判转移、辞焦无光标。
-    private func retireDeliveredFocus(
-        _ ed: EditorModel, _ fid: String) {
-        if ed.focusBlockId == fid {
-            ed.focusBlockId = nil
-            DiagLog.shared.log(.info,
-                "EDIT focus retire delivered \(fid)")
-        }
+        // 投递本体认模型单点（线H F7），本面
+        // 只供游程坐标换算与 typing 刷新。
+        ed.deliverCaretIntent(
+            tv: tv, block: block, via: "deliver",
+            retireFocus: true,
+            rangeFor: { caretChar, selEndChar in
+                let loc = seg.range.location
+                    + EditorModel.utf16Offset(
+                        text: block.text,
+                        charOffset: caretChar)
+                let endLoc = seg.range.location
+                    + EditorModel.utf16Offset(
+                        text: block.text,
+                        charOffset: selEndChar)
+                return NSRange(
+                    location: loc,
+                    length: max(0, endLoc - loc))
+            },
+            refreshTyping: {
+                self.refreshTypingAttributes(
+                    tv, for: block, reason: "deliver")
+            })
     }
     /// 缘饰呈现刷新（与布局量测分离，fix_run_
     /// decor_todo_hashtag）：池内既有缘饰子视图

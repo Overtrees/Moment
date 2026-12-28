@@ -456,6 +456,10 @@ struct TitleTextField: UIViewRepresentable {
         var text: Binding<String>?
         var onBeginEditing: (() -> Void)?
         var onEndEditing: (() -> Void)?
+        /// 组字会话账（线H F8）：标题面与正文
+        /// 同 ComposeSession 单源，提交拍真往
+        /// 返重断言认 noteComposeState 单点。
+        var compose = ComposeSession()
 
         init(control: TitleFieldControl) {
             self.control = control
@@ -465,7 +469,8 @@ struct TitleTextField: UIViewRepresentable {
         /// Binding setter 等价），不在此触发提
         /// 交。
         @objc func editingChanged(_ f: UITextField) {
-            control.composing = f.markedTextRange != nil
+            control.composing = f.noteComposeState(
+                &compose, src: "editor-title")
             text?.wrappedValue = f.text ?? ""
         }
 
@@ -482,6 +487,7 @@ struct TitleTextField: UIViewRepresentable {
             _ f: UITextField) {
             // 收敛律：无条件回写 false + 清记号。
             control.composing = false
+            compose = ComposeSession()
             control.pendingCaret = nil
             if control.focused {
                 control.focused = false
@@ -504,7 +510,8 @@ struct TitleTextField: UIViewRepresentable {
 
         func textFieldDidChangeSelection(
             _ f: UITextField) {
-            control.composing = f.markedTextRange != nil
+            control.composing = f.noteComposeState(
+                &compose, src: "editor-title")
             if let r = f.selectedTextRange {
                 control.caretUTF16 = f.offset(
                     from: f.beginningOfDocument,

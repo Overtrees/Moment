@@ -9,20 +9,13 @@ import UIKit
 
 extension EditorModel {
     /// 组字心跳重臂跟随（双栏看不到输入栏
-    /// 根治）：组字同行拍 flush 早退跳过
-    /// noteCaret、caretScrollSig 恒不变，
-    /// 输入行沉键盘下/顶出带外时跟随触发
-    /// 饥饿、重试耗尽无重臂。心跳只盖光标
-    /// 事件戳（节流 0.3s、不量 caretRect
-    /// 不加重组字 lag），followCaret 据真
-    /// 矩形裁决、在带内 delta=0 静默。
-    static func composeHeartbeatDue(
-        now: TimeInterval,
-        lastEventAt: TimeInterval
-    ) -> Bool { now - lastEventAt > 0.3 }
+    /// 根治）：同行拍 flush 早退跳过 noteCaret
+    /// 时心跳盖光标事件戳（节流判据认
+    /// ComposeSession 单源），followCaret 据
+    /// 真矩形裁决、在带内静默。
     func noteComposeHeartbeat() {
         let now = CFAbsoluteTimeGetCurrent()
-        guard Self.composeHeartbeatDue(
+        guard ComposeSession.heartbeatDue(
             now: now, lastEventAt: caretEventAt)
         else { return }
         caretEventAt = now
@@ -343,7 +336,7 @@ extension EditorView {
                 DiagLog.shared.logOnce(
                     "caret-transient-hold-\(surface)"
                         + "-\(key)-\(Int(rowBottom))"
-                        + "-\(ui.followChainSeq)",
+                        + "-\(ui.followChainSeqByKey[surface] ?? 0)",
                     .info,
                     "EDIT caret transient-hold "
                     + "key=\(key) surface=\(surface) "
@@ -369,7 +362,7 @@ extension EditorView {
             DiagLog.shared.logOnce(
                 "caret-transient-accept-\(surface)"
                     + "-\(key)-\(Int(rowBottom))"
-                    + "-\(ui.followChainSeq)",
+                    + "-\(ui.followChainSeqByKey[surface] ?? 0)",
                 .info,
                 "EDIT caret transient-accept "
                 + "key=\(key) surface=\(surface) "
@@ -405,14 +398,14 @@ extension EditorView {
             if ui.followChainRevealedByKey[surface] == true {
                 DiagLog.shared.logOnce(
                     "caret-reveal-verified-\(surface)"
-                        + "-\(key)-\(ui.followChainSeq)",
+                        + "-\(key)-\(ui.followChainSeqByKey[surface] ?? 0)",
                     .info,
                     "EDIT caret reveal verified "
                     + "key=\(key) surface=\(surface) "
                     + "caretBottom=\(Int(rowBottom)) "
                     + "kbTop=\(Int(kbTop)) "
                     + "target=\(Int(targetBottom)) "
-                    + "chain=\(ui.followChainSeq) src=editor-caret")
+                    + "chain=\(ui.followChainSeqByKey[surface] ?? 0) src=editor-caret")
                 ui.followChainRevealedByKey[surface] = false
                 // 落定复检（线 W）：verified 采样在
                 // 推滚落点、布局增长（空游程高钳
@@ -458,7 +451,7 @@ extension EditorView {
         // 检再推同链；终局值逐推更新供 exhausted
         // 行对账。
         if ui.followChainRevealedByKey[surface] != true {
-            ui.followChainSeq += 1
+            ui.followChainSeqByKey[surface, default: 0] += 1
             ui.followChainRevealedByKey[surface] = true
             ui.followChainSettleCheckedByKey[surface] = false
             ui.followSettleWorkByKey[surface]?.cancel()
@@ -484,7 +477,7 @@ extension EditorView {
             ui.followLastClampShortByKey[surface] = want - clamped
             DiagLog.shared.logOnce(
                 "caret-reveal-\(surface)-\(key)"
-                    + "-\(ui.followChainSeq)"
+                    + "-\(ui.followChainSeqByKey[surface] ?? 0)"
                     + "-\(want - clamped > 0.5 ? 1 : 0)"
                     + "-\(Int(clamped / 8))",
                 .info,
@@ -507,7 +500,7 @@ extension EditorView {
                 + "marked=\(sampleMarked) "
                 + "contentCaret="
                 + "\(Int(rowBottom + sv.contentOffset.y)) "
-                + "chain=\(ui.followChainSeq) src=editor-caret")
+                + "chain=\(ui.followChainSeqByKey[surface] ?? 0) src=editor-caret")
             ui.noteFollowTarget(
                 surface, offset: clamped)
             UIView.animate(
@@ -565,12 +558,26 @@ extension EditorView {
         guard let markerY =
                 ui.caretMarkerWinYByKey[surface],
               markerY > 0
-        else { return }
+        else {
+            // 回落路触发定责（F10）：滚动面未注册
+            // 且标记亦缺失，推滚无执行面必记行，
+            // 不静默 return 致链终局不可判。
+            DiagLog.shared.logOnce(
+                "caret-reveal-marker-miss-\(surface)"
+                    + "-\(key)",
+                .warn,
+                "EDIT caret reveal key=\(key) "
+                + "surface=\(surface) "
+                + "fallback=marker-miss "
+                + "reason=scroll-unregistered "
+                + "src=editor-caret")
+            return
+        }
         let anchorY = min(0.95, max(0.05,
             (markerY - delta - win.minY)
                 / win.height))
         if ui.followChainRevealedByKey[surface] != true {
-            ui.followChainSeq += 1
+            ui.followChainSeqByKey[surface, default: 0] += 1
             ui.followChainRevealedByKey[surface] = true
             ui.followChainSettleCheckedByKey[surface] = false
             ui.followSettleWorkByKey[surface]?.cancel()
@@ -582,10 +589,11 @@ extension EditorView {
         ui.followLastClampShortByKey[surface] = 0
         DiagLog.shared.logOnce(
             "caret-reveal-marker-\(surface)-\(key)"
-                + "-\(ui.followChainSeq)",
+                + "-\(ui.followChainSeqByKey[surface] ?? 0)",
             .info,
             "EDIT caret reveal key=\(key) "
             + "surface=\(surface) fallback=marker "
+            + "reason=scroll-unregistered "
             + "caretBottom=\(Int(rowBottom)) "
             + "kbTop=\(Int(kbTop)) "
             + "target=\(Int(targetBottom)) "
@@ -640,7 +648,7 @@ extension EditorView {
         }
         DiagLog.shared.logOnce(
             "caret-reveal-exhausted-\(surface)"
-                + "-\(key)-\(ui.followChainSeq)",
+                + "-\(key)-\(ui.followChainSeqByKey[surface] ?? 0)",
             .warn,
             "EDIT caret reveal exhausted "
             + "key=\(key) surface=\(surface) "
@@ -649,7 +657,7 @@ extension EditorView {
             + "caretBottom=\(Int(ui.followLastCaretBottomByKey[surface] ?? 0)) "
             + "kbTop=\(Int(ui.followLastKbTopByKey[surface] ?? 0)) "
             + "target=\(Int(ui.followLastTargetByKey[surface] ?? 0)) "
-            + "chain=\(ui.followChainSeq) src=editor-caret")
+            + "chain=\(ui.followChainSeqByKey[surface] ?? 0) src=editor-caret")
         ui.followChainRevealedByKey[surface] = false
     }
 

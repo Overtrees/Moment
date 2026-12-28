@@ -6,6 +6,72 @@ import SwiftUI
 import UIKit
 extension EditorModel {
 
+    /// 落点投递单点（线H F7）：游程持焦投递/
+    /// 游程认领/块面 claim 三实现整替——
+    /// pending 换算、写选区、落会话、刷
+    /// typing、光标窗位、意图消费、跨段恢复
+    /// 只此一序，宿主只传坐标换算闭包（块内
+    /// 字符位→宿主 UTF-16 区间）与 typing
+    /// 刷新闭包。漂移收敛：选长恒随投递
+    /// （块面初始认领旧恒零长）、pending 恒
+    /// 同步消费清零（认领旧异步代次清账在
+    /// body 环内可被饿死，deliverFocusCaret
+    /// 同步口径为正）、落会话恒同拍（块面旧
+    /// 靠 didBegin 单路）。retireFocus 只持焦
+    /// 投递面为真（认领面意图退役归 didBegin
+    /// 见证点，不提前清）。
+    func deliverCaretIntent(
+        tv: UITextView, block: BlockState,
+        via: String, retireFocus: Bool,
+        rangeFor: (Int, Int) -> NSRange,
+        refreshTyping: () -> Void) {
+        guard tv.markedTextRange == nil else {
+            DiagLog.shared.log(.info,
+                "EDIT caret deliver skip "
+                + "\(block.id) reason=composing "
+                + "via=\(via) src=editor-focus")
+            return
+        }
+        let caretChar = pendingCaretOffset.map {
+            min($0, block.text.count)
+        } ?? (focusCaretEnd ? block.text.count : 0)
+        let selEndChar = min(
+            caretChar + pendingSelectionLength,
+            block.text.count)
+        let range = rangeFor(caretChar, selEndChar)
+        DiagLog.shared.crumb(
+            "EDIT deliver-step \(block.id) "
+            + "caret=\(range.location) via=\(via)")
+        tv.selectedRange = range
+        DiagLog.shared.crumb("EDIT deliver-step done")
+        landEditingSession(to: block.id, via: via)
+        (tv as? EditorTextView)?.navBlockId = block.id
+        refreshTyping()
+        if tv.window != nil,
+           let end = tv.position(
+            from: tv.beginningOfDocument,
+            offset: range.location + range.length) {
+            noteCaretRect(tv.convert(
+                tv.caretRect(for: end), to: nil))
+        }
+        if retireFocus, focusBlockId == block.id {
+            focusBlockId = nil
+            DiagLog.shared.log(.info,
+                "EDIT focus retire delivered "
+                + "\(block.id) src=editor-focus")
+        }
+        if pendingCaretOffset != nil
+            || pendingSelectionLength != 0 {
+            pendingCaretOffset = nil
+            pendingSelectionLength = 0
+            DiagLog.shared.log(.trace,
+                "EDIT caret deliver consumed "
+                + "pending block=\(block.id) "
+                + "via=\(via) src=editor-focus")
+        }
+        applyPendingSpanRestore()
+    }
+
     /// 方向键移选（Web 桥 moveSel：环绕）。
     func slashMoveSel(_ dir: Int) {
         let n = SlashCmds.rowCommands(slashQuery).count
@@ -72,8 +138,11 @@ extension EditorModel {
         // 新入册或全篇态才对齐绘制；已入册
         // 非全篇态不碰选区（update 每拍注册
         // 不得塌缩承载局部选区）。
-        if isNew || docSelectAll {
-            tv.applyDocSelectAll(docSelectAll)
+        let on = tv.carrierBlockId.map { bid in
+            focusSelectAllIds?.contains(bid) == true
+        } ?? false
+        if isNew || on {
+            tv.applyFocusSelectAll(on)
         }
     }
 
@@ -166,8 +235,8 @@ extension EditorModel {
                 contentsOf: fresh, at: idx + 1)
             focus = fresh.last!
         }
-        docSelectAll = false
-        syncDocSelectAllPaint()
+        focusSelectAllIds = nil
+        collapseNonFocusSelections()
         noteFocusSessionBegan(focus.id)
         editingBlockId = focus.id
         focusBlockId = focus.id
@@ -181,33 +250,6 @@ extension EditorModel {
             "EDIT clip paste blocks=\(fresh.count)"
             + " anchor=\(anchorId)"
             + " src=editor-paste")
-        return true
-    }
-
-    /// 全篇态粘贴块载荷：整篇替换为载荷块列
-    /// （一步历史）。
-    @discardableResult
-    func replaceDocWithBlocks(
-        nodes: [[String: Any]]) -> Bool {
-        let fresh = nodes.map { BlockState(node: $0) }
-        guard !fresh.isEmpty else { return false }
-        pushHistory()
-        blocks = fresh
-        docSelectAll = false
-        syncDocSelectAllPaint()
-        let focus = fresh.last!
-        noteFocusSessionBegan(focus.id)
-        editingBlockId = focus.id
-        focusBlockId = focus.id
-        focusCaretEnd = true
-        pendingCaretOffset = focus.text.count
-        pendingSelectionLength = 0
-        scheduleSave()
-        presentRun(anchorId: focus.id,
-                   reason: "paste-blocks-replace")
-        DiagLog.shared.log(.info,
-            "EDIT clip paste blocks replace="
-            + "\(fresh.count) src=editor-paste")
         return true
     }
 
@@ -746,9 +788,15 @@ struct SlashSession {
     // sourcePrefix 推算错移；-1 = 本次未回写。
     var appliedStart = -1
     var appliedLen = 0
-    var anchorX: CGFloat = 0
-    var anchorTopY: CGFloat = 0
-    var anchorBottomY: CGFloat = 0
+    // 面板锚相对坐标（线H F11）：认宿主 tv
+    // 原点的相对偏移，旋转/切栏/滚动同拍按
+    // 活宿主帧重投影，免窗口系旧锚+延迟刷新
+    // 一帧。anchorRelative=false 为无宿主
+    // 回落（景直驱），值认窗口系。
+    var anchorRelX: CGFloat = 0
+    var anchorRelTopY: CGFloat = 0
+    var anchorRelBottomY: CGFloat = 0
+    var anchorRelative = false
     var anchorBlockId: String?
     /// 面板在场判据（消费面原读 slashBlockId != nil
     /// 同义，新代码优先本名）。

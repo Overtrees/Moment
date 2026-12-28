@@ -454,7 +454,7 @@ struct MusicPillView: View {
     @EnvironmentObject private var langStore: LangStore
     var block: BlockState
     @StateObject private var state = PillState()
-    @FocusState private var fieldFocus: Bool
+    @State private var fieldFocus = false
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
     private var f14: CGFloat = 14
@@ -465,28 +465,26 @@ struct MusicPillView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            TextField("", text: Binding(
-                get: { state.text },
-                set: { newValue in
-                    state.text = newValue
-                    // 粘入即检：含可提 URL 立即解析
-                    // （Web 输入复检同口径）。
-                    if EditorModel.extractCardURL(
-                        newValue) != nil {
-                        editor.submitMusicInput(
-                            block, rawText: newValue)
-                    }
-                }),
-                prompt: Text(Lang.t("media.music_paste_hint"))
-                    .foregroundColor(T.glassSubtitle))
-                .font(FontFactory.font(size: f14, weight: .regular))
-                .foregroundStyle(T.textMain)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .keyboardType(.URL)
-                .submitLabel(.go)
-                .focused($fieldFocus)
-                .onSubmit {
+            ComposeTextField(
+                text: Binding(
+                    get: { state.text },
+                    set: { newValue in
+                        state.text = newValue
+                        // 粘入即检：含可提 URL 立即
+                        // 解析（Web 输入复检同口径）。
+                        if EditorModel.extractCardURL(
+                            newValue) != nil {
+                            editor.submitMusicInput(
+                                block, rawText: newValue)
+                        }
+                    }),
+                placeholder: Lang.t(
+                    "media.music_paste_hint"),
+                fontSize: f14, keyboardType: .URL,
+                autocapitalization: .none,
+                autocorrection: false,
+                returnKey: .go, focus: $fieldFocus,
+                src: "editor-card-field") {
                     editor.submitMusicInput(
                         block, rawText: state.text)
                 }

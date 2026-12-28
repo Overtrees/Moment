@@ -589,11 +589,11 @@ final class SelectAllDocRunner {
             let tvNow = self.ed.tvForBlock("sa-x-p1")
             self.check(
                 "run-scoped-select-all",
-                !self.ed.docSelectAll
+                !self.ed.focusSelectAllActive
                     && tvNow?.selectedRange.length
                         == tvNow?.textStorage.length
                     && (tvNow?.textStorage.length ?? 0) > 0,
-                "doc=\(self.ed.docSelectAll) sel="
+                "focusAll=\(self.ed.focusSelectAllActive) sel="
                     + "\(tvNow?.selectedRange.length ?? -1)")
             self.check(
                 "run-copy-scoped",
@@ -614,8 +614,8 @@ final class SelectAllDocRunner {
                 deadline: .now() + 0.3) {
                 self.check(
                     "collapse-clears-highlight",
-                    !self.ed.docSelectAll,
-                    "doc=\(self.ed.docSelectAll)")
+                    !self.ed.focusSelectAllActive,
+                    "focusAll=\(self.ed.focusSelectAllActive)")
                 // 清态基态恢复锁：非基态交互承载
                 // 清态后不可选、选区塌缩无残留。
                 let after = self.ed.mdCarrierSnapshot()

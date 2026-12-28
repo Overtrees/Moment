@@ -161,7 +161,7 @@ extension EditorView {
         /// 同键二次收敛/钳位终局不被去重吞（真机
         /// 日志复检收敛与否不可判读的根因）；终局
         /// 值供 exhausted 行对账。
-        var followChainSeq: Int = 0
+        var followChainSeqByKey: [String: Int] = [:]
         var followChainRevealedByKey: [String: Bool] = [:]
         var followChainSettleCheckedByKey: [String: Bool] = [:]
         var followSettleWorkByKey: [String: DispatchWorkItem] = [:]
@@ -243,7 +243,7 @@ extension EditorView {
                 DiagLog.shared.logOnce(
                     "caret-offset-jump-\(surface)"
                         + "-\(Int(prev))-\(Int(now))"
-                        + "-\(followChainSeq)",
+                        + "-\(followChainSeqByKey[surface] ?? 0)",
                     .info,
                     "EDIT caret offset-jump "
                     + "surface=\(surface) via=\(via) "
@@ -253,7 +253,7 @@ extension EditorView {
                     + "prevContentH="
                     + "\(Int(prevContentH ?? -1)) "
                     + "kb=\(kbVisible ? 1 : 0) "
-                    + "chain=\(followChainSeq) "
+                    + "chain=\(followChainSeqByKey[surface] ?? 0) "
                     + "src=editor-caret")
             }
             guard kbVisible, !gesture,
@@ -296,7 +296,7 @@ extension EditorView {
             DiagLog.shared.logOnce(
                 "caret-offset-reset-\(surface)"
                     + "-\(Int(now))-\(Int(clamped))"
-                    + "-\(followChainSeq)",
+                    + "-\(followChainSeqByKey[surface] ?? 0)",
                 .info,
                 "EDIT caret offset-reset "
                 + "surface=\(surface) via=\(via) "
@@ -310,7 +310,7 @@ extension EditorView {
                 + "insetBottom="
                 + "\(Int(sv.adjustedContentInset.bottom)) "
                 + "boundsH=\(Int(sv.bounds.height)) "
-                + "chain=\(followChainSeq) "
+                + "chain=\(followChainSeqByKey[surface] ?? 0) "
                 + "src=editor-caret")
             return true
         }

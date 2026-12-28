@@ -28,18 +28,14 @@ final class RunCoordinator: NSObject,
     /// 组字期布局/光标发布合并 defer 账（221，
     /// 调度单点 scheduleComposeFlush 见 RunSig）。
     var composeFlushScheduled = false; var composeFlushBypass = false
-    var lastComposeCaretTop = -1.0; var textGen = 0 // 230
+    var textGen = 0 // 230
     /// 组字量测冻结+成本账（232）：同行回冻结高零量测、折行放行一次；计数供结束决策行。
-    var composeFrozenH: CGFloat = -1; var composeFoldPending = false
     var composeKeys = 0; var composeSizeFits = 0
-    var composeFrozenHits = 0; var composeFolds = 0
-    var composeFoldMarkedLen = 0 // 233 看门狗账
+    var composeFrozenHits = 0
     var msCaret=0.0; var msMeasure=0.0; var msNote=0.0 // 243 flush 子段账（239 机制移植）
-    var composeCaretCheckLen = -1 // 243 caretRect 降频账
     // 245 补移植账：234 问高/body、236 预热、238 分段。
     var sizeCacheSig = ""; var sizeCacheH: CGFloat = -1; var sizeCacheHits = 0
-    var composeBody0 = 0; var composePub0 = 0; var composeRound = 0; var prewarmDone = false; var lastMarkedStart = 0; var lastMarkedLen = 0; var lastMarkedStorageLen = 0 // 250 提交拍 caret 校正账（RunSig）
-    var composeMaxLag = 0 // 258 本轮组字 lag 峰值（提交拍 caret 重断言判据）
+    var composeBody0 = 0; var composePub0 = 0; var composeRound = 0; var prewarmDone = false
     var msMarked=0.0; var msStorage=0.0; var msChange=0.0; var msSel=0.0; var msFlush=0.0; var msDraw=0.0; var nAttrOnly=0
     var selSpanSig = "" // 选区行跨度记行签名
     let inputMeter = InputLatencyMeter()
@@ -696,10 +692,16 @@ final class RunCoordinator: NSObject,
         if wasComposing {
             // 组字每键成本决策行（232 R53）：sizeFits≈keys 且 frozenHits≈0 即冻结失效回潮。
             fixComposeCommitCaret(tv) // wasComposing 消费归 flush 单点（263 hashtag 红：先清零致 commit-form 缺失）
-            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\(composeFolds) body=\(ed.bodyPassTotal - composeBody0) pub=\(ed.publishTotal - composePub0) cacheHits=\(sizeCacheHits) storage=\(tv.textStorage.length) round=\(composeRound) cold=\(composeRound <= 1 ? 1 : 0) prewarm=\(prewarmDone ? 1 : 0) tk=2 msMarked=\(Int(msMarked)) msStorage=\(Int(msStorage)) msChange=\(Int(msChange)) msSel=\(Int(msSel)) msFlush=\(Int(msFlush)) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) msDraw=\(Int(msDraw)) attrOnly=\(nAttrOnly) src=editor-run")
-            composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; composeFolds = 0; sizeCacheHits = 0
+            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\((tv as? EditorTextView)?.compose.folds ?? 0) body=\(ed.bodyPassTotal - composeBody0) pub=\(ed.publishTotal - composePub0) cacheHits=\(sizeCacheHits) storage=\(tv.textStorage.length) round=\(composeRound) cold=\(composeRound <= 1 ? 1 : 0) prewarm=\(prewarmDone ? 1 : 0) tk=2 msMarked=\(Int(msMarked)) msStorage=\(Int(msStorage)) msChange=\(Int(msChange)) msSel=\(Int(msSel)) msFlush=\(Int(msFlush)) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) msDraw=\(Int(msDraw)) attrOnly=\(nAttrOnly) src=editor-run")
+            composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; sizeCacheHits = 0
             msCaret=0; msMeasure=0; msNote=0; msMarked=0; msStorage=0; msChange=0; msSel=0; msFlush=0; msDraw=0; nAttrOnly=0
-            composeFrozenH = -1; composeFoldPending = false; composeFoldMarkedLen = 0; composeCaretCheckLen = -1
+            if let etv = tv as? EditorTextView {
+                etv.compose.frozenH = -1
+                etv.compose.foldPending = false
+                etv.compose.foldMarkedLen = 0
+                etv.compose.caretCheckLen = -1
+                etv.compose.folds = 0
+            }
         }
         // 同步单点 flushUnsyncedEdit（RunSpan）：
         // didChange 与分发前冲刷共用同一对账体，
@@ -988,6 +990,7 @@ final class RunCoordinator: NSObject,
             for: caret.block, selUTF16: localSel,
             caretX: caretX, caretLineTop: caretLineTop,
             caretLineBottom: caretLineBottom,
+            anchorTV: tv as? EditorTextView,
             selectionOnly: selectionOnly)
     }
 

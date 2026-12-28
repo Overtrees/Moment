@@ -23,6 +23,7 @@ extension EditorModel {
     func noteGeometryRefreshed(id: String) {
         if id == cardMenuBlockId
             || id == slashBlockId
+            || id == slashAnchorBlockId
             || id == atomEdit?.blockId
             || id == linkFormBlockId {
             geometryEpoch += 1

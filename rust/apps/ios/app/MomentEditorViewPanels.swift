@@ -796,14 +796,16 @@ extension EditorView {
                 }
             }
             if editor.atomEdit?.type == "link" {
-                TextField("", text: Binding(
-                    get: { editor.atomEdit?.url ?? "" },
-                    set: { editor.atomEdit?.url = $0 }),
-                    prompt: Text("https://")
-                        .foregroundStyle(T.glassSubtitle))
-                    .font(FontFactory.font(
-                        size: f13, weight: .regular,
-                        mono: true))
+                ComposeTextField(
+                    text: Binding(
+                        get: { editor.atomEdit?.url ?? "" },
+                        set: { editor.atomEdit?.url = $0 }),
+                    placeholder: "https://",
+                    fontSize: f13, mono: true,
+                    keyboardType: .URL,
+                    autocapitalization: .none,
+                    autocorrection: false,
+                    src: "editor-atom-field")
                     .padding(.horizontal, 10)
                     .frame(minHeight: 40)
                     .background(T.fillSubtle,
@@ -816,11 +818,8 @@ extension EditorView {
                                 T.borderSoft,
                                 lineWidth: 1)
                     }
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(
-                        .never)
             }
-            TextEditor(text: Binding(
+            ComposeTextEditor(text: Binding(
                 get: { editor.atomEdit?.draft ?? "" },
                 set: { v in
                     // 短代码单行门（输入面）：换行
@@ -839,16 +838,16 @@ extension EditorView {
                             .replacingOccurrences(
                                 of: "\r", with: " ")
                         : v
-                }))
-                .font(FontFactory.font(
-                    size: ["codeBlock", "formula",
+                }),
+                fontSize: ["codeBlock", "formula",
                            "mathBlock"].contains(
                             editor.atomEdit?.type ?? "")
                         ? f13 : f14,
-                    weight: .regular,
                     mono: ["codeBlock", "formula",
                            "mathBlock"].contains(
-                            editor.atomEdit?.type ?? "")))
+                            editor.atomEdit?.type ?? ""),
+                    focus: $atomDraftFocused,
+                    src: "editor-atom-field")
                 // 正文框定高 96（线H）：防弹性撑高顶按钮出框。
                 .frame(height: 96)
                 .padding(.horizontal, 7)
@@ -861,8 +860,6 @@ extension EditorView {
                         .strokeBorder(T.borderSoft,
                                       lineWidth: 1)
                 }
-                .scrollContentBackground(.hidden)
-                .focused($atomDraftFocused)
         }
         // 内容自然高+按钮账（44+10+24）回写 atomPanelH。
         .onGeometryChange(for: CGFloat.self) {

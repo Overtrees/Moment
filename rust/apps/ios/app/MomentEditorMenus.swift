@@ -272,10 +272,14 @@ extension EditorView {
             let bounds = panelColumnBounds(
                 anchorBlockId: anchorId,
                 viewW: geo.size.width)
+            // 锚相对坐标同拍重投影（F11），放置
+            // 仍认 panelPlacement 栏钳（F2）。
+            let anchorRect = editor.panelAnchorWindowRect()
             let place = Self.panelPlacement(
                 desiredW: slashPanelWidth(
                     viewW: geo.size.width),
-                anchorX: editor.slashAnchorX
+                anchorX: (anchorRect?.minX
+                    ?? blk?.winMinX ?? 0)
                     - geo.safeAreaInsets.leading,
                 bounds: bounds)
             let panelW = place.width
@@ -297,10 +301,11 @@ extension EditorView {
                             : slashEstimateH()), 320)
             let anchored = blk != nil
                 && editor.slashAnchorBlockId == blk?.id
+                && anchorRect != nil
             let anchorTop = anchored
-                ? editor.slashAnchorTopY : top
+                ? anchorRect!.minY : top
             let belowTop = anchored
-                ? editor.slashAnchorBottomY + 10
+                ? anchorRect!.maxY + 10
                 : top + bh + 10
             // 可见底界认键盘顶（kbHeight 单源）：
             // 旧口径按满屏 viewH 判翻，面板下半截
@@ -848,16 +853,17 @@ extension EditorView {
             Text(Lang.t("slash.link_form_title"))
                 .font(FontFactory.font(size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
-            TextField("", text: Binding(
-                        get: { ui.linkDraft },
-                        set: { ui.linkDraft = $0
-                               ui.linkError = false }),
-                      prompt: Text("https://example.com")
-                        .foregroundStyle(T.glassSubtitle))
-                .font(FontFactory.font(size: f14, weight: .regular))
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+            ComposeTextField(text: Binding(
+                    get: { ui.linkDraft },
+                    set: { ui.linkDraft = $0
+                           ui.linkError = false }),
+                placeholder: "https://example.com",
+                fontSize: f14, keyboardType: .URL,
+                autocapitalization: .none,
+                autocorrection: false,
+                focus: $linkFieldFocused,
+                src: "editor-link-field") {
+                    submitLinkForm() }
                 // 输入框（Web .slash-link-input 口径，
                 // J2-F26）：padding 9/11、1px
                 // --border-color 边、radius 10、
@@ -873,8 +879,6 @@ extension EditorView {
                         .strokeBorder(T.borderSoft,
                                       lineWidth: 1)
                 }
-                .focused($linkFieldFocused)
-                .onSubmit { submitLinkForm() }
             if ui.linkError {
                 // 错误行（线 BA 同类面扫）：小字认主
                 // 色保对比，危险义认图标面板档。

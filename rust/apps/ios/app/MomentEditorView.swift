@@ -45,8 +45,8 @@ struct EditorView: View {
     // M30：减弱动态效果时浮层进出场降级瞬时。
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
-    @FocusState var linkFieldFocused: Bool
-    @FocusState var atomDraftFocused: Bool
+    @State var linkFieldFocused = false
+    @State var atomDraftFocused = false
     // 字号走 ScaledMetric 相对缩放（基准与既有定值逐值一致）。
     @ScaledMetric(relativeTo: .caption2)
     var f10: CGFloat = 10
@@ -900,7 +900,7 @@ struct EditorView: View {
             // 全选离开零副作用（线 N）：虚拟选
             // 区态离开即清，不触发任何同步/合并。
             captureScrollAnchor()
-            editor.clearDocSelectAll(
+            editor.clearFocusSelectAll(
                 reason: "leave")
             editor.saveNow()
             // 离开重锁不在此（批一）：图片页压栈

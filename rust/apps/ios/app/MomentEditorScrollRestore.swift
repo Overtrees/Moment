@@ -411,45 +411,85 @@ extension EditorView {
 }
 
 extension EditorModel {
-    /// 旋转/尺寸变后面板锚重算（2026-12-28
-    /// 页眉等价根治）：锚为窗口系旧值，布局
-    /// 落定后按活光标窗帧重写，斜杠锚不陈
-    /// 旧；无活视图退锚块窗帧（winMinX/Y 由
-    /// 行几何同拍更新）。geometryEpoch  bump
-    /// 迫浮层按新锚重算放置。
-    func refreshPanelAnchorAfterResize() {
-        guard panelSessionActive,
-              let bid = slashAnchorBlockId
-                ?? panelAnchorBlockId
-        else { return }
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.05) { [weak self] in
-            guard let self else { return }
-            if let tv = tvForBlock(bid),
-               let end = tv.position(
-                   from: tv.beginningOfDocument,
-                   offset: tv.selectedRange.location
-                       + tv.selectedRange.length) {
-                let rect = tv.convert(
-                    tv.caretRect(for: end), to: nil)
-                slashAnchorX = rect.minX
-                slashAnchorTopY = rect.minY
-                slashAnchorBottomY = rect.maxY
-            } else if let blk = blocks.first(
-                where: { $0.id == bid }) {
-                slashAnchorX = blk.winMinX
-                slashAnchorTopY = blk.winMinY
-                slashAnchorBottomY =
-                    blk.winMinY + blk.height
-            } else { return }
-            slashAnchorBlockId = bid
-            geometryEpoch += 1
-            DiagLog.shared.log(.trace,
-                "EDIT panel anchor refresh "
-                + "x=\(Int(slashAnchorX)) "
-                + "y=\(Int(slashAnchorTopY)) "
-                + "src=panel")
+    /// 面板锚写者单点（线H F11）：窗口系矩形
+    /// 入、宿主相对坐标存——斜杠 caret/原子
+    /// 面/浏览入口三写者同经本点，旋转/切栏/
+    /// 滚动时浮层按活宿主帧同拍重投影，不再
+    /// 存窗口旧锚靠 0.05s 延迟刷新补一帧。
+    /// 无宿主（景直驱）存窗口系回落并标明。
+    func notePanelAnchor(blockId: String,
+                         windowRect: CGRect,
+                         tv: EditorTextView?) {
+        slashAnchorBlockId = blockId
+        if let tv {
+            let origin = tv.convert(
+                tv.bounds.origin, to: nil)
+            slashAnchorRelX = windowRect.minX - origin.x
+            slashAnchorRelTopY =
+                windowRect.minY - origin.y
+            slashAnchorRelBottomY =
+                windowRect.maxY - origin.y
+            slashSession.anchorRelative = true
+        } else {
+            slashAnchorRelX = windowRect.minX
+            slashAnchorRelTopY = windowRect.minY
+            slashAnchorRelBottomY = windowRect.maxY
+            slashSession.anchorRelative = false
         }
     }
-
+    /// 面板锚横向跟随单点（浏览模式光标横
+    /// 移）：只更新相对 X，纵向账不动。
+    func notePanelAnchorX(blockId: String,
+                          windowX: CGFloat,
+                          tv: EditorTextView?) {
+        slashAnchorBlockId = blockId
+        if let tv {
+            slashAnchorRelX = windowX
+                - tv.convert(tv.bounds.origin,
+                             to: nil).x
+            slashSession.anchorRelative = true
+        } else {
+            slashAnchorRelX = windowX
+            slashSession.anchorRelative = false
+        }
+    }
+    /// 面板锚重投影单点：相对坐标按活宿主
+    /// 当前窗帧换回窗口系（浮层 .position
+    /// 同系）；宿主已拆回 nil 由浮层退块帧。
+    func panelAnchorWindowRect() -> CGRect? {
+        guard let bid = slashAnchorBlockId
+        else { return nil }
+        let h = max(0, slashAnchorRelBottomY
+                    - slashAnchorRelTopY)
+        if slashSession.anchorRelative {
+            guard let tv = tvForBlock(bid)
+            else { return nil }
+            let origin = tv.convert(
+                tv.bounds.origin, to: nil)
+            return CGRect(
+                x: origin.x + slashAnchorRelX,
+                y: origin.y + slashAnchorRelTopY,
+                width: 0, height: h)
+        }
+        return CGRect(x: slashAnchorRelX,
+                      y: slashAnchorRelTopY,
+                      width: 0, height: h)
+    }
+    /// 旋转/尺寸变后面板锚刷新：相对坐标同
+    /// 拍重投影、零延迟——只 bump 几何代次
+    /// 迫浮层按新宿主帧重算放置并记决策行。
+    func refreshPanelAnchorAfterResize() {
+        guard panelSessionActive,
+              slashAnchorBlockId != nil
+                || panelAnchorBlockId != nil
+        else { return }
+        geometryEpoch += 1
+        let rect = panelAnchorWindowRect()
+        DiagLog.shared.log(.info,
+            "EDIT panel anchor refresh "
+            + "x=\(Int(rect?.minX ?? -1)) "
+            + "y=\(Int(rect?.minY ?? -1)) "
+            + "rel=\(slashSession.anchorRelative ? 1 : 0) "
+            + "src=panel")
+    }
 }

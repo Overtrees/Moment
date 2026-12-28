@@ -177,8 +177,9 @@ struct RunTextView: UIViewRepresentable {
             width: w,
             height: .greatestFiniteMagnitude)).height
         if tv.markedTextRange != nil {
-            context.coordinator.composeFrozenH = h
-            context.coordinator.composeFoldPending = false
+            (tv as? EditorTextView)?.compose.frozenH = h
+            (tv as? EditorTextView)?.compose
+                .foldPending = false
         }
         if !sigKey.isEmpty {
             context.coordinator.sizeCacheSig = sigKey
@@ -586,8 +587,7 @@ struct RunTextView: UIViewRepresentable {
             ed.recordCreateClaim(
                 ok: true, inWindow: tv.window != nil)
             ed.logCreateFocusTiming()
-            deliverCaret(tv, ed: ed, target: target,
-                         clearPending: true)
+            deliverCaret(tv, ed: ed, target: target)
         } else {
             ed.createClaimAttempts += 1
             if ed.createClaimAttempts >= 3 {
@@ -664,67 +664,39 @@ struct RunTextView: UIViewRepresentable {
         }
         coordinator.focusClaimFor = nil
         coordinator.focusClaimAttempts = 0
-        deliverCaret(tv, ed: ed, target: target,
-                     clearPending: true)
+        deliverCaret(tv, ed: ed, target: target)
     }
 
-    /// 落点投递（块内字符口径 → 游程偏移换算单
-    /// 点）：pendingCaretOffset 优先、focus-
-    /// CaretEnd 次之、默认块首；选长同投。
+    /// 落点投递（认领面）：本体认模型单点
+    /// （线H F7），本面只供游程坐标换算与
+    /// typing 刷新；意图退役归 didBegin。
     private func deliverCaret(
         _ tv: UITextView, ed: EditorModel,
-        target: BlockState, clearPending: Bool) {
-        // 组字期零自研选区写入（221 census）：
-        // 认领投递组字在途恒 defer，意图留账待
-        // 上屏后认领轮再投。
-        guard tv.markedTextRange == nil,
-              let coord = tv.delegate as? RunCoordinator,
+        target: BlockState) {
+        guard let coord = tv.delegate as? RunCoordinator,
               let seg = coord.runMap.segment(
                   forBlockId: target.id)
         else { return }
-        let text = target.text
-        let caretChar: Int
-        if let off = ed.pendingCaretOffset {
-            caretChar = min(off, text.count)
-            if clearPending {
-                let gen = ed.caretIntentGen
-                DispatchQueue.main.async {
-                    ed.clearCaretIntent(ifGen: gen)
-                }
-            }
-        } else if ed.focusCaretEnd {
-            caretChar = text.count
-        } else {
-            caretChar = 0
-        }
-        let caret = seg.range.location
-            + EditorModel.utf16Offset(
-                text: text, charOffset: caretChar)
-        let selEnd = seg.range.location
-            + EditorModel.utf16Offset(
-                text: text,
-                charOffset: min(
-                    caretChar + ed.pendingSelectionLength,
-                    text.count))
-        DiagLog.shared.crumb(
-            "EDIT deliver-step \(target.id) caret=\(caret)")
-        tv.selectedRange = NSRange(
-            location: caret, length: max(0, selEnd - caret))
-        DiagLog.shared.crumb("EDIT deliver-step done")
-        // 程序化落点同拍刷输入属性（单点注见
-        // RunCoordinator.refreshTypingAttributes）。
-        // 认领投递同拍落会话（224）：同 tv 再落
-        // 焦 didBegin 不重发、他 tv didEnd 迟到清
-        // editing，真机组字期 edit=nil 实证——
-        // 会话恒随投递落点，不靠 didBegin 单路。
-        ed.landEditingSession(to: target.id,
-                              via: "claim")
-        coord.refreshTypingAttributes(
-            tv, for: target, reason: "deliver")
-        coord.noteCaretWinBottom(tv)
-        // 跨段选区恢复收尾（线X C2）：认领投递落
-        // 光标后同拍消费，恒为投递链最后一笔。
-        ed.applyPendingSpanRestore()
+        ed.deliverCaretIntent(
+            tv: tv, block: target, via: "claim",
+            retireFocus: false,
+            rangeFor: { caretChar, selEndChar in
+                let loc = seg.range.location
+                    + EditorModel.utf16Offset(
+                        text: target.text,
+                        charOffset: caretChar)
+                let endLoc = seg.range.location
+                    + EditorModel.utf16Offset(
+                        text: target.text,
+                        charOffset: selEndChar)
+                return NSRange(
+                    location: loc,
+                    length: max(0, endLoc - loc))
+            },
+            refreshTyping: {
+                coord.refreshTypingAttributes(
+                    tv, for: target, reason: "deliver")
+            })
     }
 
     private func attemptPendingFocusClaim(

@@ -46,8 +46,10 @@ extension EditorView {
             HStack(spacing: 8) {
                 Image(systemName: Icons.magnifyingglass)
                     .iconToken(.glyph, color: T.panelGlyphMuted)
-                TextField(Lang.t("editor.find"),
-                          text: $ui.findQuery)
+                ComposeTextField(
+                    text: $ui.findQuery,
+                    placeholder: Lang.t("editor.find"),
+                    src: "editor-find")
                     .onChange(of: ui.findQuery) { _ in
                         ui.findIndex = 0
                         ui.findTargetKey =
