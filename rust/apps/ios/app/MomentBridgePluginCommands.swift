@@ -268,6 +268,7 @@ enum BridgePluginCommands {
 struct BridgePluginCommandGrantView: View {
     @EnvironmentObject private var langStore: LangStore
     let manifest: BridgePluginManifest
+    var embedded = false
     final class GrantUI: ObservableObject {
         @Published var on = false
     }
@@ -284,8 +285,10 @@ struct BridgePluginCommandGrantView: View {
             16, style: .callout)
     }
 
-    init(manifest: BridgePluginManifest) {
+    init(manifest: BridgePluginManifest,
+         embedded: Bool = false) {
         self.manifest = manifest
+        self.embedded = embedded
         _ui = StateObject(wrappedValue: {
             let box = GrantUI()
             box.on = BridgePluginCommands.granted(
@@ -338,8 +341,8 @@ struct BridgePluginCommandGrantView: View {
                         }
                 }
             }
-            .padding(16)
-            .glassCard(radius: Radius.panel)
+            .modifier(PluginDetailEmbedded(
+                embedded: embedded))
             .accessibilityIdentifier(
                 BridgePluginCommands.safetySurface)
         }

@@ -838,6 +838,7 @@ enum BridgePluginNet {
 struct BridgePluginNetSection: View {
     @EnvironmentObject private var langStore: LangStore
     let item: BridgePluginInstalled
+    var embedded = false
     final class NetSectionUI: ObservableObject {
         @Published var revision = 0
     }
@@ -965,8 +966,8 @@ struct BridgePluginNetSection: View {
                     .opacity(grants.net ? 1 : 0.55)
                 }
             }
-            .padding(16)
-            .glassCard(radius: Radius.panel)
+            .modifier(PluginDetailEmbedded(
+                embedded: embedded))
             .accessibilityIdentifier(
                 BridgePluginNet.grantSurface)
         }

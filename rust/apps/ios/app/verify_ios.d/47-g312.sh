@@ -30,8 +30,8 @@ def strip(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 crypto = strip("MomentBridgeCrypto.swift")
-psettings = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
-bsettings = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
+psettings = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgePluginDetail.swift")
+bsettings = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgePluginDetail.swift") + strip("MomentBridgeAdvanced.swift")
 def src(name):
     return open(root + "/bridge/plugins/examples/"
                 + name + ".mplugin").read()
@@ -76,7 +76,7 @@ checks = {
       and "test-only tool cannot" in crypto,
   # 安装确认明示所需/已授/未授，配对页注上限
   "scope_relation_ui":
-      "bridge.plugin_scope_relation" in psettings
+      "bridge.plugin_scope_granted" in psettings
       and "bridge.plugin_scope_not_granted" in psettings
       and "bridge.pair_plugin_note" in bsettings
       and "grantWrite" in bsettings
@@ -84,7 +84,7 @@ checks = {
   "lang_scope_keys": all(
       all(k in json.load(open(
           "../../web/lang/%s.json" % c))
-          for k in ("bridge.plugin_scope_relation",
+          for k in ("bridge.plugin_scope_granted",
                     "bridge.plugin_scope_not_granted",
                     "bridge.pair_plugin_note"))
       for c in ("zh-CN", "zh-TW", "en-US",

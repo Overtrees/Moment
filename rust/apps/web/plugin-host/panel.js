@@ -963,7 +963,7 @@
     // hideConfig：已装详情已有配置表单，
     // 不再复述配置摘要（2026-12-28 统一）；
     // 安装确认与商店详情仍明示声明。
-    function permLines(m, hideConfig) {
+    function permParts(m, hideConfig) {
       const grants = liveGrants();
       const byLayer = {};
       for (const tool of m.tools || []) {
@@ -972,18 +972,17 @@
         (byLayer[layer] = byLayer[layer] || [])
           .push(toolLabel(tool));
       }
-      const lines = ["read", "write", "ops"]
+      const groups = ["read", "write", "ops"]
         .filter((layer) => byLayer[layer])
-        .map((layer) => t[layer] + "："
-          + byLayer[layer].join("、")
-          + (!grants[layer]
-            ? "（" + t.notGranted + "）" : ""));
+        .map((layer) => ({ layer,
+          granted: !!grants[layer],
+          tools: byLayer[layer] }));
       if ((m.uiDrive || []).length)
-        lines.push(t.ui + "："
-          + m.uiDrive.map((u) => lt(
-            "bridge.plugin_uidrive_" + u, u)).join("、")
-          + (!grants.ui
-            ? "（" + t.notGranted + "）" : ""));
+        groups.push({ layer: "ui",
+          granted: !!grants.ui,
+          tools: m.uiDrive.map((u) => lt(
+            "bridge.plugin_uidrive_" + u, u)) });
+      const lines = [];
       if ((m.net || []).length) {
         // net 声明逐条目明示 host/方法/用途
         // （安装确认面，NET.md §2）；授权勾选
@@ -1056,7 +1055,18 @@
             ? "，" + at.slot + " "
               + m.ai.credentialSlot : ""));
       }
-      return lines;
+      return { groups, decl: lines };
+    }
+    function permLines(m, hideConfig) {
+      const parts = permParts(m, hideConfig);
+      const layerName = (layer) =>
+        layer === "ui" ? t.ui : t[layer];
+      return parts.groups.map((g) =>
+        layerName(g.layer) + "："
+        + g.tools.join("、")
+        + (g.granted ? ""
+          : "（" + t.notGranted + "）"))
+        .concat(parts.decl);
     }
     // 运行模式审计判据（同 iOS
     // needsManualRun）：声明工具无写层、
@@ -1704,6 +1714,14 @@
             value="${esc(s.value ?? "")}"
             style="flex:1;min-width:160px">`;
         }
+        if (s.type === "boolean"
+            || s.type === "select")
+          return `<div style="margin-top:10px;`
+            + `display:flex;gap:12px;`
+            + `align-items:center">`
+            + `<div style="font-weight:600;flex:1">`
+            + `${esc(s.label)}${req}</div>`
+            + control + `</div>`;
         return `<div style="margin-top:10px">
           <div style="font-weight:600">`
           + `${esc(s.label)}${req}</div>
@@ -1737,43 +1755,142 @@
               + "单位与密钥后认插件配置。"))
           : "")
         + (hasSecret ? note(t.configSecretNote) : "")
-        + `<div style="margin-top:10px">
-            <button data-config-save="${esc(m.id)}">`
+        + `<div style="margin-top:14px">
+            <button data-config-save="${esc(m.id)}"
+              style="width:100%;padding:13px;
+              background:var(--color-switch-on);
+              color:#fff;border:0;font-weight:700">`
         + `${esc(t.configSave)}</button></div></div>`;
     }
     function detailHtml(m, desc, installedId) {
-      // 运行入口只在详情内（2026-12-28 用户
-      // 裁定）：已安装列表行去运行钮，详情
-      // 展开首行运行（停用禁用同旧行口径）。
+      // 详情 UX 定版（2026-12-28，与 iOS
+      // 同构）：头部整合卡（状态胶囊+详细
+      // 行式键值+描述脚注，借 Loon 不照搬
+      // 等宽/长 URL/分组标签）、权限行式
+      // （层名左授予右、工具一行合并）、
+      // 启用配置合并卡、主钮浅蓝、高级收
+      // 一卡行式入口点开展开。
       const manual = installedId
         && plugins[installedId]
         && needsManualRun(
           plugins[installedId].manifest,
           plugins[installedId].source);
-      const runBtn = installedId
-        ? (manual
-          ? `<div style="margin-bottom:8px">
-            <button data-run="${esc(installedId)}"
-              ${plugins[installedId]
-                && plugins[installedId].enabled !== false
-                ? "" : "disabled"}>${esc(t.run)}</button>
-          </div>`
-          : `<div style="margin-bottom:8px;opacity:.75">
-            ${esc(t.autoEffective)}</div>`) : "";
-      return `<div data-role="detail" style="margin-top:8px;
-        font-size:13px">${runBtn}
-        ${desc ? `<div>${esc(desc)}</div>` : ""}
-        <div style="font-weight:600;margin-top:8px">
-          ${esc(t.declaredPerms)}</div>
-        ${permLines(m, !!installedId).map((s) =>
-          `<div style="opacity:.8">${esc(s)}</div>`).join("")}
-        <div style="opacity:.6;margin-top:6px">
-          ${esc(m.version)} · ${esc(m.author)} · ${esc(t.signed)}
-        </div>${installedId ? configFormHtml(m) : ""}
-        ${installedId ? aiGrantHtml(m) : ""}
-        ${installedId ? commandHtml(m) : ""}
-        ${installedId ? triggerHtml(m) : ""}
-        ${installedId ? netHtml(m) : ""}</div>`;
+      const chip = (text, color) =>
+        `<span style="font-size:12px;font-weight:700;`
+        + `color:${color};background:color-mix(`
+        + `in srgb,${color} 14%,transparent);`
+        + `border-radius:999px;padding:2px 10px">`
+        + `${esc(text)}</span>`;
+      const modeChip = installedId
+        ? chip(lt(manual
+            ? "bridge.plugin_manual_run"
+            : "bridge.plugin_auto_chip",
+            manual ? "需手动运行" : "安装即生效"),
+            manual ? "var(--color-warning)"
+              : "var(--color-success)")
+        : chip(lt("bridge.plugin_not_installed",
+            "未安装"), "var(--text-secondary)");
+      const kv = (label, value) =>
+        `<div style="display:flex;gap:12px;`
+        + `padding:8px 0;border-top:.5px solid `
+        + `var(--border-color)">`
+        + `<span style="opacity:.65">${esc(label)}</span>`
+        + `<span style="flex:1;text-align:right">`
+        + `${esc(value)}</span></div>`;
+      const headerCard = card(
+        `<div style="display:flex;gap:8px;flex-wrap:wrap">`
+        + chip(m.signature ? t.signed : t.unsigned,
+            m.signature ? "var(--color-success)"
+              : "var(--color-warning)")
+        + modeChip + `</div>`
+        + `<div style="margin-top:6px">`
+        + kv(lt("bridge.plugin_version", "版本"),
+            m.version || "")
+        + kv(lt("bridge.plugin_author", "作者"),
+            m.author || "") + `</div>`
+        + (desc ? `<div style="font-size:12px;`
+            + `opacity:.65;margin-top:6px">`
+            + `${esc(desc)}</div>` : ""));
+      const parts = permParts(m, !!installedId);
+      const layerName = (layer) =>
+        layer === "ui" ? t.ui : t[layer];
+      const permCard = card(
+        `<div style="font-weight:700;font-size:15px">`
+        + `${esc(t.declaredPerms)}</div>`
+        + parts.groups.map((g, i) =>
+          `<div style="padding:8px 0;`
+          + (i ? `border-top:.5px solid `
+              + `var(--border-color);` : ``)
+          + `"><div style="display:flex;gap:12px;`
+          + `align-items:center">`
+          + `<span style="position:relative;flex:none;`
+          + `width:38px;height:38px;display:flex;`
+          + `align-items:center;justify-content:center">`
+          + capSvg(g.layer, g.granted)
+          + capExclusion(g.layer, g.granted)
+          + `</span>`
+          + `<strong>${esc(layerName(g.layer))}</strong>`
+          + `<span style="flex:1;text-align:right;`
+          + `color:${g.granted
+              ? "var(--color-success)"
+              : "var(--color-warning)"}">`
+          + `${esc(g.granted ? t.granted
+              : t.notGranted)}</span></div>`
+          + `<div style="opacity:.75;margin-top:4px;`
+          + `padding-left:50px">`
+          + `${esc(g.tools.join(" · "))}</div></div>`
+        ).join("")
+        + parts.decl.map((line) =>
+          `<div style="padding:8px 0;border-top:.5px `
+          + `solid var(--border-color);`
+          + `color:var(--color-warning);font-size:12px">`
+          + `${esc(line)}</div>`).join(""));
+      // 启用+配置合并卡：只读件卡内绿字
+      // 生效状态；配置表单内嵌同卡。
+      const configHtml = installedId
+        ? configFormHtml(m) : "";
+      const enableCard = installedId
+        && (!manual || configHtml) ? card(
+        (manual ? "" :
+          `<div style="color:var(--color-success)">`
+          + `${esc(t.autoEffective)}</div>`)
+        + configHtml) : "";
+      const runBtn = installedId && manual
+        ? `<button data-run="${esc(installedId)}" `
+          + (plugins[installedId]
+              && plugins[installedId].enabled !== false
+              ? "" : "disabled ")
+          + `style="width:100%;padding:13px;`
+          + `background:var(--color-switch-on);`
+          + `color:#fff;border:0;font-weight:700">`
+          + `${esc(t.run)}</button>` : "";
+      // 高级收一卡：命令位/AI/触发/联网
+      // 行式入口，点开展开（details 原生）。
+      const advSections = installedId ? [
+        [lt("bridge.plugin_commands", "命令位"),
+          commandHtml(m)],
+        [lt("bridge.plugin_ai_title", "AI 生成"),
+          aiGrantHtml(m)],
+        [lt("bridge.plugin_trigger_title", "自动触发"),
+          triggerHtml(m)],
+        [lt("bridge.plugin_net_title", "联网请求"),
+          netHtml(m)],
+      ].filter((pair) => pair[1]) : [];
+      const advCard = advSections.length ? card(
+        `<div style="font-weight:700;font-size:15px">`
+        + `${esc(lt("bridge.plugin_advanced",
+            "高级"))}</div>`
+        + advSections.map((pair, i) =>
+          `<details style="padding:10px 0;`
+          + (i ? `border-top:.5px solid `
+              + `var(--border-color)` : ``)
+          + `"><summary style="cursor:pointer">`
+          + `${esc(pair[0])}</summary>${pair[1]}`
+          + `</details>`).join("")) : "";
+      return `<div data-role="detail" `
+        + `style="margin-top:10px;font-size:13px">`
+        + headerCard + permCard + enableCard
+        + runBtn + advCard + `</div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
     // 认关）+ 去向/模型/密钥槽明示 + 日上

@@ -15,6 +15,8 @@ struct BridgePluginConfigForm: View {
         WeatherService.shared
     let manifest: BridgePluginManifest
     var onSaved: (() -> Void)? = nil
+    /// 详情启用+配置合并卡内嵌：去自带卡面。
+    var embedded = false
     // 工具链无 @State 宏插件，表单态走 ObservableObject 盒（全仓纪律）。
     final class FormUI: ObservableObject {
         @Published var states:
@@ -41,7 +43,17 @@ struct BridgePluginConfigForm: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(Lang.t("bridge.plugin_config")).font(FontFactory.font(
                     size: f16, weight: .bold)).foregroundStyle(T.textMain)
-            ForEach(ui.states) { fieldRow($0) }
+            // 配置页行式（2026-12-28 定版）：
+            // 字段行间分隔呼吸、标签左值右、
+            // 说明脚注、保存认浅蓝主钮。
+            ForEach(Array(ui.states.enumerated()),
+                    id: \.element.id) { pair in
+                if pair.offset > 0 {
+                    Rectangle().fill(T.borderSoft)
+                        .frame(height: 0.5)
+                }
+                fieldRow(pair.element)
+            }
             if hasCoordinateField {
                 Button(Lang.t(
                     "bridge.plugin_config_use_location")) {
@@ -63,10 +75,18 @@ struct BridgePluginConfigForm: View {
                 Text(notice).font(FontFactory.font(size: f13, weight: .regular))
                     .foregroundStyle(ui.noticeOk ? T.success : T.dangerFg)
             }
-            Button(Lang.t("bridge.plugin_config_save")) { save() }
-                .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(T.accentFg)
-        }.padding(16).glassCard(radius: Radius.panel)
+            Button { save() } label: {
+                Text(Lang.t("bridge.plugin_config_save"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.onAccent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(T.switchOn,
+                                in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }.modifier(PluginDetailEmbedded(embedded: embedded))
         .accessibilityIdentifier("moment.safety.config")
         .onAppear {
             reload()
@@ -200,6 +220,23 @@ struct BridgePluginConfigForm: View {
                             ? T.textSecondary : T.warning)
                 }
                 Spacer()
+                // 设置标签左、值右（借 Loon）：
+                // 开关/选择入标签行右端。
+                if field.type == .boolean {
+                    Toggle(field.label,
+                           isOn: boolBinding(field.key))
+                        .labelsHidden().tint(T.switchOn)
+                        .accessibilityLabel(field.label)
+                }
+                if field.type == .select {
+                    Picker(field.label,
+                           selection: draftBinding(field.key)) {
+                        ForEach(field.options, id: \.self) {
+                            Text($0).tag($0)
+                        }
+                    }.pickerStyle(.menu).labelsHidden()
+                        .accessibilityLabel(field.label)
+                }
                 if field.type == .secret {
                     Text(Lang.t(state.hasValue && !ui.secretClears.contains(field.key)
                         ? "bridge.plugin_config_set" : "bridge.plugin_config_unset"))
@@ -253,15 +290,8 @@ struct BridgePluginConfigForm: View {
                     .keyboardType(numericKeyboard(field))
                     .accessibilityLabel(field.label)
                     .configInputBox(f14)
-            case .boolean:
-                Toggle(field.label, isOn: boolBinding(field.key)).labelsHidden()
-                    .tint(T.switchOn).accessibilityLabel(field.label)
-            case .select:
-                Picker(field.label, selection: draftBinding(field.key)) {
-                    ForEach(field.options, id: \.self) {
-                        Text($0).tag($0)
-                    }
-                }.pickerStyle(.menu).labelsHidden().accessibilityLabel(field.label)
+            case .boolean, .select:
+                EmptyView()
             }
         }
     }

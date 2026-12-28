@@ -755,7 +755,7 @@ enum DiagCoverage {
                     "MomentBridgeUITestBgSheet.swift",
                     "MomentBridgeUITestMedia.swift",
                     "MomentBridgeSettings.swift",
-                    "MomentBridgeExtUX.swift", "MomentBridgeScopeEditor.swift",
+                    "MomentBridgeExtUX.swift", "MomentBridgePluginDetail.swift", "MomentBridgeScopeEditor.swift",
                     "MomentBridgeAdvanced.swift",
                     "MomentBridgeQR.swift"],
             surfaces: ["settings.bridge"],

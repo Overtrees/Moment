@@ -10560,7 +10560,7 @@ for needle in ("WEATHER_PLUGIN_ID","effectiveManifest",
                "locateInto(form, true)",
                "inputmode=\"decimal\"",
                "data-config-required","data-config-min",
-               "permLines(m, !!installedId)",
+               "permParts(m, !!installedId)",  # 2026-12-28 详情行式改判
                "hasSecret ? note(t.configSecretNote)"):
     if needle not in panel: fail.append("panel 缺 "+needle)
 # 首页认插件配置 + 和风空走彩云 + 保存刷新监听

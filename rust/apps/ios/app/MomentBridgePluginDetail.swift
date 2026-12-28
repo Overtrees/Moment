@@ -1,0 +1,772 @@
+// ── 插件详情面（自 MomentBridgeExtUX 拆出
+// 守单文件上限；2026-12-28 详情 UX 定版：
+// 胶囊页眉/头部整合卡/权限行式/启用配置
+// 合并/主钮浅蓝/高级收一卡，借 Loon 详细
+// 卡行式键值+授权图标行+脚注，不照搬等
+// 宽字体/长 URL/分组标签）。
+import SwiftUI
+
+// 插件详情 sheet：与列表同源图标/分类色。
+extension BridgePluginSectionView {
+    func detailData(
+        _ target: DetailTarget) -> DetailData? {
+        switch target {
+        case .installed(let id):
+            guard let item = store.installed
+                .first(where: { $0.id == id })
+            else { return nil }
+            let m = item.package.manifest
+            return DetailData(
+                name: m.name, version: m.version,
+                author: m.author,
+                description: store.indexEntries
+                    .first(where: { $0.id == id })?
+                    .description ?? "",
+                tools: m.tools, uiDrive: m.uiDrive,
+                network: m.network, net: m.net,
+                signed: m.isSigned,
+                iconSymbol: m.iconSymbol,
+                iconTint: m.iconTint)
+            // 已装详情不显配置摘要行：配置表单
+            // 本身即呈现，摘要与表单标签重复；
+            // configLabels 只供安装确认（pending）。
+        case .index(let id):
+            guard let e = store.indexEntries
+                .first(where: { $0.id == id })
+            else { return nil }
+            return DetailData(
+                name: e.name, version: e.version,
+                author: e.author,
+                description: e.description,
+                tools: e.tools, uiDrive: e.uiDrive,
+                network: e.network, net: e.net,
+                signed: !e.publicKey.isEmpty,
+                iconSymbol: e.iconSymbol,
+                iconTint: e.iconTint)
+        case .pending:
+            guard let m = ui.pending?.manifest
+            else { return nil }
+            let existing = store.installed.first(
+                where: { $0.id == m.id })
+            let keyChanged = existing != nil
+                && existing!.package.manifest
+                    .publicKey != m.publicKey
+            return DetailData(
+                name: m.name, version: m.version,
+                author: m.author, description: "",
+                tools: m.tools, uiDrive: m.uiDrive,
+                network: m.network, net: m.net,
+                signed: m.isSigned,
+                iconSymbol: m.iconSymbol,
+                iconTint: m.iconTint,
+                fingerprint: BridgePluginPackageParser
+                    .keyFingerprint(
+                        publicKeyB64: m.publicKey),
+                previousFingerprint: keyChanged
+                    ? BridgePluginPackageParser
+                        .keyFingerprint(
+                            publicKeyB64: existing!
+                                .package.manifest
+                                .publicKey)
+                    : "",
+                configLabels: m.config.map {
+                    $0.label
+                        + ($0.required ? " *" : "")
+                })
+        }
+    }
+    func scopeName(_ scope: String) -> String {
+        Lang.t("bridge.cap_" + [
+            "read": "view", "write": "edit",
+            "ops": "maintain", "ui": "uidrive",
+        ][scope, default: scope])
+    }
+    func scopeGranted(_ scope: String) -> Bool {
+        scope == "read" || bridge.scopes.contains(scope)
+    }
+    /// 工具按权限层分组（与分发器同单源）。
+    func groupedTools(
+        _ data: DetailData
+    ) -> [(scope: String, labels: [String])] {
+        var groups: [(String, [String])] = []
+        for scope in ["read", "write", "ops"] {
+            let labels = data.tools.filter { name in
+                if BridgeDispatcher.writeScopeTools
+                    .contains(name) {
+                    return scope == "write"
+                }
+                if BridgeDispatcher.opsScopeTools
+                    .contains(name) {
+                    return scope == "ops"
+                }
+                return scope == "read"
+            }.sorted().map { Lang.t("tool." + $0) }
+            if !labels.isEmpty {
+                groups.append((scope, labels))
+            }
+        }
+        if !data.uiDrive.isEmpty {
+            groups.append(("ui", data.uiDrive.sorted()
+                .map { cap in
+                    switch cap {
+                    case "tap":
+                        return Lang.t(
+                            "bridge.plugin_uidrive_tap")
+                    case "scroll":
+                        return Lang.t(
+                            "bridge.plugin_uidrive_scroll")
+                    default:
+                        return Lang.t(
+                            "bridge.plugin_uidrive_input")
+                    }
+                }))
+        }
+        return groups
+    }
+    @ViewBuilder
+    func detailChip(
+        _ text: String, _ color: Color
+    ) -> some View {
+        BridgeCapsule(text: text, color: color)
+    }
+    @ViewBuilder
+    func detailPrimary(
+        _ title: String, enabled: Bool = true,
+        action: @escaping () -> Void
+    ) -> some View {
+        // 主钮浅蓝认开关令牌（与开关同色，
+        // 退役饱和 accent，2026-12-28 定版）。
+        Button(action: action) {
+            Text(title)
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(T.onAccent)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(T.switchOn, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
+    }
+    /// 详情页眉：玻璃圆返回+胶囊标题+玻璃
+    /// 圆关闭，与全页页眉同语言（裸 sheet
+    /// 退役，2026-12-28 定版）。
+    @ViewBuilder
+    func detailChrome() -> some View {
+        HStack {
+            Button { ui.detail = nil } label: {
+                Image(systemName: Icons.chevronLeft)
+                    .iconToken(.chrome, color: T.textMain)
+                    .glassControl(radius: Radius.pill)
+            }
+            .accessibilityLabel(Lang.t("common.back_aria"))
+            Spacer()
+            CompactTitle(text: Lang.t(
+                "bridge.plugin_detail_title"))
+            Spacer()
+            Button { ui.detail = nil } label: {
+                Image(systemName: Icons.xmark)
+                    .iconToken(.chrome, color: T.textMain)
+                    .glassControl(radius: Radius.pill)
+            }
+            .accessibilityLabel(Lang.t("bridge.plugin_cancel"))
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14).padding(.bottom, 10)
+    }
+    @ViewBuilder
+    func detailSheet(
+        _ target: DetailTarget) -> some View {
+        if let data = detailData(target) {
+            VStack(spacing: 0) {
+                detailChrome()
+                ScrollView {
+                    VStack(alignment: .leading,
+                           spacing: 14) {
+                        detailHeader(target, data)
+                        detailPermissions(data)
+                        detailActions(target, data)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 24)
+                }
+            }
+            .background(T.bg)
+        }
+    }
+    /// 头部整合卡：图标入浅染圆角槽、名称/
+    /// 版本作者/状态胶囊行、描述入卡。
+    @ViewBuilder
+    func detailHeader(
+        _ target: DetailTarget,
+        _ data: DetailData) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 14) {
+                pluginBadge(symbol: data.iconSymbol,
+                            tint: data.iconTint,
+                            detail: true)
+                    .frame(width: 56, height: 56)
+                    .background(
+                        IconCategory.color(data.iconTint)
+                            .opacity(T.capsuleTintOpacity),
+                        in: RoundedRectangle(
+                            cornerRadius: Radius.panelS))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(data.name)
+                        .font(FontFactory.font(
+                            size: f20, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    HStack(spacing: 8) {
+                        detailChip(
+                            Lang.t(data.signed
+                                ? "bridge.plugin_signed"
+                                : "bridge.plugin_unsigned"),
+                            data.signed ? T.success
+                                        : T.warning)
+                        detailModeChip(target)
+                    }
+                }
+                Spacer()
+            }
+            // 详细卡行式键值（借 Loon）：标签
+            // 左、值右、分隔呼吸；描述作脚注。
+            detailDivider
+            detailKV("bridge.plugin_version",
+                     data.version)
+            detailDivider
+            detailKV("bridge.plugin_author",
+                     data.author)
+            if !data.description.isEmpty,
+               data.description != data.name,
+               data.description != data.version {
+                Text(data.description)
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(radius: Radius.panel)
+    }
+    @ViewBuilder
+    func detailKV(
+        _ labelKey: String, _ value: String
+    ) -> some View {
+        HStack {
+            Text(Lang.t(labelKey))
+                .font(FontFactory.font(
+                    size: f13, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            Spacer()
+            Text(value)
+                .font(FontFactory.font(
+                    size: f13, weight: .regular))
+                .foregroundStyle(T.textMain)
+                .multilineTextAlignment(.trailing)
+        }
+        .padding(.vertical, 2)
+    }
+    /// 运行模式胶囊：已装认审计分档，商店/
+    /// 待装认安装态。
+    @ViewBuilder
+    func detailModeChip(
+        _ target: DetailTarget) -> some View {
+        switch target {
+        case .installed(let id):
+            if let item = store.installed
+                .first(where: { $0.id == id }) {
+                detailChip(
+                    Lang.t(item.package.needsManualRun
+                        ? "bridge.plugin_manual_run"
+                        : "bridge.plugin_auto_chip"),
+                    item.package.needsManualRun
+                        ? T.warning : T.success)
+            }
+        case .index(let id):
+            let installed = store.installed
+                .contains { $0.id == id }
+            detailChip(
+                Lang.t(installed
+                    ? "bridge.plugin_tab_installed"
+                    : "bridge.plugin_not_installed"),
+                installed ? T.success : T.textSecondary)
+        case .pending:
+            detailChip(
+                Lang.t("bridge.plugin_not_installed"),
+                T.textSecondary)
+        }
+    }
+    func detailGlyph(_ scope: String) -> PermGlyph {
+        switch scope {
+        case "write": return .pencil
+        case "ops": return .wrench
+        case "ui": return .cursor
+        default: return .eye
+        }
+    }
+    func detailExclusion(
+        _ scope: String) -> PermExclusionKind {
+        switch scope {
+        case "ui": return .shield
+        case "ops": return .none
+        default: return .lock
+        }
+    }
+    /// 权限行式：层名左、授予状态右、工具
+    /// 用户话一行合并，删关系长文与技术名；
+    /// 警告只在真有诊断/点触/联网声明时
+    /// 一行呈现（声明披露不删）。
+    @ViewBuilder
+    func detailPermissions(
+        _ data: DetailData) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Lang.t("bridge.plugin_permissions"))
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .padding(.bottom, 6)
+            ForEach(Array(groupedTools(data)
+                .enumerated()),
+                id: \.element.scope) { pair in
+                if pair.offset > 0 { detailDivider }
+                HStack(spacing: 12) {
+                    // 功能权限图标认 AI 权限四图标
+                    // 单源（PermGlyph+除外小标），
+                    // 无正方形/椭圆包裹（定版）。
+                    ZStack(alignment: .bottomTrailing) {
+                        PermGlyphIcon(
+                            glyph: detailGlyph(
+                                pair.element.scope),
+                            colorOverride: scopeGranted(
+                                pair.element.scope)
+                                ? nil : T.textSecondary,
+                            size: 34)
+                            .frame(width: 38, height: 38)
+                        if detailExclusion(
+                            pair.element.scope) != .none {
+                            PermExclusionBadge(
+                                kind: detailExclusion(
+                                    pair.element.scope),
+                                granted: scopeGranted(
+                                    pair.element.scope))
+                                .offset(x: 4, y: 4)
+                        }
+                    }
+                    Text(scopeName(pair.element.scope))
+                        .font(FontFactory.font(
+                            size: f14, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    Spacer()
+                    Text(Lang.t(scopeGranted(
+                            pair.element.scope)
+                        ? "bridge.plugin_scope_granted"
+                        : "bridge.plugin_scope_not_granted"))
+                        .font(FontFactory.font(
+                            size: f13, weight: .regular))
+                        .foregroundStyle(scopeGranted(
+                            pair.element.scope)
+                            ? T.success : T.warning)
+                }
+                .padding(.top, 8)
+                Text(pair.element.labels
+                    .joined(separator: " · "))
+                    .font(FontFactory.font(
+                        size: f13, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .padding(.leading, 50)
+                    .padding(.top, 4).padding(.bottom, 8)
+            }
+            ForEach(detailWarnings(data), id: \.self) {
+                line in
+                detailDivider
+                Text(line)
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.warning)
+                    .padding(.vertical, 8)
+            }
+            if !data.configLabels.isEmpty {
+                detailDivider
+                Text(Lang.t("bridge.plugin_config")
+                    + "："
+                    + data.configLabels.joined(
+                        separator: " · "))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .padding(.vertical, 8)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(radius: Radius.panel)
+    }
+    var detailDivider: some View {
+        Rectangle().fill(T.borderSoft)
+            .frame(height: 0.5)
+    }
+    /// 声明警告行（诊断隐私/点触/net/legacy
+    /// 联网逐条披露，口径不变只收一行式）。
+    func detailWarnings(
+        _ data: DetailData) -> [String] {
+        var lines: [String] = []
+        if data.tools.contains("diag_stream_snapshot") {
+            lines.append(Lang.t(
+                "bridge.plugin_diag_privacy"))
+        }
+        if !data.uiDrive.isEmpty {
+            lines.append(Lang.tf(
+                "bridge.plugin_uidrive_declared",
+                ["caps": data.uiDrive.sorted()
+                    .joined(separator: " · ")]))
+        }
+        for entry in data.net {
+            lines.append(entry.host + " "
+                + entry.methods.joined(separator: "/")
+                + " " + entry.paths.joined(separator: " ")
+                + "。" + Lang.t("bridge.plugin_net_purpose")
+                + entry.purpose)
+        }
+        if data.net.isEmpty && !data.network.isEmpty {
+            lines.append(Lang.tf(
+                "bridge.plugin_network_declared",
+                ["domains": data.network.sorted()
+                    .joined(separator: " · ")]))
+        }
+        return lines
+    }
+    /// 高级卡行式入口：命令位/AI/触发/联网
+    /// 收同一卡，点开展开（五卡堆叠退役）；
+    /// 无声明段不呈行、全无不呈卡。
+    @ViewBuilder
+    func detailAdvanced(
+        _ item: BridgePluginInstalled) -> some View {
+        let m = item.package.manifest
+        let rows: [(String, String)] = [
+            ("commands", "bridge.plugin_commands"),
+            ("ai", "bridge.plugin_ai_title"),
+            ("triggers", "bridge.plugin_trigger_title"),
+            ("net", "bridge.plugin_net_title"),
+        ].filter { pair in
+            switch pair.0 {
+            case "commands":
+                return !m.phase3.commands.isEmpty
+            case "ai": return m.phase3.ai != nil
+            case "triggers":
+                return !m.phase3.triggers.isEmpty
+            default: return !m.net.isEmpty
+            }
+        }
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(Lang.t("bridge.plugin_advanced"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                    .padding(.bottom, 4)
+                ForEach(Array(rows.enumerated()),
+                        id: \.element.0) { pair in
+                    if pair.offset > 0 { detailDivider }
+                    DisclosureGroup(
+                        isExpanded: Binding(
+                            get: { ui.detailAdvanced
+                                .contains(pair.element.0) },
+                            set: { open in
+                                if open {
+                                    ui.detailAdvanced
+                                        .insert(pair.element.0)
+                                } else {
+                                    ui.detailAdvanced
+                                        .remove(pair.element.0)
+                                }
+                            })) {
+                        detailAdvancedSection(
+                            pair.element.0, item)
+                            .padding(.top, 8)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName:
+                                detailAdvancedIcon(
+                                    pair.element.0))
+                                .iconToken(.row,
+                                    color: T.accentFg)
+                                .frame(width: 28,
+                                       height: 28)
+                            Text(Lang.t(pair.element.1))
+                            .font(FontFactory.font(
+                                size: f14, weight: .regular))
+                                .foregroundStyle(T.textMain)
+                        }
+                        .padding(.vertical, 10)
+                    }
+                    .tint(T.textSecondary)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
+        }
+    }
+    func detailAdvancedIcon(
+        _ key: String) -> String {
+        switch key {
+        case "commands":
+            return Icons
+                .chevronLeftForwardslashChevronRight
+        case "ai": return Icons.lightbulb
+        case "triggers": return Icons.timer
+        default: return Icons.network
+        }
+    }
+    @ViewBuilder
+    func detailAdvancedSection(
+        _ key: String,
+        _ item: BridgePluginInstalled) -> some View {
+        switch key {
+        case "commands":
+            BridgePluginCommandGrantView(
+                manifest: item.package.manifest,
+                embedded: true)
+        case "ai":
+            BridgePluginAISection(
+                item: item, embedded: true)
+        case "triggers":
+            BridgePluginTriggerSection(
+                item: item, embedded: true)
+        default:
+            BridgePluginNetSection(
+                item: item, embedded: true)
+        }
+    }
+    @ViewBuilder
+    func detailActions(
+        _ target: DetailTarget,
+        _ data: DetailData) -> some View {
+        switch target {
+        case .installed(let id):
+            if let item = store.installed
+                .first(where: { $0.id == id }) {
+                VStack(alignment: .leading, spacing: 14) {
+                    // 启用+配置合并一卡行分隔；
+                    // 只读件卡内绿字生效状态，
+                    // 无独立生效卡（定版）。
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        HStack {
+                            Text(Lang.t(
+                                "bridge.plugin_enabled"))
+                                .font(FontFactory.font(
+                                    size: f14, weight: .bold))
+                                .foregroundStyle(T.textMain)
+                            Spacer()
+                            Toggle("", isOn: Binding(
+                                get: { item.enabled },
+                                set: {
+                                    store.setEnabled(id, $0)
+                                    if $0, !item.package
+                                        .needsManualRun {
+                                        run(item)
+                                    }
+                                }))
+                                .labelsHidden()
+                                .tint(T.switchOn)
+                                .accessibilityLabel(data.name)
+                        }
+                        .padding(.vertical, 6)
+                        if !item.package.needsManualRun {
+                            Text(Lang.t(ui.runningId == id
+                                ? "bridge.plugin_running"
+                                : "bridge.plugin_auto_effective"))
+                                .font(FontFactory.font(
+                                    size: f13,
+                                    weight: .regular))
+                                .foregroundStyle(T.success)
+                                .padding(.bottom, 6)
+                        }
+                        if !item.package.manifest
+                            .config.isEmpty {
+                            detailDivider
+                            BridgePluginConfigForm(
+                                manifest: item.package
+                                    .manifest,
+                                onSaved: {
+                                    if item.enabled,
+                                       !item.package
+                                           .needsManualRun {
+                                        run(item)
+                                    }
+                                },
+                                embedded: true)
+                                .padding(.top, 12)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+                    .glassCard(radius: Radius.panel)
+                    if item.package.needsManualRun {
+                        detailPrimary(
+                            Lang.t(ui.runningId == id
+                                ? "bridge.plugin_running"
+                                : "bridge.plugin_run"),
+                            enabled: item.enabled
+                                && ui.runningId == nil
+                        ) { run(item) }
+                    }
+                    detailAdvanced(item)
+                    Button(role: .destructive) {
+                        ui.confirmUninstallId = id
+                    } label: {
+                        Text(Lang.t(
+                            "bridge.plugin_uninstall"))
+                            .font(FontFactory.font(
+                                size: f14, weight: .bold))
+                            .foregroundStyle(T.dangerFg)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
+                    .confirmationDialog(
+                        Lang.tf(
+                            "bridge.plugin_uninstall_confirm",
+                            ["name": data.name]),
+                        isPresented: Binding(
+                            get: {
+                                ui.confirmUninstallId == id
+                            },
+                            set: {
+                                if !$0 {
+                                    ui.confirmUninstallId = nil
+                                }
+                            }),
+                        titleVisibility: .visible
+                    ) {
+                        Button(Lang.t(
+                            "bridge.plugin_uninstall"),
+                            role: .destructive) {
+                            store.uninstall(id)
+                            ui.confirmUninstallId = nil
+                            ui.detail = nil
+                        }
+                        Button(Lang.t(
+                            "bridge.plugin_cancel"),
+                            role: .cancel) {
+                            ui.confirmUninstallId = nil
+                        }
+                    }
+                }
+                // 配置/卸载面不可驱动（一期⑦）。
+                .accessibilityIdentifier(
+                    "moment.safety.plugin-detail-actions")
+            }
+        case .index(let id):
+            if let entry = store.indexEntries
+                .first(where: { $0.id == id }) {
+                let installed = store.installed
+                    .first(where: { $0.id == id })
+                // 商店详情：未装安装、已装关弹层
+                // 切已安装专属页（2026-12-28
+                // 真机点名，只关弹层等于无跳转）。
+                detailPrimary(
+                    Lang.t(installed == nil
+                        ? "bridge.plugin_index_install"
+                        : "bridge.plugin_view_installed"),
+                    enabled: installed != nil
+                        || ui.downloadingId == nil
+                ) {
+                    ui.detail = nil
+                    if installed == nil {
+                        downloadFromIndex(entry)
+                    } else {
+                        page = .installed
+                    }
+                }
+            }
+        case .pending:
+            VStack(spacing: 10) {
+                // 换钥全量确认（一期⑤）：指纹全值
+                // 呈现后点安装才放行。
+                if !data.previousFingerprint.isEmpty
+                    || !data.fingerprint.isEmpty {
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        if !data.previousFingerprint
+                            .isEmpty {
+                            Text(Lang.t(
+                                "bridge.plugin_key_changed"))
+                                .font(FontFactory.font(
+                                    size: f13, weight: .bold))
+                                .foregroundStyle(T.warning)
+                            HStack(spacing: 6) {
+                                Image(systemName: Icons
+                                    .exclamationmarkTriangleFill)
+                                    .foregroundStyle(T.warning)
+                                Text(data.previousFingerprint
+                                    + " → "
+                                    + (data.fingerprint.isEmpty
+                                        ? "-"
+                                        : data.fingerprint))
+                                    .font(.system(
+                                        size: f13,
+                                        design: .monospaced))
+                                    .foregroundStyle(T.warning)
+                            }
+                        } else {
+                            Text(Lang.t(
+                                "bridge.plugin_fingerprint")
+                                + " " + data.fingerprint)
+                                .font(.system(
+                                    size: f13,
+                                    design: .monospaced))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+                    .padding(16)
+                    .glassCard(radius: Radius.panel)
+                }
+                detailPrimary(
+                    Lang.t("bridge.plugin_install_title")
+                ) {
+                    if let pkg = ui.pending {
+                        install(pkg)
+                    }
+                    ui.pending = nil
+                    ui.detail = nil
+                }
+                Button(Lang.t("bridge.plugin_cancel")) {
+                    ui.pending = nil
+                    ui.detail = nil
+                }
+                .font(FontFactory.font(
+                    size: f14, weight: .bold))
+                .foregroundStyle(T.textSecondary)
+            }
+            // 安装确认不可驱动（一期⑦安全面）。
+            .accessibilityIdentifier(
+                "moment.safety.plugin-install-confirm")
+        }
+    }
+    /// 特性图标（商店/已安装同源；未声明回落
+    /// 无框：字形分类色直显、无圆角框底，38pt
+    /// 槽位保列表对齐）。
+    @ViewBuilder
+    func pluginBadge(
+        symbol: String, tint: String,
+        detail: Bool = false
+    ) -> some View {
+        Image(systemName: symbol.isEmpty
+            ? Icons.pluginDefault : symbol)
+            .iconToken(detail ? .pluginDetail : .plugin,
+                       color: IconCategory
+                           .color(tint))
+    }
+}

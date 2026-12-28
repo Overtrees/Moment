@@ -16,6 +16,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -101,6 +102,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -188,6 +190,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -274,6 +277,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -358,6 +362,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -444,6 +449,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -530,6 +536,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -615,6 +622,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -702,6 +710,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -797,6 +806,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -882,6 +892,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -956,6 +967,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1040,6 +1052,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1124,6 +1137,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1208,6 +1222,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1292,6 +1307,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1376,6 +1392,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1458,6 +1475,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1540,6 +1558,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1622,6 +1641,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1704,6 +1724,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1786,6 +1807,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1868,6 +1890,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -1950,6 +1973,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2032,6 +2056,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2114,6 +2139,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2196,6 +2222,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2278,6 +2305,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2360,6 +2388,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2442,6 +2471,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2524,6 +2554,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2606,6 +2637,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2688,6 +2720,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2770,6 +2803,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2852,6 +2886,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -2934,6 +2969,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -3016,6 +3052,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -3098,6 +3135,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -3180,6 +3218,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -3262,6 +3301,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -3344,6 +3384,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \
@@ -3427,6 +3468,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
+  "$HERE/MomentBridgePluginDetail.swift" \
   "$HERE/MomentBridgeAdvanced.swift" \
   "$HERE/MomentPermissionsView.swift" \
   "$HERE/MomentEditorTransition.swift" \

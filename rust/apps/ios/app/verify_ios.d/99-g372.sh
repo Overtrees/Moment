@@ -121,7 +121,7 @@ checks = {
           "[data-act=check-updates]")],
   "detail_run_entry_both":
       "bridge.plugin_run" in open(
-          "MomentBridgeExtUX.swift").read()
+          "MomentBridgePluginDetail.swift").read()
       and "data-run" in panel[panel.find(
           "function detailHtml"):panel.find(
           "function aiGrantHtml")],
@@ -149,9 +149,9 @@ checks = {
       "needsManualRun" in open(
           "MomentBridgePluginStoreFilter.swift").read()
       and "needsManualRun" in open(
-          "MomentBridgeExtUX.swift").read()
+          "MomentBridgePluginDetail.swift").read()
       and "plugin_auto_effective" in open(
-          "MomentBridgeExtUX.swift").read()
+          "MomentBridgePluginDetail.swift").read()
       and "function needsManualRun" in panel
       and "maybeAutoRun" in panel
       and all(p.get(
@@ -173,6 +173,40 @@ checks = {
       ".configInputBox(f14)" not in code(
           "MomentBridgePluginConfigForm.swift")
           .replace(".configInputBox(f14)", ""),
+  "detail_ux_both":
+      (lambda d: "detailChrome" in d
+          and "CompactTitle" in d
+          and "bridge.plugin_detail_title" in d
+          and "detailKV" in d
+          and "PermGlyphIcon" in d
+          and "detailAdvanced" in d
+          and "DisclosureGroup" in d
+          and "background(T.switchOn" in d
+          and "background(T.accent" not in d
+          and "plugin_scope_relation" not in d
+          and 'Lang.t("tool." + $0)' in d)(
+          code("MomentBridgePluginDetail.swift"))
+      and "function permParts" in panel
+      and "bridge.plugin_advanced" in panel
+      and "var(--color-switch-on)" in panel[
+          panel.find("function detailHtml"):
+          panel.find("// AI 详情段")]
+      and "<details" in panel[
+          panel.find("function detailHtml"):
+          panel.find("// AI 详情段")]
+      and all(all(p.get(k) for k in (
+          "bridge.plugin_detail_title",
+          "bridge.plugin_manual_run",
+          "bridge.plugin_auto_chip",
+          "bridge.plugin_not_installed",
+          "bridge.plugin_advanced",
+          "bridge.plugin_version",
+          "bridge.plugin_author"))
+          for p in packs.values()),
+  "detail_ux_mutation_red":
+      "detailChrome" not in code(
+          "MomentBridgePluginDetail.swift").replace(
+          "detailChrome", "detailBare"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

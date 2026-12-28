@@ -6,7 +6,7 @@
 echo "[317] 扩展页文案随能力刷新+队列独立卡+最近调用用户话（负对照：旧口径回潮即红）"
 ord317=$(python3 - <<'PYEOF'
 import json
-settings = open("MomentBridgeSettings.swift").read() + open("MomentBridgeExtUX.swift").read() + open("MomentBridgeAdvanced.swift").read()
+settings = open("MomentBridgeSettings.swift").read() + open("MomentBridgeExtUX.swift").read() + open("MomentBridgePluginDetail.swift").read() + open("MomentBridgeAdvanced.swift").read()
 langs = {}
 for code in ("zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"):
@@ -15,7 +15,7 @@ for code in ("zh-CN", "zh-TW", "en-US",
 zh = langs["zh-CN"]
 checks = {
   "overview_uidrive":
-      "界面操控" in zh["guide.s6e_body"],
+      "点触" in zh["guide.s6e_body"],
   "enable_queue_continued":
       "排队" in zh["guide.s6d_body"]
       and "前台" in zh["guide.s6d_body"],

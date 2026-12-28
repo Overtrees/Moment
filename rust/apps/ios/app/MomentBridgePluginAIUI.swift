@@ -17,6 +17,7 @@ import SwiftUI
 struct BridgePluginAISection: View {
     @EnvironmentObject private var langStore: LangStore
     let item: BridgePluginInstalled
+    var embedded = false
     final class AISectionUI: ObservableObject {
         @Published var revision = 0
     }
@@ -142,8 +143,8 @@ struct BridgePluginAISection: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
-            .padding(16)
-            .glassCard(radius: Radius.panel)
+            .modifier(PluginDetailEmbedded(
+                embedded: embedded))
             .accessibilityIdentifier(
                 BridgePluginAIHost.grantSurface)
         }

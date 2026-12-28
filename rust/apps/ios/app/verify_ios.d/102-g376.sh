@@ -24,7 +24,7 @@ config = code("MomentBridgePluginConfig.swift") + code("MomentBridgePluginConfig
 plugin = code("MomentBridgePlugin.swift")
 host = code("MomentBridgePluginHost.swift")
 index = code("MomentBridgePluginIndex.swift")
-extux = code("MomentBridgeExtUX.swift")
+extux = code("MomentBridgeExtUX.swift") + code("MomentBridgePluginDetail.swift")
 uidrive = code("MomentBridgeUIDrive.swift")
 langs = {}
 for name in ("zh-CN", "zh-TW", "en-US",

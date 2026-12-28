@@ -79,6 +79,9 @@ struct BridgePluginSectionView: View {
         @Published var notice: String?
         @Published var runningId: String?
         @Published var detail: DetailTarget?
+        /// 详情高级卡各段展开态（命令位/AI/
+        /// 触发/联网行式入口，2026-12-28）。
+        @Published var detailAdvanced: Set<String> = []
         @Published var confirmUninstallId: String?
         /// 结果横幅（状态优先批）：成功/失败
         /// 分色 + 失败重试动作标识。
@@ -371,15 +374,10 @@ struct BridgePluginSectionView: View {
             .glassCard(radius: Radius.panel)
         }
     }
-    /// 工具名用户话映射单源（2026-12-26）：
-    /// 权限面只显用户话，工具名仅开发者模式
-    /// 副行保留。映射键 tool.<name> 五语，
-    /// 锁 [308] 核 61 件全覆盖。
-    func toolLabel(_ name: String) -> String {
-        let label = Lang.t("tool." + name)
-        return store.developerMode
-            ? label + " (" + name + ")" : label
-    }
+    // 工具用户话认 tool.<name> 五语键
+    // （锁 [308] 核全覆盖）；详情去技术名，
+    // 开发者模式亦不副显工具名（2026-12-28
+    // 详情 UX 定版，toolLabel 退役）。
     /// 详情面数据（三态同源）：已装认 manifest
     /// + 商店描述回填，商店认索引条目，待安
     /// 装认预览包。权限关系口径不变：有效集

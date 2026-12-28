@@ -126,8 +126,12 @@ for p in sorted((web / "src").rglob("*.rs")):
 for p in sorted(web.rglob("*.js")):
     if "dist" in p.parts:
         continue
-    for m in re.finditer(r'\blt\(\s*"([A-Za-z0-9_.]+)"',
-                         p.read_text(encoding="utf-8")):
+    # connection.js 以 t("键") 查 opts.strings
+    # （2026-12-28 详情关系长文退役后
+    # scopes_none 只剩此面，补 t( 认领）。
+    for m in re.finditer(
+            r'\b(?:lt|t)\(\s*"([A-Za-z0-9_.]+)"',
+            p.read_text(encoding="utf-8")):
         corpus += '"' + m.group(1) + '"\n'
 # C1 规格单源（2026-12-07）：斜杠文案键本体迁 core
 # slash_spec.rs（双端经规格表消费键），引用面须含

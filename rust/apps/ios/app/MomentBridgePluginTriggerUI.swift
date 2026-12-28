@@ -33,6 +33,7 @@ struct BridgeTriggerEntry: Codable, Identifiable {
 struct BridgePluginTriggerSection: View {
     @EnvironmentObject private var langStore: LangStore
     let item: BridgePluginInstalled
+    var embedded = false
     @ObservedObject private var scheduler =
         BridgePluginTriggerScheduler.shared
     final class TriggerSectionUI: ObservableObject {
@@ -211,8 +212,8 @@ struct BridgePluginTriggerSection: View {
                     }
                 }
             }
-            .padding(16)
-            .glassCard(radius: Radius.panel)
+            .modifier(PluginDetailEmbedded(
+                embedded: embedded))
             .id(ui.revision)
         }
     }
