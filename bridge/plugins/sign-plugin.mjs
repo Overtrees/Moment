@@ -20,14 +20,11 @@
 //   node sign-plugin.mjs verify <plugin.mplugin>
 //     按宿主同口径验签（载荷定义见
 //     MomentBridgePlugin.swift 文件头）。
-// 双签名向后兼容（2026-12-28 天气 278 真机
-// 根治）：带 configLayout 的包 signature =
-// 不含 cfgL 段的旧载荷签名（骨架前旧宿主可
-// 验、layout 宽容忽略），signatureV2 = 含
-// cfgL 全载荷签名（新宿主有 layout 必验 V2，
-// 缺失/无效拒包）；无 layout 维持单签名且
-// 不带 signatureV2。sign/verify/publish 通用
-// 此机制，不按插件特判。
+// 单签名全载荷（2026-12-28 用户裁定退役双
+// 签名兼容）：signature 认含 cfgL 段的全载荷，
+// 骨架前旧宿主不再兼容（等新包再更新带
+// layout 的插件）；manifest 不再带第二签名
+// 字段。sign/verify/publish 通用此机制。
 import { generateKeyPairSync, createPrivateKey,
   createPublicKey, createHash, sign, verify }
   from "node:crypto";
@@ -680,13 +677,10 @@ function phase3Canonical(p3) {
       p3.ai.model || "-"].join("|"));
   return rows.join("\n");
 }
-// payload = 全载荷（含 cfgL，signatureV2
-// 认此）；legacyPayload = 旧载荷（无 cfgL
-// 段，signature 认此，骨架前宿主同式）。
-// 无 layout 时两者逐字节等。layout 严格
-// 校验两路都跑，坏声明不产任一签名。
-function payload(manifest, body,
-    includeLayout = true) {
+// payload = 全载荷（含 cfgL，signature 认
+// 此，唯一签名路）。layout 严格校验，坏声明
+// 不产签名。
+function payload(manifest, body) {
   const config = validateConfig(manifest.config);
   const layout = validateConfigLayout(manifest);
   const netEntries = validateNet(manifest);
@@ -715,7 +709,7 @@ function payload(manifest, body,
           .update(configCanonical(config), "utf8")
           .digest("hex")
       : "")
-    + (layout && includeLayout
+    + (layout
       ? "\ncfgL:" + createHash("sha256")
           .update(layoutCanonical(layout), "utf8")
           .digest("hex")
@@ -736,20 +730,15 @@ function payload(manifest, body,
     [Buffer.from(head, "utf8"), Buffer.from(body, "utf8")]);
 }
 
-function legacyPayload(manifest, body) {
-  return payload(manifest, body, false);
-}
-// 双签判定单点（verify/publish/conformance
-// 共用）：signature 认旧载荷；有 layout 必
-// 带 signatureV2 且认全载荷；无 layout 带
-// signatureV2 视为剥离/残留拒。任一不合
+// 验签判定单点（verify/publish/conformance
+// 共用）：signature 认全载荷（含 cfgL）；
+// 残留第二签名段视为旧双签包拒。任一不合
 // 回 false，不分级放行。
-function verifyDualSignature(manifest, body) {
-  const layout = validateConfigLayout(manifest);
+function verifySignature(manifest, body) {
+  validateConfigLayout(manifest);
   if (!manifest.publicKey || !manifest.signature)
     return false;
-  if (!layout && manifest.signatureV2) return false;
-  if (layout && !manifest.signatureV2) return false;
+  if (manifest.signatureV2) return false;
   let pub;
   try {
     pub = pubKeyObject(manifest.publicKey);
@@ -761,10 +750,8 @@ function verifyDualSignature(manifest, body) {
         && verify(null, data, pub, sig);
     } catch (_) { return false; }
   };
-  return sigOk(legacyPayload(manifest, body),
-      manifest.signature)
-    && (!layout || sigOk(payload(manifest, body),
-      manifest.signatureV2));
+  return sigOk(payload(manifest, body),
+      manifest.signature);
 }
 
 // Ed25519 raw 32B 公钥 <-> SPKI DER 互转（固定前缀）。
@@ -784,8 +771,8 @@ function rawPubB64(keyObject) {
     .toString("base64");
 }
 
-export { parse, payload, legacyPayload,
-  verifyDualSignature, validateConfig,
+export { parse, payload,
+  verifySignature, validateConfig,
   configCanonical, validateConfigLayout,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
@@ -864,19 +851,12 @@ if (!isMain) {
     format: "der", type: "pkcs8",
   });
   manifest.publicKey = rawPubB64(createPublicKey(priv));
-  // 双签：signature 认旧载荷（旧宿主可验），
-  // 带 layout 另签 signatureV2 认全载荷；
-  // 无 layout 删残留 V2 维持单签名。
+  // 单签全载荷；删残留第二签名段。
+  validateConfigLayout(manifest);
   manifest.signature = sign(
-    null, legacyPayload(manifest, body), priv)
+    null, payload(manifest, body), priv)
     .toString("base64");
-  if (validateConfigLayout(manifest)) {
-    manifest.signatureV2 = sign(
-      null, payload(manifest, body), priv)
-      .toString("base64");
-  } else {
-    delete manifest.signatureV2;
-  }
+  delete manifest.signatureV2;
   const out = HEADER + "\n"
     + JSON.stringify(manifest) + "\n*/" + body;
   writeFileSync(file, out);
@@ -914,7 +894,7 @@ if (!isMain) {
     parse(readFileSync(file, "utf8"));
   let ok = false;
   try {
-    ok = verifyDualSignature(manifest, body);
+    ok = verifySignature(manifest, body);
   } catch (_) { ok = false; }
   console.log(ok ? "signature ok" : "signature INVALID");
   process.exit(ok ? 0 : 1);

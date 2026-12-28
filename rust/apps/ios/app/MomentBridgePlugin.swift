@@ -8,7 +8,7 @@
 //   /* moment-plugin
 //   {"id":"...","name":"...","version":"1.0.0","apiVersion":"1.0",
 //    "tools":["notes_list"],"author":"...","publicKey":"<b64 32B>",
-//    "signature":"<b64 64B>","signatureV2":"<b64 64B，可选>",
+//    "signature":"<b64 64B>",
 //    "config":[{"key":"api_key","type":"secret","label":"API Key","required":true}]}
 //   */ <脚本正文>
 // 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符防拼接歧义）：
@@ -22,9 +22,8 @@
 // 追加 \np3:<规范形哈希>（BridgePluginPhase3，PHASE3.md），icon 非空追加
 // \nicon=<symbol>:<tint>，net 非空追加 \nnet2:<逐条目规范 JSON>（NET.md
 // §2）；全缺省时载荷与上式逐字节一致。正文 = manifest 注释块 */ 后全部原文。
-// 双签名（2026-12-28）：signature 认不含 cfgL 的旧载荷（骨架前旧宿主可
-// 验、layout 宽容忽略），signatureV2 认含 cfgL 全载荷；有 layout 必验
-// V2（缺失/无效拒），无 layout 单签名且不带 V2（带 V2 拒，防剥离残留）。
+// 单签名全载荷（2026-12-28 退役双签名兼容）：signature 认含 cfgL 全载荷，
+// 骨架前旧宿主不再兼容；残留第二签名段拒（防旧双签包混入）。
 import Foundation
 import CryptoKit
 
@@ -66,10 +65,10 @@ struct BridgePluginManifest: Identifiable {
     let author: String
     /// Ed25519 公钥 base64（32 字节 raw）；未签名包为空串。
     let publicKey: String
-    /// Ed25519 签名 base64（64B，未签名为空）：signature 认旧载荷，
-    /// signatureV2 认全载荷（仅带 configLayout 时在位，见文件头）。
+    /// Ed25519 签名 base64（64B，未签名为空）：认含 cfgL 全载荷（见文件头）。
     let signature: String
-    var signatureV2: String = ""
+    /// 残留第二签名段在位标记（旧双签包拒，退役后不解析其值）。
+    var hasLegacySecondSignature: Bool = false
 
     var isSigned: Bool {
         !publicKey.isEmpty && !signature.isEmpty
@@ -198,7 +197,8 @@ enum BridgePluginPackageParser {
             author: str("author"),
             publicKey: str("publicKey"),
             signature: str("signature"),
-            signatureV2: str("signatureV2"))
+            hasLegacySecondSignature:
+                dict["signatureV2"] != nil)
         // 字段完整性 + 控制字符禁入（签名载荷拼接歧义防线）+ id 字符集
         // （落盘文件名与 Diag src 面共用，禁路径分隔）。
         let fields = [manifest.id, manifest.name,
@@ -332,11 +332,9 @@ enum BridgePluginPackageParser {
             source: source))
     }
 
-    /// 签名载荷单点（作者工具同式，见文件头）；includeLayout=false
-    /// 为旧载荷（无 cfgL 段，signature 认此、旧宿主同式）。
+    /// 签名载荷单点（作者工具同式，见文件头）：全载荷含 cfgL，唯一签名路。
     static func signingPayload(
-        _ package: BridgePluginPackage,
-        includeLayout: Bool = true) -> Data {
+        _ package: BridgePluginPackage) -> Data {
         let m = package.manifest
         let head = [
             "moment-plugin-v1", m.id, m.name,
@@ -357,7 +355,7 @@ enum BridgePluginPackageParser {
                : "\ncfg:"
                    + BridgePluginConfigSchema
                        .schemaHash(m.config))
-            + (includeLayout ? (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "") : "")
+            + (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""
@@ -380,8 +378,8 @@ enum BridgePluginPackageParser {
         }.joined(separator: " ")
     }
 
-    /// Ed25519 双验签：signature 认旧载荷，有 layout 必验 signatureV2
-    /// 全载荷（缺失/无效拒），无 layout 带 V2 拒；一律不降级放行。
+    /// Ed25519 单验签：signature 认全载荷；残留第二签名段拒，
+    /// 一律不降级放行。
     static func verifySignature(
         _ package: BridgePluginPackage
     ) -> Result<Void, BridgeToolError> {
@@ -406,13 +404,9 @@ enum BridgePluginPackageParser {
                 message: "plugin public key or "
                     + "signature malformed"))
         }
-        let hasLayout = m.configLayoutHash != nil
-        let sig2 = Data(base64Encoded: m.signatureV2)
-        guard hasLayout == !m.signatureV2.isEmpty,
-              pub.isValidSignature(sigData, for: signingPayload(
-                  package, includeLayout: false)),
-              !hasLayout || (sig2.map { $0.count == 64
-                  && pub.isValidSignature($0, for: signingPayload(package)) } ?? false)
+        guard !m.hasLegacySecondSignature,
+              pub.isValidSignature(sigData,
+                  for: signingPayload(package))
         else {
             return .failure(BridgeToolError(
                 code: "plugin_signature_invalid",

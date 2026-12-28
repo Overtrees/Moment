@@ -32,7 +32,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync,
   writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { parse, verifyDualSignature,
+import { parse, verifySignature,
   validateConfig, validateConfigLayout,
   validatePhase3 }
   from "./sign-plugin.mjs";
@@ -73,7 +73,6 @@ function scaffold(id, name, author) {
     id, name, version: "0.1.0", apiVersion: "1.0",
     tools: ["notes_list", "notes_create"],
     author, publicKey: "", signature: "",
-    signatureV2: "",
     icon: { symbol: "sparkles", tint: "create" },
     network: ["api.openai.com"],
     config: [
@@ -350,9 +349,9 @@ function cmdPublish(o) {
   if (!manifest.publicKey || !manifest.signature)
     fail("未签名包不进索引：先 sign-plugin.mjs"
       + " sign（私钥不经 argv）");
-  // 双签判定认 sign-plugin 单点：signature
-  // 旧载荷 + 带 layout 必 signatureV2 全载荷。
-  if (!verifyDualSignature(manifest, body))
+  // 单签判定认 sign-plugin 单点：signature
+  // 认含 cfgL 全载荷。
+  if (!verifySignature(manifest, body))
     fail("signature INVALID，不发布");
   const sha256 = createHash("sha256")
     .update(bytes).digest("hex");

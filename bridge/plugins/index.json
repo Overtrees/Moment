@@ -998,13 +998,13 @@
       "description": "按你填写的位置获取今天的天气，并写进日记。联网默认关闭，开启后每次都会先问你。",
       "id": "app.moment.official.weather",
       "name": "天气",
-      "publicKey": "ay+AGYfXeAlj52wXHJjLqfrSXr60NHp3eDf6NsJdY4U=",
-      "sha256": "ddafc6e3f1cfd177e31efc09c10fde7cb3c7f7dcda64c9f44beeb95e92dd60af",
+      "publicKey": "HDskuQQU+lSKy8GwjS0CWUt9BkP7vGLIRfNjN07/sEk=",
+      "sha256": "1eaf45dd86e6881914eae01b7842f4815c654e6a71cf2b000cfd0b9dfa220574",
       "tools": [
         "notes_create"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weather-official.mplugin",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "icon": {
         "symbol": "cloud.sun",
         "tint": "connector"

@@ -66,12 +66,11 @@ apiVersion/author/tools/publicKey）是硬口径：索引
    载荷口径（`moment-plugin-v1` + id/name/version/
    apiVersion/author/publicKey/排序工具集 + 正文
    原文，见 §七）以 manifest `publicKey` 验签；
-   验签失败拒绝。双签名口径（2026-12-28）：
-   `signature` 认不含 cfgL 段的旧载荷（骨架前
-   旧宿主可验、`configLayout` 宽容忽略），带
-   `configLayout` 的包另带 `signatureV2` 认含
-   cfgL 全载荷，新宿主有 layout 必验 V2（缺失/
-   无效拒绝）、无 layout 带 V2 拒绝。索引分发渠道只收已签名插件，
+   验签失败拒绝。单签名口径（2026-12-28
+   退役双签名兼容）：`signature` 认含 cfgL
+   段的全载荷，骨架前旧宿主不再兼容带
+   `configLayout` 的包（等新包再更新），残留
+   第二签名段拒绝。索引分发渠道只收已签名插件，
    未签名包不经索引安装（开发者模式本地导入的
    标记口径不变，与索引无关）。
 5. **声明校验**：manifest 字段与索引条目逐项
