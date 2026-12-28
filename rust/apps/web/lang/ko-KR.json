@@ -718,7 +718,7 @@
   "perm.item_microphone": "마이크",
   "perm.note_microphone": "아직 사용하는 기능이 없습니다",
   "perm.item_faceid": "Face ID",
-  "perm.note_faceid": "아직 사용하는 기능이 없습니다",
+  "perm.note_faceid": "노트 잠금에서 사용: 잠긴 노트를 열 때 본인인지 확인합니다",
   "perm.item_local_network": "로컬 네트워크",
   "perm.note_local_network": "아직 사용 안 함. 나중에 같은 네트워크 기기 연결에 사용합니다",
   "perm.item_calendar": "캘린더",

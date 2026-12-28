@@ -718,7 +718,7 @@
   "perm.item_microphone": "麦克风",
   "perm.note_microphone": "暂无功能使用",
   "perm.item_faceid": "Face ID",
-  "perm.note_faceid": "暂无功能使用",
+  "perm.note_faceid": "笔记锁定使用：解锁锁定笔记时验证是你本人",
   "perm.item_local_network": "本地网络",
   "perm.note_local_network": "暂无功能使用；将来连接同一网络的设备时会用到",
   "perm.item_calendar": "日历",

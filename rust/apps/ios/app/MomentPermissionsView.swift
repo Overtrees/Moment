@@ -458,17 +458,14 @@ struct PermissionsView: View {
     /// - 本地网络：探针即请求面，未探针
     ///   （.unknown）不显，探针启动后（检测中/
     ///   浏览可用/已拒绝/未能确定）显；
-    /// - Face ID：无未定态，出钮条件「不可用」
-    ///   即其未请求等值态（showsRequest 同口
-    ///   径），不显；可用才显。
+    /// - Face ID 注为笔记锁定用途（功能说明类），
+    ///   不入 noteIsNoFeature、恒显。
     private func showsNote(_ kind: PermKind,
                            _ status: PermStatus) -> Bool {
         guard kind.noteIsNoFeature else { return true }
         switch kind {
         case .localNetwork:
             return status != .unknown
-        case .faceID:
-            return status == .available
         default:
             switch status {
             case .granted, .denied, .restricted, .writeOnly, .limited:

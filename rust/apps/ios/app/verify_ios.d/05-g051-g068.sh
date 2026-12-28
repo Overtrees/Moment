@@ -891,13 +891,13 @@ else
   bad "PU60-5 行距或过渡缺失"
 fi
 # PU60-6 无功能行注显示条件锁（fix_permis-sions_feedback63 ①⑥）：noteIsNoFeature
-# 集合恰八项（远程推送经已声明组归类改判移出、注改真实状态说明），showsNote 谓词单点且
+# 集合恰七项（远程推送经已声明组归类改判移出、Face ID 笔记锁定在用移出，注改真实用途说明），showsNote 谓词单点且
 PU60NOTE=$(sed -n '/var noteIsNoFeature: Bool/,/^    }/p' "$PERMF")
 if census @f "$PERMF" 'var noteIsNoFeature: Bool' =1 @f MomentPermissionsView.swift 'func showsNote' =1 'if showsNote(kind, status)' =1 \
-   'return status != .unknown' =1 'return status == .available' =1 \
-   'case .granted, .denied, .restricted, .writeOnly, .limited:' =1 @e PU60NOTE "$PU60NOTE" '.calendar' PF '.faceID' PF \
-   '.localNetwork' PF '.reminders' PF '.pushEnv' AF; then
-  ok "PU60-6 无功能行注请求后才显（集合八项 + 谓词逐项条件）"
+   'return status != .unknown' =1 'return status == .available' =0 \
+   'case .granted, .denied, .restricted, .writeOnly, .limited:' =1 @e PU60NOTE "$PU60NOTE" '.calendar' PF \
+   '.localNetwork' PF '.reminders' PF '.pushEnv' AF '.faceID' AF; then
+  ok "PU60-6 无功能行注请求后才显（集合七项 + Face ID 用途注恒显 + 谓词逐项条件）"
 else
   bad "PU60-6 行注显示条件漂移"
 fi
@@ -969,7 +969,7 @@ nofeat = {"暂无功能使用", "暫無功能使用",
           "まだ使う機能はありません",
           "아직 사용하는 기능이 없습니다"}
 for c in codes:
-    if packs[c]["perm.note_push_env"] in nofeat:
+    if packs[c]["perm.note_push_env"] in nofeat or packs[c]["perm.note_faceid"] in nofeat:
         sys.exit(1)
 sys.exit(0)
 PYEOF

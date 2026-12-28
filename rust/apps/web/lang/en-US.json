@@ -718,7 +718,7 @@
   "perm.item_microphone": "Microphone",
   "perm.note_microphone": "No feature uses it yet",
   "perm.item_faceid": "Face ID",
-  "perm.note_faceid": "No feature uses it yet",
+  "perm.note_faceid": "Used by note locking: verifies it's you when unlocking a locked note",
   "perm.item_local_network": "Local network",
   "perm.note_local_network": "Not used yet; for connecting to devices on your network later",
   "perm.item_calendar": "Calendar",

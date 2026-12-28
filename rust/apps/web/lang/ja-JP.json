@@ -718,7 +718,7 @@
   "perm.item_microphone": "マイク",
   "perm.note_microphone": "まだ使う機能はありません",
   "perm.item_faceid": "Face ID",
-  "perm.note_faceid": "まだ使う機能はありません",
+  "perm.note_faceid": "ノートロックで使用：ロックしたノートを開くときに本人確認します",
   "perm.item_local_network": "ローカルネットワーク",
   "perm.note_local_network": "未使用。今後、同じネットワークのデバイス接続に使います",
   "perm.item_calendar": "カレンダー",

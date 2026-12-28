@@ -46,10 +46,12 @@ enum PermKind: String, CaseIterable {
         .calendar, .reminders, .liveActivities, .siri,
     ]
     static let declaredKinds: [PermKind] = [.background, .pushEnv]
-    /// 暂无功能使用 8 项：全集呈现中不出请求钮。
+    /// 暂无功能使用 7 项：全集呈现中不出请求钮。
+    /// Face ID 已由笔记锁定使用（解锁验证），
+    /// 不在此列、不可用时出请求钮触发系统同意面。
     static let unusedKinds: [PermKind] = [
         .camera, .photoRead, .photoAdd, .microphone,
-        .faceID, .localNetwork, .calendar, .reminders,
+        .localNetwork, .calendar, .reminders,
     ]
 
     /// Diag 打点 token（不本地化，与 SET 域口径同）。
@@ -106,9 +108,9 @@ enum PermKind: String, CaseIterable {
     }
 
     /// 行注是否为「暂无功能使用」类（与五语
-    /// perm.note_* 现行文案逐项对应：八项的注即
-    /// 该句、文案逐字不动；余五项为功能说明、
-    /// 恒显）。远程推送原亦为该句，经已声明组
+    /// perm.note_* 现行文案逐项对应：七项的注即
+    /// 该句、文案逐字不动；余六项为功能说明、
+    /// 恒显，Face ID 注为笔记锁定用途）。远程推送原亦为该句，经已声明组
     /// 归类改判（声明+账号侧配套，见
     /// fix_permissions_feedback63.md）注文案已
     /// 改写为真实状态说明，归功能说明注、不在
@@ -117,7 +119,7 @@ enum PermKind: String, CaseIterable {
     /// 装机反馈改判：未请求态不显、请求后才显）。
     var noteIsNoFeature: Bool {
         switch self {
-        case .calendar, .camera, .faceID, .localNetwork,
+        case .calendar, .camera, .localNetwork,
              .microphone, .photoAdd, .photoRead,
              .reminders:
             return true

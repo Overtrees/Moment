@@ -718,7 +718,7 @@
   "perm.item_microphone": "麥克風",
   "perm.note_microphone": "暫無功能使用",
   "perm.item_faceid": "Face ID",
-  "perm.note_faceid": "暫無功能使用",
+  "perm.note_faceid": "筆記鎖定使用：解鎖鎖定筆記時驗證是你本人",
   "perm.item_local_network": "區域網路",
   "perm.note_local_network": "暫無功能使用；將來連接同一網路的裝置時會用到",
   "perm.item_calendar": "日曆",
