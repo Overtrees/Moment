@@ -171,7 +171,9 @@
    "probe_web_ai_connection",
    "probe_find_theme",
    "probe_glass_frost",
-   "probe_banner_sw"
+   "probe_banner_sw",
+   "probe_web_dual_geometry",
+   "probe_web_landscape_axis"
   ]
  },
  "retired_20261207": [
@@ -1818,6 +1820,26 @@
   {
    "name": "probe_banner_sw",
    "file": "tests/probe_banner_sw.mjs",
+   "level": "L2",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_dual_geometry",
+   "file": "tests/probe_web_dual_geometry.mjs",
+   "level": "L2",
+   "tier": "ondemand",
+   "live": true,
+   "ios_slice": null,
+   "contract": "probe",
+   "lock_contract": "behavior"
+  },
+  {
+   "name": "probe_web_landscape_axis",
+   "file": "tests/probe_web_landscape_axis.mjs",
    "level": "L2",
    "tier": "ondemand",
    "live": true,

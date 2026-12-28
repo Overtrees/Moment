@@ -292,7 +292,14 @@ fi
 # 面再增，真僵尸键 5 键五语删除瘦身后本地构建
 # 实测 dist 总 8,729,800 B、主 wasm 4,435,297 B）。
 # DIST 基数=总-津贴2,365,536+3,000，WASM=实测+3,000。
-DIST_BUDGET=6367264
+# 2026-12-28 横屏双栏/全页同步/双栏块型协调三笔
+# （237c7d26/8104eafe/6714ecfa）本地构建实测 dist 总
+# 8,734,392 B、主 wasm 4,436,832 B（预算内）；增量归因
+# 缘距66/钮心/axis-w/中线 CSS 与双栏几何入 wasm、
+# 扩展 sheet 入子页族 panel.js、sbw 全局脚本入 index
+# （同笔等价瘦身 -183 B，§131 棘轮内）。DIST 基数=
+# 总-津贴2,365,536+3,000，WASM 不变。
+DIST_BUDGET=6371856
 WASM_BUDGET=4438297
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
@@ -2696,9 +2703,21 @@ _land = _base.split(f"@media (orientation: landscape) and (max-height: {LAND_MAX
 if len(_land) < 2 or f"bottom: calc(max(var(--search-kb, {ZERO39}), var(--rail-safe-bottom)) + {HAIR39});" not in _land[1] \
         or "var(--search-kb" in _land[0]:
     bad("横屏贴键盘胶囊未收敛于横屏媒体")
-for frag in (f".glass-search-trigger {{\n        position: fixed; top: {RAIL_RESERVE};\n        right: calc({_len(PAGE_X[0])} + var(--rail-safe-right));",
+# 改判（2026-12-28 全页横屏同步）：右钮认钮心
+# --rail-btn-center 单源（46 钮右缘 8/56 钮右缘 3）、
+# 正文缘距 66 距屏共享折算（--rail-body-*/--body-pad-*
+# 单源，首页/全子页同式），旧右距 20+safe/右预留 90
+# 拼写退役；锁钮心/缘距派生关系不锁旧字面。
+for frag in (f"body .glass-search-trigger {{\n        position: fixed; top: {RAIL_RESERVE};\n        right: var(--rail-btn-right-home);",
              f"--home-avatar: {AVATAR};",
-             f"padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right));",
+             "--rail-btn-right: calc(var(--rail-btn-center) - var(--chrome-fab) / 2 + var(--mn-sbw, 0px));",
+             "--rail-body-left: max(var(--landscape-body-edge), calc(var(--rail-safe-left) + 7px));",
+             "--rail-body-right: max(var(--landscape-body-edge), calc(var(--rail-safe-right) + 7px));",
+             ".container, .page-content {",
+             "--body-pad-left: calc(max(var(--page-padding-x), var(--rail-body-left) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));",
+             "--body-pad-right: calc(max(var(--page-padding-x), var(--rail-body-right) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));",
+             "padding-left: var(--body-pad-left);",
+             "padding-right: var(--body-pad-right);",
              f"--rail-safe-right: env(safe-area-inset-right, {ZERO39});",
              f"left: calc({HALF39} + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);",
              # 紧凑胶囊排除负对照：误罩 .compact 曾把
@@ -2732,31 +2751,41 @@ if ".container .section-header {" not in _base \
     bad("线 CW 组标题未整行全跨（须独占一行）")
 if "一列标签格" in _base or "跨组连续流排" in _base:
     bad("线 CW 组标题入格旧形态残留")
-for frag in (f"padding-left: calc(({VW39} - var(--grid-cap)) / 2 + {AXIS});",
-             f"right: calc(({VW39} - var(--grid-cap)) / 2 + {AXIS} + var(--rail-safe-right, {ZERO39}));",
-             f"padding-left: max({_len(PAGE_X[0])}, calc(({VW39} - var(--grid-cap)) / 2 + {AXIS}));"):
+# 改判（2026-12-28 轴宽认 client）：页眉轴式认
+# --axis-w（扣经典滚动条）且 cap 取 min(cap,axis)
+# 防未封顶档轴偏，旧 100vw 轴拼写退役（负对照下）。
+for frag in (f"padding-left: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + {AXIS});",
+             f"padding-right: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + {AXIS});",
+             f"right: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + {AXIS} + var(--rail-safe-right, {ZERO39}));"):
     if frag not in _base:
         bad("线 CW 页眉同轴缺失: %s" % frag)
+if f"calc(({VW39} - var(--grid-cap)) / 2" in _base:
+    bad("线 CW 旧 100vw 轴式残留（须认 --axis-w）")
 # 线 AD 横屏全页面入栏：编辑/子页页头钮入右栏列
 # （返回上/右槽下、钮心认宽档横距两倍、钮距认面横距），标题
 # 坞居中于内容区、菜单面板锚栏列；负对照：钮回左右
 # 顶角、胶囊回左槽、面板回顶行锚任一即红。
 _pan = read("styles/panels.css")
 _ed = read("styles/editor.css")
-for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2); top: {_len(PAGE_X[0])};",
+# 改判（2026-12-28 钮心/缘距66/中线）：子页钮位认
+# --rail-btn-right 钮心派生、回收操作条认缘距
+# --rail-body-*、双列中线（column-rule/::before 单线
+# 区分）、fab 轴式认 --axis-w；旧钮心 48+safe 拼写退役。
+for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
              f"top: calc({_len(PAGE_X[0])} + var(--chrome-fab) + {_len(FACE_H[0])});",
-             f".recycle-head-capsule {{ left: auto; right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2); top: {_len(PAGE_X[0])}; width: var(--chrome-fab); padding: 0; border-radius: {HALF39}; justify-content: center; }}",
+             f".recycle-head-capsule {{ left: auto; right: var(--rail-btn-right); top: {_len(PAGE_X[0])}; width: var(--chrome-fab); padding: 0; border-radius: {HALF39}; justify-content: center; }}",
              ".recycle-head-capsule .recycle-head-text { display: none; }",
              ".recycle-head-capsule .recycle-head-icon { display: flex; }",
-             f".recycle-actions {{ padding-left: calc({TOAST_EDGE} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
+             ".recycle-actions { padding-left: var(--rail-body-left); padding-right: var(--rail-body-right); }",
              ".page-content.cq { container-type: inline-size; }",
              f"@container (min-width: {_container(2, SUBPAGE_COL)}) {{",
-             ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
+             ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); column-rule: 1px solid var(--border-color); }",
              ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
              # 备份双列网格拉伸（右栏空洞根治）+ 高级单卡入格
-             ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+             ".backup-groups { position: relative; display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+             ".backup-groups::before { content: \"\"; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; margin-left: -0.5px; background: var(--border-color); }",
              ".backup-history .backup-card { flex: 1; }",
-             f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({VW39} - var(--subpage-cap)) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
+             f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
              ".diag-body::-webkit-scrollbar { display: none; }",
              f".set-groups .seg-row, .diag-groups .seg-row {{ flex-wrap: wrap; max-width: {FULL39}; }}",
              f".about-contact {{ flex-direction: column; align-items: flex-start; gap: {_len(CARD_GAP[0])}; }}",
@@ -2775,23 +2804,29 @@ for frag in (f"right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome
              ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
              ".recycle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }",
              ".recycle-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }",
-             f".diag-export-btn {{ right: calc({RAIL_CENTER} + var(--rail-safe-right) - var(--chrome-fab) / 2);"):
+             ".diag-export-btn { right: var(--rail-btn-right);"):
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)
-for frag in (f".editor-title-dock {{ left: var(--rail-safe-left); right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
-             f".editor-menu-panel, .editor-export-panel {{ right: calc({_len(PAGE_X[0])} + var(--rail-safe-right)); top: calc({_len(PAGE_X[0])} + var(--chrome-fab) * 2 + {_len(PAGE_X[0])}); }}",
-             # 横屏安全区补齐（2026-12-25）：正文/子页内容
-             # 横向认首页同口径（宽档横距+rail-left /
-             # 栏预留+rail-right），浮层宽钳扣两侧 inset；
-             # 任一回落恒值钻刘海即红（负对照）。
-             f".editor-pad {{ padding-left: calc({_len(WIDE_X[0])} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}",
+# 改判（2026-12-28 对称右扩）：标题坞/正文右预留认
+# --rail-reserve-editor（缘距 66 下限）、菜单面板锚
+# 钮心列 --rail-btn-right、双栏可达档左缘距 66 对称。
+for frag in (".editor-title-dock { left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }",
+             f".editor-menu-panel, .editor-export-panel {{ right: var(--rail-btn-right); top: calc({_len(PAGE_X[0])} + var(--chrome-fab) * 2 + {_len(PAGE_X[0])}); }}",
+             # 正文横向：非双栏档左 16+inset 不白让、
+             # 右认缘距预留；双栏可达档左缘距 66 对称
+             # （max(7,66-inset)），浮层宽钳扣两侧 inset。
+             f".editor-pad {{ padding-top: calc(env(safe-area-inset-top) + 87px); padding-left: calc({TOAST_EDGE} + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }}",
+             ".editor-pad { padding-left: max(7px, calc(66px - var(--rail-safe-left))); }",
              f".slash-panel {{ position: fixed; z-index: var(--z-top); max-width: calc({VW39} - {_len(WIDE_X[0])} - var(--rail-safe-left) - var(--rail-safe-right));",
              f".mn-atom-editor-wrap {{ max-width: calc({VW39} - {TOAST_EDGE} - var(--rail-safe-left) - var(--rail-safe-right)); }}",
              "pre::-webkit-scrollbar"):
     if frag not in _ed:
         bad("横屏编辑入栏几何缺失: %s" % frag)
-if f".page-content {{ padding-left: calc({_len(WIDE_X[0])} + var(--rail-safe-left)); padding-right: calc({RAIL_RESERVE} + var(--rail-safe-right)); }}" not in _pan:
-    bad("横屏子页内容安全区几何缺失（.page-content 须认首页同口径）")
+# 子页内容横向已收敛 base 共享折算段（上方 land
+# frag 锁 .container/.page-content 同式）；panels 自持
+# 内距回潮即分叉（负对照）。
+if ".page-content { padding-left:" in _pan:
+    bad("横屏子页内容内距在 panels 自持分叉（须认 base 缘距66共享折算）")
 # 浮层定位钳制认安全区真值单源：core.js 探针实测
 # 写 --mn-safe-*，斜杠 Rust 读变量、原子 JS 直读
 # safeInsets；任一回落裸边距钳制即红。
@@ -7151,7 +7186,10 @@ if not re.search(r"\.editor-pad \{ padding: calc\(env\(safe-area-inset-top\) \+ 
 for n in ("height: var(--chrome-capsule-h)",
           f"calc({os.environ['TOK_MD_HEADING_H4']} * var(--chrome-scale))"):
     if n not in base: fail.append(f"base.css 缺 {n}")
-_pc95 = re.search(r"\.page-content \{ padding: calc\(env\(safe-area-inset-top\) \+ "
+# 改判（2026-12-28 全页同步）：.page-content 前置
+# --page-cap 页族声明供缘距折算，顶距派生不变；
+# 锁顶距认 safe-top+净空+chrome-fab，不锁声明序。
+_pc95 = re.search(r"\.page-content \{[^}]*padding: calc\(env\(safe-area-inset-top\) \+ "
                   r"([0-9.]+[a-z%]+) \+ var\(--chrome-fab\)\)", pan)
 if not _pc95:
     fail.append("panels.css .page-content 顶距形态漂移")
@@ -7341,13 +7379,16 @@ for n in (f"--subpage-cap: {os.environ['TOK_SUBPAGE_CAP']};",
     if n not in tok: fail.append(f"tokens 缺 {n}")
 for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           ".page-content-wide { max-width: var(--subpage-cap); }",
-          ".page-content-terminal { max-width: var(--subpage-cap-terminal); }",
-          ".page-content-standard { max-width: var(--subpage-cap-standard); }",
-          f"body:has(.page-content) .editor-fab.left {{ left: max(calc(({os.environ['CSS_VW_FULL']} - var(--subpage-cap)) / 2 + {_axis97}), env(safe-area-inset-left)); }}",
+          # 改判（2026-12-28 全页同步）：列形态变体同步
+          # 声明 --page-cap 供缘距66折算、fab 轴式认
+          # --axis-w+min(cap,axis)，旧 100vw 轴退役。
+          ".page-content-terminal { --page-cap: var(--subpage-cap-terminal); max-width: var(--subpage-cap-terminal); }",
+          ".page-content-standard { --page-cap: var(--subpage-cap-standard); max-width: var(--subpage-cap-standard); }",
+          f"body:has(.page-content) .editor-fab.left {{ left: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + {_axis97}), env(safe-area-inset-left)); }}",
           f"@container (min-width: {_cont2_97})",
           f"@container (min-width: {_contcard97})",
           "columns: 2; column-gap: var(--subpage-gap);",
-          ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+          ".backup-groups { position: relative; display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
           ".gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
@@ -7359,12 +7400,12 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           ".empty-tip { margin-top: 0;",
           f".backup-modal {{ width: {os.environ['CSS_FULL']}; max-width: var(--sheet-cap);",
           ".backup-history .backup-card { flex: 1; }",
-          f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc(({os.environ['CSS_VW_FULL']} - var(--subpage-cap)) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
+          f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
           "@supports not (container-type: inline-size) {",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
 # 降级双段同体：关键网格规则须容器段+降级段各一
-for n in (".backup-groups { display: grid;",
+for n in (".backup-groups { position: relative; display: grid;",
           ".gesture-grid, .lang-group { display: grid;",
           ".guide-grid { display: grid;",
           ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap;"):
@@ -7409,7 +7450,10 @@ for n, _src, _name in (('class: "backup-card diag-empty-card"', main, "诊断空
                        ("gridTemplateColumns", rec, "回收决策认实际列数"),
                        ("querySelector('.recycle-grid')", rec, "回收决策量测条目网格"),
                        ("layout cols={cols}", rec, "回收决策记实际列数"),
-                       (f"width:min(var(--sheet-cap,{os.environ['TOK_SHEET_CAP']}),{os.environ['CSS_FULL']})", panel_js, "插件面板认 sheet-cap")):
+                       # 改判（2026-12-28 扩展入子页族）：sheet
+                       # 限宽认 --subpage-cap（旧 sheet-cap 恒
+                       # 720 退役），回退值认 TOK_SUBPAGE_CAP。
+                       (f"width:min(var(--subpage-cap,{os.environ['TOK_SUBPAGE_CAP']}),{os.environ['CSS_FULL']})", panel_js, "插件面板认 subpage-cap")):
     if n not in _src: fail.append(f"{_name} 缺失: {n}")
 if "usable >= 424" in rec or "usable >= 1130" in rec \
         or "usable >= 600" in rec or "min(640" in panel_js:
@@ -8703,6 +8747,9 @@ if any(l.strip().startswith("//") for l in index.splitlines()):
 # 原始字节棘轮：2026-12-23 瘦身实测 63,706 B；2026-12-26
 # 深浅三档（首帧预置脚本+外壳暗块展开双版）实测 67,131 B，
 # 帽取实测+869；增量须同笔按实测重定并注归因（§8 同规）。
+# 2026-12-28 sbw 全局脚本（--mn-sbw 全页实测，8104eafe）
+# 增至 69,147 B 超帽，同笔等价瘦身脚本 -183 B 实测
+# 68,964 B 回棘轮内，帽不变。
 if len(index.encode()) > 69000:
     fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 69000")
 gen = (web.parent.parent / "tools/gen-index/src/main.rs").read_text(encoding="utf-8")
@@ -9104,7 +9151,9 @@ for needle in ("outer scrollbar indicator hidden",
         fail.append("probe_editor_scrollbars 缺断言 " + needle)
 dual = Path("tests/probe_web_dual_geometry.mjs").read_text(encoding="utf-8")
 for needle in ("852 divider centered single line gap intact",
-               "852 right edge clearance 12 left pad 16",
+               # 改判（2026-12-28 缘距66对称）：左右缘距屏
+               # 恒 66、右钮净空 12，旧左内距 16 退役。
+               "852 edges symmetric 66 clearance 12",
                "812 dual unreachable single column",
                "1280 independent geometry equals flow",
                "1280 quote fills column",
@@ -9724,14 +9773,25 @@ for needle in (".set-groups, .diag-groups { columns: 2;",
                ".set-groups > *, .diag-groups > * { break-inside: avoid; }"):
     if needle not in panels:
         fail.append("设置双列规则缺 " + needle)
-# 改判（2026-12-27 B族清账）：双列断点/列距认相对判据（媒体查询
-# min-width 数值 + 双列模板 + column-gap 数值在位），不抄产品数值
-# 字面（[272] 硬编棘轮 css_num）。
-if not re.search(r"@media \(min-width:[0-9]+[a-z]+\)\{\s*"
+# 改判（2026-12-27 B族清账）：双列断点/列距认相对判据，不抄
+# 产品数值字面（[272] 硬编棘轮 css_num）。2026-12-28 扩展入
+# 子页族：双列触发整替容器查询（认 sheet 内容宽，与子页
+# 双列同谓词族）、槽距认 --subpage-gap 令牌、中线单线区分；
+# 无容器查询降级媒体段保留同体。锁触发形态+模板+令牌，
+# 旧视口媒体-only/裸槽距回潮即红（负对照下）。
+if not re.search(r"@container \(min-width:[0-9]+[a-z]+\)\{\s*"
                  r"#mn-plugin-panel \.mn-cols\{\s*"
-                 r"grid-template-columns:1fr 1fr;"
-                 r"column-gap:[0-9]+[a-z]+\}\}", panel):
-    fail.append("扩展双列媒体规则缺失（相对判据）")
+                 r"grid-template-columns:1fr 1fr;\s*"
+                 r"column-gap:var\(--subpage-gap", panel):
+    fail.append("扩展双列容器规则缺失（相对判据）")
+if not re.search(r"@supports not \(container-type:inline-size\)\{\s*"
+                 r"@media \(min-width:[0-9]+[a-z]+\)\{\s*"
+                 r"#mn-plugin-panel \.mn-cols\{\s*"
+                 r"grid-template-columns:1fr 1fr;\s*"
+                 r"column-gap:var\(--subpage-gap", panel):
+    fail.append("扩展双列降级媒体规则缺失（相对判据）")
+if ".mn-cols::before" not in panel:
+    fail.append("扩展双列中线缺失")
 for needle in (".mn-cols{display:grid",
                'data-role="store-empty"',
                'data-role="installed-empty"',

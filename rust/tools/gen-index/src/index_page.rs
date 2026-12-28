@@ -8,7 +8,7 @@ pub const HEAD_A: &str = r####"<!DOCTYPE html>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
 <script>try{var t=localStorage.getItem('moment_theme_v1');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
-<script>(function(){var w=function(){try{var v=Math.max(0,innerWidth-document.documentElement.clientWidth);document.documentElement.style.setProperty('--mn-sbw',v+'px');}catch(e){}};w();addEventListener('resize',w,{passive:true});addEventListener('orientationchange',w,{passive:true});if(window.visualViewport)visualViewport.addEventListener('resize',w,{passive:true});document.addEventListener('DOMContentLoaded',w);try{new ResizeObserver(w).observe(document.documentElement);}catch(e){}})();</script>
+<script>(()=>{let e=document.documentElement,w=()=>e.style.setProperty('--mn-sbw',Math.max(0,innerWidth-e.clientWidth)+'px');w();for(let n of['resize','orientationchange','DOMContentLoaded'])addEventListener(n,w);visualViewport?.addEventListener('resize',w);try{new ResizeObserver(w).observe(e)}catch(_){}})();</script>
 "####;
 pub const HEAD_B: &str = r####"
 <meta name="apple-mobile-web-app-capable" content="yes"/>

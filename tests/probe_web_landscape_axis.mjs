@@ -18,7 +18,7 @@ const css = ['tokens', 'base', 'panels'].map((n) =>
 const panelJs = fs.readFileSync(path.join(root, 'rust/apps/web/plugin-host/panel.js'), 'utf8');
 const panelStyle = panelJs.match(/root\.innerHTML = `<style>([\s\S]*?)<\/style>/)[1];
 const indexHtml = fs.readFileSync(path.join(root, 'rust/apps/web/index.html'), 'utf8');
-const sbwScript = indexHtml.match(/<script>(\(function\(\)\{var w=[\s\S]*?)<\/script>/)[1];
+const sbwScript = indexHtml.match(/<script>([^<]*--mn-sbw[^<]*)<\/script>/)[1];
 
 const fixture = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>${sbwScript}</script><style>${css}</style><style>${panelStyle}</style></head>

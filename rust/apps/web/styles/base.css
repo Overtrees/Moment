@@ -999,9 +999,9 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    居中（railBody 在安全区内 maxWidth 居中，竖栏
    预留 90 不计入，刘海侧 inset 计入中心偏移）。
    安全区：viewport-fit=cover 在位（index.html），
-   横屏刘海/灵动岛在左右一侧，竖栏右距与内容
-   右预留叠加 env(safe-area-inset-right)、内容
-   左距叠加 inset-left，同 iOS 安全区内 20/90/24；
+   横屏刘海/灵动岛在左右一侧；右钮认钮心探入
+   安全区、正文缘距 66 距屏（安全区超限认
+   inset+7 不钻岛，详下 :root 注）；
    贴键盘胶囊底距取键盘高与 home indicator
    inset-bottom 大者+1（键盘升起时键盘高已含
    指示条区，不双计）。inset 经 --rail-safe-*
