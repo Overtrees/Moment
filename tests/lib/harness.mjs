@@ -183,16 +183,32 @@ export async function mobilePage(browser, opts = {}) {
 // exePath:true 才带本地 exe（storage 原不带、drift 带）。
 export async function persistentPage(engine, prefix, opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  const ctx = await engine.launchPersistentContext(dir, {
-    ...(opts.exePath ? { executablePath: exe } : {}),
-    ...(opts.args ? { args: opts.args } : {}),
-    viewport: { width: 393, height: 852 },
-    ...(opts.dark === false ? {} : { colorScheme: 'dark' }),
-    hasTouch: true,
-    userAgent: IPHONE_UA,
-  });
-  if (opts.trace) await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
+  // profile 为一次性 scratch：close 后即删（2026-12-28 定因：
+  // 只建不删积满 /tmp 512M，WebKit 持久 profile/IDB 写盘失败
+  // 致 probe_load_stock boot 全链未落定假红）。启动失败/异常
+  // 退出同清，清理登记须在 launch 之前。
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* 已删 */ }
+  };
+  process.once('exit', cleanup);
+  let ctx;
+  try {
+    ctx = await engine.launchPersistentContext(dir, {
+      ...(opts.exePath ? { executablePath: exe } : {}),
+      ...(opts.args ? { args: opts.args } : {}),
+      viewport: { width: 393, height: 852 },
+      ...(opts.dark === false ? {} : { colorScheme: 'dark' }),
+      hasTouch: true,
+      userAgent: IPHONE_UA,
+    });
+    if (opts.trace) await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
+  } catch (e) { cleanup(); throw e; }
   const page = ctx.pages()[0] || (await ctx.newPage());
+  const close = ctx.close.bind(ctx);
+  ctx.close = async (...a) => { try { return await close(...a); } finally { cleanup(); } };
   return { ctx, page, dir };
 }
 

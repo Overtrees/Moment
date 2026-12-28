@@ -7,6 +7,20 @@
 # 用法：bash verify_ios.sh [--ipa 路径]；全过打印 ALL PASS。
 set -u
 cd "$(dirname "$0")"
+# family 合读 scratch（下方 19 处 mktemp）退出即删：
+# 只建不删曾积 1079 件 336M 撑满 /tmp 512M，连带
+# WebKit 探针 profile 写盘失败假红（2026-12-28 定因）。
+cleanup_family_scratch() {
+  local v
+  for v in UITESTALL BSCENALL EMODELALL EVIEWALL LIBALL BVIEWSALL \
+           HOMEALL SETALL MDECALL BTOOLSALL BRIDGEALL BOPSALL \
+           ETEXTALL MDVIEWSALL IMGVALL TRANSALL TOKENS BUILDALL VERIFYALL; do
+    [ -n "${!v:-}" ] && rm -f "${!v}"
+  done
+}
+trap cleanup_family_scratch EXIT
+trap 'cleanup_family_scratch; exit 130' INT
+trap 'cleanup_family_scratch; exit 143' TERM
 SRC=MomentApp.swift
 # 0.9.45 自救批拆分文件（[13] 取段来源）：启动哨兵 /
 # 热更新指令 / 安全模式页已独立成文件。
