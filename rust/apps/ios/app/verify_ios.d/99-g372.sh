@@ -14,6 +14,7 @@ pl = code("MomentBridgePluginSettings.swift")
 fl = code("MomentBridgePluginStoreFilter.swift")
 bs = code("MomentBridgeSettings.swift")
 ic = code("MomentIcons.swift")
+panel = open("../../web/plugin-host/panel.js").read()
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ["zh-CN", "zh-TW", "en-US",
@@ -78,6 +79,23 @@ checks = {
       and "bridge.plugin_detail" in pl
       and all(p.get("bridge.plugin_detail")
               for p in packs.values()),
+  "refresh_card_bg":
+      "T.cardBg" in fl[fl.find(
+          "storeRefreshButton"):]
+      and "glassControl" not in fl[fl.find(
+          "storeRefreshButton"):]
+      and "glassEffect" not in fl[fl.find(
+          "storeRefreshButton"):]
+      and "var(--card-bg)" in panel[panel.find(
+          "refresh-store"):panel.find(
+          "refresh-store") + 600]
+      and "backdrop-filter:none" in panel[
+          panel.find("refresh-store"):
+          panel.find("refresh-store") + 600],
+  "refresh_card_bg_mutation_red":
+      "T.cardBg" not in fl[fl.find(
+          "storeRefreshButton"):].replace(
+          "T.cardBg", "T.glassControlSolid"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

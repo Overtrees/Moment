@@ -3212,6 +3212,11 @@
           ${storeRefreshing ? "disabled" : ""}
           style="width:50px;height:50px;flex:none;
           align-self:flex-start;border-radius:50%;
+          background:var(--card-bg);
+          color:var(--text-main);
+          border:.5px solid var(--glass-border);
+          backdrop-filter:none;
+          -webkit-backdrop-filter:none;
           padding:0;font-size:17px;line-height:1">
           <span aria-hidden="true" style="display:
             inline-block;${storeRefreshing

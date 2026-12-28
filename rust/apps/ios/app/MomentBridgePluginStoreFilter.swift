@@ -94,7 +94,9 @@ extension BridgePluginSectionView {
         .glassCard(radius: Radius.panel)
     }
     /// 刷新商店圆钮：筛选卡同行右侧，直径
-    /// 对齐筛选行高，刷新中图标旋转。
+    /// 对齐筛选行高，刷新中图标旋转。背景
+    /// 认卡片色实色圆不用系统玻璃（2026-12-28
+    /// 用户裁定），图标 textMain 双色可读。
     var storeRefreshButton: some View {
         Button { store.refreshIndex(force: true) } label: {
             Image(systemName:
@@ -110,7 +112,11 @@ extension BridgePluginSectionView {
                     : .default,
                     value: store.indexLoading)
                 .frame(width: 50, height: 50)
-                .glassControl(radius: Radius.pill)
+                .background(Circle().fill(T.cardBg))
+                .overlay {
+                    Circle().strokeBorder(
+                        T.glassBorder, lineWidth: 0.5)
+                }
         }
         .disabled(store.indexLoading)
         .accessibilityLabel(Lang.t(
