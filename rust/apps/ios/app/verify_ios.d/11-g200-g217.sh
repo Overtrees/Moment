@@ -2980,6 +2980,7 @@ REGISTRY = [
     ("MomentHomeHeader.swift", "CompactTitle"),
     ("MomentPermissions.swift", "rowContent(kind, status)"),
     ("MomentSettingsLanguage.swift", "rowCard("),
+    ("MomentBridgePluginStoreFilter.swift", "categoryRow("),
 ]
 PRIMS = ("Image(", "ZStack", "HStack", "VStack", "Circle",
          "RoundedRectangle", "Rectangle", "Color", "Spacer",
@@ -6248,11 +6249,15 @@ need("RD252-4 marks-ordinal",
 # 列表 MdSegsView 3 + 公式 MdMathView 1 + 引用/
 # 列表/Callout/顶层 MdBlockView 4 + MdCalloutView
 # 1），任一透传摘除即红，判据强于旧下限口径。
+# 改判（2026-12-28 [378]）：MdCalloutView 调用
+# 尾参加 fillColumn，taskBase 形分闭合/续行
+# 两式计数，透传全集口径不变。
 need("RD252-4 blockview-passthrough",
      blockviews.count("editor: editor")
      == blockviews.count("editor: editor, fitWidth: fitWidth)")
      + blockviews.count("editor: editor, block: block)")
      + blockviews.count("editor: editor, taskBase: taskBase)")
+     + blockviews.count("editor: editor, taskBase: taskBase,")
      + len([ln for ln in blockviews.splitlines()
             if ln.strip() == "editor: editor,"]))
 need("RD252-4 bare-mathview-gone",
@@ -7128,15 +7133,18 @@ need("RD253-45 md-rhythm-tune",
 # RD253-46 引用/callout 预览面收宽（任务21，
 # 用户 2026-12-09 评估矩阵：有面块随文本自适
 # 配、编辑预览同宽）：子块 fitWidth 全程传播、
-# 容器满宽帧退役、承载按最长行宽回报尺寸。
-# 负对照：Quote/Callout 容器 maxWidth infinity
-# 零残留（代码面 ScrollView 满宽不在本锁）。
+# 承载按最长行宽回报尺寸。改判（2026-12-28
+# [378]）：只双栏填栏、单列收宽保留——条件
+# 满宽帧（wideTop/fillColumn ? .infinity :
+# nil）在位，无条件满宽帧仍零残留为负对照。
 need("RD253-46 quote-callout-preview-fit",
      mdviews253.count("fitWidth: true") >= 2
      and "var fitWidth: Bool = false" in mdsegs253
      and "boundingRect" in mdsegs253
      and "fitWidth: fitWidth" in mdsegs253
      and ".background(quoteDepth > 0" in mdviews253
+     and "maxWidth: wideTop" in mdviews253
+     and "maxWidth: fillColumn" in mdviews253
      and ".padding(.trailing, wideTop ? 12 : 14)\n            .frame(maxWidth: .infinity" not in mdviews253
      and ".padding(.horizontal, 14)\n        .frame(maxWidth: .infinity" not in mdviews253)
 # RD253-47 代码块预览/编辑面收宽（任务24，任
@@ -9065,7 +9073,8 @@ def need(name, cond):
     if not cond: problems.append(name)
 did = coord.split("func textViewDidChange(_ tv: UITextView)")[1].split("func textViewDidChangeSelection")[0] if "func textViewDidChange(_ tv: UITextView)" in coord else ""
 need("ATOMOVERFLOW-1 didchange-layout", did.count("handleLayout()") >= 2 and "wasComposing = true" in did and 'flushUnsyncedEdit(tv, reason: "didChange")' in did)
-need("ATOMOVERFLOW-2 face-geometry", "var width = frame.maxX + face.rightPad" in decor and "width: min(tv.bounds.width, width)" in decor)
+# 改判（2026-12-28 [378]）：引用/提示只双栏填栏，面宽条件式 fillColumn ? 栏宽 : min(栏宽,内容宽)，单列/代码/公式封顶口径不变。
+need("ATOMOVERFLOW-2 face-geometry", "var width = frame.maxX + face.rightPad" in decor and "? tv.bounds.width" in decor and ": min(tv.bounds.width, width)" in decor and "Marks.spreadWidth > 0" in decor)
 need("ATOMOVERFLOW-3 negative-layoutonly", "onLayoutSubviews" in src.get("MomentEditorRunView.swift", ""))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimUndoBlocks.swift", "") + src.get("MomentSimAuditMd.swift", "")
 need("ATOMOVERFLOW-4 sim-scene", '"atom-input-overflow"' in scenes and "func planAtomInputOverflow()" in scenes and "atom-overflow \\(kind)" in scenes)

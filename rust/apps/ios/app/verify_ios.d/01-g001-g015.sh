@@ -1577,6 +1577,7 @@ fi
 # 168→155 同步改判：208/192/200 →195/179/187）。
 if census @f "$SRC" 'frame(height: 220)' A @f "$EVIEWALL" 'frame(height: 220)' A \
    'minHeight: 220, maxHeight: .infinity' P 'ui.viewH - 195' P 'ui.viewH - 179' P \
+   'let colMinH = max(0, ui.viewH' P '- duoChrome.editorTopPad - 24)' P 'minH: max(0, colMinH - 7)' =2 \
    'EDIT canvas focus ->' P; then
   ok "J1-2 整页落焦（弹性热区 + 三形态占位账）"
 else
