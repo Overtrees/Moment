@@ -624,28 +624,49 @@ final class DuoChrome: ObservableObject {
 /// 与四边安全区送 DuoChrome 单点。不得
 /// ignoresSafeArea——忽略后 geo.safeAreaInsets 恒
 /// 0，竖栏判定永不触发（27.2 全幅实证定因）。
+/// 变化路认 onGeometryChange 原子快照（2026-12-28
+/// 用户真机：点插件详情后扩展页概率变单列、横屏
+/// 偶发单列）：旧路双 onChange 各自 report 闭包
+/// 捕获的 geo 快照，旋转/sheet 呈现时 size 与
+/// insets 分拍变化，两路先后写入新旧混合值，末写
+/// 可能把陈旧竖屏尺寸盖回 winSize 且其后无几何
+/// 变化再纠正——形态谓词（wide 阈值裕量大）只
+/// 有陈旧竖屏宽能翻单列，与概率/偶发吻合。新路
+/// size+insets 同一快照同拍送达，action 认的恒
+/// 为新值，无混合写；onAppear 仍报首帧。
 struct DuoChromeProbe: View {
+    /// 几何原子快照：尺寸与安全区同拍同源。
+    private struct Snapshot: Equatable {
+        var size: CGSize
+        var insets: EdgeInsets
+    }
     var body: some View {
         GeometryReader { geo in
             Color.clear
-                .onAppear { report(geo) }
-                .onChange(of: geo.size) { _ in
-                    report(geo)
+                .onAppear {
+                    report(Snapshot(
+                        size: geo.size,
+                        insets: geo.safeAreaInsets))
                 }
-                .onChange(of: geo.safeAreaInsets) { _ in
-                    report(geo)
+                .onGeometryChange(
+                    for: Snapshot.self) { proxy in
+                    Snapshot(
+                        size: proxy.size,
+                        insets: proxy.safeAreaInsets)
+                } action: { snapshot in
+                    report(snapshot)
                 }
         }
         .allowsHitTesting(false)
     }
 
-    private func report(_ geo: GeometryProxy) {
-        let i = geo.safeAreaInsets
+    private func report(_ snapshot: Snapshot) {
+        let i = snapshot.insets
         DuoChrome.shared.update(
             size: CGSize(
-                width: geo.size.width
+                width: snapshot.size.width
                     + i.leading + i.trailing,
-                height: geo.size.height
+                height: snapshot.size.height
                     + i.top + i.bottom),
             insets: i)
     }

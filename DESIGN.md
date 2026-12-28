@@ -316,7 +316,9 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
 首页网格数值为 Web 落法（`base.css`）。
 
 - **首页网格**（2026-12-18 平滑公式定案）：判定源为窗宽
-  （iOS 读 DuoChrome.winSize 单源、Web 读视口宽）：<600
+  （iOS 读 DuoChrome.winSize 单源、Web 读视口宽；根探针
+  size+insets 原子快照同拍送达，不分拍混合写陈旧尺寸，
+  2026-12-28 详情后/横屏偶发单列根治）：<600
   单列；600–1129 三列（容器封顶 856、卡宽上限 260）；
   1130–1599 四列；≥1600 五列（Web 容器放宽 1560，
   iOS 无此档硬件保 1240）。Duo 展开横与 iPad 横屏以
