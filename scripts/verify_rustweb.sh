@@ -10916,21 +10916,55 @@ const noLayout={...man}; delete noLayout.configLayout;
 assert(!new TextDecoder().decode(
  H.signaturePayload(noLayout,"body"))
  .includes("cfgL"),"no layout no cfgL");
-// 单签退役负对照（64700f3b 双签名兼容退役、
-// 只留全载荷单签）：legacy 载荷面不存在，
-// 残留第二签名段解析即标记待拒（verifyPackage
-// 认 hasLegacySecondSignature 拒，conformance
-// 单签向量同守）
+// 单签全载荷（2026-12-28 退役双签名）：全载荷与
+// 无 layout 载荷差恰 cfgL 一段；legacy 导出退役。
+const noLayoutPayload=new TextDecoder().decode(
+ H.signaturePayload(noLayout,"body"));
+assert(payload===noLayoutPayload.replace(
+ "\natt:1\n","\ncfgL:"+hash+"\natt:1\n"),
+ "single-signature full payload");
 assert(typeof H.legacySignaturePayload==="undefined",
  "legacy payload retired");
-const legacyPkg=H.parsePackage("/* moment-plugin\n"
- +JSON.stringify({id:"a.b",name:"n",
-  version:"1.0.0",apiVersion:"1.0",author:"au",
-  tools:["notes_list"],signature:"AAAA",
-  signatureV2:"BBBB"})
- +"\n*/\nreturn 1;");
-assert(legacyPkg.manifest.hasLegacySecondSignature===true,
- "legacy second signature flagged");
+// 旧双签形态拒包负对照（真 Ed25519 判别，假签名
+// 与残留段拒同回码不判别）：同钥单签必过，双签
+// 形态/旧载荷单签/有效单签残留第二段三形必拒。
+const {publicKey,privateKey}=
+ crypto.generateKeyPairSync("ed25519");
+const pubB64=publicKey.export(
+ {format:"der",type:"spki"})
+ .subarray(-32).toString("base64");
+const srcOf=(m)=>"/* moment-plugin\n"
+ +JSON.stringify(m)+"\n*/body";
+const unsigned=H.parsePackage(srcOf(
+ {...man,publicKey:pubB64}));
+const signPayload=(m)=>crypto.sign(null,
+ H.signaturePayload(m,unsigned.body),
+ privateKey).toString("base64");
+const fullSig=signPayload(unsigned.manifest);
+const legacyMan={...unsigned.manifest};
+delete legacyMan.configLayout;
+const legacySig=signPayload(legacyMan);
+const single={...man,publicKey:pubB64,
+ signature:fullSig};
+const single167=(async()=>{
+ assert(await H.verifyPackage(
+  H.parsePackage(srcOf(single)))===true,
+  "single-signature package verifies");
+ const rejects=async(m,label)=>{
+  let code="";
+  try{await H.verifyPackage(
+   H.parsePackage(srcOf(m)))}
+  catch(e){code=e.code}
+  assert(code==="plugin_signature_invalid",
+   label)};
+ await rejects({...single,signature:legacySig,
+  signatureV2:fullSig},
+  "dual-signature form rejected");
+ await rejects({...single,signature:legacySig},
+  "legacy-payload signature rejected");
+ await rejects({...single,signatureV2:fullSig},
+  "residual second signature rejected");
+})();
 // 坏 layout 解析不拒、签名覆盖、渲染降级
 const pkg=H.parsePackage("/* moment-plugin\n"
  +JSON.stringify({id:"a.b",name:"n",
@@ -10943,7 +10977,8 @@ assert(new TextDecoder().decode(
  .includes("\ncfgL:"),"bad layout signed");
 assert(C.layoutSections(pkg.manifest)===null,
  "bad layout fallback");
-console.log("cfgl167 behavior ok");
+single167.then(()=>console.log("cfgl167 behavior ok"),
+ e=>{console.error(e);process.exit(1)});
 '''
 r=subprocess.run(["node","-e",js],capture_output=True,text=True)
 if r.returncode!=0:
