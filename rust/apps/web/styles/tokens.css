@@ -395,18 +395,18 @@
   --subpage-card-gap: 20px;
   --sheet-cap: 600px;
   /* 横屏正文缘距与右钮口径单源（2026-12-28
-     用户定案）：正文左右缘距屏统一 66（cap
+     用户定案）：正文左右缘距屏统一 70（cap
      居中折算后认距屏、非内距字面，折算式在
      base.css 共享段）；右钮认钮心同 iOS——
-     钮心距屏 31（46 钮右缘 8、首页 56 钮
-     右缘 3，旧双认边距致 56 钮右缘差 5
+     钮心距屏 35（46 钮右缘 12、首页 56 钮
+     右缘 7，旧双认边距致 56 钮右缘差 5
      退役）。--axis-w 为内容轴宽：100vw 含
      经典滚动条、容器居中认 client 宽，轴式
      一律认 axis-w（--mn-sbw 由 index 全局
      脚本全页实测写入，冷启直达首页亦在位；
      覆盖型指示条实测 0 逐值不变）。 */
-  --landscape-body-edge: 66px;
-  --rail-btn-center: 31px;
+  --landscape-body-edge: 70px;
+  --rail-btn-center: 35px;
   --axis-w: calc(100vw - var(--mn-sbw, 0px));
   --chrome-fab: calc(46px * var(--chrome-scale));
   /* 全局层级阶梯单源（2026-12-23 系统对齐收敛）：

@@ -1000,7 +1000,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
    预留 90 不计入，刘海侧 inset 计入中心偏移）。
    安全区：viewport-fit=cover 在位（index.html），
    横屏刘海/灵动岛在左右一侧；右钮认钮心探入
-   安全区、正文缘距 66 距屏（安全区超限认
+   安全区、正文缘距 70 距屏（安全区超限认
    inset+7 不钻岛，详下 :root 注）；
    贴键盘胶囊底距取键盘高与 home indicator
    inset-bottom 大者+1（键盘升起时键盘高已含
@@ -1014,15 +1014,15 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         --rail-safe-right: env(safe-area-inset-right, 0px);
         --rail-safe-bottom: env(safe-area-inset-bottom, 0px);
         /* 右钮认钮心（2026-12-28 定案同 iOS）：
-           钮心距屏 --rail-btn-center 31，46 钮
-           右缘 8、首页 56 钮右缘 3（旧双认边距
-           8 致 56 钮钮心偏 5 退役）；钮探入安全
+           钮心距屏 --rail-btn-center 35，46 钮
+           右缘 12、首页 56 钮右缘 7（旧双认边距
+           致 56 钮钮心偏 5 退役）；钮探入安全
            区不叠加 inset-right 双扣。经典滚动条
            占宽 --mn-sbw 由 index 全局脚本全页
            实测写入，钮让出滚动条，覆盖型指示条
            （Safari）实测 0 恒认钮心。正文缘距
-           统一 --landscape-body-edge 66 距屏
-           （安全区超 59 时认 inset+7 不钻岛，
+           统一 --landscape-body-edge 70 距屏
+           （安全区超 63 时认 inset+7 不钻岛，
            左右同式对称），cap 居中折算在下方
            共享段，旧左 24+inset/右 76 不对称
            （852 实测 83/76）退役。 */
@@ -1031,10 +1031,13 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         --rail-body-left: max(var(--landscape-body-edge), calc(var(--rail-safe-left) + 7px));
         --rail-body-right: max(var(--landscape-body-edge), calc(var(--rail-safe-right) + 7px));
         --rail-reserve: var(--rail-body-right);
-        /* 编辑页钮径 46 小于首页 56：正文右缘随钮右扩
-           最大化，预留 46+8+12=66 下限（安全区大时认
-           inset+16，852 真机右缘距屏 75 与 iOS 同）。 */
-        --rail-reserve-editor: calc(max(66px, var(--rail-safe-right) + 16px) + var(--mn-sbw, 0px));
+        /* 编辑正文右预留认缘距令牌单源（钮心
+           35+半径 23+净空 12=70，安全区超限认
+           inset+7 同 --rail-body-right），经典
+           滚动条占宽另让；旧 max(66,inset+16)
+           在 852 真机推右缘至 75 与左 66 不对
+           称退役。 */
+        --rail-reserve-editor: calc(var(--rail-body-right) + var(--mn-sbw, 0px));
         /* 竖栏头像径 56 只改圆径变量，恐龙构图随
            变量同派生（见 tokens --home-avatar 注）。 */
         --home-avatar: 56px;
@@ -1078,19 +1081,23 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         padding-top: 20px;
     }
     /* 正文缘距共享折算（首页/全子页单源）：
-       缘距认距屏 --rail-body-left/right（66
+       缘距认距屏 --rail-body-left/right（70
        定案），内距 = 缘距 − cap 居中边距，
        下限 --page-padding-x（大屏 cap 居中
        边距已超缘距时回落常规内距、居中轴
        不变）；--page-cap 由各页族声明（首页
        grid-cap、子页 subpage-cap 族，panels
        变体覆写）。852：首页 cap856 边距 0
-       内距 66、子页 cap760 边距 46 内距 20，
-       两页正文缘距屏同为 66 对称，右钮净空
-       首页 7（钮左缘距屏 59）/子页 12（54）。
+       内距 70、子页 cap760 边距 46 内距 24，
+       两页正文缘距屏同为 70 对称，右钮净空
+       首页 7（钮左缘距屏 63）/子页 12（58）。
        横竖切换 padding 0.3s 过渡（基类声明，
        reduced-motion 全局覆盖）。 */
-    .container, .page-content {
+    /* 特异度须压 panels.css .page-content
+       padding 简写（装载序在 base 后）：旧缘距
+       66 恰为 cap760 边距46+内距20 巧合，
+       折算式实际未生效；body 前缀提特异度。 */
+    body .container, body .page-content {
         --body-pad-left: calc(max(var(--page-padding-x), var(--rail-body-left) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));
         --body-pad-right: calc(max(var(--page-padding-x), var(--rail-body-right) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));
         padding-left: var(--body-pad-left);

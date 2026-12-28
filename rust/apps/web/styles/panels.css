@@ -560,7 +560,7 @@
     .recycle-head-capsule .recycle-head-icon { display: flex; }
     .recycle-actions { padding-left: var(--rail-body-left); padding-right: var(--rail-body-right); }
     .diag-export-btn { right: var(--rail-btn-right); top: calc(20px + var(--chrome-fab) + 14px); }
-    /* 子页内容横向认首页同口径：缘距 66 距屏
+    /* 子页内容横向认首页同口径：缘距 70 距屏
        共享折算式在 base.css 横屏段单源
        （.container/.page-content 同式、--page-cap
        分族），本段不再自持内距。 */

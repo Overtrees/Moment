@@ -396,7 +396,7 @@ enum ExportTheme {
     /// Lane 同画法（页心中线 + 两侧等距）。
     /// 文档面内距基准（shell 4.0712%）是文档
     /// 几何、不随编辑面横屏形态改（不认 852
-    /// 横屏缘距 66/内距 7）。
+    /// 横屏缘距 70/内距 11）。
     static let css = """
 *{box-sizing:border-box}
 html{color-scheme:light}

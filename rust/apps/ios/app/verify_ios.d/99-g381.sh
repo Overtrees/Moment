@@ -1,15 +1,15 @@
 # verify_ios 分段 99：组 [381] 首页/设置/
 # 子页横屏机制同步（2026-12-28 用户定案
-# 正文缘距统一 66）：缘距令牌单源
-# LandscapeContentEdge（钮心31+半径23+
-# 净空12 派生、内距=66−安全区下限7、
+# 正文缘距统一 70）：缘距令牌单源
+# LandscapeContentEdge（钮心35+半径23+
+# 净空12 派生、内距=70−安全区下限7、
 # 对称只认双栏可达≥844）、子页钳宽横屏
 # 重算不绑定（932 cap760 不推回缘距93）、
 # 真双栏中分隔线单一区分+0.3s 双单切换
 # 共享组件、首页 offset 捕获迁移不归零。
 # Duo/iPad cap 定案保留。负对照：净空/
 # 线宽/时长任一变异形须被同一判据拒。
-echo "[381] 横屏缘距66/净空12/中线居中/0.3s切换/offset迁移（负对照：变异即红）"
+echo "[381] 横屏缘距70/净空12/中线居中/0.3s切换/offset迁移（负对照：变异即红）"
 ord381=$(python3 - <<'PYEOF'
 import re
 def rd(p):
@@ -75,32 +75,32 @@ def geo_ok(win, inset, sym):
     # 净空 = 缘距 − 钮左缘距屏(center+radius)
     gap = right_edge - (center + radius)
     if sym:
-        return (abs(inset + lead - 66) < 0.01
-                and abs(right_edge - 66) < 0.01
+        return (abs(inset + lead - 70) < 0.01
+                and abs(right_edge - 70) < 0.01
                 and abs(gap - 12) < 0.01
                 and abs(line_c - win / 2) < 0.01
                 and col > 202)
-    return abs(right_edge - 66) < 0.01 \
+    return abs(right_edge - 70) < 0.01 \
         and abs(gap - 12) < 0.01 \
         and abs(lead - 24) < 0.01
 
 checks = {
-  # 定案账：852/安全区59 内距7/7 内容720
-  # 每栏346 线居屏心426；932 内容800；
-  # 844 内距随式19；812/667 右净空12、
+  # 定案账：852/安全区59 内距11/11 内容712
+  # 每栏342 线居屏心426；932 内容792；
+  # 844 内距随式23；812/667 右净空12、
   # 左回落不白让。
   "edge_geometry":
-      abs(edge - 66) < 0.01 and abs(minpad - 7) < 0.01
-      and pads(852, 59) == (7, 7)
+      abs(edge - 70) < 0.01 and abs(minpad - 7) < 0.01
+      and pads(852, 59) == (11, 11)
       and geo_ok(852, 59, True)
       and geo_ok(932, 59, True)
       and geo_ok(844, 47, True)
       and geo_ok(812, 44, False)
       and geo_ok(667, 0, False),
-  # 负对照：净空改16→缘距70 几何拒；
+  # 负对照：净空改16→缘距74 几何拒；
   # 时长/线宽变异形文本判据拒。
   "negative_controls":
-      (lambda e: abs(e - 66) > 0.01)(
+      (lambda e: abs(e - 70) > 0.01)(
           center + radius + 16)
       and "frame(width: 1)" in layout
       and "frame(width: 2)" not in layout
@@ -178,5 +178,5 @@ PYEOF
 if printf '%s\n' "$ord381" | python3 -c 'import sys; sys.exit(0 if "=0" in sys.stdin.read() else 1)'; then
   bad "381 横屏同步锁未过：$ord381"
 else
-  ok "381 缘距66净空12线居中/钳重算/七页共享组件/0.3s/offset迁移/Duo-iPad cap保留"
+  ok "381 缘距70净空12线居中/钳重算/七页共享组件/0.3s/offset迁移/Duo-iPad cap保留"
 fi

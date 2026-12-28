@@ -1,7 +1,7 @@
 // 探针：Web 手机横屏右侧竖栏（用户 2026-12-11 按
 // iOS 手机横屏同款，搜索贴键盘按 Web 特性适配）。
-// 行为锁：横屏竖栏几何（56 钮/顶 20 右缘 8/间距 14/
-// 内容右预留 76/网格 3 列，2026-12-28 贴缘口径）+ 贴键盘胶囊（fixed
+// 行为锁：横屏竖栏几何（56 钮/顶 20 右缘 7/间距 14/
+// 内容缘距 70/网格 3 列，2026-12-28 边距12口径）+ 贴键盘胶囊（fixed
 // 底部居中、visualViewport 键盘高模拟下底距=键盘
 // 高+1）+ 命中/空态 + 负对照（竖屏原地展开、
 // 桌面细指针低高窗口退回原地、旧紧凑页眉不现）。
@@ -64,20 +64,20 @@ const geo = (page) => page.evaluate(() => {
 let page = await open(874, 402);
 let g = await geo(page);
 ok('① 横屏粗指针媒体命中', g.coarse, JSON.stringify(g));
-ok('① 头像右栏顶距 20/右缘 8、径 56',
-  Math.abs(g.avatar.y - 20) <= 2 && Math.abs(g.avatar.right - 8) <= 2
+ok('① 头像右栏顶距 20/右缘 7、径 56',
+  Math.abs(g.avatar.y - 20) <= 2 && Math.abs(g.avatar.right - 7) <= 2
     && Math.abs(g.avatar.w - 56) <= 2, JSON.stringify(g.avatar));
-ok('① 搜索圆钮同径 56、头像下间距 14、右缘 8',
+ok('① 搜索圆钮同径 56、头像下间距 14、右缘 7',
   Math.abs(g.trig.w - 56) <= 2 && Math.abs(g.trig.h - 56) <= 2
     && Math.abs(g.trig.y - (g.avatar.y + 56 + 14)) <= 2
-    && Math.abs(g.trig.right - 8) <= 2, JSON.stringify(g.trig));
-ok('① 内容全高顶距 20、右预留 76、网格 3 列',
-  Math.abs(g.padTop - 20) <= 2 && Math.abs(g.padRight - 76) <= 2 && g.cols === 3,
+    && Math.abs(g.trig.right - 7) <= 2, JSON.stringify(g.trig));
+ok('① 内容全高顶距 20、右缘距 70、网格 3 列',
+  Math.abs(g.padTop - 20) <= 2 && Math.abs(g.padRight - 70) <= 2 && g.cols === 3,
   JSON.stringify(g));
 // 网格判读：三列列宽逐列同值≈卡宽，截图只显左列
 // 是种子分组少条（新建单独/置顶 1 条）右空，非列数
 // 未生效（用户 2026-12-11 指图核账）。
-ok('① 三列列宽逐列≈卡宽 244（左列独显为分组少条）',
+ok('① 三列列宽逐列≈卡宽（左列独显为分组少条）',
   g.colWidths.length === 3
     && g.colWidths.every((w) => Math.abs(w - g.cardW) <= 2 && w > 200),
   JSON.stringify({ colWidths: g.colWidths, cardW: g.cardW }));
@@ -95,7 +95,7 @@ ok('① 滚动紧凑胶囊屏幕居中（中心=437）',
   JSON.stringify(g.capsule));
 await shot(page, 'web-landscape-compact');
 // 安全区模拟（刘海在右：inset-right 47、bottom 21）：
-// 钮探入安全区右缘恒 8、内容右预留恒 76 不双扣、胶囊中心随
+// 钮探入安全区右缘恒 7、内容缘距恒 70 不双扣、胶囊中心随
 // 安全区偏移至 (874-47)/2。变量间接模拟 env()。
 await page.evaluate(() => {
   const s = document.documentElement.style;
@@ -104,9 +104,9 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 g = await geo(page);
-ok('① 安全区钮贴缘 8/内容预留 76 不双扣',
-  Math.abs(g.avatar.right - 8) <= 2 && Math.abs(g.trig.right - 8) <= 2
-    && Math.abs(g.padRight - 76) <= 2, JSON.stringify(g));
+ok('① 安全区钮右缘 7/内容缘距 70 不双扣',
+  Math.abs(g.avatar.right - 7) <= 2 && Math.abs(g.trig.right - 7) <= 2
+    && Math.abs(g.padRight - 70) <= 2, JSON.stringify(g));
 ok('① 安全区胶囊中心偏移至安全区中心 413.5',
   Math.abs(g.capsule.x + g.capsule.w / 2 - (874 - 47) / 2) <= 2,
   JSON.stringify(g.capsule));
@@ -189,9 +189,9 @@ ok('③b 横屏默认真单列（非 flow）、坞横排无 meta',
   !eg.cls.includes('is-flow') && !eg.cls.includes('is-independent')
     && eg.dockRow === 'row' && eg.meta === 'none' && eg.dockH <= 80,
   JSON.stringify(eg));
-ok('③b 右钮贴缘 8+滚动条宽、正文右扩预留 66+滚动条宽',
-  Math.abs(eg.fabRight - 8 - parseFloat(eg.sbw || 0)) <= 2
-    && Math.abs(eg.padRight - 66 - parseFloat(eg.sbw || 0)) <= 2,
+ok('③b 右钮边距 12+滚动条宽、正文缘距 70+滚动条宽',
+  Math.abs(eg.fabRight - 12 - parseFloat(eg.sbw || 0)) <= 2
+    && Math.abs(eg.padRight - 70 - parseFloat(eg.sbw || 0)) <= 2,
   JSON.stringify(eg));
 await shot(page, 'web-landscape-editor-single');
 await page.click('.editor-fab.right');
@@ -254,7 +254,7 @@ await page.close();
 page = await open(874, 402, false);
 g = await geo(page);
 ok('⑤ 桌面细指针不进竖栏（头像非右栏 56）',
-  !g.coarse && Math.abs(g.avatar.right - 8) > 2, JSON.stringify(g));
+  !g.coarse && Math.abs(g.avatar.right - 7) > 2, JSON.stringify(g));
 await page.click('.glass-search-trigger');
 await page.waitForSelector('.glass-search-panel', { timeout: 8000 });
 await page.waitForTimeout(300);

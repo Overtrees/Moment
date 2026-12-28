@@ -1582,14 +1582,14 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
     .editor-menu-panel, .editor-export-panel { right: var(--rail-btn-right); top: calc(20px + var(--chrome-fab) * 2 + 20px); }
     /* 正文横向与 iOS 同账（2026-12-28 对称
        右扩）：双栏可达档（长边 ≥844）左右
-       缘距屏恒 66（左内距 max(7,66−inset)、
+       缘距屏恒 70（左内距 max(7,70−inset)、
        右预留同式，钮净空 12、分隔线屏心）；
        双栏不呈现档左 16+inset 不白让可视
        宽。非横屏恒 16。 */
     .editor-pad { padding-top: calc(env(safe-area-inset-top) + 87px); padding-left: calc(16px + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }
     @media (min-width: 844px) {
-        .editor-pad { padding-left: max(7px, calc(66px - var(--rail-safe-left))); }
-        .editor-title-dock { left: max(7px, calc(66px - var(--rail-safe-left))); }
+        .editor-pad { padding-left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }
+        .editor-title-dock { left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }
     }
     .editor-spread > .editor-body.is-independent-scroll { height: max(200px, calc(100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: calc(100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
     /* 斜杠/原子浮层宽钳扣两侧 inset（定位钳制认

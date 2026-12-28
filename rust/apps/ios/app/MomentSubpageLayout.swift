@@ -146,8 +146,8 @@ enum SubpageTier: Equatable {
     /// 等子容器由调用方传实际容器宽（见
     /// 下），不再直喂整窗谓词致半栏内再双
     /// 列。谓词与内容框同账：852 横屏可用
-    /// 宽 720（缘距双侧 66），双栏每栏
-    /// (720−28)/2=346。
+    /// 宽 712（缘距双侧 70），双栏每栏
+    /// (712−28)/2=342。
     func usableContentWidth(
         _ column: SubpageColumn
     ) -> CGFloat {
@@ -394,7 +394,7 @@ enum SubpageLayout {
     /// 使钳不绑定、内容缘距只认
     /// LandscapeContentEdge 式（852 cap
     /// 760 本不绑定、932 cap 760 绑定会把
-    /// 缘距推回 93、净空破 12）；Duo 折叠/
+    /// 缘距推回 97、净空破 12）；Duo 折叠/
     /// 展开与 iPad cap 定案保留（居中钳 +
     /// 档位内距逐值不变），不随横屏式扩散。
     static func effectiveCap(
@@ -496,8 +496,8 @@ struct SubpageContentFrame: ViewModifier {
             winWidth: duo.winSize.width)
         // 回收列横内距认首页网格 24（单列 20 同
         // compact 既有），余列认档位令牌；手机
-        // 横屏双侧改认缘距式（852 各 7、缘距
-        // 屏 66），钳认有效钳宽不绑定。
+        // 横屏双侧改认缘距式（852 各 11、缘距
+        // 屏 70），钳认有效钳宽不绑定。
         let padH: CGFloat = column == .recycle
             ? (tier.recycleColumns > 1 ? 24 : 20)
             : tier.contentPadH
@@ -553,11 +553,11 @@ struct SubpageClamp: ViewModifier {
 
 // ── 手机横屏正文缘距单源（2026-12-28 用户
 // 定案：首页/设置/所有子页与编辑页同步）──
-// 正文缘距屏恒 66 = 竖栏钮心距缘 31
+// 正文缘距屏恒 70 = 竖栏钮心距缘 35
 // （DuoChrome.phoneRailCenterFromTrailing
 // 单源）+ 钮半径 23（46 径）+ 正文与钮左
-// 缘净空 12；内距 = 66 − 本侧安全区、下
-// 限 7（852 安全区 59 → 内距 7、缘距
+// 缘净空 12；内距 = 70 − 本侧安全区、下
+// 限 7（852 安全区 59 → 内距 11、缘距
 // 安全区+7；844 安全区较小内距随式放大
 // 保净空与双栏中线居屏心）。对称只认双
 // 栏可达档（长边 ≥844，与编辑页同账）：
@@ -565,18 +565,18 @@ struct SubpageClamp: ViewModifier {
 // 不为对称白让可视宽，右距仍认净空式。
 // Duo 折叠/展开、iPad、手机竖屏不入本式
 // （cap 居中钳与档位内距定案保留），消费
-// 方只传回落内距、禁散算 66/7/12。
+// 方只传回落内距、禁散算 70/11/12。
 enum LandscapeContentEdge {
     /// 正文与竖栏钮左缘净空。
     static let clearance: CGFloat = 12
-    /// 竖栏钮半径（46 径，钮右缘距屏 8）。
+    /// 竖栏钮半径（46 径，钮右缘距屏 12）。
     static let railButtonRadius: CGFloat = 23
-    /// 正文缘距屏（派生单源，不写死 66）。
+    /// 正文缘距屏（派生单源，不写死 70）。
     static var edgeFromScreen: CGFloat {
         DuoChrome.phoneRailCenterFromTrailing
             + railButtonRadius + clearance
     }
-    /// 安全区内内距下限（852 档恰 7）。
+    /// 安全区内内距下限（852 档为 11）。
     static let minPadInsideSafe: CGFloat = 7
     /// 双单形态切换过渡时长（与编辑双栏
     /// 切换 0.3s 同账）。

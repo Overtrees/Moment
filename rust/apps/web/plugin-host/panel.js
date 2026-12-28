@@ -768,9 +768,9 @@
          sheet 限宽认 --subpage-cap（大屏 1020，
          旧 --sheet-cap 恒 720 退役）、双列槽距
          认 --subpage-gap 28（旧 12 退役）、
-         内距认安全区、横屏正文缘距 66 距屏同
+         内距认安全区、横屏正文缘距 70 距屏同
          base.css 共享折算式、关闭钮入右栏认
-         --rail-btn-right（46 钮右缘 8/钮心 31）。
+         --rail-btn-right（46 钮右缘 12/钮心 35）。
          令牌全出 tokens.css 单源，本注入样式
          只消费不自持数值族。 */
       #mn-plugin-panel .mn-sheet{
@@ -799,14 +799,14 @@
           and (pointer:coarse){
         #mn-plugin-panel .mn-sheet{
           padding-left:calc(max(var(--page-padding-x,20px),
-            var(--rail-body-left,66px) - max(0px,
+            var(--rail-body-left,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)));
           padding-right:calc(max(var(--page-padding-x,20px),
-            var(--rail-body-right,66px) - max(0px,
+            var(--rail-body-right,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)))}
         #mn-plugin-panel [data-act=close]{
           position:fixed;top:20px;z-index:5;
-          right:var(--rail-btn-right,8px)}}
+          right:var(--rail-btn-right,12px)}}
       @keyframes mnCapIn{from{opacity:0;
         transform:translateY(8px)}
         to{opacity:1;transform:none}}

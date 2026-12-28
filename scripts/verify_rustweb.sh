@@ -295,7 +295,7 @@ fi
 # 2026-12-28 横屏双栏/全页同步/双栏块型协调三笔
 # （237c7d26/8104eafe/6714ecfa）本地构建实测 dist 总
 # 8,734,392 B、主 wasm 4,436,832 B（预算内）；增量归因
-# 缘距66/钮心/axis-w/中线 CSS 与双栏几何入 wasm、
+# 缘距70/钮心/axis-w/中线 CSS 与双栏几何入 wasm、
 # 扩展 sheet 入子页族 panel.js、sbw 全局脚本入 index
 # （同笔等价瘦身 -183 B，§131 棘轮内）。DIST 基数=
 # 总-津贴2,365,536+3,000，WASM 不变。
@@ -2704,8 +2704,8 @@ if len(_land) < 2 or f"bottom: calc(max(var(--search-kb, {ZERO39}), var(--rail-s
         or "var(--search-kb" in _land[0]:
     bad("横屏贴键盘胶囊未收敛于横屏媒体")
 # 改判（2026-12-28 全页横屏同步）：右钮认钮心
-# --rail-btn-center 单源（46 钮右缘 8/56 钮右缘 3）、
-# 正文缘距 66 距屏共享折算（--rail-body-*/--body-pad-*
+# --rail-btn-center 单源（46 钮右缘 12/56 钮右缘 7）、
+# 正文缘距 70 距屏共享折算（--rail-body-*/--body-pad-*
 # 单源，首页/全子页同式），旧右距 20+safe/右预留 90
 # 拼写退役；锁钮心/缘距派生关系不锁旧字面。
 for frag in (f"body .glass-search-trigger {{\n        position: fixed; top: {RAIL_RESERVE};\n        right: var(--rail-btn-right-home);",
@@ -2713,7 +2713,7 @@ for frag in (f"body .glass-search-trigger {{\n        position: fixed; top: {RAI
              "--rail-btn-right: calc(var(--rail-btn-center) - var(--chrome-fab) / 2 + var(--mn-sbw, 0px));",
              "--rail-body-left: max(var(--landscape-body-edge), calc(var(--rail-safe-left) + 7px));",
              "--rail-body-right: max(var(--landscape-body-edge), calc(var(--rail-safe-right) + 7px));",
-             ".container, .page-content {",
+             "body .container, body .page-content {",
              "--body-pad-left: calc(max(var(--page-padding-x), var(--rail-body-left) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));",
              "--body-pad-right: calc(max(var(--page-padding-x), var(--rail-body-right) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));",
              "padding-left: var(--body-pad-left);",
@@ -2767,7 +2767,7 @@ if f"calc(({VW39} - var(--grid-cap)) / 2" in _base:
 # 顶角、胶囊回左槽、面板回顶行锚任一即红。
 _pan = read("styles/panels.css")
 _ed = read("styles/editor.css")
-# 改判（2026-12-28 钮心/缘距66/中线）：子页钮位认
+# 改判（2026-12-28 钮心/缘距70/中线）：子页钮位认
 # --rail-btn-right 钮心派生、回收操作条认缘距
 # --rail-body-*、双列中线（column-rule/::before 单线
 # 区分）、fab 轴式认 --axis-w；旧钮心 48+safe 拼写退役。
@@ -2808,15 +2808,15 @@ for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)
 # 改判（2026-12-28 对称右扩）：标题坞/正文右预留认
-# --rail-reserve-editor（缘距 66 下限）、菜单面板锚
-# 钮心列 --rail-btn-right、双栏可达档左缘距 66 对称。
+# --rail-reserve-editor（认缘距令牌）、菜单面板锚
+# 钮心列 --rail-btn-right、双栏可达档左缘距 70 对称。
 for frag in (".editor-title-dock { left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }",
              f".editor-menu-panel, .editor-export-panel {{ right: var(--rail-btn-right); top: calc({_len(PAGE_X[0])} + var(--chrome-fab) * 2 + {_len(PAGE_X[0])}); }}",
              # 正文横向：非双栏档左 16+inset 不白让、
-             # 右认缘距预留；双栏可达档左缘距 66 对称
-             # （max(7,66-inset)），浮层宽钳扣两侧 inset。
+             # 右认缘距预留；双栏可达档左缘距 70 对称
+             # （max(7,edge-inset)），浮层宽钳扣两侧 inset。
              f".editor-pad {{ padding-top: calc(env(safe-area-inset-top) + 87px); padding-left: calc({TOAST_EDGE} + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }}",
-             ".editor-pad { padding-left: max(7px, calc(66px - var(--rail-safe-left))); }",
+             ".editor-pad { padding-left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }",
              f".slash-panel {{ position: fixed; z-index: var(--z-top); max-width: calc({VW39} - {_len(WIDE_X[0])} - var(--rail-safe-left) - var(--rail-safe-right));",
              f".mn-atom-editor-wrap {{ max-width: calc({VW39} - {TOAST_EDGE} - var(--rail-safe-left) - var(--rail-safe-right)); }}",
              "pre::-webkit-scrollbar"):
@@ -2826,7 +2826,7 @@ for frag in (".editor-title-dock { left: var(--rail-safe-left); right: var(--rai
 # frag 锁 .container/.page-content 同式）；panels 自持
 # 内距回潮即分叉（负对照）。
 if ".page-content { padding-left:" in _pan:
-    bad("横屏子页内容内距在 panels 自持分叉（须认 base 缘距66共享折算）")
+    bad("横屏子页内容内距在 panels 自持分叉（须认 base 缘距70共享折算）")
 # 浮层定位钳制认安全区真值单源：core.js 探针实测
 # 写 --mn-safe-*，斜杠 Rust 读变量、原子 JS 直读
 # safeInsets；任一回落裸边距钳制即红。
@@ -7380,7 +7380,7 @@ for n in (f"--subpage-cap: {os.environ['TOK_SUBPAGE_CAP']};",
 for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           ".page-content-wide { max-width: var(--subpage-cap); }",
           # 改判（2026-12-28 全页同步）：列形态变体同步
-          # 声明 --page-cap 供缘距66折算、fab 轴式认
+          # 声明 --page-cap 供缘距70折算、fab 轴式认
           # --axis-w+min(cap,axis)，旧 100vw 轴退役。
           ".page-content-terminal { --page-cap: var(--subpage-cap-terminal); max-width: var(--subpage-cap-terminal); }",
           ".page-content-standard { --page-cap: var(--subpage-cap-standard); max-width: var(--subpage-cap-standard); }",
@@ -9151,9 +9151,9 @@ for needle in ("outer scrollbar indicator hidden",
         fail.append("probe_editor_scrollbars 缺断言 " + needle)
 dual = Path("tests/probe_web_dual_geometry.mjs").read_text(encoding="utf-8")
 for needle in ("852 divider centered single line gap intact",
-               # 改判（2026-12-28 缘距66对称）：左右缘距屏
-               # 恒 66、右钮净空 12，旧左内距 16 退役。
-               "852 edges symmetric 66 clearance 12",
+               # 改判（2026-12-28 缘距70对称）：左右缘距屏
+               # 恒 70、右钮净空 12，旧左内距 16 退役。
+               "852 edges symmetric 70 clearance 12",
                "812 dual unreachable single column",
                "1280 independent geometry equals flow",
                "1280 quote fills column",

@@ -808,7 +808,7 @@ extension EditorView {
             }
             .frame(maxHeight: .infinity)
             // 横向边距在视口外不截断纵滚；顶/底距已移栏内，视口满高无实心栏。
-            // 左右内距认令牌对称式（852 横屏各 7、缘距屏 66）。
+            // 左右内距认令牌对称式（852 横屏各 11、缘距屏 70）。
             .padding(.leading, duoChrome.editorContentLeadingPad)
             .padding(.trailing,
                      duoChrome.editorContentTrailingPad)

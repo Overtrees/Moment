@@ -1,6 +1,6 @@
 // Web 全页横屏同步探针（2026-12-28）：正文缘距统一
-// 66 距屏（首页/子页/扩展同账）、右钮认钮心 31
-// （46 钮右缘 8、56 钮右缘 3）、双栏分隔线居槽
+// 70 距屏（首页/子页/扩展同账）、右钮认钮心 35
+// （46 钮右缘 12、56 钮右缘 7）、双栏分隔线居槽
 // 中、切换过渡 0.3s、大屏页眉轴（1130 档不偏、
 // 经典滚动条认 axis-w 不漂）、扩展 sheet 入子页
 // 族（cap 1020/槽距 28/关闭钮入栏）、--mn-sbw
@@ -78,16 +78,16 @@ async function measure(vp, opts = {}) {
 const m = await measure({ width: 852, height: 393 }, { mobile: true, safe: true });
 console.log('852:', JSON.stringify(m));
 ok('sbw 全局写入在位（冷启首页）', m.sbw !== '', m.sbw);
-ok('首页正文左缘距屏 66', near(m.home.l, 66), m.home.l);
-ok('首页正文右缘距屏 66', near(m.iw - m.home.r, 66), m.iw - m.home.r);
-ok('子页正文左缘距屏 66', near(m.sub.l, 66), m.sub.l);
-ok('子页正文右缘距屏 66', near(m.iw - m.sub.r, 66), m.iw - m.sub.r);
-ok('扩展正文左缘距屏 66', near(m.cols.l, 66), m.cols.l);
-ok('扩展正文右缘距屏 66', near(m.iw - m.cols.r, 66), m.iw - m.cols.r);
-ok('首页 56 钮钮心距屏 31', near(m.iw - m.avatar.cx, 31), m.iw - m.avatar.cx);
-ok('首页搜索钮钮心距屏 31', near(m.iw - m.search.cx, 31), m.iw - m.search.cx);
-ok('子页 46 钮右缘距屏 8', near(m.iw - m.fab.r, 8), m.iw - m.fab.r);
-ok('扩展关闭钮右缘距屏 8', near(m.iw - m.close.r, 8), m.iw - m.close.r);
+ok('首页正文左缘距屏 70', near(m.home.l, 70), m.home.l);
+ok('首页正文右缘距屏 70', near(m.iw - m.home.r, 70), m.iw - m.home.r);
+ok('子页正文左缘距屏 70', near(m.sub.l, 70), m.sub.l);
+ok('子页正文右缘距屏 70', near(m.iw - m.sub.r, 70), m.iw - m.sub.r);
+ok('扩展正文左缘距屏 70', near(m.cols.l, 70), m.cols.l);
+ok('扩展正文右缘距屏 70', near(m.iw - m.cols.r, 70), m.iw - m.cols.r);
+ok('首页 56 钮钮心距屏 35', near(m.iw - m.avatar.cx, 35), m.iw - m.avatar.cx);
+ok('首页搜索钮钮心距屏 35', near(m.iw - m.search.cx, 35), m.iw - m.search.cx);
+ok('子页 46 钮右缘距屏 12', near(m.iw - m.fab.r, 12), m.iw - m.fab.r);
+ok('扩展关闭钮右缘距屏 12', near(m.iw - m.close.r, 12), m.iw - m.close.r);
 ok('首页正文与钮净空 ≥0（实测 7）', near((m.avatar.l - m.home.r), 7), m.avatar.l - m.home.r);
 ok('子页正文与钮净空 12', near(m.fab.l - m.sub.r, 12), m.fab.l - m.sub.r);
 ok('扩展双列槽距 28', near(m.c2.l - m.c1.r, 28), m.c2.l - m.c1.r);

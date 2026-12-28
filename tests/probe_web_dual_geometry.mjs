@@ -1,6 +1,6 @@
 // 双栏几何同构探针（2026-12-28 Web independent 整替
 // flow 几何）：852×393 分隔线居内容中线/列距不被
-// column-gap 吞/左右缘距屏 66 对称/右钮净空 12；812 横屏
+// column-gap 吞/左右缘距屏 70 对称/右钮净空 12；812 横屏
 // 双栏不可达（负对照，iOS 6.1 档谓词）；1280 flow 与
 // independent 栏宽同账、引用/提示填栏、代码左锚；
 // 单列引用收宽（负对照）；列表文起点 28；原子面
@@ -129,10 +129,10 @@ const geo = (page) => page.evaluate(() => {
       && Math.abs(g.sepX - g.bodyCx) <= 1.5
       && Math.abs(g.colW[0] - g.colW[1]) <= 1.5
       && g.gap >= 27 && g.gap <= 29, JSON.stringify(g));
-  ok('852 edges symmetric 66 clearance 12',
+  ok('852 edges symmetric 70 clearance 12',
     Math.abs((g.fabLeft - g.bodyRight) - 12) <= 2.5
-      && Math.abs(g.bodyX - 66) <= 1
-      && Math.abs((852 - g.bodyRight) - 66) <= 1, JSON.stringify(g));
+      && Math.abs(g.bodyX - 70) <= 1
+      && Math.abs((852 - g.bodyRight) - 70) <= 1, JSON.stringify(g));
   ok('852 column scrollbar hidden no gutter',
     g.colScrollbar === 'none' && g.htmlGutter === 'auto', JSON.stringify(g));
   ok('852 no page errors', errors.length === 0, errors.join('|'));

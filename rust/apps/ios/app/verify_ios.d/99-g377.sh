@@ -1,10 +1,10 @@
 # verify_ios 分段 99：组 [377] iOS 栏几何
-# 定版（2026-12-28）：正文内距 16→7 对称
+# 定版（2026-12-28）：正文内距 16→11 对称
 # 右扩、双栏指示条隐藏、栏界只认中分隔
 # 线、852 flow 单列口径、列表内距 28 登
 # 记。负对照：内距回 16/单侧扩/指示条露
 # 出/认单栏滚动/flow 入双栏任一即红。
-echo "[377] 栏几何内距7对称/双栏指示条隐藏/线居中（负对照：单侧扩即红）"
+echo "[377] 栏几何内距11对称/双栏指示条隐藏/线居中（负对照：单侧扩即红）"
 ord377=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -20,30 +20,30 @@ j = vc.find("} else {", i)
 ind = vc[i:j]
 flow = vc[j:vc.find("var twoPaneRow", j)]
 # ── 852 横屏量测账 ──────────────────────
-# 安全区左右各 59、钮心距缘 31、钮半径
-# 23、钮左缘距屏 54。内距同式 max(7,
-# 31+23+12-59)=7，缘距屏 59+7=66，正文
-# 与钮净空 66-54=12。
+# 安全区左右各 59、钮心距缘 35、钮半径
+# 23、钮左缘距屏 58。内距同式 max(7,
+# 35+23+12-59)=11，缘距屏 59+11=70，正文
+# 与钮净空 70-58=12。
 def pad(inset):
-    return max(7, 31 + 23 + 12 - inset)
+    return max(7, 35 + 23 + 12 - inset)
 lead = trail = pad(59)
 edge = 59 + lead
-clearance = edge - (31 + 23)
+clearance = edge - (35 + 23)
 single_w = 852 - 2 * edge
 old_single_w = 852 - 2 * (59 + 16)
-# 双栏：内容宽 720、线 1、栏视口等宽，
+# 双栏：内容宽 712、线 1、栏视口等宽，
 # 栏内 half=(gap-1)/2、gap=clamp(28,
-# 734*0.032,52)=28，栏内容宽 359.5-13.5。
+# 734*0.032,52)=28，栏内容宽 355.5-13.5。
 gap = min(52, max(28, 734 * 0.032))
 half = (gap - 1) / 2
 col_view = (single_w - 1) / 2
 col_content = col_view - half
 old_col_content = ((old_single_w - 1) / 2) - half
 divider_x = edge + col_view + 0.5
-# 负对照几何：旧内距 16 净空 21 不达 12；
-# 只扩右（左 16/右 7）线偏屏心 4.5。
-old_clearance = (59 + 16) - (31 + 23)
-asym_divider = (59 + 16) + ((852 - 75 - 66 - 1) / 2) + 0.5
+# 负对照几何：旧内距 16 净空 17 不达 12；
+# 只扩右（左 16/右 11）线偏屏心 2.5。
+old_clearance = (59 + 16) - (35 + 23)
+asym_divider = (59 + 16) + ((852 - 75 - 70 - 1) / 2) + 0.5
 # ── 模式可达谓词（iOS 侧登记，供 Web 统
 # 一）：syncWide baseWide=(安全区宽>=768
 # 且高>=600)或宽>=1100；手机横屏支须
@@ -70,16 +70,16 @@ checks = {
       and vc.count("duoChrome.editorContentLeadingPad") - 3 == 0
       and vc.count("duoChrome.editorContentTrailingPad") - 3 == 0
       and ".padding(.leading, 16)" not in vc,
-  "edge_66_clearance_12":
-      lead - 7 == 0 and trail - 7 == 0 and edge - 66 == 0
+  "edge_70_clearance_12":
+      lead - 11 == 0 and trail - 11 == 0 and edge - 70 == 0
       and clearance - 12 == 0
-      and old_clearance - 21 == 0 and old_clearance - 12 != 0,
-  "single_expand_18":
-      single_w - 720 == 0
-      and single_w - old_single_w - 18 == 0,
-  "dual_each_expand_9":
-      col_content - 346 == 0
-      and col_content - old_col_content - 9 == 0,
+      and old_clearance - 17 == 0 and old_clearance - 12 != 0,
+  "single_expand_10":
+      single_w - 712 == 0
+      and single_w - old_single_w - 10 == 0,
+  "dual_each_expand_5":
+      col_content - 342 == 0
+      and col_content - old_col_content - 5 == 0,
   "divider_screen_center":
       abs(divider_x - 852 / 2) <= 1
       and abs(asym_divider - 852 / 2) > 1,
@@ -132,5 +132,5 @@ PYEOF
 if printf '%s\n' "$ord377" | grep -qv '=1$'; then
   bad "377 栏几何锁未过：$ord377"
 else
-  ok "377 内距7对称缘66净空12/双栏每栏+9线居中/指示条隐藏/852flow单列/列表28"
+  ok "377 内距11对称缘70净空12/双栏每栏+5线居中/指示条隐藏/852flow单列/列表28"
 fi

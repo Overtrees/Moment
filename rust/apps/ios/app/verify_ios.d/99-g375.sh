@@ -56,25 +56,25 @@ checks = {
       and "editor.refreshPanelAnchorAfterResize()" in vc,
   "rail_button_flush": "phoneRailCenterFromTrailing" in duo
       and "insets.trailing" in duo
-      and (59 + 20 + 28) - (59 + 17) - 31 == 0
-      and 31 - 23 - 8 == 0,
+      and (59 + 20 + 28) - (59 + 13) - 35 == 0
+      and 35 - 23 - 12 == 0,
   "rail_reserve_narrow": "phoneRailCenterFromTrailing" in duo
-      and max(24, 31 + 28 + 14 - 59) - 24 == 0
-      and max(7, 31 + 23 + 12 - 59) - 7 == 0,
+      and max(24, 35 + 28 + 14 - 59) - 24 == 0
+      and max(7, 35 + 23 + 12 - 59) - 11 == 0,
   # 滚动条净空（2026-12-28 钮贴边后协调）：
   # 单列/flow 指示条经 contentMargins 左移，
-  # 852 横屏 margin=4，指示条右缘距屏
-  # 59+4+3=66、钮左缘距屏 54，净空 12；
-  # 无 margin 净空仅 8（负对照）。双栏两
+  # 852 横屏 margin=8，指示条右缘距屏
+  # 59+8+3=70、钮左缘距屏 58，净空 12；
+  # 无 margin 净空仅 4（负对照）。双栏两
   # 栏指示条隐藏（2026-12-28 改判，血统：
   # 旧右栏净空 24 不加 margin/左栏贴分隔
   # 线），栏界只认中分隔线，细账锁 [377]。
   "indicator_margin_token":
       "editorScrollIndicatorTrailingMargin" in duo
       and "homeForm == .phoneLandscapeRail" in duo
-      and max(0, 31 + 23 + 12 - 59 - 3) - 4 == 0
-      and (59 + 4 + 3) - (31 + 23) - 12 == 0
-      and (59 + 0 + 3) - (31 + 23) - 8 == 0,
+      and max(0, 35 + 23 + 12 - 59 - 3) - 8 == 0
+      and (59 + 8 + 3) - (35 + 23) - 12 == 0
+      and (59 + 0 + 3) - (35 + 23) - 4 == 0,
   "indicator_applied_single_flow":
       vc.count("editorIndicatorMargin(duoChrome)")
           == 2

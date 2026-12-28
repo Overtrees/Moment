@@ -23,9 +23,9 @@ def viewport_ok(s):
         and "alignLeading: true" in s)
 # 852 横屏几何账（2026-12-28 对称右扩改
 # 判，血统：旧内距 16/缘距屏 75）：安全区
-# 左右各 59，内距 = max(7, 66-59) = 7，
-# 缘距屏 66、正文宽 720、分隔线居屏心。
-lead = trail = max(7, 31 + 23 + 12 - 59)
+# 左右各 59，内距 = max(7, 70-59) = 11，
+# 缘距屏 70、正文宽 712、分隔线居屏心。
+lead = trail = max(7, 35 + 23 + 12 - 59)
 content_w = 852 - 59 - 59 - lead - trail
 col_w = (content_w - 1) / 2
 divider_x = 59 + lead + col_w + 0.5
@@ -38,7 +38,7 @@ checks = {
   "trailing_deduct": "editorContentPad(insets.trailing)" in duo
       and "editorContentPad(insets.leading)" in duo
       and "max(7, Self.phoneRailCenterFromTrailing" in duo
-      and content_w - 720 == 0 and lead - 7 == 0,
+      and content_w - 712 == 0 and lead - 11 == 0,
   "divider_centered": abs(divider_x - center_x) <= 1,
   "columns_equal": col_w > 250,
   "landscape_dock": "editorDockLandscapeCompact" in duo
