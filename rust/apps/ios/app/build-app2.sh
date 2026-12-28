@@ -13,6 +13,24 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 IOSDIR=$(dirname "$HERE")
 OUT=$HERE/build
 mkdir -p "$OUT"
+# 源码快照守卫（2026-12-28 281 链接红根治）：
+# 各段 primary 遍顺序编译、链接在尾段，构建中途
+# main 推进会使早段 .o 旧、晚段 .o 新混编，链接
+# 报新符号未定义（editorKbBottomPad 定因）。入口
+# 记 HEAD+工作树全量哈希，链接前复核，不一致硬
+# 停重跑，禁止新旧混编出包。
+REPO_ROOT=$(cd "$HERE/../../../.." && pwd)
+src_snapshot() {
+  (cd "$REPO_ROOT" && {
+    git rev-parse HEAD
+    git status --porcelain
+    git diff HEAD --binary
+    git ls-files --others --exclude-standard -z \
+      | sort -z | xargs -0 -r sha256sum
+  } | sha256sum | cut -d' ' -f1)
+}
+SRC_SNAPSHOT=$(src_snapshot)
+echo "== build-app2: 源码快照 $SRC_SNAPSHOT =="
 CLANG=${CLANG:-$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/clang}
 [ -x "$CLANG" ] || CLANG=/usr/lib/llvm-18/bin/clang
 
@@ -82,4 +100,10 @@ python3 "$IOSDIR/../../../scripts/check_ffi_checksum_parity.py" \
 . "$HERE/build-app2.d/07-editor-lib.sh"
 . "$HERE/build-app2.d/08-editor-model.sh"
 . "$HERE/build-app2.d/09-home-status.sh"
+if [ "$(src_snapshot)" != "$SRC_SNAPSHOT" ]; then
+  echo "FATAL: 构建中途源码已变化（快照 $SRC_SNAPSHOT" \
+    "→ $(src_snapshot)），新旧 .o 混编禁止链接，" \
+    "请在稳定头重跑 build-app2" >&2
+  exit 1
+fi
 . "$HERE/build-app2.d/10-tail.sh"
