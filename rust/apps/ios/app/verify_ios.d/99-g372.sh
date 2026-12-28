@@ -108,6 +108,28 @@ checks = {
       pl.replace("pluginRowDivider()",
                  "pluginRowDividerX()")
           .count("pluginRowDivider()") < 2,
+  "installed_row_no_run_chevron":
+      "RowChevron" not in pl[pl.find(
+          "private func pluginRow"):pl.find(
+          "private func timeoutBanner")]
+      and "bridge.plugin_run\"" not in pl[pl.find(
+          "private func pluginRow"):pl.find(
+          "private func timeoutBanner")]
+      and "ui.detail = .installed(item.id)" in pl
+      and "data-run" not in panel[panel.find(
+          "function renderInstalled"):panel.find(
+          "[data-act=check-updates]")],
+  "detail_run_entry_both":
+      "bridge.plugin_run" in open(
+          "MomentBridgeExtUX.swift").read()
+      and "data-run" in panel[panel.find(
+          "function detailHtml"):panel.find(
+          "function aiGrantHtml")],
+  "installed_row_mutation_red":
+      "RowChevron" in (pl[pl.find(
+          "private func pluginRow"):pl.find(
+          "private func timeoutBanner")]
+          + "RowChevron()"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

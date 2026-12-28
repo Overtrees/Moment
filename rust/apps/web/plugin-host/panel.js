@@ -1665,8 +1665,18 @@
         + `${esc(t.configSave)}</button></div></div>`;
     }
     function detailHtml(m, desc, installedId) {
+      // 运行入口只在详情内（2026-12-28 用户
+      // 裁定）：已安装列表行去运行钮，详情
+      // 展开首行运行（停用禁用同旧行口径）。
+      const runBtn = installedId
+        ? `<div style="margin-bottom:8px">
+            <button data-run="${esc(installedId)}"
+              ${plugins[installedId]
+                && plugins[installedId].enabled !== false
+                ? "" : "disabled"}>${esc(t.run)}</button>
+          </div>` : "";
       return `<div data-role="detail" style="margin-top:8px;
-        font-size:13px">
+        font-size:13px">${runBtn}
         ${desc ? `<div>${esc(desc)}</div>` : ""}
         <div style="font-weight:600;margin-top:8px">
           ${esc(t.declaredPerms)}</div>
@@ -2361,9 +2371,7 @@
             `${m.version} · ${m.author} · `
               + (enabled ? t.enabled : t.disabled)
               + (m.signature ? "" : " · " + t.unsigned),
-            `<button data-run="${esc(id)}"
-               ${enabled ? "" : "disabled"}>${esc(t.run)}</button>
-             <label style="font-size:13px">
+            `<label style="font-size:13px">
                <input type="checkbox" data-enable="${esc(id)}"
                  ${enabled ? "checked" : ""}>
                ${esc(enabled ? t.enabled : t.disabled)}</label>

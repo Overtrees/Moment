@@ -470,10 +470,21 @@ struct BridgePluginSectionView: View {
                                         : T.textSecondary)
                                 .multilineTextAlignment(
                                     .leading)
+                            // 运行中状态（运行入口
+                            // 只在详情内，列表只留
+                            // 状态不留按钮）。
+                            if ui.runningId == item.id {
+                                Text(Lang.t(
+                                    "bridge.plugin_running"))
+                                    .font(FontFactory.font(
+                                        size: f12,
+                                        weight: .regular))
+                                    .foregroundStyle(
+                                        T.textSecondary)
+                            }
                         }
-                        RowChevron()
-                            .padding(.top, 4)
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 Spacer()
@@ -511,26 +522,9 @@ struct BridgePluginSectionView: View {
                     .disabled(ui.downloadingId != nil)
                 }
             }
-            HStack(spacing: 16) {
-                Button(Lang.t("bridge.plugin_run")) {
-                    run(item)
-                }
-                .font(FontFactory.font(
-                    size: f14, weight: .bold))
-                .foregroundStyle(T.accentFg)
-                .bridgeHitTarget()
-                .disabled(!item.enabled
-                    || ui.runningId != nil)
-                Spacer()
-                if ui.runningId == item.id {
-                    Text(Lang.t(
-                        "bridge.plugin_running"))
-                        .font(FontFactory.font(
-                            size: f12,
-                            weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                }
-            }
+            // 运行入口只在详情内（2026-12-28
+            // 用户裁定）：列表行去运行钮与圆
+            // 箭头，行点击进详情、开关留行内。
         }
         .padding(.vertical, 11)
     }
