@@ -697,8 +697,11 @@ struct PermGrantCheck: View {
     }
 }
 
-/// 除外小标：小圆底+锁/盾+斜杠，未授
-/// 随整卡压灰。Web capExclusion 同几何。
+/// 除外小标：系统玻璃圆面+锁/盾+斜杠
+/// （2026-12-28 用户定版替自绘实心圆），
+/// 未授随整卡压灰；图标色 glassLabel/
+/// textSecondary 双色对比 8.4/5.7 浅、
+/// 8.3/4.4 深，均过图形 3:1。Web 同构。
 struct PermExclusionBadge: View {
     let kind: PermExclusionKind
     let granted: Bool
@@ -706,7 +709,6 @@ struct PermExclusionBadge: View {
         let tint = granted
             ? T.glassLabel : T.textSecondary
         return ZStack {
-            Circle().fill(T.glassControlTint)
             if kind == .shield {
                 PermGlyphIcon(
                     glyph: .shield,
@@ -762,6 +764,7 @@ struct PermExclusionBadge: View {
             .frame(width: 22, height: 22)
         }
         .frame(width: 22, height: 22)
+        .glassCircleBadge()
         .accessibilityHidden(true)
     }
 }

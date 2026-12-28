@@ -1275,7 +1275,11 @@
         + `right:-4px;bottom:-4px;width:22px;height:22px;`
         + `border-radius:50%;display:flex;align-items:center;`
         + `justify-content:center;`
-        + `background:var(--glass-control-bg,rgba(127,127,127,.25))">`
+        + `background:var(--glass-control-bg,rgba(127,127,127,.25));`
+        + `backdrop-filter:var(--glass-control-filter);`
+        + `-webkit-backdrop-filter:var(--glass-control-filter);`
+        + `border:.5px solid var(--glass-control-border);`
+        + `box-sizing:border-box">`
         + `<svg viewBox="0 0 24 24" width="15" height="15"`
         + ` fill="none" stroke="${tint}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round">`

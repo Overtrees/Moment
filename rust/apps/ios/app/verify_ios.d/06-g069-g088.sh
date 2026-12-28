@@ -1047,12 +1047,13 @@ else
 fi
 
 echo "[80] 玻璃模糊收口（fix_glass_blur_census：玻璃栈单点 / 罩层补偿值 / 浮层入栈 / 手写填充清零；组号沿革：本线自带 [79] GL80，0.9.69 合并时 IT79 先到留 [79]、本组改号 [80] GL80）"
-# GL80-1 玻璃栈单点：Material 采样层全 App 恰 2 处（GlassCard 与 OverlayCard 两修饰器本体），
+# GL80-1 玻璃栈单点：Material 采样层全 App 恰 3 处（GlassCard/OverlayCard/
+# GlassCircleBadge 三修饰器本体，2026-12-28 小标系统玻璃旧系统回退入列），
 # 三档罩层只许经 GlassCard 的 control 三元分派消费（改判 2026-12-11：控件回退低罩层档入三元，标签 parity 档保留）。（取段沿革：拆分 B7 后 GlassCard/OverlayCard
 GCSEG=$(awk '/^struct GlassCard/,/^struct CheckmarkGlyph/' "$TOKENS")
 if census @e GCSEG "$GCSEG" '? T.glassControlFallbackTint' PF ': T.glassControlTint)' PF 'content.glassEffect(' PF '.regular.interactive(),' PF ': T.glassTint)' PF \
-   && [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ]; then
-  ok "GL80-1 玻璃栈单点（Material 恰 2 处 + GlassCard 三元分派罩层）"
+   && [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' ')" = 3 ]; then
+  ok "GL80-1 玻璃栈单点（Material 恰 3 处 + GlassCard 三元分派罩层）"
 else
   bad "GL80-1 玻璃栈单点漂移（material=$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' '))"
 fi
@@ -1082,9 +1083,9 @@ fi
 # GL80-4 手写玻璃填充清零：罩层令牌的消费点全 App恰 GlassCard 三元 1 处；任何 .background/.fill
 # 直填罩层（无材质层的近似玻璃）零残留。改判注（2026-12-03 导出重写）：
 # 计数模式加ControlTintUI（定义在令牌单源内、非消费）与消费形同前缀，旧模式误计为消费；判据不
-# 改判（2026-12-28 权限除外小标）：22pt 圆底为图标徽章面非卡面，
-# 罩层消费 1→2（GlassCard 三元 + PermExclusionBadge 圆底），余面仍零。
-if [ "$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ] \
+# 改判（2026-12-28 权限除外小标）：小标圆面改系统 glassEffect
+# （GlassCircleBadge），罩层消费回单点 GlassCard 三元，余面零。
+if [ "$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d ' ')" = 1 ] \
    && ! grep -rqF 'background(T.glassControlTint' --include='*.swift' . \
    && ! grep -rqF '.fill(T.glassTint)' --include='*.swift' .; then
   ok "GL80-4 手写罩层填充清零（消费单点 = GlassCard）"

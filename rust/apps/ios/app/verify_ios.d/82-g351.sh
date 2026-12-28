@@ -89,7 +89,12 @@ checks = {
       and ".padding(.horizontal, 12)" in cell
       and "struct PermGrantCheck" in icons
       and "T.success" in icons
-      and "struct PermExclusionBadge" in icons,
+      and "struct PermExclusionBadge" in icons
+      # 小标圆面认系统玻璃（2026-12-28 定版），
+      # 自绘实心罩层圆回潮即红。
+      and ".glassCircleBadge()" in icons
+      and "Circle().fill(T.glassControlTint)"
+          not in icons,
   # 单张 glassCard 卡片分组：卡 padding
   # 横16纵14、调整行与网格间距12，sheet
   # 保留。

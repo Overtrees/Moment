@@ -382,6 +382,33 @@ struct OverlayCard: ViewModifier {
     }
 }
 
+struct GlassCircleBadge: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency)
+    private var reduceTransparency
+    func body(content: Content) -> some View {
+        let _ = colorScheme
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: Circle())
+                .clipShape(Circle())
+        } else if reduceTransparency {
+            content
+                .background(Circle().fill(T.glassControlSolid))
+                .overlay {
+                    Circle().strokeBorder(
+                        T.glassBorder, lineWidth: 0.5)
+                }
+        } else {
+            content
+                .background(Circle().fill(.ultraThinMaterial))
+                .overlay {
+                    Circle().strokeBorder(
+                        T.glassBorder, lineWidth: 0.5)
+                }
+        }
+    }
+}
+
 extension View {
     func overlayCard(radius: CGFloat = Radius.cardS) -> some View {
         modifier(OverlayCard(radius: radius))
@@ -399,6 +426,12 @@ extension View {
     }
     func glassControl(radius: CGFloat) -> some View {
         modifier(GlassCard(radius: radius, control: true))
+    }
+    /// 圆形小标玻璃面（2026-12-28 用户定版）：
+    /// 26+ 系统 glassEffect 圆面替自绘实心圆，
+    /// 旧系统材质+描边回退，降低透明度实色。
+    func glassCircleBadge() -> some View {
+        modifier(GlassCircleBadge())
     }
     /// 卡片标签 chip 面：parity 合成（control 罩层
     /// +描边），不上系统玻璃（用户 2026-12-10）。
