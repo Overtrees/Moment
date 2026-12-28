@@ -1044,6 +1044,8 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .main-header { display: none; }
     .page-title.compact {
+        /* 呼吸档坞顶距 14 与编辑/子页同账。 */
+        top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top));
         left: calc(50% + (var(--rail-safe-left) - var(--rail-safe-right)) / 2);
     }
     .page-title:not(.compact) {

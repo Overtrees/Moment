@@ -102,8 +102,8 @@ checks = {
   "negative_controls":
       (lambda e: abs(e - 70) > 0.01)(
           center + radius + 16)
-      and "frame(width: 1)" in layout
-      and "frame(width: 2)" not in layout
+      and "spacing: gutter" in layout
+      and "frame(width: 1)" not in layout
       and abs(duration - 0.3) < 0.001,
   # 令牌单源：派生式在位、无写死缘距消费
   # 面散算（消费方只传 fallback）。
@@ -145,13 +145,15 @@ checks = {
           for s in pages.values())
       and all("SubpageTwoColumn" not in s
               for s in cards),
-  # 分隔线单一区分：1px borderSoft 居槽中、
-  # 两栏等宽 frame infinity。
+  # 去线改判（2026-12-28 定版）：双列分隔
+  # 线只有编辑页需要，子页双栏无中线、槽
+  # 距认 gutter、两栏等宽 frame infinity。
   "divider_single":
       layout.count("struct SubpageTwoColumn") == 1
-      and "Rectangle()" in layout
-      and ".fill(T.borderSoft)" in layout
-      and "(gutter - 1) / 2" in layout
+      and "spacing: gutter" in layout
+      and "Rectangle()" not in layout.split(
+          "struct SubpageTwoColumn")[1].split(
+          "struct SubpageColumnSwitch")[0]
       and layout.count(
           ".frame(maxWidth: .infinity,") >= 2,
   # 0.3s 切换：组件动画认令牌、首页同认。

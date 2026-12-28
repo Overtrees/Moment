@@ -98,18 +98,25 @@ extension EditorView {
                         },
                     ])
             })
-            // 整页落焦占位账（单列）：上 padding 155 +
-            // 下 40，内容高至少视口 − 195，热区弹性吸
+            // 整页落焦占位账（单列）：内容高至少
+            // 视口 − 顶距 − 底距 + 4（旧账上 155
+            // + 下 40 → 视口 − 195 同式派生；手机
+            // 横屏呼吸档顶 90/底 32），热区弹性吸
             // 收余高至页底。0.9.48 起下距再加 ui.kbPad
             // （键盘落定遮挡量，内容对键盘安全区免疫
             // 后的等价补偿；无键盘时恒 0、账面不变）。
-            .frame(minHeight: max(0, ui.viewH - 195),
+            .frame(minHeight: max(0, ui.viewH
+                - duoChrome.editorTopPad
+                - duoChrome.editorBottomPad(dual: false)
+                + 4),
                    alignment: .top)
             .padding(.leading, duoChrome.editorContentLeadingPad)
             .padding(.trailing,
                      duoChrome.editorContentTrailingPad)
             .padding(.top, duoChrome.editorTopPad)
-            .padding(.bottom, 40 + ui.kbPad)
+            .padding(.bottom,
+                duoChrome.editorBottomPad(dual: false)
+                + ui.kbPad)
             .onGeometryChange(for: CGFloat.self) {
                 geo in geo.size.height
             } action: { _ in
@@ -688,9 +695,11 @@ extension EditorView {
             // 断；旧形顶距在视口外，视口自 159 起
             // 裁切、上方整幅实心栏，底距外置同理
             // 偶发底实心栏。栏内容 minHeight =
-            // viewH − 顶距 − 底距 24，热区吸收余高。
+            // viewH − 顶距 − 底距（横屏呼吸档
+            // 90/32），热区吸收余高。
             let colMinH = max(0, ui.viewH
-                - duoChrome.editorTopPad - 24)
+                - duoChrome.editorTopPad
+                - duoChrome.editorBottomPad(dual: true))
             HStack(alignment: .top, spacing: 0) {
                 ScrollViewReader { proxy in
                 ScrollView {
@@ -707,7 +716,9 @@ extension EditorView {
                     .padding(.trailing, half)
                     .padding(.top,
                              duoChrome.editorTopPad)
-                    .padding(.bottom, 24 + ui.kbPad)
+                    .padding(.bottom,
+                        duoChrome.editorBottomPad(dual: true)
+                        + ui.kbPad)
                     .onGeometryChange(for: CGFloat.self) {
                         geo in geo.size.height
                     } action: { _ in
@@ -748,7 +759,17 @@ extension EditorView {
                 // 内容区中线，栏内距两侧各 half
                 // 对称（废左 16/右 gap+15 单侧堆）。
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Rectangle().fill(T.borderSoft).frame(width: 1)
+                // 分隔线持平档：手机横屏线顶 =
+                // 内容顶与首行持平、线底距屏
+                // 32，只在正文区（旧全高顶到屏
+                // 缘穿页眉区退役）；余形态内收
+                // 恒 0 全高不变。
+                Rectangle().fill(T.borderSoft)
+                    .frame(width: 1)
+                    .padding(.top,
+                             duoChrome.dividerTopInset)
+                    .padding(.bottom,
+                             duoChrome.dividerBottomInset)
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading,
@@ -766,7 +787,9 @@ extension EditorView {
                         .padding(.leading, half)
                         .padding(.top,
                                  duoChrome.editorTopPad)
-                        .padding(.bottom, 24 + ui.kbPad)
+                        .padding(.bottom,
+                            duoChrome.editorBottomPad(dual: true)
+                            + ui.kbPad)
                         .onGeometryChange(
                             for: CGFloat.self) {
                             geo in geo.size.height
@@ -849,16 +872,23 @@ extension EditorView {
                     backlinksSection
                     caretScrollMarker("flow")
                 }
-                // 整页落焦占位账（flow）：上 padding
-                // 155 + 下 24 → 内容高至少 viewH − 179。
-                // 下距同单列加 ui.kbPad（0.9.48）。
-                .frame(minHeight: max(0, ui.viewH - 179),
+                // 整页落焦占位账（flow）：内容高至
+                // 少 viewH − 顶距 − 底距 + 4（旧账
+                // 上 155 + 下 24 → viewH − 179 同式
+                // 派生）。下距同单列加 ui.kbPad
+                // （0.9.48）。
+                .frame(minHeight: max(0, ui.viewH
+                    - duoChrome.editorTopPad
+                    - duoChrome.editorBottomPad(dual: true)
+                    + 4),
                        alignment: .top)
                 .padding(.leading, duoChrome.editorContentLeadingPad)
                 .padding(.trailing,
                          duoChrome.editorContentTrailingPad)
                 .padding(.top, duoChrome.editorTopPad)
-                .padding(.bottom, 24 + ui.kbPad)
+                .padding(.bottom,
+                    duoChrome.editorBottomPad(dual: true)
+                    + ui.kbPad)
                 .onGeometryChange(for: CGFloat.self) {
                     geo in geo.size.height
                 } action: { _ in

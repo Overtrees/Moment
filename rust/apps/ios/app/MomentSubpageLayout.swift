@@ -106,8 +106,22 @@ enum SubpageTier: Equatable {
     }
 
     /// 内容顶距：既有 81 随铬面缩放，页头长高后
-    /// 内容同步下移、不被标题胶囊压。
-    var contentTop: CGFloat { 81 * chromeScale }
+    /// 内容同步下移、不被标题胶囊压；手机横屏
+    /// 认呼吸档内容顶 90 与编辑同账（坞顶距
+    /// 14+坞高 64+间隙 12，令牌单源 DuoChrome）。
+    var contentTop: CGFloat {
+        DuoChrome.shared.homeForm
+            == .phoneLandscapeRail
+            ? DuoChrome.landscapeContentTop
+            : 81 * chromeScale
+    }
+    /// 内容底距：手机横屏呼吸档 32 与编辑同
+    /// 账，其余形态既有 40 不变。
+    var contentBottom: CGFloat {
+        DuoChrome.shared.homeForm
+            == .phoneLandscapeRail
+            ? DuoChrome.landscapeBottomPad : 40
+    }
 
     /// 行内距缩放（SetRow/BackupRow/手势行共用）：
     /// 行高随档呼吸，字号仍归 Dynamic Type 单点。
@@ -507,7 +521,7 @@ struct SubpageContentFrame: ViewModifier {
             .padding(.trailing, LandscapeContentEdge
                 .trailingPad(fallback: padH))
             .padding(.top, topPad ? tier.contentTop : 0)
-            .padding(.bottom, 40)
+            .padding(.bottom, tier.contentBottom)
             .frame(maxWidth: SubpageLayout
                 .effectiveCap(column, tier: tier))
             .padding(.trailing,
@@ -628,14 +642,13 @@ enum LandscapeContentEdge {
 }
 
 /// 真双栏共享组件（2026-12-28 横屏同步）：
-/// 两栏等宽、槽距认 groupGutter 单源、中
-/// 分隔线单一区分（1px T.borderSoft 居槽
-/// 中、两侧各 (槽距−1)/2，与编辑双栏同
-/// 画法；栏零边框零底色区分）。对称缘距
-/// 档下线恒居屏心。卡网格页（语言/指南/
-/// 插件/首页/回收站）不入本组件、独立卡
-/// 本身即区分；无双栏页（后台任务/插件
-/// 开发者详情/日志）不呈现线。
+/// 两栏等宽、槽距认 groupGutter 单源。双列
+/// 分隔线只有编辑页需要（2026-12-28 用户
+/// 定版追加）：首页/设置/子页/扩展去线，
+/// 栏界靠槽距与卡面区分；编辑页持平线保
+/// 留（DuoChrome divider*Inset 令牌）。卡
+/// 网格页（语言/指南/插件/首页/回收站）
+/// 不入本组件。
 struct SubpageTwoColumn<Left: View,
                         Right: View>: View {
     var gutter: CGFloat = SubpageTier.groupGutter
@@ -643,16 +656,10 @@ struct SubpageTwoColumn<Left: View,
     @ViewBuilder var right: () -> Right
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        HStack(alignment: .top, spacing: gutter) {
             left()
                 .frame(maxWidth: .infinity,
                        alignment: .topLeading)
-            Rectangle()
-                .fill(T.borderSoft)
-                .frame(width: 1)
-                .padding(.horizontal,
-                         (gutter - 1) / 2)
-                .accessibilityHidden(true)
             right()
                 .frame(maxWidth: .infinity,
                        alignment: .topLeading)

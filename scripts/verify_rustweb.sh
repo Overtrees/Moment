@@ -2779,11 +2779,14 @@ for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
              ".recycle-actions { padding-left: var(--rail-body-left); padding-right: var(--rail-body-right); }",
              ".page-content.cq { container-type: inline-size; }",
              f"@container (min-width: {_container(2, SUBPAGE_COL)}) {{",
-             ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); column-rule: 1px solid var(--border-color); }",
+             # 去线改判（2026-12-28 定版）：双列
+             # 分隔线只有编辑页需要，设置/诊断/
+             # 备份无 column-rule/::before 中线
+             # （负对照见下）。
+             ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
              ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
              # 备份双列网格拉伸（右栏空洞根治）+ 高级单卡入格
-             ".backup-groups { position: relative; display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
-             ".backup-groups::before { content: \"\"; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; margin-left: -0.5px; background: var(--border-color); }",
+             ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
              ".backup-history .backup-card { flex: 1; }",
              f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
              ".diag-body::-webkit-scrollbar { display: none; }",
@@ -2807,15 +2810,25 @@ for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
              ".diag-export-btn { right: var(--rail-btn-right);"):
     if frag not in _pan:
         bad("横屏子页入栏几何缺失: %s" % frag)
+# 去线负对照：非编辑页双列中线回潮即红
+# （编辑页 editor.css 持平线不在此判）。
+if "column-rule" in _pan or ".backup-groups::before" in _pan:
+    bad("非编辑页双列分隔线回潮（只有编辑页需要）")
 # 改判（2026-12-28 对称右扩）：标题坞/正文右预留认
 # --rail-reserve-editor（认缘距令牌）、菜单面板锚
 # 钮心列 --rail-btn-right、双栏可达档左缘距 70 对称。
-for frag in (".editor-title-dock { left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }",
+for frag in (".editor-title-dock { top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }",
              f".editor-menu-panel, .editor-export-panel {{ right: var(--rail-btn-right); top: calc({_len(PAGE_X[0])} + var(--chrome-fab) * 2 + {_len(PAGE_X[0])}); }}",
              # 正文横向：非双栏档左 16+inset 不白让、
              # 右认缘距预留；双栏可达档左缘距 70 对称
              # （max(7,edge-inset)），浮层宽钳扣两侧 inset。
-             f".editor-pad {{ padding-top: calc(env(safe-area-inset-top) + 87px); padding-left: calc({TOAST_EDGE} + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }}",
+             # 呼吸档改判（2026-12-28 持平定版）：
+             # 内容顶/底距认 --landscape-* 令牌单源
+             # （90/32），坞顶距 14/坞高 64 同令牌，
+             # 旧 87px 字面退役。
+             f".editor-pad {{ padding-top: calc(env(safe-area-inset-top) + var(--landscape-content-top)); padding-bottom: calc(env(safe-area-inset-bottom) + var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); padding-left: calc({TOAST_EDGE} + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }}",
+             ".editor-avatar-button { width: var(--landscape-dock-h); height: var(--landscape-dock-h); }",
+             ".editor-title-capsule { height: var(--landscape-dock-h); min-width: var(--landscape-dock-h); }",
              ".editor-pad { padding-left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }",
              f".slash-panel {{ position: fixed; z-index: var(--z-top); max-width: calc({VW39} - {_len(WIDE_X[0])} - var(--rail-safe-left) - var(--rail-safe-right));",
              f".mn-atom-editor-wrap {{ max-width: calc({VW39} - {TOAST_EDGE} - var(--rail-safe-left) - var(--rail-safe-right)); }}",
@@ -7388,7 +7401,7 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           f"@container (min-width: {_cont2_97})",
           f"@container (min-width: {_contcard97})",
           "columns: 2; column-gap: var(--subpage-gap);",
-          ".backup-groups { position: relative; display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
+          ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
           ".gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
@@ -7405,7 +7418,7 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
 # 降级双段同体：关键网格规则须容器段+降级段各一
-for n in (".backup-groups { position: relative; display: grid;",
+for n in (".backup-groups { display: grid;",
           ".gesture-grid, .lang-group { display: grid;",
           ".guide-grid { display: grid;",
           ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap;"):

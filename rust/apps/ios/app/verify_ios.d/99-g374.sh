@@ -43,7 +43,7 @@ checks = {
   "columns_equal": col_w > 250,
   "landscape_dock": "editorDockLandscapeCompact" in duo
       and "duo.editorDockLandscapeCompact" in hdr,
-  "top_pad_landscape": "72 * chromeScale + 8" in duo,
+  "top_pad_landscape": "Self.landscapeContentTop" in duo,
   "no_float_offset": "? duoChrome.editorTopPad : 0" not in men,
   "fit_leading": "alignLeading" in vc
       and "? .leading : .center" in vc,

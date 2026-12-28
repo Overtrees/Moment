@@ -407,6 +407,19 @@
      覆盖型指示条实测 0 逐值不变）。 */
   --landscape-body-edge: 70px;
   --rail-btn-center: 35px;
+  /* 手机横屏上下间距呼吸档单源（2026-12-28
+     用户定版持平档+呼吸间距，与 iOS
+     DuoChrome landscape* 令牌同值）：坞顶距
+     14、坞高 64、内容顶 90（14+64+间隙
+     12）、底距 32；分隔线只在正文区，线
+     顶 = 内容顶与首行持平、线底距屏 32
+     （852×393 线 90–361）。旧顶距 7/坞高
+     72/内容顶 87/线全高顶屏缘退役。边距
+     12 横向几何不变。 */
+  --landscape-chrome-top: 14px;
+  --landscape-dock-h: 64px;
+  --landscape-content-top: 90px;
+  --landscape-bottom-pad: 32px;
   --axis-w: calc(100vw - var(--mn-sbw, 0px));
   --chrome-fab: calc(46px * var(--chrome-scale));
   /* 全局层级阶梯单源（2026-12-23 系统对齐收敛）：

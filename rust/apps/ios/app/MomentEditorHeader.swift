@@ -522,7 +522,7 @@ private var avatarButton: some View {
     Button {
         avatarTapAction()
     } label: {
-        AvatarView(size: 72 * duo.chromeScale,
+        AvatarView(size: duo.editorDockHeight,
                    memoId: editor.item.id,
                    library: editor.library)
     }
@@ -539,7 +539,7 @@ private var avatarButton: some View {
     .overlay {
         if editor.isCardEditing(
             EditorModel.avatarEditId) {
-            EditStroke(faceRadius: 36 * duo.chromeScale)
+            EditStroke(faceRadius: duo.editorDockHeight / 2)
         }
     }
     // 自检驱动注册（fix_avatar_longpress_dead）：
@@ -895,7 +895,7 @@ private var capsuleWidth: CGFloat {
     // 再扣头像 72 + gap 8 → W−204。此前按 46+46+16
     // 算比 Web 宽 16，长标题胶囊会压到两侧钮。
     let chrome: CGFloat = compact
-        ? 80 * duo.chromeScale : 0
+        ? duo.editorDockHeight + 8 : 0
     // 胶囊可用宽按形态扣减（方案 A）：inline
     // 两侧钮各扣 62×缩放（上账）；竖栏态左侧
     // 无钮、只扣左内距 16 与右竖栏预留

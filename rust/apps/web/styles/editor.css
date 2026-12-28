@@ -1577,8 +1577,17 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    间，与 iOS 竖栏标题坞居中同口径）；菜单/导出面板
    锚钮心列 --rail-btn-right、顶在更多钮下。 */
 @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
-    .editor-title-dock { left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }
+    /* 呼吸档（2026-12-28 定版）：坞顶距 14、
+       坞高 64（头像/胶囊同高）、内容顶 90、
+       底距 32，令牌单源 tokens --landscape-*；
+       分隔线背景只铺正文区（independent 容
+       器起于内容顶、高 = 视口 − 内容顶 − 底
+       距，线 90–361 与首行持平），flow 线
+       在正文盒内同账。 */
+    .editor-title-dock { top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }
     .editor-title-dock .editor-title-meta { display: none; }
+    .editor-avatar-button { width: var(--landscape-dock-h); height: var(--landscape-dock-h); }
+    .editor-title-capsule { height: var(--landscape-dock-h); min-width: var(--landscape-dock-h); }
     .editor-menu-panel, .editor-export-panel { right: var(--rail-btn-right); top: calc(20px + var(--chrome-fab) * 2 + 20px); }
     /* 正文横向与 iOS 同账（2026-12-28 对称
        右扩）：双栏可达档（长边 ≥844）左右
@@ -1586,12 +1595,16 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
        右预留同式，钮净空 12、分隔线屏心）；
        双栏不呈现档左 16+inset 不白让可视
        宽。非横屏恒 16。 */
-    .editor-pad { padding-top: calc(env(safe-area-inset-top) + 87px); padding-left: calc(16px + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }
+    .editor-pad { padding-top: calc(env(safe-area-inset-top) + var(--landscape-content-top)); padding-bottom: calc(env(safe-area-inset-bottom) + var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); padding-left: calc(16px + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }
     @media (min-width: 844px) {
         .editor-pad { padding-left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }
         .editor-title-dock { left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }
     }
-    .editor-spread > .editor-body.is-independent-scroll { height: max(200px, calc(100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: calc(100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+    .editor-spread > .editor-body.is-independent-scroll { height: max(200px, calc(100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: calc(100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+    /* 栏内首行与线顶同起内容顶（旧栏顶内距
+       4 致首行低线顶 4 退役）；栏底距呼吸档
+       32 与单列/flow 同账。 */
+    .editor-spread > .editor-body.is-independent-scroll > .editor-column { padding-top: 0; padding-bottom: calc(var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); scroll-padding-block: 12px calc(var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); }
     /* 斜杠/原子浮层宽钳扣两侧 inset（定位钳制认
        --mn-safe-* 真值，见 core.js safeInsets）。 */
     .mn-atom-editor-wrap { max-width: calc(100vw - 16px - var(--rail-safe-left) - var(--rail-safe-right)); }

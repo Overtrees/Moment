@@ -415,9 +415,12 @@ final class DuoChrome: ObservableObject {
 
     /// 编辑页标题胶囊基高单源（默认档帧高，
     /// 字号增量由呈现面另加；景几何发布共读
-    /// 基高，禁景侧写死 66）。
+    /// 基高，禁景侧写死 66）。手机横屏认呼
+    /// 吸档坞高 64 与头像同高。
     var editorTitleCapsuleBaseH: CGFloat {
-        66 * chromeScale
+        editorDockLandscapeCompact
+            ? Self.landscapeDockHeight
+            : 66 * chromeScale
     }
 
     /// 贴键盘胶囊底距键盘顶的间距单源：呈现面
@@ -462,13 +465,45 @@ final class DuoChrome: ObservableObject {
         barTrailing / 2 - Self.railCenterFromTrailing
     }
 
+    /// 手机横屏上下间距呼吸档令牌单源
+    /// （2026-12-28 用户定版持平档+呼吸间
+    /// 距）：坞顶距 14、坞高 64、坞下间隙
+    /// 12、内容顶 90、底距 32；分隔线只在
+    /// 正文区，线顶 = 内容顶与首行持平、线
+    /// 底距屏 32（852×393 线 90–361），页眉
+    /// 区无竖线穿过。旧账顶距 7/坞高 72/
+    /// 内容顶 87/底距双栏 24 单列 40、分隔
+    /// 线全高顶到屏缘（「线太顶」）整替退
+    /// 役。编辑/首页/设置/子页同消费本组令
+    /// 牌，Web --landscape-* 同值；边距 12
+    /// 横向几何不变。
+    static let landscapeChromeTopPad:
+        CGFloat = 14
+    static let landscapeDockHeight:
+        CGFloat = 64
+    static let landscapeDockContentGap:
+        CGFloat = 12
+    static let landscapeBottomPad:
+        CGFloat = 32
+    /// 横屏内容顶（派生单源，禁消费方散算
+    /// 14+64+12）：852×393 恒 90。
+    static var landscapeContentTop: CGFloat {
+        landscapeChromeTopPad
+            + landscapeDockHeight
+            + landscapeDockContentGap
+    }
+
     /// 大屏顶距令牌：iPhone 基准 7（安全区已含
-    /// 灵动岛高）；Duo 展开/小平板 16、iPad 22
+    /// 灵动岛高）；手机横屏认呼吸档 14（见上
+    /// 令牌组）；Duo 展开/小平板 16、iPad 22
     /// ——大屏状态栏矮（iPad 安全区约 24），沿用
     /// 7 则头像/胶囊距状态栏仅约 7pt 贴顶（用户
     /// 2026-12-09 实报 iPad 截图量测）。首页/
     /// 编辑/子页页头同消费。
     var chromeTopPad: CGFloat {
+        if homeForm == .phoneLandscapeRail {
+            return Self.landscapeChromeTopPad
+        }
         if winSize.height > 0
             && winSize.height < 560 { return 7 }
         if winSize.width >= 1000 { return 22 }
@@ -476,24 +511,59 @@ final class DuoChrome: ObservableObject {
         return 7
     }
 
+    /// 编辑坞高单点：手机横屏横排坞认呼吸档
+    /// 64（头像/胶囊同高，呈现面同读本值）；
+    /// 其余形态竖排坞头像 72×chromeScale 不
+    /// 变（紧凑横排同 72）。
+    var editorDockHeight: CGFloat {
+        editorDockLandscapeCompact
+            ? Self.landscapeDockHeight
+            : 72 * chromeScale
+    }
+
     /// 编辑正文顶距单点（横屏首行被标题胶囊
     /// 盖住根治）：页眉坞高=顶距+(头像72+距6
     /// +胶囊66)×chromeScale。顶距=max(155,
-    /// 坞底+8)：竖屏/横屏手机/Duo 折叠档 1.0
-    /// 坞底 151→159，Duo 展开/iPad 随坞高走
+    /// 坞底+8)：竖屏/Duo 折叠档 1.0 坞底
+    /// 151→159，Duo 展开/iPad 随坞高走
     /// （展开 16+170+8=194、iPad 大屏
     /// 22+187+8=217），首行恒在坞下 8。
     var editorTopPad: CGFloat {
-        // 横屏横排坞高 = max(头像 72, 胶囊 66)
-        // = 72，顶距随坞高收至顶距+72+8（手机
-        // 横屏 7+72+8=87），不沿用竖排 159 账
-        // 在矮高下压出实心栏。
+        // 手机横屏呼吸档：内容顶认令牌派生
+        // 90（坞顶距 14+坞高 64+间隙 12），不
+        // 沿用竖排 159 账在矮高下压出实心栏。
         if editorDockLandscapeCompact {
-            return chromeTopPad
-                + 72 * chromeScale + 8
+            return Self.landscapeContentTop
         }
         return max(155, chromeTopPad
             + 144 * chromeScale + 8)
+    }
+
+    /// 编辑正文底距单点：手机横屏呼吸档恒
+    /// 32（单列/flow/independent 同值，旧
+    /// 单列 40/双栏 24 分叉退役）；其余形态
+    /// 逐值不变（单列 40、双栏 24）。键盘补
+    /// 偿 kbPad 由消费方另加。
+    func editorBottomPad(dual: Bool) -> CGFloat {
+        if homeForm == .phoneLandscapeRail {
+            return Self.landscapeBottomPad
+        }
+        return dual ? 24 : 40
+    }
+
+    /// 双栏分隔线纵向内收单点（持平档）：
+    /// 手机横屏线顶 = 内容顶（与首行持平）、
+    /// 线底距屏 = 底距 32，只在正文区呈现；
+    /// 其余形态恒 0 全高逐值不变。子页双栏
+    /// 线在滚动内容内、线顶天然认内容顶，只
+    /// 消费底内收。
+    var dividerTopInset: CGFloat {
+        homeForm == .phoneLandscapeRail
+            ? editorTopPad : 0
+    }
+    var dividerBottomInset: CGFloat {
+        homeForm == .phoneLandscapeRail
+            ? Self.landscapeBottomPad : 0
     }
 
     func update(size: CGSize, insets: EdgeInsets) {
