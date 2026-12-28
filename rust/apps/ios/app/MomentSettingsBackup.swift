@@ -330,21 +330,24 @@ struct BackupView: View {
                     // 单源，历史为空右栏空态卡在
                     // 位、版式不跳变；窄屏单列逐
                     // 值不变（空历史不立节）。
-                    if SubpageLayout.tier.backupTwoColumn {
-                        HStack(alignment: .top,
-                               spacing: 28) {
+                    SubpageColumnSwitch(
+                        twoColumn: SubpageLayout.tier
+                            .backupTwoColumn) {
+                        SubpageTwoColumn(
+                            gutter: SubpageTier
+                                .groupGutter) {
                             mainGroup
+                        } right: {
                             historyColumn
                         }
-                        .settingsContentFrame(.wide)
-                    } else {
+                    } single: {
                         VStack(alignment: .leading,
                                spacing: 0) {
                             mainGroup
                             historyGroup
                         }
-                        .settingsContentFrame(.wide)
                     }
+                    .settingsContentFrame(.wide)
                 }
             }
             if ui.confirmExport || ui.confirmImport

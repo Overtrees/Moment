@@ -595,9 +595,10 @@ struct ListView: View {
             groups.first?.title ?? "")
         return NavigationStack {
             ZStack(alignment: .top) {
-                if nav.homeWide {
+                // 网格↔列表切换认双单共享组件（0.3s 淡入）；滚动位 pendingRestore 迁移不归零。
+                SubpageColumnSwitch(twoColumn: nav.homeWide) {
                     gridHome
-                } else {
+                } single: {
                 List {
                     // 行阵单点渲染（fix_single_
                     // delete_crash）：行集由派生
@@ -955,7 +956,8 @@ struct ListView: View {
             // sions_0957）：距顶滚动量直读滚动视图
             // 真值写 nav.scroll.offset（compactP 唯
             // 一输入），见 HomeScrollProbe。
-            .background(HomeScrollProbe { d in
+            .background(HomeScrollProbe(restore: {
+                nav.scroll.consumeRestore() }) { d in
                 noteHomeScrolled(d)
             })
             .background(gridPanBridgeBackground)

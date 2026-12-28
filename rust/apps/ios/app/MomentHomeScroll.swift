@@ -7,22 +7,33 @@ import UIKit
 /// 门带须两读确认、毛刺废弃记 Diag 行），呈现层
 /// compactP 收敛为纯函数 HomeHeaderMath（见下）。
 struct HomeScrollProbe: UIViewRepresentable {
+    /// 形态切换待恢复距顶量消费口（捕获单点
+    /// syncHomeSize、持有 HomeScrollOffset）：
+    /// 挂载新滚动面时取走并恢复，nil 恒无事。
+    var restore: () -> CGFloat? = { nil }
     var onScroll: (CGFloat) -> Void
 
     func makeUIView(context: Context) -> ProbeView {
         let v = ProbeView()
         v.isUserInteractionEnabled = false
         v.onScroll = onScroll
+        v.restore = restore
         return v
     }
 
     func updateUIView(_ v: ProbeView, context: Context) {
         v.onScroll = onScroll
+        v.restore = restore
         v.tryAttach()
     }
 
     final class ProbeView: UIView {
         var onScroll: ((CGFloat) -> Void)?
+        var restore: (() -> CGFloat?)?
+        /// 本次挂载待落定的恢复目标（内容高未
+        /// 落定时首设被钳，120ms 复读拍重试
+        /// 一次后清零，不与用户滚动抢位）。
+        private var restoreTarget: CGFloat?
         private weak var scrollView: UIScrollView?
         private var offsetObs: NSKeyValueObservation?
         private var insetObs: NSKeyValueObservation?
@@ -95,6 +106,16 @@ struct HomeScrollProbe: UIViewRepresentable {
                 sv, _ in
                 report(sv)
             }
+            // 形态切换滚动位恢复（2026-12-28）：
+            // 新滚动面挂载拍消费待恢复距顶量直
+            // 设 contentOffset（距顶量口径扣回
+            // adjustedContentInset.top），消毒器
+            // 两读确认照常把关发布；内容高未落
+            // 定被钳时 120ms 复读拍重试一次。
+            if let target = restore?(), target > 0 {
+                restoreTarget = target
+                applyRestore(found, target: target)
+            }
             report(found)
             // 挂载复读（消毒两读确认的第二读来源之一）：
             // 首读若跨入命中门带未获确认，120ms 后以
@@ -106,6 +127,15 @@ struct HomeScrollProbe: UIViewRepresentable {
                 [weak self, weak found] in
                 guard let self, let found,
                       self.scrollView === found else { return }
+                if let target = self.restoreTarget {
+                    self.restoreTarget = nil
+                    let now = found.contentOffset.y
+                        + found.adjustedContentInset.top
+                    if now < target - 1 {
+                        self.applyRestore(
+                            found, target: target)
+                    }
+                }
                 self.feed(found)
             }
             DiagLog.shared.log(.trace,
@@ -136,7 +166,26 @@ struct HomeScrollProbe: UIViewRepresentable {
             }
         }
 
+        /// 恢复落点单点：距顶量 → contentOffset
+        /// 换算只此一处，记行供真机判读恢复量
+        /// 与落点（src=home）。
+        private func applyRestore(
+            _ sv: UIScrollView, target: CGFloat
+        ) {
+            sv.setContentOffset(CGPoint(
+                x: sv.contentOffset.x,
+                y: target
+                    - sv.adjustedContentInset.top),
+                animated: false)
+            DiagLog.shared.log(.info,
+                "HOME scroll restore target="
+                + "\(Int(target)) actual="
+                + "\(Int(sv.contentOffset.y + sv.adjustedContentInset.top))"
+                + " src=home")
+        }
+
         private func detach() {
+            restoreTarget = nil
             offsetObs?.invalidate()
             offsetObs = nil
             insetObs?.invalidate()

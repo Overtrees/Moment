@@ -138,10 +138,16 @@ enum SubpageTier: Equatable {
     static let innerGutter: CGFloat = 12
 
     /// 内容可用宽单点：安全区宽 − 竖栏尾距
-    /// 补差，钳列 cap，再扣双侧内容内距。
-    /// 这是整页容器宽；右栏/sheet 等子容器
-    /// 由调用方传实际容器宽（见下），不再
-    /// 直喂整窗谓词致半栏内再双列。
+    /// 补差，钳有效 cap（手机横屏认
+    /// LandscapeContentEdge 重算钳宽、余形态
+    /// cap 定案不变），再扣双侧实际内距
+    /// （手机横屏缘距式、余形态 contentPadH
+    /// 对称）。这是整页容器宽；右栏/sheet
+    /// 等子容器由调用方传实际容器宽（见
+    /// 下），不再直喂整窗谓词致半栏内再双
+    /// 列。谓词与内容框同账：852 横屏可用
+    /// 宽 720（缘距双侧 66），双栏每栏
+    /// (720−28)/2=346。
     func usableContentWidth(
         _ column: SubpageColumn
     ) -> CGFloat {
@@ -149,9 +155,15 @@ enum SubpageTier: Equatable {
         let safeW = duo.winSize.width
             - duo.insets.leading
             - duo.insets.trailing
+        let lead = LandscapeContentEdge
+            .leadingPad(fallback: contentPadH)
+        let trail = LandscapeContentEdge
+            .trailingPad(fallback: contentPadH)
+            + SubpageLayout.railTrailingExtra
         return min(safeW
             - SubpageLayout.railTrailingExtra,
-            column.cap(self)) - 2 * contentPadH
+            SubpageLayout.effectiveCap(
+                column, tier: self)) - lead - trail
     }
 
     /// 容器谓词核心（272 批）：认实际容器
@@ -362,13 +374,41 @@ enum SubpageLayout {
     /// （同首页网格 railContentReserve 口径）
     /// 防卡面钻钮下；系统竖栏形态内容已在安
     /// 全区内、预留 24 与内容内距相抵补差
-    /// ≈0；应用竖栏（展开竖/手机横屏）补差
-    /// = 预留 − 内容内距。inline 恒 0。
+    /// ≈0；Duo 展开竖补差 = 预留 − 内容内
+    /// 距。手机横屏恒 0：右缘改认
+    /// LandscapeContentEdge 缘距式（净空
+    /// 12 单源），再叠预留补差即双扣回旧
+    /// 缘距 83。inline 恒 0。
     static var railTrailingExtra: CGFloat {
-        guard headerAlign == .rail else { return 0 }
+        guard headerAlign == .rail,
+              DuoChrome.shared.homeForm
+                != .phoneLandscapeRail
+        else { return 0 }
         return max(0,
             DuoChrome.shared.railContentReserve
                 - tier.contentPadH)
+    }
+
+    /// 有效钳宽单点（2026-12-28 横屏同步）：
+    /// 手机横屏钳宽重算——cap 抬至安全区宽
+    /// 使钳不绑定、内容缘距只认
+    /// LandscapeContentEdge 式（852 cap
+    /// 760 本不绑定、932 cap 760 绑定会把
+    /// 缘距推回 93、净空破 12）；Duo 折叠/
+    /// 展开与 iPad cap 定案保留（居中钳 +
+    /// 档位内距逐值不变），不随横屏式扩散。
+    static func effectiveCap(
+        _ column: SubpageColumn,
+        tier: SubpageTier
+    ) -> CGFloat {
+        let base = column.cap(tier)
+        let duo = DuoChrome.shared
+        guard duo.homeForm == .phoneLandscapeRail
+        else { return base }
+        let safeW = duo.winSize.width
+            - duo.insets.leading
+            - duo.insets.trailing
+        return max(base, safeW - railTrailingExtra)
     }
 
     private static var lastLogged: String = ""
@@ -413,8 +453,9 @@ enum SubpageLayout {
         }
         let pageTag = page.replacingOccurrences(
             of: " ", with: "_")
+        let effCap = effectiveCap(column, tier: t)
         let key = "\(t.name)-\(Int(win.width))"
-            + "-\(Int(column.cap(t)))-\(align)-\(twoCol)"
+            + "-\(Int(effCap))-\(align)-\(twoCol)"
             + "-\(cardCol)-\(stack)-\(Int(container))"
             + "-\(Int(gutter))-\(pageTag)-\(src)"
         guard key != lastLogged else { return }
@@ -422,7 +463,7 @@ enum SubpageLayout {
         DiagLog.shared.log(.info,
             "SUBPAGE tier=\(t.name) win="
             + "\(Int(win.width))x\(Int(win.height))"
-            + " cap=\(Int(column.cap(t))) scale="
+            + " cap=\(Int(effCap)) scale="
             + "\(t.chromeScale) align=\(align) railC="
             + "\(Int(DuoChrome.railCenterFromTrailing))"
             + " twoCol=\(twoCol) cardCol=\(cardCol)"
@@ -430,6 +471,12 @@ enum SubpageLayout {
             + "\(Int(t.usableContentWidth(column)))"
             + " containerW=\(Int(container))"
             + " gutter=\(Int(gutter))"
+            + " edgeL=\(Int(LandscapeContentEdge"
+            + ".edgeDistance(leading: true,"
+            + " fallback: t.contentPadH)))"
+            + " edgeR=\(Int(LandscapeContentEdge"
+            + ".edgeDistance(leading: false,"
+            + " fallback: t.contentPadH)))"
             + " col=\(colName) page=\(pageTag) src=\(src)")
     }
 }
@@ -447,15 +494,21 @@ struct SubpageContentFrame: ViewModifier {
         let tier = SubpageTier(
             winWidth: duo.winSize.width)
         // 回收列横内距认首页网格 24（单列 20 同
-        // compact 既有），余列认档位令牌。
+        // compact 既有），余列认档位令牌；手机
+        // 横屏双侧改认缘距式（852 各 7、缘距
+        // 屏 66），钳认有效钳宽不绑定。
         let padH: CGFloat = column == .recycle
             ? (tier.recycleColumns > 1 ? 24 : 20)
             : tier.contentPadH
         return content
-            .padding(.horizontal, padH)
+            .padding(.leading, LandscapeContentEdge
+                .leadingPad(fallback: padH))
+            .padding(.trailing, LandscapeContentEdge
+                .trailingPad(fallback: padH))
             .padding(.top, topPad ? tier.contentTop : 0)
             .padding(.bottom, 40)
-            .frame(maxWidth: column.cap(tier))
+            .frame(maxWidth: SubpageLayout
+                .effectiveCap(column, tier: tier))
             .padding(.trailing,
                 SubpageLayout.railTrailingExtra)
             .frame(maxWidth: .infinity)
@@ -491,8 +544,143 @@ struct SubpageClamp: ViewModifier {
         let tier = SubpageTier(
             winWidth: duo.winSize.width)
         return content
-            .frame(maxWidth: column.cap(tier))
+            .frame(maxWidth: SubpageLayout
+                .effectiveCap(column, tier: tier))
             .frame(maxWidth: .infinity)
+    }
+}
+
+// ── 手机横屏正文缘距单源（2026-12-28 用户
+// 定案：首页/设置/所有子页与编辑页同步）──
+// 正文缘距屏恒 66 = 竖栏钮心距缘 31
+// （DuoChrome.phoneRailCenterFromTrailing
+// 单源）+ 钮半径 23（46 径）+ 正文与钮左
+// 缘净空 12；内距 = 66 − 本侧安全区、下
+// 限 7（852 安全区 59 → 内距 7、缘距
+// 安全区+7；844 安全区较小内距随式放大
+// 保净空与双栏中线居屏心）。对称只认双
+// 栏可达档（长边 ≥844，与编辑页同账）：
+// 667/812 无中线约束，左距认各页回落值
+// 不为对称白让可视宽，右距仍认净空式。
+// Duo 折叠/展开、iPad、手机竖屏不入本式
+// （cap 居中钳与档位内距定案保留），消费
+// 方只传回落内距、禁散算 66/7/12。
+enum LandscapeContentEdge {
+    /// 正文与竖栏钮左缘净空。
+    static let clearance: CGFloat = 12
+    /// 竖栏钮半径（46 径，钮右缘距屏 8）。
+    static let railButtonRadius: CGFloat = 23
+    /// 正文缘距屏（派生单源，不写死 66）。
+    static var edgeFromScreen: CGFloat {
+        DuoChrome.phoneRailCenterFromTrailing
+            + railButtonRadius + clearance
+    }
+    /// 安全区内内距下限（852 档恰 7）。
+    static let minPadInsideSafe: CGFloat = 7
+    /// 双单形态切换过渡时长（与编辑双栏
+    /// 切换 0.3s 同账）。
+    static let switchDuration: Double = 0.3
+    static var switchAnimation: Animation {
+        .easeInOut(duration: switchDuration)
+    }
+
+    static var active: Bool {
+        DuoChrome.shared.homeForm
+            == .phoneLandscapeRail
+    }
+    /// 对称档：双栏可达（≥844）才左右同式。
+    static var symmetric: Bool {
+        let duo = DuoChrome.shared
+        return active
+            && duo.twoPaneVisibleNow(duo.winSize)
+    }
+
+    static func leadingPad(
+        fallback: CGFloat
+    ) -> CGFloat {
+        guard symmetric else { return fallback }
+        return max(minPadInsideSafe,
+            edgeFromScreen
+                - DuoChrome.shared.insets.leading)
+    }
+    static func trailingPad(
+        fallback: CGFloat
+    ) -> CGFloat {
+        guard active else { return fallback }
+        return max(minPadInsideSafe,
+            edgeFromScreen
+                - DuoChrome.shared.insets.trailing)
+    }
+    /// 缘距屏实测式（决策行/断言同读）：
+    /// 本侧安全区 + 实际内距；钳绑定形态
+    /// （Duo/iPad）另有居中余量、不入本式。
+    static func edgeDistance(
+        leading: Bool, fallback: CGFloat
+    ) -> CGFloat {
+        let duo = DuoChrome.shared
+        return leading
+            ? duo.insets.leading
+                + leadingPad(fallback: fallback)
+            : duo.insets.trailing
+                + trailingPad(fallback: fallback)
+    }
+}
+
+/// 真双栏共享组件（2026-12-28 横屏同步）：
+/// 两栏等宽、槽距认 groupGutter 单源、中
+/// 分隔线单一区分（1px T.borderSoft 居槽
+/// 中、两侧各 (槽距−1)/2，与编辑双栏同
+/// 画法；栏零边框零底色区分）。对称缘距
+/// 档下线恒居屏心。卡网格页（语言/指南/
+/// 插件/首页/回收站）不入本组件、独立卡
+/// 本身即区分；无双栏页（后台任务/插件
+/// 开发者详情/日志）不呈现线。
+struct SubpageTwoColumn<Left: View,
+                        Right: View>: View {
+    var gutter: CGFloat = SubpageTier.groupGutter
+    @ViewBuilder var left: () -> Left
+    @ViewBuilder var right: () -> Right
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            left()
+                .frame(maxWidth: .infinity,
+                       alignment: .topLeading)
+            Rectangle()
+                .fill(T.borderSoft)
+                .frame(width: 1)
+                .padding(.horizontal,
+                         (gutter - 1) / 2)
+                .accessibilityHidden(true)
+            right()
+                .frame(maxWidth: .infinity,
+                       alignment: .topLeading)
+        }
+    }
+}
+
+/// 双单切换共享组件：形态谓词翻转（旋转/
+/// 窗宽变化）经 0.3s 淡入交叉过渡，不硬
+/// 换；内容框/内距在组件外单点，切换只换
+/// 栏构成。首页网格↔列表同认
+/// LandscapeContentEdge.switchAnimation。
+struct SubpageColumnSwitch<Two: View,
+                           Single: View>: View {
+    var twoColumn: Bool
+    @ViewBuilder var two: () -> Two
+    @ViewBuilder var single: () -> Single
+
+    var body: some View {
+        Group {
+            if twoColumn {
+                two().transition(.opacity)
+            } else {
+                single().transition(.opacity)
+            }
+        }
+        .animation(
+            LandscapeContentEdge.switchAnimation,
+            value: twoColumn)
     }
 }
 

@@ -53,10 +53,29 @@ struct PermissionsView: View {
                     // 声明 2 项。宽屏两组并排（左
                     // 请求右已声明），窄屏单列纵
                     // 序；请求组空时只剩已声明。
-                    if SubpageLayout.tier.settingsTwoColumn {
-                        HStack(alignment: .top,
-                               spacing: SubpageTier
+                    // 请求组空时只剩已声明组全宽
+                    // （不立空左栏+分隔线），谓词
+                    // 并认请求组非空；双栏/切换认
+                    // 共享组件（中分隔线、0.3s）。
+                    SubpageColumnSwitch(
+                        twoColumn: SubpageLayout.tier
+                            .settingsTwoColumn
+                            && !requestKinds.isEmpty) {
+                        SubpageTwoColumn(
+                            gutter: SubpageTier
                                 .groupGutter) {
+                            permSection(
+                                "perm.group_request",
+                                requestKinds, 16)
+                        } right: {
+                            permSection(
+                                "perm.group_declared",
+                                PermKind.declaredKinds,
+                                16)
+                        }
+                    } single: {
+                        VStack(alignment: .leading,
+                               spacing: 0) {
                             if !requestKinds.isEmpty {
                                 permSection(
                                     "perm.group_request",
@@ -65,17 +84,8 @@ struct PermissionsView: View {
                             permSection(
                                 "perm.group_declared",
                                 PermKind.declaredKinds,
-                                16)
+                                24)
                         }
-                    } else {
-                        if !requestKinds.isEmpty {
-                            permSection(
-                                "perm.group_request",
-                                requestKinds, 16)
-                        }
-                        permSection(
-                            "perm.group_declared",
-                            PermKind.declaredKinds, 24)
                     }
                 }
                 .settingsContentFrame(.wide)

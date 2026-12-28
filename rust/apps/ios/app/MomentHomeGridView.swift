@@ -116,11 +116,18 @@ extension ListView {
                             .id("gridEmpty")
                     }
                 }
-                .padding(.leading, 24)
-                .padding(.trailing, duo.homeForm
-                    != .inline
-                    ? duo.railContentReserve
-                    : 24)
+                // 横内距：手机横屏认缘距单源
+                // （852 双侧内距 7、缘距屏 66、
+                // 与钮净空 12）；Duo 竖栏右预留
+                // 认 railContentReserve、inline
+                // 双侧 24，逐形态回落不变。
+                .padding(.leading, LandscapeContentEdge
+                    .leadingPad(fallback: 24))
+                .padding(.trailing, LandscapeContentEdge
+                    .trailingPad(fallback: duo.homeForm
+                        != .inline
+                        ? duo.railContentReserve
+                        : 24))
                 .frame(maxWidth: duo.gridContainerCap)
                 .animation(.spring(
                     response: 0.42,

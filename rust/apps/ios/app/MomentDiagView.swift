@@ -508,24 +508,28 @@ struct DiagView: View {
                 // 双栏（线 AI，用户 2026-12-19 实报
                 // 遗漏）：左设置卡+当天组、右历史+
                 // 库状态；单列分组顺序逐值不变。
-                // 谓词认 diagTwoColumn 单源。
-                if SubpageLayout.tier.diagTwoColumn {
-                    HStack(alignment: .top, spacing: 28) {
+                // 谓词认 diagTwoColumn 单源，双栏/
+                // 切换认共享组件（中分隔线单一区
+                // 分、0.3s 过渡、槽距令牌）。
+                SubpageColumnSwitch(
+                    twoColumn: SubpageLayout.tier
+                        .diagTwoColumn) {
+                    SubpageTwoColumn(
+                        gutter: SubpageTier
+                            .groupGutter) {
                         VStack(alignment: .leading,
                                spacing: 0) {
                             settingsGroup
                             todayGroup
                         }
-                        .frame(maxWidth: .infinity)
+                    } right: {
                         VStack(alignment: .leading,
                                spacing: 0) {
                             historyGroup
                             storeGroup
                         }
-                        .frame(maxWidth: .infinity)
                     }
-                    .settingsContentFrame(.terminal)
-                } else {
+                } single: {
                     VStack(alignment: .leading,
                            spacing: 0) {
                         settingsGroup
@@ -533,8 +537,8 @@ struct DiagView: View {
                         historyGroup
                         storeGroup
                     }
-                    .settingsContentFrame(.terminal)
                 }
+                .settingsContentFrame(.terminal)
             }
         }
         .settingsToast($ui.toast)

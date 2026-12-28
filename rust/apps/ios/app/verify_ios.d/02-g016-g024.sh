@@ -964,7 +964,8 @@ fi
 # 桥设置页认双分支上下文集派生（双栏/单列逐支在位）。
 ha_w18=$(( $(cntAF 'settingsContentFrame(.wide)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'settingsContentFrame(.terminal)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'func settingsContentFrame(' "$TOKENS") ))
 # 272批A/H改判：双栏谓词认实际容器 wide、子页壳 BridgeSubPage 第三面入账（三段各一）。
-ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if wide {' '} else {' 'private func subPage')
+# 2026-12-28 改判：双单分支框合并为切换组件外单点（两段各一：整页框+子页壳框）。
+ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'SubpageColumnSwitch(' 'private func subPage')
 if census @+ "=$ha_w18" 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
    && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' "=$ha_bset" 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1 && [ "$ha_bset" -gt 1 ]; then
   ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
@@ -980,7 +981,8 @@ fi
 # 负对照=任一页退回单列自持或视窗页自持页头回潮，本锁红。
 # 硬编清理 A 路：DiagView 两计数认上下文集派生（terminal 双分支+视窗页、
 # 滚动指示器当天卡+视窗卡逐面在位）。
-ha_spb1t=$(partA eq MomentDiagView.swift 'settingsContentFrame(.terminal)' 'if SubpageLayout.tier.diagTwoColumn' '} else {' 'settings.diaglog.card')
+# 2026-12-28 改判：双单分支框合并为切换组件外单点（整页框+日志视窗框两段各一）。
+ha_spb1t=$(partA eq MomentDiagView.swift 'settingsContentFrame(.terminal)' 'SubpageColumnSwitch(' 'struct DiagLogPage')
 ha_spb1s=1
 if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P \
    'DuoChrome.shared.chromeScale' P 'case .regular: return 1.18' =0 \

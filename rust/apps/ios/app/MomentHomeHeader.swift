@@ -26,6 +26,17 @@ import UIKit
 /// 动 ListView。
 final class HomeScrollOffset: ObservableObject {
     @Published var offset: CGFloat = 0
+    /// 形态切换待恢复距顶量（2026-12-28 横
+    /// 屏同步）：网格↔列表承载整体替换时由
+    /// syncHomeSize 捕获现距顶量、探针挂载
+    /// 新滚动面时消费恢复，旧归零制退役；
+    /// 纯存储不发布，写不触发重演算。
+    var pendingRestore: CGFloat?
+    /// 消费待恢复量（探针挂载拍单点调用）。
+    func consumeRestore() -> CGFloat? {
+        defer { pendingRestore = nil }
+        return pendingRestore
+    }
 }
 
 /// 搜索字段身份（fix_search_rotate_tap）：inline

@@ -621,31 +621,35 @@ struct SettingsView: View {
                     // 大屏双栏按内容特性：左界面
                     // 视觉/扩展（入口状态卡），右
                     // 数据/其他（记录信息卡）；
-                    // 单列四卡序不变。槽距认
-                    // groupGutter 单源。
-                    if SubpageLayout.tier
-                        .settingsTwoColumn {
-                        HStack(alignment: .top,
-                               spacing: SubpageTier
+                    // 单列四卡序不变。双栏/切换认
+                    // 共享组件（中分隔线单一区分、
+                    // 0.3s 过渡），槽距 groupGutter。
+                    SubpageColumnSwitch(
+                        twoColumn: SubpageLayout.tier
+                            .settingsTwoColumn) {
+                        SubpageTwoColumn(
+                            gutter: SubpageTier
                                 .groupGutter) {
                             VStack(alignment: .leading,
                                    spacing: 0) {
                                 visualSection
                                 extensionsSection
                             }
-                            .frame(maxWidth: .infinity)
+                        } right: {
                             VStack(alignment: .leading,
                                    spacing: 0) {
                                 dataSection
                                 otherSection
                             }
-                            .frame(maxWidth: .infinity)
                         }
-                    } else {
-                        visualSection
-                        extensionsSection
-                        dataSection
-                        otherSection
+                    } single: {
+                        VStack(alignment: .leading,
+                               spacing: 0) {
+                            visualSection
+                            extensionsSection
+                            dataSection
+                            otherSection
+                        }
                     }
 
 

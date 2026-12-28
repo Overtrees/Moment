@@ -665,12 +665,16 @@ struct BridgeSettingsView: View {
                 // 双栏左主右子：左控制面（状态/
                 // 入口/权限行），右当前子页；单列
                 // 只呈控制面、子页 push。谓词认实
-                // 际容器宽（272 批），槽距单源。
-                if wide {
-                    HStack(alignment: .top,
-                           spacing: SubpageTier
+                // 际容器宽（272 批）；双栏/切换认
+                // 共享组件（中分隔线单一区分、
+                // 0.3s 过渡），右栏换子页转场不变。
+                SubpageColumnSwitch(
+                    twoColumn: wide) {
+                    SubpageTwoColumn(
+                        gutter: SubpageTier
                             .groupGutter) {
                         controlGroup
+                    } right: {
                         subContent(nav.wideSub)
                             .id(nav.wideSub)
                             .transition(
@@ -679,11 +683,10 @@ struct BridgeSettingsView: View {
                                 SubpageTransition.animation,
                                 value: nav.wideSub)
                     }
-                    .settingsContentFrame(.wide)
-                } else {
+                } single: {
                     controlGroup
-                        .settingsContentFrame(.wide)
                 }
+                .settingsContentFrame(.wide)
             }
         }
         // 子页目的地：body 直挂 item 单份表示

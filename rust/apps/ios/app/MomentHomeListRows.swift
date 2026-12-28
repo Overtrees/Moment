@@ -38,9 +38,14 @@ extension ListView {
         let prevWide = nav.homeWide
         let prevCols = nav.homeCols
         if wide != nav.homeWide {
+            // 形态切换承载整体替换：距顶量捕获
+            // 待恢复（探针挂载新滚动面时消费），
+            // 不归零——页眉紧凑态与滚动深度跨
+            // 旋转迁移（2026-12-28 横屏同步）。
+            nav.scroll.pendingRestore =
+                nav.scroll.offset > 0
+                ? nav.scroll.offset : nil
             nav.homeWide = wide
-            // 形态切换承载整体替换：距顶量归零重读真值。
-            nav.scroll.offset = 0
         }
         // 列数单点 gridCols；未首报时通用公式兜底。
         let cols = win.width > 0

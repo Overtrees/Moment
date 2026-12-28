@@ -1332,10 +1332,11 @@ else
   bad "F30-25 最小行高归零缺失/漂移（见上 F30-25 行）"
 fi
 # F30-15 网格框序（审计 L-1；平滑公式改判：框宽改读 gridContainerCap
-# 令牌单点）：gridHome 段内左内距 24/右内距（24 或横屏竖栏预留）必须先于
-# cap 框（封顶含内距、框缘与页眉收轴同消费 cap 同轴）；框在内距前即内外反。
+# 令牌单点）：gridHome 段内左内距/右内距必须先于 cap 框（封顶含内距、
+# 框缘与页眉收轴同消费 cap 同轴）；框在内距前即内外反。2026-12-28
+# 改判：左内距改认 LandscapeContentEdge 缘距式（回落 24），锚随机制。
 GH30=$(awk '/var gridHome/,/private var gridColumns/' "$HOMEALL")
-p30=$(echo "$GH30" | grep -n 'padding(.leading, 24)' | head -1 | cut -d: -f1)
+p30=$(echo "$GH30" | grep -n 'padding(.leading, LandscapeContentEdge' | head -1 | cut -d: -f1)
 f30=$(echo "$GH30" | grep -n 'frame(maxWidth: duo.gridContainerCap)' | head -1 | cut -d: -f1)
 if [ -n "$p30" ] && [ -n "$f30" ] && [ "$p30" -lt "$f30" ]; then
   ok "F30-15 网格框序内距先于框（cap 含内距）"
@@ -1355,11 +1356,12 @@ fi
 # 旧基线捕获制零残留（基线字段/探针函数/命名坐标空间全删）；新制 = Home-ScrollProbe 直读
 # contentOffset + adjusted-
 HSP30=$(awk '/^struct HomeScrollProbe/,/^struct ListView/' "$HOMEALL")
-# 硬编清理 A 路：认双写点分解派生（量测写/归零写逐点在位）。
-ha_navoff=$(( $(cntAVF 'nav.scroll.offset = d' "$LV") + $(cntAVF 'nav.scroll.offset = 0' "$LV") ))
+# 硬编清理 A 路：认双写点分解派生（量测写/形态切换捕获写逐点在位；
+# 2026-12-28 改判：切换归零退役、改 pendingRestore 捕获迁移，锚随机制）。
+ha_navoff=$(( $(cntAVF 'nav.scroll.offset = d' "$LV") + $(cntAVF 'nav.scroll.pendingRestore =' "$LV") ))
 if census @f "$SRC" 'nav\.firstRowMinY|var firstRowMinY' =0E 'probeAction' =0F 'momentList' =0F @e HSP30 \
    "$HSP30" 'adjustedContentInset' PF '\.contentOffset' PF 'APP home scrollprobe attach' PF @e LV "$LV" \
-   'nav.scroll.offset = ' "=${ha_navoff}F" @f "$HHDR" 'APP home compact' PF && [ "$ha_navoff" -gt 1 ]; then
+   'nav.scroll.offset = d' =1F 'nav.scroll.pendingRestore =' =1F 'nav.scroll.offset = 0' =0F @f "$HHDR" 'APP home compact' PF && [ "$ha_navoff" -gt 1 ]; then
   ok "F30-17 距顶直读量测（基线制零残留 + 写点 2 + Diag 两行；写点随独立对象改名、打点改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "F30-17 距顶量测机制漂移（基线残留或探针/写点/打点缺失）"

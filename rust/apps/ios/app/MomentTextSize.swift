@@ -623,32 +623,32 @@ struct VisualView: View {
                 // 择卡）+编辑开关卡，右文字大小
                 // （展开调节高卡）独占右栏，展开
                 // 不挤左栏；单列背景→文字→编辑。
-                if SubpageLayout.tier
-                    .settingsTwoColumn {
-                    HStack(alignment: .top,
-                           spacing: SubpageTier
+                // 双栏/切换认共享组件（中分隔线
+                // 单一区分、0.3s 过渡）。
+                SubpageColumnSwitch(
+                    twoColumn: SubpageLayout.tier
+                        .settingsTwoColumn) {
+                    SubpageTwoColumn(
+                        gutter: SubpageTier
                             .groupGutter) {
                         VStack(alignment: .leading,
                                spacing: 12) {
                             backgroundCard
                             editCard
                         }
-                        .frame(maxWidth: .infinity)
+                    } right: {
                         textCard
-                            .frame(maxWidth: .infinity)
                     }
-                    .padding(.top, 12)
-                    .settingsContentFrame(.wide)
-                } else {
+                } single: {
                     VStack(alignment: .leading,
                            spacing: 12) {
                         backgroundCard
                         textCard
                         editCard
                     }
-                    .padding(.top, 12)
-                    .settingsContentFrame(.wide)
                 }
+                .padding(.top, 12)
+                .settingsContentFrame(.wide)
             }
         }
         .onAppear {

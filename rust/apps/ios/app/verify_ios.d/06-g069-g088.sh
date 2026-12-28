@@ -763,8 +763,8 @@ if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
    "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 \
    && [ "$(grep -cE 'return 7( }|$)' MomentDuoRail.swift)" -eq $(( $(cntF 'height < 560 { return 7 }' MomentDuoRail.swift) + $(grep -cE '^[[:space:]]*return 7$' MomentDuoRail.swift) )) ] \
    && [ "$(cntF 'padding(.top, duo.chromeTopPad)' "$EHEADER")" -eq $(( $(awk '/private var railHeaderOverlay/,/private var headerOverlay/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') + $(awk '/private var headerOverlay/,/private var avatarButton/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') )) ] \
-   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissionsView.swift MomentDiagView.swift MomentTokens.swift MomentGlass.swift | grep -vc 'func settingsContentFrame')" = 12 ]; then
-  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 12（天气页删 -1）/ 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
+   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissionsView.swift MomentDiagView.swift MomentTokens.swift MomentGlass.swift | grep -vc 'func settingsContentFrame')" = 9 ]; then
+  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 9（天气页删 -1、2026-12-28 双单分支框合并 -3）/ 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
 else
   bad "SA78-1 顶距口径漂移"
 fi

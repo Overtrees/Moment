@@ -282,19 +282,25 @@ struct RescueView: View {
                 // （272 批：框认 contentPadH/竖栏
                 // 补差/cap 令牌，退役写死内距 20
                 // 与谓词分叉）；单列顺序不变。
-                if SubpageLayout.tier.twoColumn(
-                    containerW: SubpageLayout.tier
-                        .usableContentWidth(.wide),
-                    gutter: SubpageTier.groupGutter) {
-                    HStack(alignment: .top,
-                           spacing: SubpageTier
-                            .groupGutter) {
+                SubpageColumnSwitch(
+                    twoColumn: SubpageLayout.tier
+                        .twoColumn(
+                            containerW: SubpageLayout
+                                .tier
+                                .usableContentWidth(.wide),
+                            gutter: SubpageTier.groupGutter)) {
+                    SubpageTwoColumn(
+                        gutter: SubpageTier.groupGutter) {
+                        statusGroup
+                    } right: {
+                        actionsGroup
+                    }
+                } single: {
+                    VStack(alignment: .leading,
+                           spacing: 0) {
                         statusGroup
                         actionsGroup
                     }
-                } else {
-                    statusGroup
-                    actionsGroup
                 }
             }
             .subpageContentFrame(.wide,
