@@ -1,0 +1,158 @@
+/* moment-plugin
+{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.0.0","apiVersion":"1.0","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"author":"Moment 官方","publicKey":"ofQwLBBVUx5MS41DDkSAGJgLI2aZ+wjiLSUukw94shg=","signature":"N5BFytsBmkZ6XS1kjO6BVL88Uyzmr1Q8kb8wNEyLQOA1hmrxmqXSFf7R2SdrW1OhXTO3qKf9rOR1ZaMm//z4DQ==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
+*/
+// 官方诊断插件：输入态自检。把输入/光标多轮
+// 根治机制逐项编成一键自检：建测试篇（长无
+// 空格串/空行/卡面隔断/混排近似/文末空白），
+// 逐块落焦 start/end 回读聚焦块，插入/更新/
+// 转型后保存对账，读 diag 决策行核组字提交
+// （commit-fix/commit-reassert/folds）、点按
+// （tap-place）、长按（caret-menu/system-
+// select）、全选（select-all scope）证据。
+// 真组字候选上屏/真点按/真长按是系统手势，
+// 插件注入不了：该格只读事后决策行并列手工
+// 清单，不冒充已测。跑完经确认软删测试篇。
+(function () {
+  var cases = [];
+  function run(name, fn) {
+    try {
+      var detail = fn();
+      cases.push({ name: name, pass: true,
+        detail: detail || "" });
+    } catch (e) {
+      cases.push({ name: name, pass: false,
+        detail: String(e && e.message || e) });
+    }
+  }
+  function assert(cond, msg) {
+    if (!cond) throw new Error(msg);
+  }
+  var app = moment.call("app_state", {});
+  var stamp = new Date().toISOString();
+  var longRun = "";
+  for (var i = 0; i < 40; i++) longRun += "组字长串无空格";
+  var made = moment.call("notes_create", {
+    title: "输入态自检 " + stamp.slice(0, 16),
+    idempotencyKey: "input-selftest:" + stamp,
+    blocks: [
+      { type: "heading", text: "输入态自检" },
+      { type: "paragraph", text: longRun },
+      { type: "paragraph", text: "" },
+      { type: "paragraph",
+        text: "混排近似：文本 + 公式占位 + 文本" },
+      { type: "callout", text: "卡面隔断：全选应止于此" },
+      { type: "paragraph", text: "卡下文本，全选认焦点区" },
+      { type: "todo", text: "待办行落焦" },
+      { type: "quote", text: "引用行落焦" },
+      { type: "paragraph", text: "" }
+    ]
+  });
+  var memoId = made.targetId || made.id || made.memoId;
+  assert(memoId, "notes_create 未回 memoId");
+  var opened = null, state = null;
+  run("editor_open 在席", function () {
+    opened = moment.call("editor_open",
+      { memoId: memoId });
+    state = moment.call("editor_get_state",
+      { memoId: memoId });
+    assert(state && state.seated !== false,
+      "editor_get_state 未在席");
+    return "seated";
+  });
+  var blocks = (state && (state.blocks ||
+    state.blockOrder)) || [];
+  run("块序回读", function () {
+    assert(blocks.length >= 9,
+      "块数 " + blocks.length + " < 9");
+    return blocks.length + " blocks";
+  });
+  blocks.forEach(function (b, idx) {
+    var bid = b.id || b.blockId || b;
+    ["start", "end"].forEach(function (caret) {
+      run("落焦 块" + idx + " " + caret, function () {
+        moment.call("editor_focus_block", {
+          memoId: memoId, blockId: bid, caret: caret });
+        var s = moment.call("editor_get_state",
+          { memoId: memoId });
+        var focused = s.focusedBlockId ||
+          s.focusBlockId || s.focused;
+        assert(!focused || focused === bid,
+          "聚焦块 " + focused + " != " + bid);
+        return caret;
+      });
+    });
+  });
+  var docHash = null;
+  run("notes_get docHash", function () {
+    var got = moment.call("notes_get",
+      { memoId: memoId });
+    docHash = got.docHash ||
+      (got.item && got.item.docHash);
+    assert(docHash, "无 docHash");
+    return "ok";
+  });
+  run("editor_insert_block 斜杠插入近似",
+    function () {
+      var r = moment.call("editor_insert_block", {
+        memoId: memoId, expectedDocHash: docHash,
+        idempotencyKey: "input-selftest:ins:" + stamp,
+        block: { type: "paragraph",
+          text: "插入段：斜杠全项插入后渲染近似" }
+      });
+      docHash = r.docHash || docHash;
+      return "inserted";
+    });
+  run("editor_save_now 落盘对账", function () {
+    var r = moment.call("editor_save_now",
+      { memoId: memoId });
+    assert(r.dirty !== true, "保存后仍 dirty");
+    return "clean";
+  });
+  var diagText = "";
+  run("diag 决策行证据", function () {
+    var snap = moment.call("diag_stream_snapshot",
+      { limit: 200 });
+    diagText = (snap.entries || []).map(
+      function (e) { return e.text || ""; })
+      .join("\n");
+    return (snap.entries || []).length + " entries";
+  });
+  var evidence = {};
+  ["commit-fix", "commit-reassert", "commit-skip",
+   "tap-place", "caret-menu", "system-select",
+   "select-all", "sel-write", "longpress-release"
+  ].forEach(function (k) {
+    evidence[k] = diagText.split(k).length - 1;
+  });
+  var manual = [
+    "真组字：长无空格串组字候选上屏，caret 落末字右侧（查 commit-reassert folds>0）",
+    "真点按：同行多点列向跟随，不卡行末（查 tap-place caret 跟随 x）",
+    "真长按：光标位长按出系统菜单光标不跳；光标外长按选词（查 caret-menu/system-select）",
+    "全选：卡下文本全选只覆盖焦点区不越卡面（查 select-all scope）",
+    "双击选词/三击选段/折叠光标菜单无删除项",
+    "横屏双栏左右栏各打字：可见带约五行、组字行不被顶切",
+    "文末空白点按新建段落焦"
+  ];
+  var passed = cases.filter(function (c) {
+    return c.pass; }).length;
+  var cleanup = "kept";
+  if (moment.confirm("输入态自检",
+      "自检完成 " + passed + "/" + cases.length +
+      " 通过。软删测试篇？取消则保留供手工复测。")) {
+    try {
+      moment.call("notes_soft_delete",
+        { memoId: memoId });
+      cleanup = "soft_deleted";
+    } catch (e) { cleanup = "delete_failed"; }
+  }
+  moment.log("input-selftest " + passed + "/" +
+    cases.length);
+  return {
+    healthy: passed === cases.length,
+    appVersion: app.appVersion, build: app.build,
+    memoId: memoId, passed: passed,
+    total: cases.length, cases: cases,
+    diagEvidence: evidence,
+    manualChecklist: manual, cleanup: cleanup
+  };
+})()

@@ -1504,8 +1504,49 @@
           "required": true
         }
       ]
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "一键自检输入与光标：建测试篇逐块落焦、插入保存对账，读诊断记录核组字/点按/长按/全选证据，真手势列手工清单。",
+      "id": "app.moment.official.input-selftest",
+      "name": "输入态自检",
+      "publicKey": "ofQwLBBVUx5MS41DDkSAGJgLI2aZ+wjiLSUukw94shg=",
+      "sha256": "343e1ff9dda8313325553fc2e490dfd5f63d7f0ee58e7e4ddb7512fd76984471",
+      "tools": [
+        "app_state",
+        "notes_create",
+        "notes_get",
+        "editor_open",
+        "editor_get_state",
+        "editor_focus_block",
+        "editor_insert_block",
+        "editor_save_now",
+        "notes_soft_delete",
+        "diag_stream_snapshot"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/input-selftest.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "cursorarrow.rays",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "输入态自检",
+        "zh-TW": "輸入態自檢",
+        "en-US": "Input Self-Test",
+        "ja-JP": "入力セルフテスト",
+        "ko-KR": "입력 상태 자가 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "一键自检输入与光标：建测试篇逐块落焦、插入保存对账，读诊断记录核组字/点按/长按/全选证据，真手势列手工清单。",
+        "zh-TW": "一鍵自檢輸入與游標：建測試篇逐塊落焦、插入儲存對帳，讀診斷記錄核組字/點按/長按/全選證據，真手勢列手工清單。",
+        "en-US": "One-tap input and caret self-test: creates a test note, focuses each block, inserts and saves, and checks diagnostic records for composing, tap, long-press and select-all evidence. Real gestures are listed as a manual checklist.",
+        "ja-JP": "入力とカーソルのワンタップ自己診断：テストノートを作成し各ブロックへフォーカス、挿入と保存を照合し、変換・タップ・長押し・全選択の診断記録を確認します。実ジェスチャは手動チェックリストに列挙します。",
+        "ko-KR": "입력 및 커서 원탭 자가 점검: 테스트 노트를 만들고 각 블록에 포커스하며 삽입·저장을 대조하고, 조합/탭/길게 누르기/전체 선택 진단 행을 확인합니다. 실제 제스처는 수동 체크리스트로 제시합니다。"
+      }
     }
   ],
-  "updatedAt": "2026-12-28T05:30:38.000Z",
+  "updatedAt": "2026-12-28T07:24:48.000Z",
   "version": 1
 }
