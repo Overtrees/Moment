@@ -248,7 +248,11 @@ private var backButton: some View {
 /// 更多，不再拆坞。
 @ViewBuilder
 private var titleDock: some View {
-    if dockCompact {
+    // 手机横屏恒横排坞（矮高不竖排，见
+    // DuoChrome.editorDockLandscapeCompact）；
+    // 胶囊紧凑态随之（meta 行不渲染）。
+    if dockCompact
+        || duo.editorDockLandscapeCompact {
         HStack(spacing: 8) {
             avatarButton
             titleCapsule(compact: true)
@@ -847,7 +851,8 @@ private var capsuleHeight: CGFloat {
         ofSize: 14 * duo.chromeScale,
         weight: .bold).lineHeight
     var delta = t - t0
-    if !dockCompact {
+    if !dockCompact
+        && !duo.editorDockLandscapeCompact {
         let m = Marks.dynFont(
             size: 10 * duo.chromeScale,
             style: .caption2).lineHeight
@@ -882,6 +887,7 @@ private var capsuleWidth: CGFloat {
     // 被截断成「2026年1...」，真机截图实证）；紧凑
     // 态 meta 不渲染、不计宽（Web display:none）。
     let compact = dockCompact
+        || duo.editorDockLandscapeCompact
     let metaFont = Marks.dynFont(
         size: 10 * duo.chromeScale,
         style: .caption2)

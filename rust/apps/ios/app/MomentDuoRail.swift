@@ -263,8 +263,24 @@ final class DuoChrome: ObservableObject {
     /// 16 逐值不变（系统竖栏内容已在安全区
     /// 内、Duo 展开竖正文不钻栏）。
     var editorContentTrailingPad: CGFloat {
+        // 横屏右预留扣回已计安全区（2026-12-28
+        // 真机双栏挤中左定因）：正文已在安全区
+        // 内，trailing 安全区（灵动岛侧约 59）
+        // 本身即让位，再叠 railContentReserve
+        // 90 为双扣——右总边距 149、左 75，整
+        // 组推中左。扣回后 90−59=31，钮列与正
+        // 文间隙仍守恒。
         homeForm == .phoneLandscapeRail
-            ? railContentReserve : 16
+            ? max(16, railContentReserve
+                - insets.trailing) : 16
+    }
+    /// 手机横屏坞横排单点（2026-12-28 真机：
+    /// 矮高 393 下竖排坞 144 占屏高近四成、
+    /// 页眉区呈实心栏）：横屏恒认紧凑横排坞
+    /// （头像与胶囊同行），不待滚动触发；其
+    /// 余形态认滚动紧凑态不变。
+    var editorDockLandscapeCompact: Bool {
+        homeForm == .phoneLandscapeRail
     }
 
     /// 大屏铬面缩放令牌（用户 2026-12-09 裁定，
@@ -391,7 +407,15 @@ final class DuoChrome: ObservableObject {
     /// （展开 16+170+8=194、iPad 大屏
     /// 22+187+8=217），首行恒在坞下 8。
     var editorTopPad: CGFloat {
-        max(155, chromeTopPad
+        // 横屏横排坞高 = max(头像 72, 胶囊 66)
+        // = 72，顶距随坞高收至顶距+72+8（手机
+        // 横屏 7+72+8=87），不沿用竖排 159 账
+        // 在矮高下压出实心栏。
+        if editorDockLandscapeCompact {
+            return chromeTopPad
+                + 72 * chromeScale + 8
+        }
+        return max(155, chromeTopPad
             + 144 * chromeScale + 8)
     }
 

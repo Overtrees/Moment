@@ -16,8 +16,9 @@ extension EditorView {
         return GeometryReader { geo in
             let menuBid = editor.cardMenuBlockId ?? ""
             let blk = editor.blocks.first { $0.id == menuBid }
-            let top = (blk?.frameMinY ?? 160)
-                + (editor.twoPaneIndependent ? duoChrome.editorTopPad : 0)
+            // 栏视口满高后 frameMinY 即链坐标，
+            // 不再加顶距（旧视口外顶距账退役）。
+            let top = blk?.frameMinY ?? 160
             let bh = blk?.height ?? 24
             let hasEdit = blk.map {
                 EditorModel.editCardTypes.contains($0.type)
@@ -115,11 +116,14 @@ extension EditorView {
             let contentW = min(viewW, 1440)
             let margin = (viewW - contentW) / 2 + 16
             let gap = min(52, max(28, viewW * 0.032))
-            // 右栏原点账（L-2 栏内距后）：左栏宽 =
-            // （内容宽 − 横边距 32 − 线 1）/ 2，其后
-            // 线 1 + 右内距（gap + 15）即右内容左缘。
-            let colW = (contentW - 32 - 1) / 2
-            x = margin + colW + 1 + gap + 15
+            // 右栏原点账（等宽对称后）：栏宽 =
+            // （内容宽 − 左距 16 − 右预留 − 线
+            // 1）/ 2，其后线 1 + 右内距 half 即
+            // 右内容左缘。
+            let colW = (contentW - 16
+                - duoChrome.editorContentTrailingPad
+                - 1) / 2
+            x = margin + colW + 1 + (gap - 1) / 2
                 + block.frameMinX
         }
         return min(max(x, 12), max(12, viewW - panelW - 12))
@@ -231,7 +235,6 @@ extension EditorView {
                 // 未回报判据与行宽同点：rowW==0。
                 if b.rowW > 0 { return b.winMinY }
                 return b.frameMinY
-                    + (editor.twoPaneIndependent ? duoChrome.editorTopPad : 0)
             }()
             let bh = blk?.height ?? 24
             let panelW = slashPanelWidth(

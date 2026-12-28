@@ -479,7 +479,8 @@ extension EditorView {
     @ViewBuilder
     func blockColumn(_ range: Range<Int>,
                              minH: CGFloat = 0,
-                             showBacklinks: Bool = false)
+                             showBacklinks: Bool = false,
+                             alignLeading: Bool = false)
         -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rowUnits(
@@ -501,8 +502,14 @@ extension EditorView {
                     .frame(maxWidth: (ui.wide
                                        && unit.textualClamp)
                            ? 640 : .infinity)
+                    // independent 窄栏 fit-content
+                    // 块左对齐填栏（居中对齐与栏视
+                    // 口错位致表格左缘被裁，2026-
+                    // 12-28 真机）；flow 宽栏居中
+                    // 口径不变。
                     .frame(maxWidth: .infinity,
-                           alignment: .center)
+                           alignment: alignLeading
+                               ? .leading : .center)
                 // 行间 6pt 可点带（与单列同体，见
                 // contentArea 注）。
                 gapHotZone(after: unit)
@@ -576,20 +583,23 @@ extension EditorView {
         let n = editor.blocks.count
         // 栏距（Web editor.css 口径）：clamp(28, 3.2vw,
         // 52)，两模式同值。分隔线色走 --border-color
-        // 档。线位分模式：flow 居中（两侧各 (gap-1)/2）；
-        // independent 按 Web 栏内距（editor.css:
-        // 1006-1011）——左栏 padding-right 16 + 左栏
-        // 右缘 1px 线 + 栏间 gap + 右栏 padding-left
-        // 16，内容净距 = gap + 32、线贴左栏右缘。
+        // 档。两模式线位同居中（两侧各 (gap-1)/2、
+        // 栏等宽）；independent 旧左 16/右 gap+15
+        // 单侧堆叠致右栏净宽少约 27、线偏中线，
+        // 2026-12-28 与 flow 对称化。
         let gap = min(52, max(28, ui.viewW * 0.032))
         let half = (gap - 1) / 2
         if editor.twoPaneIndependent {
-            // 整页落焦占位账（independent）：外层上
-            // padding 155 + 下 8 → 栏滚动视口高 =
-            // viewH − 163；栏内容再扣自身底 padding
-            // 24 → 栏 VStack minHeight = viewH − 187，
-            // 两栏热区各自吸收本栏余高。
-            let colMinH = max(0, ui.viewH - 187)
+            // 整页落焦占位账（independent，2026-
+            // 12-28 横屏实心栏根治）：顶/底距在栏
+            // 内滚动内容上（同单列/flow），栏视口
+            // 满高、内容滚到玻璃页眉下透出不截
+            // 断；旧形顶距在视口外，视口自 159 起
+            // 裁切、上方整幅实心栏，底距外置同理
+            // 偶发底实心栏。栏内容 minHeight =
+            // viewH − 顶距 − 底距 24，热区吸收余高。
+            let colMinH = max(0, ui.viewH
+                - duoChrome.editorTopPad - 24)
             HStack(alignment: .top, spacing: 0) {
                 ScrollViewReader { proxy in
                 ScrollView {
@@ -599,10 +609,13 @@ extension EditorView {
                         // minH 相应扣 7 保账平。
                         blockColumn(0..<b,
                                     minH: max(0, colMinH - 7),
-                                    showBacklinks: b >= n)
+                                    showBacklinks: b >= n,
+                                    alignLeading: true)
                         caretScrollMarker("col0")
                     }
-                    .padding(.trailing, 16)
+                    .padding(.trailing, half)
+                    .padding(.top,
+                             duoChrome.editorTopPad)
                     .padding(.bottom, 24 + ui.kbPad)
                     .onGeometryChange(for: CGFloat.self) {
                         geo in geo.size.height
@@ -637,7 +650,12 @@ extension EditorView {
                 // 裁掉；静止期口径不变。
                 .scrollClipDisabled(
                     editor.draggingId != nil)
-                .frame(maxHeight: .infinity)
+                // 两栏显式等宽（旧形靠内容协商分
+                // 宽、分隔线偏离中线）；分隔线锁
+                // 内容区中线，栏内距两侧各 half
+                // 对称（废左 16/右 gap+15 单侧堆）。
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity)
                 Rectangle()
                     .fill(T.borderSoft)
                     .frame(width: 1)
@@ -647,10 +665,13 @@ extension EditorView {
                            spacing: 0) {
                         blockColumn(b..<n,
                                     minH: colMinH,
-                                    showBacklinks: b < n)
+                                    showBacklinks: b < n,
+                                    alignLeading: true)
                         caretScrollMarker("col1")
                     }
-                        .padding(.leading, gap + 15)
+                        .padding(.leading, half)
+                        .padding(.top,
+                                 duoChrome.editorTopPad)
                         .padding(.bottom, 24 + ui.kbPad)
                         .onGeometryChange(
                             for: CGFloat.self) {
@@ -689,14 +710,15 @@ extension EditorView {
                 }
                 .scrollClipDisabled(
                     editor.draggingId != nil)
-                .frame(maxHeight: .infinity)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
+            // 横向边距在视口外不截断纵滚；顶/底
+            // 距已移栏内，视口满高无实心栏。
             .padding(.leading, 16)
             .padding(.trailing,
                      duoChrome.editorContentTrailingPad)
-            .padding(.top, duoChrome.editorTopPad)
-            .padding(.bottom, 8)
             .frame(maxWidth: 1440)
         } else {
             ScrollViewReader { proxy in

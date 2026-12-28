@@ -590,27 +590,25 @@ if census @f "$HOMEALL" 'tx.disablesAnimations = true' P 'withTransaction(tx)' P
 else
   bad "T17-10 列表共演抑制缺失"
 fi
-# T17-11 双栏 independent 栏内距（审计 L-2）：左栏 trailing 16 + 线贴左栏右缘 + 右栏 leading
-# gap+15（净距 gap+32 = Web）；panelLeftX 右栏原点账同步（栏宽扣线 1、其后 1 + gap + 15）。private
-# 形态（判据不变）。
+# T17-11 双栏 independent 等宽对称（2026-12-28 横屏根治改判，血统：旧左16/右gap+15
+# 单侧堆叠致右栏净宽少约27、线偏中线）：两栏内距各 half、等宽帧，panelLeftX 原点账同步。
 WC=$(awk '/var wideColumns: some View/,/var twoPaneRow: some View/' "$EVIEWALL")
-if census @e WC "$WC" '.padding(.trailing, 16)' PF '.padding(.leading, gap + 15)' PF \
-   '.padding(.leading, half)' AF @f "$EVIEWALL" 'contentW - 32 - 1' P 'colW + 1 + gap + 15' P; then
-  ok "T17-11 independent 栏内距 16/gap+15 + 菜单原点账同步"
+if census @e WC "$WC" '.padding(.trailing, half)' PF '.padding(.leading, half)' PF \
+   '.padding(.leading, gap + 15)' AF 'alignLeading: true' P \
+   @f "$EVIEWALL" 'editorContentTrailingPad' P 'colW + 1 + (gap - 1) / 2' P; then
+  ok "T17-11 independent 等宽对称内距 + 菜单原点账同步"
 else
   bad "T17-11 independent 栏内距或 panelLeftX 原点账漂移"
 fi
-# T17-12 正文顶 padding 对齐 Web 155（审计L-7）：三形态 padding 各一、浮层 indepen-dent 偏移各一、
-# 占位账 195/187/179 各一，旧168 在编辑几何面零残留。
-# 硬编清理 A 路：认三形态上下文集派生（单列/双栏/flow 逐形态在位）。
-ha_t1712=$(partA eq "$EVIEWALL" 'padding(.top, duoChrome.editorTopPad)' 'ui.viewH - 195' 'scrollClipDisabled' 'ui.viewH - 179')
+# T17-12 正文顶距在滚动内容内（2026-12-28 改判：independent 顶距移栏内、视口满高，
+# 浮层不再加顶距偏移）：单列/左栏/右栏/flow 四落点、占位账 195/179，旧187/168 零残留。
 if census @+ =0 'padding(.top, 168)' @f "$SRC" @f "$EVIEWALL" @. @+ =0 '? 168 : 0' @f "$SRC" @f "$EVIEWALL" \
    @. \
-   && census @f "$EVIEWALL" 'padding(.top, duoChrome.editorTopPad)' "=$ha_t1712" 'ui.viewH - 195' P 'ui.viewH - 187' P 'ui.viewH - 179' P \
-   && [ "$(grep -v '^[[:space:]]*//' "$EVIEWALL" | grep -c '? duoChrome.editorTopPad : 0')" = 2 ] && [ "$ha_t1712" -gt 1 ]; then
-  ok "T17-12 正文顶 editorTopPad 三形态 + 浮层偏移 + 占位账全同步"
+   && census @f "$EVIEWALL" 'ui.viewH - 195' P 'ui.viewH - 179' P 'ui.viewH - 187' AF \
+   '? duoChrome.editorTopPad : 0' AF 'duoChrome.editorTopPad' P; then
+  ok "T17-12 正文顶距栏内四落点 + 占位账同步"
 else
-  bad "T17-12 正文顶 editorTopPad 落点不齐或 168 残留"
+  bad "T17-12 正文顶距落点不齐或旧账残留"
 fi
 
 echo "[19] 自救机制 R2+R3（规格 plan_native_rescue.md S4/S5/S7/S8 + Diag guard 真隔离）"
