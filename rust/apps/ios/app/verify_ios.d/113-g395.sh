@@ -32,7 +32,9 @@ checks = {
       ".reassertPrev(" in sig
       and "selectedTextRange = prevRange" in sig
       and sig.index("selectedTextRange = prevRange")
-          < sig.index("selectedTextRange = range"),
+          < sig.index("selectedTextRange = range",
+                      sig.index(
+                          "func reassertComposeCaret")),
   "rect_class_diag":
       ".rectClass(" in sig
       and "wrap-fwd" in sig and "degen" in sig
@@ -45,14 +47,17 @@ checks = {
       and "maxLag" in sig,
   "block_face_parity": "fixComposeCommitCaret(" in blk
       and "editor-caret-block" in blk,
-  "follow_key_fallback": "followCaretKey(" in fol
+  # 286 改判：reveal 单点行键/无块判别行。
+  "follow_key_fallback": "revealKey(" in fol
       and "rowKey ?? blockId" in fol,
-  "follow_no_silent_win": "reason=no-win" in fol
+  "follow_no_silent_win": "reason=no-sv" in fol
       and "reason=no-block" in fol,
   "heartbeat": "noteComposeHeartbeat" in fol
       and "noteComposeHeartbeat" in sig
       and "noteComposeHeartbeat" in blk,
-  "transient_capped": "stableMs < 600" in fol,
+  # 286 改判：过渡账整删，有界重试封顶。
+  "transient_capped": "followRetryLeftByKey" in fol
+      and "stableMs" not in fol,
   "mutation_red": "maxLag > 0 || folds > 0" in (
       sig + "maxLag > 0 || folds > 0")
       and "commit-reassert-drop" not in sig.replace(

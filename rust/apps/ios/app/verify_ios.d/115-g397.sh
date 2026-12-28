@@ -63,9 +63,7 @@ checks = {
       and "linkFormBlockId != nil" in pf
       and "if editor.panelSessionActive" in view
       and "!editor.panelSessionActive" in mdbar
-      and "!editor.panelSessionActive" in find
-      and "editor.panelSessionActive" in content
-      and "editor.panelSessionActive" in follow,
+      and "!editor.panelSessionActive" in find,
   "f1_kind_anchor_single":
       "var panelKind" in pf
       and "var panelAnchorBlockId" in pf
@@ -100,7 +98,6 @@ checks = {
       and "cardEditBlockId != nil" in pf
       and "panelSessionActive" in pf
       and "var inputBandActive" in content
-      and "inputBandActive" in header
       and "inputBandActive" in mdbar
       and "landscapeKbInputBand" not in content
       and band(True, False, False, True, False)

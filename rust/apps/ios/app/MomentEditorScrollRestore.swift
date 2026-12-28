@@ -4,7 +4,7 @@
 // 块高时锚点仍指同一块同一相对位置。离开时
 // 写、进入首布局后恢复；新建/初始落焦（搜索
 // 跳转同走初始落焦意图）不恢复走原路径；恢复
-// 优先于光标 reveal（恢复拍不触发 followCaret，
+// 优先于光标 reveal（恢复拍不触发 revealCaret，
 // 且清跟随目标防守卫抢回）。
 import Foundation
 import SwiftUI
@@ -405,7 +405,6 @@ extension EditorView {
                 + "why=geom-missing "
                 + "src=editor-scroll")
         }
-        ui.followTargetOffsetByKey.removeAll()
     }
 }
 

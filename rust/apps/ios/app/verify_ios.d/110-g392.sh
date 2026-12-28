@@ -27,16 +27,17 @@ checks = {
       and "editorDockLandscapeCompact" in content
       and "ui.kbVisible" in content
       and "landscapeKbInputBand" not in content,
+  # 286 改判：顶距回收整删，恒静息口径。
   "ios_top_reclaim_token":
-      "func editorTopPad(inputBand: Bool)" in duo
+      "func editorTopPad(inputBand: Bool)" not in duo
       and "landscapeChromeTopPad" in duo
       and "editorTopPadNow" in content,
   "ios_target_top_unified":
       "editorTopPadNow + 8" in follow
       and 'hasPrefix("col")' not in follow,
+  # 286 改判：坞让位整删，坞恒显。
   "ios_dock_yields":
-      "inputBandActive" in header
-      and ".opacity(inputBandActive" in header,
+      ".opacity(inputBandActive" not in header,
   "web_kb_open_mark":
       "mn-kb-open" in core
       and "editor-title-dock" in core,
@@ -77,7 +78,7 @@ need 'userScrollAtByKey' "MomentEditorUI.swift" '手动账按面分键'
 need 'followRetryWorkByKey\[surface\]' "MomentEditorCaretFollow.swift" '重试槽按面分键'
 need 'noteUserScrollGesture' "MomentEditorViewContent.swift" '逐栏手动记账'
 need 'seg.range.location' "MomentEditorCaretFollow.swift" '段末 marked 派生'
-need 'refreshPanelAnchorAfterResize' "MomentEditorCaretFollow.swift" '面板锚滚动跟随'
+need 'refreshPanelAnchorAfterResize' "MomentEditorScrollRestore.swift" '面板锚滚动跟随'
 need 'col-tail' "MomentEditorModelMd.swift" '栏尾点按不跳栏'
 need '零长范围' "MomentEditorTextView.swift" '空段全选不回落'
 need 'atomEdit == nil' "MomentEditorModelSlashDetect.swift" '原子面板期斜杠守卫'
@@ -89,8 +90,8 @@ need 'mn-kb-h' "../../web/src/editor/js/apply.js" 'Web 原子面板认键盘带'
 # 源）；flow 分界编辑期冻结双端（连续输入折行
 # 不跨栏迁移）。负对照：任一回潮即红。
 need 'caretRevealReserve' "MomentDuoRail.swift" '揭示预留单源'
-need 'editorKbBottomPad' "MomentEditorViewContent.swift" '键盘期底距四面'
-need 'caretRevealReserve' "MomentEditorCaretFollow.swift" 'targetBottom认预留'
+need 'safeAreaInset' "MomentEditorView.swift" '键盘期底距认系统inset（286改判）'
+need 'caretRevealMargin' "MomentEditorCaretFollow.swift" 'targetBottom认余量（286改判）'
 need 'frozenFlowBoundaryActive' "MomentEditorModelDragExport.swift" 'iOS flow分界冻结'
 need 'frozen_flow_boundary' "../../web/src/editor.rs" 'Web flow分界冻结'
 if grep -q '+ ui.kbPad)' "MomentEditorViewContent.swift"; then

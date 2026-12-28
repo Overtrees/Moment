@@ -466,10 +466,16 @@ struct EditorView: View {
         // 时计数，普通打开零开销（guard 即返回）。
         editor.noteBodyPass()
         return ZStack(alignment: .top) {
-            // 286 判别（kb-avoid-emptytail）：恢复
-            // 系统键盘安全区、停用自研 followCaret，
-            // 判 SwiftUI 是否自动 reveal 光标行。
+            // 286 整替：系统键盘安全区在位，胶囊
+            // 经 safeAreaInset 停靠键盘上方、内容
+            // 可见带由系统 inset 派生；自研三账
+            // （顶距回收/kbPad/followCaret）整删，
+            // reveal 只认 scrollRectToVisible。
             contentArea
+                .safeAreaInset(edge: .bottom,
+                               spacing: 0) {
+                    mdBarLayer
+                }
                 .onTapGesture {
                     // 卡编辑态点外退出（惰性区域路）：
                     // 本容器级 tap 只达行间空白/热区
@@ -493,14 +499,6 @@ struct EditorView: View {
             // 致斜杠转链接面板永不呈现。
             if editor.panelSessionActive {
                 slashLayer
-            }
-            // MD 悬浮条（恢复 122 挂载形态、用户
-            // 2026-12-06 裁定）：键盘在位时挂载，
-            // 条内按选区态分流（套用条/样式钮），
-            // 见 Menus mdBarLayer；停靠认 kbHeight
-            // 键盘真高（0.9.125 根治）。
-            if ui.kbVisible {
-                mdBarLayer
             }
             findBar
             // 外接键盘 Cmd+F 开查找（轻量版）。
@@ -805,6 +803,10 @@ struct EditorView: View {
         // 修饰器单点，见 MomentEditorBg。
         .modifier(BgCloseOrchestration(
             editor: editor, ui: ui))
+        // viewH 满屏语义（286）：量测面忽略键盘
+        // 安全区，键盘升起不翻转 syncWide 形态
+        // 判定（内容面认系统安全区、量测面认满
+        // 屏，两账分开）。
         .background(GeometryReader { geo in
             Color.clear
                 .onAppear {
@@ -838,11 +840,11 @@ struct EditorView: View {
                     // fix_donecapsule_retract.md）；
                     // kbVisible 已移交 EditorUI 的键
                     // 盘通知单点喂入，本段只管量测类
-                    // 三件（safeBottom/CREATE/kbPad）。
-                    // kbPad 不在此写：220 起单源派生
-                    // 自键盘事实（EditorUI.kbPad），
+                    // 两件（safeBottom/CREATE）；
                     // 几何路只记 safeBottom 量测。
                 }
+                .ignoresSafeArea(.keyboard,
+                                 edges: .bottom)
         })
         .onAppear {
             Library.markScene(LaunchStep.sceneEditor)

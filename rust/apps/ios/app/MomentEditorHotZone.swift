@@ -97,8 +97,8 @@ extension EditorView {
 /// 滚动面认领探针（fix_ios_kb_caret_visibi-
 /// lity）：挂滚动内容背景，沿 superview 链认
 /// 领宿主 UIScrollView（排除 UITextView）弱注
-/// 册进 EditorUI，供 followCaret 按 delta 直
-/// 调 contentOffset。layoutSubviews/didMove-
+/// 册进 EditorUI，供 revealCaret 系统
+/// scrollRectToVisible。layoutSubviews/didMove-
 /// ToWindow 双点认领（宽屏形态切换滚动面重建
 /// 时新面自认领、旧面弱引用自失效）。
 struct EditorScrollSurfaceProbe: UIViewRepresentable {
@@ -140,20 +140,7 @@ struct EditorScrollSurfaceProbe: UIViewRepresentable {
                             .WeakScrollBox()
                         box.sv = sv
                         ui.scrollViewByKey[surface] = box
-                        // 滚动面换代：旧面跟随目标
-                        // 与观测账作废、不跨面恢复。
-                        ui.followTargetOffsetByKey[
-                            surface] = nil
-                        ui.followObservedOffsetByKey[
-                            surface] = nil
-                        ui.observeScrollOffset(surface, sv)
                     }
-                    // layout 拍 offset 重置守卫
-                    // （219 单真源）：语义位置在
-                    // 本拍重置 offset 时同拍恢复
-                    // 跟随目标、不待呈现后上拉。
-                    ui.restoreFollowOffsetIfReset(
-                        surface, via: "layout")
                     return
                 }
                 cur = c.superview

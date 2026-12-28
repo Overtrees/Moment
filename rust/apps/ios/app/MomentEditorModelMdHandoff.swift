@@ -773,13 +773,23 @@ extension EditorModel {
                     body.append(bt)
                     j += 1
                 }
-                emitAtom(group, node: BlockState
-                    .makeInlineAtom(
-                        type: "quote",
-                        children:
-                            markedLinesKids(body)),
-                    bodyStart: (l.first?.old
-                        ?? oldLen) + 2)
+                // 完整骨架才升格（286）：">" 单
+                // 字/空引用体不完整恒普通文本，
+                // 不产破损空 chip。
+                if body.contains(where: {
+                    !$0.trimmingCharacters(
+                        in: .whitespaces).isEmpty
+                }) {
+                    emitAtom(group, node: BlockState
+                        .makeInlineAtom(
+                            type: "quote",
+                            children:
+                                markedLinesKids(body)),
+                        bodyStart: (l.first?.old
+                            ?? oldLen) + 2)
+                } else {
+                    group.forEach(emit)
+                }
                 i = j - 1
                 if i < breaks.count {
                     emit(breaks[i])
@@ -848,7 +858,11 @@ extension EditorModel {
                     }
                     calloutBody = nl.old + k
                 }
-                emitAtom(group, node: BlockState .makeInlineAtom( type: "callout", variant: variant, children: markedLinesKids(body)), bodyStart: calloutBody)
+                if ["note", "tip", "important", "warning", "caution"].contains(variant), body.contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
+                    emitAtom(group, node: BlockState .makeInlineAtom( type: "callout", variant: variant, children: markedLinesKids(body)), bodyStart: calloutBody)
+                } else {
+                    group.forEach(emit)
+                }
                 i = j - 1
                 if i < breaks.count { emit(breaks[i]) }
                 i += 1; continue
@@ -864,15 +878,19 @@ extension EditorModel {
                     while: { $0 == " "
                         || $0 == "\t" }).count
                 let hashes = text.prefix( while: { $0 == "#" }).count
-                if (1...3).contains(hashes), text.dropFirst(hashes) .hasPrefix(" ") {
+                // 完整骨架才升格（286）：空体骨架
+                // 行（"# "/"- [ ] "/"> " 等）不完
+                // 整恒普通文本，不产空 chip。
+                if (1...3).contains(hashes), text.dropFirst(hashes) .hasPrefix(" "), !text.dropFirst(hashes + 1).trimmingCharacters(in: .whitespaces).isEmpty {
                     node = BlockState.makeInlineAtom( type: "heading\(hashes)", children: markedKids(String( text.dropFirst( hashes + 1))))
                     bodyStart = base + hashes + 1
-                } else if trimmed.hasPrefix("> "), !trimmed.hasPrefix( "> [!") {
+                } else if trimmed.hasPrefix("> "), !trimmed.hasPrefix( "> [!"), !trimmed.dropFirst(2).trimmingCharacters(in: .whitespaces).isEmpty {
                     node = BlockState.makeInlineAtom( type: "quote", children: markedKids(String( trimmed.dropFirst(2))))
                     bodyStart = base + lead + 2
-                } else if trimmed.hasPrefix( "- [ ] ")
+                } else if (trimmed.hasPrefix( "- [ ] ")
                     || trimmed.hasPrefix( "- [x] ")
-                    || trimmed.hasPrefix( "- [X] ") {
+                    || trimmed.hasPrefix( "- [X] ")),
+                    !trimmed.dropFirst(6).trimmingCharacters(in: .whitespaces).isEmpty {
                     var n = BlockState.makeInlineAtom( type: "todo", children: markedKids(String( trimmed.dropFirst(6))))
                     if !trimmed.hasPrefix("- [ ]") {
                         var attrs = n["attrs"]
@@ -882,11 +900,12 @@ extension EditorModel {
                     }
                     node = n
                     bodyStart = base + lead + 6
-                } else if trimmed.hasPrefix("- ")
-                    || trimmed.hasPrefix("+ ") {
+                } else if (trimmed.hasPrefix("- ")
+                    || trimmed.hasPrefix("+ ")),
+                    !trimmed.dropFirst(2).trimmingCharacters(in: .whitespaces).isEmpty {
                     node = BlockState.makeInlineAtom( type: "bulletList", children: markedKids(String( trimmed.dropFirst(2))))
                     bodyStart = base + lead + 2
-                } else if let dot = trimmed .firstIndex(of: "."), dot > trimmed.startIndex, trimmed[..<dot].allSatisfy( { $0.isNumber }), trimmed[trimmed.index( after: dot)...] .hasPrefix(" ") {
+                } else if let dot = trimmed .firstIndex(of: "."), dot > trimmed.startIndex, trimmed[..<dot].allSatisfy( { $0.isNumber }), trimmed[trimmed.index( after: dot)...] .hasPrefix(" "), !trimmed[trimmed.index( dot, offsetBy: 2)...].trimmingCharacters(in: .whitespaces).isEmpty {
                     var n = BlockState.makeInlineAtom( type: "numberList", children: markedKids(String( trimmed[trimmed.index( dot, offsetBy: 2)...])))
                     let start = Int(trimmed[..<dot]) ?? 1 // 起始号入 attrs.start 保真（F1，>1 才落键同 core/atomWithBody）
                     if start > 1 { var a = n["attrs"] as? [String: Any] ?? [:]; a["start"] = start; n["attrs"] = a }

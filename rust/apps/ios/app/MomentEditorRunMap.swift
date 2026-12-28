@@ -480,6 +480,11 @@ enum RunStyle {
         // 模拟器 faces 图实证），面内只应 1.6 行高。
         let text = (storage.string as NSString)
             .substring(with: range) as NSString
+        // 非空区间恒不钳（286）：组字 marked 在
+        // 存储而模型 text 仍空时，钳制落 marked
+        // 区间即逐行压缩重叠；钳制只归真空段。
+        let clampEmpty = clampEmpty
+            && text.length == 0
         var starts = [0]
         for i in 0..<text.length
         where text.character(at: i) == 10 {

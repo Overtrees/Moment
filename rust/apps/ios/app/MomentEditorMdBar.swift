@@ -1,7 +1,8 @@
 // 编辑页 MD 悬浮条承载面（SZ216 体量拆分自
 // MomentEditorMenus.swift 迁出，纯搬移零行
-// 为变更）：mdBarLayer 悬浮胶囊层、底距认
-// kbHeight+kbCapsuleGap 令牌（extension
+// 为变更）：mdBarLayer 胶囊 inset 内容、底
+// 距认 kbCapsuleGap 令牌（286 safeAreaInset
+// 停靠，extension
 // EditorView）。
 import Foundation
 import SwiftUI
@@ -19,28 +20,21 @@ extension EditorView {
     /// 现条件与 122 同：编辑会话在位 ∧ 斜杠面
     /// 板未开 ∧ 原子面板未开（两面板在位时条
     /// 均让位，2026-12-28 双栏审计：原子面板
-    /// 期胶囊与面板重叠），挂载点在
-    /// EditorView 本体 ZStack、显隐随键盘（宿
-    /// 主层以 kbVisible 把关）。
-    /// 停靠：底距认 EditorUI.kbHeight（键盘与
-    /// 窗重叠高，KeyboardFrameFact 单点喂入、
-    /// 不认帧高本身），
-    /// 胶囊外框底边紧贴键盘顶（间距 ≤1，用户
-    /// 2026-12-08 裁定；选中态套用条同层同口
-    /// 径）；层帧显式满幅（Spacer 顶底定位有
-    /// 据）。本层必须忽略键盘与容器底安全区
-    /// ——kbHeight 帧高已含主屏指示条区，宿主
-    /// ZStack 若再计容器 bottom inset（34）会
-    /// 双计、胶囊距键盘约 40（模拟器量测实
-    /// 证）；contentArea 已单独免疫，条须自身
-    /// 双免疫才能让 kbHeight 按满屏语义生效。
+    /// 期胶囊与面板重叠）。
+    /// 停靠（286 整替）：contentArea 的
+    /// safeAreaInset(edge:.bottom) 内容，系统
+    /// 键盘安全区之上、胶囊底边距键盘顶
+    /// kbCapsuleGap（≤1 口径同前）；条件不
+    /// 满足时空内容高 0、inset 不占带。旧
+    /// kbHeight 底距 + 双免疫整删。
     var mdBarLayer: some View {
         Group {
             // 底位单占（线E F1/F3）：面板会话
             // （含链接表单）/查找栏在位时让位，
             // 标题期认输入带单谓词不呈现；正文
             // 焦点为斜杠功能面自有要求。
-            if !editor.panelSessionActive,
+            if ui.kbVisible,
+               !editor.panelSessionActive,
                !ui.showFind,
                editor.inputBandActive(
                    kbVisible: ui.kbVisible,
@@ -48,9 +42,7 @@ extension EditorView {
                        ui.titleControl.focused),
                editor.editingBlockId != nil
                 || editor.focusBlockId != nil {
-                VStack(spacing: 0) {
-                    Spacer()
-                    Group {
+                Group {
                         if editor.liveSelHasRange {
                             // 选中态工具栏整体居中、固
                             // 定显示 4 个控件、其余横滑
@@ -183,22 +175,13 @@ extension EditorView {
                         }
                     }
                 }
-                .frame(maxWidth: .infinity,
-                       maxHeight: .infinity)
+                .frame(maxWidth: .infinity)
                 .padding(.bottom,
-                         ui.kbHeight
-                             + duoChrome.kbCapsuleGap)
+                         duoChrome.kbCapsuleGap)
             }
         }
-        .ignoresSafeArea(.all, edges: .bottom)
-        // 键盘帧动画同步（体检线3 A1）：kbHeight
-        // 在 WillShow/ChangeFrame 瞬时置终值，无
-        // 动画事务则胶囊先于键盘到位、升降过程
-        // 间距不恒 ≤1。按通知自带时长动画停靠
-        // 底距，与键盘同拍落定（稳态间距仍 1）。
-        .animation(.easeOut(
-            duration: ui.kbAnimDuration),
-            value: ui.kbHeight)
+        // 升降同拍认系统安全区动画（286），不再
+        // 自研 kbHeight 动画同步。
         // 输入带同拍（线E F3）：标题/面板/
         // 查找底位切换与坞/内容顶同 0.25。
         .animation(.easeInOut(duration: 0.25),

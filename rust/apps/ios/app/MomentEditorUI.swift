@@ -97,7 +97,7 @@ extension EditorView {
         /// 落到 34、永不跨回 0，本位自首次升起即
         /// 闩锁为真、胶囊永不回缩（点完成/滑动收
         /// 起/失焦各路同病，完成钮只是验出点）。
-        /// 量测类消费（safeBottom/kbPad/CREATE 计
+        /// 量测类消费（safeBottom/CREATE 计
         /// 时）不共此病：其数值本身即语义、静息
         /// 34 正是口径。键盘可见性是事实、不是量
         /// 测——只许由平台通知喂入，不许再从任何
@@ -106,44 +106,26 @@ extension EditorView {
         /// 键盘真高（同一通知单点喂入：帧转换
         /// 后与窗的重叠高、隐藏归 0，认
         /// KeyboardFrameFact 不认帧高本身）——悬浮
-        /// MD 条的停靠单源（0.9.125 根治：122 的
-        /// kbPad 安全区派生在真机令浮条落点失
-        /// 准，本量只认平台给的键盘帧、不从任
-        /// 何几何量派生；kbPad 仍供内容底距的
-        /// 量测类消费、与本量分工不混）。
+        /// 判别/查找栏底距单源（286 胶囊停靠认
+        /// 系统安全区 inset，本量只认平台给的
+        /// 键盘帧、不从任何几何量派生）。
         @Published var kbHeight: CGFloat = 0
         /// 键盘顶窗位（同一通知帧 minY 单点喂入）：
-        /// 滚动跟随目标行底以此为真值——viewH 是
-        /// 编辑区高（键盘收缩后量），viewH−kbHeight
-        /// 双扣键盘、锚位高悬（模拟器量测目标行底
-        /// 383 vs 胶囊顶 605）。
+        /// reveal 判别行与 kb 景量测真值。
         var kbTopWinY: CGFloat = 0
         /// 键盘动画时长（通知自带、非 Published）：
-        /// MD 胶囊停靠底距按此动画，与键盘同拍
-        /// 落定（体检线3 A1，Menus mdBarLayer
-        /// 消费）。缺省 0.25 = 系统键盘常用档。
+        /// reveal 落定复检拍距认此值。缺省
+        /// 0.25 = 系统键盘常用档。
         var kbAnimDuration: Double = 0.25
         /// 键盘动画曲线（通知自带 rawValue）：
         /// 推滚/停靠与键盘同曲线同拍（备忘录
         /// 自然过渡口径），只认时长不认曲线时
         /// easeOut 与系统曲线相位差即不协调感。
         var kbAnimCurve: Int = 7
-        /// 滚动视口窗帧（各滚动面几何回写、非
-        /// Published）：scrollTo 分数锚的换算分母
-        /// 与原点，不以 viewH 代替。键 = 滚动面
-        /// 名（single/flow/col0/col1，体检线3
-        /// A3②双栏跟随与单列共用单点换算）。
-        var scrollWinByKey: [String: CGRect] = [:]
-        /// 滚动跟随 1pt 底标记窗位（按滚动面
-        /// 名，标记 onGeometryChange 回写、非
-        /// Published 防滚动期重构）。
-        var caretMarkerWinYByKey: [String: CGFloat] = [:]
         /// 各滚动面 UIScrollView 弱注册（内容探针
         /// 沿 superview 链认领回写、非 Published）：
-        /// 光标跟随按 delta 直调 contentOffset 的
-        /// 执行面（fix_ios_kb_caret_visibility，
-        /// 替 1pt 标记分数锚钳位——光标下方内容
-        /// 高时锚钳 0.95 过滚整页）。
+        /// revealCaret scrollRectToVisible 执行面
+        /// （286 整替，系统最小滚动）。
         final class WeakScrollBox {
             weak var sv: UIScrollView?
         }
@@ -160,184 +142,6 @@ extension EditorView {
         /// 界重试等就绪再裁决，单飞取消旧账。
         var followRetryWorkByKey: [String: DispatchWorkItem] = [:]
         var followRetryLeftByKey: [String: Int] = [:]
-        /// reveal 链账（线 W）：一次推滚+复检链的
-        /// 序号与终局事实——logOnce 键带链序号，
-        /// 同键二次收敛/钳位终局不被去重吞（真机
-        /// 日志复检收敛与否不可判读的根因）；终局
-        /// 值供 exhausted 行对账。
-        var followChainSeqByKey: [String: Int] = [:]
-        var followChainRevealedByKey: [String: Bool] = [:]
-        var followChainSettleCheckedByKey: [String: Bool] = [:]
-        var followSettleWorkByKey: [String: DispatchWorkItem] = [:]
-        var followLastClampShortByKey: [String: CGFloat] = [:]
-        var followLastCaretBottomByKey: [String: CGFloat] = [:]
-        var followLastKbTopByKey: [String: CGFloat] = [:]
-        var followLastTargetByKey: [String: CGFloat] = [:]
-        /// 滚动位置单真源（219 根治）：编辑器内
-        /// contentOffset 的唯一程序写者是
-        /// followCaret（全仓核：编辑面无第二写
-        /// 点），其落点即本账目标。SwiftUI
-        /// ScrollView 语义位置在组字落定拍把
-        /// offset 重置回顶锚（218 真机恒 105）
-        /// 与直调 offset 双真源分叉——不采
-        /// scrollPosition 身份锚（锚行 id 不变
-        /// 时语义位置仍由 SwiftUI 维护、与
-        /// delta 精确落点双写同病，且用户滚
-        /// 动回写身份会抢跟随）；收敛为探针
-        /// layout 拍 + followCaret 入口双点同
-        /// 一守卫：键盘在位、无手势、用户未
-        /// 在目标落定后手动滚过，而 offset
-        /// 上跳逾行为常数（重置签名）即同拍
-        /// 恢复目标。合法上方落焦不被永久
-        /// 挡：恢复后量测整行在顶线之上走
-        /// 过渡门稳定性判别、落定后拉回。
-        var followTargetOffsetByKey:
-            [String: CGFloat] = [:]
-        var followTargetAtByKey: [String: TimeInterval] = [:]
-        /// offset 观测账（写者判别）：探针
-        /// layout 拍与 follow 入口各记前后值
-        /// 与 contentSize，跳变首见面（via）
-        /// 区分 layout 拍内重置与拍外重置。
-        var followObservedOffsetByKey:
-            [String: CGFloat] = [:]
-        var followObservedContentHByKey:
-            [String: CGFloat] = [:]
-        /// 过渡量测样本（稳定性判别账）：整
-        /// 行在顶线之上的样本签名与首见时
-        /// 刻，持续稳定达窗才认合法上方。
-        var followTransientKeyByKey: [String: String] = [:]
-        var followTransientSinceByKey: [String: TimeInterval] = [:]
-
-        func noteFollowTarget(_ surface: String,
-                              offset: CGFloat) {
-            followTargetOffsetByKey[surface] = offset
-            followTargetAtByKey[surface] =
-                CFAbsoluteTimeGetCurrent()
-            followObservedOffsetByKey[surface] =
-                offset
-        }
-
-        /// offset 重置守卫单点（探针 layout
-        /// 拍 via=layout、followCaret 入口
-        /// via=follow-entry 共用）：判别行
-        /// 带 via/前后 offset/contentSize 前
-        /// 后/目标/手势与用户滚动账，src
-        /// 恒 editor-caret。返回是否已恢复。
-        @discardableResult
-        func restoreFollowOffsetIfReset(
-            _ surface: String, via: String) -> Bool {
-            guard let sv =
-                    scrollViewByKey[surface]?.sv,
-                  sv.window != nil else { return false }
-            let now = sv.contentOffset.y
-            let contentH = sv.contentSize.height
-            let prev =
-                followObservedOffsetByKey[surface]
-            let prevContentH =
-                followObservedContentHByKey[surface]
-            followObservedOffsetByKey[surface] = now
-            followObservedContentHByKey[surface] =
-                contentH
-            let gesture = sv.isDragging
-                || sv.isTracking || sv.isDecelerating
-            // 跳变判别行：无目标账时也记，写者
-            // 判别不依赖守卫是否命中。
-            if let prev, prev - now > 120,
-               !gesture {
-                DiagLog.shared.logOnce(
-                    "caret-offset-jump-\(surface)"
-                        + "-\(Int(prev))-\(Int(now))"
-                        + "-\(followChainSeqByKey[surface] ?? 0)",
-                    .info,
-                    "EDIT caret offset-jump "
-                    + "surface=\(surface) via=\(via) "
-                    + "prev=\(Int(prev)) "
-                    + "now=\(Int(now)) "
-                    + "contentH=\(Int(contentH)) "
-                    + "prevContentH="
-                    + "\(Int(prevContentH ?? -1)) "
-                    + "kb=\(kbVisible ? 1 : 0) "
-                    + "chain=\(followChainSeqByKey[surface] ?? 0) "
-                    + "src=editor-caret")
-            }
-            guard kbVisible, !gesture,
-                  let target =
-                    followTargetOffsetByKey[surface]
-            else { return false }
-            if (userScrollAtByKey[surface] ?? 0)
-                > (followTargetAtByKey[surface] ?? 0),
-               (userScrollAtByKey[surface] ?? 0) > 0 {
-                // 用户在目标落定后手动滚过：目
-                // 标作废、不抢回（手动守卫同界）。
-                followTargetOffsetByKey[surface] =
-                    nil
-                DiagLog.shared.logOnce(
-                    "caret-offset-guard-skip-"
-                        + "\(surface)-"
-                        + "\(Int(userScrollAtByKey[surface] ?? 0))",
-                    .info,
-                    "EDIT caret offset-guard skip "
-                    + "surface=\(surface) via=\(via) "
-                    + "reason=userScrolled "
-                    + "offset=\(Int(now)) "
-                    + "target=\(Int(target)) "
-                    + "src=editor-caret")
-                return false
-            }
-            let minY = -sv.adjustedContentInset.top
-            let maxY = max(minY,
-                contentH
-                    + sv.adjustedContentInset.bottom
-                    - sv.bounds.height)
-            let clamped = min(max(target, minY), maxY)
-            guard clamped - now > 120 else {
-                return false
-            }
-            sv.contentOffset = CGPoint(
-                x: sv.contentOffset.x, y: clamped)
-            followObservedOffsetByKey[surface] =
-                clamped
-            DiagLog.shared.logOnce(
-                "caret-offset-reset-\(surface)"
-                    + "-\(Int(now))-\(Int(clamped))"
-                    + "-\(followChainSeqByKey[surface] ?? 0)",
-                .info,
-                "EDIT caret offset-reset "
-                + "surface=\(surface) via=\(via) "
-                + "offsetBefore=\(Int(now)) "
-                + "target=\(Int(clamped)) "
-                + "contentH=\(Int(contentH)) "
-                + "prevContentH="
-                + "\(Int(prevContentH ?? -1)) "
-                + "insetTop="
-                + "\(Int(sv.adjustedContentInset.top)) "
-                + "insetBottom="
-                + "\(Int(sv.adjustedContentInset.bottom)) "
-                + "boundsH=\(Int(sv.bounds.height)) "
-                + "chain=\(followChainSeqByKey[surface] ?? 0) "
-                + "src=editor-caret")
-            return true
-        }
-        private var kbTokens: [NSObjectProtocol] = []
-        /// offset 重置 KVO 账（232 震荡根治）：
-        /// 极端组字每折行 SwiftUI 语义位置把
-        /// offset 重置回锚位（真机恒 1384），旧
-        /// 守卫在 follow 入口才恢复、重置帧已
-        /// 呈现成上推震荡。KVO 在写拍内同拍恢
-        /// 复、渲染前收敛；判据全认既有守卫单
-        /// 点（kb/手势/用户滚动/120 阈值），恢
-        /// 复写触发的二次 KVO 因已达目标自停。
-        private var offsetObs: [String: NSKeyValueObservation] = [:]
-        func observeScrollOffset(_ surface: String,
-                                 _ sv: UIScrollView) {
-            offsetObs[surface] = sv.observe(
-                \.contentOffset, options: [.new]
-            ) { [weak self] _, _ in
-                self?.restoreFollowOffsetIfReset(
-                    surface, via: "kvo")
-            }
-        }
-
         init() {
             #if MOMENT_SIM_SCREENSHOTS
             EditorUI.simCurrent = self
@@ -406,14 +210,6 @@ extension EditorView {
                 && (fact?.overlap ?? 0) > 1
             kbTopWinY = visible
                 ? (fact?.top ?? 0) : 0
-            // kbPad 单源派生（220 根治）：底距恒
-            // kbVisible ? kbHeight : 0，与键盘事实
-            // 同拍同源——willShow 同拍入账消首推
-            // 钳位两步推，hide 同拍归零。旧双写
-            // （通知预应用 + 几何去抖覆写去
-            // 抖覆写）hide 不对称清零、静息残留
-            // 设备安全区 34，几何 onChange 漏发
-            // 即残留整键盘高无第二道防线，整替。
             setKbVisible(
                 visible,
                 height: visible
@@ -462,12 +258,6 @@ extension EditorView {
                 + "src=editor-kb")
             guard kbVisible != visible else { return }
             kbVisible = visible
-            if !visible {
-                // 收键盘清跟随目标与过渡样本：
-                // 下次升起不认上会话陈旧落点。
-                followTargetOffsetByKey.removeAll()
-                followTransientKeyByKey.removeAll()
-            }
             DiagLog.shared.log(.trace,
                 "EDIT kb visible=\(visible ? 1 : 0) "
                 + "src=notify h=\(Int(height))")
@@ -491,13 +281,10 @@ extension EditorView {
         @Published var linkError = false
         var viewW: CGFloat = 0
         var viewH: CGFloat = 0
-        /// 满屏高（键盘收缩前）：viewH 是键盘
-        /// 收缩后编辑区高，弹窗限高/横屏判定认
-        /// 本量，防输入态 viewH<500 误判横屏
-        /// （fix_ios_editor_popup_kb）。
-        var fullViewH: CGFloat {
-            viewH + (kbVisible ? kbHeight : 0)
-        }
+        /// 满屏高：viewH 量测面忽略键盘安全区
+        /// 恒满屏语义（286），本量即 viewH，
+        /// 不再 +kbHeight 双计。
+        var fullViewH: CGFloat { viewH }
         /// 标题编辑会话起点快照（Esc 还原源）。
         @Published var titleBase = ""
         @Published var shareURL: URL?
@@ -530,14 +317,6 @@ extension EditorView {
         /// 态不再每轮 body 重构整树（S2），转场落定
         /// 后预建或首次打开时即时建（见 EditorView）。
         @Published var menuBuilt = false
-        /// 键盘底距（220 单源派生）：内容底
-        /// padding 避让量恒认键盘事实——可见期
-        /// = 键盘帧高、收起恒 0，不再独立存储
-        /// （双写残留根治见 noteKbFrame）。消费
-        /// 面经 kbHeight/kbVisible 发布同拍重构。
-        var kbPad: CGFloat {
-            kbVisible ? kbHeight : 0
-        }
         /// 斜杠/链接面板内容实测高（面板内 VStack
         /// onGeometryChange 回写，任务22 改内容高口
         /// 径与 menuPanelH 同机制）：帧高 = min(内

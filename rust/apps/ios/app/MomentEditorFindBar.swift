@@ -91,7 +91,7 @@ extension EditorView {
             .padding(.vertical, 8)
             .glassCard(radius: Radius.panel)
             .padding(.horizontal, 16)
-            .padding(.bottom, ui.kbPad + 12)
+            .padding(.bottom, ui.kbHeight + 12)
             .frame(maxHeight: .infinity,
                    alignment: .bottom)
         }

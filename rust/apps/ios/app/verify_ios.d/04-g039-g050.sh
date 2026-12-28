@@ -22,7 +22,7 @@ fi
 # IPAD39-3 编辑正文 1440 居中守恒：单列与双栏flow 两形态各一处 maxWidth 1440（frame 默认横居中），
 # 缺一即某种形态在大屏全宽拉伸。沿革：拆分 B13 后两形态随 EditorView 迁
 # 硬编清理 A 路：认双形态上下文集派生（单列/flow 逐形态在位）。
-ha_w1440=$(partA eq MomentEditorViewContent.swift 'maxWidth: 1440' 'caretScrollMarker("col1")' '} else {')
+ha_w1440=$(partA eq MomentEditorViewContent.swift 'maxWidth: 1440' 'surface: "col1"' '} else {')
 if census @f "$EVIEWALL" 'maxWidth: 1440' "=$ha_w1440" && [ "$ha_w1440" -gt 1 ]; then
   ok "IPAD39-3 编辑正文 maxWidth 1440 双形态在位"
 else

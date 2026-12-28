@@ -185,7 +185,7 @@ extension AuditMdRunner {
     /// （caret 路恒跟随）→斜杠面板开合，逐面
     /// 量光标行底与键盘顶间距并记滚动面钳制账
     /// （contentH/boundsH/adjB/offset/maxY/
-    /// kbPad/kbHeight）供定因对账。
+    /// kbHeight）供定因对账。
     func planKbAvoidTail() {
         KbAvoidProbe.token = NotificationCenter
             .default.addObserver(
@@ -511,7 +511,7 @@ extension AuditMdRunner {
             let mAdjB = Int(adj.bottom)
             let mOffset = Int(sv.contentOffset.y)
             let mMaxY = Int(maxY)
-            let mKbPad = Int(ui.kbPad)
+            let mKbPad = Int(ui.kbHeight)
             let mKbH = Int(ui.kbHeight)
             let mKbTop = Int(ui.kbTopWinY)
             self.log("kbavoidtail \(tag)-metrics"

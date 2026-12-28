@@ -61,18 +61,20 @@ struct ComposeSession {
         else { return nil }
         return markedStart + committed
     }
-    /// 组字期 caret 末位判别（285 整替 284：
-    /// 284 真机 caret 仍 po|po 停中间。284
-    /// 门认 intent 末位折叠（len==0），拼音
-    /// setMarkedText 的 selectedRange 认末
-    /// 音节区间（loc+len=markedLen、len>0）
-    /// 即永不触发。判别改认 intent 末位：
-    /// 相对 marked 的意图区间终点抵 marked
-    /// 末 = 输入法意图 caret 在文末（折叠或
-    /// 音节区间同认），实际选区 lag 落后即
-    /// 校正至 marked 末；意图终点非末位
-    /// （段内选字/点按移位）恒拒、不抢选区。
-    /// 回校正目标（文档偏移），nil = 不写。
+    /// 组字期 caret 末位判别（286 整替 285：
+    /// 284 门认 intent 末位折叠、285 门认实
+    /// 际选区折叠，同型漏网——拼音 intent 与
+    /// 实际选区都可认末音节区间（len>0），
+    /// caret 绘制认选区起点即停音节首/串中
+    /// 间，横竖屏超长组字同病。整替判别只
+    /// 认意图终点：相对 marked 的 intent 区
+    /// 间终点抵 marked 末 = 输入法意图 caret
+    /// 在文末，实际选区只要落在 marked 内且
+    /// 未折叠抵末（折叠 lag/音节区间同认）
+    /// 即校正折叠至 marked 末；意图终点非
+    /// 末位（段内选字/点按移位）恒拒、不抢
+    /// 选区；选区越 marked 界恒拒。回校正
+    /// 目标（文档偏移），nil = 不写。
     static func markedCaretTarget(
         intentLoc: Int, intentLen: Int,
         markedStart: Int, markedLen: Int,
@@ -80,9 +82,12 @@ struct ComposeSession {
         guard markedLen > 0,
               intentLoc >= 0, intentLen >= 0,
               intentLoc + intentLen == markedLen,
-              selLen == 0,
+              selLen >= 0,
               selLoc >= markedStart,
-              selLoc < markedStart + markedLen
+              selLoc + selLen
+                  <= markedStart + markedLen,
+              !(selLen == 0
+                && selLoc == markedStart + markedLen)
         else { return nil }
         return markedStart + markedLen
     }
@@ -176,6 +181,81 @@ struct ComposeSession {
 }
 
 extension UITextInput {
+/// 空段钳制行高净化（286 卡下组字四行重
+/// 叠整替）：钳制（maximumLineHeight=10）
+/// 只归非聚焦空段呈现，恒不入输入面——卡
+/// 下空段建串时未聚焦钳制落存储/分隔符，
+/// 落焦后组字 marked 继承钳制样式、超长
+/// 组字逐行 10pt 压缩重叠。组字写者点同
+/// 拍净化 typing 与 marked 区间段落样式
+/// （钳制值识别单点 emptyParagraphLine-
+/// Height，倍数回正文节奏 1.75），呈现账
+/// 不动、输入账恒正常行高。
+private func stripClampStyle(
+    _ style: NSParagraphStyle?
+) -> NSParagraphStyle? {
+    guard let style,
+          style.maximumLineHeight > 0,
+          style.maximumLineHeight
+              <= RunStyle.emptyParagraphLineHeight,
+          let m = style.mutableCopy()
+              as? NSMutableParagraphStyle
+    else { return nil }
+    m.maximumLineHeight = 0
+    if m.lineHeightMultiple <= 1 {
+        m.lineHeightMultiple = 1.75
+    }
+    return m
+}
+
+
+    /// 组字钳制净化双相（286）：typing 相在
+    /// super 前、marked 相在 super 后认区间。
+    func stripMarkedClampStyle(
+        _ markedText: String?, phase: String) {
+        guard let tv = self as? UITextView else {
+            return
+        }
+        if phase == "typing" {
+            guard let markedText,
+                  !markedText.isEmpty,
+                  let clean = stripClampStyle(
+                      tv.typingAttributes[
+                          .paragraphStyle]
+                          as? NSParagraphStyle)
+            else { return }
+            tv.typingAttributes[.paragraphStyle]
+                = clean
+        } else {
+            guard let mr = markedTextRange
+            else { return }
+            let start = offset(
+                from: beginningOfDocument,
+                to: mr.start)
+            let len = offset(
+                from: mr.start, to: mr.end)
+            guard len > 0,
+                  start + len
+                      <= tv.textStorage.length,
+                  let clean = stripClampStyle(
+                      tv.textStorage.attribute(
+                          .paragraphStyle, at: start,
+                          effectiveRange: nil)
+                          as? NSParagraphStyle)
+            else { return }
+            tv.textStorage.beginEditing()
+            tv.textStorage.addAttribute(
+                .paragraphStyle, value: clean,
+                range: NSRange(location: start,
+                               length: len))
+            tv.textStorage.endEditing()
+        }
+        DiagLog.shared.logOnce(
+            "compose-clamp-strip-\(phase)",
+            .info,
+            "EDIT compose clamp-strip "
+            + "via=\(phase) src=editor-run")
+    }
     /// 组字期 caret 末位校正单点（285 整替）：
     /// setMarkedText 事务内同拍判别+落定相
     /// 复断言（事务内写选区可被系统 marked
@@ -206,7 +286,7 @@ extension UITextInput {
                 markedLen: markedLen,
                 selLoc: selLoc, selLen: selLen)
         else {
-            if selLen == 0, selLoc >= start,
+            if selLoc >= start,
                selLoc < start + markedLen {
                 DiagLog.shared.logOnce(
                     "caret-marked-skip-"
@@ -218,7 +298,8 @@ extension UITextInput {
                     + "intent=\(intent.location)"
                     + "+\(intent.length) "
                     + "marked=\(start)+\(markedLen) "
-                    + "sel=\(selLoc) src=\(src)")
+                    + "sel=\(selLoc)+\(selLen) "
+                    + "src=\(src)")
             }
             return
         }
@@ -247,8 +328,12 @@ extension UITextInput {
                 to: sel.start)
             let nowLen = self.offset(
                 from: sel.start, to: sel.end)
-            guard nowLen == 0, now < mEnd,
-                  now >= target - markedLen
+            // 落定相复断言同认区间形选区（286）：
+            // 系统盖回音节区间时 nowLen>0 仍校正。
+            guard now < mEnd,
+                  now + nowLen <= mEnd,
+                  now >= target - markedLen,
+                  !(nowLen == 0 && now == mEnd)
             else { return }
             self.writeMarkedCaretEnd(mEnd)
             DiagLog.shared.logOnce(

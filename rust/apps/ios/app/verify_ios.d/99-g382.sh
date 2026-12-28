@@ -37,13 +37,12 @@ checks = {
   # 底距消费面：静息式 2 处（栏高/flow 占
   # 位）+ 键盘式 2 处（两栏/flow 内容底，
   # 内含静息式单源），合计双栏面齐备。
+  # 286 改判：底距恒静息，键盘认系统 inset。
   "bottom_unified": vc.count(
       "editorBottomPad(dual: true)") >= 2
-      and vc.count(
-          "editorKbBottomPad(dual: true") >= 2
+      and "editorKbBottomPad" not in vc
       and "editorBottomPad(dual: false)" in vc
-      and "24 + ui.kbPad" not in vc
-      and "40 + ui.kbPad" not in vc,
+      and "ui.kbPad" not in vc,
   "divider_flush": divider_ok(vc)
       and "editorTopPad : 0" in duo,
   "divider_mutation_red": not divider_ok(

@@ -2326,13 +2326,12 @@ if census @f "$EMODELALL" '"na"' P 'func logCreateSettle' P 'func traceMs' P; th
 else
   bad "T15-7 traceMs/settle 缺失（focus 段巨值缺陷未修）"
 fi
-# T15-8 键盘编排（治 S3）：内容层键盘安全区免疫 +落定底距通道在位，单列底距账含 kbPad。沿革：拆分
-# B13 后三腿随 EditorView 迁MomentEditorView.swift，改指 $EVIEW（锁
-if census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' P 'var kbPad: CGFloat' P 'kbVisible ? kbHeight : 0' P 'func settleKbPad' A 'editorKbBottomPad(dual: false,' \
-   P 'kbPad: ui.kbPad' \
-   P; then
-  ok "T15-8 编辑区键盘免疫 + kbPad 落定一次应用"
+# T15-8 键盘编排（286 改判）：系统键盘安全区
+# + 胶囊 safeAreaInset，kbPad 三账整删；量测
+# 面忽略键盘安全区保 viewH 满屏语义。
+if census @f "$EVIEWALL" '.safeAreaInset(edge: .bottom' P 'var kbPad: CGFloat' A 'editorKbBottomPad' A 'scrollRectToVisible' P; then
+  ok "T15-8 系统键盘安全区+胶囊inset（286改判）"
 else
-  bad "T15-8 键盘免疫/落定底距缺失"
+  bad "T15-8 系统安全区/inset缺失"
 fi
 

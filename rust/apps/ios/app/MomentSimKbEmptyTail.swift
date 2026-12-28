@@ -106,7 +106,7 @@ extension AuditMdRunner {
         step(1.5) { self.kbEmptyTailMeasure("filltap") }
         step(0.6) {
             // 文末空白坐标：内容底（contentSize
-            // 底减底距 40+kbPad）滚定键盘顶上方
+            // 底减系统键盘 inset）滚定键盘顶上方
             // 20，空段光标底约键盘顶附近、须真
             // 补推约避让带宽才达目标线；空白点取
             // kbTop-16 落 focusHotZone（x 左侧

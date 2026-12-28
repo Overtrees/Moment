@@ -339,7 +339,15 @@ struct RunTextView: UIViewRepresentable {
                         .font: Marks.baseFont(for: b),
                         .foregroundColor: BlockTextView
                             .baseColorUI(for: b),
-                        .paragraphStyle: style,
+                        // 分隔符恒未钳样式（286）：
+                        // 空段钳制落分隔符会被落焦
+                        // 组字 marked 继承压缩行高。
+                        .paragraphStyle: RunStyle
+                            .paragraphStyle(
+                                for: b, isFirst: i == 0,
+                                gap: gap,
+                                clampEmpty: false,
+                                hasPrev: runHasPrev),
                     ]))
             }
         }

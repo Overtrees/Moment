@@ -44,16 +44,6 @@ struct EditorHeaderView: View {
     private var titleFocused: Bool {
         titleControl.focused
     }
-    /// 输入带单谓词（线E F3，模型单派生）：
-    /// 坞让位与内容顶回收、mdBar 同认本值，
-    /// 横屏门认 DuoChrome 令牌，动画同拍。
-    private var inputBandActive: Bool {
-        duo.editorDockLandscapeCompact
-            && editor.inputBandActive(
-                kbVisible: ui.kbVisible,
-                titleFocused: titleFocused)
-    }
-
     /// 页眉量测通道（0.9.48，治 S2）：页眉可用宽只
     /// 被本视图的标题胶囊（capsuleWidth）消费，独立
     /// 观察对象自消费——旧实现经 EditorUI.headerW
@@ -284,17 +274,9 @@ private var railHeaderOverlay: some View {
             titleDock
             Spacer(minLength: 0)
         }
-        // 横屏输入态坞让位（2026-12-28 真机
-        // 双栏打字可见带只剩约三行）：正文键
-        // 盘在位时标题坞淡出不占带，内容顶
-        // 同谓词回收（EditorView.landscape-
-        // KbInputBand 同账，标题编辑不入本支
-        // ——标题焦点在位时坞恒显）；右竖栏
-        // 返回/更多/完成钮不动，收键盘坞回。
-        .opacity(inputBandActive ? 0 : 1)
-        .allowsHitTesting(!inputBandActive)
-        .animation(.easeInOut(duration: 0.25),
-                   value: inputBandActive)
+        // 286 整替：横屏输入态坞让位整删，坞
+        // 恒显、顶距恒静息，遮挡账认系统键盘
+        // 安全区 + reveal 顶界（坞下线）。
         .padding(.top, duo.chromeTopPad)
         // 无障碍顺序显式排序（方案 A）：竖栏
         // ZStack 子序为坞→钮列，与 inline 的

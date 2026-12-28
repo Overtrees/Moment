@@ -8,15 +8,9 @@ import UIKit
 import UniformTypeIdentifiers
 
 extension EditorView {
-    /// 横屏输入态谓词单点（2026-12-28 真机
-    /// 双栏打字几乎不可用；线E F3 统一）：
-    /// 手机横屏∧输入带焦点单谓词（正文/卡/
-    /// 面板子编辑入、标题不入，模型单派生
-    /// EditorModel.inputBandActive，标题焦
-    /// 点认 EditorUI 单源）。页眉坞隐藏、内
-    /// 容顶回收、分隔线内收、mdBar 同认，
-    /// 动画同拍 0.25；几何令牌在
-    /// DuoChrome.editorTopPad(inputBand:)。
+    /// 输入带谓词单点（286 整替后只供胶囊
+    /// 呈现分流：正文焦点才呈胶囊、标题不
+    /// 入；顶距回收/坞隐藏几何消费整删）。
     var inputBandActive: Bool {
         duoChrome.editorDockLandscapeCompact
             && editor.inputBandActive(
@@ -24,9 +18,11 @@ extension EditorView {
                 titleFocused:
                     ui.titleControl.focused)
     }
+    // 286 整替：顶距恒静息口径，横屏输入态
+    // 回收 76pt 动画整删（遮挡账认系统键盘
+    // 安全区 + 胶囊 inset，不再回收顶距扩带）。
     var editorTopPadNow: CGFloat {
-        duoChrome.editorTopPad(
-            inputBand: inputBandActive)
+        duoChrome.editorTopPad
     }
     /// 静息顶距（线E F4）：滚动锚恒认静息
     /// 口径，不认当刻输入带回收值——横屏输
@@ -95,7 +91,6 @@ extension EditorView {
                             editor.retryAttachImport(job)
                         })
                 }
-                caretScrollMarker("single")
                 focusHotZone(
                     range: 0..<editor.blocks.count)
                 backlinksSection
@@ -131,9 +126,8 @@ extension EditorView {
             // 视口 − 顶距 − 底距 + 4（旧账上 155
             // + 下 40 → 视口 − 195 同式派生；手机
             // 横屏呼吸档顶 90/底 32），热区弹性吸
-            // 收余高至页底。0.9.48 起下距再加 ui.kbPad
-            // （键盘落定遮挡量，内容对键盘安全区免疫
-            // 后的等价补偿；无键盘时恒 0、账面不变）。
+            // 收余高至页底。286 起底距恒静息口径，
+            // 键盘遮挡认系统安全区 + 胶囊 inset。
             .frame(minHeight: max(0, ui.viewH
                 - editorTopPadNow
                 - duoChrome.editorBottomPad(dual: false)
@@ -153,25 +147,20 @@ extension EditorView {
             .onGeometryChange(for: CGFloat.self) {
                 geo in geo.size.height
             } action: { _ in
-                settleFollowCaret(
-                    proxy, surface: "single",
+                settleRevealCaret(
+                    surface: "single",
                     scope: nil)
             }
         }
         .coordinateSpace(name: "editorScroll")
-        .onGeometryChange(for: CGRect.self) { geo in
-            geo.frame(in: .global)
-        } action: { frame in
-            ui.scrollWinByKey["single"] = frame
-        }
         .scrollDismissesKeyboard(.interactively)
         .editorIndicatorMargin(duoChrome)
         .onChange(of: caretScrollSig) { _ in
-            followCaret(proxy, surface: "single",
+            revealCaret(surface: "single",
                         scope: nil)
         }
         .onChange(of: kbFollowSig) { _ in
-            followCaret(proxy, surface: "single",
+            revealCaret(surface: "single",
                         scope: nil,
                         reason: .keyboard)
         }
@@ -187,11 +176,6 @@ extension EditorView {
         .animation(ui.wideSwitchAnimated
             ? .easeInOut(duration: 0.3) : nil,
                    value: ui.wide)
-        // 输入带同拍（线E F3）：内容顶回收与
-        // 坞让位/mdBar 同认 inputBandActive、
-        // 同 0.25 缓动，不再顶距跳变坞淡出。
-        .animation(.easeInOut(duration: 0.25),
-                   value: inputBandActive)
         // 背景不在本树（fix_bg_bottom_edge 承载重
         // 构立、fix_bg_bottom_band_5 收官）：合成
         // 面（图 > 色 > 默认三级派生）是承载宿主
@@ -241,14 +225,14 @@ extension EditorView {
     }
 
     /// 键盘跟随签名（keyboard 路）：可见位 +
-    /// 帧高 + kbPad 落定值。键盘升起/切输入法
-    /// 帧变/底距落定任一变化重判光标行可视
+    /// 帧高。键盘升起/切输入法帧变任一变化
+    /// 重判光标行可视（升起后才被盖，落定
+    /// 复检在 revealCaret 内）
     /// （fix_ios_kb_caret_visibility 根因路：
     /// 旧签名不含键盘事实，升起后永不重判）。
     var kbFollowSig: String {
         "\(ui.kbVisible ? 1 : 0)|"
-            + "\(Int(ui.kbHeight))|"
-            + "\(Int(ui.kbPad))"
+            + "\(Int(ui.kbHeight))"
     }
 
     /// 光标所在行单元键（scrollTo 锚）。
@@ -709,7 +693,6 @@ extension EditorView {
                                     minH: max(0, colMinH - 7),
                                     showBacklinks: b >= n,
                                     alignLeading: true)
-                        caretScrollMarker("col0")
                     }
                     .padding(.trailing, half)
                     .padding(.top,
@@ -721,29 +704,23 @@ extension EditorView {
                     .onGeometryChange(for: CGFloat.self) {
                         geo in geo.size.height
                     } action: { _ in
-                        settleFollowCaret(
-                            proxy, surface: "col0",
+                        settleRevealCaret(
+                            surface: "col0",
                             scope: 0..<b)
                     }
                     .background(EditorScrollSurfaceProbe(
                         surface: "col0", ui: ui))
                 }
                 .coordinateSpace(name: "editorScroll")
-                .onGeometryChange(for: CGRect.self) {
-                    geo in
-                    geo.frame(in: .global)
-                } action: { frame in
-                    ui.scrollWinByKey["col0"] = frame
-                }
                 // 双栏指示条隐藏（栏界只认中分隔线，见 DuoRail 令牌注）；滚动独立不变。
                 .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: caretScrollSig) { _ in
-                    followCaret(proxy, surface: "col0",
+                    revealCaret(surface: "col0",
                                 scope: 0..<b)
                 }
                 .onChange(of: kbFollowSig) { _ in
-                    followCaret(proxy, surface: "col0",
+                    revealCaret(surface: "col0",
                                 scope: 0..<b,
                                 reason: .keyboard)
                 }
@@ -766,7 +743,7 @@ extension EditorView {
                 Rectangle().fill(T.borderSoft)
                     .frame(width: 1)
                     .padding(.top,
-                             duoChrome.dividerTopInset(inputBand: inputBandActive))
+                             duoChrome.dividerTopInset)
                     .padding(.bottom,
                              duoChrome.dividerBottomInset)
                 ScrollViewReader { proxy in
@@ -781,7 +758,6 @@ extension EditorView {
                                     minH: max(0, colMinH - 7),
                                     showBacklinks: b < n,
                                     alignLeading: true)
-                        caretScrollMarker("col1")
                     }
                         .padding(.leading, half)
                         .padding(.top,
@@ -794,8 +770,8 @@ extension EditorView {
                             for: CGFloat.self) {
                             geo in geo.size.height
                         } action: { _ in
-                            settleFollowCaret(
-                                proxy, surface: "col1",
+                            settleRevealCaret(
+                                surface: "col1",
                                 scope: b..<n)
                         }
                         .background(EditorScrollSurfaceProbe(
@@ -806,20 +782,14 @@ extension EditorView {
                 // editorContent 内容系（线E F4
                 // 单系），与左栏/单列同口径。
                 .coordinateSpace(name: "editorScroll")
-                .onGeometryChange(for: CGRect.self) {
-                    geo in
-                    geo.frame(in: .global)
-                } action: { frame in
-                    ui.scrollWinByKey["col1"] = frame
-                }
                 .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: caretScrollSig) { _ in
-                    followCaret(proxy, surface: "col1",
+                    revealCaret(surface: "col1",
                                 scope: b..<n)
                 }
                 .onChange(of: kbFollowSig) { _ in
-                    followCaret(proxy, surface: "col1",
+                    revealCaret(surface: "col1",
                                 scope: b..<n,
                                 reason: .keyboard)
                 }
@@ -857,13 +827,11 @@ extension EditorView {
                                    alignment: .leading)
                     }
                     backlinksSection
-                    caretScrollMarker("flow")
                 }
                 // 整页落焦占位账（flow）：内容高至
                 // 少 viewH − 顶距 − 底距 + 4（旧账
                 // 上 155 + 下 24 → viewH − 179 同式
-                // 派生）。下距同单列加 ui.kbPad
-                // （0.9.48）。
+                // 派生）。底距恒静息（286）。
                 .frame(minHeight: max(0, ui.viewH
                     - editorTopPadNow
                     - duoChrome.editorBottomPad(dual: true)
@@ -879,8 +847,8 @@ extension EditorView {
                 .onGeometryChange(for: CGFloat.self) {
                     geo in geo.size.height
                 } action: { _ in
-                    settleFollowCaret(
-                        proxy, surface: "flow",
+                    settleRevealCaret(
+                        surface: "flow",
                         scope: nil)
                 }
                 .background(EditorScrollSurfaceProbe(
@@ -896,8 +864,7 @@ extension EditorView {
                 Rectangle().fill(T.borderSoft)
                     .frame(width: 1)
                     .padding(.top,
-                        duoChrome.dividerTopInset(
-                            inputBand: inputBandActive))
+duoChrome.dividerTopInset)
                     .padding(.bottom,
                         duoChrome.dividerBottomInset)
                     .offset(x: (duoChrome
@@ -907,20 +874,14 @@ extension EditorView {
                     .allowsHitTesting(false)
             }
             .coordinateSpace(name: "editorScroll")
-            .onGeometryChange(for: CGRect.self) {
-                geo in
-                geo.frame(in: .global)
-            } action: { frame in
-                ui.scrollWinByKey["flow"] = frame
-            }
             .scrollDismissesKeyboard(.interactively)
             .editorIndicatorMargin(duoChrome)
             .onChange(of: caretScrollSig) { _ in
-                followCaret(proxy, surface: "flow",
+                revealCaret(surface: "flow",
                             scope: nil)
             }
             .onChange(of: kbFollowSig) { _ in
-                followCaret(proxy, surface: "flow",
+                revealCaret(surface: "flow",
                             scope: nil,
                             reason: .keyboard)
             }

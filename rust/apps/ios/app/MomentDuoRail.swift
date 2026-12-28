@@ -565,28 +565,12 @@ final class DuoChrome: ObservableObject {
             + 144 * chromeScale + 8)
     }
 
-    /// 横屏输入态内容顶单点（2026-12-28 真
-    /// 机：双栏打字键盘占下半、页眉坞 90 顶
-    /// 距再吃一截，可见带只剩约三行、光标
-    /// 行被顶到屏顶切掉）：正文键盘在位时
-    /// 标题坞让位（页眉同谓词隐藏）、内容
-    /// 顶回收至坞顶距 14，可见带由约 75
-    /// 扩至约 150（约五行上下文）；收键盘
-    /// 回呼吸档 90。谓词（横屏∧键盘∧正文
-    /// 焦点，标题编辑不入）由消费方组装、
-    /// 本点只认布尔入参不散算几何。
-    func editorTopPad(inputBand: Bool)
-        -> CGFloat {
-        editorDockLandscapeCompact && inputBand
-            ? Self.landscapeChromeTopPad
-            : editorTopPad
-    }
 
     /// 编辑正文底距单点：手机横屏呼吸档恒
     /// 32（单列/flow/independent 同值，旧
     /// 单列 40/双栏 24 分叉退役）；其余形态
-    /// 逐值不变（单列 40、双栏 24）。键盘补
-    /// 偿 kbPad 由消费方另加。
+    /// 逐值不变（单列 40、双栏 24）。键盘遮
+    /// 挡认系统安全区（286），底距不扩容。
     func editorBottomPad(dual: Bool) -> CGFloat {
         if homeForm == .phoneLandscapeRail {
             return Self.landscapeBottomPad
@@ -595,24 +579,12 @@ final class DuoChrome: ObservableObject {
     }
 
     /// 光标揭示底预留单源：胶囊高+间距+余量
-    /// （followCaret targetBottom 同式）。键盘
-    /// 在位内容底距须 ≥ kbPad+本预留，否则文
-    /// 末/栏尾光标推滚被 contentSize 钳短
-    /// （短缺=预留−静息底距：双栏 24 档约
-    /// 17、大屏缩放档约 27、横屏 32 档约 9、
-    /// 单列 40 档约 1，2026-12-28 双栏跟随
-    /// 全面审计定因）；静息底距呼吸档不变，
-    /// 只补键盘期滚动余量，与竖屏同账。
+    /// （kb 景 gap 量测消费；286 起胶囊高经
+    /// safeAreaInset 入系统底账，内容底距不
+    /// 再扩容补短缺）。
     var caretRevealReserve: CGFloat {
         mdBarCapsuleH + kbCapsuleGap
             + caretRevealMargin
-    }
-    func editorKbBottomPad(dual: Bool,
-                           kbPad: CGFloat) -> CGFloat {
-        kbPad > 0
-            ? kbPad + max(editorBottomPad(dual: dual),
-                          caretRevealReserve)
-            : editorBottomPad(dual: dual)
     }
 
     /// 双栏分隔线纵向内收单点（持平档）：
@@ -624,14 +596,6 @@ final class DuoChrome: ObservableObject {
     var dividerTopInset: CGFloat {
         homeForm == .phoneLandscapeRail
             ? editorTopPad : 0
-    }
-    /// 输入态线顶随内容顶回收（持平不变量
-    /// 不变：线顶恒 = 当刻内容顶）。
-    func dividerTopInset(inputBand: Bool)
-        -> CGFloat {
-        homeForm == .phoneLandscapeRail
-            ? editorTopPad(inputBand: inputBand)
-            : 0
     }
     var dividerBottomInset: CGFloat {
         homeForm == .phoneLandscapeRail

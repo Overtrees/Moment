@@ -316,7 +316,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
     override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
         let t0 = CFAbsoluteTimeGetCurrent()
+        stripMarkedClampStyle(markedText,
+                               phase: "typing")
         super.setMarkedText(markedText, selectedRange: selectedRange)
+        stripMarkedClampStyle(markedText,
+                               phase: "marked")
         // 组字期 caret 末位（284）：IME 意图
         // 末位而实际选区 lag（末倒数第二字
         // 左侧）同拍校正至 marked 末，判别

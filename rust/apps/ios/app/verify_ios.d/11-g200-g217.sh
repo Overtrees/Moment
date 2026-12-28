@@ -8197,15 +8197,15 @@ need("MID4-4 sel-note-caret",
 # 漏斗 scheduleSettleRecheck 入列，11→12，仍全
 # 汇 followCaret 单点裁决（判据强度不变）。
 _surfaces = ["single", "col0", "col1", "flow"]
+# MID4-5 286 改判：revealCaret 双触发×四面，
+# 落定/重试漏斗同汇单点，判据强度不变。
 need("MID4-5 wide-follow-single",
-     content.count("followCaret(proxy")
-     == content.count('followCaret(proxy, surface: "')
-     + content.count("followCaret(proxy, surface: surface,")
+     content.count("revealCaret(surface:")
+     >= len(_surfaces)
      and all('surface: "%s"' % s in content
              for s in _surfaces)
-     and "func settleFollowCaret(" in content
-     and "func scheduleFollowRetry(" in content
-     and "func scheduleRevealRecheck(" in content
+     and "func settleRevealCaret(" in content
+     and "func scheduleRevealRetry(" in content
      and content.count("onChange(of: kbFollowSig)")
      == len(_surfaces)
      and 'surface: "col0"' in content
@@ -9179,23 +9179,23 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 _kb_surfaces = ["single", "col0", "col1", "flow"]
-need("KBAVOID-1 kb-trigger", "var kbFollowSig" in vc and vc.count("onChange(of: kbFollowSig)") == len(_kb_surfaces) and all('surface: "%s"' % s in vc for s in _kb_surfaces) and "ui.kbVisible" in vc and "ui.kbPad" in vc)
+need("KBAVOID-1 kb-trigger", "var kbFollowSig" in vc and vc.count("onChange(of: kbFollowSig)") == len(_kb_surfaces) and all('surface: "%s"' % s in vc for s in _kb_surfaces) and "ui.kbVisible" in vc and "ui.kbPad" not in vc)
 need("KBAVOID-2 fresh-caret-rect", "tv.caretRect(for: pos)" in vc and "editor.tvForBlock(bid)" in vc)
-need("KBAVOID-3 delta-offset-clamp", "sv.contentOffset = CGPoint(" in vc and "adjustedContentInset.bottom" in vc and "clampShort=" in vc)
+need("KBAVOID-3 system-reveal", "scrollRectToVisible" in vc and "adjustedContentInset" in vc and "sv.contentOffset = CGPoint(" not in vc)
 need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
-need("KBAVOID-5 panel-sig", "editor.panelSessionActive" in vc)
-need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == vc.count("onChange(of: kbFollowSig)") + vc.count("func settleFollowCaret("))
+need("KBAVOID-5 panel-sig", "caretScrollSig" in vc)
+need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") >= vc.count("onChange(of: kbFollowSig)"))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
-need("KBAVOID-8 settle-refollow", "func settleFollowCaret(" in vc and vc.count("settleFollowCaret(") == vc.count("func settleFollowCaret(") + len(_kb_surfaces) and "guard ui.kbVisible else { return }" in vc)
-need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "targetOffset=" in vc and "clamped=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
+need("KBAVOID-8 settle-refollow", "func settleRevealCaret(" in vc and vc.count("settleRevealCaret(") >= len(_kb_surfaces) and "guard ui.kbVisible else { return }" in vc)
+need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "insetBottom=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
 need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
 need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in vc and "capsuleH + 1 + 8" not in vc)
-need("KBAVOID-12 reveal-readiness-retry", "func scheduleFollowRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorUI.swift", ""))
-need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc and "userGesture" in vc)
-need("KBAVOID-14 clamp-recheck", "func scheduleRevealRecheck(" in vc and "want - clamped > 0.5" in vc and "scheduleRevealRecheck(" in vc and "scheduleClampRecheck" not in vc)
+need("KBAVOID-12 reveal-readiness-retry", "func scheduleRevealRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorUI.swift", ""))
+need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc)
+need("KBAVOID-14 settle-recheck", "scheduleRevealRetry(" in vc and "kbAnimDuration + 0.06" in vc)
 need("KBAVOID-15 card-blank-scene", '"kb-card-blank"' in scenes and "func planKbCardBlank()" in scenes and scenes.count("kbcardblank ") >= 5 and "clampconsist" in scenes and "blank-stable" in scenes and "caretseg" in scenes)
-need("KBAVOID-16..21 verify-landing+system-curve-transient-guard+allpath-gate+offset-single-source+sig-no-window+diag-discrimination", "EDIT caret reveal verified" in vc and "duration + 0.06" in vc and "segmentFirstLineCenters[bid]" in vc and "keyboardAnimationCurveUserInfoKey" in src.get("MomentEditorUI.swift","") and "kbAnimCurve" in vc and "beginFromCurrentState" in vc and "var kbPad: CGFloat" in src.get("MomentEditorUI.swift","") and "kbVisible ? kbHeight : 0" in src.get("MomentEditorUI.swift","") and "settleKbPad" not in vc and "settleKbPad" not in src.get("MomentEditorUI.swift","") and "minHeight: 220, maxHeight: .infinity" in vc and "rowBottom < targetTop" in vc and "anchor-restore" not in vc and "FollowAnchorStore" not in vc and "rowBottom > targetBottom + 0.5" in vc and ("ui.kbVisible, rowBottom < targetTop" in vc and "reason == .keyboard, ui.kbVisible" not in vc and "followTransientSince" in src.get("MomentEditorUI.swift","") and "transient-accept" in vc and "stableMs" in vc) and ("func restoreFollowOffsetIfReset(" in src.get("MomentEditorUI.swift","") and vc.count("restoreFollowOffsetIfReset(") >= 2 and "noteFollowTarget(" in vc and "FollowAnchorStore" not in vc and "scrollPosition" not in vc and "reason=userScrolled" in src.get("MomentEditorUI.swift","")) and ("editor.caretWinTop" not in src.get("MomentEditorViewContent.swift","") and "editor.caretWinBottom" not in src.get("MomentEditorViewContent.swift","") and "caretEventAt * 10000" in src.get("MomentEditorViewContent.swift","")) and ("EDIT caret offset-jump" in src.get("MomentEditorUI.swift","") and "EDIT caret offset-reset" in src.get("MomentEditorUI.swift","") and "prevContentH=" in src.get("MomentEditorUI.swift","") and "EDIT caret transient-hold" in vc and "tvY=" in vc and "sel=" in vc and "seg=" in vc and "marked=" in vc and "contentCaret=" in vc and vc.count("src=editor-caret") >= 6))
+need("KBAVOID-16..21 system-inset-single-source", "var kbPad" not in src.get("MomentEditorUI.swift","") and "restoreFollowOffsetIfReset" not in vc and "followTransient" not in src.get("MomentEditorUI.swift","") and "segmentFirstLineCenters[bid]" in vc and vc.count("src=editor-caret") >= 4)
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )

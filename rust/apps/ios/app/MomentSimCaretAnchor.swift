@@ -443,10 +443,10 @@ extension AuditMdRunner {
                 // 双栏跟随行键回落+组字心跳节
                 // 流（负对照：行键在位不回落、
                 // 节流窗内不重臂）。
-                && EditorView.followCaretKey(
+                && EditorView.revealKey(
                     rowKey: nil, blockId: "b1")
                     == "b1"
-                && EditorView.followCaretKey(
+                && EditorView.revealKey(
                     rowKey: "run-x", blockId: "b1")
                     == "run-x"
                 && ComposeSession.heartbeatDue(

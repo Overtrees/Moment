@@ -171,7 +171,12 @@ extension EditorModel {
             in: .whitespaces)
         if t.hasPrefix("```") || t.hasPrefix("~~~")
             || t == "$$" { return true }
-        if t.hasPrefix(">") { return true }
+        // 完整骨架才触发样式（286 照片定版）：
+        // ">" 单字不完整恒普通文本，"> " 起才
+        // 是引用骨架在途。
+        if line.hasPrefix("> ") || t == ">" {
+            return line.hasPrefix("> ")
+        }
         if skeletonPrefixLen(line) != nil {
             return true
         }

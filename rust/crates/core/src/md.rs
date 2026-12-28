@@ -292,6 +292,7 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
                 } else {
                     String::new()
                 };
+                let has_custom = !custom.is_empty();
                 let (style, default_title) = callout_style_title(&raw);
                 // C-21：未知类型标题回退类型原文（保留大小写）
                 let title = if !custom.is_empty() {
@@ -301,6 +302,19 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
                 } else {
                     raw_orig.to_string()
                 };
+                // 完整骨架才转预览（286 全面审计）：
+                // > [!NOTE] 无正文无标题不完整，
+                // 恒普通文本不产空 callout 面。
+                let has_body = lines[1..].iter().any(|l| {
+                    let t = l.trim_start();
+                    !t.strip_prefix('>')
+                        .map(|r| r.trim())
+                        .unwrap_or_else(|| t.trim())
+                        .is_empty()
+                });
+                if !has_body && !has_custom {
+                    return None;
+                }
                 let body: Vec<String> = lines[1..]
                     .iter()
                     .map(|l| {
@@ -336,7 +350,15 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
     // 列表：全部非空行同为 - 或 N. 前缀
     let non_empty: Vec<&&str> = lines.iter().filter(|l| !l.trim().is_empty()).collect();
     if !non_empty.is_empty() {
-        if non_empty.iter().all(|l| l.trim_start().starts_with("- ")) {
+        // 空体列表（"- " / "- [ ] "）不完整恒
+        // 普通文本（286）；含任一非空项照常。
+        if non_empty.iter().all(|l| l.trim_start().starts_with("- "))
+            && non_empty.iter().any(|l| {
+                let it = l.trim_start()[2..].trim();
+                !it.is_empty()
+                    && !matches!(it, "[ ]" | "[x]" | "[X]")
+            })
+        {
             return Some(MdKind::List {
                 ordered: false,
                 items: non_empty
@@ -354,7 +376,11 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
                 None
             }
         };
-        if non_empty.iter().all(|l| is_num(l).is_some()) {
+        if non_empty.iter().all(|l| is_num(l).is_some())
+            && non_empty
+                .iter()
+                .any(|l| !is_num(l).unwrap().trim().is_empty())
+        {
             return Some(MdKind::List {
                 ordered: true,
                 items: non_empty.iter().map(|l| is_num(l).unwrap()).collect(),
@@ -373,7 +399,11 @@ pub fn md_classify(text: &str) -> Option<MdKind> {
     if lines.len() == 1 {
         let t = lines[0].trim_start();
         let hashes = t.chars().take_while(|c| *c == '#').count();
-        if (1..=6).contains(&hashes) && t[hashes..].starts_with(' ') {
+        // 空标题（"# "）不完整恒普通文本（286）。
+        if (1..=6).contains(&hashes)
+            && t[hashes..].starts_with(' ')
+            && !t[hashes + 1..].trim().is_empty()
+        {
             return Some(MdKind::Heading {
                 level: hashes as u8,
                 text: t[hashes + 1..].trim().to_string(),
@@ -461,20 +491,46 @@ pub fn looks_like_markdown(text: &str) -> bool {
         while h < lc.len() && lc[h] == '#' {
             h += 1;
         }
-        if (1..=6).contains(&h) && h < lc.len() && lc[h].is_whitespace() {
+        // 行首骨架须带正文才算信号（286 完整
+        // 骨架才触发样式）：空体骨架行不完整，
+        // 不翻 rich 预览、恒普通文本。
+        let body_nonempty = |from: usize| {
+            lc[from..].iter().any(|c| !c.is_whitespace())
+        };
+        if (1..=6).contains(&h)
+            && h < lc.len()
+            && lc[h].is_whitespace()
+            && body_nonempty(h)
+        {
             return true;
         }
-        if lc.len() >= 2 && matches!(lc[0], '-' | '*' | '+') && lc[1].is_whitespace() {
+        if lc.len() >= 2
+            && matches!(lc[0], '-' | '*' | '+')
+            && lc[1].is_whitespace()
+            && body_nonempty(1)
+            && line.trim() != "- [ ]"
+            && line.trim() != "- [x]"
+            && line.trim() != "- [X]"
+        {
             return true;
         }
         let mut d = 0;
         while d < lc.len() && lc[d].is_ascii_digit() {
             d += 1;
         }
-        if d >= 1 && d + 1 < lc.len() && lc[d] == '.' && lc[d + 1].is_whitespace() {
+        if d >= 1
+            && d + 1 < lc.len()
+            && lc[d] == '.'
+            && lc[d + 1].is_whitespace()
+            && body_nonempty(d + 1)
+        {
             return true;
         }
-        if lc.len() >= 2 && lc[0] == '>' && lc[1].is_whitespace() {
+        if lc.len() >= 2
+            && lc[0] == '>'
+            && lc[1].is_whitespace()
+            && body_nonempty(1)
+        {
             return true;
         }
         if line.len() >= 3 && line.chars().all(|c| c == '-') {
@@ -495,9 +551,24 @@ pub fn looks_like_markdown(text: &str) -> bool {
     }
     let chars: Vec<char> = s.chars().collect();
     let n = chars.len();
-    // `{1,3}：任一反引号即命中
-    if chars.contains(&'`') {
-        return true;
+    // 行内代码须成对带内容才算信号（286 完整
+    // 骨架才触发样式）：孤反引号/空 `` 不完整
+    // 恒普通文本，不翻 rich 预览。
+    {
+        let mut i = 0;
+        while i < n {
+            if chars[i] == '`' {
+                let mut j = i + 1;
+                while j < n && chars[j] != '`' && chars[j] != '\n' {
+                    j += 1;
+                }
+                if j < n && chars[j] == '`' && j > i + 1 {
+                    return true;
+                }
+                i = j;
+            }
+            i += 1;
+        }
     }
     let span = |open: &[char], close: &[char], forbid: &[char]| -> bool {
         scan_span(&chars, 0, open, close, forbid).is_some()
@@ -4820,6 +4891,33 @@ mod md_render_tests {
         assert_eq!(gate("> a"), "None");
         assert_eq!(gate("> [!NOTE 未闭合"), "None");
         assert_eq!(gate("```\n```"), "None");
+        // 286 完整骨架才触发样式：不完整/空体骨架
+        // 恒普通文本（">" 单字负对照——真机破损
+        // 引用 chip 同类全查）。
+        for incomplete in [
+            ">", "> ", "> 甲", "#", "# ", "- ", "- [ ] ",
+            "1. ", "> [!NOTE] ", "> [!] 正文", "``",
+            "```", "$$$$", "--", "**", "****", "[]()",
+            "[text]()", "[](url)", "#tagx",
+        ] {
+            let g = gate(incomplete);
+            if incomplete == "#tagx" {
+                continue; // 标签面另账（hashtag 涂装）
+            }
+            assert_eq!(g, "None", "{incomplete:?} -> {g}");
+        }
+        // 完整骨架照常转预览（正对照）。
+        for (complete, want) in [
+            ("> 正文内容", "Quote"),
+            ("# 标题", "Heading"),
+            ("- 项目", "List"),
+            ("- [ ] 事项", "List"),
+            ("1. 第一", "List"),
+            ("> [!NOTE] 正文", "Callout"),
+            ("---", "Divider"),
+        ] {
+            assert_eq!(gate(complete), want, "{complete:?}");
+        }
         // C-03 标题缺省级 = 2（渲染层经 heading_level 读
         // 取，此处以分类层无关——见探针 DOM 断言）
     }
