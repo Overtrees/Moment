@@ -11,6 +11,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 pl = code("MomentBridgePluginSettings.swift")
+fl = code("MomentBridgePluginStoreFilter.swift")
 bs = code("MomentBridgeSettings.swift")
 ic = code("MomentIcons.swift")
 packs = {c: json.load(open(
@@ -37,11 +38,23 @@ checks = {
       "pluginPage: PluginPage =\n        .store" in bs
       or "pluginPage: PluginPage = .store" in bs,
   "hammer_menu":
-      "Icons.hammer" in bs
+      "ForgeGlyphIcon" in bs
       and "PluginPage.allCases" in bs
       and "Icons.checkmark" in bs
-      and 'static let hammer = "hammer.fill"'
-          in ic,
+      and "struct ForgeGlyphIcon" in ic
+      and "Icons.hammer" not in bs + ic,
+  "store_filter_first":
+      pl.find("storeFilterCard")
+          < pl.find("indexSection")
+      and "categoryOpen" in fl
+      and "Fmt.count(" in fl
+      and "storeRefreshButton" in fl
+      and "width: 50, height: 50" in fl
+      and "categoryChips" not in pl + fl,
+  "no_group_labels":
+      "plugin_tab_store_count" not in pl
+      and "plugin_tab_installed_count" not in pl
+      and pl.count("SectionHeader(") == 1,
   "menu_both_headers":
       bs.count("pluginPageMenu") >= 3
       and "trailing: sub == .plugins" in bs

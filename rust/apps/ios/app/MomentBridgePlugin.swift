@@ -459,8 +459,14 @@ final class BridgePluginStore: ObservableObject {
         }.count
     }
     func refreshIndex(force: Bool = false) {
+        // 进页自动拉+过期静默重拉（2026-12-28
+        // 商店融合：刷新圆钮强制重拉，TTL 超
+        // 6 小时进页后台刷新、旧数据先呈现）。
+        let stale = indexUpdatedAt.map {
+            Date().timeIntervalSince($0) > 6 * 3600
+        } ?? true
         guard !indexLoading,
-              force || indexEntries.isEmpty
+              force || indexEntries.isEmpty || stale
         else { return }
         indexLoading = true
         indexFailed = false

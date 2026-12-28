@@ -87,6 +87,8 @@ struct BridgePluginSectionView: View {
         @Published var toastRetry: String?
         /// 商店分类筛选（认既有 tint 分类）。
         @Published var category = "all"
+        /// 筛选卡展开态（日志分类同款）。
+        @Published var categoryOpen = false
         @Published var confirmDevMode = false
         @Published var downloadingId: String?
         /// 链接直装输入与下载态（2026-12-26）。
@@ -198,16 +200,15 @@ struct BridgePluginSectionView: View {
         }
     }
 
-    /// 商店卡组：组头计数 + 独立卡（索引/
-    /// 分类/侧载，indexSection 本体）。
+    /// 商店页（2026-12-28 融合裁定）：筛选
+    /// 卡独立第一位+刷新圆钮同行，商品卡
+    /// 在下；分组标签退役。
     private var storeGroup: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: Lang.tf(
-                    "bridge.plugin_tab_store_count",
-                    ["count":
-                        "\(store.indexEntries.count)"]),
-                topPad: 4)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                storeFilterCard
+                storeRefreshButton
+            }
             indexSection
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
@@ -216,23 +217,10 @@ struct BridgePluginSectionView: View {
                 .glassCard(radius: Radius.panel)
         }
     }
-
     /// 已安装卡组：组头计数/可更新 + 独立
     /// 卡；空态空卡常驻不塌组。
     private var installedGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: store.updateCount > 0
-                    ? Lang.tf(
-                        "bridge.plugin_tab_installed_updates",
-                        ["count":
-                            "\(store.installed.count)",
-                         "updates":
-                            "\(store.updateCount)"])
-                    : Lang.tf(
-                        "bridge.plugin_tab_installed_count",
-                        ["count":
-                            "\(store.installed.count)"]))
             if store.installed.isEmpty {
                 SettingsEmptyCard(
                     icon: Icons.puzzlePiece,
@@ -282,8 +270,6 @@ struct BridgePluginSectionView: View {
     /// 单源不变。
     private var developerGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: Lang.t("bridge.adv_developer"))
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading,
@@ -568,21 +554,6 @@ struct BridgePluginSectionView: View {
     @ViewBuilder
     private var indexSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // 组头计数在 storeGroup，卡内只留
-            // 刷新钮行不复述标题。
-            HStack(spacing: 16) {
-                Spacer()
-                Button(Lang.t(
-                    "bridge.plugin_index_refresh")) {
-                    store.refreshIndex(force: true)
-                }
-                .font(FontFactory.font(
-                    size: f13, weight: .bold))
-                .foregroundStyle(T.accentFg)
-                .bridgeHitTarget()
-                .disabled(store.indexLoading)
-            }
-            categoryChips
             if store.indexLoading
                 && store.indexEntries.isEmpty {
                 HStack(spacing: 10) {
@@ -706,44 +677,6 @@ struct BridgePluginSectionView: View {
             : store.indexEntries.filter {
                 $0.iconTint == ui.category
             }
-    }
-    /// 分类筛选小胶囊（272 批用户真机图）：
-    /// 高 34 横向滚动，未选弱面底+次级字、
-    /// 选中 accent 浅染+accent 字（退役纯蓝
-    /// 实心大圆钮，与玻璃卡/分段控件同调）。
-    private var categoryChips: some View {
-        ScrollView(.horizontal,
-                   showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(
-                    ["all", "ops", "diag",
-                     "create", "connector"],
-                    id: \.self) { cat in
-                    let selected = ui.category == cat
-                    Button(Lang.t(
-                        "bridge.plugin_cat_" + cat)) {
-                        ui.category = cat
-                    }
-                    .font(FontFactory.font(
-                        size: f13,
-                        weight: selected
-                            ? .bold : .regular))
-                    .foregroundStyle(selected
-                        ? T.accentFg : T.textSecondary)
-                    .padding(.horizontal, 12)
-                    .frame(height: 34)
-                    .background(selected
-                        ? T.accent.opacity(
-                            T.capsuleTintOpacity)
-                        : T.fillHoverStrong,
-                        in: Capsule())
-                    .contentShape(Capsule())
-                    .accessibilityAddTraits(
-                        selected ? [.isSelected] : [])
-                }
-            }
-            .padding(.vertical, 2)
-        }
     }
     /// 结果横幅单点：用户结果走横幅，原始
     /// 详情只留开发者 notice。

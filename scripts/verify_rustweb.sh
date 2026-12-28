@@ -1842,12 +1842,12 @@ if corefmt.count("pub fn count_label(") != 1 or "pub fn count_label(" in diag:
     print("✗ §26 日期卡片锁 (v) 违反：core fmt count_label 定义 != 1 或 diag.rs 副本回潮")
     fail = True
 dflat = re.sub(r"\s+", "", corefmt)
-if "(n*10+500)/1000" not in dflat.replace("asu128", "") or "n<10_000" not in dflat:
+if "n<1_000" not in dflat or '"M"' not in corefmt or '"w"' in corefmt.split("pub fn count_label")[1].split("pub fn format_bytes")[0]:
     print("✗ §26 日期卡片锁 (v) 违反：count_label 阈值/整数式漂移")
     fail = True
-for row in ('(9999,"9999")', '(10000,"10.0k")',
-            '(10499,"10.5k")', '(10500,"10.5k")',
-            '(999949,"999.9k")'):
+for row in ('(999,"999")', '(1234,"1.2k")',
+            '(12000,"12k")', '(999950,"1M")',
+            '(1234567,"1.2M")'):
     if row not in dflat:
         print(f"✗ §26 日期卡片锁 (v) 违反：边界测试表缺行 {row}")
         fail = True
@@ -9823,7 +9823,15 @@ if 'let pluginPage = "store"' not in panel \
         or "const other = devMode" not in panel \
         or "transition:max-height" not in panel \
         or "showOther" in panel \
-        or panel.count("data-role=\"dev-mode\"") != 1:
+        or panel.count("data-role=\"dev-mode\"") != 1 \
+        or "data-role=\"store-filter\"" not in panel \
+        or "data-act=\"filter-toggle\"" not in panel \
+        or "countLabel(catCount(category))" not in panel \
+        or "const countLabel" not in panel \
+        or "data-role=\"chips\"" in panel \
+        or "plugin_tab_store_count" in panel \
+        or "plugin_tab_installed_count" in panel \
+        or "ellipse cx=\"12\"" not in panel:
     fail.append("panel 插件专属页/锤子菜单/其他安装门控缺失")
 # 负对照：旧形态回潮即红（独立 grants 账、read
 # 恒授、静态 relay 状态、选择器驱动、安全面只认面板）

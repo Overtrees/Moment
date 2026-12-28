@@ -653,6 +653,30 @@
     let pluginPage = "store";
     let devMode = load(LS_DEV, false) === true;
     let category = "all";
+    let categoryOpen = false;
+    let storeLoadedAt = 0;
+    let storeRefreshing = false;
+    // 计数紧缩（与 core count_label 同规则
+    // 标准 k/M、不用 w，2026-12-28 裁定）。
+    const countLabel = (n) => {
+      if (n < 1000) return String(n);
+      const units = [[1e9, "B"], [1e6, "M"],
+        [1e3, "k"]];
+      let i = units.findIndex(([d]) => n >= d);
+      for (;;) {
+        const [d, u] = units[i];
+        const t = Math.floor((n * 10 + d / 2) / d);
+        if (t >= 10000 && i > 0) { i--; continue; }
+        return (t % 10 === 0 ? t / 10
+          : (t / 10).toFixed(1)) + u;
+      }
+    };
+    const catDot = (cat) => ({
+      ops: "var(--color-accent-fg)",
+      diag: "var(--icon-diag)",
+      create: "var(--icon-create)",
+      connector: "var(--icon-connect)",
+    })[cat] || "var(--text-secondary,#888)";
     // AI 权限卡：仅配对后出现，调整模式由卡内
     // 调整钮切换（非调整态格只呈状态）；出现
     // 动画只在未配对→配对的首次出现播一次，
@@ -766,7 +790,7 @@
         <button data-act="plugin-page-menu" aria-haspopup="menu"
           aria-expanded="false" style="display:none;width:40px;
           height:40px;border-radius:50%;padding:0;
-          font-size:17px;line-height:1"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.8 3.2a4.6 4.6 0 0 0-5.9 5.6L3 13.7a2.1 2.1 0 1 0 3 3l4.9-4.9a4.6 4.6 0 0 0 5.6-5.9l-2.7 2.7-2.4-.6-.6-2.4 2.9-2.4zM12.6 13.4l7.2 7.2a1.8 1.8 0 1 1-2.5 2.5l-7.2-7.2a1.8 1.8 0 0 1 2.5-2.5z"/></svg></button>
+          font-size:17px;line-height:1"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g stroke="var(--color-warning,#ff9500)" stroke-width="1.9" stroke-linecap="round"><path d="M9.6 12.6 7.2 10.8M11.4 11.8 10.8 9.2M13.4 12.2 15.2 10.2"/></g><path d="M16.4 6.2 11.8 13.4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M13.2 2.6 20.2 5.4 18.4 9.6 11.6 6.6Z" fill="currentColor"/><path d="M4.2 16.2h15.6l-3.6 2.4h-2.8v2.2h-2.8v-2.2H7.8Z" fill="currentColor"/><ellipse cx="12" cy="15" rx="1.6" ry="1.15" fill="var(--color-warning,#ff9500)"/></svg></button>
         <button data-act="close">${esc(t.close)}</button></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;
@@ -1127,15 +1151,21 @@
       return updates;
     }
     async function loadStore(force) {
-      if (storeEntries && !force) return storeEntries;
+      // 进页自动拉+过期静默重拉（TTL 6 小时，
+      // 旧数据先呈现；刷新圆钮强制重拉）。
+      if (storeEntries && !force
+          && Date.now() - storeLoadedAt < 6 * 3600e3)
+        return storeEntries;
+      storeRefreshing = true;
       try {
         storeEntries = await fetchIndex();
+        storeLoadedAt = Date.now();
         storeError = null;
         refreshUpdates(storeEntries);
       } catch (ex) {
         storeError = ex;
         if (!storeEntries) storeEntries = [];
-      }
+      } finally { storeRefreshing = false; }
       return storeEntries;
     }
     async function updateFromEntry(entry) {
@@ -2257,14 +2287,7 @@
       if (!colEl) return;
       const ids = Object.keys(plugins);
       const headHtml = `<div style="display:flex;
-        justify-content:space-between;align-items:center">
-        <strong>${esc(lt(
-          "bridge.plugin_tab_installed_count",
-          t.installed + " {count}").replace(
-            "{count}", ids.length))}${Object
-              .keys(updates).length
-            ? " · " + Object.keys(updates).length + " "
-              + esc(t.update) : ""}</strong>
+        justify-content:flex-end;align-items:center">
         <button data-act="check-updates">
           ${esc(t.checkUpdates)}</button></div>`;
       // 已安装专属页卡片组（空态卡常驻）；
@@ -3085,17 +3108,76 @@
           || !bodyEl.querySelector(
             "[data-role=store-col]")) return;
       const entries = storeEntries || [];
-      const chips = `<div data-role="chips"
-          style="display:flex;gap:8px;overflow-x:auto;
-            padding:4px 0 10px">`
-        + CATEGORIES.map((cat) =>
-          `<button data-cat="${cat}"
-            aria-pressed="${category === cat}"
-            style="border-radius:999px;padding:6px 14px;
-              white-space:nowrap;${category === cat
-                ? "font-weight:700" : "opacity:.75"}">
-            ${esc(lt("bridge.plugin_cat_" + cat, cat))}
-          </button>`).join("") + `</div>`;
+      const catCount = (cat) => cat === "all"
+        ? entries.length
+        : entries.filter((p) =>
+            p.icon && p.icon.tint === cat).length;
+      const catName = (cat) =>
+        lt("bridge.plugin_cat_" + cat, cat);
+      // 筛选卡独立第一位+刷新圆钮同行
+      // （2026-12-28 融合裁定）：左当前分类
+      // 右计数+chevron，展开纵列胶囊高亮；
+      // 圆钮直径对齐筛选行高、间距 12。
+      const filterCard = `<div style="display:flex;
+          gap:12px;align-items:stretch">
+        <div data-role="store-filter" style="flex:1;
+          min-width:0">`
+        + card(`<button data-act="filter-toggle"
+            aria-expanded="${categoryOpen}"
+            style="display:flex;width:100%;gap:10px;
+            align-items:center;border:none;
+            background:none;padding:0;text-align:left">
+            <span style="width:10px;height:10px;
+              border-radius:50%;flex:none;
+              background:${catDot(category)}"></span>
+            <strong style="flex:1">${esc(
+              catName(category))}</strong>
+            <span style="opacity:.65">${esc(
+              countLabel(catCount(category)))}</span>
+            <span aria-hidden="true" style="display:
+              inline-block;transition:transform .25s;
+              transform:rotate(${categoryOpen
+                ? 90 : 0}deg)">›</span>
+          </button>`
+          + (categoryOpen
+            ? `<div data-role="filter-list"
+                style="margin-top:8px;display:flex;
+                flex-direction:column;gap:4px">`
+              + CATEGORIES.map((cat) =>
+                `<button data-cat="${cat}"
+                  aria-pressed="${category === cat}"
+                  style="display:flex;gap:10px;
+                  align-items:center;border:none;
+                  border-radius:999px;padding:10px 12px;
+                  text-align:left;background:${category
+                    === cat
+                    ? "var(--fill-hover-strong,rgba(128,128,128,.18))"
+                    : "none"}">
+                  <span style="width:10px;height:10px;
+                    border-radius:50%;flex:none;
+                    background:${catDot(cat)}"></span>
+                  <span style="flex:1;${category === cat
+                    ? "font-weight:700" : "opacity:.75"}">
+                    ${esc(catName(cat))}</span>
+                  <span style="opacity:.65">${esc(
+                    countLabel(catCount(cat)))}</span>
+                </button>`).join("")
+              + `</div>`
+            : ""), "", "margin-bottom:0")
+        + `</div>
+        <button data-act="refresh-store"
+          aria-label="${esc(t.refresh)}"
+          ${storeRefreshing ? "disabled" : ""}
+          style="width:50px;height:50px;flex:none;
+          align-self:flex-start;border-radius:50%;
+          padding:0;font-size:17px;line-height:1">
+          <span aria-hidden="true" style="display:
+            inline-block;${storeRefreshing
+              ? "animation:mn-spin .9s linear infinite"
+              : ""}">↻</span></button>
+        </div>
+        <style>@keyframes mn-spin{
+          to{transform:rotate(360deg)}}</style>`;
       const visible = entries.filter((p) =>
         category === "all"
         || (p.icon && p.icon.tint) === category);
@@ -3127,16 +3209,8 @@
           + `</div>`
         : "";
       // 商店卡片组（空态/错误态卡常驻）。
-      listEl.innerHTML = card(
-        `<div style="display:flex;justify-content:space-between;
-            align-items:center">
-          <strong>${esc(lt("bridge.plugin_tab_store_count",
-            t.store + " {count}").replace("{count}",
-              entries.length))}</strong>
-          <button data-act="refresh-store">${esc(t.refresh)}</button>
-        </div>`
-        + chips
-        + (storeError && !entries.length
+      listEl.innerHTML = filterCard
+        + card((storeError && !entries.length
           ? `<div data-role="store-error" style="padding:12px 0">
               ${esc(errText(storeError))}</div>`
           : visible.length ? visible.map((p) => {
@@ -3182,9 +3256,16 @@
           renderPlugins();
           if (storeError) throw storeError;
         });
+      const filterToggle = listEl.querySelector(
+        "[data-act=filter-toggle]");
+      if (filterToggle) filterToggle.onclick = () => {
+        categoryOpen = !categoryOpen;
+        renderStore();
+      };
       listEl.querySelectorAll("[data-cat]")
         .forEach((el) => el.onclick = () => {
           category = el.dataset.cat;
+          categoryOpen = false;
           detailId = null;
           renderStore();
         });

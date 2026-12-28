@@ -65,8 +65,6 @@ enum Icons {
     static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"
     static let ellipsis = "ellipsis"
     static let ellipsisCircle = "ellipsis.circle"
-    /// 插件页专属页菜单钮（2026-12-28）。
-    static let hammer = "hammer.fill"
     static let checkmark = "checkmark"
     static let checkmarkCircle = "checkmark.circle"
     static let checkmarkCircleFill = "checkmark.circle.fill"
@@ -764,6 +762,78 @@ struct PermExclusionBadge: View {
             .frame(width: 22, height: 22)
         }
         .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 锻造图标（2026-12-28 用户裁定）：锤子
+/// 锤炼工件产生火花的意境——斜锤击砧上
+/// 工件、火花星点四射。插件页专属页菜单
+/// 钮专用，字形盒 24；锤砧认调用方色、
+/// 火花与工件认警告语义色，深浅可辨。
+/// Web forgeSvg 同几何同色。
+struct ForgeGlyphIcon: View {
+    var color: Color = T.textMain
+    var size: CGFloat = 22
+    var body: some View {
+        Canvas { ctx, size in
+            let k = size.width / 24
+            func pt(_ x: CGFloat,
+                    _ y: CGFloat) -> CGPoint {
+                CGPoint(x: x * k, y: y * k)
+            }
+            // 火花：击点四射短线。
+            var sparks = Path()
+            for (x1, y1, x2, y2) in [
+                (9.6, 12.6, 7.2, 10.8),
+                (11.4, 11.8, 10.8, 9.2),
+                (13.4, 12.2, 15.2, 10.2),
+            ] {
+                sparks.move(to: pt(x1, y1))
+                sparks.addLine(to: pt(x2, y2))
+            }
+            ctx.stroke(
+                sparks, with: .color(T.warning),
+                style: StrokeStyle(
+                    lineWidth: 1.9 * k,
+                    lineCap: .round))
+            // 锤柄：锤头至击点斜柄。
+            var handle = Path()
+            handle.move(to: pt(16.4, 6.2))
+            handle.addLine(to: pt(11.8, 13.4))
+            ctx.stroke(
+                handle, with: .color(color),
+                style: StrokeStyle(
+                    lineWidth: 2.6 * k,
+                    lineCap: .round))
+            // 锤头：右上斜置实心块。
+            var head = Path()
+            head.move(to: pt(13.2, 2.6))
+            head.addLine(to: pt(20.2, 5.4))
+            head.addLine(to: pt(18.4, 9.6))
+            head.addLine(to: pt(11.6, 6.6))
+            head.closeSubpath()
+            ctx.fill(head, with: .color(color))
+            // 砧：台面+腰+底座实心。
+            var anvil = Path()
+            anvil.move(to: pt(4.2, 16.2))
+            anvil.addLine(to: pt(19.8, 16.2))
+            anvil.addLine(to: pt(16.2, 18.6))
+            anvil.addLine(to: pt(13.4, 18.6))
+            anvil.addLine(to: pt(13.4, 20.8))
+            anvil.addLine(to: pt(10.6, 20.8))
+            anvil.addLine(to: pt(10.6, 18.6))
+            anvil.addLine(to: pt(7.8, 18.6))
+            anvil.closeSubpath()
+            ctx.fill(anvil, with: .color(color))
+            // 工件：砧上发光点。
+            var work = Path()
+            work.addEllipse(in: CGRect(
+                x: 10.4 * k, y: 13.9 * k,
+                width: 3.2 * k, height: 2.3 * k))
+            ctx.fill(work, with: .color(T.warning))
+        }
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }

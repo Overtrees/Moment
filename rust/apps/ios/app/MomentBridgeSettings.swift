@@ -837,9 +837,16 @@ private func openSub(_ sub: Sub) {
                 }
             }
         } label: {
-            Image(systemName: Icons.hammer)
-                .iconToken(.chrome,
-                           color: T.textMain)
+            ForgeGlyphIcon(size: 24)
+                .frame(
+                    width: IconToken.chrome
+                        .slotSize(
+                            scale: SubpageLayout
+                                .tier.chromeScale),
+                    height: IconToken.chrome
+                        .slotSize(
+                            scale: SubpageLayout
+                                .tier.chromeScale))
                 .glassControl(radius: Radius.pill)
         }
         .accessibilityLabel(Lang.t(

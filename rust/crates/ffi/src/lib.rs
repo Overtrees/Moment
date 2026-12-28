@@ -2695,7 +2695,7 @@ mod tests {
                 moment_core::compact_for(n, lang)
             );
         }
-        assert_eq!(super::count_label(999950), "1000.0k");
+        assert_eq!(super::count_label(999950), "1M");
         assert_eq!(super::format_bytes(1536), "1.5 KB");
         assert_eq!(
             super::export_filename("".into(), "md".into(), "笔记".into()),
