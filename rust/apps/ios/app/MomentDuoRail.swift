@@ -287,16 +287,30 @@ final class DuoChrome: ObservableObject {
     /// 编辑正文右内距单点（方案 A）：手机横
     /// 屏控件入右竖栏，正文右预留认
     /// railContentReserve（90）防右栏正文钻
-    /// 钮下（同首页网格口径）；其余形态恒
-    /// 16 逐值不变（系统竖栏内容已在安全区
-    /// 内、Duo 展开竖正文不钻栏）。
+    /// 钮下（同首页网格口径）；Duo 展开竖
+    /// 右距认 railContentReserve（见下）；
+    /// 其余形态恒 16 逐值不变（系统竖栏内
+    /// 容已在安全区内）。
     var editorContentTrailingPad: CGFloat {
+        // Duo 展开竖应用竖栏无 trailing 安全
+        // 区，正文右内距认 railContentReserve
+        // 单源（同首页/子页预留 95）：右缘距屏
+        // 95、与编辑钮左缘（距屏 75.1）净空
+        // 19.9≥12，单列/双栏/flow 三面同消费
+        // 本令牌、滚动不钻钮下。旧恒 16 致正
+        // 文右缘与钮列重叠 59.1、只靠顶距避让
+        // （2026-12-28 审计定因，锁 [380]）。
+        // 系统竖栏（折叠/展开横）内容已在安
+        // 全区内、iPad inline 恒 16 不动。
+        if duoUnfoldedPortrait {
+            return railContentReserve
+        }
         // 横屏右预留扣回已计安全区（2026-12-28
         // 双栏挤中左+钮右空同族）：正文在安全
         // 区内，钮右移贴缘后预留 24 已是内距
         // 口径，本式扣 inset 后取下限 16，正
         // 文右缘距屏 75、与栏列左界间隙 16。
-        homeForm == .phoneLandscapeRail
+        return homeForm == .phoneLandscapeRail
             ? max(16, railContentReserve
                 - insets.trailing) : 16
     }
