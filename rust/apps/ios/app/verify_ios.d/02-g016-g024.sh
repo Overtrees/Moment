@@ -604,11 +604,11 @@ else
   bad "T17-11 independent 栏内距或面板栏界漂移"
 fi
 # T17-12 正文顶距在滚动内容内（2026-12-28 改判：independent 顶距移栏内、视口满高，
-# 浮层不再加顶距偏移）：单列/左栏/右栏/flow 四落点、占位账 195/179，旧187/168 零残留。
+# 浮层不再加顶距偏移）：单列/左栏/右栏/flow 四落点、占位账认令牌派生（线N改判），旧187/168 零残留。
 if census @+ =0 'padding(.top, 168)' @f "$SRC" @f "$EVIEWALL" @. @+ =0 '? 168 : 0' @f "$SRC" @f "$EVIEWALL" \
    @. \
-   && census @f "$EVIEWALL" 'ui.viewH - 195' P 'ui.viewH - 179' P \
-   '? duoChrome.editorTopPad : 0' AF 'duoChrome.editorTopPad' P; then
+   && census @f "$EVIEWALL" '- editorTopPadNow' P 'editorBottomPad(dual: false)' P \
+   'editorBottomPad(dual: true)' P '? duoChrome.editorTopPad : 0' AF 'duoChrome.editorTopPad' P; then
   ok "T17-12 正文顶距栏内四落点 + 占位账同步"
 else
   bad "T17-12 正文顶距落点不齐或旧账残留"
@@ -1034,7 +1034,7 @@ if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 \
    @f MomentSubpageLayout.swift 'duo.gridCols' =1 \
    'gridContainerCap' P \
    @f MomentSettingsLanguage.swift '.cardColumns > 1' =1 \
-   'LazyVGrid(' =1 'followCard' P 'langCard(code)' P \
+   'LazyVGrid(' =1 'followCard' P 'langCard(key)' P \ # 线N改判：声明表迭代行键
    @f MomentTextSize.swift 'Icons.textformatSize' =1 \
    '.iconToken(.row' '>1'; then
   ok "SPB-2 回收首页式网格+瘦条置顶+分组（谓词/卡面/计数单源）+语言双列"

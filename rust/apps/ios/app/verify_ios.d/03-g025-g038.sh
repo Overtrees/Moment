@@ -1053,7 +1053,8 @@ fi
 # 头像恐龙构图原在本条的字面锁（size−8 底对齐）已改判——用户2026-11-28 参考图定案改比例常数构图，机
 # 硬编清理 A 路：认搜索三面派生（inline 展开/触发钮/键盘胶囊逐面在位）。
 ha_pill30=$(printf '%s' "$CAP30" | partA eq - '.glassControl(radius: Radius.pill)' 'private var searchCapsule' '触发钮恒在层级' 'struct HomeSearchKeyboardCapsule')
-if census @e CT30 "$CT30" '.overlayCard(radius: Radius.panelS)' PF '.glassCard(radius: 20)' AF @e CAP30 \
+# 线N改判：标题胶囊认glassControl铬面档（浮层overlay档退役，2026-12-28真机）
+if census @e CT30 "$CT30" '.glassControl(radius: Radius.panelS)' PF '.overlayCard' AF '.glassCard(radius: 20)' AF @e CAP30 \
    "$CAP30" '.glassControl(radius: Radius.pill)' "=${ha_pill30}F" '.overlayCard(radius: Radius.pill)' AF && [ "$ha_pill30" -gt 1 ]; then
   ok "F30-9 紧凑 overlay 档 + 搜索三面 glassControl pill（inline展开/触发/键盘胶囊）"
 else
@@ -1695,10 +1696,10 @@ fi
 # 一处、调用恰三处（打开守卫/原子尾随/删块兜底）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 硬编清理 A 路：认补段上下文集派生（打开守卫/原子尾随/删块兜底逐路在位）。
-ha_emptypara=$(( $(partA eq MomentEditorModel.swift 'Self.emptyParagraphNode()' '空文档打开守卫' '原子块收尾时物化尾随空段') + $(partA eq MomentEditorModelBlocks.swift 'Self.emptyParagraphNode()' 'func deleteBlock') ))
+ha_emptypara=$(( $(partA eq MomentEditorModel.swift 'Self.emptyParagraphNode()' '空文档打开守卫' '原子块收尾时物化尾随空段') + $(partA eq MomentEditorModelBlocks.swift 'Self.emptyParagraphNode()' 'func deleteBlock') + $(partA eq MomentEditorModelMd.swift 'Self.emptyParagraphNode()' 'func focusNewParagraph') )) # 线N改判：空栏落焦路入派生
 if census @f "$EMODELALL" 'EDIT empty doc seeded' P 'static func emptyParagraphNode' =1 \
    'Self.emptyParagraphNode()' "=$ha_emptypara" && [ "$ha_emptypara" -gt 1 ]; then
-  ok "E4-2 空 doc 打开守卫 + emptyParagraphNode 单点（定义 1 / 调用 3）"
+  ok "E4-2 空 doc 打开守卫 + emptyParagraphNode 单点（定义 1 / 调用认四路派生）"
 else
   bad "E4-2 空 doc 守卫或空段单点漂移"
 fi
@@ -2498,7 +2499,8 @@ RS36=MomentRescue.swift
 ha_w246=$(( $(partA eq MomentEditorViewPanels.swift 'frame(width: 246)' 'ui.showBgSheet = true' 'ui.menuPanelH = newH') + $(partA eqf - 'frame(width: 246' MomentExportPanel.swift) ))
 # 2026-12-28 [386] 改判：瓦高 tileH 单源（220/366），白名单计数口径不变。
 ha_h366=$(partA eq MomentBlockViews.swift 'frame(height: tileH)' 'struct GalleryBlockView' 'private func galleryTile')
-if census @f "$EVIEWALL" 'frame(width: 216' =1F 'frame(width: 246' "=${ha_w246}F" @f "$BVIEWSALL" 'frame(height: 188)' \
+# 线N改判：216菜单面板宽认place.width派生panelW（固定宽退役）
+if census @f "$EVIEWALL" 'frame(width: panelW)' =1F 'frame(width: 216' =0F 'frame(width: 246' "=${ha_w246}F" @f "$BVIEWSALL" 'frame(height: 188)' \
    =1F 'frame(height: tileH)' "=${ha_h366}F" @f "$RS36" 'frame(width: 104' =1F && [ "$ha_w246" -gt 1 ] && [ "$ha_h366" -gt 1 ]; then
   ok "DT36-7 固定尺寸文字容器白名单计数守恒（5 类在册）"
 else

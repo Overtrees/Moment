@@ -1057,9 +1057,9 @@ if emodel.count("static func utf16Offset") != 2:
     problems.append("AU129-1 utf16Offset def != 2")
 if "ScalarGrapheme.utf16Offset(" not in emodel:
     problems.append("AU129-1 utf16Offset not delegating")
-_u16_forms = ["let caretNow = EditorModel.utf16Offset(",
-              "let selEnd = EditorModel.utf16Offset(",
-              "let caret = EditorModel.utf16Offset("]
+# 线N改判：etext消费形认loc/endLoc双落点
+_u16_forms = ["let loc = EditorModel.utf16Offset(",
+              "let endLoc = EditorModel.utf16Offset("]
 if etext.count("EditorModel.utf16Offset(") != sum(etext.count(x) for x in _u16_forms) \
         or any(x not in etext for x in _u16_forms):
     problems.append("AU129-1 utf16Offset uses drift (%d)"
@@ -1690,7 +1690,7 @@ else:
     if ".onLongPressGesture" in ab:
         problems.append("AV139-3 retired gesture residue")
     # 改判（2026-12-09 大屏批）：头像 72×chromeScale，蓝环半径 36 同乘令牌。
-    if "EditStroke(faceRadius: 36 * duo.chromeScale)" not in ab:
+    if "EditStroke(faceRadius: duo.editorDockHeight / 2)" not in ab: # 线N改判：半径认坞高半派生
         problems.append("AV139-3 edit stroke missing")
     _ice_forms = ["if editor.isCardEditing(",
                   "enabled: !editor.isCardEditing(",

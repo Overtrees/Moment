@@ -246,7 +246,7 @@ if census @e SBPIX "$SBPIX" 'func bandStrip(' =1 'class StatusBarBandSampler' =1
    'func setBandContentSource(' =1 'func consumeBandOutcome(' =1 \
    'entry.surface == .root || entry.surface == .editor' =1 'bandDeferSurface' "=$ha_banddefer" @e SBEDT "$SBEDT" \
    'StatusBarEngine.shared.inputChanged()' =2 @e SBAPP2E "$SBAPP2E" 'scrollProbe(column: 0)' =1 \
-   'scrollProbe(column: 1)' =1 'bandTriggerProbe' =0 'if moved {' =1 @e SBAPP2H "$SBAPP2H" 'func noteHomeScrolled(' =1 \
+   'scrollProbe(column: 1)' =1 'bandTriggerProbe' =0 'if moved {' =2 # 线N改判：手势+带采样双moved支 @e SBAPP2H "$SBAPP2H" 'func noteHomeScrolled(' =1 \
    'noteHomeScrolled(d)' =1 \
    && [ "$(( $(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2E" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2H" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(grep -v '^[[:space:]]*//' "$IMGVALL" | grep -c 'StatusBarEngine.shared.inputChanged()') ))" = 8 ] && [ "$ha_bandsampler" -gt 1 ] && [ "$ha_banddefer" -gt 1 ]; then
   ok "SB-19 带下内容采样（条带采样器 + 根容器登记 + 引擎带内容优先 + 滚动触发三线即时评估 + inputChanged 普查 8）"
@@ -731,8 +731,8 @@ if [ "$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 126)' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 0 ] \
    && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 0 ] \
-   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 5 ]; then
-  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=5：编辑标题胶囊/背景底表/多选导出题+锁定提示+行，锁定批提示行同底表内距+1，2026-12-27 改判）"
+   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 6 ]; then # 线N登记：插件详情页眉横距同档+1
+  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=6：编辑标题胶囊/背景底表/多选导出题+锁定提示+行/插件详情页眉，线N登记）"
 else
   bad "PF61-2 内容框普查漂移（定义=$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)/$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l) 顶126=$(grep -h 'padding(.top, 126)' ./*.swift | wc -l) 顶81=$(grep -h 'padding(.top, 81)' ./*.swift | wc -l) 720框=$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l) 横20=$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)）"
 fi
@@ -1322,8 +1322,8 @@ fi
 # 锚优先（行底 +10）与异块回退门（slashAnchorBlockId == blk?.id）全在位。
 EB63SEG_SL=$(awk '/var slashLayer/ {f=1} f {print} f && /^    }$/ {exit}' "$EVIEWALL")
 if census @f "$EMODELALL" 'var slashAnchorBlockId: String?' P @e EB63SEG_US "$EB63SEG_US" \
-   'slashAnchorBlockId = block.id' P @f "$ETEXTALL" 'caretLineTop: caretLineTop,' P @e EB63SEG_SL \
-   "$EB63SEG_SL" 'editor.slashAnchorBlockId == blk?.id' P 'editor.slashAnchorBottomY + 10' P \
+   'notePanelAnchor(blockId: block.id,' P # 线N改判：锚写认notePanelAnchor单点 @f "$ETEXTALL" 'caretLineTop: caretLineTop,' P @e EB63SEG_SL \
+   "$EB63SEG_SL" 'editor.slashAnchorBlockId == blk?.id' P 'anchorRect!.maxY + 10' P \ # 线N改判：行锚矩形底+10
    ': top + bh + 10' P; then
   ok "EB63-9 斜杠面板纵向锚 = 光标行（缺失/异块回退块底）"
 else

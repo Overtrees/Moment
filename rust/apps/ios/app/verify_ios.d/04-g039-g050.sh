@@ -161,7 +161,8 @@ else
 fi
 # BRP40-3 空集如实呈现：设置页已配对分支含bridge.scopes_none 渲染点；旧三元兜底式（空集断言成只读）
 # 零残留。
-if census @f MomentBridgeExtUX.swift 'bridge.scopes_none' P 'scopes.isEmpty ? Lang.t("bridge.scope_read")' =0F; then
+# 线N改判：空集不冒充只读认状态摘要不拼scope_read+未授格显锁（permCell），scopes_none呈现退役
+if census @f MomentBridgeExtUX.swift 'bridge.state_connected' P 'scopes.isEmpty ? Lang.t("bridge.scope_read")' =0F 'bridge.scope_read' =0F @f MomentBridgeSettings.swift 'permCell(.eye' P; then
   ok "BRP40-3 scopes 空集如实呈现 + 旧兜底零残留"
 else
   bad "BRP40-3 scopes 空集呈现漂移或旧兜底回潮"
@@ -315,10 +316,10 @@ else
 fi
 # E43-6 标题 Esc 组字守卫（m-01）：TTF 组字态声明 1 + 维护写点 2、handleEscape 标题支检查 1。
 # 取段沿革：拆分 B13 后 handleEscape 随EditorHeaderView 迁 MomentEditorView
-E43SEG_ESC=$(awk '/private func handleEscape/ {f=1} f {print} f && /^}$/ {exit}' "$EVIEWALL")
-# 硬编清理 A 路：认双维护写点派生（键入回写/选区变更逐点在位）。
-ha_composing=$(partA eq TitleTextField.swift 'control.composing = f.markedTextRange != nil' 'func editingChanged' 'func textFieldDidChangeSelection')
-if census @f "$TFIELD" 'var composing = false' =1 'control.composing = f.markedTextRange != nil' "=$ha_composing" @e \
+E43SEG_ESC=$(awk '/private func handleEscape/ {f=1} f {print} f && /^}$/ {exit}' MomentEditorHeader.swift)
+# 线N改判：组字态维护认noteComposeState单点双写点派生（键入/选区变更）。
+ha_composing=$(partA eq TitleTextField.swift 'control.composing = f.noteComposeState(' 'func editingChanged' 'func textFieldDidChangeSelection')
+if census @f "$TFIELD" 'var composing = false' =1 'control.composing = f.noteComposeState(' "=$ha_composing" @e \
    E43SEG_ESC "$E43SEG_ESC" 'titleControl.composing' =1 && [ "$ha_composing" -gt 1 ]; then
   ok "E43-6 标题 Esc 组字守卫（m-01）"
 else

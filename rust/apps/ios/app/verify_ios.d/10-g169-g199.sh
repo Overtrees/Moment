@@ -399,7 +399,8 @@ else
 fi
 # FC174-4 落点投递等价：认领成功后的光标投递仍走 utf16Offset 单点 +
 # pendingCaret-Offset/focusCaretEnd 既有分支（行为等价锁）。
-if census @f "$ETEXTALL" 'EditorModel.utf16Offset' P 'ed.focusCaretEnd' P 'ed.pendingSelectionLength' P; then
+# 线N改判：投递字段消费迁模型族（focusCaretEnd/pendingSelectionLength认EMODELALL）
+if census @f "$ETEXTALL" 'EditorModel.utf16Offset' P @f "$EMODELALL" 'focusCaretEnd' P 'pendingSelectionLength' P; then
   ok "FC174-4 落点/选长投递口径不变"
 else
   bad "FC174-4 落点投递漂移"

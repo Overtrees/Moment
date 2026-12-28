@@ -20,6 +20,7 @@ A_FILES = [
     "MomentBridgeAdvanced.swift",
     "MomentBridgeExtUX.swift",
     "MomentBridgeScopeEditor.swift",
+    "MomentBridgePluginDetail.swift",
     "MomentBridgePluginSettings.swift",
     "MomentBridgePluginStoreFilter.swift",
     "MomentPermissionsView.swift",
@@ -104,15 +105,17 @@ def check(overrides=None):
     need("SubpageTier.minColumnWidth" in ext
          and "SubpageTier.cardGutter" in ext,
          "pairing threshold not token-derived")
-    # SZ216 拆分改判（2026-12-27）：scope sheet
-    # 随 BridgeScopeEditorView 迁
-    # MomentBridgeScopeEditor.swift，detail 留
-    # ExtUX——两面各一 ScrollView 逐面点名，
-    # 任一面丢滚动即红（原 ExtUX 内 >=2）。
+    # 线N改判：detail/scope双列滚动认共享
+    # SheetDualColumn组件（栏内独立滚动单源
+    # 在SubpageLayout），两面各消费组件、组件
+    # 本体含ScrollView，任一面退组件即红。
     scope = read("MomentBridgeScopeEditor.swift",
                  overrides)
-    need(ext.count("ScrollView {") >= 1
-         and scope.count("ScrollView {") >= 1,
+    detail = read("MomentBridgePluginDetail.swift",
+                  overrides)
+    need("SheetDualColumn" in scope
+         and "SheetDualColumn" in detail
+         and layout.count("ScrollView {") >= 1,
          "detail/scope sheets missing scroll")
 
     plug = read("MomentBridgePluginSettings.swift", overrides)
@@ -139,8 +142,8 @@ def check(overrides=None):
          and "showBridge" not in perm,
          "permissions interlink sheet back")
     need("settingsTwoColumn" in perm
-         and "requestKinds" in perm
-         and "declaredKinds" in perm,
+         and "requestItems" in perm
+         and "declaredItems" in perm,
          "permissions two-column groups missing")
 
     rescue = read("MomentRescue.swift", overrides)

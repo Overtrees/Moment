@@ -522,6 +522,10 @@ extension EditorView {
         Color.clear
             .frame(minHeight: 220, maxHeight: .infinity)
             .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                Lang.t("a11y.tap_to_edit"))
+            .accessibilityAddTraits(.isButton)
             .onTapGesture {
                 let lo = max(0, min(range.lowerBound,
                                     editor.blocks.count))

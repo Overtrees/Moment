@@ -639,6 +639,7 @@ struct NoteLockGateView: View {
 /// 居中锁图标+通用文案表意（2026-12-28 真机图纯底色后台卡空白，
 /// 与 Web lock-shield 同构），图标认门面同形同色同尺寸淡出不跳位。
 struct NoteLockPrivacyShieldView: View {
+    @EnvironmentObject private var langStore: LangStore
     @ScaledMetric(relativeTo: .footnote) private var f13: CGFloat = 13
     var body: some View {
         ZStack {

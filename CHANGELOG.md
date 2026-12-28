@@ -13,6 +13,8 @@
 
 ## 未发布
 
+- CI 静态存量清账批三（2026-12-28，线 N）：几何/面板锚锁改判认令牌派生（J1-2/T17-12/T15-8/EB63-9/F30-9/DT36-7）、SPB-2/SPB-5 子页容器改判认 SheetDualColumn 共享滚动、PF61-2 横距登记、BRP40-3 空集不冒充只读改判、E43-6/E4-2/SB-19/AU129/FC174-4/AV139 消费形改判；产品治两处：锁定遮屏补 LangStore 观察（IL197）、编辑热区补无障碍元素（AX218）。
+
 - CI 静态存量清账批二（2026-12-28，线 N）：设置簇锁改判认 settingsRows 声明表与 rootCard 单点（G/S1/SR-2/SR-3/SR-5/W18-5/PC44-6/RB151，段函数整替后锁认旧式）、桥/权限页构造带互链参改判（B16-7/BR126）、B16-3 工具枚举补四件与协议清单镜像（B25-10）、设置写白名单改判三键（B16-16）。
 
 - CI 静态存量清账批一（2026-12-28，线 N）：三新文件入册（MomentBridgePluginAttachments/MomentEditorCompose/MomentEditorSelectAll 各增一遍 primary+全遍输入+链接，锚值 312→315，附件文件此前不在构建名单为真缺陷）、DiagCoverage 认领四文件、B16-24 清单哈希按 65 件复算+连接器 ALLOWED 补四件、@State 三处迁 ObservableObject 状态盒（fieldFocus/linkFieldFocused/atomDraftFocused，$ 投影改 Binding）、7c 豁免登记三键、I5 sim 夹具豁免随立。静态红 80→批一后复跑核账，Swift 真编译待 CI、真机终判未报。

@@ -1585,11 +1585,10 @@ if census @f "$EMODELALL" 'func handleKey' P 'func crossBlockArrow' P 'func text
 else
   bad "J1-1 跨块导航机制缺件"
 fi
-# J1-2 热区整页化：固定 220 高旧形零残留、弹性热区 + 三形态 minHeight 占位账在位（账值随 L-7正文顶
-# 168→155 同步改判：208/192/200 →195/179/187）。
+# J1-2 热区整页化：固定 220 高旧形零残留、弹性热区 + 三形态 minHeight 占位账在位（线N改判：占位账认editorTopPadNow/editorBottomPad令牌派生，硬编195/179退役）。
 if census @f "$SRC" 'frame(height: 220)' A @f "$EVIEWALL" 'frame(height: 220)' A \
-   'minHeight: 220, maxHeight: .infinity' P 'ui.viewH - 195' P 'ui.viewH - 179' P \
-   'let colMinH = max(0, ui.viewH' P '- duoChrome.editorTopPad - 24)' P 'minH: max(0, colMinH - 7)' =2 \
+   'minHeight: 220, maxHeight: .infinity' P '- editorTopPadNow' P 'editorBottomPad(dual: false)' P \
+   'let colMinH = max(0, ui.viewH' P 'editorBottomPad(dual: true)' P 'minH: max(0, colMinH - 7)' =2 \
    'EDIT canvas focus ->' P; then
   ok "J1-2 整页落焦（弹性热区 + 三形态占位账）"
 else
@@ -2338,7 +2337,8 @@ else
 fi
 # T15-8 键盘编排（治 S3）：内容层键盘安全区免疫 +落定底距通道在位，单列底距账含 kbPad。沿革：拆分
 # B13 后三腿随 EditorView 迁MomentEditorView.swift，改指 $EVIEW（锁
-if census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' P 'var kbPad: CGFloat' P 'kbVisible ? kbHeight : 0' P 'func settleKbPad' A '40 + ui.kbPad' \
+if census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' P 'var kbPad: CGFloat' P 'kbVisible ? kbHeight : 0' P 'func settleKbPad' A 'editorKbBottomPad(dual: false,' \
+   P 'kbPad: ui.kbPad' \
    P; then
   ok "T15-8 编辑区键盘免疫 + kbPad 落定一次应用"
 else
