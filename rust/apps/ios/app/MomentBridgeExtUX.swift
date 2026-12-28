@@ -759,13 +759,28 @@ extension BridgePluginSectionView {
             if let item = store.installed
                 .first(where: { $0.id == id }) {
                 VStack(alignment: .leading, spacing: 14) {
-                    detailPrimary(
-                        Lang.t(ui.runningId == id
+                    if item.package.needsManualRun {
+                        detailPrimary(
+                            Lang.t(ui.runningId == id
+                                ? "bridge.plugin_running"
+                                : "bridge.plugin_run"),
+                            enabled: item.enabled
+                                && ui.runningId == nil
+                        ) { run(item) }
+                    } else {
+                        // 只读盘点类安装即生效不设
+                        // 运行钮（判据 needsManualRun）。
+                        Text(Lang.t(ui.runningId == id
                             ? "bridge.plugin_running"
-                            : "bridge.plugin_run"),
-                        enabled: item.enabled
-                            && ui.runningId == nil
-                    ) { run(item) }
+                            : "bridge.plugin_auto_effective"))
+                            .font(FontFactory.font(
+                                size: f13, weight: .regular))
+                            .foregroundStyle(T.textSecondary)
+                            .padding(16)
+                            .frame(maxWidth: .infinity,
+                                alignment: .leading)
+                            .glassCard(radius: Radius.panel)
+                    }
                     HStack {
                         Text(Lang.t(
                             "bridge.plugin_enabled"))
@@ -777,6 +792,8 @@ extension BridgePluginSectionView {
                             get: { item.enabled },
                             set: {
                                 store.setEnabled(id, $0)
+                                if $0, !item.package
+                                    .needsManualRun { run(item) }
                             }))
                             .labelsHidden()
                             .tint(T.switchOn)
@@ -791,7 +808,13 @@ extension BridgePluginSectionView {
                         .config.isEmpty {
                         BridgePluginConfigForm(
                             manifest: item.package
-                                .manifest)
+                                .manifest,
+                            onSaved: {
+                                // 配置保存立即生效：只读
+                                // 类自动重跑，副作用不代跑。
+                                if item.enabled, !item.package
+                                    .needsManualRun { run(item) }
+                            })
                     }
                     // 命令位逐插件授权（默认关，
                     // PHASE3 §3；无声明不呈现）。

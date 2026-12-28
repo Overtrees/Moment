@@ -14,6 +14,7 @@ struct BridgePluginConfigForm: View {
     @ObservedObject private var weatherService =
         WeatherService.shared
     let manifest: BridgePluginManifest
+    var onSaved: (() -> Void)? = nil
     // 工具链无 @State 宏插件，表单态走 ObservableObject 盒（全仓纪律）。
     final class FormUI: ObservableObject {
         @Published var states:
@@ -376,6 +377,7 @@ struct BridgePluginConfigForm: View {
             ui.notice = Lang.t("bridge.plugin_config_saved")
             ui.noticeOk = true
             reload()
+            onSaved?()
         case .failure:
             ui.notice = Lang.t("bridge.plugin_config_invalid")
             ui.noticeOk = false

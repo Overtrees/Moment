@@ -145,6 +145,21 @@ checks = {
   "switch_on_mutation_red":
       ".tint(T.switchOn)" not in pl.replace(
           ".tint(T.switchOn)", ".tint(T.accent)"),
+  "run_mode_audit":
+      "needsManualRun" in open(
+          "MomentBridgePluginStoreFilter.swift").read()
+      and "needsManualRun" in open(
+          "MomentBridgeExtUX.swift").read()
+      and "plugin_auto_effective" in open(
+          "MomentBridgeExtUX.swift").read()
+      and "function needsManualRun" in panel
+      and "maybeAutoRun" in panel
+      and all(p.get(
+          "bridge.plugin_auto_effective")
+          for p in packs.values()),
+  "run_mode_mutation_red":
+      "needsManualRun" not in panel.replace(
+          "needsManualRun", "alwaysRun"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

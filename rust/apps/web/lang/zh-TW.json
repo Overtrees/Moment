@@ -178,6 +178,7 @@
   "bridge.plugin_signed": "已簽名",
   "bridge.plugin_unsigned": "未簽名",
   "bridge.plugin_run": "執行",
+  "bridge.plugin_auto_effective": "安裝即生效，結果自動更新",
   "bridge.plugin_running": "執行中…",
   "bridge.plugin_permissions": "權限",
   "bridge.plugin_uninstall": "解除安裝",

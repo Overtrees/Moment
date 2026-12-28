@@ -492,6 +492,10 @@ struct BridgePluginSectionView: View {
                     get: { item.enabled },
                     set: {
                         store.setEnabled(item.id, $0)
+                        if $0, !item.package
+                            .needsManualRun {
+                            run(item)
+                        }
                     }))
                     .labelsHidden()
                     .tint(T.switchOn)
@@ -901,6 +905,14 @@ struct BridgePluginSectionView: View {
                 "bridge.plugin_installed",
                 ["name": pkg.manifest.name]),
                 ok: true)
+            // 只读盘点类安装即生效：自动运行
+            // 出结果（required 配置未填时宿主
+            // 拒跑明示，补填保存后自动重跑）。
+            if !pkg.needsManualRun,
+               let item = store.installed.first(
+                   where: { $0.id == pkg.id }) {
+                run(item)
+            }
         case .failure(let e):
             ui.notice = e.code
             showToast(Lang.t(

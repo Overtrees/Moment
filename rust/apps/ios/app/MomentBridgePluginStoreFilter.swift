@@ -124,3 +124,54 @@ extension BridgePluginSectionView {
     }
 
 }
+
+extension BridgePluginPackage {
+    /// 运行模式审计判据（2026-12-28 用户裁定
+    /// 全面审计 41 件）：声明工具无写层、无
+    /// 联网/分享/界面操控声明、脚本无确认/
+    /// 分享/联网/AI 外发调用、无命令/触发/
+    /// AI 声明者为只读盘点类——安装即生效
+    /// （安装/启用/配置保存自动运行出结果），
+    /// 详情不设运行钮；其余（建篇/删除/插入/
+    /// 发布准备/联网写入）副作用须用户择时，
+    /// 保留详情运行钮。判据认声明+正文外发
+    /// 面，不认插件 id 名单，新插件同判。
+    var needsManualRun: Bool {
+        let writeTools: Set<String> = [
+            "notes_create", "notes_soft_delete",
+            "notes_restore_deleted",
+            "notes_delete_permanent", "notes_batch",
+            "editor_insert_block",
+            "editor_update_block",
+            "editor_set_block_type",
+            "editor_delete_block",
+            "editor_move_block", "editor_open",
+            "editor_focus_block", "editor_save_now",
+            "settings_set_language",
+            "settings_set_toggle",
+            "settings_clear_weather_key",
+            "backup_restore_snapshot",
+            "ops_refresh", "ops_command_issue",
+            "ops_command_revoke",
+            "rescue_try_normal_start",
+            "rescue_arm_safe_mode",
+            "rescue_clear_caches",
+            "rescue_open_readonly",
+        ]
+        if !writeTools.isDisjoint(
+            with: manifest.tools) { return true }
+        if !manifest.network.isEmpty
+            || !manifest.net.isEmpty
+            || !manifest.share.isEmpty
+            || !manifest.uiDrive.isEmpty
+            || manifest.attachments { return true }
+        if !manifest.phase3.commands.isEmpty
+            || !manifest.phase3.triggers.isEmpty
+            || manifest.phase3.ai != nil {
+            return true
+        }
+        return [".confirm(", ".share(", ".net(",
+                ".ai(", ".uiDrive("]
+            .contains { body.contains($0) }
+    }
+}
