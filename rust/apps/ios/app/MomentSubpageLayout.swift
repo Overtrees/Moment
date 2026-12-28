@@ -460,6 +460,12 @@ enum SubpageLayout {
             + "-\(Int(gutter))-\(pageTag)-\(src)"
         guard key != lastLogged else { return }
         lastLogged = key
+        let edgeL = Int(LandscapeContentEdge
+            .edgeDistance(leading: true,
+                fallback: t.contentPadH))
+        let edgeR = Int(LandscapeContentEdge
+            .edgeDistance(leading: false,
+                fallback: t.contentPadH))
         DiagLog.shared.log(.info,
             "SUBPAGE tier=\(t.name) win="
             + "\(Int(win.width))x\(Int(win.height))"
@@ -471,12 +477,7 @@ enum SubpageLayout {
             + "\(Int(t.usableContentWidth(column)))"
             + " containerW=\(Int(container))"
             + " gutter=\(Int(gutter))"
-            + " edgeL=\(Int(LandscapeContentEdge"
-            + ".edgeDistance(leading: true,"
-            + " fallback: t.contentPadH)))"
-            + " edgeR=\(Int(LandscapeContentEdge"
-            + ".edgeDistance(leading: false,"
-            + " fallback: t.contentPadH)))"
+            + " edgeL=\(edgeL) edgeR=\(edgeR)"
             + " col=\(colName) page=\(pageTag) src=\(src)")
     }
 }

@@ -6,7 +6,7 @@
 
 | 项 | 现行状态 |
 |---|---|
-| iOS 现行包 | 2.2.0/276（源码 build；已交付包 275，276 出包中） |
+| iOS 现行包 | 2.2.0/277（源码 build；已交付包 276，277 出包中） |
 | Web 生产戳 | `ec6b1cf6d9` |
 | L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
