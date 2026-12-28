@@ -39,7 +39,14 @@ struct BridgePluginSkeletonSubsection:
 /// 骨架段声明（actions 子段按模式分表，
 /// 序即渲染序）。
 struct BridgePluginSkeletonSection: Identifiable {
+    /// 弹窗双列归栏（方案 A，2026-12-28
+    /// 用户定版）：宽档左头部·权限、右
+    /// 配置·高级·动作栏；窄档单列序不变。
+    enum Column: String {
+        case left, right
+    }
     let key: String
+    let column: Column
     let subsectionsByMode:
         [BridgePluginDetailMode:
             [BridgePluginSkeletonSubsection]]
@@ -47,11 +54,13 @@ struct BridgePluginSkeletonSection: Identifiable {
 
     init(
         key: String,
+        column: Column = .left,
         subsectionsByMode:
             [BridgePluginDetailMode:
                 [BridgePluginSkeletonSubsection]] = [:]
     ) {
         self.key = key
+        self.column = column
         self.subsectionsByMode = subsectionsByMode
     }
 }
@@ -133,7 +142,8 @@ enum BridgePluginSkeleton {
         [BridgePluginSkeletonSection] = [
         .init(key: "header"),
         .init(key: "permissions"),
-        .init(key: "actions", subsectionsByMode: [
+        .init(key: "actions", column: .right,
+              subsectionsByMode: [
             .installed: [
                 .init(key: "enableConfig"),
                 .init(key: "advanced", children: [

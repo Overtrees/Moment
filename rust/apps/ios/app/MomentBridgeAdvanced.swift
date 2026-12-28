@@ -364,27 +364,41 @@ struct BridgeStatusView: View {
     }
     private func callDetail(
         _ call: BridgeCallRecord) -> some View {
-        // sheet 加滚动：横屏 medium detent 下
-        // 内容不裁切（272 批同族修复）。
-        ScrollView {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Lang.t("bridge.adv_call_detail"))
-                .font(FontFactory.font(
-                    size: f16, weight: .bold))
-                .foregroundStyle(T.textMain)
-            detailLine(Lang.t("tool." + call.tool),
-                       BridgeCallLabel.result(call.code))
-            detailLine(BridgeCallLabel.source(call.source),
-                       "\(call.ms)ms")
-            detailLine(timeText(call.atMs),
-                       store.developerMode
-                           ? call.code : "")
-        }
-        .padding(20)
-        // 横屏满幅限宽居中+玻璃底遮蔽，
-        // 同权限调整 sheet（2026-12-28）。
-        .frame(maxWidth: 560, alignment: .leading)
-        .frame(maxWidth: .infinity)
+        // 弹窗内双列（方案 A 全弹窗扩围）：
+        // 宽档左工具·结果、右来源·耗时·
+        // 时间，标题胶囊居中顶认
+        // chromeTopPad+4 与底页同高；窄档
+        // 单列序/内距逐值不变。
+        ZStack(alignment: .top) {
+            SheetDualColumn(padH: 20, topPad: 20,
+                            bottomPad: 20) {
+                if !SheetDualColumn<EmptyView,
+                        EmptyView>.dual {
+                    Text(Lang.t(
+                        "bridge.adv_call_detail"))
+                        .font(FontFactory.font(
+                            size: f16, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                }
+                detailLine(Lang.t("tool." + call.tool),
+                           BridgeCallLabel.result(
+                               call.code))
+            } right: {
+                detailLine(BridgeCallLabel.source(
+                               call.source),
+                           "\(call.ms)ms")
+                detailLine(timeText(call.atMs),
+                           store.developerMode
+                               ? call.code : "")
+            }
+            if SheetDualColumn<EmptyView,
+                    EmptyView>.dual {
+                CompactTitle(text: Lang.t(
+                    "bridge.adv_call_detail"))
+                    .padding(.top,
+                        DuoChrome.shared.chromeTopPad
+                            + 4)
+            }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

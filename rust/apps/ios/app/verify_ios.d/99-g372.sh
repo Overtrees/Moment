@@ -120,7 +120,8 @@ checks = {
       "RowChevron" not in pl[pl.find(
           "private func indexRow"):pl.find(
           "func downloadFromIndex")]
-      and "bridge.plugin_detail" in pl
+      and "bridge.plugin_detail" in code(
+          "MomentBridgePluginSkeleton.swift")
       and all(p.get("bridge.plugin_detail")
               for p in packs.values()),
   "refresh_glass_same_tier":
@@ -278,7 +279,7 @@ checks = {
           "MomentBridgePluginDetail.swift")
       and "ZStack(alignment: .top)" in code(
           "MomentBridgePluginDetail.swift")
-      and ".padding(.top, 74)" in code(
+      and "SheetDualColumn" in code(
           "MomentBridgePluginDetail.swift"),
   "detail_sheet_glass_mutation_red":
       "Color.clear.overlayCard(radius: 0)" not in
@@ -290,21 +291,20 @@ checks = {
       # 底认浮层玻璃遮蔽双栏底页、内容
       # 限宽居中不拉满；调用详情同族。
       "Color.clear.overlayCard(radius: 0)" in bs
-      and ".frame(maxWidth: 560" in code(
+      and "SheetDualColumn" in code(
           "MomentBridgeScopeEditor.swift")
       and "Color.clear.overlayCard(radius: 0)"
           in code("MomentBridgeAdvanced.swift")
-      and ".frame(maxWidth: 560" in code(
+      and "SheetDualColumn" in code(
           "MomentBridgeAdvanced.swift"),
   "scope_sheet_glass_mutation_red":
       "Color.clear.overlayCard(radius: 0)" not in
       bs.replace(
           "Color.clear.overlayCard(radius: 0)",
           "Color.clear", 1)
-      or ".frame(maxWidth: 560" not in code(
+      or "SheetDualColumn" not in code(
           "MomentBridgeScopeEditor.swift").replace(
-          ".frame(maxWidth: 560",
-          ".frame(maxWidth: .infinity"),
+          "SheetDualColumn", "SheetSingle"),
   "detail_ux_mutation_red":
       "detailChrome" not in code(
           "MomentBridgePluginDetail.swift").replace(
@@ -312,6 +312,56 @@ checks = {
       and "Icons.xmark" in (
           code("MomentBridgePluginDetail.swift")
           + "Icons.xmark"),
+  "sheet_dual_column":
+      # 方案 A 弹窗内双列+页眉对齐底页：
+      # 骨架 column 归栏双端同键、共享组件
+      # 谓词认 bridgeTwoColumn/槽距/呼吸令
+      # 牌、详情返回入右竖栏标题胶囊同高、
+      # Web mn-detail-cols 容器双列+关闭钮
+      # 顶认 landscape-chrome-top。
+      "column: .right" in code(
+          "MomentBridgePluginSkeleton.swift")
+      and "struct SheetDualColumn" in code(
+          "MomentSubpageLayout.swift")
+      and "bridgeTwoColumn" in code(
+          "MomentSubpageLayout.swift")
+      and "groupGutter" in code(
+          "MomentSubpageLayout.swift")
+      and "contentTop" in code(
+          "MomentSubpageLayout.swift")
+      and "railColumnWidth" in code(
+          "MomentBridgePluginDetail.swift")
+      and "chromeTopPad + 4" in code(
+          "MomentBridgePluginDetail.swift")
+      and "chromeTopPad + 4" in code(
+          "MomentBridgeScopeEditor.swift")
+      and "mn-detail-cols" in panel
+      and 'column: "right"' in panel
+      and "landscape-chrome-top" in panel,
+  "sheet_dual_mutation_red":
+      "struct SheetDualColumn" not in code(
+          "MomentSubpageLayout.swift").replace(
+          "struct SheetDualColumn",
+          "struct SheetSingleColumn")
+      and "mn-detail-cols" not in panel.replace(
+          "mn-detail-cols", "mn-detail-single"),
+  "sheet_dual_all_surfaces":
+      # 全弹窗普查（方案 A 扩围）：自定义
+      # sheet 逐个认 SheetDualColumn（详情/
+      # 权限/调用详情/导出选项/多选导出），
+      # 指南已 ChromeView 双列网格、系统
+      # 选择器/分享/alert/dialog 认系统面
+      # 不自研双列（登记豁免）。
+      all("SheetDualColumn" in code(f) for f in (
+          "MomentBridgePluginDetail.swift",
+          "MomentBridgeScopeEditor.swift",
+          "MomentBridgeAdvanced.swift",
+          "MomentExportPanel.swift",
+          "MomentHomeMultiSelect.swift"))
+      and "cardGrid" in code(
+          "MomentUserGuide.swift")
+      and "ShareSheet" in code(
+          "MomentEditorView.swift"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

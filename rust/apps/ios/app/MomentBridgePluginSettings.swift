@@ -41,6 +41,7 @@ struct BridgePluginSectionView: View {
             containerW: innerW,
             gutter: SubpageTier.cardGutter)
     }
+    @ObservedObject var duo = DuoChrome.shared
     @ObservedObject var bridge =
         BridgeCoordinator.shared
     @ObservedObject var store =

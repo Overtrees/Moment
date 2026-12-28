@@ -617,90 +617,117 @@ extension ListView {
         }
     }
 
-    var multiExportStageList: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(multiSelect.sheetStage == .format
-                 ? Lang.t("export.title")
-                 : Lang.t("list.multi_package"))
-                .font(FontFactory.font(
-                    size: groupFontSize + 2, weight: .bold))
-                .foregroundStyle(T.textMain)
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-                .padding(.bottom, 8)
-            // 锁定预告（批二）：选集含锁定篇先明
-            // 示含 N 篇、导出前需验证，不点到最后
-            // 才突袭系统提示；验证中转圈+行禁用。
-            if multiLockedCount > 0 {
-                HStack(spacing: 6) {
-                    // 图标纯装饰（过渡优化批三统
-                    // 一）：语义认预告文案。
-                    if multiSelect.lockVerifying {
-                        ProgressView()
-                            .accessibilityHidden(true)
-                    } else {
-                        Image(systemName:
-                            Icons.lockFill)
-                            .accessibilityHidden(true)
-                    }
-                    Text(multiSelect.lockVerifying
-                         ? Lang.t("lock.verifying")
-                         : Lang.tf(
-                            "lock.export_notice",
-                            ["n":
-                                "\(multiLockedCount)"]))
+    @ViewBuilder
+    private var multiExportTitle: some View {
+        Text(multiSelect.sheetStage == .format
+             ? Lang.t("export.title")
+             : Lang.t("list.multi_package"))
+            .font(FontFactory.font(
+                size: groupFontSize + 2, weight: .bold))
+            .foregroundStyle(T.textMain)
+    }
+    @ViewBuilder
+    private var multiLockNotice: some View {
+        if multiLockedCount > 0 {
+            HStack(spacing: 6) {
+                if multiSelect.lockVerifying {
+                    ProgressView()
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: Icons.lockFill)
+                        .accessibilityHidden(true)
                 }
-                .font(FontFactory.font(
-                    size: groupFontSize - 2,
-                    weight: .regular))
-                .foregroundStyle(T.glassSubtitle)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
+                Text(multiSelect.lockVerifying
+                     ? Lang.t("lock.verifying")
+                     : Lang.tf(
+                        "lock.export_notice",
+                        ["n": "\(multiLockedCount)"]))
             }
-            if multiSelect.sheetStage == .format {
-                multiExportRow(
-                    glyph: .markdown,
-                    title: Lang.t("export.md"),
-                    detail: Lang.t("export.md_detail")) {
-                    multiSelect.mdFormBundle =
-                        multiSelect.mdRecommendBundle
-                    multiSelect.mdFormUser = false
-                    multiSelect.sheetStage = .mdOptions
-                }
-                multiExportRow(
-                    glyph: .html,
-                    title: Lang.t("export.html"),
-                    detail: Lang.t("export.html_detail")) {
-                    multiSelect.sheetStage = .htmlOptions
-                }
-                multiExportRow(
-                    glyph: .pdf,
-                    title: Lang.t("export.pdf"),
-                    detail: Lang.t("export.pdf_detail")) {
-                    chooseMultiFormat("pdf")
-                }
-            } else {
-                multiExportRow(
-                    glyph: .zip,
-                    title: Lang.t("list.multi_zip"),
-                    detail: Lang.t(multiSelect.format == "md-bundle"
-                        ? "list.multi_md_bundle_zip_detail"
-                        : "list.multi_zip_detail")) {
-                    chooseMultiPackage(.zip)
-                }
-                multiExportRow(
-                    glyph: .merge,
-                    title: Lang.t("list.multi_merge"),
-                    detail: Lang.t(multiSelect.format == "md-bundle"
-                        ? "list.multi_md_bundle_merge_detail"
-                        : "list.multi_merge_detail")) {
-                    chooseMultiPackage(.merge)
-                }
-            }
-            Spacer(minLength: 0)
+            .font(FontFactory.font(
+                size: groupFontSize - 2,
+                weight: .regular))
+            .foregroundStyle(T.glassSubtitle)
         }
-        .frame(maxWidth: .infinity,
-               alignment: .leading)
+    }
+    @ViewBuilder
+    private var multiLeftRows: some View {
+        if multiSelect.sheetStage == .format {
+            multiExportRow(
+                glyph: .markdown,
+                title: Lang.t("export.md"),
+                detail: Lang.t("export.md_detail")) {
+                multiSelect.mdFormBundle =
+                    multiSelect.mdRecommendBundle
+                multiSelect.mdFormUser = false
+                multiSelect.sheetStage = .mdOptions
+            }
+            multiExportRow(
+                glyph: .html,
+                title: Lang.t("export.html"),
+                detail: Lang.t("export.html_detail")) {
+                multiSelect.sheetStage = .htmlOptions
+            }
+        } else {
+            multiExportRow(
+                glyph: .zip,
+                title: Lang.t("list.multi_zip"),
+                detail: Lang.t(multiSelect.format
+                    == "md-bundle"
+                    ? "list.multi_md_bundle_zip_detail"
+                    : "list.multi_zip_detail")) {
+                chooseMultiPackage(.zip)
+            }
+        }
+    }
+    @ViewBuilder
+    private var multiRightRows: some View {
+        if multiSelect.sheetStage == .format {
+            multiExportRow(
+                glyph: .pdf,
+                title: Lang.t("export.pdf"),
+                detail: Lang.t("export.pdf_detail")) {
+                chooseMultiFormat("pdf")
+            }
+        } else {
+            multiExportRow(
+                glyph: .merge,
+                title: Lang.t("list.multi_merge"),
+                detail: Lang.t(multiSelect.format
+                    == "md-bundle"
+                    ? "list.multi_md_bundle_merge_detail"
+                    : "list.multi_merge_detail")) {
+                chooseMultiPackage(.merge)
+            }
+        }
+    }
+    var multiExportStageList: some View {
+        ZStack(alignment: .top) {
+            SheetDualColumn(padH: 0, topPad: 20,
+                            bottomPad: 8) {
+                if !SheetDualColumn<EmptyView,
+                        EmptyView>.dual {
+                    multiExportTitle
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
+                }
+                multiLockNotice
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                multiLeftRows
+            } right: {
+                multiRightRows
+            }
+            if SheetDualColumn<EmptyView,
+                    EmptyView>.dual {
+                CompactTitle(text:
+                    multiSelect.sheetStage == .format
+                    ? Lang.t("export.title")
+                    : Lang.t("list.multi_package"))
+                    .padding(.top,
+                        DuoChrome.shared.chromeTopPad
+                            + 4)
+            }
+        }
         .disabled(multiSelect.lockVerifying)
     }
 

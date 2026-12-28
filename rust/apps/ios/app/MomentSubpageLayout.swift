@@ -731,3 +731,77 @@ enum SubpageTransition {
     /// 淡入淡出，不冒充 push 方向。
     static var fade: AnyTransition { .opacity }
 }
+
+/// 弹窗内双列共享组件（方案 A，2026-12-28
+/// 用户定版）：宽档（谓词认扩展主页双栏
+/// bridgeTwoColumn 同源：手机横屏/Duo 展开/
+/// iPad 入双列、手机竖屏单列）弹窗内等宽
+/// 两栏、槽距 groupGutter、栏内独立滚动，
+/// 无分隔线（非编辑页定版）；内容顶/底认
+/// 子页令牌（手机横屏呼吸档顶 90 底 32、
+/// 缘距认 LandscapeContentEdge 式距屏 70
+/// 净空 12，与底页同账），页眉由消费方浮
+/// 层同账对齐。窄档回落单列滚动，内距/
+/// 顶距逐值认消费方既有账（padH/topPad）。
+struct SheetDualColumn<Left: View,
+                       Right: View>: View {
+    var padH: CGFloat = 20
+    var topPad: CGFloat = 74
+    var bottomPad: CGFloat = 24
+    @ViewBuilder var left: () -> Left
+    @ViewBuilder var right: () -> Right
+    @ObservedObject private var duo = DuoChrome.shared
+
+    static var dual: Bool {
+        SubpageLayout.tier.bridgeTwoColumn
+    }
+
+    var body: some View {
+        if Self.dual {
+            HStack(alignment: .top,
+                   spacing: SubpageTier.groupGutter) {
+                column { left() }
+                column { right() }
+            }
+            .padding(.leading,
+                LandscapeContentEdge.leadingPad(
+                    fallback: padH))
+            .padding(.trailing,
+                LandscapeContentEdge.trailingPad(
+                    fallback: padH))
+            .animation(
+                LandscapeContentEdge.switchAnimation,
+                value: Self.dual)
+        } else {
+            ScrollView {
+                VStack(alignment: .leading,
+                       spacing: 14) {
+                    left()
+                    right()
+                }
+                .padding(.horizontal, padH)
+                .padding(.top, topPad)
+                .padding(.bottom, bottomPad)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func column<Content: View>(
+        @ViewBuilder _ content: () -> Content
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading,
+                   spacing: 14) {
+                content()
+            }
+            .padding(.top, SubpageLayout.tier.contentTop)
+            .padding(.bottom,
+                     SubpageLayout.tier.contentBottom)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+        }
+        .frame(maxWidth: .infinity)
+        .scrollIndicators(.hidden)
+    }
+}

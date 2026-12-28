@@ -154,21 +154,58 @@ extension BridgePluginSectionView {
     /// 返回即关闭）。
     @ViewBuilder
     func detailChrome() -> some View {
-        HStack {
-            Button { ui.detail = nil } label: {
-                Image(systemName: Icons.chevronLeft)
-                    .iconToken(.chrome, color: T.textMain)
-                    .glassControl(radius: Radius.pill)
+        if SubpageLayout.headerAlign == .rail {
+            // 横屏页眉对齐底页（2026-12-28
+            // 用户追加）：返回入右竖栏（列宽/
+            // 顶距/右距/offset 全认 DuoChrome
+            // 竖栏令牌，手机横屏钮右缘距屏
+            // 12、顶距 20），标题胶囊居中顶
+            // 认 chromeTopPad+4（呼吸 14 档），
+            // 与底页子页页眉同高同缘距。
+            ZStack(alignment: .top) {
+                CompactTitle(text: Lang.t(
+                    "bridge.plugin_detail_title"))
+                    .padding(.top,
+                        duo.chromeTopPad + 4)
+                Button { ui.detail = nil } label: {
+                    Image(systemName:
+                        Icons.chevronLeft)
+                        .iconToken(.chrome,
+                                   color: T.textMain)
+                        .glassControl(
+                            radius: Radius.pill)
+                }
+                .accessibilityLabel(
+                    Lang.t("common.back_aria"))
+                .frame(width: duo.railColumnWidth)
+                .padding(.top, duo.railTopPad)
+                .padding(.trailing,
+                         duo.railTrailingPad)
+                .offset(x: duo.railOffsetX)
+                .frame(maxWidth: .infinity,
+                       alignment: .topTrailing)
             }
-            .accessibilityLabel(Lang.t("common.back_aria"))
-            Spacer()
+        } else {
+            HStack {
+                Button { ui.detail = nil } label: {
+                    Image(systemName:
+                        Icons.chevronLeft)
+                        .iconToken(.chrome,
+                                   color: T.textMain)
+                        .glassControl(
+                            radius: Radius.pill)
+                }
+                .accessibilityLabel(
+                    Lang.t("common.back_aria"))
+                Spacer()
+            }
+            .overlay {
+                CompactTitle(text: Lang.t(
+                    "bridge.plugin_detail_title"))
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 14).padding(.bottom, 10)
         }
-        .overlay {
-            CompactTitle(text: Lang.t(
-                "bridge.plugin_detail_title"))
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 14).padding(.bottom, 10)
     }
     @ViewBuilder
     func detailSheet(
@@ -180,22 +217,28 @@ extension BridgePluginSectionView {
             // 透到玻璃返回/标题胶囊下；首卡
             // 顶距让位页眉高（14+46+14）。
             ZStack(alignment: .top) {
-                ScrollView {
-                    VStack(alignment: .leading,
-                           spacing: 14) {
-                        // 段序认骨架声明表迭代
-                        // （三期）；未知段键跳过
-                        // 并留 Diag src=skeleton。
-                        ForEach(BridgePluginSkeleton
-                            .detailSections) { section in
-                            detailSection(
-                                section.key,
-                                target, data)
-                        }
+                // 弹窗内双列（方案 A）：宽档左
+                // 头部·权限、右配置·高级·动作
+                // 栏，归栏认骨架 column 键、栏内
+                // 独立滚动；窄档单列序与内距/
+                // 顶距逐值不变。未知段键跳过并
+                // 留 Diag src=skeleton。
+                SheetDualColumn {
+                    ForEach(BridgePluginSkeleton
+                        .detailSections.filter {
+                            $0.column == .left
+                        }) { section in
+                        detailSection(
+                            section.key, target, data)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 74)
-                    .padding(.bottom, 24)
+                } right: {
+                    ForEach(BridgePluginSkeleton
+                        .detailSections.filter {
+                            $0.column == .right
+                        }) { section in
+                        detailSection(
+                            section.key, target, data)
+                    }
                 }
                 detailChrome()
             }

@@ -365,6 +365,7 @@ struct ExportOptionsSheet: View {
     let onCancel: () -> Void
 
     @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var duo = DuoChrome.shared
 
     private var tier: ExportImageTier {
         ExportImagePrefs.tier
@@ -398,47 +399,67 @@ struct ExportOptionsSheet: View {
     }
 
     private var detentH: CGFloat {
+        if SheetDualColumn<EmptyView,
+                EmptyView>.dual {
+            return 380
+        }
         let base = contentH > 0
             ? contentH + 68
             : (isMarkdown ? 540 : 420)
         return min(max(base, 330), 660)
     }
 
+    @ViewBuilder
+    private var exportButton: some View {
+        Button {
+            onExport()
+        } label: {
+            Text(Lang.t("export.go"))
+                .font(FontFactory.font(
+                    size: fonts.button,
+                    weight: .bold))
+                .foregroundStyle(T.onAccent)
+                .frame(maxWidth: .infinity,
+                       minHeight: 44)
+        }
+        // 主钮认应用弹窗主钮族（线 BT：
+        // dialogButtonGlass accent tint，与
+        // 原子保存/备份确认同族，退系统
+        // borderedProminent 亮蓝块）。
+        .dialogButtonGlass(tint: T.accent)
+    }
     var body: some View {
         NavigationStack {
-            ScrollView(.vertical,
-                       showsIndicators: false) {
-                VStack(spacing: 14) {
-                    if isMarkdown { formSection }
+            // 弹窗内双列（方案 A 全弹窗扩围）：
+            // 宽档左形态组、右压缩组+导出钮，
+            // HTML 无形态组左压缩右导出钮；
+            // 窄档单列序/内距逐值不变，内容高
+            // 量测只认单列贴合 detent。
+            SheetDualColumn(padH: 16, topPad: 16,
+                            bottomPad: 16) {
+                if isMarkdown {
+                    formSection
+                } else if SheetDualColumn<
+                    EmptyView, EmptyView>.dual {
                     compressSection
-                    Button {
-                        onExport()
-                    } label: {
-                        Text(Lang.t("export.go"))
-                            .font(FontFactory.font(
-                                size: fonts.button,
-                                weight: .bold))
-                            .foregroundStyle(T.onAccent)
-                            .frame(maxWidth: .infinity,
-                                   minHeight: 44)
-                    }
-                    // 主钮认应用弹窗主钮族（线 BT：
-                    // dialogButtonGlass accent tint，与
-                    // 原子保存/备份确认同族，退系统
-                    // borderedProminent 亮蓝块）。
-                    .dialogButtonGlass(tint: T.accent)
                 }
-                .padding(16)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-                .onGeometryChange(
-                    for: CGFloat.self
-                ) { proxy in
-                    proxy.size.height
-                } action: { newH in
-                    if abs(newH - contentH) > 2 {
-                        contentH = newH
-                    }
+            } right: {
+                if isMarkdown
+                    || !SheetDualColumn<
+                        EmptyView, EmptyView>.dual {
+                    compressSection
+                }
+                exportButton
+            }
+            .onGeometryChange(
+                for: CGFloat.self
+            ) { proxy in
+                proxy.size.height
+            } action: { newH in
+                if !SheetDualColumn<EmptyView,
+                        EmptyView>.dual,
+                   abs(newH - contentH) > 2 {
+                    contentH = newH
                 }
             }
             .navigationTitle(Lang.t(

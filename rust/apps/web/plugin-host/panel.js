@@ -819,6 +819,17 @@
           content:"";position:absolute;top:0;bottom:0;
           left:50%;width:1px;margin-left:-.5px;
           background:var(--border-color,rgba(128,128,128,.35))}}
+      /* 弹窗内双列（方案 A）：详情宽档左
+         头部·权限、右配置·高级·动作栏，
+         归栏认 detailSections column 键，
+         槽距认 --subpage-gap；窄档单列序
+         不变（左栏后右栏 DOM 序同旧）。 */
+      #mn-plugin-panel .mn-detail-cols{
+        display:grid;gap:0;align-items:start}
+      @container (min-width:432px){
+        #mn-plugin-panel .mn-detail-cols{
+          grid-template-columns:1fr 1fr;
+          column-gap:var(--subpage-gap,28px)}}
       @supports not (container-type:inline-size){
         @media (min-width:700px){
           #mn-plugin-panel .mn-cols{
@@ -827,6 +838,8 @@
       @media (orientation:landscape) and (max-height:560px)
           and (pointer:coarse){
         #mn-plugin-panel .mn-sheet{
+          padding-top:calc(env(safe-area-inset-top,0px)
+            + var(--landscape-chrome-top,14px));
           padding-left:calc(max(var(--page-padding-x,20px),
             var(--rail-body-left,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)));
@@ -834,7 +847,9 @@
             var(--rail-body-right,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)))}
         #mn-plugin-panel [data-act=close]{
-          position:fixed;top:20px;z-index:5;
+          position:fixed;z-index:5;
+          top:calc(env(safe-area-inset-top,0px)
+            + var(--landscape-chrome-top,14px));
           right:var(--rail-btn-right,12px)}}
       @keyframes mnCapIn{from{opacity:0;
         transform:translateY(8px)}
@@ -1979,17 +1994,17 @@
     const DETAIL_SECTIONS = {
       skeletonVersion: 1,
       sections: [
-        { key: "header", rows: [
+        { key: "header", column: "left", rows: [
           { key: "version", row: "keyValue" },
           { key: "author", row: "keyValue" }] },
-        { key: "permissions" },
-        { key: "enableConfig" },
-        { key: "advanced", subsections: [
+        { key: "permissions", column: "left" },
+        { key: "enableConfig", column: "right" },
+        { key: "advanced", column: "right", subsections: [
           { key: "commands", collapsible: true },
           { key: "ai", collapsible: true },
           { key: "triggers", collapsible: true },
           { key: "net", collapsible: true }] },
-        { key: "actionBar" },
+        { key: "actionBar", column: "right" },
       ],
     };
     const CAPABILITY_ROWS = [
@@ -2219,16 +2234,24 @@
                 + `${pair[1]}</div>`;
           }).join(""));
       };
+      const builders = {
+        header: headerCardHtml,
+        permissions: () => permCard,
+        enableConfig: () => enableCard,
+        actionBar: () => actionBar,
+        advanced: advCardHtml,
+      };
+      const colHtml = (col) => skeletonJoin(
+        DETAIL_SECTIONS.sections.filter(
+          (d) => (d.column || "left") === col),
+        builders, "detail-section");
       return `<div data-role="detail" `
         + `style="margin-top:10px;font-size:13px">`
-        + skeletonJoin(DETAIL_SECTIONS.sections, {
-            header: headerCardHtml,
-            permissions: () => permCard,
-            enableConfig: () => enableCard,
-            actionBar: () => actionBar,
-            advanced: advCardHtml,
-          }, "detail-section")
-        + `</div>`;
+        + `<div class="mn-detail-cols">`
+        + `<div data-detail-col="left">`
+        + colHtml("left") + `</div>`
+        + `<div data-detail-col="right">`
+        + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
     // 认关）+ 去向/模型/密钥槽明示 + 日上
