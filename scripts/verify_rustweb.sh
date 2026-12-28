@@ -9896,6 +9896,14 @@ _land = re.findall(
     r"\(max-height: (\d+)px\)", edcss)
 if len(_land) != 2 or len(set(_land)) != 1:
     fail.append("双栏横屏 CSS 谓词非两处同值（开关+流式栏）")
+# F12 宽 ≥600 入双栏（负对照：谓词回退 768 式或
+# CSS 五处漏扩即红）：Rust 谓词+JS 镜像同式、CSS
+# 双栏五段同扩 (600,561)。
+if cols.count("w >= 600") < 2 or "669.0, 951.0" not in cols \
+        or "599.0, 900.0" not in cols:
+    fail.append("F12 pane_form 宽600谓词/负对照缺失")
+if edcss.count("(min-width: 600px) and (min-height: 561px)") != 5:
+    fail.append("F12 双栏 CSS 宽600谓词非五处同扩")
 if "editor-column-mode-toggle" in settings:
     fail.append("双栏开关重复入设置")
 if fail:

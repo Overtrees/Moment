@@ -28,14 +28,22 @@ pub(in crate::editor) enum PaneForm {
 }
 
 pub(in crate::editor) fn pane_form(w: f64, h: f64) -> PaneForm {
-    // 模式可达谓词与 iOS twoPaneVisible 同账
-    // （2026-12-28）：大屏通用式，或手机横屏长边
-    // ≥844（6.1 档起）且高 ≤560；667/812 横屏
-    // 不可达双栏（开关隐藏、恒单列）。
-    if (w >= 768.0 && h >= 600.0) || w >= 1100.0 {
-        PaneForm::Large
-    } else if w > h && w >= 844.0 && h <= 560.0 && h > 0.0 {
+    // 模式可达谓词与 iOS twoPaneVisible 同账三式
+    // （2026-12-28）：大屏通用式（768×600 或宽
+    // ≥1100）、手机横屏长边 ≥844（6.1 档起）且
+    // 高 ≤560；667/812 横屏不可达双栏（开关隐藏、
+    // 恒单列）。F12 用户裁定（2026-12-28 17:20）：
+    // Web 扩宽 ≥600 入双栏不认方向（Duo 展开竖
+    // 669×951 与 iOS 同账；iPad 分屏/桌面窄窗同宽
+    // 入双栏为接受后果），唯手机横屏形（横向且
+    // 高 ≤560、长边 <844）仍认 844 式恒单列不回归。
+    if w > h && w >= 844.0 && h <= 560.0 && h > 0.0 {
         PaneForm::PhoneLandscape
+    } else if (w >= 768.0 && h >= 600.0)
+        || w >= 1100.0
+        || (w >= 600.0 && !(w > h && h <= 560.0))
+    {
+        PaneForm::Large
     } else {
         PaneForm::Narrow
     }
@@ -108,7 +116,7 @@ let mut phone_landscape = use_signal(|| form_init == PaneForm::PhoneLandscape);
 use_effect(move || {
     spawn(async move {
         let mut eval = document::eval(
-            "(() => { if (window.__mnWideCleanup) window.__mnWideCleanup(); const form = () => { const w = innerWidth, h = innerHeight; return ((w >= 768 && h >= 600) || w >= 1100) ? 'large' : (w > h && w >= 844 && h <= 560 && h > 0) ? 'phone-landscape' : 'narrow'; }; let last = form(); const h = () => { const f = form(); if (f !== last) { last = f; dioxus.send(f); } }; addEventListener('resize', h); window.__mnWideCleanup = () => { removeEventListener('resize', h); window.__mnWideCleanup = null; }; dioxus.send(last); })();",
+            "(() => { if (window.__mnWideCleanup) window.__mnWideCleanup(); const form = () => { const w = innerWidth, h = innerHeight; return (w > h && w >= 844 && h <= 560 && h > 0) ? 'phone-landscape' : ((w >= 768 && h >= 600) || w >= 1100 || (w >= 600 && !(w > h && h <= 560))) ? 'large' : 'narrow'; }; let last = form(); const h = () => { const f = form(); if (f !== last) { last = f; dioxus.send(f); } }; addEventListener('resize', h); window.__mnWideCleanup = () => { removeEventListener('resize', h); window.__mnWideCleanup = null; }; dioxus.send(last); })();",
         );
         while let Ok(v) = eval.recv::<String>().await {
             let can = v != "narrow";
@@ -209,6 +217,12 @@ mod pane_form_tests {
         assert_eq!(pane_form(667.0, 375.0), PaneForm::Narrow);
         assert_eq!(pane_form(393.0, 852.0), PaneForm::Narrow);
         assert_eq!(pane_form(540.0, 720.0), PaneForm::Narrow);
+        // F12 负对照：宽 ≥600 竖屏入双栏（Duo 展开竖
+        // 669×951），599 边界恒单列，横屏小档不回归。
+        assert_eq!(pane_form(669.0, 951.0), PaneForm::Large);
+        assert_eq!(pane_form(600.0, 900.0), PaneForm::Large);
+        assert_eq!(pane_form(599.0, 900.0), PaneForm::Narrow);
+        assert_eq!(pane_form(700.0, 500.0), PaneForm::Narrow);
         assert_eq!(pane_form(1114.0, 720.0), PaneForm::Large);
         assert_eq!(pane_form(820.0, 1180.0), PaneForm::Large);
         assert_eq!(pane_form(1180.0, 820.0), PaneForm::Large);

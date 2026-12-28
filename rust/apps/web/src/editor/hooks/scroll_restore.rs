@@ -153,6 +153,7 @@ const INSTALL_JS: &str = r#"
   const paneWide = () => {
     const w = innerWidth, h = innerHeight;
     return (w >= 768 && h >= 600) || w >= 1100
+      || (w >= 600 && !(w > h && h <= 560))
       || (w > h && w >= 844 && h <= 560 && h > 0);
   };
   const bodyEl = () => document.querySelector('#editor-root .editor-body');

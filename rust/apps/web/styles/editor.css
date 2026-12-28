@@ -545,7 +545,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 }
 .editor-body [data-type="todo"] .todo-checkbox::before { width: 22px; height: 22px; }
 
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px) {
     .editor-spread > .editor-body h1, .editor-spread > .editor-body .blk-h1, .editor-spread > .editor-body .md-src.md-edit-h1, .editor-spread > .editor-body .md-src .md-heading-h1 { font-size: clamp(var(--md-heading-h2), 2.4vw, var(--md-heading-h1)); }
     .editor-spread > .editor-body h2, .editor-spread > .editor-body .blk-h2, .editor-spread > .editor-body .md-src.md-edit-h2, .editor-spread > .editor-body .md-src .md-heading-h2 { font-size: clamp(var(--md-heading-h3), 2vw, var(--md-heading-h2)); }
     .editor-spread > .editor-body h3, .editor-spread > .editor-body .blk-h3, .editor-spread > .editor-body .md-src.md-edit-h3, .editor-spread > .editor-body .md-src .md-heading-h3 { font-size: clamp(var(--md-heading-h4), 1.7vw, var(--md-heading-h3)); }
@@ -904,7 +904,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 
 
 /* 大屏采用翻开书页的双栏阅读/编辑节奏；低高度窄屏保持单栏。 */
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px) {
   .editor-spread {
     box-sizing: border-box;
     width: 100%;
@@ -938,7 +938,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 }
 
 /* 双栏正文细节：栏内块按可用宽度收缩，媒体跨页卡保留完整节奏。 */
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px) {
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px) {
   .editor-spread > .editor-body {
     line-height: 1.72;
   }
@@ -1161,7 +1161,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 /* 独立滚动双栏是可选模式；窄屏竖屏包装层退化为透明流。
    双栏形态（2026-12-27）：手机横屏开关在更多菜单默认关
    手动开、窄屏竖屏隐藏、Duo/iPad 默认可开，谓词与
-   columns.rs pane_form 同源。 */
+   columns.rs pane_form 同源（F12：宽 ≥600 且高
+   >560 入双栏不认方向，手机横屏形认 844 式）。 */
 .editor-body.is-independent-scroll > .editor-column {
   display: contents;
 }
@@ -1227,7 +1228,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   font-size: var(--font-11);
 }
 
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (orientation: landscape) and (min-width: 844px) and (max-height: 560px) {
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px), (orientation: landscape) and (min-width: 844px) and (max-height: 560px) {
   .editor-column-mode-toggle { display: flex !important; }
   /* 双栏滚动条隐藏（2026-12-28 与 iOS 覆盖型指示
      条同构）：外层第 3 条与两栏指示条均不呈现，
@@ -1371,7 +1372,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    览器按实测高平衡：卡片骨架→成卡、图片加载都会推动分
    界，回来再进来块跨栏迁移；column-span 还让媒体卡横跨
    两栏，与「左右各自独立容器」的口径不符。 */
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (orientation: landscape) and (min-width: 844px) and (max-height: 560px) {
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px), (orientation: landscape) and (min-width: 844px) and (max-height: 560px) {
   .editor-spread > .editor-body.is-flow-columns {
     box-sizing: border-box;
     display: grid;
