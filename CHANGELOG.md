@@ -13,6 +13,8 @@
 
 ## 未发布
 
+- CI 静态存量清账批八 SZ216 拆分（2026-12-28，线 N）：八文件超 1000 行按功能纯搬移拆分——EditorScrollState、HeaderActions、SlashEstimate、RunEnter、HotZone、HomeGroup、MultiSelectActions、NoteLockFace 八新文件入册（主遍 315→323、锚值与例外数同步、DiagCoverage 认领、合读面纳入），原文件 947–974 行。
+
 - CI 静态存量清账批七（2026-12-28，线 N）：全量复跑 80→14 红。剩余锁改判：面板信号认 panelSessionActive 单谓词、组字守卫认 Compose 单源、flow 分隔线内距差折算、RT Material 第三面圆形徽章登记、全选死族整删后认焦点区族（copy/deleteFocusSelectAll）、Web 左滑带宽 180。余 SZ216 八文件拆分与 NoteLock 体量五锁。
 
 - CI 静态存量清账批六（2026-12-28，线 N）：几何与组字 caret 簇锁改判现行机制——顶距认 editorTopPadNow 派生、斜杠左缘扣 inset 调用点、浏览锚认 notePanelAnchorX、组字单源 ComposeSession 纯判据（lagFix/reassertDue/reassertPrev/rectClass）、选区写者 census 随组字/全选拆分迁移（产品面 18）、面板焦点认 ui 盒 Binding、权限刷新认 autoRefresh 声明、Web scroll-padding 现行式。

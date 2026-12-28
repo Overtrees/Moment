@@ -11,7 +11,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 grid = code("MomentHomeGrid.swift")
-lock = code("MomentNoteLock.swift")
+lock = code("MomentNoteLock.swift") + code("MomentNoteLockFace.swift")
 rows = code("MomentHomeRows.swift")
 web = code("../../web/src/list.rs")
 recycle = code("../../web/src/recycle.rs")

@@ -3917,7 +3917,7 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-rows = rd("MomentHomeListRows.swift") + rd("MomentHomeMultiSelect.swift")
+rows = rd("MomentHomeListRows.swift") + rd("MomentHomeMultiSelect.swift") + rd("MomentHomeMultiSelectActions.swift")
 grid = rd("MomentHomeGrid.swift")
 home = rd("MomentHome.swift")
 clean = rd("MomentBridgeScenariosCleanup.swift")
@@ -6296,7 +6296,7 @@ view = rd("MomentEditorView.swift") + rd("MomentEditorUI.swift")  # SZ216 合读
 menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
-header = rd("MomentEditorHeader.swift") + rd("MomentEditorHeaderCapsule.swift")  # SZ216 拆分合读
+header = rd("MomentEditorHeader.swift") + rd("MomentEditorHeaderCapsule.swift") + rd("MomentEditorHeaderActions.swift")  # SZ216 拆分合读
 drag = rd("MomentDrag.swift")
 lift = rd("MomentDragLift.swift")
 model = rd("MomentEditorModel.swift")
@@ -9499,7 +9499,7 @@ all_src = "\n".join(src.values())
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-hdr = src.get("MomentEditorHeader.swift", "")
+hdr = src.get("MomentEditorHeader.swift", "") + src.get("MomentEditorHeaderActions.swift", "")
 cap = src.get("MomentEditorHeaderCapsule.swift", "")
 pan = src.get("MomentEditorViewPanels.swift", "") + src.get("MomentExportPanel.swift", "")
 view = src.get("MomentEditorView.swift", "") + src.get("MomentEditorUI.swift", "")  # SZ216 合读面

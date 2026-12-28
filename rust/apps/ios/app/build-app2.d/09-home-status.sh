@@ -88,6 +88,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/icons.o"
 # 首页族文件（上帝文件拆分 B15 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -175,6 +183,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/home.o"
 # sim 场景注册表（合流立）：primary 一遍，生产无旗空编。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -262,6 +278,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simscenes.o"
 # 键盘白角 sim 景分册（2026-12-15 合流拆分体量锁）：primary 一遍，生产无旗空编。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -349,6 +373,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simkbscenes.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -435,6 +467,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simkbcorner.o"
 # 首页网格列数景（线 M SZ216 拆 MomentSimHomeGrid 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -522,6 +562,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simhomegrid.o"
 
 # 网格左滑景面（SZ216 拆 MomentSimHomeGridSwipe 入册）：primary 一遍。
@@ -610,6 +658,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simhomegridswipe.o"
 
 # 竖屏 List 左滑景（fix_listswipe_phase3_frame SZ216 拆 MomentSimHomeListSwipe 入册）：primary 一遍。
@@ -698,6 +754,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simhomelistswipe.o"
 
 # 网格卡左滑揭示面（线 V SZ216 拆 MomentHomeGridSwipe 入册）：primary 一遍。
@@ -786,6 +850,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/gridswipe.o"
 
 # SZ216 体量拆分（合流 1.3.7/188）：MomentSimKbCornerDump.swift 自 MomentSimKbCornerScenes.swift 迁出、primary 一遍。
@@ -874,6 +946,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simkbcornerdump.o"
 # SZ216 体量拆分（合流 1.3.7/188）：MomentSimSearchRotate.swift 自 MomentSimKbCornerScenes.swift 迁出、primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -961,6 +1041,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simsearchrotate.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1047,6 +1135,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simauditmd.o"
 # SZ216 体量拆分（合流 1.3.7/187）：MomentSimSlashSeq.swift 自 MomentSimAuditMd.swift 迁出、primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1134,6 +1230,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simslashseq.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1220,6 +1324,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simauditplain.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1306,6 +1418,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simsettle.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1392,6 +1512,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simnext.o"
 # 已有笔记混排真点景分册（SZ216 拆分 2026-12-19 自 MomentSimNext 迁出）primary 遍，式样同 simnext。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1479,6 +1607,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simexistingblock.o"
 # 光标对齐/回车跳段首复现景分册（repro/ios-caret-enter 2026-12-14）primary 遍，式样同 simnext。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1566,6 +1702,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/caretenter.o"
 # SZ216 体量拆分（2026-12-20）：MomentSimCaretAnchor.swift 自 MomentSimCaretEnter.swift 迁出、primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1653,6 +1797,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/caretanchor.o"
 # compose-real 真键组字景（2026-12-28 立项）：MomentSimComposeReal.swift primary 一遍（sim 守卫，生产空对象）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1740,6 +1892,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/composereal.o"
 # SZ216 体量拆分（合流 1.3.7/187）：MomentSimKbAvoid.swift 自 MomentSimCaretEnter.swift 迁出、primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1827,6 +1987,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simkbavoid.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1913,6 +2081,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simwatchdog.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1999,6 +2175,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simkbemptytail.o"
 # 斜杠插图避让景分册（SZ216 拆 MomentSimKbSlashInsert 入册）primary 遍，式样同 simkbavoid。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2086,6 +2270,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simkbslashinsert.o"
 # 混排标记/行首矩阵复现景分册（repro/ios-mix-head-bold 2026-12-14）primary 遍，式样同 caretenter。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2173,6 +2365,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/mixheadbold.o"
 # MomentSimLineXA.swift（线X路A 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2260,6 +2460,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simlinexa.o"
 # MomentSimLineXC1.swift（线X路C1 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2347,6 +2555,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simlinexc1.o"
 
 
@@ -2436,6 +2652,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/undoblocks.o"
 # MomentSimLineXC2（线X路C2 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2523,6 +2747,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/linexc2.o"
 # MomentSimLineXB.swift（线X路B 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2610,6 +2842,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/sim_linex_b.o"
 
 
@@ -2699,6 +2939,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/caretjump.o"
 # 背景色保持景分册（SZ216 拆 MomentSimBgColorHold 入册）primary 遍，式样同 caretjump。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2786,6 +3034,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bgcolorhold.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2872,6 +3128,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bgpopflush.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2958,6 +3222,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/calloutparity.o"
 # 首页滚动性能件（fix_home_scroll_perf 立）：帧量测/分桶/卡派生缓存，同拆分例以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3045,6 +3317,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/homeperf.o"
 # 首页浮动页眉件（fix_home_scroll_perf 立）：页眉订阅粒度拆分，同拆分例以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3132,6 +3412,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/homeheader.o"
 # 首页行集派生核心（fix_single_delete_crash 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3219,6 +3507,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/homerows.o"
 # 头像长按识别拆分文件（fix_avatar_longpress_dead 立）：同拆分例，以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3305,6 +3601,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/avatarpress.o"
 # 桥实况调度纯核心拆分文件（fix_live_activity_scheduling 立）：同拆分例，以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3392,6 +3696,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/liveactivity.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3478,6 +3790,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/imgviews.o"
 # 图片视图拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3565,6 +3885,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/memo_background.o"
 # 开屏独立承载拆分文件（fix_statusbar_dynamic
 # 立）：primary 一遍。（状态栏采样两文件的
@@ -3654,6 +3982,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/splash_host.o"
 # 入树等待共享工具新文件（补丁债偿还批一 A-5：
 # ViewTreeWait 逐帧复查单点）：同拆分例，以
@@ -3743,6 +4079,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/treewait.o"
 # 块型分类表新文件（补丁债偿还批二 A-3/A-2：
 # BlockKind 分类表 + CardFace 面型派生）：同拆
@@ -3832,6 +4176,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/blockkind.o"
 # 状态栏判定引擎新文件（impl_statusbar_native_
 # adaptation：相对明度判定 + 去抖/驻留/淡变状
@@ -3921,6 +4273,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/statusbar_engine.o"
 # 状态栏根容器新文件（impl_statusbar_native_
 # adaptation：全应用唯一状态栏回答者）：同拆
@@ -4010,6 +4370,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/statusbar_root.o"
 # 状态栏像素保底新文件（impl_statusbar_native_
 # adaptation：CGImage 点取 / CALayer 离屏 /
@@ -4099,6 +4467,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/statusbar_pixel.o"
 # 新建空笔记丢弃机制（empty-new-note 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -4186,6 +4562,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/emptynote.o"
 # 新建空笔记丢弃景（empty-note 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -4273,6 +4657,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simemptynote.o"
 
 # 自验批景（selfverify 立）：primary 一遍。
@@ -4361,6 +4753,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simselfverify.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4447,6 +4847,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simbridgescenes.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4533,6 +4941,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/simsubpageaudit.o"
 # SZ216 拆分新文件 primary 遍（体量锁拆册入册）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -4834,6 +5250,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_scope_editor.o"
 # SZ216 拆分新文件 primary 遍（体量锁拆册入册）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -5135,6 +5559,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_toolsets.o"
 # SZ216 拆分新文件 primary 遍（体量锁拆册入册）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -5436,6 +5868,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/editor_findbar.o"
 # SZ216 拆分新文件 primary 遍（体量锁拆册入册）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -5737,6 +6177,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/home_grid_view.o"
 # SZ216 拆分新文件 primary 遍（体量锁拆册入册）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -6038,6 +6486,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/multiselect_store.o"
 # SZ216 拆分新文件 primary 遍（体量锁拆册入册）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -6339,4 +6795,12 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   -primary-file "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/note_ai.o"

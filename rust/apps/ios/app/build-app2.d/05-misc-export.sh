@@ -88,6 +88,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_qr.o"
 # 快照恢复批新文件（M3 backup_restore_snapshot
 # 工具本体 BridgeBackupTools）：同拆分例，以
@@ -177,6 +185,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_restore.o"
 # SVG 光栅化批新文件（解码漏斗 SVG 内容嗅探分
 # 流 / 离屏 WKWebView 光栅化）：同拆分例，以
@@ -266,6 +282,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/svg_raster.o"
 # 权限中心批新文件（权限状态真读 / 请求分发 /
 # 本地网络探针 / 权限页）：同拆分例，以
@@ -355,6 +379,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/permissions.o"
 # 笔记锁定批新文件（feat/note-lock-ios）：同拆分例，
 # 以 -primary-file 出一个 .o；其余各遍已把它作次级输入。
@@ -442,6 +474,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/notelock.o"
 # 字体工厂批新文件（fix_dynamic_type_follow：类
 # 别中枢 FontHub + 缩放工厂 FontFactory）：同拆
@@ -531,6 +571,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/font_factory.o"
 # E2 撤销体系新文件（impl_editor_undo_e2：撤销
 # 历史纯状态机 UndoHistoryCore）：同拆分例，以
@@ -620,6 +668,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/undo.o"
 # P-08 跨栏落点纯核心新文件（impl_cross_column_drag_20261203：
 # DragTargetCore 指针规则）：同拆分例，以 -primary-file 出一个 .o；
@@ -710,6 +766,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/drag_target.o"
 # P-08 跨栏拖拽桥景新文件（impl_cross_column_drag_20261203：
 # drag_cross_column 场景）：同拆分例，以 -primary-file 出一个 .o；
@@ -800,6 +864,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/uitest_drag_cross.o"
 # 待删集决策核心新文件（fix_consecutive_delete_crash：PendingDeletionCore 纯状态机）：同拆分例，以
 # -primary-file 出一个 .o；其余各遍已把它作次级
@@ -888,6 +960,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/pendingdeletion.o"
 # 回收页新文件（feat_recycle_bin：RecycleBinView 设置二级页）：同拆分例，以
 # -primary-file 出一个 .o；其余各遍已把它作次级
@@ -976,6 +1056,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/recyclebin.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1061,6 +1149,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/imageload.o"
 # 图区点按单点拆分文件（fix_image_area_tap_
 # matrix 立）：primary 一遍。
@@ -1148,6 +1244,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/imageface.o"
 # 限高内滚面单点拆分文件（fix_bridge_
 # calls_safearea 立）：primary 一遍。
@@ -1235,6 +1339,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/capped_scroll.o"
 # 天气服务拆分文件（refactor_godfile_split
 # 第一步立）：primary 一遍。
@@ -1322,6 +1434,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/weather.o"
 # 文字大小行内展开拆分文件（feat_text_size
 # 立）：primary 一遍。
@@ -1409,6 +1529,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/textsize.o"
 # 导出族拆分文件（refactor_godfile_split
 # B2 立）：primary 一遍。
@@ -1496,6 +1624,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_pdf.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1581,6 +1717,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_share_preview.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1666,6 +1810,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_context.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1751,6 +1903,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_files.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1836,6 +1996,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_styles.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1921,6 +2089,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_chrome.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2006,6 +2182,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_inlines.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2091,6 +2275,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_blocks.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2176,6 +2368,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_html.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2261,6 +2461,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_markdown.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2346,6 +2554,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_image_options.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2431,6 +2647,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_panel.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2516,6 +2740,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2601,6 +2833,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe_fixture.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2686,6 +2926,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe_pdf.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2771,6 +3019,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe_bg.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2856,6 +3112,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe_band.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2941,6 +3205,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe_pixel.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3026,6 +3298,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe_header.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3111,6 +3391,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/bridge_export_probe_fail.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3196,6 +3484,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_pdf_draw.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3281,6 +3577,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_pdf_draw_flow.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3366,6 +3670,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_pdf_draw_blocks.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3451,6 +3763,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_pdf_draw_media.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3537,6 +3857,14 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/export_pdf_draw_md.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3622,4 +3950,12 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
   "$HERE/MomentBridgePluginAttachments.swift" \
+  "$HERE/MomentEditorScrollState.swift" \
+  "$HERE/MomentEditorHeaderActions.swift" \
+  "$HERE/MomentHomeMultiSelectActions.swift" \
+  "$HERE/MomentNoteLockFace.swift" \
+  "$HERE/MomentEditorHotZone.swift" \
+  "$HERE/MomentEditorSlashEstimate.swift" \
+  "$HERE/MomentEditorRunEnter.swift" \
+  "$HERE/MomentHomeGroup.swift" \
   $COMMON -o "$OUT/input_latency.o"

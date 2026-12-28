@@ -18,7 +18,7 @@ def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-lock = code("MomentNoteLock.swift")
+lock = code("MomentNoteLock.swift") + code("MomentNoteLockFace.swift")
 duo = code("MomentDuoRail.swift")
 eview = code("MomentEditorView.swift")
 header = code("MomentEditorHeader.swift")
