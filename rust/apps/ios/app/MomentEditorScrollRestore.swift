@@ -287,8 +287,7 @@ extension EditorView {
             return
         }
         func retry(
-            _ subset: [ScrollRestoreStore.Anchor]
-                ? = nil) {
+            _ subset: [ScrollRestoreStore.Anchor]? = nil) {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.05) {
                 attemptScrollRestore(
