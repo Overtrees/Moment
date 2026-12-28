@@ -1,154 +1,249 @@
 // ── 使用指南页（四组+搜索+常用问题，2026-12-26
 // 指南审计并入方案 A）：条目锚点 id 单源，深链
 // 直达高亮；手势条目纯说明标记，不做真演示。
+// 内容块骨架化（2026-12-28 分期四）：组/条目/
+// FAQ 认 contentBlocks 声明表（块型 entry/
+// gesture/faq、语义色调、层级、动作白名单键
+// 入表），宿主只排版与判动作；增删改序只改
+// 表行，未知块型跳过留痕 src=skeleton 永不
+// 白屏。双端同组序同锚点（Web 正文键/无天气
+// 条目等平台差入各端表行如实保留）。
 import Foundation
 import SwiftUI
 import UIKit
 
-struct GuideEntry: Identifiable {
-    let id: String
-    let icon: String
-    let titleKey: String
-    let bodyKey: String
-    var action: String? = nil
-    var gesture: Bool = false
-    /// 分层标记：beginner/daily/advanced。
-    var level: String = "daily"
+/// 块语义色调（认功能本色令牌，与设置/扩展
+/// 页同功能同色；Web 同名 icon-tone-* 类）。
+enum GuideTone: String {
+    case create, data, diag, connect
+    case plugin, weather, warn, safe
+    var color: Color {
+        switch self {
+        case .create: return T.iconCreate
+        case .data: return T.iconData
+        case .diag: return T.iconDiag
+        case .connect: return T.iconConnect
+        case .plugin: return T.iconPlugin
+        case .weather: return T.iconWeather
+        case .warn: return T.iconWarn
+        case .safe: return T.iconSafe
+        }
+    }
 }
 
-enum GuideCatalog {
-    static let groups: [(String, String, [GuideEntry])] = [
-        ("guide.g1_title", "guide.g1_sub", [
-            .init(id: "first", icon: Icons.pencil,
+struct GuideContentBlock: Identifiable {
+    /// 块型键：entry/gesture/faq，未知跳过。
+    let kind: String
+    let id: String
+    let titleKey: String
+    var icon: String = ""
+    var bodyKey: String = ""
+    /// 动作白名单键（bridge/backup/weather/
+    /// shortcuts），判定与执行仍宿主。
+    var action: String? = nil
+    /// 分层标记：beginner/daily/advanced。
+    var level: String = "daily"
+    var tone: GuideTone = .create
+    var gesture: Bool { kind == "gesture" }
+}
+
+struct GuideContentGroup: Identifiable {
+    let titleKey: String
+    let subKey: String
+    let blocks: [GuideContentBlock]
+    var id: String { titleKey }
+}
+
+enum GuideSkeleton {
+    static let skeletonVersion = 1
+    static let contentBlocks: [GuideContentGroup] = [
+        .init(titleKey: "guide.g1_title",
+              subKey: "guide.g1_sub", blocks: [
+            .init(kind: "entry", id: "first",
                   titleKey: "guide.first_title",
+                  icon: Icons.pencil,
                   bodyKey: "guide.first_body",
-                  level: "beginner"),
-            .init(id: "edit", icon: Icons.pencil,
+                  level: "beginner", tone: .safe),
+            .init(kind: "entry", id: "edit",
                   titleKey: "guide.s1_title",
+                  icon: Icons.pencil,
                   bodyKey: "guide.s1_body"),
-            .init(id: "slash", icon: Icons.textCursor,
+            .init(kind: "entry", id: "slash",
                   titleKey: "guide.s2_title",
-                  bodyKey: "guide.s2_body"),
-            .init(id: "cards", icon: Icons.photo,
-                  titleKey: "guide.s3_title",
-                  bodyKey: "guide.s3_body"),
-            .init(id: "columns",
-                  icon: Icons.rectangleSplit2x1,
-                  titleKey: "guide.s4_title",
-                  bodyKey: "guide.s4_body"),
-        ]),
-        ("guide.g2_title", "guide.g2_sub", [
-            .init(id: "export-card",
-                  icon: Icons.squareAndArrowUp,
-                  titleKey: "guide.s5_title",
-                  bodyKey: "guide.s5_body"),
-            .init(id: "backup", icon: Icons.archivebox,
-                  titleKey: "guide.backup_title",
-                  bodyKey: "guide.backup_body",
-                  action: "backup"),
-            .init(id: "recycle", icon: Icons.trash,
-                  titleKey: "guide.recycle_title",
-                  bodyKey: "guide.recycle_body"),
-            .init(id: "note-lock", icon: Icons.lock,
-                  titleKey: "guide.lock_title",
-                  bodyKey: "guide.lock_body"),
-            .init(id: "weather",
-                  icon: Icons.cloudSun,
-                  titleKey: "guide.weather_title",
-                  bodyKey: "guide.weather_body",
-                  action: "weather"),
-        ]),
-        ("guide.g3_title", "guide.g3_sub", [
-            .init(id: "extensions", icon: Icons.link,
-                  titleKey: "guide.s6_title",
-                  bodyKey: "guide.s6_body",
-                  action: "bridge"),
-            .init(id: "plugin-permissions",
-                  icon: Icons.lock,
-                  titleKey: "guide.s6b_title",
-                  bodyKey: "guide.s6b_body",
-                  action: "bridge"),
-            .init(id: "official-plugins",
-                  icon: Icons.function,
-                  titleKey: "guide.s6c_title",
-                  bodyKey: "guide.s6c_body",
-                  action: "bridge"),
-            .init(id: "queue", icon: Icons.timer,
-                  titleKey: "guide.queue_title",
-                  bodyKey: "guide.queue_body",
-                  action: "bridge", level: "advanced"),
-            .init(id: "shortcuts", icon: Icons.bolt,
-                  titleKey: "guide.shortcuts_title",
-                  bodyKey: "guide.shortcuts_body",
-                  action: "shortcuts"),
-            .init(id: "notify", icon: Icons.bell,
-                  titleKey: "guide.notify_title",
-                  bodyKey: "guide.notify_body",
-                  action: "bridge"),
-            .init(id: "continued", icon: Icons.timer,
-                  titleKey: "guide.continued_title",
-                  bodyKey: "guide.continued_body",
-                  action: "bridge", level: "advanced"),
-            .init(id: "offline-shortcuts",
-                  icon: Icons.timer,
-                  titleKey: "guide.s6d_title",
-                  bodyKey: "guide.s6d_body",
-                  action: "bridge", level: "advanced"),
-            .init(id: "ui-drive", icon: Icons.handTap,
-                  titleKey: "guide.s6e_title",
-                  bodyKey: "guide.s6e_body",
-                  action: "bridge", level: "advanced"),
-        ]),
-        ("guide.g4_title", "guide.g4_sub", [
-            .init(id: "quick", icon: Icons.lightbulb,
-                  titleKey: "guide.s7_title",
-                  bodyKey: "guide.s7_body"),
-            .init(id: "gesture-swipe",
-                  icon: Icons.handDraw,
-                  titleKey: "gestures.swipe_name",
-                  bodyKey: "gestures.swipe_desc",
-                  gesture: true),
-            .init(id: "gesture-multiselect",
-                  icon: Icons.checklist,
-                  titleKey: "gestures.multiselect_name",
-                  bodyKey: "gestures.multiselect_desc",
-                  gesture: true),
-            .init(id: "gesture-longpress",
-                  icon: Icons.handTap,
-                  titleKey: "gestures.longpress_name",
-                  bodyKey: "gestures.longpress_desc",
-                  gesture: true),
-            .init(id: "gesture-avatar",
-                  icon: Icons.personCropCircle,
-                  titleKey: "gestures.avatar_name",
-                  bodyKey: "gestures.avatar_desc",
-                  gesture: true),
-            .init(id: "gesture-slash",
                   icon: Icons.textCursor,
-                  titleKey: "gestures.slash_name",
-                  bodyKey: "gestures.slash_desc",
-                  gesture: true),
-            .init(id: "gesture-columns",
+                  bodyKey: "guide.s2_body",
+                  tone: .diag),
+            .init(kind: "entry", id: "cards",
+                  titleKey: "guide.s3_title",
+                  icon: Icons.photo,
+                  bodyKey: "guide.s3_body",
+                  tone: .plugin),
+            .init(kind: "entry", id: "columns",
+                  titleKey: "guide.s4_title",
                   icon: Icons.rectangleSplit2x1,
+                  bodyKey: "guide.s4_body",
+                  tone: .data),
+        ]),
+        .init(titleKey: "guide.g2_title",
+              subKey: "guide.g2_sub", blocks: [
+            .init(kind: "entry", id: "export-card",
+                  titleKey: "guide.s5_title",
+                  icon: Icons.squareAndArrowUp,
+                  bodyKey: "guide.s5_body"),
+            .init(kind: "entry", id: "backup",
+                  titleKey: "guide.backup_title",
+                  icon: Icons.archivebox,
+                  bodyKey: "guide.backup_body",
+                  action: "backup", tone: .data),
+            .init(kind: "entry", id: "recycle",
+                  titleKey: "guide.recycle_title",
+                  icon: Icons.trash,
+                  bodyKey: "guide.recycle_body",
+                  tone: .diag),
+            .init(kind: "entry", id: "note-lock",
+                  titleKey: "guide.lock_title",
+                  icon: Icons.lock,
+                  bodyKey: "guide.lock_body",
+                  tone: .safe),
+            .init(kind: "entry", id: "weather",
+                  titleKey: "guide.weather_title",
+                  icon: Icons.cloudSun,
+                  bodyKey: "guide.weather_body",
+                  action: "weather", tone: .weather),
+        ]),
+        .init(titleKey: "guide.g3_title",
+              subKey: "guide.g3_sub", blocks: [
+            .init(kind: "entry", id: "extensions",
+                  titleKey: "guide.s6_title",
+                  icon: Icons.link,
+                  bodyKey: "guide.s6_body",
+                  action: "bridge", tone: .connect),
+            .init(kind: "entry",
+                  id: "plugin-permissions",
+                  titleKey: "guide.s6b_title",
+                  icon: Icons.lock,
+                  bodyKey: "guide.s6b_body",
+                  action: "bridge", tone: .warn),
+            .init(kind: "entry",
+                  id: "official-plugins",
+                  titleKey: "guide.s6c_title",
+                  icon: Icons.function,
+                  bodyKey: "guide.s6c_body",
+                  action: "bridge", tone: .plugin),
+            .init(kind: "entry", id: "queue",
+                  titleKey: "guide.queue_title",
+                  icon: Icons.timer,
+                  bodyKey: "guide.queue_body",
+                  action: "bridge",
+                  level: "advanced", tone: .data),
+            .init(kind: "entry", id: "shortcuts",
+                  titleKey: "guide.shortcuts_title",
+                  icon: Icons.bolt,
+                  bodyKey: "guide.shortcuts_body",
+                  action: "shortcuts",
+                  tone: .connect),
+            .init(kind: "entry", id: "notify",
+                  titleKey: "guide.notify_title",
+                  icon: Icons.bell,
+                  bodyKey: "guide.notify_body",
+                  action: "bridge", tone: .connect),
+            .init(kind: "entry", id: "continued",
+                  titleKey: "guide.continued_title",
+                  icon: Icons.timer,
+                  bodyKey: "guide.continued_body",
+                  action: "bridge",
+                  level: "advanced", tone: .data),
+            .init(kind: "entry",
+                  id: "offline-shortcuts",
+                  titleKey: "guide.s6d_title",
+                  icon: Icons.timer,
+                  bodyKey: "guide.s6d_body",
+                  action: "bridge",
+                  level: "advanced", tone: .data),
+            .init(kind: "entry", id: "ui-drive",
+                  titleKey: "guide.s6e_title",
+                  icon: Icons.handTap,
+                  bodyKey: "guide.s6e_body",
+                  action: "bridge",
+                  level: "advanced", tone: .warn),
+        ]),
+        .init(titleKey: "guide.g4_title",
+              subKey: "guide.g4_sub", blocks: [
+            .init(kind: "entry", id: "quick",
+                  titleKey: "guide.s7_title",
+                  icon: Icons.lightbulb,
+                  bodyKey: "guide.s7_body",
+                  tone: .diag),
+            .init(kind: "gesture",
+                  id: "gesture-swipe",
+                  titleKey: "gestures.swipe_name",
+                  icon: Icons.handDraw,
+                  bodyKey: "gestures.swipe_desc",
+                  tone: .connect),
+            .init(kind: "gesture",
+                  id: "gesture-multiselect",
+                  titleKey:
+                    "gestures.multiselect_name",
+                  icon: Icons.checklist,
+                  bodyKey:
+                    "gestures.multiselect_desc",
+                  tone: .safe),
+            .init(kind: "gesture",
+                  id: "gesture-longpress",
+                  titleKey: "gestures.longpress_name",
+                  icon: Icons.handTap,
+                  bodyKey: "gestures.longpress_desc",
+                  tone: .warn),
+            .init(kind: "gesture",
+                  id: "gesture-avatar",
+                  titleKey: "gestures.avatar_name",
+                  icon: Icons.personCropCircle,
+                  bodyKey: "gestures.avatar_desc",
+                  tone: .plugin),
+            .init(kind: "gesture",
+                  id: "gesture-slash",
+                  titleKey: "gestures.slash_name",
+                  icon: Icons.textCursor,
+                  bodyKey: "gestures.slash_desc",
+                  tone: .diag),
+            .init(kind: "gesture",
+                  id: "gesture-columns",
                   titleKey: "gestures.columns_name",
+                  icon: Icons.rectangleSplit2x1,
                   bodyKey: "gestures.columns_desc",
-                  gesture: true),
-            .init(id: "gesture-search",
-                  icon: Icons.magnifyingglass,
+                  tone: .data),
+            .init(kind: "gesture",
+                  id: "gesture-search",
                   titleKey: "gestures.search_name",
+                  icon: Icons.magnifyingglass,
                   bodyKey: "gestures.search_desc",
-                  gesture: true),
+                  tone: .diag),
         ]),
     ]
-    static let faq: [(String, String)] = [
-        ("guide.faq_card", "export-card"),
-        ("guide.faq_plugin_perm", "plugin-permissions"),
-        ("guide.faq_queue", "queue"),
+    /// 常用问题块（faq 型，id 为目标条目锚点）。
+    static let faqBlocks: [GuideContentBlock] = [
+        .init(kind: "faq", id: "export-card",
+              titleKey: "guide.faq_card"),
+        .init(kind: "faq", id: "plugin-permissions",
+              titleKey: "guide.faq_plugin_perm"),
+        .init(kind: "faq", id: "queue",
+              titleKey: "guide.faq_queue"),
     ]
     static func groupIndex(of id: String) -> Int? {
-        groups.firstIndex {
-            $0.2.contains { $0.id == id }
+        contentBlocks.firstIndex {
+            $0.blocks.contains { $0.id == id }
         }
+    }
+    /// 未知块型降级：跳过渲染并留决策行
+    /// （分叉点记行，带键/面/版本真值）。
+    static func noteUnknownBlock(_ kind: String) {
+        DiagLog.shared.logOnce(
+            "skeleton-unknown-guide-\(kind)",
+            .warn,
+            "SKELETON unknown_block key=\(kind) "
+                + "surface=guide "
+                + "version=\(skeletonVersion) "
+                + "src=skeleton")
     }
 }
 
@@ -177,11 +272,12 @@ struct UserGuideView: View {
     private func boldFont(_ size: CGFloat) -> Font {
         FontFactory.font(size: size, weight: .bold)
     }
-    private var searchResults: [GuideEntry] {
+    private var searchResults: [GuideContentBlock] {
         let q = ui.query.trimmingCharacters(
             in: .whitespaces).lowercased()
         guard !q.isEmpty else { return [] }
-        return GuideCatalog.groups.flatMap { $0.2 }
+        return GuideSkeleton.contentBlocks
+            .flatMap { $0.blocks }
             .filter {
                 Lang.t($0.titleKey).lowercased()
                     .contains(q)
@@ -195,7 +291,8 @@ struct UserGuideView: View {
             Lang.t("gestures.swipe_name"))
         return ChromeView(
             title: ui.selectedGroup.map {
-                Lang.t(GuideCatalog.groups[$0].0)
+                Lang.t(GuideSkeleton
+                    .contentBlocks[$0].titleKey)
             } ?? Lang.t("guide.title"),
             onBack: {
                 if ui.selectedGroup != nil {
@@ -218,7 +315,10 @@ struct UserGuideView: View {
                                 VStack(alignment: .leading,
                                        spacing: 0) {
                                     SectionHeader(
-                                        text: guideSubText(gi),
+                                        text: Lang.t(
+                                            GuideSkeleton
+                                                .contentBlocks[gi]
+                                                .subKey),
                                         topPad: 4)
                                     groupRows(gi)
                                 }
@@ -248,7 +348,7 @@ struct UserGuideView: View {
         .onAppear {
             DiagLog.shared.log(.trace, "SET guide enter")
             if let anchor = initialAnchor,
-               let gi = GuideCatalog
+               let gi = GuideSkeleton
                    .groupIndex(of: anchor) {
                 ui.selectedGroup = gi
                 ui.highlightId = anchor
@@ -262,7 +362,7 @@ struct UserGuideView: View {
                 instance: "-",
                 state: [
                     "sections": {
-                        "\(GuideCatalog.groups.reduce(0) { $0 + $1.2.count })"
+                        "\(GuideSkeleton.contentBlocks.reduce(0) { $0 + $1.blocks.count })"
                     },
                     "gestureRows": { "7" },
                     "selectedGroup": {
@@ -322,23 +422,25 @@ struct UserGuideView: View {
                 if dual {
                     cardGrid {
                         ForEach(
-                            Array(GuideCatalog.faq
-                                .enumerated()),
-                            id: \.offset) { _, item in
+                            GuideSkeleton.faqBlocks
+                        ) { item in
                             gridCard {
-                                faqRow(faqText(item.1),
-                                       item.1)
+                                faqRow(
+                                    Lang.t(item.titleKey),
+                                    item.id)
                             }
                         }
                     }
                 } else {
                     VStack(spacing: 0) {
                         ForEach(
-                            Array(GuideCatalog.faq
-                                .enumerated()),
+                            Array(GuideSkeleton
+                                .faqBlocks.enumerated()),
                             id: \.offset) { idx, item in
                             if idx > 0 { divider }
-                            faqRow(faqText(item.1), item.1)
+                            faqRow(
+                                Lang.t(item.titleKey),
+                                item.id)
                         }
                     }
                     .glassCard(radius: Radius.panel)
@@ -349,8 +451,8 @@ struct UserGuideView: View {
                 if dual {
                     cardGrid {
                         ForEach(
-                            Array(GuideCatalog.groups
-                                .indices),
+                            Array(GuideSkeleton
+                                .contentBlocks.indices),
                             id: \.self) { gi in
                             gridCard {
                                 directoryRow(gi)
@@ -360,8 +462,8 @@ struct UserGuideView: View {
                 } else {
                     VStack(spacing: 0) {
                         ForEach(
-                            Array(GuideCatalog.groups
-                                .indices),
+                            Array(GuideSkeleton
+                                .contentBlocks.indices),
                             id: \.self) { gi in
                             if gi > 0 { divider }
                             directoryRow(gi)
@@ -415,24 +517,6 @@ struct UserGuideView: View {
                 text: text)
         }
     }
-    private func guideSubText(_ gi: Int) -> String {
-        switch gi {
-        case 1: return Lang.t("guide.g2_sub")
-        case 2: return Lang.t("guide.g3_sub")
-        case 3: return Lang.t("guide.g4_sub")
-        default: return Lang.t("guide.g1_sub")
-        }
-    }
-    private func faqText(_ id: String) -> String {
-        switch id {
-        case "plugin-permissions":
-            return Lang.t("guide.faq_plugin_perm")
-        case "queue":
-            return Lang.t("guide.faq_queue")
-        default:
-            return Lang.t("guide.faq_card")
-        }
-    }
     private var searchField: some View {
         SettingsSearchField(
             placeholder: Lang.t(
@@ -441,7 +525,7 @@ struct UserGuideView: View {
             .padding(.top, 4)
     }
     private func openEntry(_ id: String) {
-        if let gi = GuideCatalog.groupIndex(of: id) {
+        if let gi = GuideSkeleton.groupIndex(of: id) {
             SubpageTransition.perform {
                 ui.goingBack = false
                 ui.selectedGroup = gi
@@ -469,7 +553,7 @@ struct UserGuideView: View {
         .buttonStyle(.plain)
     }
     private func directoryRow(_ gi: Int) -> some View {
-        let group = GuideCatalog.groups[gi]
+        let group = GuideSkeleton.contentBlocks[gi]
         return Button {
             SubpageTransition.perform {
                 ui.goingBack = false
@@ -479,7 +563,7 @@ struct UserGuideView: View {
         } label: {
             HStack(alignment: .top, spacing: IconToken.rowSpacing(
                 scale: SubpageLayout.tier.chromeScale)) {
-                if let first = group.2.first {
+                if let first = group.blocks.first {
                     iconBadge(first)
                 } else {
                     Image(systemName: Icons.lightbulb)
@@ -487,17 +571,17 @@ struct UserGuideView: View {
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Lang.t(group.0))
+                    Text(Lang.t(group.titleKey))
                         .font(boldFont(f16))
                         .foregroundStyle(T.textMain)
-                    Text(guideSubText(gi))
+                    Text(Lang.t(group.subKey))
                         .font(FontFactory.font(
                             size: f13, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
                 Spacer()
                 Text(String(format: "%02d",
-                            group.2.count))
+                            group.blocks.count))
                     .font(boldFont(f13))
                     .foregroundStyle(T.accentFg)
                 RowChevron()
@@ -511,52 +595,38 @@ struct UserGuideView: View {
             ui.selectedGroup == gi ? [.isSelected] : [])
     }
     /// 无框分类色图标（指南图标批）：与拓展页
-    /// 插件无框图标同体系，无正方形/椭圆包裹。
-    /// 条目语义色（2026-12-27 全页适配）：认条目
-    /// 功能本色与设置/扩展页同功能同色，组身份
-    /// 色退役。
-    private func entryColor(_ id: String) -> Color {
-        switch id {
-        case "backup", "queue", "continued",
-             "offline-shortcuts", "columns",
-             "gesture-columns":
-            return T.iconData
-        case "recycle", "slash", "quick",
-             "gesture-slash", "gesture-search":
-            return T.iconDiag
-        case "extensions", "shortcuts", "notify",
-             "gesture-swipe":
-            return T.iconConnect
-        case "official-plugins", "gesture-avatar", "cards":
-            return T.iconPlugin
-        case "weather":
-            return T.iconWeather
-        case "plugin-permissions", "ui-drive",
-             "gesture-longpress":
-            return T.iconWarn
-        case "note-lock", "first",
-             "gesture-multiselect":
-            return T.iconSafe
-        default:
-            return T.iconCreate
-        }
-    }
+    /// 插件无框图标同体系，无正方形/椭圆包裹；
+    /// 色调认声明表 tone（功能本色单源入表）。
     private func iconBadge(
-        _ entry: GuideEntry) -> some View {
-        let color = entryColor(entry.id)
-        let icon = entry.icon
-        return Image(systemName: icon)
-            .iconToken(.row, color: color)
+        _ entry: GuideContentBlock) -> some View {
+        Image(systemName: entry.icon)
+            .iconToken(.row, color: entry.tone.color)
             .accessibilityHidden(true)
+    }
+    /// 块型分发：entry/gesture 同行渲染，未知
+    /// 块型跳过留痕（骨架降级不白屏）。
+    @ViewBuilder
+    private func blockRow(
+        _ entry: GuideContentBlock,
+        group: Int) -> some View {
+        switch entry.kind {
+        case "entry", "gesture":
+            guideRow(entry, group: group)
+        default:
+            let _ = GuideSkeleton
+                .noteUnknownBlock(entry.kind)
+            EmptyView()
+        }
     }
     @ViewBuilder
     private func groupRows(_ gi: Int) -> some View {
-        let rows = GuideCatalog.groups[gi].2
+        let rows = GuideSkeleton
+            .contentBlocks[gi].blocks
         if dual {
             cardGrid {
                 ForEach(rows) { entry in
                     gridCard {
-                        guideRow(entry, group: gi)
+                        blockRow(entry, group: gi)
                     }
                     .id(entry.id)
                 }
@@ -567,14 +637,16 @@ struct UserGuideView: View {
                     Array(rows.enumerated()),
                     id: \.element.id) { idx, entry in
                     if idx > 0 { divider }
-                    guideRow(entry, group: gi).id(entry.id)
+                    blockRow(entry, group: gi)
+                        .id(entry.id)
                 }
             }
             .glassCard(radius: Radius.panel)
         }
     }
     private func guideRow(
-        _ entry: GuideEntry, group: Int) -> some View {
+        _ entry: GuideContentBlock,
+        group: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: IconToken.rowSpacing(
                 scale: SubpageLayout.tier.chromeScale)) {
@@ -621,7 +693,7 @@ struct UserGuideView: View {
     }
     @ViewBuilder
     private func capsules(
-        _ entry: GuideEntry) -> some View {
+        _ entry: GuideContentBlock) -> some View {
         BridgeCapsule(
             text: Lang.t(
                 entry.level == "beginner"

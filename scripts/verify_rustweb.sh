@@ -10554,13 +10554,15 @@ for _blk in _re.findall(r'PermRow \{(.*?)\n    \},',_perm,_re.S):
 _base=Path("rust/apps/web/styles/base.css").read_text()
 for _cls in sorted(set(_re.findall(r'"(icon-tone-[a-z]+)"',setr))):
     if f".{_cls} {{" not in _base: fail.append("手势 tone 类无定义 "+_cls)
-if "guide_icon_color" not in guide: fail.append("指南语义色缺")
+# 指南色调入 contentBlocks 声明表（分期四骨架化，
+# guide_icon_color switch 退役，锁390对账）
+if "CONTENT_BLOCKS" not in guide or "block.tone" not in guide: fail.append("指南语义色缺")
 if "slash_icon_color" not in render: fail.append("斜杠语义色缺")
 # 语义色认类名不认内联（§39 F-2 棘轮）：三消费面须
 # 给 .icon-tone-* 类名，guide/render 内联色回潮即红
 for _nm,_tx in (("guide",guide),("render",render),("settings",setr)):
     if "icon-tone-" not in _tx: fail.append(_nm+" 语义色类消费缺")
-if 'style: "color:{guide_icon_color' in guide or 'style: "color:{slash_icon_color' in render:
+if 'style: "color:{block.tone' in guide or 'style: "color:{slash_icon_color' in render:
     fail.append("语义色内联回潮")
 # 编辑菜单同口径认行为：每枚 menu-icon stroke
 # 须令牌源（--icon-*/--panel-icon-*/菜单令牌），

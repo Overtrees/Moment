@@ -62,7 +62,7 @@ checks = {
       and "cancelSession" in cont,
   "guide_four": "guide.g4_title" in guide
       and "searchResults" in guide
-      and "GuideCatalog.faq" in guide
+      and "GuideSkeleton.faqBlocks" in guide
       and "initialAnchor" in guide
       and "RoundedRectangle" not in guide
       and "%02d\", index" not in guide,
