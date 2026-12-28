@@ -338,13 +338,14 @@
     return true;
   }
 
-  // 预览面聚焦的选区键例外（线 M）：Ctrl/Cmd+A 一次全选
-  // 全篇，全选后 Ctrl+C/X 与退格/删除经 nativeSpan 守卫
-  // 消费；其余击键不处理、归 Dioxus 进入单点。
+  // 预览面聚焦的选区键例外：Ctrl/Cmd+A 全选焦点游程
+  // （预览面本身为界、只选本预览条目），全选后 Ctrl+C/X
+  // 与退格/删除经 nativeSpan 守卫消费；其余击键不处理、
+  // 归 Dioxus 进入单点。
   function mdHitKey(e) {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && !e.altKey && (e.key === 'a' || e.key === 'A')) {
-      if (!document.getElementById('slash-panel') && selectAllDoc(null)) {
+      if (!document.getElementById('slash-panel') && selectAllFocusRun(e.target.closest('.md-hit'))) {
         e.preventDefault();
       }
     } else if (((mod && (e.key === 'c' || e.key === 'C' || e.key === 'x' || e.key === 'X'))
@@ -436,13 +437,12 @@
     // 读原生端点走 replaceRange（nativeEditSpan），置于其
     // 余编辑分支之前判定。
     if (nativeEditSpan(e)) return;
-    // Ctrl/Cmd+A 全选全篇接管（fix_web_select_all_doc +
-    // 线 M 混合块，selectAllDoc 单点）：原生全选作用域 =
-    // 焦点宿主（本游程/左栏/源码块），全选语义不随栏界/
-    // 游程界/块形态变化。斜杠面板开着时不接管（过滤词
-    // 编辑归原生）；单次即全篇，源码态块同（渐进退役）。
+    // Ctrl/Cmd+A 全选焦点游程接管（2026-12-28 裁定跟随
+    // DESIGN 定版，selectAllFocusRun 单点）：只认焦点文本
+    // 游程，卡面/预览/源码/原子为界，双栏分界不切游程。
+    // 斜杠面板开着时不接管（过滤词编辑归原生）。
     if (!panel && (e.ctrlKey || e.metaKey) && !e.altKey
-        && (e.key === 'a' || e.key === 'A') && selectAllDoc(el)) {
+        && (e.key === 'a' || e.key === 'A') && selectAllFocusRun(el)) {
       e.preventDefault();
       return;
     }

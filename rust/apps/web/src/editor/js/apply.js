@@ -534,12 +534,21 @@
   // （editor.css overflow-y），双钮恒在带内。预览面
   // 触发时键盘在开面板后才升起，vv resize 复钳同单
   // 点（只上拉不回跳锚位）；面板摘除即撤监听。
-  const placeAtomPanel = (wrap, rect) => {
+  const placeAtomPanel = (wrap, rect, anchorEl) => {
     const vw = window.innerWidth;
     const safe = safeInsets();
-    const width = Math.min(420, Math.max(220, rect.width), vw - 16 - safe.left - safe.right);
+    // 面板认栏钳制（2026-12-28 裁定）：双栏下宽/左钳在
+    // 锚所在栏内、不溢入另一栏；单列无栏容器认视口旧账。
+    const col = anchorEl && anchorEl.closest
+      ? anchorEl.closest('.editor-column') : null;
+    const colRect = col ? col.getBoundingClientRect() : null;
+    const boundL = colRect ? colRect.left + 8 : 8 + safe.left;
+    const boundR = colRect ? colRect.right - 8 : vw - 8 - safe.right;
+    const width = Math.min(420, Math.max(220, rect.width),
+      vw - 16 - safe.left - safe.right, Math.max(160, boundR - boundL));
     wrap.style.width = width + 'px';
-    wrap.style.left = Math.min(Math.max(8 + safe.left, rect.left), Math.max(8 + safe.left, vw - width - 8 - safe.right)) + 'px';
+    wrap.style.left = Math.min(Math.max(boundL, rect.left),
+      Math.max(boundL, boundR - width)) + 'px';
     wrap.style.top = (rect.bottom + 6) + 'px';
     document.body.appendChild(wrap);
     const ta = wrap.querySelector('.mn-atom-editor');
@@ -729,7 +738,7 @@
     // 键盘带钳同账）。
     const rect = sp.getBoundingClientRect();
     wrap.dataset.atomId = node.id || '';
-    placeAtomPanel(wrap, rect);
+    placeAtomPanel(wrap, rect, sp);
     atomEditorEl = wrap;
     // 开启前光标快照（线X 项4）：选区在宿主内认其
     // 偏移，否则认原子后位；取消回焦此快照。
@@ -801,15 +810,15 @@
     saveBtn.addEventListener('click', () => commit(true, 'button'));
     ta.addEventListener('keydown', (ke) => {
       ke.stopPropagation();
-      // 编辑框内 Ctrl/Cmd+A 单次全篇（2026-12-22 生产
-      // 复测：textarea 吞键只选框内文）：先提交关框，
-      // 再全篇选区接管；rAF 复施防提交重渲染塌选区。
+      // 编辑框内 Ctrl/Cmd+A 全选焦点游程（textarea 吞键
+      // 只选框内文）：先提交关框，再以宿主段为焦点接管；
+      // rAF 复施防提交重渲染塌选区。
       if ((ke.ctrlKey || ke.metaKey) && !ke.altKey
           && (ke.key === 'a' || ke.key === 'A')) {
         ke.preventDefault();
         commit(true, 'select-all');
-        selectAllDoc(null);
-        requestAnimationFrame(() => selectAllDoc(null));
+        selectAllFocusRun(host);
+        requestAnimationFrame(() => selectAllFocusRun(host));
       } else if (ke.key === 'Enter' && (!ke.shiftKey || isCode) && !ke.isComposing) {
         ke.preventDefault();
         commit(true, 'enter');
@@ -981,7 +990,7 @@
     // 几何定位认 placeAtomPanel 单点（与原子面板同
     // 键盘带钳）。
     const rect = face.el.getBoundingClientRect();
-    placeAtomPanel(wrap, rect);
+    placeAtomPanel(wrap, rect, face.el);
     facePanelEl = wrap;
     focusHost(ta);
     ta.select();
@@ -1025,13 +1034,13 @@
     saveBtn.addEventListener('click', () => commit(true, 'button'));
     ta.addEventListener('keydown', (ke) => {
       ke.stopPropagation();
-      // 编辑框内 Ctrl/Cmd+A 单次全篇（同原子编辑框）。
+      // 编辑框内 Ctrl/Cmd+A 全选焦点游程（同原子编辑框）。
       if ((ke.ctrlKey || ke.metaKey) && !ke.altKey
           && (ke.key === 'a' || ke.key === 'A')) {
         ke.preventDefault();
         commit(true, 'select-all');
-        selectAllDoc(null);
-        requestAnimationFrame(() => selectAllDoc(null));
+        selectAllFocusRun(host);
+        requestAnimationFrame(() => selectAllFocusRun(host));
       } else if (ke.key === 'Enter' && (!ke.shiftKey || isCode)
           && !ke.isComposing) {
         ke.preventDefault();

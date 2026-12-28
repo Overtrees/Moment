@@ -1429,8 +1429,24 @@ pub(super) fn SlashPanel(
     };
     let safe_left = safe_var("--mn-safe-left");
     let safe_right = safe_var("--mn-safe-right");
-    let width = 360.0f64.min((max_content_w + 12.0).max(220.0).max(vw - 24.0 - safe_left - safe_right));
-    let left = (vx + vw - width - 12.0 - safe_right).min(anchor_x - 8.0).max(vx + 12.0 + safe_left);
+    // 面板认栏钳制（2026-12-28 裁定）：双栏下宽/左钳在
+    // 锚段所在栏内、不溢入另一栏；单列无栏容器认视口。
+    let col_bounds = web_sys::window().and_then(|w| {
+        let doc = w.document()?;
+        let sel = format!("[data-bid=\"{}\"]", bid.replace('"', ""));
+        let el = doc.query_selector(&sel).ok()??;
+        let col = el.closest(".editor-column").ok()??;
+        let r = col.get_bounding_client_rect();
+        Some((r.left(), r.right()))
+    });
+    let (bound_l, bound_r) = match col_bounds {
+        Some((l, r)) if r > l => (l + 12.0, r - 12.0),
+        _ => (vx + 12.0 + safe_left, vx + vw - 12.0 - safe_right),
+    };
+    let width = 360.0f64
+        .min((max_content_w + 12.0).max(220.0).max(vw - 24.0 - safe_left - safe_right))
+        .min((bound_r - bound_l).max(160.0));
+    let left = (bound_r - width).min(anchor_x - 8.0).max(bound_l);
     // 带底单源（2026-12-23 系统对齐收敛）：认 core.js
     // vvBand 写出的 --mn-kb-h（含 iOS 附件栏预留），与
     // 光标揭示同一 vv 带；裸 vy+vh 不扣预留时面板底可

@@ -8,15 +8,14 @@
   // 代的桥内虚拟选区（端点表 + CSS Custom Highlight 涂装 +
   // 拖拽接管 / Shift 跨块步进）整段退役。原生口径的作用域
   // 以宿主为界（= 本游程，W 登记口径；与原生线 D-2 同构）。
-  // Ctrl/Cmd+A 例外（fix_web_select_all_doc + 线 M 混合
-  // 块）：全选语义是全篇，栏界/游程界/块形态（预览/源
-  // 码/原子）不得改变范围——桥接管全选（selectAllDoc），
-  // Range 架首/末文档单元外侧逐块入选，语义端点经
-  // nativeEnds 映射首/末文本条目，复制/删除/覆打/粘贴
-  // 全经 nativeSpan 守卫（spanText 逐条目序列化、原子存
-  // 活 K5）。D-3 只约束拖选/Shift 生成面。单次 Ctrl+A
-  // 即全篇（源码态块同，2026-12-22 与 iOS 对齐，渐进
-  // 两按退役）；斜杠面板开着不接管。
+  // Ctrl/Cmd+A（2026-12-28 用户裁定跟随 DESIGN 焦点游
+  // 程定版，与 iOS 同口径，取代全选全篇）：全选只认焦点
+  // 所在文本游程——卡面/预览/源码/原子/列表宿主为界，
+  // 行内原子不切界；双栏分界只是呈现切分、同一游程跨
+  // 栏连续（栏界不切游程）。桥接管全选
+  // （selectAllFocusRun），Range 架游程首/末单元外侧，
+  // 复制/删除/覆打/粘贴全经 nativeSpan 守卫同认此范围
+  // （视觉=生效范围）；斜杠面板开着不接管。
   const isSrcBlock = (el) => !!el && (el.dataset.btype === 'mdsrc' || el.dataset.btype === 'codeBlock' || el.dataset.btype === 'musicInput');
   // 块文走 mdTextUpto 源码坐标单点（<br> 计 \n、剥 ZWSP）：
   // Range.toString 丢换行，代码/mdsrc 多行复制粘连且与
@@ -701,8 +700,7 @@
   // 是瞬时编辑态、手动覆打不得静默吞块（probe_run_host
   // §8 锁；全选退役钳制时误伤手动面，2026-12-22 L1
   // 两红定因恢复分面）。null = 无选区/折叠/端点不在
-  // 条目列/同段未越界（块内归原生；单文本+原子篇全选
-  // 越界成跨段，原子存活归 K5）。
+  // 条目列/同段未越界（块内归原生）。
   function nativeSpan() {
     const ends = nativeEnds();
     if (!ends || ends.collapsed) return null;
@@ -728,11 +726,11 @@
     }
     return { a: ends.a, f: ends.f, ord };
   }
-  // 全选全篇接管单点：Range 架首/末文档单元外侧，预览/
-  // 源码/原子/普通块逐块入选；语义端点 nativeEnds 映射
-  // 首/末文本条目，消费经 nativeSpan（复制逐条目完整、
-  // 删除原子存活 K5）。单次即全篇，起手块形态无关
-  // （2026-12-22 渐进两按退役，与 iOS 对齐）。
+  // 全选焦点游程接管单点（2026-12-28 裁定）：自焦点条
+  // 目向两侧扩至游程界——文本条目连续（双栏分界不切，
+  // 同一游程跨栏同选）；预览/原子条目、源码态块、列表
+  // 宿主为界（焦点在界内只选本条目/本列表宿主）。Range
+  // 架游程首/末单元外侧，消费经 nativeSpan 同认此范围。
   // 选区绘制面同步（生产端测 2026-12-22 分叉定因）：
   // .atomic/.md-preview 常态 user-select:none 防点按/拖拽
   // 抢选，全篇 Range 虽逐块相交（探针 intersects 全过）
@@ -754,30 +752,63 @@
       && (rangeBeyondDoc('start') || rangeBeyondDoc('end') || !!nativeSpan());
     body.classList.toggle('mn-doc-selected', on);
   }
-  function selectAllDoc(el) {
-    const units = allUnits();
+  function selectAllFocusRun(el) {
     const entries = docEntries();
-    if (!units.length || !entries.length) return false;
-    // 聚焦首个文本宿主再架选区：失焦选区在部分引擎
-    // 呈灰/不绘蓝（云端实跑编辑块 Ctrl+A 无高亮），
-    // 活动选区恒蓝绘；聚焦不滚动（focusHost 单点）。
-    const firstText = entries.find((e) => e.kind === 'text');
+    if (!entries.length) return false;
+    // 焦点条目：显式 el（编辑框提交后回传宿主段/预览面）
+    // 优先，次选区锚点段，再活动宿主内首段。
+    let focusEl = el && el.closest ? el : null;
+    if (!focusEl) {
+      const sel0 = window.getSelection();
+      if (sel0 && sel0.anchorNode && root.contains(sel0.anchorNode)) {
+        focusEl = nodeBlockEl(sel0.anchorNode)
+          || (sel0.anchorNode.nodeType === 1
+            ? sel0.anchorNode.closest('.md-hit') : null);
+      }
+    }
+    if (!focusEl && document.activeElement
+        && root.contains(document.activeElement)) {
+      focusEl = nodeBlockEl(document.activeElement)
+        || document.activeElement.querySelector('[data-bid]');
+    }
+    let fi = -1;
+    if (focusEl) {
+      const bid = focusEl.dataset && focusEl.dataset.bid;
+      const bids = focusEl.dataset && focusEl.dataset.bids;
+      fi = entries.findIndex((e) => (bid && e.bids.indexOf(bid) >= 0)
+        || (bids && e.el === focusEl));
+    }
+    if (fi < 0) fi = entries.findIndex((e) => e.kind === 'text');
+    if (fi < 0) return false;
+    const hostKind = (e) => {
+      const h = e.el.closest ? e.el.closest('[contenteditable]') : null;
+      if (!h) return 'none';
+      if (h.classList.contains('list-wrap')) return 'list:' + (h.dataset.bid || '');
+      return 'run';
+    };
+    const isCardFace = (e) => e.el.dataset && e.el.dataset.btype === 'callout';
+    const inRun = (e, ref) => e.kind === 'text' && !isSrcBlock(e.el) && !isCardFace(e)
+      && hostKind(e) === hostKind(ref);
+    let lo = fi;
+    let hi = fi;
+    const fe = entries[fi];
+    if (fe.kind === 'text' && !isSrcBlock(fe.el) && !isCardFace(fe)) {
+      while (lo > 0 && inRun(entries[lo - 1], fe)) lo--;
+      while (hi + 1 < entries.length && inRun(entries[hi + 1], fe)) hi++;
+    }
+    const firstText = entries.slice(lo, hi + 1).find((e) => e.kind === 'text');
     if (firstText) focusHost(firstText.el);
-    else if (el) focusHost(el);
+    else if (fe.el.focus) fe.el.focus();
     const r = document.createRange();
-    r.setStartBefore(units[0]);
-    r.setEndAfter(units[units.length - 1]);
+    r.setStartBefore(entries[lo].unit);
+    r.setEndAfter(entries[hi].unit);
     const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(r);
     syncDocSelPaint();
-    const texts = entries.filter((e) => e.kind !== 'atomic');
-    const a = texts.length ? texts[0].bids[0] : entries[0].bids[0];
-    const f = texts.length
-      ? texts[texts.length - 1].bids[texts[texts.length - 1].bids.length - 1]
-      : entries[entries.length - 1].bids[0];
-    mdNote('sel select-all doc a=' + a + ' f=' + f
-      + ' blocks=' + entries.length + ' units=' + units.length
+    mdNote('sel select-all scope a=' + entries[lo].bids[0]
+      + ' f=' + entries[hi].bids[entries[hi].bids.length - 1]
+      + ' blocks=' + (hi - lo + 1) + '/' + entries.length
       + ' src=editor-selection');
     return true;
   }

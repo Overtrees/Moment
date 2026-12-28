@@ -5031,26 +5031,28 @@ if not os.path.exists(sel_probe):
     bad("tests/probe_selection_longpress.mjs 缺失")
 elif "SELECTION-LONGPRESS ALL PASS" not in open(sel_probe, encoding="utf-8").read():
     bad("选区长按探针锚缺失")
-# 全选全篇（fix_web_select_all_doc + 线 M 混合块）：
-# Ctrl/Cmd+A 接管单点、条目序列在位、单次全篇（渐进判定退役零残留）、
-# 手动跨源码块钳制与全选豁免分面、探针
-# 登记。行为判据在 probe_select_all_doc 真键盘路径。
-for anchor in ("function selectAllDoc(el)",
+# 全选焦点游程（2026-12-28 裁定跟随 DESIGN 定版，取代
+# 全选全篇）：Ctrl/Cmd+A 接管单点、条目序列在位、旧全篇
+# 入口零残留、面板认栏钳制双面（斜杠 render/原子 apply）。
+# 行为判据在 probe_select_all_doc/probe_slash_anchor 真路径。
+for anchor in ("function selectAllFocusRun(el)",
                "function docEntries()",
-               "sel select-all doc a=",
-               "selectAllDoc(el))",
-               "selectAllDoc(null)"):
+               "sel select-all scope a=",
+               "selectAllFocusRun(el))",
+               "面板认栏钳制"):
     if anchor not in editor_js:
-        bad("editor.js 全选全篇锚缺失: %s" % anchor)
+        bad("editor.js 全选焦点游程锚缺失: %s" % anchor)
+if "selectAllDoc" in editor_js:
+    bad("selectAllDoc 全选全篇入口回潮（须认焦点游程）")
 if "const fullDoc = rangeBeyondDoc" not in editor_js:
     bad("手动跨源码钳制/全选豁免分面锚缺失")
 if "function selectionCoversEl" in editor_js:
-    bad("selectionCoversEl 渐进判定回潮（单次全选须直全篇）")
+    bad("selectionCoversEl 渐进判定回潮（全选须直认焦点游程）")
 sa_probe = os.path.join(root, "tests", "probe_select_all_doc.mjs")
 if not os.path.exists(sa_probe):
     bad("tests/probe_select_all_doc.mjs 缺失")
 elif "SELECT-ALL-DOC ALL PASS" not in open(sa_probe, encoding="utf-8").read():
-    bad("全选全篇探针锚缺失")
+    bad("全选焦点游程探针锚缺失")
 if "probe_select_all_doc" not in open(os.path.join(root, "tests", "l1_manifest.json"), encoding="utf-8").read():
     bad("l1_manifest.json 未登记 probe_select_all_doc")
 if not fail:
