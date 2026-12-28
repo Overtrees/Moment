@@ -710,7 +710,6 @@
   "perm.reverse_line": "システム許可はアプリの権限で管理します",
   "perm.in_use_title": "使用中",
   "perm.in_use_none": "許可済みの項目はまだありません",
-  "perm.request_none": "保留中の許可リクエストはありません",
   "perm.request": "リクエスト",
   "perm.open_settings": "設定を開く",
   "perm.status_declared": "宣言済み",

@@ -11,15 +11,6 @@ import UIKit
 struct GuideAnchor: Identifiable { let id: String }
 
 struct BridgeStatusView: View {
-    /// 所在面实际容器内容宽（右栏分栏宽/
-    /// push 整宽）：内部分组双列认容器谓词
-    /// 同源，不直喂整窗。
-    var containerW: CGFloat = 0
-    private var dualColumn: Bool {
-        SubpageLayout.tier.twoColumn(
-            containerW: containerW,
-            gutter: SubpageTier.groupGutter)
-    }
     final class AdvUI: ObservableObject {
         @Published var showQueueDetail = false
         @Published var failedOnly = false
@@ -63,32 +54,11 @@ struct BridgeStatusView: View {
         return ui.expanded ? base : Array(base.prefix(3))
     }
     var body: some View {
-        // 内部分组双列（2026-12-28 未适配根
-        // 治）：宽容器左运行/自动化、右通知/
-        // 记录，空记录右栏空态常驻不塌栏；
-        // 窄容器单列纵序不变。
-        SubpageColumnSwitch(twoColumn: dualColumn) {
-            SubpageTwoColumn(
-                gutter: SubpageTier.groupGutter) {
-                VStack(alignment: .leading,
-                       spacing: 0) {
-                    statusGroup
-                    automationGroup
-                }
-            } right: {
-                VStack(alignment: .leading,
-                       spacing: 0) {
-                    notifyGroup
-                    recordsGroup
-                }
-            }
-        } single: {
-            VStack(alignment: .leading, spacing: 0) {
-                statusGroup
-                automationGroup
-                notifyGroup
-                recordsGroup
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            statusGroup
+            automationGroup
+            notifyGroup
+            recordsGroup
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { refreshNotifyState() }

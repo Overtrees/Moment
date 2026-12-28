@@ -63,33 +63,14 @@ struct PermissionsView: View {
                     // 共享组件（中分隔线、0.3s）。
                     SubpageColumnSwitch(
                         twoColumn: SubpageLayout.tier
-                            .settingsTwoColumn) {
+                            .settingsTwoColumn
+                            && !requestItems.isEmpty) {
                         SubpageTwoColumn(
                             gutter: SubpageTier
                                 .groupGutter) {
-                            if requestItems.isEmpty {
-                                // 空态双列常驻：请求组
-                                // 空左栏空态卡不塌栏。
-                                VStack(
-                                    alignment: .leading,
-                                    spacing: 0) {
-                                    SectionHeader(
-                                        text: Lang.t(
-                                            "perm.group_request"),
-                                        topPad: 16)
-                                    SettingsEmptyCard(
-                                        icon: Icons
-                                            .checkmarkCircle,
-                                        text: Lang.t(
-                                            "perm.request_none"))
-                                }
-                                .frame(
-                                    maxWidth: .infinity)
-                            } else {
-                                permSection(
-                                    "perm.group_request",
-                                    requestItems, 16)
-                            }
+                            permSection(
+                                "perm.group_request",
+                                requestItems, 16)
                         } right: {
                             permSection(
                                 "perm.group_declared",
