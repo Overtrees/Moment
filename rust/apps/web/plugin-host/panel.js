@@ -858,7 +858,7 @@
         <button data-act="plugin-page-menu" aria-haspopup="menu"
           aria-expanded="false" style="display:none;width:40px;
           height:40px;border-radius:50%;padding:0;
-          font-size:17px;line-height:1"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g stroke="var(--color-warning,#ff9500)" stroke-width="1.3" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></svg></button>
+          font-size:17px;line-height:1;font-weight:var(--font-weight-normal,400)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning,#ff9500)" stroke-width="1.3" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></svg></button>
         <button data-act="close">${esc(t.close)}</button></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;
@@ -888,6 +888,22 @@
       ["installed",
         "bridge.plugin_tab_installed"],
       ["developer", "bridge.adv_developer"]];
+    // 锤子线宽认字重两档（与 iOS
+    // FontHub legibility 同值：常规
+    // 1.7/1.3、加粗 2.3/1.8）；Web 无
+    // 粗体文本媒体查询，认钮计算字重
+    // （字重令牌/浏览器映射升档即跟随）。
+    function applyHammerWeight() {
+      const w = parseInt(getComputedStyle(
+        pageMenuBtn).fontWeight, 10) || 400;
+      const bold = w >= 600;
+      pageMenuBtn.querySelector(
+        "[data-hammer-body]")?.setAttribute(
+          "stroke-width", bold ? "2.3" : "1.7");
+      pageMenuBtn.querySelector(
+        "[data-hammer-spark]")?.setAttribute(
+          "stroke-width", bold ? "1.8" : "1.3");
+    }
     function closePageMenu() {
       pagePanel.style.display = "none";
       pageMenuBtn.setAttribute(
@@ -2535,6 +2551,8 @@
           ? t.runStatus : t.title;
       pageMenuBtn.style.display =
         view === "plugins" ? "" : "none";
+      if (view === "plugins")
+        applyHammerWeight();
       if (view !== "plugins") closePageMenu();
       if (view === "plugins") renderPlugins();
       else if (view === "advanced") renderAdvanced();

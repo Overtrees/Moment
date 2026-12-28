@@ -45,6 +45,29 @@ checks = {
       and "struct HammerSparkIcon" in ic
       and "ForgeGlyphIcon" not in bs + ic
       and "Icons.hammer" not in bs + ic,
+  "hammer_weight_follow":
+      # 线宽认系统字重两档：iOS FontHub
+      # legibility 驱动 1.7/1.3↔2.3/1.8，
+      # Web 计算字重驱动同两档；固定线宽
+      # 回潮（删 legibility/apply）即红。
+      "fontHub.legibility == .bold" in ic
+      and "bold ? 2.3 : 1.7" in ic
+      and "bold ? 1.8 : 1.3" in ic
+      and "bodyStroke * k" in ic
+      and "sparkStroke * k" in ic
+      and "applyHammerWeight" in panel
+      and "data-hammer-body" in panel
+      and "data-hammer-spark" in panel
+      and 'bold ? "2.3" : "1.7"' in panel
+      and 'bold ? "1.8" : "1.3"' in panel,
+  "hammer_weight_mutation_red":
+      "fontHub.legibility == .bold" not in
+          ic.replace(
+              "fontHub.legibility == .bold",
+              "false")
+      and panel.replace("applyHammerWeight()",
+                        "applyHammerWeightX()")
+          .count("applyHammerWeight()") == 0,
   "store_filter_first":
       pl.find("storeFilterCard")
           < pl.find("indexSection")

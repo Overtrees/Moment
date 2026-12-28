@@ -774,10 +774,26 @@ struct PermExclusionBadge: View {
 /// 火花，几何认 SVG 定版源 48 盒等比
 /// 缩至字形盒 24。插件页专属页菜单钮
 /// 专用；锤体认调用方色、火花认警告
-/// 语义色，深浅可辨。Web 同几何同色。
+/// 语义色，深浅可辨。线宽认系统字重
+/// 两档（FontHub legibility 单源：常规
+/// 锤体 1.7/火花 1.3，粗体文本开锤体
+/// 2.3/火花 1.8，与 SF 符号随粗体文本
+/// 加粗同义，自绘 Canvas 不自响应须显
+/// 式认档）。Web 同几何同两档线宽。
 struct HammerSparkIcon: View {
     var color: Color = T.textMain
     var size: CGFloat = 22
+    @ObservedObject private var fontHub =
+        FontHub.shared
+    private var bold: Bool {
+        fontHub.legibility == .bold
+    }
+    private var bodyStroke: CGFloat {
+        bold ? 2.3 : 1.7
+    }
+    private var sparkStroke: CGFloat {
+        bold ? 1.8 : 1.3
+    }
     var body: some View {
         Canvas { ctx, size in
             let k = size.width / 24
@@ -792,7 +808,7 @@ struct HammerSparkIcon: View {
             ctx.stroke(
                 handle, with: .color(color),
                 style: StrokeStyle(
-                    lineWidth: 1.7 * k,
+                    lineWidth: bodyStroke * k,
                     lineCap: .round,
                     lineJoin: .round))
             var headCtx = ctx
@@ -809,7 +825,7 @@ struct HammerSparkIcon: View {
             headCtx.stroke(
                 head, with: .color(color),
                 style: StrokeStyle(
-                    lineWidth: 1.7 * k,
+                    lineWidth: bodyStroke * k,
                     lineCap: .round,
                     lineJoin: .round))
             // 火花：三短芒放射。
@@ -825,7 +841,7 @@ struct HammerSparkIcon: View {
             ctx.stroke(
                 sparks, with: .color(T.warning),
                 style: StrokeStyle(
-                    lineWidth: 1.3 * k,
+                    lineWidth: sparkStroke * k,
                     lineCap: .round))
         }
         .frame(width: size, height: size)
