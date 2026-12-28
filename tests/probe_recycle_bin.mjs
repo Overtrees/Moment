@@ -108,7 +108,7 @@ const attKeys = () => page.evaluate(() => new Promise((resolve) => {
   req.onerror = () => resolve([]);
 })).catch(() => []);
 // 272 回收改首页式网格卡（.recycle-card-wrap），旧行形态 .recycle-row 为已部署归档面：双形态并集认卡面标题，部署新戳后旧形态退役可收窄。
-const rowTitles = async () => page.locator('.recycle-row .item-title-text, .recycle-card-wrap .item-title-text').allInnerTexts();
+const rowTitles = async () => page.locator('.recycle-row .item-title-text, .recycle-card-wrap .item-title-text, .recycle-card-wrap .img-card-title-text').allInnerTexts();
 // 列表标题读数：文本行标题在 .item-title-text、图文卡
 // 标题在 .img-card-title-text（list.rs 两形态），两类
 // 都收；「新建笔记」新建卡与文本行同用 .item-title-text
@@ -136,7 +136,7 @@ const gotoSettings = async () => {
   await sleep(600);
 };
 const openRecycle = async () => {
-  await page.locator('.set-row', { hasText: '回收页' }).first().click();
+  await page.locator('.set-row', { hasText: '回收站' }).first().click();
   await page.waitForSelector('.recycle-row, .recycle-card-wrap, .recycle-empty', { timeout: 10000 });
   await sleep(500);
 };
@@ -163,7 +163,7 @@ await sleep(800);
 // ── ② 设置入口计数 + 回收页行序 ─────────────────────
 await gotoSettings();
 {
-  const row = page.locator('.set-row', { hasText: '回收页' }).first();
+  const row = page.locator('.set-row', { hasText: '回收站' }).first();
   ok('② 设置回收行带计数 3', (await row.innerText()).includes('3'), (await row.innerText()).replace(/\n/g, ' '));
 }
 await openRecycle();

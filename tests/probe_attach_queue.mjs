@@ -231,12 +231,14 @@ try {
   await page.waitForSelector('.list-item, .img-card', { timeout: 30000 });
   await page.$eval('h1.page-title', (e) => e.click());
   await page.waitForSelector('.page-content', { timeout: 15000 });
-  await page.locator('.set-row', { hasText: '回收页' }).first().click();
-  await page.waitForSelector('.recycle-row, .recycle-empty', { timeout: 15000 });
+  const recycleEntry = page.locator('.set-row', { hasText: '回收站' }).first();
+  await recycleEntry.scrollIntoViewIfNeeded();
+  await recycleEntry.click();
+  await page.waitForSelector('.recycle-card-wrap, .recycle-empty', { timeout: 15000 });
   await page.waitForTimeout(600);
   await page.click('.editor-fab.right');
   await page.waitForTimeout(400);
-  await page.locator('.recycle-row', { hasText: '待定删篇' }).first().click();
+  await page.locator('.recycle-card-wrap', { hasText: '待定删篇' }).first().click();
   await page.waitForTimeout(300);
   await page.locator('.recycle-action-btn.purge').click();
   await page.waitForSelector('.backup-modal', { timeout: 8000 });

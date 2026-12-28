@@ -246,7 +246,7 @@ await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn:has-text("替换导入")');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
 await page.click('.editor-fab.left');
-await page.waitForSelector('.seg-row', { timeout: 8000 });
+await page.waitForSelector('.set-g-general', { timeout: 8000 });
 await page.click('.editor-fab.left');
 await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 8000 });
 await page.waitForSelector('.swipe-wrapper:has(.swipe-actions)', { timeout: 8000 });

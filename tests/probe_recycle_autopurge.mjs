@@ -153,7 +153,7 @@ const attKeys = (page) => page.evaluate(() => new Promise((resolve) => {
   await page.$eval('h1.page-title', (e) => e.click());
   await page.waitForSelector('.backup-card', { timeout: 10000 });
   await sleep(600);
-  await page.locator('.set-row', { hasText: '回收页' }).first().click();
+  await page.locator('.set-row', { hasText: '回收站' }).first().click();
   await page.waitForSelector('.recycle-row, .recycle-empty', { timeout: 10000 });
   let capText = '';
   for (let i = 0; i < 25 && !capText.includes('500 B'); i++) {

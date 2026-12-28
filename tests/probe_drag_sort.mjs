@@ -33,11 +33,12 @@ async function importZip(page, zip) {
   await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.click('.editor-fab.left');
-  // 到位判据与冒烟套件同口径：.seg-row 为设置页独有（证明备
+  // 到位判据与冒烟套件同口径：.set-g-general 为设置主页
+  // 独有（.seg-row 已入界面视觉二级页，证明备
   // 份页已出场完毕）；.glass-search-trigger 为列表独有且滚动
   // 态可 hidden，故只判 attached。旧 .page-content/.list-item
   // 判据在出场动画（280ms）下会假到位、点空第二下返回。
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
+  await page.waitForSelector('.set-g-general', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 10000 });
   await page.waitForTimeout(400);

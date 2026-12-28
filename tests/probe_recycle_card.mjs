@@ -103,7 +103,7 @@ const diagHas = async (substr, tries = 30) => {
   return false;
 };
 const openRecycle = async () => {
-  await page.locator('.set-row', { hasText: '回收页' }).first().click();
+  await page.locator('.set-row', { hasText: '回收站' }).first().click();
   await page.waitForSelector('.recycle-summary-card', { timeout: 10000 });
   await sleep(600);
 };

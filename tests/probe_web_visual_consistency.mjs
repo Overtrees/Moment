@@ -55,7 +55,7 @@ async function openHome(vp, scheme, independent) {
     { timeout: 60000 },
   );
   await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
+  await page.waitForSelector('.set-g-general', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForFunction(() => document.body.innerText.includes('视觉一致性长文'), { timeout: 60000 });
   await sleep(800);

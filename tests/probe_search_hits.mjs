@@ -232,7 +232,7 @@ await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 15000 });
 await page.waitForTimeout(600);
 {
-  const row = page.locator('.set-row', { hasText: '回收页' }).first();
+  const row = page.locator('.set-row', { hasText: '回收站' }).first();
   const txt = (await row.innerText().catch(() => '')).replace(/\n/g, ' ');
   ok('⑧ 设置回收行计数 1（待删标记在位）', txt.includes('1'), txt);
 }

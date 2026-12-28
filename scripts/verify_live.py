@@ -277,11 +277,48 @@ def node_cmd(probe_path):
     return ["node", "--import", str(loader), str(probe_path)]
 
 
+def ensure_webkit(probes):
+    """webkit 支环境自愈（2026-12-28 定因：VM 替换后
+    ~/.cache/ms-playwright 只剩 chromium，9 支 webkit L1
+    全红于 launch 缺浏览器、与产品无关）。名单含 webkit
+    探针且缓存无 webkit-* 时，经 probe-env 的
+    playwright-core cli 一次装齐；装不上明示 ENV-MISSING
+    并继续（探针自身红账面可见，不静默跳过）。"""
+    need = any(
+        "webkit" in (REPO / "tests" / n).read_text(
+            encoding="utf-8", errors="ignore")
+        for n in probes if (REPO / "tests" / n).is_file())
+    if not need:
+        return
+    cache = Path(os.environ.get(
+        "PLAYWRIGHT_BROWSERS_PATH",
+        Path.home() / ".cache/ms-playwright")).expanduser()
+    if any(cache.glob("webkit-*")):
+        return
+    probe_env = Path(os.environ.get(
+        "MOMENT_PROBE_ENV",
+        Path.home() / "workspace/tools/probe-env")).expanduser()
+    cli = probe_env / "node_modules/playwright-core/cli.js"
+    if not cli.is_file():
+        cli = REPO / "node_modules/playwright-core/cli.js"
+    print(f"ENV-HEAL webkit browser missing in {cache}, installing")
+    try:
+        r = subprocess.run(["node", str(cli), "install", "webkit"],
+                           capture_output=True, text=True, timeout=300)
+        ok = r.returncode == 0 and any(cache.glob("webkit-*"))
+    except Exception as e:
+        ok, r = False, e
+    print("ENV-HEAL webkit installed" if ok else
+          f"ENV-MISSING webkit install failed ({r}); "
+          f"manual: node {cli} install webkit")
+
+
 def run_l1(args):
     probes, source, live_map, level_map = load_probe_list(args)
     known_red = load_known_red(args)
     print(f"L1 subset ({len(probes)}) from {source}; "
           f"known-red baseline: {sorted(known_red) or 'none'}")
+    ensure_webkit(probes)
     server = None
     if args.probe_base == "live":
         base = args.base.rstrip("/") + "/"

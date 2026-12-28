@@ -129,7 +129,7 @@ async function importAndOpen(base, title) {
   await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { polling: 200, timeout: 15000 });
   await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
+  await page.waitForSelector('.set-g-general', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 10000 });
   await openByTitle(page, title);
@@ -261,7 +261,7 @@ let newGeoms = null;
   await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { polling: 200, timeout: 15000 });
   await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
+  await page.waitForSelector('.set-g-general', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 10000 });
   await openByTitle(page, 'D22混合');

@@ -64,7 +64,7 @@ async function measure(colorScheme) {
   await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
   await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
+  await page.waitForSelector('.set-g-general', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForFunction(() => document.body.innerText.includes('封面测试'), { timeout: 15000 });
   await page.evaluate(() => {

@@ -75,7 +75,7 @@ for (const vp of [
     { timeout: 60000 },
   );
   await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
+  await page.waitForSelector('.set-g-general', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForFunction(() => document.body.innerText.includes('滚动恢复长文'), { timeout: 60000 });
 
@@ -151,7 +151,7 @@ for (const vp of [
     { timeout: 60000 },
   );
   await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 8000 });
+  await page.waitForSelector('.set-g-general', { timeout: 8000 });
   await page.click('.editor-fab.left');
   await page.waitForFunction(() => document.body.innerText.includes('滚动恢复长文'), { timeout: 60000 });
   await openLong(page);

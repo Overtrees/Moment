@@ -562,7 +562,7 @@ PYEOF`);
   await page.click('.backup-modal .backup-btn.danger:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { polling: 200, timeout: 20000 });
   await page.click('.editor-fab.left');
-  await page.waitForSelector('.seg-row', { timeout: 15000 });
+  await page.waitForSelector('.set-g-general', { timeout: 15000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout: 15000 });
   await page.waitForTimeout(800);
@@ -746,7 +746,7 @@ PYEOF`);
       await page.click('.editor-fab.left');
       await page.waitForTimeout(1000);
     }
-    await page.waitForSelector('.seg-row', { timeout: 15000 });
+    await page.waitForSelector('.set-g-general', { timeout: 15000 });
     await page.waitForTimeout(800);
   }
   await ctx.close();
