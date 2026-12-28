@@ -303,9 +303,29 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     // 238 补移植成本归因：系统 marked 事务整
     // 段与绘制段计时（嵌套自有回调另账，差值
     // =系统段；243 flush 子段近零后残留判别）。
+    /// 固有宽撤回（284 外查候选并入）：关
+    /// 滚动 UITextView 固有宽 = 未折行整行
+    /// 宽，SwiftUI 协商认其为理想宽、双栏
+    /// HStack 分宽被整行宽劫持致邻栏挤压/
+    /// 输入行不可见。宽恒认提议（sizeThat-
+    /// Fits），固有尺寸只报高。
+    override var intrinsicContentSize: CGSize {
+        CGSize(
+            width: UIView.noIntrinsicMetric,
+            height: super.intrinsicContentSize.height)
+    }
     override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
         let t0 = CFAbsoluteTimeGetCurrent()
         super.setMarkedText(markedText, selectedRange: selectedRange)
+        // 组字期 caret 末位（284）：IME 意图
+        // 末位而实际选区 lag（末倒数第二字
+        // 左侧）同拍校正至 marked 末，判别
+        // 单点 ComposeSession.markedCaret-
+        // Target，意图非末位零写入。
+        fixMarkedCaretEnd(
+            intent: selectedRange,
+            markedText: markedText,
+            src: "editor-caret")
         runCoordinator?.msMarked += (CFAbsoluteTimeGetCurrent()-t0)*1000
         // 末态账写者点：marked 在途逐拍刷新
         // （连换/部分上屏同账），提交拍以存储

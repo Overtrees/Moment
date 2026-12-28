@@ -504,6 +504,8 @@ extension EditorView {
                         }
                     }
                     .padding(8)
+                    .fixedSize(horizontal: false,
+                               vertical: true)
                     // 内容高实测回写（任务22，与菜单
                     // 面板 menuPanelH 同机制）：帧高 =
                     // min(内容高， maxH)，过滤后随行

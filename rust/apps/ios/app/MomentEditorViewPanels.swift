@@ -578,6 +578,12 @@ extension EditorView {
                 }
                 .padding(7)
                 .frame(width: 246)
+                // 内容自然高（284）：限高帧内
+                // VStack 被压缩致行高塌陷文字
+                // 重叠；纵向 fixedSize 认自然高
+                // 内滚，行距恒定不压缩。
+                .fixedSize(horizontal: false,
+                           vertical: true)
                 .onGeometryChange(
                     for: CGFloat.self
                 ) { proxy in
@@ -597,11 +603,21 @@ extension EditorView {
                 // （截图四实证，fix_lift_spacing.md）。
                 // 首帧估高认 menuInitialH 项数派生
                 // （锁定批三，实测回写后认实测）。
+                // 限高认窗高封顶（284）：fullViewH
+                // = viewH+kbHeight，收键盘拍
+                // viewH 已恢复而 kbVisible/kbHeight
+                // 未清时双计、cap 虚高致横屏菜单
+                // 溢出屏底行重叠。窗高单源封顶，
+                // 面板底恒 ≤ 窗底-8。
                 .frame(height: min(
                     ui.menuPanelH > 0
                         ? ui.menuPanelH
                         : menuInitialH,
-                    max(200, ui.fullViewH
+                    max(200, min(
+                        ui.fullViewH,
+                        duoChrome.winSize.height > 0
+                            ? duoChrome.winSize.height
+                            : ui.fullViewH)
                         - menuPanelTopPad - 8)))
                 .overlayCard()
                 // 面板帧量测（U1 驱动 menuPanel
@@ -664,11 +680,13 @@ extension EditorView {
                     Text(title)
                         .font(FontFactory.font(size: f15, weight: .bold))
                         .tracking(-0.1)
+                        .lineLimit(1)
                         .foregroundStyle(danger ? T.panelIconDanger
                                          : T.textMain)
                     if let sub {
                         Text(sub)
                             .font(FontFactory.font(size: f11, weight: .regular))
+                            .lineLimit(1)
                             // 菜单副文认玻璃标签档（压
                             // 图卡背板可读，Web .menu-sub
                             // 同认 --glass-label-color）。

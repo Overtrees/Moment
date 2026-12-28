@@ -61,6 +61,28 @@ struct ComposeSession {
         else { return nil }
         return markedStart + committed
     }
+    /// 组字期 caret 末位判别（284，283/21:08
+    /// 真机：超长 marked 增长期 caret 停末倒
+    /// 数第二字左侧、提交拍校正不及组字期）。
+    /// 判别认 IME 意图：setMarkedText 的
+    /// selectedRange（相对 marked）为末位折
+    /// 叠 = 输入法意图 caret 在文末，实际选
+    /// 区 lag 落后即系统落位滞后，校正至
+    /// marked 末；意图非末位（段内选字/点按
+    /// 移位）恒拒、不与输入法抢选区。回校正
+    /// 目标（文档偏移），nil = 不写。
+    static func markedCaretTarget(
+        intentLoc: Int, intentLen: Int,
+        markedStart: Int, markedLen: Int,
+        selLoc: Int, selLen: Int) -> Int? {
+        guard markedLen > 0, intentLen == 0,
+              intentLoc == markedLen,
+              selLen == 0,
+              selLoc >= markedStart,
+              selLoc < markedStart + markedLen
+        else { return nil }
+        return markedStart + markedLen
+    }
     /// lag 签名：折叠选区落在 marked 区间
     /// [start, commitEnd) 即系统滞后、校正至
     /// 上屏末位；区间外认系统（点按他处）。
@@ -150,6 +172,54 @@ struct ComposeSession {
 }
 
 extension UITextInput {
+    /// 组字期 caret 末位校正单点（284）：
+    /// setMarkedText 事务内、super 落位后同
+    /// 拍判别（ComposeSession.markedCaret-
+    /// Target 认 IME 意图），lag 才写选区至
+    /// marked 末；意图非末位零写入。决策行
+    /// 带 intent/sel/marked 真值、lag 桶去重
+    /// （逐键不刷屏，异常拍必记）。
+    func fixMarkedCaretEnd(
+        intent: NSRange, markedText: String?,
+        src: String) {
+        guard let markedText, !markedText.isEmpty,
+              let mr = markedTextRange,
+              let sel = selectedTextRange
+        else { return }
+        let start = offset(
+            from: beginningOfDocument, to: mr.start)
+        let markedLen = offset(
+            from: mr.start, to: mr.end)
+        let selLoc = offset(
+            from: beginningOfDocument, to: sel.start)
+        let selLen = offset(from: sel.start,
+                            to: sel.end)
+        guard let target = ComposeSession
+            .markedCaretTarget(
+                intentLoc: intent.location,
+                intentLen: intent.length,
+                markedStart: start,
+                markedLen: markedLen,
+                selLoc: selLoc, selLen: selLen),
+              let pos = position(
+                from: beginningOfDocument,
+                offset: target),
+              let range = textRange(
+                from: pos, to: pos)
+        else { return }
+        selectedTextRange = range
+        DiagLog.shared.logOnce(
+            "caret-marked-fix-\(target - selLoc)"
+            + "-\(markedLen / 10)",
+            .info,
+            "EDIT caret marked-fix "
+            + "intent=\(intent.location)"
+            + "+\(intent.length) "
+            + "marked=\(start)+\(markedLen) "
+            + "selBefore=\(selLoc) "
+            + "lag=\(target - selLoc) "
+            + "src=\(src)")
+    }
     /// 提交拍 caret 真往返重断言单点（正文/
     /// 标题/字段同体，2148c517 机制）：成对
     /// 通知 + end→前字界→end 真选区变更驱
@@ -296,6 +366,35 @@ extension UITextField {
     }
 }
 
+/// 组字 caret 末位校正承载子类（284）：
+/// 字段/草稿面与正文 EditorTextView 同认
+/// fixMarkedCaretEnd 单点，setMarkedText
+/// 写者点判别 IME 意图、不抢段内选字。
+final class ComposeField: UITextField {
+    override func setMarkedText(
+        _ markedText: String?,
+        selectedRange: NSRange) {
+        super.setMarkedText(
+            markedText, selectedRange: selectedRange)
+        fixMarkedCaretEnd(
+            intent: selectedRange,
+            markedText: markedText,
+            src: "editor-field")
+    }
+}
+final class ComposeDraftView: UITextView {
+    override func setMarkedText(
+        _ markedText: String?,
+        selectedRange: NSRange) {
+        super.setMarkedText(
+            markedText, selectedRange: selectedRange)
+        fixMarkedCaretEnd(
+            intent: selectedRange,
+            markedText: markedText,
+            src: "editor-draft")
+    }
+}
+
 /// 单行字段统一承载（卡内/链接/查找/原子
 /// URL）：UITextField + ComposeSession，替
 /// SwiftUI TextField 无 marked 钩的分叉。
@@ -318,7 +417,7 @@ struct ComposeTextField: UIViewRepresentable {
         Coordinator(parent: self)
     }
     func makeUIView(context: Context) -> UITextField {
-        let f = UITextField()
+        let f = ComposeField()
         f.delegate = context.coordinator
         f.addTarget(context.coordinator,
                     action: #selector(
@@ -440,7 +539,7 @@ struct ComposeTextEditor: UIViewRepresentable {
         Coordinator(parent: self)
     }
     func makeUIView(context: Context) -> UITextView {
-        let tv = UITextView()
+        let tv = ComposeDraftView()
         tv.delegate = context.coordinator
         tv.backgroundColor = .clear
         tv.textContainerInset = UIEdgeInsets(

@@ -230,6 +230,19 @@ final class TitleField: UITextField {
 
     override var undoManager: UndoManager? { nil }
 
+    // 组字期 caret 末位同正文单点（284）：
+    // IME 意图末位而选区 lag 同拍校正。
+    override func setMarkedText(
+        _ markedText: String?,
+        selectedRange: NSRange) {
+        super.setMarkedText(
+            markedText, selectedRange: selectedRange)
+        fixMarkedCaretEnd(
+            intent: selectedRange,
+            markedText: markedText,
+            src: "editor-title")
+    }
+
     // 空文本插入点不设覆盖（fix_title_
     // caret_start，用户 2026-11-28 18:28
     // 裁定）：系统 caretRect 全直通——空标

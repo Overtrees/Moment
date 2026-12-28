@@ -80,6 +80,8 @@ struct BlockTextView: UIViewRepresentable {
         editor?.registerTV(tv, blockId: block.id)
         installWindowClaim(tv)
         tv.isScrollEnabled = false
+        tv.setContentCompressionResistancePriority(
+            .defaultLow, for: .horizontal)
         tv.backgroundColor = .clear
         tv.textContainerInset = UIEdgeInsets(
             top: 2, left: 0, bottom: 2, right: 0)
@@ -168,8 +170,8 @@ struct BlockTextView: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize,
                       uiView tv: UITextView,
                       context: Context) -> CGSize? {
-        let capW = proposal.width
-            ?? (UIScreen.main.bounds.width - 32)
+        let capW = RunLayoutSig.proposalWidth(
+            proposal.width, boundsW: tv.bounds.width)
         // 代码块编辑面随文本自适配封顶（任务24，
         // 与预览面 WidthCappedLayout 同口径、交接
         // 零跳变）：宽 = min(最长行宽, 提议宽)，
@@ -186,9 +188,17 @@ struct BlockTextView: UIViewRepresentable {
         if tv.markedTextRange != nil,
            block.type != "codeBlock" {
             var top: CGFloat = -1
+            // 行顶认 marked 末位（284 同游程
+            // 面）：lag 选区行顶迟报折行。
+            let markedEndOff = tv.markedTextRange
+                .map {
+                    tv.offset(
+                        from: tv.beginningOfDocument,
+                        to: $0.end)
+                } ?? tv.selectedRange.location
             if let end = tv.position(
                 from: tv.beginningOfDocument,
-                offset: tv.selectedRange.location) {
+                offset: markedEndOff) {
                 top = tv.caretRect(for: end).minY
             }
             let session = (tv as? EditorTextView)?.compose

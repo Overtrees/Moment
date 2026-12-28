@@ -105,6 +105,11 @@ struct RunRow: View {
                 editor: editor,
                 onChange: { editor.scheduleSave() },
                 reduceMotion: reduceMotion)
+            // 溢出裁切（284）：冻结帧瞬时矮于
+            // 内容时字形不越帧压盖下方卡面；
+            // 折行拍真量测保帧高 ≥ 内容高，
+            // 本裁切只作瞬时安全网。
+            .clipped()
             // 按压充能长条已去除（用户 2026-12-15
             // 裁定）：pressingId 孤儿时半透明长条
             // 包裹整行、续打溢出后跳动包裹——游程

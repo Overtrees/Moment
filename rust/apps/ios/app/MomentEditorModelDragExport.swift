@@ -517,8 +517,15 @@ extension EditorModel {
         // 首读捕获右栏首块 id，会话内分界只认
         // 该 id 当前位置（插入/删除随块移），
         // 块被删或会话结束解冻回规范分界。
+        // 冻结会话面扩（284）：组字/落焦/面板
+        // 会话内块高随冻结帧变、规范分界随高
+        // 翻转致内容栏间跳位、输入行换栏不
+        // 可见；会话谓词认 editing∨focus∨
+        // panel，任一在位分界只认捕获块 id。
         guard columnsActive, !twoPaneIndependent,
-              editingBlockId != nil else {
+              editingBlockId != nil
+                || focusBlockId != nil
+                || panelSessionActive else {
             frozenFlowBoundaryActive = false
             frozenFlowBoundaryBlockId = nil
             return canonical

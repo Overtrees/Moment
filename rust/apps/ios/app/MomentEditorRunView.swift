@@ -49,6 +49,11 @@ struct RunTextView: UIViewRepresentable {
         tv.runCoordinator = coord
         installWindowClaim(tv)
         tv.isScrollEnabled = false
+        // 抗压缩降级（284 外查）：缺省 750 高
+        // 于栏宽协商、整行固有宽劫持分栏；
+        // 宽恒认提议、同意被栏宽挤压折行。
+        tv.setContentCompressionResistancePriority(
+            .defaultLow, for: .horizontal)
         tv.backgroundColor = .clear
         tv.textContainerInset = UIEdgeInsets(
             top: 2, left: 0, bottom: 2, right: 0)
@@ -121,8 +126,8 @@ struct RunTextView: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize,
                       uiView tv: UITextView,
                       context: Context) -> CGSize? {
-        let w = proposal.width
-            ?? (UIScreen.main.bounds.width - 32)
+        let w = RunLayoutSig.proposalWidth(
+            proposal.width, boundsW: tv.bounds.width)
         // 组字量测冻结（232 成本账）：textGen 逐
         // 键 bump 使签名恒 miss，SwiftUI 布局轮
         // 逐键问高即逐键 ensureLayout(全文)+全文

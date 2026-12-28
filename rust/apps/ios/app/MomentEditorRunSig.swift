@@ -12,6 +12,23 @@ import SwiftUI
 import UIKit
 
 enum RunLayoutSig {
+    /// 提议宽净化单点（284）：nil = 理想探
+    /// 宽、0 = 最小探宽、inf = 最大探宽，
+    /// 旧式 nil 回全屏宽-32、inf/0 直入量
+    /// 测，HStack 认探宽答为栏理想/柔性宽
+    /// 致双栏分宽劫持、邻栏挤压成条。探宽
+    /// 恒认现帧宽（无帧回全屏-32 首帧兜
+    /// 底），有限正提议原样认栏宽。
+    static func proposalWidth(
+        _ proposed: CGFloat?,
+        boundsW: CGFloat) -> CGFloat {
+        if let w = proposed, w > 0, w.isFinite {
+            return w
+        }
+        return boundsW > 0
+            ? boundsW
+            : UIScreen.main.bounds.width - 32
+    }
     static func make(width: CGFloat, height: CGFloat,
                      textHash: Int, style: Int,
                      attrGen: Int, epoch: Int) -> String {
@@ -291,12 +308,25 @@ extension RunCoordinator {
                 } ?? 0
                 var caretTop = (tv as? EditorTextView)?.compose.lastCaretTop ?? -1
                 var caretChecked = false
+                // 折行行顶认 marked 末位（284）：
+                // 旧认 selectedRange，caret lag
+                // 1–2 字时末位已折行、lag 位仍
+                // 上行，折行检出迟至冻结帧溢出
+                // 压盖下方注意卡。末位真值恒
+                // marked 区间末。
+                let markedEndOff = tv.markedTextRange
+                    .map {
+                        tv.offset(
+                            from: tv
+                                .beginningOfDocument,
+                            to: $0.end)
+                    } ?? tv.selectedRange.location
                 if ComposeSession.caretCheckDue(
                     markedLen: markedNow,
                     lastCheckLen: (tv as? EditorTextView)?.compose.caretCheckLen ?? -1),
                    let end = tv.position(
                     from: tv.beginningOfDocument,
-                    offset: tv.selectedRange.location) {
+                    offset: markedEndOff) {
                     let ct0 = CFAbsoluteTimeGetCurrent()
                     caretTop = tv.caretRect(for: end).minY
                     self.msCaret += (CFAbsoluteTimeGetCurrent()-ct0)*1000
@@ -388,7 +418,19 @@ extension RunCoordinator {
                         frozenH: (tv as? EditorTextView)?.compose.frozenH ?? -1,
                         frameH: tv.bounds.height,
                         step: step, lines: foldLines)
-                    needed = max(needed, fs * 2)
+                    // 折行拍真量测封顶（284）：增量
+                    // 估高逐折漂移、caretTop 跳多
+                    // 行只加一行，冻结帧矮于内容
+                    // 致组字文本溢出压盖下方注意
+                    // 卡。只折行拍（非逐键）真量
+                    // 一次取大，帧高恒 ≥ 内容高；
+                    // 同行拍零量测口径不变。
+                    let trueH = tv.sizeThatFits(
+                        CGSize(
+                            width: tv.bounds.width,
+                            height: .greatestFiniteMagnitude)
+                    ).height
+                    needed = max(needed, trueH, fs * 2)
                 } else {
                     needed = tv.sizeThatFits(CGSize(
                         width: tv.bounds.width,
