@@ -96,6 +96,18 @@ checks = {
       "T.cardBg" not in fl[fl.find(
           "storeRefreshButton"):].replace(
           "T.cardBg", "T.glassControlSolid"),
+  "row_dividers_breathing":
+      pl.count("pluginRowDivider()") >= 2
+      and "pluginRowDivider(inset: 16)" in pl
+      and "T.borderSoft" in pl
+      and pl.count("pair.offset > 0") >= 2
+      and "var(--border-color)" in panel
+      and "opts.last" in panel
+      and "padding:14px 0" in panel,
+  "row_dividers_mutation_red":
+      pl.replace("pluginRowDivider()",
+                 "pluginRowDividerX()")
+          .count("pluginRowDivider()") < 2,
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

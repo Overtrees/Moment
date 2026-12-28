@@ -1495,9 +1495,16 @@
         ${esc(s)}</div>`;
     const head = (s) =>
       `<div style="font-weight:700;font-size:15px">${esc(s)}</div>`;
-    function row(name, desc, meta, buttons, extra) {
-      return `<div style="padding:12px 0;border-bottom:
-        .5px solid rgba(128,128,128,.3)">
+    // 列表行（2026-12-28 分割线+呼吸感）：
+    // 上下 14 呼吸、行间 .5px --border-color
+    // 分割线（iOS borderSoft 同值，文本起对齐
+    // 即满卡内宽），末行不加线。
+    function row(name, desc, meta, buttons, extra,
+        opts) {
+      const line = opts && opts.last ? ""
+        : "border-bottom:.5px solid "
+          + "var(--border-color);";
+      return `<div style="padding:14px 0;${line}">
         <div style="font-weight:600">${esc(name)}</div>
         <div style="font-size:13px;opacity:.75">
           ${esc(desc)}</div>
@@ -2273,7 +2280,8 @@
         .filter((id) =>
           !plugins[id].manifest.signature).length;
       colEl.innerHTML = card(`<div data-role="dev-mode"
-            style="display:flex;align-items:center;gap:10px">
+            style="display:flex;align-items:center;gap:10px;
+            padding-bottom:14px">
             <span style="flex:1"><strong>${esc(t.devMode)}</strong>
             ${note((devMode ? t.enabled : t.disabled)
               + (unsignedN
@@ -2288,7 +2296,9 @@
               ${devMode ? "checked" : ""}>
           </div>
           <div data-role="share-mode"
-            style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            style="display:flex;align-items:center;gap:10px;
+            padding-top:14px;border-top:.5px solid
+            var(--border-color)">
             <span style="flex:1"><strong>${esc(lt(
               "bridge.plugin_share", t.shareMode))}</strong>
             ${note(shareOn() ? t.enabled : t.disabled)}</span>
@@ -2335,7 +2345,7 @@
       // 已安装专属页卡片组（空态卡常驻）；
       // 开发模式归开发者页。
       colEl.innerHTML = card(headHtml + (ids.length
-        ? ids.map((id) => {
+        ? ids.map((id, idx) => {
           const rec = plugins[id];
           const m = rec.manifest;
           const up = updates[id];
@@ -2367,7 +2377,7 @@
                ${esc(t.remove)}</button>`,
             detailId === id
               ? detailHtml(m, disp ? locDesc(disp) : "", id)
-              : "");
+              : "", { last: idx === ids.length - 1 });
         }).join("")
         : `<div data-role="installed-empty"
             style="padding:16px 0;opacity:.7">
@@ -3260,7 +3270,7 @@
         + card((storeError && !entries.length
           ? `<div data-role="store-error" style="padding:12px 0">
               ${esc(errText(storeError))}</div>`
-          : visible.length ? visible.map((p) => {
+          : visible.length ? visible.map((p, idx) => {
             const inst = plugins[p.id];
             // 商店只显状态徽章（点按展开已安装组
             // 对应详情），更新执行只在已安装组。
@@ -3284,7 +3294,8 @@
                 `<button data-detail="${esc(p.id)}">
                 ${esc(t.detail)}</button>`),
               detailId === p.id
-                ? detailHtml(pseudo, locDesc(p)) : "");
+                ? detailHtml(pseudo, locDesc(p)) : "",
+              { last: idx === visible.length - 1 });
           }).join("")
           : `<div data-role="store-empty"
               style="padding:16px 0;opacity:.7">

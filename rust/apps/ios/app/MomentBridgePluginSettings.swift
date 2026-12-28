@@ -211,7 +211,7 @@ struct BridgePluginSectionView: View {
             }
             indexSection
                 .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .padding(.vertical, 4)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
                 .glassCard(radius: Radius.panel)
@@ -241,7 +241,8 @@ struct BridgePluginSectionView: View {
                         .cardGutter) {
                     ForEach(store.installed) { item in
                         pluginRow(item)
-                            .padding(12)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 2)
                             .frame(
                                 maxWidth: .infinity,
                                 alignment: .leading)
@@ -251,12 +252,17 @@ struct BridgePluginSectionView: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    ForEach(store.installed) { item in
-                        pluginRow(item)
+                    ForEach(Array(store.installed
+                        .enumerated()),
+                        id: \.element.id) { pair in
+                        if pair.offset > 0 {
+                            pluginRowDivider()
+                        }
+                        pluginRow(pair.element)
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(.vertical, 4)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
                 .glassCard(radius: Radius.panel)
@@ -315,6 +321,7 @@ struct BridgePluginSectionView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
+                pluginRowDivider(inset: 16)
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading,
                            spacing: 4) {
@@ -414,6 +421,20 @@ struct BridgePluginSectionView: View {
         else { return nil }
         return entry
     }
+    /// 列表行间分割线（2026-12-28 用户裁定
+    /// 呼吸感）：0.5 borderSoft（Web
+    /// --border-color 同值），左内缩对齐文本
+    /// 起（图标槽 38+间距 8=46），右抵卡内缘；
+    /// 行上下 11 呼吸、首尾行不加线。开发者
+    /// 页无图标行内缩认行横垫 16。
+    private func pluginRowDivider(
+        inset: CGFloat = 46
+    ) -> some View {
+        Rectangle()
+            .fill(T.borderSoft)
+            .frame(height: 0.5)
+            .padding(.leading, inset)
+    }
     @ViewBuilder
     private func pluginRow(
         _ item: BridgePluginInstalled) -> some View {
@@ -511,7 +532,7 @@ struct BridgePluginSectionView: View {
                 }
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 11)
     }
     /// 超时横幅：点名插件、明示调用已拒，给解
     /// 围指引与直达停用按钮（另一路重启 App 清
@@ -553,7 +574,7 @@ struct BridgePluginSectionView: View {
     /// 不自动安装。
     @ViewBuilder
     private var indexSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             if store.indexLoading
                 && store.indexEntries.isEmpty {
                 HStack(spacing: 10) {
@@ -595,7 +616,8 @@ struct BridgePluginSectionView: View {
                         .cardGutter) {
                     ForEach(filteredEntries) { entry in
                         indexRow(entry)
-                            .padding(12)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 2)
                             .frame(
                                 maxWidth: .infinity,
                                 alignment: .leading)
@@ -604,12 +626,16 @@ struct BridgePluginSectionView: View {
                     }
                 }
             } else {
-                ForEach(filteredEntries) { entry in
-                    indexRow(entry)
+                ForEach(Array(filteredEntries
+                    .enumerated()),
+                    id: \.element.id) { pair in
+                    if pair.offset > 0 {
+                        pluginRowDivider()
+                    }
+                    indexRow(pair.element)
                 }
             }
         }
-        .padding(.top, 4)
     }
     /// 其他安装独立卡组（2026-12-28 自商店
     /// 卡内分出，置商店卡下方）：仅开发者
@@ -765,7 +791,7 @@ struct BridgePluginSectionView: View {
                         ? T.accentFg : T.success)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 11)
     }
     func downloadFromIndex(
         _ entry: BridgePluginIndexEntry
