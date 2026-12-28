@@ -198,6 +198,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | wide_orig_tmp / wide_run_tmp | 大屏双边对照量测（原版只读 / Rust 侧审计） |
 | scripts/verify_live.py | 部署判据（R30）：LIVE == ARCHIVE 字节全等 + 部署必跑档（tiers.deploy）随每次部署跑 |
 | scripts/verify_docs.sh | 文档门（链接/引用/§三生成一致/release 一致/结构/单源/同景图账，判据以脚本为准），§三由 scripts/gen_docs_index.py 生成、禁止手改 |
+| scripts/compose_real_ci.sh + compose_real_verdict.py | compose-real 真键组字（2026-12-28 立项）：XCUITest 拼音逐键真点按系统 IME 组字上屏、app 景零注入快照判读，随 caret-anchor 定向同跑 L1；环境未达 INCONCLUSIVE 登记不判红，模拟器 IME≠真机不冒充终判 |
 | scripts/cloud-ime-inject.js | 云端拼音组词注入模拟工具（产品组词光标面由 L1 probe_ime_composition_caret 锁；云端注入/本地真序列/真机三层不互冒，链形见 CHAINS-DIAG 8.17） |
 | probe_caret_anchor_normalize / probe_caret_cover_seq | 选区锚规范化与原子续打盖字真序列探针（锁行为不锁代码） |
 | probe_attach_stream | 附件真流式探针（100MiB 入店峰值增量与存储满回滚） |

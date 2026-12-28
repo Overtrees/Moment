@@ -64,6 +64,9 @@ on:
       - 'scripts/sim_scenes.tsv'
       - 'scripts/sim_ci_lib.sh'
       - 'scripts/sim_consumer_scenes.sh'
+      - 'rust/apps/ios/uitests/**'
+      - 'scripts/compose_real_ci.sh'
+      - 'scripts/compose_real_verdict.py'
       - '.github/workflows/ios-simulator.yml'
       - '.github/workflows/ios-simulator-watchdog.yml'
       - '.github/actions/sim-build/action.yml'
@@ -120,7 +123,12 @@ jobs:
           # 映射单点 scripts/sim_scenes.tsv + sim_consumer_scenes.sh；
           # B2′ kb 触发并入消费方判定（kb 景 surfaces 命中即消费方）。
           AUDIT=""; CORE_LIST=""; RUN_CORE=0; SEL_MODE=""
-          if [ -n "$SCENE_IN" ]; then
+          COMPOSE_REAL=0
+          if [ "$SCENE_IN" = "compose-real" ]; then
+            SEL_MODE="single-scene"
+            COMPOSE_REAL=1
+            echo "SINGLE-SCENE scene=compose-real xctest（定因复跑，不作判定门结论）"
+          elif [ -n "$SCENE_IN" ]; then
             # 单景定因通道（2026-12-23 用户裁定）：只跑该景
             # 供定因复跑，不替代 L1 整集判定门（GATES 4.6）；
             # 景名须在注册表，未登记硬失败不空跑。
@@ -163,10 +171,19 @@ jobs:
           fi
           # 空选景硬门（2026-12-22 根治）：选景双空即判定无据，
           # 硬失败不空跑绿（分段前判定，两段同认）。
-          if [ -z "$AUDIT" ] && [ "$RUN_CORE" != "1" ]; then
+          if [ -z "$AUDIT" ] && [ "$RUN_CORE" != "1" ] && [ "$COMPOSE_REAL" != "1" ]; then
             echo "::error::SELECTION-EMPTY 选景双空，拒绝空跑绿"
             exit 1
           fi
+          # compose-real 随 caret-anchor 定向同跑
+          # （同消费面：编辑会话组字/caret，L1）；
+          # full-matrix 的 AUDIT 含 caret-anchor
+          # 自然同跑。显式 audit 含 caret-anchor
+          # 亦同跑。
+          case ",$AUDIT,$CORE_LIST," in
+            *",caret-anchor,"*) COMPOSE_REAL=1 ;;
+          esac
+          echo "COMPOSE-REAL selected=$COMPOSE_REAL"
           # 单 job 两段顺序跑：audit 段与 core 段同 job 承接，
           # 不再分段过滤到并行 job（判读口径不变）。
           SEGMENT_ACTIVE=1
@@ -190,6 +207,7 @@ jobs:
             echo "CORE_LIST=$CORE_LIST"
             echo "RUN_CORE=$RUN_CORE"
             echo "SEGMENT_ACTIVE=$SEGMENT_ACTIVE"
+            echo "COMPOSE_REAL=$COMPOSE_REAL"
           } >> "$GITHUB_ENV"
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             {
@@ -257,6 +275,10 @@ jobs:
           # 在选景步分段前判定，此处复核防步间口径漂移。
           echo "SEGMENT-RUN segment=$SEGMENT audit=${AUDIT:-none} core=${CORE_LIST:-none}"
           if [ -z "${AUDIT:-}" ] && [ "${RUN_CORE:-0}" != "1" ]; then
+            if [ "${COMPOSE_REAL:-0}" = "1" ]; then
+              echo "SEGMENT-SKIP compose-real 单跑，simctl 景段跳过"
+              exit 0
+            fi
             echo "::error::SELECTION-EMPTY 本段选景双空，拒绝空跑绿"
             exit 1
           fi
@@ -2349,6 +2371,14 @@ jobs:
           l1_gate || exit 1
           if [ "$CORE_FAIL" = "1" ]; then echo "::error::核心景段失败，判定红"; exit 1; fi
 
+      - name: compose-real 真键组字（XCUITest 拼音逐键，L1 随 caret-anchor 定向）
+        if: ${{ !cancelled() && env.COMPOSE_REAL == '1' }}
+        timeout-minutes: 30
+        run: |
+          bash scripts/compose_real_ci.sh
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            echo "| compose-real | L1 | - | 见 COMPOSE-REAL 行 |" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: 同头分叉定性（失败时自动）
         if: failure()
         env:
@@ -2376,6 +2406,8 @@ jobs:
             sim-inconclusive.txt
             sim-scene-failures.txt
             sim-scene-progress.txt
+            compose-real.txt
+            compose-real-xcodebuild.log
             sim-diag.json
             sim-targets.txt
             audit-md-*.txt
