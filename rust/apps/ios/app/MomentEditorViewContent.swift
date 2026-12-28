@@ -944,7 +944,7 @@ extension EditorView {
                 get: { editor.twoPaneIndependent },
                 set: { _ in editor.toggleTwoPane() }))
                 .labelsHidden()
-                .tint(T.accent)
+                .tint(T.switchOn)
                 // P-06：空标题 Toggle 补无障碍标签。
                 .accessibilityLabel(Lang.t("menu.twopane"))
         }

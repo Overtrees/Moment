@@ -248,7 +248,7 @@ struct BridgeStatusView: View {
             Spacer()
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .tint(T.accent)
+                .tint(T.switchOn)
                 .accessibilityLabel(title)
         }
         .padding(.horizontal, 16)

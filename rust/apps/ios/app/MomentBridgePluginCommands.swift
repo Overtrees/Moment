@@ -326,7 +326,7 @@ struct BridgePluginCommandGrantView: View {
                     Spacer()
                     Toggle("", isOn: $ui.on)
                         .labelsHidden()
-                        .tint(T.accent)
+                        .tint(T.switchOn)
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_commands"))
                         .onChange(of: ui.on) { value in

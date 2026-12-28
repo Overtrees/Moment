@@ -779,6 +779,7 @@ extension BridgePluginSectionView {
                                 store.setEnabled(id, $0)
                             }))
                             .labelsHidden()
+                            .tint(T.switchOn)
                             .accessibilityLabel(data.name)
                     }
                     .padding(16)

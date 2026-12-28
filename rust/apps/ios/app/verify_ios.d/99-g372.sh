@@ -130,6 +130,21 @@ checks = {
           "private func pluginRow"):pl.find(
           "private func timeoutBanner")]
           + "RowChevron()"),
+  "switch_on_light_blue":
+      "static var switchOn" in open(
+          "MomentTokens.swift").read()
+      and pl.count(".tint(T.switchOn)") >= 3
+      and ".tint(T.accent)" not in pl
+      and "--color-switch-on" in open(
+          "../../web/styles/tokens.css").read()
+      and "var(--color-switch-on)" in panel
+      and "color-success" not in open(
+          "../../web/styles/panels.css").read()
+          .split("recycle-slimbar")[1]
+          .split("@media")[0],
+  "switch_on_mutation_red":
+      ".tint(T.switchOn)" not in pl.replace(
+          ".tint(T.switchOn)", ".tint(T.accent)"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

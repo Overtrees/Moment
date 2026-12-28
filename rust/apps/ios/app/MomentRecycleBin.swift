@@ -653,7 +653,7 @@ struct RecycleBinView: View {
                            + "\($0 ? "on" : "off")")
                 }))
                 .labelsHidden()
-                .tint(T.accent)
+                .tint(T.switchOn)
                 .accessibilityLabel(
                     Lang.t("recycle.autopurge"))
                 .accessibilityHint(

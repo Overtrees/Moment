@@ -345,7 +345,9 @@
    12、元素间距 16（行距折行 10），开关与文字中
    心对齐；宽足一行，窄宽描述折次行全宽换行，任
    一元素不挤不截断。开关复用编辑器轨道/钮，开态
-   绿色走 --color-success，命中区 ::after 外扩。 */
+   开态浅蓝认 --color-switch-on 全站开关令牌
+   （2026-12-28 用户裁定接近 App 图标色，旧
+   绿色覆写退役），命中区 ::after 外扩。 */
 .recycle-body { display: flex; flex-direction: column; gap: 14px; }
 .recycle-body .backup-card { margin-bottom: 0; }
 .recycle-body.selecting { padding-bottom: 64px; }
@@ -356,7 +358,6 @@
 .recycle-autopurge-label { font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); white-space: nowrap; }
 .recycle-slimbar .editor-column-toggle-track { position: relative; flex: none; }
 .recycle-slimbar .editor-column-toggle-track::after { content: ""; position: absolute; inset: -7px 0; }
-.recycle-slimbar .editor-column-toggle-track[aria-checked="true"] { background: var(--color-success); }
 @media (max-width: 599px) {
     .recycle-autopurge-note { order: 3; flex-basis: 100%; }
 }

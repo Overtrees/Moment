@@ -181,7 +181,7 @@ struct DiagView: View {
                                        // 本地刷新点）。
                                        refreshSnap() }))
                                 .labelsHidden()
-                                .tint(T.accent)
+                                .tint(T.switchOn)
                                 // P-06：空标题 Toggle 补
                                 // 无障碍标签（行题自洽）。
                                 .accessibilityLabel(
@@ -243,7 +243,7 @@ struct DiagView: View {
                                            .setTraceEnabled($0)
                                        refreshSnap() }))
                                 .labelsHidden()
-                                .tint(T.accent)
+                                .tint(T.switchOn)
                                 .accessibilityLabel(
                                     Lang.t("diag.trace"))
                         }

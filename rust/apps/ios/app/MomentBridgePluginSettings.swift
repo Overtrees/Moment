@@ -315,7 +315,7 @@ struct BridgePluginSectionView: View {
                             }
                         }))
                         .labelsHidden()
-                        .tint(T.accent)
+                        .tint(T.switchOn)
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_devmode"))
                 }
@@ -350,7 +350,7 @@ struct BridgePluginSectionView: View {
                                 = $0
                         }))
                         .labelsHidden()
-                        .tint(T.accent)
+                        .tint(T.switchOn)
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_share"))
                 }
@@ -494,7 +494,7 @@ struct BridgePluginSectionView: View {
                         store.setEnabled(item.id, $0)
                     }))
                     .labelsHidden()
-                    .tint(T.accent)
+                    .tint(T.switchOn)
                     .controlSize(.small)
                     .accessibilityLabel(m.name)
             }

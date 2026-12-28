@@ -1451,7 +1451,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-primary:disabled, .lock-secondary:disabled { opacity: 0.45; }
 .lock-platform-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: none; color: var(--text-main); font-size: var(--font-14); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-switch { flex: 0 0 auto; width: 42px; height: 26px; border-radius: 999px; background: var(--fill-accent-20); display: inline-flex; align-items: center; padding: 3px; box-sizing: border-box; transition: background 0.18s ease; }
-.lock-switch.on { background: var(--color-accent); }
+.lock-switch.on { background: var(--color-switch-on); }
 .lock-switch-knob { width: 20px; height: 20px; border-radius: 50%; background: var(--color-white); transition: transform 0.18s ease; }
 .lock-switch.on .lock-switch-knob { transform: translateX(16px); }
 .lock-screen { position: relative; min-height: 100dvh; animation: slideInFromRight var(--motion-page-transition, 280ms) cubic-bezier(0.22,0.61,0.36,1) backwards; background: var(--primary-bg); color: var(--text-main); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); }

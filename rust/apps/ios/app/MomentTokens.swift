@@ -56,6 +56,16 @@ enum T {
         dyn(0x005BBB, 0x72B7FF)
     }
     static var accent: Color { dyn(0x007AFF, 0x007AFF) }
+    /// 开关开态浅蓝（2026-12-28 用户裁定接近
+    /// App 图标色）：图标渐变实测频色 #2697F8
+    /// （深 #0864E9→浅 #38B6FC 中段），明暗同值；
+    /// 白钮对比 3.06、深卡底 5.31，双过图形
+    /// 3:1。全 app Toggle 认此令牌，accent 本体
+    /// 仍认主动作/滑杆/进度。Web
+    /// --color-switch-on 同值。
+    static var switchOn: Color {
+        dyn(0x2697F8, 0x2697F8)
+    }
     /// 面板图标族（线 AT，更多/斜杠/卡菜单/导出徽章）：
     /// accent/purple/danger 明暗同值在深色玻璃亮透出合成
     /// （约 #404042）对比 2.5–2.6:1 低于图形 3:1 下限，

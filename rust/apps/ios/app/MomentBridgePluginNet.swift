@@ -885,7 +885,7 @@ struct BridgePluginNetSection: View {
                                   policy: grants.policy)
                         }))
                         .labelsHidden()
-                        .tint(T.accent)
+                        .tint(T.switchOn)
                         .accessibilityIdentifier(
                             BridgePluginNet.grantSurface)
                         .accessibilityLabel(Lang.t(
@@ -955,7 +955,7 @@ struct BridgePluginNetSection: View {
                                     policy: grants.policy)
                             }))
                             .labelsHidden()
-                            .tint(T.accent)
+                            .tint(T.switchOn)
                             .disabled(!grants.net)
                             .accessibilityIdentifier(
                                 BridgePluginNet

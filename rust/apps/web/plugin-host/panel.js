@@ -756,6 +756,7 @@
         border:.5px solid rgba(128,128,128,.35);
         border-radius:999px;padding:6px 14px;cursor:pointer}
       #mn-plugin-panel button:disabled{opacity:.45;cursor:default}
+      #mn-plugin-panel input[type=checkbox]{accent-color:var(--color-switch-on)}
       #mn-plugin-panel input[type=url],
       #mn-plugin-panel input[type=text],
       #mn-plugin-panel input[type=password],

@@ -95,7 +95,7 @@ struct BridgePluginAISection: View {
                                 ui.revision += 1
                             }))
                             .labelsHidden()
-                            .tint(T.accent)
+                            .tint(T.switchOn)
                             .accessibilityIdentifier(
                                 BridgePluginAIHost
                                     .grantSurface)

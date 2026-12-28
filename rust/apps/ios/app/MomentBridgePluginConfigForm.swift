@@ -243,7 +243,7 @@ struct BridgePluginConfigForm: View {
                     .accessibilityLabel(field.label)
             case .boolean:
                 Toggle(field.label, isOn: boolBinding(field.key)).labelsHidden()
-                    .tint(T.accent).accessibilityLabel(field.label)
+                    .tint(T.switchOn).accessibilityLabel(field.label)
             case .select:
                 Picker(field.label, selection: draftBinding(field.key)) {
                     ForEach(field.options, id: \.self) {
