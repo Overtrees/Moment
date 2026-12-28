@@ -34,9 +34,10 @@ use_effect(move || {
             // 认栏最大值（2026-12-28 与 iOS 同口径）：独立
             // 双栏栏内滚动不冒泡 window，捕获段听栏 scroll，
             // y 认 window 与两栏 scrollTop 最大值——任一深
-            // 滚坞紧凑、双双回顶才展开。--mn-sbw 实测经典
-            // 滚动条占宽供横屏右钮让净空（覆盖型为 0）。
-            "if (window.__mnEdScroll) { window.removeEventListener('scroll', window.__mnEdScroll); document.removeEventListener('scroll', window.__mnEdScroll, true); } let last = -1; let raf = 0; const sbw = () => { const w = Math.max(0, innerWidth - document.documentElement.clientWidth); document.documentElement.style.setProperty('--mn-sbw', w + 'px'); }; const send = () => { raf = 0; sbw(); let y = window.scrollY || 0; document.querySelectorAll('.editor-body.is-independent-scroll > .editor-column').forEach((c) => { y = Math.max(y, c.scrollTop || 0); }); if (Math.abs(y - last) > 2) { last = y; const p = window.__mnProgScroll; dioxus.send([y, (p && Date.now() < p.until) ? 1 : 0]); } }; const f = () => { if (!raf) raf = requestAnimationFrame(send); }; window.__mnEdScroll = f; window.addEventListener('scroll', f, { passive: true }); document.addEventListener('scroll', f, { passive: true, capture: true }); send();",
+            // 滚坞紧凑、双双回顶才展开。--mn-sbw 由
+            // index 全局脚本全页实测写入（单源），
+            // 本钩子不再自持写入点。
+            "if (window.__mnEdScroll) { window.removeEventListener('scroll', window.__mnEdScroll); document.removeEventListener('scroll', window.__mnEdScroll, true); } let last = -1; let raf = 0; const send = () => { raf = 0; let y = window.scrollY || 0; document.querySelectorAll('.editor-body.is-independent-scroll > .editor-column').forEach((c) => { y = Math.max(y, c.scrollTop || 0); }); if (Math.abs(y - last) > 2) { last = y; const p = window.__mnProgScroll; dioxus.send([y, (p && Date.now() < p.until) ? 1 : 0]); } }; const f = () => { if (!raf) raf = requestAnimationFrame(send); }; window.__mnEdScroll = f; window.addEventListener('scroll', f, { passive: true }); document.addEventListener('scroll', f, { passive: true, capture: true }); send();",
         );
         while let Ok(v) = eval.recv::<Vec<f64>>().await {
             let y = v.first().copied().unwrap_or(0.0);

@@ -1013,15 +1013,24 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         --rail-safe-left: env(safe-area-inset-left, 0px);
         --rail-safe-right: env(safe-area-inset-right, 0px);
         --rail-safe-bottom: env(safe-area-inset-bottom, 0px);
-        /* 右钮贴缘（2026-12-28 与 iOS 同口径）：钮探入
-           安全区、右缘边距 8（定版），不再叠加 inset-right 双
-           扣（旧右空 84）；经典滚动条占宽 --mn-sbw 由
-           编辑页滚动钩子实测写入，钮让出滚动条+12 净
-           空，覆盖型指示条（Safari）实测 0 恒贴缘 8。
-           内容右预留随钮位收窄：56 钮+边距 8+间隙 12
-           =76 下限，安全区超 64 时认 inset+16 不钻岛。 */
-        --rail-btn-right: calc(8px + var(--mn-sbw, 0px));
-        --rail-reserve: calc(max(76px, var(--rail-safe-right) + 16px) + var(--mn-sbw, 0px));
+        /* 右钮认钮心（2026-12-28 定案同 iOS）：
+           钮心距屏 --rail-btn-center 31，46 钮
+           右缘 8、首页 56 钮右缘 3（旧双认边距
+           8 致 56 钮钮心偏 5 退役）；钮探入安全
+           区不叠加 inset-right 双扣。经典滚动条
+           占宽 --mn-sbw 由 index 全局脚本全页
+           实测写入，钮让出滚动条，覆盖型指示条
+           （Safari）实测 0 恒认钮心。正文缘距
+           统一 --landscape-body-edge 66 距屏
+           （安全区超 59 时认 inset+7 不钻岛，
+           左右同式对称），cap 居中折算在下方
+           共享段，旧左 24+inset/右 76 不对称
+           （852 实测 83/76）退役。 */
+        --rail-btn-right: calc(var(--rail-btn-center) - var(--chrome-fab) / 2 + var(--mn-sbw, 0px));
+        --rail-btn-right-home: calc(var(--rail-btn-center) - 28px + var(--mn-sbw, 0px));
+        --rail-body-left: max(var(--landscape-body-edge), calc(var(--rail-safe-left) + 7px));
+        --rail-body-right: max(var(--landscape-body-edge), calc(var(--rail-safe-right) + 7px));
+        --rail-reserve: var(--rail-body-right);
         /* 编辑页钮径 46 小于首页 56：正文右缘随钮右扩
            最大化，预留 46+8+12=66 下限（安全区大时认
            inset+16，852 真机右缘距屏 75 与 iOS 同）。 */
@@ -1036,7 +1045,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .page-title:not(.compact) {
         position: fixed; top: 20px;
-        right: var(--rail-btn-right); left: auto;
+        right: var(--rail-btn-right-home); left: auto;
         padding: 0; z-index: var(--z-chrome); font-size: 0; line-height: 0;
         opacity: 1 !important; visibility: visible !important;
         transform: none !important;
@@ -1044,7 +1053,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     .home-avatar-menu { left: auto; right: 0; }
     body .glass-search-trigger {
         position: fixed; top: 90px;
-        right: var(--rail-btn-right);
+        right: var(--rail-btn-right-home);
         width: 56px; height: 56px; padding: 0;
         opacity: 1 !important; visibility: visible !important;
     }
@@ -1067,15 +1076,34 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .container {
         padding-top: 20px;
-        padding-left: calc(24px + var(--rail-safe-left));
-        padding-right: var(--rail-reserve);
+    }
+    /* 正文缘距共享折算（首页/全子页单源）：
+       缘距认距屏 --rail-body-left/right（66
+       定案），内距 = 缘距 − cap 居中边距，
+       下限 --page-padding-x（大屏 cap 居中
+       边距已超缘距时回落常规内距、居中轴
+       不变）；--page-cap 由各页族声明（首页
+       grid-cap、子页 subpage-cap 族，panels
+       变体覆写）。852：首页 cap856 边距 0
+       内距 66、子页 cap760 边距 46 内距 20，
+       两页正文缘距屏同为 66 对称，右钮净空
+       首页 7（钮左缘距屏 59）/子页 12（54）。
+       横竖切换 padding 0.3s 过渡（基类声明，
+       reduced-motion 全局覆盖）。 */
+    .container, .page-content {
+        --body-pad-left: calc(max(var(--page-padding-x), var(--rail-body-left) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));
+        --body-pad-right: calc(max(var(--page-padding-x), var(--rail-body-right) - max(0px, (var(--axis-w) - var(--page-cap)) / 2)));
+        padding-left: var(--body-pad-left);
+        padding-right: var(--body-pad-right);
     }
 }
+.container { --page-cap: var(--grid-cap); transition: padding 0.3s ease; }
 @media (min-width: 1280px) {
     /* W-4（按优执行，有意偏离原版）：超宽下头部同受居中
        列约束——头像所在 .page-title 的左右内距、搜索胶囊/面板
-       的 right 同取 (100vw−cap)/2，与 .container 边框盒左右缘
-       同轴（1280 时恰为 20px，与旧值无缝衔接）；cap 读
+       的 right 同取 (axis−min(cap,axis))/2+36，与 .container
+       边框缘 +36 同轴；axis 认 --axis-w（扣经典滚动条，
+       旧 100vw 轴漂移 sbw/2 退役）；cap 读
        --grid-cap 令牌（本档 1240/1560 与旧 --container-cap
        逐值相同）。紧凑标题胶囊走 .page-title.compact 自有
        内距（特异度更高），不受此规则影响。 */
@@ -1084,34 +1112,34 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
            容器边框缘 +36（内容内距 24 + 12），头像
            左缘/搜索右缘同落此轴，不再贴边框缘与
            内容轴错位 24。 */
-        padding-left: calc((100vw - var(--grid-cap)) / 2 + 36px);
-        padding-right: calc((100vw - var(--grid-cap)) / 2 + 36px);
+        padding-left: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px);
+        padding-right: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px);
     }
     .glass-search-trigger,
     .glass-search-panel {
         /* 安全区叠加（线 AF）：横屏竖栏形态下刘海侧 inset
            须叠加，收轴值不得覆盖竖栏的 20+safe 叠加；
            非竖栏形态 --rail-safe-right 未定义取 0 逐值不变。 */
-        right: calc((100vw - var(--grid-cap)) / 2 + 36px + var(--rail-safe-right, 0px));
+        right: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px + var(--rail-safe-right, 0px));
     }
 }
 
 @media (min-width: 856px) and (max-width: 1279px) {
-    /* 平滑公式收轴同步：三列封顶 856 档网格边框盒
-       左缘 =(100vw−856)/2，页眉内距同取该值保框缘
-       对齐；896 宽处恰 20px 与基值无缝衔接，max
-       兜底未封顶区间逐值不变（1130–1279 封顶
-       1240 未生效、内距仍 20）。 */
+    /* 平滑公式收轴同步：页眉轴距 = 边框缘 +36，
+       边框缘认 (axis−min(cap,axis))/2——1130
+       cap 跳 1240 超窗宽时旧式 (100vw−1240)/2+36
+       跌至 20 下限、轴偏 4（1130–1207 实测）
+       就此根治，未封顶区间边框缘恒 0、轴距
+       恒 36 与容器内容内距 24+12 同账。 */
     .page-title {
-        /* 线 CW：同 ≥1280 档 +36 轴距（边框缘+36），
-           max 兜底未封顶区间逐值不变。 */
-        padding-left: max(20px, calc((100vw - var(--grid-cap)) / 2 + 36px));
-        padding-right: max(20px, calc((100vw - var(--grid-cap)) / 2 + 36px));
+        /* 线 CW：同 ≥1280 档 +36 轴距（边框缘+36）。 */
+        padding-left: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px);
+        padding-right: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px);
     }
     .glass-search-trigger,
     .glass-search-panel {
         /* 同上：收轴后叠加刘海侧安全区（线 AF）。 */
-        right: calc(max(20px, (100vw - var(--grid-cap)) / 2 + 36px) + var(--rail-safe-right, 0px));
+        right: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px + var(--rail-safe-right, 0px));
     }
 }
 @media (prefers-reduced-motion: reduce) {

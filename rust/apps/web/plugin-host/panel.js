@@ -764,11 +764,49 @@
         background:rgba(128,128,128,.1);
         border:.5px solid rgba(128,128,128,.35);
         border-radius:10px;padding:6px 10px}
+      /* 扩展页入子页族（2026-12-28 横屏同步）：
+         sheet 限宽认 --subpage-cap（大屏 1020，
+         旧 --sheet-cap 恒 720 退役）、双列槽距
+         认 --subpage-gap 28（旧 12 退役）、
+         内距认安全区、横屏正文缘距 66 距屏同
+         base.css 共享折算式、关闭钮入右栏认
+         --rail-btn-right（46 钮右缘 8/钮心 31）。
+         令牌全出 tokens.css 单源，本注入样式
+         只消费不自持数值族。 */
+      #mn-plugin-panel .mn-sheet{
+        container-type:inline-size;
+        width:min(var(--subpage-cap,720px),100%);
+        padding:20px calc(20px + env(safe-area-inset-right,0px))
+          calc(20px + env(safe-area-inset-bottom,0px))
+          calc(20px + env(safe-area-inset-left,0px));
+        transition:width .3s ease,padding .3s ease}
       #mn-plugin-panel .mn-cols{display:grid;gap:0;
-        align-items:start}
-      @media (min-width:700px){
+        align-items:start;position:relative}
+      @container (min-width:432px){
         #mn-plugin-panel .mn-cols{
-          grid-template-columns:1fr 1fr;column-gap:12px}}
+          grid-template-columns:1fr 1fr;
+          column-gap:var(--subpage-gap,28px)}
+        #mn-plugin-panel .mn-cols::before{
+          content:"";position:absolute;top:0;bottom:0;
+          left:50%;width:1px;margin-left:-.5px;
+          background:var(--border-color,rgba(128,128,128,.35))}}
+      @supports not (container-type:inline-size){
+        @media (min-width:700px){
+          #mn-plugin-panel .mn-cols{
+            grid-template-columns:1fr 1fr;
+            column-gap:var(--subpage-gap,28px)}}}
+      @media (orientation:landscape) and (max-height:560px)
+          and (pointer:coarse){
+        #mn-plugin-panel .mn-sheet{
+          padding-left:calc(max(var(--page-padding-x,20px),
+            var(--rail-body-left,66px) - max(0px,
+            (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)));
+          padding-right:calc(max(var(--page-padding-x,20px),
+            var(--rail-body-right,66px) - max(0px,
+            (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)))}
+        #mn-plugin-panel [data-act=close]{
+          position:fixed;top:20px;z-index:5;
+          right:var(--rail-btn-right,8px)}}
       @keyframes mnCapIn{from{opacity:0;
         transform:translateY(8px)}
         to{opacity:1;transform:none}}
@@ -779,10 +817,10 @@
       @media (prefers-reduced-motion:reduce){
         #mn-plugin-panel .mn-cap-in{
           animation-name:mnCapFade}}
-      </style><div style="background:var(--primary-bg,#fff);
-      color:var(--text-main,#111);width:min(var(--sheet-cap,600px),100%);
+      </style><div class="mn-sheet" style="background:var(--primary-bg,#fff);
+      color:var(--text-main,#111);
       max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;
-      padding:20px;box-sizing:border-box">
+      box-sizing:border-box">
       <div style="display:flex;justify-content:space-between;
         align-items:center;position:relative">
         <strong data-role="panel-title" style="font-size:17px">
@@ -2078,7 +2116,7 @@
                 data-safety="moment.safety.config"
                 data-adjusting="${capAdjusting}"
                 style="display:grid;
-                grid-template-columns:1fr 1fr;gap:10px">`
+                grid-template-columns:1fr 1fr;gap:var(--subpage-card-gap,20px)">`
             + ["read", "write", "ops", "ui"].map((layer) => {
               const adjustable = capAdjusting && canAdjust
                 && layer !== "read";
