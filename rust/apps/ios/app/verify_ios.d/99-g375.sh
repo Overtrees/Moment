@@ -61,6 +61,25 @@ checks = {
   "rail_reserve_narrow": "phoneRailCenterFromTrailing" in duo
       and max(24, 35 + 28 + 14 - 59) == 24
       and max(16, 24 - 59) == 16,
+  # 滚动条净空（2026-12-28 钮贴边后协调）：
+  # 单列/flow 指示条经 contentMargins 左移，
+  # 852 横屏 margin=8，指示条右缘距屏
+  # 59+8+3=70、钮左缘距屏 58，净空 12；
+  # 无 margin 净空仅 4（负对照）。双栏右栏
+  # 框外内距 16，指示条距屏 59+16+3=78，
+  # 净空 20 不加 margin；左栏贴分隔线。
+  "indicator_margin_token":
+      "editorScrollIndicatorTrailingMargin" in duo
+      and "homeForm == .phoneLandscapeRail" in duo
+      and max(0, 35 + 23 + 12 - 59 - 3) == 8
+      and (59 + 8 + 3) - (35 + 23) == 12
+      and (59 + 0 + 3) - (35 + 23) == 4,
+  "indicator_applied_single_flow":
+      vc.count("editorIndicatorMargin(duoChrome)")
+          == 2
+      and duo.count("for: .scrollIndicators") == 1,
+  "indicator_dual_clear":
+      (59 + 16 + 3) - (35 + 23) == 20,
   "switch_transition": "withAnimation(" in vc
       and vc.count(".transition(.opacity)") >= 2
       and "value: ui.wide" in vc

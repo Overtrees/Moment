@@ -298,6 +298,29 @@ final class DuoChrome: ObservableObject {
             ? max(16, railContentReserve
                 - insets.trailing) : 16
     }
+    /// 编辑滚动条右净空单点（2026-12-28 真
+    /// 机：钮贴边后给滚动条留协调空间）：单
+    /// 列/flow 滚动框在安全区内、框右缘距屏
+    /// insets.trailing（852 横屏 59），指示
+    /// 条默认贴框右缘（右内距约 3），钮左缘
+    /// 距屏 35+23=58，指示条与钮列几乎相贴
+    /// （净空约 4）。经 contentMargins
+    /// scrollIndicators 把指示条左移至与钮
+    /// 左缘净空 12（同钮右缘边距节奏），指示
+    /// 条落内容右缘（距屏 75）与钮左缘之间
+    /// 的间隙带；852 横屏 margin=8。双栏
+    /// independent 右栏框外已有 trailing 内
+    /// 距 16，指示条距屏 78、与钮净空 20，
+    /// 左栏指示条贴分隔线，均不加 margin。
+    /// 其余形态恒 0 逐值不变。
+    var editorScrollIndicatorTrailingMargin:
+        CGFloat {
+        guard homeForm == .phoneLandscapeRail
+        else { return 0 }
+        return max(0,
+            Self.phoneRailCenterFromTrailing
+                + 23 + 12 - insets.trailing - 3)
+    }
     /// 手机横屏坞横排单点（2026-12-28 真机：
     /// 矮高 393 下竖排坞 144 占屏高近四成、
     /// 页眉区呈实心栏）：横屏恒认紧凑横排坞
@@ -515,5 +538,17 @@ struct DuoChromeProbe: View {
                 height: geo.size.height
                     + i.top + i.bottom),
             insets: i)
+    }
+}
+
+extension View {
+    /// 编辑滚动条净空应用单点：单列/flow 滚动
+    /// 面同消费 DuoChrome 令牌（非手机横屏恒
+    /// 0），双栏两栏不挂（净空已足，见令牌注）。
+    func editorIndicatorMargin(
+        _ duo: DuoChrome) -> some View {
+        contentMargins(.trailing,
+            duo.editorScrollIndicatorTrailingMargin,
+            for: .scrollIndicators)
     }
 }

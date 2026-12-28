@@ -125,6 +125,7 @@ extension EditorView {
             ui.scrollWinByKey["single"] = frame
         }
         .scrollDismissesKeyboard(.interactively)
+        .editorIndicatorMargin(duoChrome)
         .onChange(of: caretScrollSig) { _ in
             followCaret(proxy, surface: "single",
                         scope: nil)
@@ -878,6 +879,7 @@ extension EditorView {
                 ui.scrollWinByKey["flow"] = frame
             }
             .scrollDismissesKeyboard(.interactively)
+            .editorIndicatorMargin(duoChrome)
             .onChange(of: caretScrollSig) { _ in
                 followCaret(proxy, surface: "flow",
                             scope: nil)
