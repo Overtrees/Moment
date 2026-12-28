@@ -20,6 +20,9 @@
   smoke       smoke_ios 四步 / 全量回归（重活令牌类，最重）
   web-probe   Web 构建 + Playwright 探针（浏览器面）
   bridge      桥实测（依赖真机 App 在线，与两机资源无关）
+  sim-typecheck 判定派发前双 -D typecheck 预检（重活令牌类；
+              scripts/sim_typecheck_preflight.sh，红即不派判定轮，
+              决策行落构建机日志并写进派单；口径见 GATES 4.6）
 """
 
 import argparse
@@ -66,7 +69,7 @@ def remote_probe(helper, machine_id):
         return None
     cmd = ("cat /proc/loadavg; grep MemAvailable /proc/meminfo; "
            "df -k /data | tail -1; "
-           "pgrep -fc 'build-app2|smoke_ios|cargo (test|build)' || true")
+           "pgrep -fc 'build-app2|smoke_ios|sim_typecheck_preflight|cargo (test|build)' || true")
     try:
         out = subprocess.run(
             ["python3", helper, "machines", "exec", "--id", machine_id,
@@ -132,7 +135,7 @@ def decide(cls, loc, rem):
         return "remote", ["浏览器面本地不可用（无头 Chromium 在本地环境起即崩），固定远程；"
                           "远程盘位/负载不足时排队，不回落本地"]
 
-    if cls in ("build", "smoke"):
+    if cls in ("build", "smoke", "sim-typecheck"):
         if rem is None:
             return "remote-token", ["重活固定远程且须持串行令牌；远程状态未探测，"
                                     "开工前须复测盘位与负载"]
@@ -154,7 +157,8 @@ def main():
     ap = argparse.ArgumentParser(description="派线前资源预检（只读）")
     ap.add_argument("--class", required=True, dest="cls",
                     choices=["static", "rust-small", "rust-full", "swift-type",
-                             "build", "smoke", "web-probe", "bridge"])
+                             "build", "smoke", "web-probe", "bridge",
+                             "sim-typecheck"])
     ap.add_argument("--remote-helper", default=None,
                     help="远程连接器 helper 路径（instabox 类 exec 工具）")
     ap.add_argument("--remote-id", default=None, help="远程机器 id")

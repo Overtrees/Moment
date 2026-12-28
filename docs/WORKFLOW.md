@@ -355,6 +355,17 @@ bash tests/run_ios_scenarios.sh --from-diff
 「桥景清单与调用法」；本节只留入口命令。收官仍做改动
 Swift 的真类型检（R23）。
 
+**判定派发前编译预检（2026-12-28 接入）**：派判定轮
+（push/dispatch 触发 ios-simulator）前、或合入前，派发
+方在构建机串行令牌内跑
+`bash scripts/sim_typecheck_preflight.sh`（落点先经
+`dispatch_preflight.py --class sim-typecheck` 定，决策行
+写进派单）。红即不派判定轮：先修编译红、重跑预检绿
+再派。绿只证 sim/桥门控面类型检过，不作判定证据、
+不替代 L1 门。`--self-test` 随预检脚本变更必跑并并入
+周核销，不进每轮热路径。机制、覆盖边界与评估留痕见
+`docs/GATES.md` 4.6 预检段。
+
 ### 3.4 传构建机
 
 ```bash

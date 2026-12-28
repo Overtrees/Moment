@@ -224,6 +224,26 @@ contents: read（旧头判别），仅此 workflow。
 仍认判定轮终态，重跑 attempt 的景证据与
 首轮同权，超限停派后判定欠账待人工处置。
 
+判定派发前编译预检（2026-12-28 接入）：派判定轮前在
+构建机串行令牌内跑 `scripts/sim_typecheck_preflight.sh`
+——模拟器构建同款双 -D（sim 截图 + 桥测试）对 app
+全集（除 widget appex 专属件）加 bindings 整模块
+-typecheck，红即不派判定、先修后重跑，绿不作判定
+证据、不替代 L1 门；每次运行决策行（时间/头哈希/
+文件数/error 数/墙钟/结论）追加构建机
+`~/ios-native/sim-typecheck-preflight.log`（保留最近
+500 行）。覆盖边界：device 目标代 sim 目标（构建机无
+sim SDK）、只 typecheck 不链接，链接/actool/SSU 收割/
+sim 独有 API 不在覆盖内。评估留痕（防重开同题）：
+2026-12-28 评 owngoal-dev/xcodebuild-linux-action-arm64
+作真 Xcode 编译预检——其 Release 工具链为裁剪 Apple
+Xcode 再分发、信任链全非官方且默认零校验，不采纳；
+其唯一真价值 sim-only/桥测试编译红由本预检承接，
+对照三格实证：绿基线 rc=0 158 秒、sim 面注入红
+126 秒定位、桥面注入红 45 秒定位，且对照中当场拦下
+当时头 `ede3a6bc` 的真语法红（权限页漏右括号）。
+流程位置与派单口径见 `docs/WORKFLOW.md` 3.3。
+
 假覆盖根治（一刀口径）：verdict=done 景判读不认
 DONE 在位即绿。无专属判读块的景入 tally 名集
 （`scripts/sim_ci_lib.sh` SIM_TALLY_GATE_SCENES，
