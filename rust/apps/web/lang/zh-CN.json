@@ -1003,6 +1003,7 @@
   "bridge.queue_expired": "已过期",
   "bridge.queue_detail_note": "这里显示队列各状态的数量。指令回到前台后自动执行。",
   "bridge.plugins_update_badge": "可更新 {updates}",
+  "bridge.plugin_detail": "详情",
   "bridge.plugin_badge_updatable": "可更新",
   "bridge.plugin_view_installed": "查看已安装",
   "bridge.plugin_cat_all": "全部",

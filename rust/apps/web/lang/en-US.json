@@ -1003,6 +1003,7 @@
   "bridge.queue_expired": "Expired",
   "bridge.queue_detail_note": "Counts by status. Queued commands run automatically when the app returns to the foreground.",
   "bridge.plugins_update_badge": "{updates} to update",
+  "bridge.plugin_detail": "Details",
   "bridge.plugin_badge_updatable": "Update available",
   "bridge.plugin_view_installed": "View installed",
   "bridge.plugin_cat_all": "All",

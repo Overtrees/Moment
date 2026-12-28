@@ -738,8 +738,6 @@ struct BridgePluginSectionView: View {
                                 .lineLimit(2)
                         }
                     }
-                    RowChevron()
-                        .padding(.top, 4)
                 }
             }
             .buttonStyle(.plain)
@@ -762,7 +760,7 @@ struct BridgePluginSectionView: View {
                 BridgeCapsule(
                     text: Lang.t(updatable
                         ? "bridge.plugin_badge_updatable"
-                        : "bridge.plugin_tab_installed"),
+                        : "bridge.plugin_detail"),
                     color: updatable
                         ? T.accentFg : T.success)
             }

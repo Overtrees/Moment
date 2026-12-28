@@ -71,6 +71,13 @@ checks = {
       ".transition(.opacity.combined(" in pl
       and "value: page" in pl
       and "value: store.developerMode" in pl,
+  "store_row_no_chevron_detail":
+      "RowChevron" not in pl[pl.find(
+          "private func indexRow"):pl.find(
+          "func downloadFromIndex")]
+      and "bridge.plugin_detail" in pl
+      and all(p.get("bridge.plugin_detail")
+              for p in packs.values()),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

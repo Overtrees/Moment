@@ -3267,8 +3267,7 @@
                   ${esc(updates[p.id]
                     ? lt("bridge.plugin_badge_updatable",
                         t.updateAvailable)
-                    : t.installed)}
-                  ${esc(inst.manifest.version)}</button>`;
+                    : t.detail)}</button>`;
             const pseudo = { tools: p.tools || [],
               uiDrive: p.uiDrive || [],
               network: p.network || [],
@@ -3276,8 +3275,9 @@
               version: p.version, author: p.author };
             return row(locName(p), locDesc(p),
               `${p.version} · ${p.author}`,
-              btn + `<button data-detail="${esc(p.id)}">
-                ${esc(t.detail)}</button>`,
+              btn + (inst ? "" :
+                `<button data-detail="${esc(p.id)}">
+                ${esc(t.detail)}</button>`),
               detailId === p.id
                 ? detailHtml(pseudo, locDesc(p)) : "");
           }).join("")
