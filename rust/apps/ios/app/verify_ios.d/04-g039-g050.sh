@@ -12,9 +12,9 @@ if census @+ =1 'frame(maxWidth: 600)' @f "$SRC" @f "$SETALL" @f "$EVIEWALL" @. 
 else
   bad "IPAD39-1 底表限宽口径漂移"
 fi
-# IPAD39-2 斜杠面板宽公式守恒：内容量测钳[220, 360] 且参与 viewW−24 同式（Web render.rs移植式、
+# IPAD39-2 斜杠面板宽公式守恒：内容量测钳[220, 360] 且 viewW−24 为上限（283 整替：旧式入 max 致恒360溢栏裁切、
 # 定义单点）。沿革：拆分 B13 后斜杠公式随 EditorView 迁
-if census @f "$EVIEWALL" 'min(360, max(220, maxContent + 12' P 'func slashPanelWidth' =1; then
+if census @f "$EVIEWALL" 'min(360, viewW - 24,' P 'func slashPanelWidth' =1; then
   ok "IPAD39-2 斜杠面板宽钳 [220,360] 公式单点守恒"
 else
   bad "IPAD39-2 斜杠面板宽公式漂移或定义多点"
