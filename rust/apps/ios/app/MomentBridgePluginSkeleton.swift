@@ -96,8 +96,9 @@ enum BridgePluginSkeleton {
     static let skeletonVersion = 1
 
     /// 详情段序：header/permissions/actions；
-    /// actions 已装子段 enableConfig/run/
-    /// advanced/uninstall，商店 primary，
+    /// actions 已装子段 enableConfig/
+    /// advanced/actionBar（运行/卸载同行
+    /// 底部动作栏），商店 primary，
     /// 待装 confirm；advanced 子段 commands/
     /// ai/triggers/net 皆 collapsible。
     static let detailSections:
@@ -107,7 +108,6 @@ enum BridgePluginSkeleton {
         .init(key: "actions", subsectionsByMode: [
             .installed: [
                 .init(key: "enableConfig"),
-                .init(key: "run"),
                 .init(key: "advanced", children: [
                     .init(key: "commands",
                           collapsible: true,
@@ -126,7 +126,7 @@ enum BridgePluginSkeleton {
                           labelKey:
                             "bridge.plugin_net_title"),
                 ]),
-                .init(key: "uninstall"),
+                .init(key: "actionBar"),
             ],
             .store: [
                 .init(key: "primary"),

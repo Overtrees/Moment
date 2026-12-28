@@ -20,9 +20,9 @@ build = "".join(open(f).read() for f in
                 sorted(glob.glob("build-app2.d/*.sh")))
 
 KEY_SEQ = ["header", "permissions", "actions",
-           "enableConfig", "run", "advanced",
+           "enableConfig", "advanced",
            "commands", "ai", "triggers", "net",
-           "uninstall", "primary", "confirm",
+           "actionBar", "primary", "confirm",
            "version", "author",
            "note", "target", "modeSwitch",
            "dailyLimit", "usage"]
@@ -37,7 +37,7 @@ def mode_keys(src, mode, nxt):
                         "." + nxt + ": ["))
 def advanced_ok(src):
     seg = segment(src, 'key: "advanced", children: [',
-                  '.init(key: "uninstall")')
+                  '.init(key: "actionBar")')
     return keys(seg)[1:] == ["commands", "ai",
                              "triggers", "net"] \
         and seg.count("collapsible: true") == 4 \
@@ -66,9 +66,9 @@ def table_ok(src):
     return "skeletonVersion = 1" in src \
         and keys(src) == KEY_SEQ \
         and mode_keys(src, "installed", "store") \
-            == ["enableConfig", "run", "advanced",
+            == ["enableConfig", "advanced",
                 "commands", "ai", "triggers",
-                "net", "uninstall"] \
+                "net", "actionBar"] \
         and mode_keys(src, "store", "pending") \
             == ["primary"] \
         and keys(segment(src, ".pending: [",
@@ -135,8 +135,8 @@ checks = {
       and all('case "' + k + '":' in detail
               for k in ("header", "permissions",
                         "actions", "enableConfig",
-                        "run", "advanced",
-                        "uninstall", "primary",
+                        "advanced",
+                        "actionBar", "primary",
                         "confirm", "commands",
                         "ai", "triggers", "net")),
   "advanced_host_visibility":
@@ -175,6 +175,12 @@ checks = {
       and "store.uninstall(id)" in detail
       and "if item.package.needsManualRun"
           in detail,
+  "action_bar_row": all(x in detail for x in (
+      'case "actionBar":', "HStack(spacing: 16)",
+      "* 0.7", "* 0.3", "Capsule().stroke(",
+      "bridge.plugin_auto_effective"))
+      and 'case "run":' not in detail
+      and 'case "uninstall":' not in detail,
   "build_registered": build_ok(build),
   "build_missing_mutation_red": not build_ok(
       build.replace(

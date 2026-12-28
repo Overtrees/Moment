@@ -10946,12 +10946,12 @@ function check(detail,cap){
  if(detail.skeletonVersion!==1)errs.push("version");
  if(!eq(detail.sections.map(s=>s.key),
    ["header","permissions","enableConfig",
-    "run","advanced"]))errs.push("section order");
+    "advanced","actionBar"]))errs.push("section order");
  const header=detail.sections[0]||{};
  if(!eq((header.rows||[]).map(r=>[r.key,r.row]),
    [["version","keyValue"],
     ["author","keyValue"]]))errs.push("header rows");
- const adv=detail.sections[4]||{};
+ const adv=detail.sections[3]||{};
  if(!eq((adv.subsections||[]).map(
      s=>[s.key,s.collapsible]),
    [["commands",true],["ai",true],
@@ -10976,7 +10976,7 @@ d=clone(DETAIL_SECTIONS);
 d.sections.splice(2,0,{key:"uninstall"});
 muts.push([d,CAPABILITY_ROWS,"unknown section"]);
 d=clone(DETAIL_SECTIONS);
-d.sections[4].subsections[1].collapsible=false;
+d.sections[3].subsections[1].collapsible=false;
 muts.push([d,CAPABILITY_ROWS,"collapsible off"]);
 d=clone(DETAIL_SECTIONS);
 d.sections[0].rows.pop();
@@ -10992,8 +10992,8 @@ const warns=[];
 const orig=console.warn;
 console.warn=(s)=>warns.push(String(s));
 const out=skeletonJoin(
- [{key:"bogus"},{key:"run"},{key:"header"}],
- {header:()=>"H",run:()=>"R"},"detail-section");
+ [{key:"bogus"},{key:"actionBar"},{key:"header"}],
+ {header:()=>"H",actionBar:()=>"R"},"detail-section");
 console.warn=orig;
 assert(out==="RH","unknown skipped, order kept");
 assert(warns.length===1

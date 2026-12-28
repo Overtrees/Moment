@@ -684,16 +684,6 @@ extension BridgePluginSectionView {
                         .accessibilityLabel(data.name)
                 }
                 .padding(.vertical, 6)
-                if !item.package.needsManualRun {
-                    Text(Lang.t(ui.runningId == id
-                        ? "bridge.plugin_running"
-                        : "bridge.plugin_auto_effective"))
-                        .font(FontFactory.font(
-                            size: f13,
-                            weight: .regular))
-                        .foregroundStyle(T.success)
-                        .padding(.bottom, 6)
-                }
                 if !item.package.manifest
                     .config.isEmpty {
                     detailDivider
@@ -716,31 +706,59 @@ extension BridgePluginSectionView {
             .frame(maxWidth: .infinity,
                    alignment: .leading)
             .glassCard(radius: Radius.panel)
-        case "run":
-            if item.package.needsManualRun {
-                detailPrimary(
-                    Lang.t(ui.runningId == id
-                        ? "bridge.plugin_running"
-                        : "bridge.plugin_run"),
-                    enabled: item.enabled
-                        && ui.runningId == nil
-                ) { run(item) }
-            }
         case "advanced":
             detailAdvanced(item)
-        case "uninstall":
-            Button(role: .destructive) {
-                ui.confirmUninstallId = id
-            } label: {
-                Text(Lang.t(
-                    "bridge.plugin_uninstall"))
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(T.dangerFg)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
+        case "actionBar":
+            // 底部动作栏（2026-12-28 定版）：
+            // 运行占 7、卸载描边胶囊占 3 同行
+            // 间距 16；只读件无运行钮，左侧
+            // 生效绿字、卸载右置同槽。
+            GeometryReader { geo in
+                HStack(spacing: 16) {
+                    if item.package.needsManualRun {
+                        detailPrimary(
+                            Lang.t(ui.runningId == id
+                                ? "bridge.plugin_running"
+                                : "bridge.plugin_run"),
+                            enabled: item.enabled
+                                && ui.runningId == nil
+                        ) { run(item) }
+                        .frame(width:
+                            (geo.size.width - 16) * 0.7)
+                    } else {
+                        Text(Lang.t(ui.runningId == id
+                            ? "bridge.plugin_running"
+                            : "bridge.plugin_auto_effective"))
+                            .font(FontFactory.font(
+                                size: f13,
+                                weight: .regular))
+                            .foregroundStyle(T.success)
+                            .frame(width:
+                                (geo.size.width - 16)
+                                    * 0.7,
+                                   alignment: .leading)
+                    }
+                    Button(role: .destructive) {
+                        ui.confirmUninstallId = id
+                    } label: {
+                        Text(Lang.t(
+                            "bridge.plugin_uninstall"))
+                            .font(FontFactory.font(
+                                size: f14, weight: .bold))
+                            .foregroundStyle(T.dangerFg)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(T.cardBg,
+                                        in: Capsule())
+                            .overlay(Capsule().stroke(
+                                T.dangerFg, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width:
+                        (geo.size.width - 16) * 0.3)
+                }
             }
-            .buttonStyle(.plain)
+            .frame(height: 48)
             .confirmationDialog(
                 Lang.tf(
                     "bridge.plugin_uninstall_confirm",

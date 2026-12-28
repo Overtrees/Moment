@@ -1944,10 +1944,9 @@
     // 骨架三期（2026-12-28，双端同键同序）：
     // 详情段声明表 detailSections
     // skeletonVersion=1，段键序 header/
-    // permissions/enableConfig/run/advanced
-    // （Web 无 uninstall/primary/confirm
-    // 子段，actions 展开为 enableConfig/
-    // run/advanced 三段）；advanced 子段序
+    // permissions/enableConfig/advanced/
+    // actionBar（运行/卸载同行底部动作栏，
+    // 与 iOS 同键同序）；advanced 子段序
     // commands/ai/triggers/net，各
     // collapsible=true（details 原生）。
     // 头部键值行 version/author；模型增强
@@ -1967,12 +1966,12 @@
           { key: "author", row: "keyValue" }] },
         { key: "permissions" },
         { key: "enableConfig" },
-        { key: "run" },
         { key: "advanced", subsections: [
           { key: "commands", collapsible: true },
           { key: "ai", collapsible: true },
           { key: "triggers", collapsible: true },
           { key: "net", collapsible: true }] },
+        { key: "actionBar" },
       ],
     };
     const CAPABILITY_ROWS = [
@@ -2087,20 +2086,35 @@
       const configHtml = installedId
         ? configFormHtml(m) : "";
       const enableCard = installedId
-        && (!manual || configHtml) ? card(
-        (manual ? "" :
-          `<div style="color:var(--color-success)">`
-          + `${esc(t.autoEffective)}</div>`)
-        + configHtml) : "";
-      const runBtn = installedId && manual
-        ? `<button data-run="${esc(installedId)}" `
-          + (plugins[installedId]
-              && plugins[installedId].enabled !== false
-              ? "" : "disabled ")
-          + `style="width:100%;padding:13px;`
-          + `background:var(--color-switch-on);`
-          + `color:#fff;border:0;font-weight:700">`
-          + `${esc(t.run)}</button>` : "";
+        && configHtml ? card(configHtml) : "";
+      // 底部动作栏（2026-12-28 定版）：
+      // 运行 flex 7、卸载描边胶囊 flex 3
+      // 同行间距 16；只读件左侧生效绿字、
+      // 卸载右置同槽。卸载认既有 data-remove
+      // 接线+确认面。
+      const actionBar = installedId
+        ? `<div style="display:flex;gap:16px;`
+          + `align-items:center">`
+          + (manual
+            ? `<button data-run="${esc(installedId)}" `
+              + (plugins[installedId]
+                  && plugins[installedId].enabled !== false
+                  ? "" : "disabled ")
+              + `style="flex:7;padding:13px;`
+              + `background:var(--color-switch-on);`
+              + `color:#fff;border:0;border-radius:999px;`
+              + `font-weight:700">${esc(t.run)}</button>`
+            : `<div style="flex:7;`
+              + `color:var(--color-success)">`
+              + `${esc(t.autoEffective)}</div>`)
+          + `<button data-remove="${esc(installedId)}" `
+          + `data-safety="moment.safety.install" `
+          + `style="flex:3;padding:12px;`
+          + `background:var(--card-bg);`
+          + `color:var(--color-danger-fg);`
+          + `border:1px solid var(--color-danger-fg);`
+          + `border-radius:999px;font-weight:700">`
+          + `${esc(t.remove)}</button></div>` : "";
       // 高级收一卡：子段序认声明表
       // commands/ai/triggers/net，行式入口
       // 点开展开（collapsible 认 details
@@ -2158,7 +2172,7 @@
             header: headerCardHtml,
             permissions: () => permCard,
             enableConfig: () => enableCard,
-            run: () => runBtn,
+            actionBar: () => actionBar,
             advanced: advCardHtml,
           }, "detail-section")
         + `</div>`;
