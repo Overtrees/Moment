@@ -1445,7 +1445,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-pin-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--radius-14); border: 0.5px solid var(--glass-overlay-border); background: var(--fill-accent-08); color: var(--text-main); font-size: var(--font-15); font-family: inherit; letter-spacing: 0.35em; }
 .lock-pin-input:focus-visible { outline: 2px solid var(--color-accent-fg); outline-offset: 1px; }
 .lock-primary, .lock-secondary, .lock-cancel { width: 100%; padding: 13px 16px; border-radius: var(--radius-14); border: none; font-size: var(--font-15); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lock-primary { background: var(--color-accent); color: var(--color-white); }
+.lock-primary { background: var(--color-switch-on); color: var(--color-white); }
 .lock-secondary { background: var(--fill-accent-10); color: var(--color-accent-fg); }
 .lock-cancel { background: none; color: var(--text-secondary); font-weight: var(--font-weight-normal); }
 .lock-primary:disabled, .lock-secondary:disabled { opacity: 0.45; }
@@ -1456,6 +1456,11 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-switch.on .lock-switch-knob { transform: translateX(16px); }
 .lock-screen { position: relative; min-height: 100dvh; animation: slideInFromRight var(--motion-page-transition, 280ms) cubic-bezier(0.22,0.61,0.36,1) backwards; background: var(--primary-bg); color: var(--text-main); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); }
 .lock-screen-body { min-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+/* 锁定页横屏适配（2026-12-28 与 iOS 门面同账）：内容收玻璃卡居中限宽、上下认横屏呼吸令牌，验证钮认浅蓝 switch-on（.lock-primary 上）。 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .lock-screen { display: flex; align-items: center; justify-content: center; padding-top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); padding-bottom: calc(env(safe-area-inset-bottom) + var(--landscape-bottom-pad)); }
+  .lock-screen-body { min-height: 0; width: 100%; gap: 12px; max-width: 460px; margin: 0 auto; padding: 24px 36px; box-sizing: border-box; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); }
+}
 .lock-screen-icon { display: inline-flex; align-items: center; justify-content: center; }
 .lock-screen-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lock-screen-note { margin: 0; font-size: var(--font-13); line-height: 1.55; color: var(--text-secondary); }

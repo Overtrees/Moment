@@ -653,3 +653,25 @@ extension View {
             for: .scrollIndicators)
     }
 }
+
+/// 门面返回钮定位：竖屏左上（16/7 逐值不
+/// 变）；非 inline 入右竖栏与编辑页同位——
+/// 列宽/顶距/右距/offset 全认 DuoChrome 竖
+/// 栏令牌，手机横屏钮心距屏缘 35、顶距 20。
+struct RailBackPlacement: ViewModifier {
+    let railForm: Bool
+    let duo: DuoChrome
+    func body(content: Content) -> some View {
+        if railForm {
+            content
+                .frame(width: duo.railColumnWidth)
+                .padding(.top, duo.railTopPad)
+                .padding(.trailing, duo.railTrailingPad)
+                .offset(x: duo.railOffsetX)
+        } else {
+            content
+                .padding(.leading, 16)
+                .padding(.top, 7)
+        }
+    }
+}

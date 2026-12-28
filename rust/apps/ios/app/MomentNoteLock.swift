@@ -498,13 +498,7 @@ final class NoteLockSession: ObservableObject {
     }
 }
 
-/// 编辑页锁定门：锁定且未会话解锁时整页只呈
-/// 本面（正文子树不构建，零泄漏非遮罩盖字）。
-/// 保标题（卡面同口径）+ 锁形图标 +「验证解
-/// 锁」钮（副文：离开/切后台重锁）+ 返回钮。
-/// 出现即自动验证一次，取消静默、失败红字留
-/// 钮重试、无设备密码常驻说明+去设置，验证
-/// 中钮禁用转圈；不循环弹系统提示。
+/// 编辑页锁定门：整页只呈本面（正文不构建），保标题+锁形+验证钮+返回。
 struct NoteLockGateView: View {
     let title: String
     let failed: Bool
@@ -512,21 +506,24 @@ struct NoteLockGateView: View {
     let onUnlock: () -> Void
     let onBack: () -> Void
     @ObservedObject private var lockSession = NoteLockSession.shared
+    @ObservedObject private var duo = DuoChrome.shared
     @EnvironmentObject private var langStore: LangStore
     @ScaledMetric(relativeTo: .title3) private var f20: CGFloat = 20
     @ScaledMetric(relativeTo: .body) private var f17: CGFloat = 17
     @ScaledMetric(relativeTo: .footnote) private var f13: CGFloat = 13
     @ScaledMetric(relativeTo: .subheadline) private var f15Gate: CGFloat = 15
 
-    // 类型推断根治（CI sim-build：body 整树 failed
-    // to produce diagnostic）：body 只拼子视图，各
-    // 子视图独立 some View 分段推断、派生值显式定
-    // 型；层级/修饰序/值全同原样，行为视觉零变更。
+    // 类型推断分段（body 只拼子视图）。
+    /// 横屏适配（2026-12-28）：返回入右竖栏、内容玻璃卡、钮浅蓝。
+    private var railForm: Bool { duo.homeForm != .inline }
+    private var landscape: Bool {
+        duo.homeForm == .phoneLandscapeRail }
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        ZStack(alignment: railForm
+               ? .topTrailing : .topLeading) {
             T.bg.ignoresSafeArea()
-            backButton
             gateContent
+            backButton
         }
     }
     private var statusVisible: Bool { unavailable || failed }
@@ -545,16 +542,23 @@ struct NoteLockGateView: View {
                 .accessibilityHidden(true) // 批三图标统一
         }
         .accessibilityLabel(Lang.t("common.back_aria"))
-        .padding(.leading, 16).padding(.top, 7)
+        .modifier(RailBackPlacement(
+            railForm: railForm, duo: duo))
     }
     private var gateContent: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: landscape ? 12 : 14) {
             lockHeader
             statusLine
             unlockButton
             if unavailable { settingsButton }
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, landscape ? 36 : 32)
+        .padding(.vertical, landscape ? 24 : 28)
+        .frame(maxWidth: 460)
+        .glassCard()
+        .padding(.horizontal, 24)
+        .padding(.top, landscape ? DuoChrome.landscapeChromeTopPad : 0)
+        .padding(.bottom, landscape ? DuoChrome.landscapeBottomPad : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     @ViewBuilder private var lockHeader: some View {
@@ -607,7 +611,7 @@ struct NoteLockGateView: View {
             .foregroundStyle(T.onAccent)
             .padding(.horizontal, 22)
             .frame(minHeight: 48)
-            .dialogButtonGlass(tint: T.accent)
+            .dialogButtonGlass(tint: T.switchOn)
             .opacity(lockSession.authInFlight
                      || unavailable ? 0.55 : 1.0)
             .animation(.easeOut(duration: 0.15),

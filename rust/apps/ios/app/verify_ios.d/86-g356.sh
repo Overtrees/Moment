@@ -19,6 +19,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 lock = code("MomentNoteLock.swift")
+duo = code("MomentDuoRail.swift")
 eview = code("MomentEditorView.swift")
 header = code("MomentEditorHeader.swift")
 panels = code("MomentEditorViewPanels.swift")
@@ -145,6 +146,20 @@ checks = {
       all(packs[c].get(k) for k in keys)
       for c in packs),
   "menu_count": "editor.locked ? 1 : 0" in panels,
+  # 横屏适配（2026-12-28 真机图）：非 inline
+  # 返回入右竖栏认 DuoChrome 令牌、内容玻璃
+  # 卡限宽、验证钮浅蓝 switchOn；饱和 accent
+  # 回潮/左上孤悬回潮即红。Web 同账。
+  "landscape_gate": all(x in lock for x in (
+      "duo.homeForm != .inline",
+      ".glassCard()",
+      "dialogButtonGlass(tint: T.switchOn)",
+      "DuoChrome.landscapeBottomPad"))
+      and all(x in duo for x in ("duo.railColumnWidth", "duo.railTopPad", "duo.railOffsetX"))
+      and "dialogButtonGlass(tint: T.accent)"
+          not in lock
+      and ".lock-primary { background: var(--color-switch-on)"
+          in open("../../web/styles/base.css").read(),
   "size": len(open("MomentNoteLock.swift")
               .read().split("\n")) <= 1001,
 }
