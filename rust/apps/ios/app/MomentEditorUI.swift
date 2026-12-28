@@ -142,6 +142,8 @@ extension EditorView {
         /// 界重试等就绪再裁决，单飞取消旧账。
         var followRetryWorkByKey: [String: DispatchWorkItem] = [:]
         var followRetryLeftByKey: [String: Int] = [:]
+        private var kbTokens: [NSObjectProtocol] = []
+
         init() {
             #if MOMENT_SIM_SCREENSHOTS
             EditorUI.simCurrent = self

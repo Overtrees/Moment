@@ -266,7 +266,21 @@ enum MediaDecode {
             decodeGate.wait()
         }
         decodeGate.unlock()
-        let img = decode(data, maxPixel: maxPixel)
+        // 首帧光栅前移（286 阳台笔记滚动长帧定
+        // 因：SCROLLPERF peakWork=2.9ms 而长帧
+        // 621ms/10 帧，长帧不在主线程桶内——
+        // 2048 桶图首次上屏的解码/纹理上传落在
+        // CA 提交残差）。解码汇合点在后台线程
+        // preparingForDisplay 强制完成位图准备，
+        // 主线程 deliver 只剩换图；动图跳过。
+        let decoded = decode(data, maxPixel: maxPixel)
+        let img = ScrollPerfBuckets.measure(
+            "imgPrepare") {
+            decoded?.images == nil
+                ? decoded?.preparingForDisplay()
+                    ?? decoded
+                : decoded
+        }
         decodeGate.lock()
         // 世代校验（feat_media_scheduling_
         // 4dim）：失效后到达的旧字节解码弃存

@@ -332,8 +332,14 @@ extension EditorView {
                         $0 + EditorModel.plainText(
                             of: $1).count
                     }
+                    let cards = editor.blocks.filter {
+                        $0.type.contains("Card")
+                            || $0.type == "image"
+                            || $0.type == "gallery"
+                    }.count
                     return "chars=\(chars) "
-                        + "blocks=\(editor.blocks.count)"
+                        + "blocks=\(editor.blocks.count) "
+                        + "cards=\(cards)"
                 }
             }
             // 带下内容随任一栏滚动变：最大值未
@@ -389,8 +395,14 @@ extension EditorView {
                 let chars = editor.blocks.reduce(0) {
                     $0 + EditorModel.plainText(of: $1).count
                 }
+                let cards = editor.blocks.filter {
+                    $0.type.contains("Card")
+                        || $0.type == "image"
+                        || $0.type == "gallery"
+                }.count
                 return "chars=\(chars) "
-                    + "blocks=\(editor.blocks.count)"
+                    + "blocks=\(editor.blocks.count) "
+                    + "cards=\(cards)"
             }
             // 状态栏带下内容随滚动变（单列/flow
             // 探针覆盖形态）：同点送引擎重估，答

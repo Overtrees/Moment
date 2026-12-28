@@ -439,10 +439,17 @@ enum InlineAtomFace {
         if let hit = cache.object(forKey: key) {
             return hit.render
         }
-        let out = draw(node: node, type: type,
-                       variant: variant, body: body,
-                       scale: scale, dark: dark,
-                       capW: capW)
+        // 滚动帧构成桶（286 阳台笔记卡顿定因）：
+        // 原子面缓存未命中绘制入 atomFace 桶，
+        // 命中零成本不入，长帧构成可分原子绘制
+        // 与未归因残差（CA 合成/玻璃）。
+        let out = ScrollPerfBuckets.measure(
+            "atomFace") {
+            draw(node: node, type: type,
+                 variant: variant, body: body,
+                 scale: scale, dark: dark,
+                 capW: capW)
+        }
         cache.setObject(Box(out), forKey: key)
         return out
     }
