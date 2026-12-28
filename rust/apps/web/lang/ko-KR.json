@@ -698,6 +698,7 @@
   "perm.group_request": "권한 요청",
   "perm.group_declared": "선언된 기능",
   "perm.split_line": "AI 및 플러그인 권한은 Moment 확장에서 관리합니다",
+  "perm.reverse_line": "시스템 권한은 앱 권한에서 관리합니다",
   "perm.in_use_title": "사용 중",
   "perm.in_use_none": "아직 허용된 항목이 없습니다",
   "perm.request": "요청",

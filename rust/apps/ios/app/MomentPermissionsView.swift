@@ -12,6 +12,10 @@ import UIKit
 // 行距、状态色分组、胶囊标示、整行命中、切换
 // 过渡——功能与状态口径零改动） ────────────────
 struct PermissionsView: View {
+    /// 互链跳扩展页（2026-12-28）：摘要卡
+    /// AI 授权描述句内「Moment 扩展」成链，
+    /// 路由认设置面 onRoute 单点。
+    var onOpenExtensions: (() -> Void)? = nil
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -222,12 +226,12 @@ struct PermissionsView: View {
                 .foregroundStyle(T.textMain)
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
-            Text(Lang.t("perm.split_line"))
-                .font(FontFactory.font(
-                    size: f12, weight: .regular))
-                .foregroundStyle(T.glassLabel)
+            CrossLinkLine(
+                line: Lang.t("perm.split_line"),
+                link: Lang.t("settings.bridge"),
+                action: onOpenExtensions)
                 .padding(.horizontal, 16)
-                .padding(.top, 6)
+                .padding(.top, 2)
             SectionHeader(
                 text: Lang.t("perm.in_use_title"),
                 topPad: 16)

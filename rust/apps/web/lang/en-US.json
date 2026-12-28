@@ -698,6 +698,7 @@
   "perm.group_request": "Permission requests",
   "perm.group_declared": "Declared capabilities",
   "perm.split_line": "AI and plugin access is managed in Moment Extensions",
+  "perm.reverse_line": "System access is managed in App permissions",
   "perm.in_use_title": "In use",
   "perm.in_use_none": "No permissions granted yet",
   "perm.request": "Request",

@@ -180,9 +180,13 @@ struct SettingsSubPage: View {
         case .visual:
             VisualView()
         case .permissions:
-            PermissionsView()
+            PermissionsView(
+                onOpenExtensions: {
+                    onRoute?(.bridge) })
         case .bridge:
-            BridgeSettingsView()
+            BridgeSettingsView(
+                onOpenPermissions: {
+                    onRoute?(.permissions) })
         case .diag:
             // 设置面无诊断入口（2026-12-27）；
             // 本路由只供自检/截图场景直达应
@@ -190,6 +194,57 @@ struct SettingsSubPage: View {
             // 面记录与诊断（.ext）。
             DiagView(library: library,
                      initialCategory: .app)
+        }
+    }
+}
+
+/// 跨面互链行单源（2026-12-28 用户裁定恢复
+/// 互链）：整句认一键、链接段认目标面名键
+/// 为句内子串（五语子串成立由锁守），链接段
+/// accentFg+下划线+粗体可辨、整行成钮跳目标
+/// 面；无 action（无路由上下文）退化纯文字
+/// 同句不假链。权限页→扩展、扩展页→应用
+/// 权限两消费方同认本组件。
+struct CrossLinkLine: View {
+    let line: String
+    let link: String
+    var action: (() -> Void)? = nil
+    @ObservedObject private var fontHub =
+        FontHub.shared
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    private var styled: AttributedString {
+        var s = AttributedString(line)
+        if let r = s.range(of: link) {
+            s[r].foregroundColor = T.accentFg
+            s[r].underlineStyle = .single
+            s[r].font = FontFactory.font(
+                size: f12, weight: .bold)
+        }
+        return s
+    }
+    var body: some View {
+        if let action {
+            Button {
+                action()
+            } label: {
+                Text(styled)
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.glassLabel)
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: 28,
+                           alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(line)
+        } else {
+            Text(styled)
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.glassLabel)
         }
     }
 }

@@ -11,6 +11,10 @@ struct BridgeSettingsView: View {
     /// 传 nil 认整页可用宽；权限页 sheet 打开
     /// 时传 sheet 实际容器宽，谓词不认整窗。
     var containerW: CGFloat? = nil
+    /// 反向互链跳应用权限页（2026-12-28）：
+    /// AI 权限卡底句内「应用权限」成链，
+    /// 路由认设置面 onRoute 单点。
+    var onOpenPermissions: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
@@ -508,6 +512,10 @@ struct BridgeSettingsView: View {
                 permCell(.wrench, "ops", .none)
                 permCell(.cursor, "ui", .shield)
             }
+            CrossLinkLine(
+                line: Lang.t("perm.reverse_line"),
+                link: Lang.t("perm.app_title"),
+                action: onOpenPermissions)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

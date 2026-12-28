@@ -12,6 +12,10 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 permv = code("MomentPermissionsView.swift")
+bridge = code("MomentBridgeSettings.swift")
+adv = code("MomentSettingsAdvanced.swift")
+panel = open(
+    "../../web/plugin-host/panel.js").read()
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ["zh-CN", "zh-TW", "en-US",
@@ -44,6 +48,32 @@ checks = {
           for p in packs.values())
       and packs["zh-CN"]["perm.group_request"]
           == "权限请求",
+  # 互链双向（2026-12-28 用户裁定恢复）：
+  # 权限页句内链跳扩展、扩展卡底反向链跳
+  # 应用权限，路由认 onRoute 单点，链接段
+  # accent+下划线认 CrossLinkLine 单源；
+  # Web 面板反向链关面板回设置。负对照：
+  # 删任一 action 接线/链接样式/面板钮即红。
+  "crosslink_both_ways":
+      "onOpenExtensions" in permv
+      and "CrossLinkLine(" in permv
+      and "onOpenPermissions" in bridge
+      and '"perm.reverse_line"' in bridge
+      and "onRoute?(.bridge)" in adv
+      and "onRoute?(.permissions)" in adv
+      and "struct CrossLinkLine" in adv
+      and "underlineStyle = .single" in adv
+      and "T.accentFg" in adv
+      and 'data-act="app-perm"' in panel
+      and '"perm.reverse_line"' in panel,
+  # 五语链接段子串成立（句内成链前提）+
+  # 反向句五语齐。
+  "crosslink_lang_substr":
+      all(p["settings.bridge"]
+          in p["perm.split_line"]
+          and p["perm.app_title"]
+          in p.get("perm.reverse_line", "")
+          for p in packs.values()),
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC368 FAIL " + ",".join(bad) if bad

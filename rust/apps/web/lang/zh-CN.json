@@ -698,6 +698,7 @@
   "perm.group_request": "权限请求",
   "perm.group_declared": "已声明的能力",
   "perm.split_line": "AI 与插件的授权在 Moment 扩展中管理",
+  "perm.reverse_line": "系统权限在应用权限中管理",
   "perm.in_use_title": "正在被使用",
   "perm.in_use_none": "暂无已授权项",
   "perm.request": "请求",

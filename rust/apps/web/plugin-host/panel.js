@@ -1496,6 +1496,31 @@
         ${esc(s)}</div>`;
     const head = (s) =>
       `<div style="font-weight:700;font-size:15px">${esc(s)}</div>`;
+    // 反向互链行（2026-12-28，与 iOS 同句同
+    // 键）：AI 权限卡底句内「应用权限」成链
+    // （accent+下划线+粗体），点按关面板回
+    // 设置扩展卡下应用权限行（通知/定位）。
+    // Web 无独立权限页、设置面扩展行与应用
+    // 权限行同卡相邻，正向互达已成立。
+    const appPermLink = () => {
+      const line = lt("perm.reverse_line",
+        "系统权限在应用权限中管理");
+      const link = lt("perm.app_title", "应用权限");
+      const i = line.indexOf(link);
+      const inner = i < 0 ? esc(line)
+        : esc(line.slice(0, i))
+          + `<span style="color:var(--color-accent-fg);`
+          + `text-decoration:underline;font-weight:700">`
+          + esc(link) + `</span>`
+          + esc(line.slice(i + link.length));
+      return `<button type="button" data-act="app-perm"
+        aria-label="${esc(line)}"
+        style="display:block;margin-top:12px;padding:0;
+        border:0;background:none;font:inherit;
+        font-size:12px;text-align:left;cursor:pointer;
+        color:var(--glass-label,inherit);min-height:28px">
+        ${inner}</button>`;
+    };
     // 列表行（2026-12-28 分割线+呼吸感）：
     // 上下 14 呼吸、行间 .5px --border-color
     // 分割线（iOS borderSoft 同值，文本起对齐
@@ -2170,7 +2195,7 @@
                   ${esc(t[layer])}</strong>
                 ${capCheck(granted)}
               </button>`; }).join("")
-            + `</div>`,
+            + `</div>` + appPermLink(),
             capEnter ? `class="mn-cap-in"` : "",
             "padding:14px 16px") : "")
         // 双卡双列（宽档）：插件卡（插件单入口；
@@ -2202,6 +2227,13 @@
           "[data-role=connection-slot]");
         if (slot) slot.appendChild(connEl);
       }
+      const appPermBtn = bodyEl.querySelector(
+        "[data-act=app-perm]");
+      if (appPermBtn) appPermBtn.onclick = () => {
+        log("plugin app-perm crosslink src=plugin-panel");
+        root.querySelector("[data-act=close]")
+          ?.click();
+      };
       const capBtn = bodyEl.querySelector(
         "[data-act=cap-adjust]");
       if (capBtn) capBtn.onclick = () => {

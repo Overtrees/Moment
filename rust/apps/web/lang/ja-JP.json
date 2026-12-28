@@ -698,6 +698,7 @@
   "perm.group_request": "権限リクエスト",
   "perm.group_declared": "宣言済みの機能",
   "perm.split_line": "AI とプラグインの許可は Moment 拡張で管理します",
+  "perm.reverse_line": "システム許可はアプリの権限で管理します",
   "perm.in_use_title": "使用中",
   "perm.in_use_none": "許可済みの項目はまだありません",
   "perm.request": "リクエスト",
