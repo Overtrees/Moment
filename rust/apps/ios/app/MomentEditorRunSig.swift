@@ -488,6 +488,45 @@ extension RunCoordinator {
     ) -> Bool {
         selLen == 0 && selLoc == commitEnd
     }
+    /// 重断言往返前位（景直测面）：同值
+    /// selectedTextRange 赋值非选区变更、
+    /// 系统不重算 caret 显示帧（281 八行
+    /// reassert 已触发仍停末字左侧、sel
+    /// 数值精确；成对通知只告知键盘选区
+    /// 变更、不驱动 caret 层重排）。真往
+    /// 返 end→前字界→end 同拍完成、终态
+    /// 不变、无渲染帧落中间位。前位避开
+    /// 代理对低位（末单元低代理退两格）；
+    /// end=0 无前位负对照必拒。
+    static func composeReassertPrev(
+        end: Int, lastUnit: UInt16?
+    ) -> Int? {
+        guard end > 0 else { return nil }
+        if let u = lastUnit,
+           (0xDC00...0xDFFF).contains(u),
+           end >= 2 {
+            return end - 2
+        }
+        return end - 1
+    }
+    /// 提交拍 caretRect 分类（景直测面，
+    /// 281 caretX=0 两行判别）：x>0 正常；
+    /// x=0 且前字 caret 在上一行 = 折行边
+    /// 界 forward 亲和落次行行首（wrap-
+    /// fwd，显示行首非末字左侧）；x=0 且
+    /// 前字同行 = 布局退化/显示左侧同族
+    /// （degen）。aff 只记账不改写，分类
+    /// 入决策行供真机分流。
+    static func commitCaretRectClass(
+        caretX: Double, caretY: Double,
+        prevX: Double, prevY: Double
+    ) -> String {
+        if caretX > 0 { return "ok" }
+        if prevX > 0, caretY > prevY + 1 {
+            return "wrap-fwd"
+        }
+        return "degen"
+    }
     func fixComposeCommitCaret(_ tv: UITextView) {
         let folds = composeFolds
         let maxLag = composeMaxLag
@@ -503,12 +542,15 @@ extension EditorTextView {
     /// 选区重断言单点（外查采纳：Apple
     /// UITextInputDelegate 指引——外部选区
     /// 变更须 selectionWill/DidChange 成对
-    /// 通知系统输入面；同值 selectedRange
-    /// 裸赋值可被去重、caret 显示帧不重查
-    /// caretRect）。新鲜 UITextRange 对象
-    /// + 成对通知，系统据此重绘 caret。
-    /// 只在 marked 已清时调用（组字期零自
-    /// 研选区写入 census 不变）。
+    /// 通知系统输入面）。281 实证同值赋
+    /// 值+成对通知仍停末字左侧：成对通知
+    /// 只告知键盘、同值赋值非选区变更，
+    /// caret 层不重算。真往返 end→前字
+    /// 界→end 制造两次真选区变更驱动系
+    /// 统重算 caret 帧，终态与 sel 真值
+    /// 不变、同拍无中间渲染帧。只在
+    /// marked 已清时调用（组字期零自研
+    /// 选区写入 census 不变）。
     func reassertCaret(at end: Int) {
         guard markedTextRange == nil,
               let pos = position(
@@ -517,9 +559,63 @@ extension EditorTextView {
               let range = textRange(
                 from: pos, to: pos)
         else { return }
+        let lastUnit: UInt16? =
+            end > 0 && end <= textStorage.length
+            ? (textStorage.string as NSString)
+                .character(at: end - 1)
+            : nil
         inputDelegate?.selectionWillChange(self)
+        if let prevOff = RunCoordinator
+            .composeReassertPrev(
+                end: end, lastUnit: lastUnit),
+           let prevPos = position(
+            from: beginningOfDocument,
+            offset: prevOff),
+           let prevRange = textRange(
+            from: prevPos, to: prevPos) {
+            selectedTextRange = prevRange
+        }
         selectedTextRange = range
         inputDelegate?.selectionDidChange(self)
+    }
+    /// caret 矩形决策字段（分叉点判别：
+    /// 本位/前字位/分类/面宽同行，281
+    /// caretX=517 超屏宽与 caretX=0 两行
+    /// 无此账不可判坐标系与退化）。
+    func commitCaretFields(
+        end: Int
+    ) -> String {
+        func rectAt(_ off: Int) -> CGRect {
+            position(
+                from: beginningOfDocument,
+                offset: off)
+                .map { caretRect(for: $0) }
+                ?? .zero
+        }
+        let cr = rectAt(end)
+        let lastUnit: UInt16? =
+            end > 0 && end <= textStorage.length
+            ? (textStorage.string as NSString)
+                .character(at: end - 1)
+            : nil
+        let prevOff = RunCoordinator
+            .composeReassertPrev(
+                end: end, lastUnit: lastUnit)
+            ?? end
+        let pr = rectAt(prevOff)
+        let cls = RunCoordinator
+            .commitCaretRectClass(
+                caretX: cr.minX, caretY: cr.minY,
+                prevX: pr.minX, prevY: pr.minY)
+        return "caretX=\(Int(cr.minX)) "
+            + "caretY=\(Int(cr.minY)) "
+            + "caretW=\(Int(cr.width)) "
+            + "caretH=\(Int(cr.height)) "
+            + "prevX=\(Int(pr.minX)) "
+            + "prevY=\(Int(pr.minY)) "
+            + "rect=\(cls) "
+            + "tvW=\(Int(bounds.width)) "
+            + "tvH=\(Int(bounds.height))"
     }
     /// 提交拍 caret 校正双面单点（游程/块
     /// 面共用，旧块面零校正漏网）：同步相
@@ -584,7 +680,23 @@ extension EditorTextView {
         }
         // 同步相：提交拍内落位，快速连续上
         // 屏时下一 marked 起前显示帧已正。
+        // 同步相在 flush 重涂/handleLayout
+        // 之前（两面 didChange 同序），其后
+        // 塌缩可盖回，defer 相为落定终判；
+        // 双相各记一行分流盖回与去重。
         reassertCaret(at: end)
+        DiagLog.shared.log(.info,
+            (lagFix
+                ? "EDIT caret commit-fix "
+                : "EDIT caret commit-reassert ")
+            + "phase=sync "
+            + "selBefore=\(sel.location) "
+            + "commitEnd=\(end) "
+            + "lag=\(end - sel.location) "
+            + "maxLag=\(maxLag) folds=\(folds) "
+            + commitCaretFields(end: end)
+            + " aff=\(selectionAffinity == .backward ? "b" : "f") "
+            + "src=\(src)")
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             let marked = self.markedTextRange != nil
@@ -604,22 +716,17 @@ extension EditorTextView {
                     + "src=\(src)")
                 return
             }
-            let cr = self.position(
-                from: self.beginningOfDocument,
-                offset: end)
-                .map { self.caretRect(for: $0) }
-                ?? .zero
             DiagLog.shared.log(.info,
                 (lagFix
                     ? "EDIT caret commit-fix "
                     : "EDIT caret commit-reassert ")
+                + "phase=defer "
                 + "selBefore=\(sel.location) "
                 + "commitEnd=\(end) "
                 + "lag=\(end - sel.location) "
                 + "maxLag=\(maxLag) folds=\(folds) "
-                + "caretX=\(Int(cr.minX)) "
-                + "caretY=\(Int(cr.minY)) "
-                + "aff=\(self.selectionAffinity == .backward ? "b" : "f") "
+                + self.commitCaretFields(end: end)
+                + " aff=\(self.selectionAffinity == .backward ? "b" : "f") "
                 + "src=\(src)")
             self.reassertCaret(at: end)
         }

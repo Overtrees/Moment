@@ -413,6 +413,44 @@ extension AuditMdRunner {
                 && !ra(268, 0, 269)
                 && !ra(270, 0, 269)
                 && !ra(269, 1, 269)
+                // 281 八行 reassert 触发仍左侧：
+                // 同值赋值非真变更，真往返前位
+                // 派生（代理对退两格、end=0 必
+                // 拒负对照）+ caretRect 分类
+                // （caretX=0 折行亲和 vs 同行
+                // 退化负对照，sel337 形态）。
+                && RunCoordinator
+                    .composeReassertPrev(
+                        end: 337, lastUnit: 0x6587)
+                    == 336
+                && RunCoordinator
+                    .composeReassertPrev(
+                        end: 10, lastUnit: 0xDE00)
+                    == 8
+                && RunCoordinator
+                    .composeReassertPrev(
+                        end: 0, lastUnit: nil)
+                    == nil
+                && RunCoordinator
+                    .commitCaretRectClass(
+                        caretX: 135, caretY: 991,
+                        prevX: 119, prevY: 991)
+                    == "ok"
+                && RunCoordinator
+                    .commitCaretRectClass(
+                        caretX: 0, caretY: 323,
+                        prevX: 340, prevY: 290)
+                    == "wrap-fwd"
+                && RunCoordinator
+                    .commitCaretRectClass(
+                        caretX: 0, caretY: 323,
+                        prevX: 112, prevY: 323)
+                    == "degen"
+                && RunCoordinator
+                    .commitCaretRectClass(
+                        caretX: 0, caretY: 323,
+                        prevX: 0, prevY: 323)
+                    == "degen"
                 // 双栏跟随行键回落+组字心跳节
                 // 流（负对照：行键在位不回落、
                 // 节流窗内不重臂）。

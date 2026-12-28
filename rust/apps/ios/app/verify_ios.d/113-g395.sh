@@ -27,6 +27,17 @@ checks = {
       "selectionWillChange(self)" in sig
       and "selectionDidChange(self)" in sig
       and "selectedTextRange = range" in sig,
+  "excursion_true_change":
+      "composeReassertPrev(" in sig
+      and "selectedTextRange = prevRange" in sig
+      and sig.index("selectedTextRange = prevRange")
+          < sig.index("selectedTextRange = range"),
+  "rect_class_diag":
+      "commitCaretRectClass(" in sig
+      and "wrap-fwd" in sig and "degen" in sig
+      and "prevX=" in sig and "tvW=" in sig
+      and "phase=sync" in sig
+      and "phase=defer" in sig,
   "drop_logged": "commit-reassert-drop" in sig
       and "new-marked" in sig,
   "marked_account_tv": "composeMarkedLen" in tv
@@ -44,7 +55,11 @@ checks = {
   "mutation_red": "maxLag > 0 || folds > 0" in (
       sig + "maxLag > 0 || folds > 0")
       and "commit-reassert-drop" not in sig.replace(
-          "commit-reassert-drop", "commit-drop"),
+          "commit-reassert-drop", "commit-drop")
+      and "selectedTextRange = prevRange" not in (
+          sig.replace(
+              "selectedTextRange = prevRange",
+              "selectedTextRange = range")),
 }
 for k, v in checks.items():
     print(k + "=" + ("1" if v else "0"))
