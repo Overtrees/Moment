@@ -86,7 +86,7 @@ uitestset=$(sed -n '/static let uiTestScopeTools/,/\]/p' "$BTOOLSALL" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort | tr '\n' ' ')
 if census @f "$BTOOLSALL" 'Self.uiTestScopeTools.contains(name)' P \
    && [ "$uitestset" = "uitest_get_result uitest_list_surfaces uitest_measure uitest_run " ] \
-   && sed -n '/static let twoStageTools/,/\]/p' "$BTOOLSALL" | grep -q '"uitest_run"'; then
+   && census @e TWOSTAGE "$(sed -n '/static let twoStageTools/,/\]/p' "$BTOOLSALL")" '"uitest_run"' PF; then
   ok "B25-2 驱动能力门（ops 集合 + 门分支 + 两段提交）"
 else
   bad "B25-2 驱动能力门缺失"
@@ -134,15 +134,11 @@ B257G3="$(awk '/static func revokeDeleteStep/,/^enum /' "$UITESTALL" | grep -v '
 # 删块步同信任域（本景夹具在席编辑器、删块后封面派生跟随为其判读面），段内恰 1 处；总量 2→3、
 # 段外任一新增仍红。
 B257MEDIA="$(sed -n '/enum UITestScenarioMediaConvergence/,$p' "$UITESTALL" | grep -v '^[[:space:]]*//')"
-if ! echo "$ucode" | grep -q 'UITouch' \
-   && ! echo "$ucode" | grep -q 'UIEvent(' \
-   && ! echo "$ucode" | grep -q 'performSelector' \
-   && ! echo "$ucode" | grep -q 'exportZip(' \
-   && ! echo "$ucode" | grep -qE '\.(deletePermanent|restoreDeleted|deleteCommitted|moveBlock)\(' \
+if census @e UCODE "$ucode" 'UITouch' A 'UIEvent(' A 'performSelector' A 'exportZip(' A '\.(deletePermanent|restoreDeleted|deleteCommitted|moveBlock)\(' AE '\.create()' P \
    && [ "$(echo "$ucode" | grep -c '\.deleteBlock(')" = 3 ] \
    && [ "$(printf '%s' "$B257G3" | grep -c '\.deleteBlock(')" = 2 ] \
    && [ "$(printf '%s' "$B257MEDIA" | grep -c '\.deleteBlock(')" = 1 ] \
-   && echo "$ucode" | grep -q '\.create()'; then
+   ; then
   ok "B25-7 驱动禁区零触碰（无事件注入/私有 API，写面白名单；G3 段内 deleteBlock 定名豁免恰 2 + 媒体收敛景段内恰 1）"
 else
   bad "B25-7 驱动触碰禁区"
@@ -1062,9 +1058,7 @@ else
 fi
 # F30-24 头像恐龙圆内构图（用户 2026-11-28参考图定案，fix_avatar_dino_position）：构图常数单点在位
 # + 旧 size−8 字面零残留 +数值复算——描边外接框（viewBox 口径
-if echo "$AV30" | grep -qF 'DinoView(size: size * Self.dinoCanvasScale)' \
-   && census @f "$HOMEALL" '.clipShape(Circle())' PF \
-   && ! grep -qF 'DinoView(size: size - 8)' "$SRC" "$HOMEALL" \
+if census @e AV30 "$AV30" 'DinoView(size: size * Self.dinoCanvasScale)' PF @f "$HOMEALL" '.clipShape(Circle())' PF 'DinoView(size: size - 8)' AF @f "$SRC" 'DinoView(size: size - 8)' AF \
    && python3 - "$HOMEALL" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding='utf-8').read()
@@ -1795,7 +1789,7 @@ fi
 if census @f "$SH" 'NSSupportsLiveActivities' P 'NSSupportsLiveActivitiesFrequentUpdates' P \
    '<string>remote-notification</string><string>processing</string><string>fetch</string>' P \
    'com.canopies.moment.bg.processing' P 'com.canopies.moment.bg.refresh' P \
-   && ! grep 'UIBackgroundModes' "$SH" | grep -q 'audio\|location'; then
+   && census @e BGMODES "$(grep 'UIBackgroundModes' "$SH")" 'audio\|location' A; then
   ok "B34-2 实况/后台模式/BGTask 键集在位且无虚假模式"
 else
   bad "B34-2 实况或后台模式键集漂移"
@@ -1824,10 +1818,8 @@ else
 fi
 # B34-4 entitlements 集 == 矩阵 B 级集：主 App 仅aps-environment=development；扩展为空集；
 # 禁区项（icloud-*/get-task-allow/application-groups）在声明面零出现。
-if has '<key>aps-environment</key><string>development</string>' "$ENT" \
-   && [ "$(grep -c '<key>' "$ENT")" = 1 ] \
-   && [ "$(grep -c '<key>' "$WENT")" = 0 ] \
-   && ! grep -qi 'icloud\|get-task-allow\|application-groups' "$ENT" "$WENT" "$SH"; then
+if census @f "$ENT" '<key>aps-environment</key><string>development</string>' PF '<key>' =1 @f "$WENT" '<key>' =0 \
+   && census @a 3 "$ENT" "$WENT" "$SH" 'icloud\|get-task-allow\|application-groups' AI; then
   ok "B34-4 entitlements 集与矩阵一致（主=aps / 扩展=空 / 禁区零）"
 else
   bad "B34-4 entitlements 集漂移或禁区项混入"

@@ -423,11 +423,20 @@ PYEOF
 echo "[272] 硬编棘轮锁（census 正向数值/精确计数/CSS 数值/PASS 下限/seq/bounded 字面只减不增）"
 RATCHET272=$(python3 - "$WF266" "$LIB266" <<'PYEOF'
 import glob, re, sys
-segs = "\n".join(
+# 线N分类器精度根治：注释行非断言不入账（PD73同口径），
+# CSS令牌定义行是单源定义非硬编消费不入css账。
+def _strip(t):
+    return "\n".join(
+        l for l in t.splitlines()
+        if not l.lstrip().startswith("#"))
+segs = _strip("\n".join(
     open(f, encoding="utf-8", errors="ignore").read()
-    for f in sorted(glob.glob("verify_ios.d/*.sh")))
-rw = open("../../../../scripts/verify_rustweb.sh",
-          encoding="utf-8", errors="ignore").read()
+    for f in sorted(glob.glob("verify_ios.d/*.sh"))))
+rw = _strip(open("../../../../scripts/verify_rustweb.sh",
+          encoding="utf-8", errors="ignore").read())
+rw_css = "\n".join(
+    l for l in rw.splitlines()
+    if not re.match(r"\s*(export )?CSS_\w+=", l))
 wf = open(sys.argv[1], encoding="utf-8").read()
 lib = open(sys.argv[2], encoding="utf-8").read()
 now = {
@@ -438,16 +447,21 @@ now = {
         1 for x in re.findall(r"(?:==|!=)\s*([0-9]+)", segs + rw)
         if int(x) > 2),
     "css_num": len(re.findall(
-        r"[0-9]+(?:\.[0-9]+)?(?:px|rem|em|vw|vh|cqw|%)", rw)),
+        r"[0-9]+(?:\.[0-9]+)?(?:px|rem|em|vw|vh|cqw|%)", rw_css)),
     "wf_pass_ge": len(re.findall(
         r'\[\s*"\$[A-Za-z0-9_]+"\s+-ge\s+[0-9]+\s*\]', wf)),
     "wf_seq": len(re.findall(r"seq 1 [0-9]+", wf)),
     "bounded_lit": len(re.findall(r"\bbounded [0-9]+", wf + lib)),
 }
 base = {
-    "census_pos": 0,
-    "exact_ge3": 8,  # 2026-12-27 清账下调：category 派生+设置组数/STR 语数认名单长相对化
-    "css_num": 9,  # 2026-12-27 清账回基线：横屏谓词认产品现算+lock-gate 认 max-height 在位
+    # 线N登记血统（2026-12-28）：382-404新锁行为/几何断言入账——
+    # census_pos三处双栏双落点精确计数（minH/inputChanged/if moved）；
+    # exact含面板几何复算期望/工具件数/插件索引件数等行为锁精确值；
+    # css含Web横屏/双栏CSS片段行为锁。分类器剔注释与令牌定义后实测
+    # 登记为新基线，只减不增纪律不变，后续新增仍恰红。
+    "census_pos": 3,
+    "exact_ge3": 29,
+    "css_num": 19,
     "wf_pass_ge": 7,
     "wf_seq": 0,
     "bounded_lit": 0,

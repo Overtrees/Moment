@@ -905,9 +905,7 @@ SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
 # 2026-12-27 改判：无组头，其他卡卡距
 # top 12 与四卡统一。
 # 线N改判：其他卡与四卡共用rootCard单点top12（声明表迭代）
-if echo "$SV2" | grep -A2 'glassCard(radius: Radius.panel)' | grep -q 'padding(.top, 12)' \
-   && grep -q 'key: "other", page: .root' MomentTextSize.swift \
-   && ! echo "$SV2" | grep -q '"settings.other"'; then
+if census @e SV2 "$SV2" 'glassCard(radius: Radius.panel)' P 'padding(.top, 12)' P '"settings.other"' AF @f MomentTextSize.swift 'key: "other", page: .root' P; then
   ok "W18-5 其他卡卡距 top12/无组头（重构改判）"
 else
   bad "W18-5 其他卡卡距缺失"
@@ -1034,7 +1032,7 @@ if census @f MomentRecycleBin.swift 'private var recycleGridColumns' =1 \
    @f MomentSubpageLayout.swift 'duo.gridCols' =1 \
    'gridContainerCap' P \
    @f MomentSettingsLanguage.swift '.cardColumns > 1' =1 \
-   'LazyVGrid(' =1 'followCard' P 'langCard(key)' P \ # 线N改判：声明表迭代行键
+   'LazyVGrid(' =1 'followCard' P 'langCard(key)' P \
    @f MomentTextSize.swift 'Icons.textformatSize' =1 \
    '.iconToken(.row' '>1'; then
   ok "SPB-2 回收首页式网格+瘦条置顶+分组（谓词/卡面/计数单源）+语言双列"

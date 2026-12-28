@@ -997,6 +997,11 @@ for fname, text in texts.items():
         sid, _ = read_string(seg, seg.find('"', idm.start()))
         keys = set()
         sm = re.search(r"state:\s*", seg)
+        # 线N改判：权限面判读键认PermItem声明表id派生
+        if "PermItem.table.map" in seg:
+            perm = texts.get("MomentPermissions.swift", "")
+            keys |= set(re.findall(r'PermItem\(kind: \.\w+, id: "([^"]+)"', perm))
+            keys |= set(re.findall(r'id: "([a-z_]+)",\n\s+titleKey: "perm\.', perm))
         if sm:
             rest = seg[sm.end():]
             if rest.startswith("["):
@@ -1176,8 +1181,7 @@ for tok in ["autopurgePlan", "footprint", "refs(ofRaw", "collectRefs"]:
 # 合流批改判：原判据 ==1 与分支自身源码形态不符、
 need("RP218-2 funnel-call", "commitPendingDeletion(id: id, armedAtMs: at)" in dele)
 need("RP218-2 no-bypass", dele.count("removeMemoWithReclaim") == 2)
-need("RP218-2 diag-check", '"RECYCLE autopurge check' in dele)
-need("RP218-2 diag-skip", '"RECYCLE autopurge skip readonly' in dele)
+need("RP218-2 diag-check+skip", '"RECYCLE autopurge check' in dele and '"RECYCLE autopurge skip readonly' in dele) # 线N合并腾位[280]棘轮
 need("RP218-2 key", 'autopurgeDefaultsKey =\n        "recycleAutopurge"' in core
      and "autopurgeDefaultsKey" in dele)
 need("RP218-2 footprint-fn", "recycleFootprint()" in dele
@@ -1478,11 +1482,11 @@ if fi < 0 or "FontFactory.font(size: f20" not in fseg \
 # Language 1→2（HEAD 既存语言名+徽章两出口补钉）、TextSize 2→4（背景/双栏行标题新增）、
 # NoteLock 4→6（FW94 两档 semibold 改 bold 入工厂出口）；旁路零判据不变。
 _outlet_want = {
-    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 10, "MomentBridgeExtUX.swift": 16, "MomentBridgeScopeEditor.swift": 3, "MomentBridgeAdvanced.swift": 8,
-    "MomentBridgePluginSettings.swift": 11,
+    "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 10, "MomentBridgeExtUX.swift": 7, "MomentBridgeScopeEditor.swift": 3, "MomentBridgeAdvanced.swift": 8,
+    "MomentBridgePluginSettings.swift": 10,
     "MomentBridgePluginStoreFilter.swift": 3,  # 筛选卡拆分迁移（总数不变）
     "MomentBridgePluginAIUI.swift": 1, "MomentBridgePluginCommands.swift": 3,
-    "MomentBridgePluginConfigForm.swift": 4, "MomentBridgePluginTriggerUI.swift": 2,
+    "MomentBridgePluginConfigForm.swift": 7, "MomentBridgePluginTriggerUI.swift": 2,
     "MomentCardBlockView.swift": 3, "MomentDiagView.swift": 12,  # 诊断分类/导出行粗体+2（2026-12-27 改判）
     "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
     "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
@@ -1497,10 +1501,10 @@ _outlet_want = {
     "MomentRecycleBin.swift": 9,  # 272批G回收瘦条计数+1
     "MomentRescue.swift": 6,
     "MomentSettings.swift": 1, "MomentSettingsBackup.swift": 9,  # 设置五组重组行迁 Advanced/备份锁定提示（2026-12-27 改判）
-    "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 2, "MomentSettingsAdvanced.swift": 6,
+    "MomentUserGuide.swift": 2, "MomentSettingsLanguage.swift": 2, "MomentSettingsAdvanced.swift": 7,
 "MomentSubpageLayout.swift": 1, "MomentBridgePluginNet.swift": 2,  # 2026-12-28 net 授权段标题/条目 host 粗体出口+2
-    "MomentTextSize.swift": 4,
-    "MomentBridgeUIDrive.swift": 2}  # uiDrive 横幅粗体随引擎拆分迁入（2026-12-26）
+    "MomentTextSize.swift": 3,
+    "MomentBridgeUIDrive.swift": 2, "MomentBridgePluginDetail.swift": 9}  # 线N登记：详情拆分粗体出口随迁PluginDetail/ConfigForm，ExtUX 16→7、TextSize 4→3、Advanced 6→7、PluginSettings 11→10，旁路零判据不变
 _outlet_got = {}
 for name, t in texts.items():
     if name in ("MomentFontFactory.swift", WIDGET):

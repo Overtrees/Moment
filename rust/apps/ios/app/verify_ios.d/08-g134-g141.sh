@@ -665,7 +665,7 @@ if subp:
                  "LanguageView()",
                  "BridgeSettingsView(", # 线N改判：互链参构造
                  "DiagView(library:",
-                 "PermissionsView(") # 线N改判：互链参构造:
+                 "PermissionsView("):
         if page not in subp:
             problems.append(
                 "BR126-3 destination page missing: "

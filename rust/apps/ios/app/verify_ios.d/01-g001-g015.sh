@@ -130,31 +130,29 @@ CODE=$( { grep -v '^[[:space:]]*//' "$SRC"; \
   grep -v '^[[:space:]]*//' "$EMODELALL"; \
   grep -v '^[[:space:]]*//' "$HOMEALL"; \
   grep -v '^[[:space:]]*//' "$IMGVALL"; } )
-if echo "$CODE" | grep -qE 'Section[[:space:]]*\(' \
-   || echo "$CODE" | grep -qE '^[[:space:]]*Section[[:space:]]*\{'; then
-  bad "出现 Section builder（构建即 trap 的定案禁区）"
-else
+if census @e CODE "$CODE" 'Section[[:space:]]*\(' AE '^[[:space:]]*Section[[:space:]]*\{' AE; then
   ok "无 Section builder"
+else
+  bad "出现 Section builder（构建即 trap 的定案禁区）"
 fi
 # @State 禁区改判（0.9.81 组版）：旧口径只扫$CODE 七文件拼接面——feat_recycle_bin 的新文件
 # MomentRecycleBin.swift 不在面内、误用@State 漏过本机 verify，tree 冒烟构建段实
 CODEALL=$( { for f in ./*.swift; do \
   grep -v '^[[:space:]]*//' "$f"; done; } )
-if echo "$CODEALL" | grep -qE '@State[[:space:]]' \
-   || echo "$CODEALL" | grep -qE '@State$'; then
-  bad "出现 @State（宏插件缺失，须 ObservableObject）"
-else
+if census @e CODEALL "$CODEALL" '@State[[:space:]]' AE '@State$' AE; then
   ok "无 @State"
-fi
-if echo "$CODE" | grep -q 'PhotosPicker'; then
-  bad "出现 PhotosPicker（本工具链不可见，须 PHPicker）"
 else
+  bad "出现 @State（宏插件缺失，须 ObservableObject）"
+fi
+if census @e CODE "$CODE" 'PhotosPicker' A; then
   ok "无 PhotosPicker"
-fi
-if echo "$CODE" | grep -q 'VideoPlayer'; then
-  bad "出现 SwiftUI VideoPlayer（不可见，须 AVPlayerViewController）"
 else
+  bad "出现 PhotosPicker（本工具链不可见，须 PHPicker）"
+fi
+if census @e CODE "$CODE" 'VideoPlayer' A; then
   ok "无 SwiftUI VideoPlayer"
+else
+  bad "出现 SwiftUI VideoPlayer（不可见，须 AVPlayerViewController）"
 fi
 # SDK 单点锁（2026-11-29 合并定案）：构建脚本只许引用iPhoneOS27.2.sdk（$HOME/ios-native 口径），
 # 27.1 与.ios-sdk 布局零残留；部署目标由 -target 钉住、与 sysroot 版本无关，改指行为等价（钉值沿革：
@@ -675,9 +673,7 @@ else
 fi
 # T-2 沿革：拆分 B3 后 ImagePageView 迁MomentImagePage.swift——引键腿改指$IPAGE，
 # 硬编码零残留腿扩至两文件同查（锁内容不变：失败文案恒走语言键）。
-if grep -q 'Text("图片加载失败")' "$SRC" || grep -q 'Text("图片加载失败")' "$IPAGE"; then
-  bad "T-2 图片加载失败文案仍硬编码"
-elif census @f "$IPAGE" 'Lang\.t("imgpage\.load_failed")' P; then
+if census @f "$SRC" 'Text("图片加载失败")' AF @f "$IPAGE" 'Text("图片加载失败")' AF 'Lang\.t("imgpage\.load_failed")' P; then
   ok "T-2 图片加载失败已引 imgpage.load_failed（硬编码零残留）"
 else
   bad "T-2 imgpage.load_failed 引用缺失"
@@ -1270,9 +1266,7 @@ SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETALL")
 # S1 卡距（2026-12-27 改判）：无组头，
 # 四卡统一 top 12、分组键零消费。
 # 线N改判：四卡共用rootCard单点top12（声明表迭代，删单点即红）
-if echo "$SV" | grep -A2 'glassCard(radius: Radius.panel)' | grep -q 'padding(.top, 12)' \
-   && echo "$SV" | grep -q 'rootCard($0)' \
-   && ! echo "$SV" | grep -q '"settings.data"'; then
+if census @e SV "$SV" 'glassCard(radius: Radius.panel)' P 'padding(.top, 12)' P 'rootCard($0)' P '"settings.data"' AF; then
   ok "S1 四卡卡距 top12/无组头"
 else
   bad "S1 四卡卡距缺失"
@@ -1458,7 +1452,7 @@ else
 fi
 # P-04 常驻数据风险提示（272 批定版入状态卡弱警示副行，常态认本机口径句、
 # stale/从未备份认统一告警句）。判据：BackupView 段内键引用在位 +
-if echo "$BV" | grep -q '"backup.data_risk_note_app"' \
+if census @e BV "$BV" '"backup.data_risk_note_app"' PF \
    && python3 - "$LANGDIR" <<'PYEOF'
 import json, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
@@ -2173,8 +2167,8 @@ else
   bad "J14-1 按压识别器计数=$n_lp（应 1）或引擎符号缺失"
 fi
 # J14-2 旧路零残留：DragPickupInstaller 定义与调用在代码行中零命中（只许注释提及沿革）。
-if ! cat "$SRC" "$DRAG" | grep -v '^[[:space:]]*//' \
-     | grep -q 'DragPickupInstaller'; then
+DRAGCODE=$(cat "$SRC" "$DRAG" | grep -v '^[[:space:]]*//')
+if census @e DRAGCODE "$DRAGCODE" 'DragPickupInstaller' A; then
   ok "J14-2 旧 DragPickupInstaller 零残留（代码行）"
 else
   bad "J14-2 旧 DragPickupInstaller 仍有代码残留"
@@ -2183,10 +2177,8 @@ fi
 # CardMenuGesture 已整段退役（0.9.49：卡片改走引擎拾起、菜单骑拾起），
 # 全工程代码行零残留（只许注释提及沿革）。
 BROW=$(awk '/^struct BlockRow/,/^struct EditorView/' "$EVIEWALL")
-if ! echo "$BROW" | grep -v '^[[:space:]]*//' \
-     | grep -q '\.contextMenu' \
-   && ! cat "$SRC" "$DRAG" | grep -v '^[[:space:]]*//' \
-     | grep -q 'CardMenuGesture'; then
+BROWCODE=$(echo "$BROW" | grep -v '^[[:space:]]*//')
+if census @e BROWCODE "$BROWCODE" '\.contextMenu' A @e DRAGCODE "$DRAGCODE" 'CardMenuGesture' A; then
   ok "J14-3 BlockRow 无 .contextMenu 竞争、CardMenuGesture 零残留"
 else
   bad "J14-3 BlockRow 仍有 .contextMenu 或 CardMenuGesture 残留"
@@ -2219,7 +2211,7 @@ if census @f "$EMODELALL" '@Published var cardMenuBlockId' P @f "$EVIEWALL" 'var
    'cardMenuBlockId = block.id' P @e CMSEG "$CMSEG" 'editor.deleteBlock(block)' PF '"menu.delete_block"' PF \
    '"editor.delete_block"' PF 'deleteTitleKey(for: block)' PF 'setBlockType' AF \
    && ! grep -rqE 'blockMenu|isCardType' --include='*.swift' . \
-   && ! awk '/static let cardMenuTypes/,/\]/' "$EMODELALL" | grep -qE '"paragraph"|"heading"|"todo"|"quote"|"callout"|"bulleted-list"|"numbered-list"'; then
+   && census @e CMTYPES "$(awk '/static let cardMenuTypes/,/\]/' "$EMODELALL")" '"paragraph"|"heading"|"todo"|"quote"|"callout"|"bulleted-list"|"numbered-list"' AE; then
   ok "J14-6 拾起菜单统一单层（全块型置位 + 删除单点双标题 + 旧层零残留 + 解耦负对照）"
 else
   bad "J14-6 拾起菜单统一形态缺失（分层残留/标题分派缺失/分类集被扩）"
@@ -2251,8 +2243,7 @@ fi
 # J14-10 卡片武装（0.9.49，用户纠正口径）：BlockRow的 dragAllowed 不再按卡型 disarm；
 # 拾起置位卡菜单（cardMenuBlockId）与选区收敛在行侧在位。改判（文本层原生化重构 S3，2026-12-05，
 # R51）：
-if census @e BROW "$BROW" 'cardMenuBlockId = block.id' P 'convergeSelectionOnPickup' P \
-   && ! echo "$BROW" | grep -v '^[[:space:]]*//'  | grep -q 'if isCardType { return false }'; then
+if census @e BROW "$BROW" 'cardMenuBlockId = block.id' P 'convergeSelectionOnPickup' P @e BROWCODE "$BROWCODE" 'if isCardType { return false }' AF; then
   ok "J14-10 卡片块武装 + 卡菜单骑拾起 + 拾起收敛选区"
 else
   bad "J14-10 卡片武装缺件（dragAllowed/卡菜单置位/收敛）"
