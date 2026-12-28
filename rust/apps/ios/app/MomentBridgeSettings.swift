@@ -460,15 +460,21 @@ struct BridgeSettingsView: View {
             containerW: pageContainerW,
             gutter: SubpageTier.groupGutter)
     }
-    /// 左控制栏容器宽（双栏分栏后/单列整宽）。
+    /// 左控制栏容器宽：宽屏左窄右宽（左
+    /// 1/3 控制面、右 2/3 子页，右栏内部分
+    /// 组双列达阈值，2026-12-28 后台任务/
+    /// 插件页未适配双列根治）；单列整宽。
     private var controlContainerW: CGFloat {
-        SubpageLayout.tier.splitColumnWidth(
-            containerW: pageContainerW,
-            gutter: SubpageTier.groupGutter)
+        wide ? (pageContainerW
+                - SubpageTier.groupGutter) / 3
+            : pageContainerW
     }
-    /// 右栏子页容器宽（与左栏同分栏账）。
+    /// 右栏子页容器宽（同分栏账）。
     private var subContainerW: CGFloat {
-        controlContainerW
+        wide ? pageContainerW
+            - SubpageTier.groupGutter
+            - controlContainerW
+            : pageContainerW
     }
     private var entryDivider: some View {
         Rectangle().fill(T.borderSoft)
@@ -666,7 +672,7 @@ struct BridgeSettingsView: View {
     /// 状态组单队列卡满栏宽，不再认容器阈值
     /// 并排（272 批调用卡退役）。
     private var statusGroup: some View {
-        BridgeStatusView()
+        BridgeStatusView(containerW: subContainerW)
     }
 
     var body: some View {
@@ -688,7 +694,9 @@ struct BridgeSettingsView: View {
                     twoColumn: wide) {
                     SubpageTwoColumn(
                         gutter: SubpageTier
-                            .groupGutter) {
+                            .groupGutter,
+                        leftWidth: controlContainerW,
+                        rightWidth: subContainerW) {
                         controlGroup
                     } right: {
                         subContent(nav.wideSub)

@@ -648,16 +648,26 @@ enum LandscapeContentEdge {
 struct SubpageTwoColumn<Left: View,
                         Right: View>: View {
     var gutter: CGFloat = SubpageTier.groupGutter
+    /// 左右栏宽（扩展页左窄右宽：右栏子页
+    /// 内部分组双列达阈值）；nil 等宽既有账。
+    var leftWidth: CGFloat? = nil
+    var rightWidth: CGFloat? = nil
     @ViewBuilder var left: () -> Left
     @ViewBuilder var right: () -> Right
 
     var body: some View {
         HStack(alignment: .top, spacing: gutter) {
             left()
-                .frame(maxWidth: .infinity,
+                .frame(width: leftWidth,
+                       alignment: .topLeading)
+                .frame(maxWidth: leftWidth == nil
+                       ? .infinity : nil,
                        alignment: .topLeading)
             right()
-                .frame(maxWidth: .infinity,
+                .frame(width: rightWidth,
+                       alignment: .topLeading)
+                .frame(maxWidth: rightWidth == nil
+                       ? .infinity : nil,
                        alignment: .topLeading)
         }
     }

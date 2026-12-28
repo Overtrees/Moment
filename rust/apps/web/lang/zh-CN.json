@@ -710,6 +710,7 @@
   "perm.reverse_line": "系统权限在应用权限中管理",
   "perm.in_use_title": "正在被使用",
   "perm.in_use_none": "暂无已授权项",
+  "perm.request_none": "暂无待请求项",
   "perm.request": "请求",
   "perm.open_settings": "去系统设置",
   "perm.status_declared": "已声明",

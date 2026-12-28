@@ -710,6 +710,7 @@
   "perm.reverse_line": "System access is managed in App permissions",
   "perm.in_use_title": "In use",
   "perm.in_use_none": "No permissions granted yet",
+  "perm.request_none": "No pending permission requests",
   "perm.request": "Request",
   "perm.open_settings": "Open Settings",
   "perm.status_declared": "Declared",

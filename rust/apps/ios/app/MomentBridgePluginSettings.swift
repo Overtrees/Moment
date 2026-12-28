@@ -37,8 +37,11 @@ struct BridgePluginSectionView: View {
         max(0, containerW - 32)
     }
     private var dualColumn: Bool {
+        // 谓词认容器宽（卡垫在列内消化）：
+        // 右栏分栏宽达阈值即双列，不再扣
+        // 32 致宽屏右栏恒单列。
         SubpageLayout.tier.twoColumn(
-            containerW: innerW,
+            containerW: containerW,
             gutter: SubpageTier.cardGutter)
     }
     @ObservedObject var duo = DuoChrome.shared

@@ -240,7 +240,6 @@ struct MultiGridCardFace<Content: View>: View {
                         ? Icons.pinSlashFill
                         : Icons.pinFill,
                     color: T.iconWarn,
-                    fg: T.onWarning,
                     progress: pinProgress) {
                     closeReveal()
                     onPin()
