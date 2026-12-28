@@ -2578,7 +2578,8 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 17→16、editor.css 39→38：2026-12-27 导出格式字形去框退徽章粗体字各 -1
 # base.css bold 16→18、normal 2→3：笔记锁定验证门主钮/锁定屏标题粗体两处+取消钮 normal 一处入册（feat_note_lock）
 # base.css bold 18→19：idle 预警「继续使用」钮粗体入册（锁定过渡批二）
-REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 38},
+# base.css bold 19→18：线I 左滑三钮去文字（0ca9ed42）删一处粗体消费，登记随实测下调（线C 部署门核）
+REG = {"styles/base.css": {B: 18, N: 3}, "styles/editor.css": {B: 38},
        "styles/panels.css": {B: 19, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
