@@ -120,9 +120,14 @@ extension EditorView {
                             .frame(width: slotW * 4 + 18)
                             .frame(maxWidth: .infinity)
                         } else {
-                            // 胶囊按钮居中（用户
-                            // 2026-12-08 裁定：左侧改
-                            // 居中）。
+                            // 胶囊钮停靠（2026-12-08
+                            // 居中定版；2026-12-28 横
+                            // 屏改判）：竖栏形态右置
+                            // 对齐右栏钮中心线、键盘
+                            // 上方右侧就近打字手，
+                            // inline 居中不变。停靠
+                            // 谓词与 offset 认 DuoChrome
+                            // mdBarSlash* 单源。
                             HStack(spacing: 0) {
                                 Spacer()
                                 Button {
@@ -155,7 +160,12 @@ extension EditorView {
                                     Lang.t(
                                         "a11y.md_styles"))
                                 .buttonStyle(.plain)
-                                Spacer()
+                                .offset(x: duoChrome
+                                    .mdBarSlashOffsetX)
+                                if !duoChrome
+                                    .mdBarSlashRightAligned {
+                                    Spacer()
+                                }
                             }
                             .padding(.horizontal, 10)
                         }

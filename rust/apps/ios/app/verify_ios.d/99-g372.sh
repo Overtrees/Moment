@@ -362,6 +362,24 @@ checks = {
           "MomentUserGuide.swift")
       and "ShareSheet" in code(
           "MomentEditorView.swift"),
+  "mdbar_slash_right_rail":
+      # 横屏斜杠钮右置（2026-12-28 真机）：
+      # 竖栏形态钮心对齐右栏中心线令牌、
+      # inline 居中（尾 Spacer 条件保留），
+      # offset 单源在 DuoChrome 不散算。
+      "mdBarSlashRightAligned" in code(
+          "MomentDuoRail.swift")
+      and "phoneRailCenterFromTrailing" in code(
+          "MomentDuoRail.swift")
+      and "mdBarSlashOffsetX" in code(
+          "MomentEditorMdBar.swift")
+      and "mdBarSlashRightAligned" in code(
+          "MomentEditorMdBar.swift"),
+  "mdbar_slash_right_mutation_red":
+      "mdBarSlashOffsetX" not in code(
+          "MomentEditorMdBar.swift").replace(
+          "mdBarSlashOffsetX",
+          "mdBarSlashCenteredX"),
   "lang_five": all(all(p.get(k) for k in (
       "bridge.plugin_tab_store",
       "bridge.plugin_page_menu_aria"))

@@ -429,6 +429,32 @@ final class DuoChrome: ObservableObject {
     /// 各写字面量 1。
     var kbCapsuleGap: CGFloat { 1 }
 
+    /// 斜杠样式钮横向停靠单点（2026-12-28
+    /// 用户真机：横屏居中未适配、打字主要在
+    /// 右侧）：竖栏形态（手机横屏/Duo）钮心
+    /// 对齐右竖栏钮中心线（手机横屏距屏右
+    /// 缘 35、Duo 48，同 rail 令牌），落键盘
+    /// 上方右栏下、右手就近；inline（手机
+    /// 竖屏/iPad）居中不变。offset 探入
+    /// trailing 安全区同 railOffsetX 口径：
+    /// 层在安全区内、右内距 10，钮右缘目标
+    /// 距屏 = 中心线 − 半钮宽（20×缩放），
+    /// offset = 安全区 + 10 − 目标右缘距。
+    var mdBarSlashRightAligned: Bool {
+        homeForm != .inline
+    }
+    var mdBarSlashOffsetX: CGFloat {
+        guard mdBarSlashRightAligned else {
+            return 0
+        }
+        let center = homeForm
+            == .phoneLandscapeRail
+            ? Self.phoneRailCenterFromTrailing
+            : Self.railCenterFromTrailing
+        return insets.trailing + 10
+            - (center - 20 * chromeScale)
+    }
+
     /// 光标行底与胶囊顶之间的避让余量单源：
     /// 跟随目标 = kbTop − (胶囊高 + 间距 + 本
     /// 余量)，行底恰停胶囊上方本值处
