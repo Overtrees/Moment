@@ -1,5 +1,5 @@
 # verify_ios 分段 125：组 [407] 283 真机
-# 异常根治并入 284（组字期 caret 停末倒
+# 异常根治并入 284/285 意图末位整替（组字期 caret 停末倒
 # 数第二字左侧/组字文本压盖注意卡/横屏
 # 输入行不可见栏间跳位/菜单溢出重叠；
 # 页眉钮压正文为既定交互不在本锁）。
@@ -20,7 +20,7 @@ def audit(t):
     cp = t.get("MomentEditorCompose.swift", "")
     if "static func markedCaretTarget" not in cp:
         bad.append("marked-caret-predicate")
-    if "intentLoc == markedLen" not in cp:
+    if "intentLoc + intentLen == markedLen" not in cp:
         bad.append("marked-caret-intent")
     if "func fixMarkedCaretEnd" not in cp:
         bad.append("marked-caret-fix")
@@ -67,7 +67,7 @@ texts = {p: code(p) for p in glob.glob("*.swift")}
 problems = audit(texts)
 muts = [
     ("MomentEditorCompose.swift",
-     "intentLoc == markedLen", "true"),
+     "intentLoc + intentLen == markedLen", "true"),
     ("MomentEditorTextView.swift",
      "UIView.noIntrinsicMetric", "0"),
     ("MomentEditorRunSig.swift",

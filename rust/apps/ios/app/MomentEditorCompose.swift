@@ -61,22 +61,25 @@ struct ComposeSession {
         else { return nil }
         return markedStart + committed
     }
-    /// 组字期 caret 末位判别（284，283/21:08
-    /// 真机：超长 marked 增长期 caret 停末倒
-    /// 数第二字左侧、提交拍校正不及组字期）。
-    /// 判别认 IME 意图：setMarkedText 的
-    /// selectedRange（相对 marked）为末位折
-    /// 叠 = 输入法意图 caret 在文末，实际选
-    /// 区 lag 落后即系统落位滞后，校正至
-    /// marked 末；意图非末位（段内选字/点按
-    /// 移位）恒拒、不与输入法抢选区。回校正
-    /// 目标（文档偏移），nil = 不写。
+    /// 组字期 caret 末位判别（285 整替 284：
+    /// 284 真机 caret 仍 po|po 停中间。284
+    /// 门认 intent 末位折叠（len==0），拼音
+    /// setMarkedText 的 selectedRange 认末
+    /// 音节区间（loc+len=markedLen、len>0）
+    /// 即永不触发。判别改认 intent 末位：
+    /// 相对 marked 的意图区间终点抵 marked
+    /// 末 = 输入法意图 caret 在文末（折叠或
+    /// 音节区间同认），实际选区 lag 落后即
+    /// 校正至 marked 末；意图终点非末位
+    /// （段内选字/点按移位）恒拒、不抢选区。
+    /// 回校正目标（文档偏移），nil = 不写。
     static func markedCaretTarget(
         intentLoc: Int, intentLen: Int,
         markedStart: Int, markedLen: Int,
         selLoc: Int, selLen: Int) -> Int? {
-        guard markedLen > 0, intentLen == 0,
-              intentLoc == markedLen,
+        guard markedLen > 0,
+              intentLoc >= 0, intentLen >= 0,
+              intentLoc + intentLen == markedLen,
               selLen == 0,
               selLoc >= markedStart,
               selLoc < markedStart + markedLen
@@ -130,11 +133,12 @@ struct ComposeSession {
         return "degen"
     }
     /// caretRect 降频：首查恒 due，marked
-    /// 增长满 6 字再查。
+    /// 增长满 2 字再查（285：6 字窗折行检
+    /// 出迟、溢出压盖注意卡实证）。
     static func caretCheckDue(
         markedLen: Int, lastCheckLen: Int) -> Bool {
         lastCheckLen < 0
-            || markedLen - lastCheckLen >= 6
+            || markedLen - lastCheckLen >= 2
             || markedLen < lastCheckLen
     }
     /// 折行增量 needed：冻结/帧高取大+步长。
@@ -172,13 +176,13 @@ struct ComposeSession {
 }
 
 extension UITextInput {
-    /// 组字期 caret 末位校正单点（284）：
-    /// setMarkedText 事务内、super 落位后同
-    /// 拍判别（ComposeSession.markedCaret-
-    /// Target 认 IME 意图），lag 才写选区至
-    /// marked 末；意图非末位零写入。决策行
-    /// 带 intent/sel/marked 真值、lag 桶去重
-    /// （逐键不刷屏，异常拍必记）。
+    /// 组字期 caret 末位校正单点（285 整替）：
+    /// setMarkedText 事务内同拍判别+落定相
+    /// 复断言（事务内写选区可被系统 marked
+    /// 内部选区盖回，下一拍仍 lag 才再写，
+    /// 新组字/移位吞记 drop）。lag 而意图
+    /// 终点非末位记 skip 行带 intent 真值
+    /// 定责（284 无此行、未触发不可见）。
     func fixMarkedCaretEnd(
         intent: NSRange, markedText: String?,
         src: String) {
@@ -200,14 +204,25 @@ extension UITextInput {
                 intentLen: intent.length,
                 markedStart: start,
                 markedLen: markedLen,
-                selLoc: selLoc, selLen: selLen),
-              let pos = position(
-                from: beginningOfDocument,
-                offset: target),
-              let range = textRange(
-                from: pos, to: pos)
-        else { return }
-        selectedTextRange = range
+                selLoc: selLoc, selLen: selLen)
+        else {
+            if selLen == 0, selLoc >= start,
+               selLoc < start + markedLen {
+                DiagLog.shared.logOnce(
+                    "caret-marked-skip-"
+                    + "\(intent.location)"
+                    + "+\(intent.length)"
+                    + "-\(markedLen / 10)",
+                    .info,
+                    "EDIT caret marked-skip "
+                    + "intent=\(intent.location)"
+                    + "+\(intent.length) "
+                    + "marked=\(start)+\(markedLen) "
+                    + "sel=\(selLoc) src=\(src)")
+            }
+            return
+        }
+        writeMarkedCaretEnd(target)
         DiagLog.shared.logOnce(
             "caret-marked-fix-\(target - selLoc)"
             + "-\(markedLen / 10)",
@@ -219,6 +234,45 @@ extension UITextInput {
             + "selBefore=\(selLoc) "
             + "lag=\(target - selLoc) "
             + "src=\(src)")
+        DispatchQueue.main.async { [weak self] in
+            guard let self,
+                  let mr = self.markedTextRange,
+                  let sel = self.selectedTextRange
+            else { return }
+            let mEnd = self.offset(
+                from: self.beginningOfDocument,
+                to: mr.end)
+            let now = self.offset(
+                from: self.beginningOfDocument,
+                to: sel.start)
+            let nowLen = self.offset(
+                from: sel.start, to: sel.end)
+            guard nowLen == 0, now < mEnd,
+                  now >= target - markedLen
+            else { return }
+            self.writeMarkedCaretEnd(mEnd)
+            DiagLog.shared.logOnce(
+                "caret-marked-fix-defer-\(mEnd - now)",
+                .info,
+                "EDIT caret marked-fix "
+                + "phase=defer selBefore=\(now) "
+                + "markedEnd=\(mEnd) src=\(src)")
+        }
+    }
+    private func writeMarkedCaretEnd(_ target: Int) {
+        if let tv = self as? UITextView,
+           let lm = tv.textLayoutManager {
+            lm.ensureLayout(for: lm.documentRange)
+        }
+        guard let pos = position(
+                from: beginningOfDocument,
+                offset: target),
+              let range = textRange(
+                from: pos, to: pos)
+        else { return }
+        inputDelegate?.selectionWillChange(self)
+        selectedTextRange = range
+        inputDelegate?.selectionDidChange(self)
     }
     /// 提交拍 caret 真往返重断言单点（正文/
     /// 标题/字段同体，2148c517 机制）：成对
