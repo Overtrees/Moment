@@ -140,10 +140,11 @@ checks = {
       and "plugin_timeout_dismiss" in pset
       and "clearTimeoutNotice" in pset,
   # 五语索引+超时键齐全
-  # 2026-12-27 改判：商店组头认计数键，
-  # plugin_index_title 随卡内标题退役。
+  # 2026-12-28 改判：锤子菜单纯标签，计数键
+  # plugin_tab_*_count 退役，plugin_index_title 同退。
   "lang_keys": all(
-      "bridge.plugin_tab_store_count" in d
+      "bridge.plugin_tab_store" in d
+      and "bridge.plugin_tab_store_count" not in d
       and "bridge.plugin_index_title" not in d
       and "bridge.plugin_index_refresh" in d
       and "bridge.plugin_index_update" in d

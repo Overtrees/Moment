@@ -55,6 +55,13 @@
 #  D9 生成面认领（intent.*，锚点 = gen_appintents_
 #     strings.py 映射实算，线 AY 2026-12-20）——两族
 #     均在实现段打 log 供复核。
+#  D10 成员 *Key 计算属性：Lang.t(x.titleKey) 值域
+#     取同名计算属性声明体 return 字面量（枚举
+#     NotifySource.titleKey，2026-12-28）。
+# Web JS 消费面：plugin-host 等 JS 以 lt("键", 回落)
+# 查表（panel.js lt 单源），字面量实参认领；只认
+# lt( 实参不认全文巧合串（2026-12-28 补面，旧口径
+# 只扫 Web src *.rs 致天气键误判僵尸）。
 # 解析规则：声明体 return 字面量 / 同域 for-in 字面量数组 /
 # 调用点实参字面量 / 前缀+后缀（后缀取自 Swift + 中继 JS 语料，
 # 仅当前缀+后缀恰为包内键时认领）。D2/D4 语料法有误报可能
@@ -114,6 +121,14 @@ else:
 corpus = ""
 for p in sorted((web / "src").rglob("*.rs")):
     corpus += p.read_text(encoding="utf-8") + "\n"
+# Web JS lt() 消费面（plugin-host panel 等）：只收
+# lt("键" 字面量实参入语料，防巧合串误认。
+for p in sorted(web.rglob("*.js")):
+    if "dist" in p.parts:
+        continue
+    for m in re.finditer(r'\blt\(\s*"([A-Za-z0-9_.]+)"',
+                         p.read_text(encoding="utf-8")):
+        corpus += '"' + m.group(1) + '"\n'
 # C1 规格单源（2026-12-07）：斜杠文案键本体迁 core
 # slash_spec.rs（双端经规格表消费键），引用面须含
 # 该文件，否则 slash.* 50 键误判僵尸。
@@ -556,6 +571,32 @@ for _path, _text in swift_sources:
         if _lit:
             _note(_lit, f"D7 {_m.group(1)}: 字段字面量"
                         f"（{_path.name}）")
+# D10：成员 *Key 计算属性认领——Lang.t(x.<prop>Key)
+# 值域取同名计算属性声明体字面量（多声明取并集，
+# _note 过滤非包内键；逐条 log）。
+for _path, _text in swift_sources:
+    for _m in re.finditer(
+            r"Lang\.tf?\(\s*[A-Za-z_][A-Za-z0-9_]*"
+            r"\.([A-Za-z_][A-Za-z0-9_]*Key)\s*\)", _text):
+        _prop = _m.group(1)
+        for _vpath, _vtext in swift_sources:
+            for _dm in re.finditer(
+                    r"\bvar\s+" + re.escape(_prop) + r"\b",
+                    _vtext):
+                _brace = _vtext.find("{", _dm.end())
+                if _brace < 0:
+                    continue
+                _between = _vtext[_dm.end():_brace]
+                if "=" in _between or ";" in _between:
+                    continue
+                if re.search(r"\b(?:var|let|func|struct|enum|class)\b",
+                             _between):
+                    continue
+                _vbody, _ = _paired_body(_vtext, _brace, "{", "}")
+                for _lit in _all_string_literals(_vbody):
+                    if KEY_RE.fullmatch(_lit):
+                        _note(_lit, f"D10 {_prop} 计算属性声明体"
+                                    f"（{_vpath.name}）")
 # D9：生成面认领（线 AY App Intents 五语表）——
 # intent.* 键的消费方是构建期生成脚本
 # scripts/gen_appintents_strings.py（语言包 → bundle
@@ -617,7 +658,7 @@ def referenced(key):
 zombies = [k for k in base if not referenced(k)]
 if zombies:
     for k in zombies:
-        print(f"✗ 僵尸键：{k}（Web src 与原生 Lang.t/Lang.tf 引用面均零命中，删键或补引用）")
+        print(f"✗ 僵尸键：{k}（Web src/JS lt 与原生 Lang.t/Lang.tf 引用面均零命中，删键或补引用）")
     fail = True
 else:
     print(f"✓ 僵尸键扫描：{len(base)} 键在 Web src 或原生引用面均有引用（原生字面引用 {len(native_keys)} 键，动态解析 {len(dynamic_keys)} 键）")

@@ -522,12 +522,34 @@ ui.homeStatusFirst = await page.$('#mn-plugin-panel [data-role=status]') !== nul
   && await page.$('#mn-plugin-panel [data-role=link-url]')
     === null;
 await page.click('#mn-plugin-panel [data-nav=plugins]');
+// 锤子菜单三专属页单呈（2026-12-28）：默认商店
+// 单呈、其他安装卡开发模式关时不显；切页只呈
+// 对应列，开发模式只在开发者页。
+const gotoPluginPage = async (name) => {
+  await page.click(
+    '#mn-plugin-panel [data-act=plugin-page-menu]');
+  await page.click(
+    '#mn-plugin-panel [data-plugin-page=' + name + ']');
+  await new Promise((r) => setTimeout(r, 300));
+};
+ui.defaultStoreOnly = await page.$(
+    '#mn-plugin-panel [data-role=store-col]') !== null
+  && await page.$(
+    '#mn-plugin-panel [data-role=installed-col]') === null
+  && await page.$(
+    '#mn-plugin-panel [data-role=developer-col]') === null
+  && await page.$(
+    '#mn-plugin-panel [data-role=other-install-card]')
+    === null;
+await gotoPluginPage('installed');
 ui.installedNoSideload = await page.$(
   '#mn-plugin-panel [data-role=installed-col] [data-role=link-url]') === null
   && await page.$('#mn-plugin-panel [data-role=installed-col] [data-act=file-import]')
     === null
   && await page.$('#mn-plugin-panel [data-act=dev-mode]')
-    !== null;
+    === null
+  && await page.$('#mn-plugin-panel [data-role=store-col]')
+    === null;
 ui.checkBtn = await page.$(
   '#mn-plugin-panel [data-act=check-updates]') !== null;
 await page.click('#mn-plugin-panel [data-act=check-updates]');
@@ -538,6 +560,7 @@ await page.click('#mn-plugin-panel [data-update]');
 ui.updated = await waitPanel('已更新')
   && await storedVersion(tagM.id) === tagM.version;
 ui.badgeGone = !(await panelText()).includes('可更新至');
+await gotoPluginPage('store');
 ui.storeLoaded = await waitPanel(tagM.name);
 ui.badSemverSkipped = !(await panelText())
   .includes('BadSemverEntry');
@@ -553,8 +576,17 @@ await new Promise((r) => setTimeout(r, 300));
 ui.chipFilterEmpty = !(await page.$eval('#mn-plugin-panel [data-role=store-col]', (e) => e.innerText)).includes(tagM.name);
 await page.click('#mn-plugin-panel [data-cat=all]');
 ui.chipFilterAll = await waitPanel(tagM.name);
-// 侧载只在商店段：展开其他安装方式后链接/文件在位
-await page.click('#mn-plugin-panel [data-act=other-install]');
+// 其他安装卡仅开发模式显：开发者页开开关后
+// 回商店卡在位（链接/文件），关时负对照见
+// defaultStoreOnly。
+await gotoPluginPage('developer');
+ui.devModeOnlyDeveloper = await page.$(
+  '#mn-plugin-panel [data-act=dev-mode]') !== null;
+await page.click('#mn-plugin-panel [data-act=dev-mode]');
+await gotoPluginPage('store');
+ui.otherInstallDevOnly = await page.$(
+  '#mn-plugin-panel [data-role=other-install-card]')
+  !== null;
 
 const linkInstall = async (url) => {
   await page.fill('#mn-plugin-panel [data-role=link-url]', url);
@@ -601,7 +633,7 @@ await page.evaluate((batchId) => {
     onClose: () => {} });
 }, batchM.id);
 await page.click('#mn-plugin-panel [data-nav=plugins]');
-await page.click('#mn-plugin-panel [data-act=other-install]');
+// 开发模式已持久化，商店页其他安装卡直接在位
 await page.setInputFiles(fileInput, {
   name: 'batch-tag.moment-plugin.js',
   mimeType: 'text/javascript',
@@ -651,6 +683,7 @@ await page.evaluate(() =>
     onLog: () => {}, onApply: async () => {},
     onClose: () => {} }));
 await page.click('#mn-plugin-panel [data-nav=plugins]');
+await gotoPluginPage('installed');
 const enableBox = '#mn-plugin-panel [data-enable="'
   + batchM.id + '"]';
 await page.click(enableBox);
@@ -671,7 +704,6 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
       onLog: () => {}, onApply: async () => {},
       onClose: () => {} }), lang);
   await page.click('#mn-plugin-panel [data-nav=plugins]');
-    await page.click('#mn-plugin-panel [data-act=other-install]');
   await new Promise((r) => setTimeout(r, 400));
   const text = await panelText();
   const linkBtn = await page.$eval(
@@ -854,7 +886,8 @@ ok('file import downgrade rejected, old kept',
 ok('home status-first with plugin/background entries',
   ui.homeStatusFirst);
 ok('installed group has no sideload entry, dev mode below',
-  ui.installedNoSideload);
+  ui.installedNoSideload && ui.defaultStoreOnly
+    && ui.devModeOnlyDeveloper && ui.otherInstallDevOnly);
 ok('store group has no update execution',
   ui.storeNoUpdateExec);
 ok('category chips filter store list',

@@ -285,8 +285,15 @@ fi
 # 8,636,290 B、主 wasm 4,391,099 B；增量归因
 # 配置/net/share/附件/命令触发AI Web 面入 wasm。
 # DIST 基数=总-津贴2,365,536+3,000，WASM=实测+3,000。
-DIST_BUDGET=6273754
-WASM_BUDGET=4394099
+# 2026-12-28 三线增量叠加本地实测（e65dbd64 CI
+# rust轮52204737021 dist 8,690,384 B、主 wasm
+# 4,401,299 B 已超旧预算；其后商店筛选卡/计数
+# k/M 单源、锤子图标、横屏实心栏/双栏页眉 Web
+# 面再增，真僵尸键 5 键五语删除瘦身后本地构建
+# 实测 dist 总 8,729,800 B、主 wasm 4,435,297 B）。
+# DIST 基数=总-津贴2,365,536+3,000，WASM=实测+3,000。
+DIST_BUDGET=6367264
+WASM_BUDGET=4438297
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -5250,9 +5257,9 @@ for sel, body in sel_rules:
         bad(f"选中描边必须为 inset 内描边：{sel.strip()[:60]}")
 inset_sels = " ".join(s for s, b in sel_rules
                       if "box-shadow:inset" in norm(b)
-                      and "var(--color-accent)" in norm(b))
+                      and "var(--color-accent-fg)" in norm(b))
 if ".img-card" not in inset_sels or ".list-item" not in inset_sels:
-    bad("inset+accent 描边选择子应覆盖卡本体两形态（.img-card 与 .list-item）")
+    bad("inset+accent-fg 描边选择子应覆盖卡本体两形态（.img-card 与 .list-item）")
 probe = root / "tests/probe_multiselect.mjs"
 if not probe.exists() or "seg_selected_highlight" not in probe.read_text(encoding="utf-8"):
     bad("probe_multiselect.mjs 缺 seg_selected_highlight 段（波次2 合并面）")
@@ -7783,8 +7790,8 @@ for name, css, sel in (("editor-fab", base, ".editor-fab"), ("recycle-action-btn
     if "color: var(--glass-control-fg)" not in block(css, sel):
         fail.append(name + " 未消费 --glass-control-fg")
 # 负对照：变体色不被基色吃掉（特异性更高仍在）
-for needle in (".recycle-action-btn.restore { color: var(--color-accent); }",
-               ".recycle-action-btn.purge { color: var(--color-danger); }",
+for needle in (".recycle-action-btn.restore { color: var(--color-accent-fg); }",
+               ".recycle-action-btn.purge { color: var(--color-danger-fg); }",
                ".glass-tag {"):
     if needle not in pan and needle not in base:
         fail.append("负对照缺 " + needle)
@@ -9339,35 +9346,48 @@ print("✓ §149 插件商店/已安装五语取文+展示字段落盘+工具名
 PYEOF149
 [ $? -ne 0 ] && FAIL=1
 
-echo "§152 Web 扩展面状态优先与双组语义（2026-12-27 十二条：主页无分组标签副标题/插件单入口/后台任务、插件页商店组先已安装组后+开发模式在已安装组下、运行状态队列记录单处）"
+echo "§152 Web 扩展面状态优先与三专属页（2026-12-28 锤子菜单：主页无分组标签副标题/插件单入口/后台任务、插件页商店/已安装/开发者单呈+开发模式归开发者页、运行状态队列记录单处）"
 python3 - <<'PYEOF152'
 import sys
 from pathlib import Path
 panel = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
 probe = Path("tests/probe_web_plugin_host.mjs").read_text(encoding="utf-8")
 fail = []
-# 十二条改判：主页行经 homeRow 单源生成
-# data-nav，认调用点目标不认字面属性；插件页
-# 双组容器序位商店<已安装、开发模式在已安装组内。
+# 主页行经 homeRow 单源生成 data-nav，认调用点
+# 目标不认字面属性；插件页锤子菜单三专属页
+# 单呈（2026-12-28），序位认菜单序、开发模式
+# 归开发者页。
 for needle in ('homeRow("plugins", t.plugins',
                'homeRow("advanced", t.backgroundTask',
                'homeRow("advanced", t.recordsDiag',
                "data-cat=", "data-enable=", "data-view-installed",
                "recordCall", "moment_web_recent_calls_v1",
                "bridge.plugin_cat_", "toolLabel",
-               'data-role="store-col"',
-               'data-role="installed-col"',
+               'data-act="plugin-page-menu"',
                'data-act="dev-mode"', "allowUnsigned: devMode",
                "mn-cols"):
     if needle not in panel:
         fail.append("panel 缺 " + needle)
-if not (panel.find('data-role="store-col"')
-        < panel.find('data-role="installed-col"')):
-    fail.append("插件页双组序位非商店先已安装后")
-_inst = panel.split("function renderInstalled")[1].split(
+_pages = panel.split("const PLUGIN_PAGES")[1].split("];")[0]
+if not (_pages.find('"store"') < _pages.find('"installed"')
+        < _pages.find('"developer"')):
+    fail.append("锤子菜单序位非商店/已安装/开发者")
+_rp = panel.split("function renderPlugins()")[1].split(
+    "function wireUpdateButtons")[0]
+for _m in ('"store-col"', '"installed-col"', '"developer-col"',
+           'data-role="${col}"'):
+    if _m not in _rp:
+        fail.append("专属页单呈映射缺 " + _m)
+if _rp.count('data-role="${col}"') != 1 or any(
+        f'data-role="{c}-col"' in _rp
+        for c in ("store", "installed", "developer")):
+    fail.append("专属页非单呈（三组同页回潮）")
+_dev = panel.split("function renderDeveloper()")[1].split(
+    "function renderInstalled()")[0]
+_inst = panel.split("function renderInstalled()")[1].split(
     "async function runInstalled")[0]
-if 'data-act="dev-mode"' not in _inst:
-    fail.append("开发模式不在已安装组下方")
+if 'data-act="dev-mode"' not in _dev or 'data-act="dev-mode"' in _inst:
+    fail.append("开发模式不归开发者页")
 # 负对照：tab/商店已安装分入口/自动化/副标题回潮即红
 for bad in ("data-tab", "data-tab-target", "automationTitle",
             "page-subtitle", "t.subtitle", "t.advanced",
@@ -9392,7 +9412,7 @@ for needle in ("home status-first", "store group has no update execution",
         fail.append("probe 缺断言 " + needle)
 if fail:
     print("§152 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §152 Web 扩展主页无标签副标题/插件单入口/后台任务+插件双组序位/开发模式位/启停/运行状态单处+负对照")
+print("✓ §152 Web 扩展主页无标签副标题/插件单入口/后台任务+三专属页单呈/开发模式归开发者页/启停/运行状态单处+负对照")
 PYEOF152
 [ $? -ne 0 ] && FAIL=1
 
@@ -9449,7 +9469,7 @@ echo "§150 文案符号棘轮（2026-12-27 全页面符号审计：确认标题
 python3 - <<'PYEOF150'
 import json,sys
 base={'en-US':31,'ja-JP':34,'ko-KR':44,'zh-CN':30,'zh-TW':30}
-titles=['bridge.permission_adjust_title','bridge.adv_dev_confirm_title','settings.weather_clear_title','recycle.purge_batch_title','bridge.plugin_uninstall_confirm']
+titles=['bridge.permission_adjust_title','bridge.adv_dev_confirm_title','recycle.purge_batch_title','bridge.plugin_uninstall_confirm']
 fail=[]
 for lang,b in base.items():
     d=json.load(open(f'rust/apps/web/lang/{lang}.json'))
@@ -9460,7 +9480,7 @@ for lang,b in base.items():
         if d[k].endswith(('？','?')): fail.append(f'{lang} {k} 标题问号')
     for k in ['menu.find_sub','menu.redo_sub','menu.undo_sub']:
         if '→' in d[k]: fail.append(f'{lang} {k} 箭头残留')
-    retired=['bridge.subtitle']+[f'slash.{k}_sub' for k in ('heading1','heading2','heading3','paragraph','quote','todo','divider','code_block','table','image','gallery')]
+    retired=['bridge.subtitle','settings.weather_clear_title','settings.weather_clear_consequence']+[f'slash.{k}_sub' for k in ('heading1','heading2','heading3','paragraph','quote','todo','divider','code_block','table','image','gallery')]
     for k in retired:
         if k in d: fail.append(f'{lang} {k} 撤行副标题残留')
 if fail: print('§150 FAIL: '+'; '.join(fail)); sys.exit(1)
@@ -9468,7 +9488,7 @@ print('✓ §150 文案符号棘轮')
 PYEOF150
 [ $? -ne 0 ] && FAIL=1
 
-echo "§153 设置/扩展十二条重构 Web（2026-12-27 用户裁定与 iOS 同值：无分组标题副标题/编辑卡删/应用权限入扩展卡/通知卡删/关于改版本号/诊断入口删/应用权限入口删/扩展无标签副标题/商店已安装分入口删/自动化删高级改后台任务/插件双组+开发模式/界面视觉合并；双列覆盖账同锁）"
+echo "§153 设置/扩展十二条重构 Web（2026-12-27 用户裁定与 iOS 同值：无分组标题副标题/编辑卡删/应用权限入扩展卡/通知卡删/关于改版本号/诊断入口删/应用权限入口删/扩展无标签副标题/商店已安装分入口删/自动化删高级改后台任务/插件三专属页+开发模式归开发者页/界面视觉合并；双列覆盖账同锁）"
 python3 - <<'PYEOF153'
 import json, re, sys
 from pathlib import Path
@@ -9608,14 +9628,14 @@ for bad in ("page-subtitle", "t.subtitle",
 if "t.backgroundTask" not in panel \
         or "runStatus" not in panel:
     fail.append("后台任务/运行状态面缺失")
-# 插件双组+开发模式（条11）：商店组<已安装组，
-# 开发模式在已安装组内、未签名放行认开关
-if not (panel.find('data-role="store-col"')
-        < panel.find('data-role="installed-col"')):
-    fail.append("插件双组序位不符")
-_inst = panel.split("function renderInstalled")[1].split(
+# 插件三专属页（2026-12-28 锤子菜单，判据认
+# §152）：开发模式归开发者页、未签名放行认开关
+_dev = panel.split("function renderDeveloper()")[1].split(
+    "function renderInstalled()")[0]
+_inst = panel.split("function renderInstalled()")[1].split(
     "async function runInstalled")[0]
-if 'data-act="dev-mode"' not in _inst \
+if 'data-act="dev-mode"' not in _dev \
+        or 'data-act="dev-mode"' in _inst \
         or "allowUnsigned: devMode" not in panel \
         or "allowUnsigned" not in host:
     fail.append("开发模式位/未签名放行缺失")
@@ -9711,7 +9731,7 @@ if "editor-column-mode-toggle" in settings:
     fail.append("双栏开关重复入设置")
 if fail:
     print("§153 FAIL: " + "; ".join(fail)); sys.exit(1)
-print("✓ §153 十二条：四卡无标签副标题+权限入扩展卡+版本号+诊断入口删+扩展无分入口自动化后台任务+插件双组开发模式+界面视觉同卡背景色三项+双列覆盖账/空态+五语齐平+旧形态零残留")
+print("✓ §153 十二条：四卡无标签副标题+权限入扩展卡+版本号+诊断入口删+扩展无分入口自动化后台任务+插件三专属页开发模式归开发者页+界面视觉同卡背景色三项+双列覆盖账/空态+五语齐平+旧形态零残留")
 PYEOF153
 [ $? -ne 0 ] && FAIL=1
 
@@ -9831,7 +9851,7 @@ if 'let pluginPage = "store"' not in panel \
         or "data-role=\"chips\"" in panel \
         or "plugin_tab_store_count" in panel \
         or "plugin_tab_installed_count" in panel \
-        or "ellipse cx=\"12\"" not in panel:
+        or "rotate(35 14 9)" not in panel:
     fail.append("panel 插件专属页/锤子菜单/其他安装门控缺失")
 # 负对照：旧形态回潮即红（独立 grants 账、read
 # 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
