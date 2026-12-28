@@ -602,15 +602,15 @@ struct BridgeSettingsView: View {
     }
     /// 后台任务卡（原高级段改名，自动化入
     /// 口退役——快捷指令在后台任务页内）：
-    /// 后台任务行状态认队列摘要，记录与诊
-    /// 断为诊断唯一产品入口面。
+    /// 后台任务行状态只显时序最新一条
+    /// （2026-12-28），记录与诊断为诊断
+    /// 唯一产品入口面。
     private var advancedSection: some View {
         VStack(spacing: 0) {
             SetRow(
                 title: Lang.t(
                     "bridge.background_tasks"),
                 status: statusSummary,
-                warnSuffix: queueWarnSuffix,
                 icon: "", glyph: .wrench,
                 iconColor: T.iconData,
                 chevron: !wide,
@@ -632,12 +632,6 @@ struct BridgeSettingsView: View {
         }
         .glassCard(radius: Radius.panel)
         .padding(.top, 12)
-    }
-    private var queueWarnSuffix: String? {
-        guard let q = bridge.queueStatus,
-              q.failed > 0 else { return nil }
-        return Lang.tf("bridge.queue_failed_suffix",
-                       ["count": "\(q.failed)"])
     }
     /// 首条调用摘要（272 批并入后台任务行状态，
     /// 无调用不显、不另设动态行/空态）。
@@ -778,23 +772,46 @@ private func openSub(_ sub: Sub) {
                 "\(pluginStore.updateCount)"])
     }
 
-    /// 后台任务行状态：队列一句 + 首条调用一句
-    /// （272 批动态行退役后并入此行）。
-    private var statusSummary: String {
-        let queue: String
+    /// 后台任务行状态只显时序最新一条
+    /// （2026-12-28 用户裁定）：候选两路——
+    /// 离线队列活动（计数总和 >0 才成候选，
+    /// 队列空不产生状态、「队列为空」常驻
+    /// 退役，子页明细空态保留）与最近调用
+    /// 记录；队列时刻认 queueStatusAt（中继
+    /// 排空后推 queue_status 的到达时刻），
+    /// 调用时刻认 record atMs。时间戳缺失
+    /// （nil/0）降级为最旧、不得压过带真实
+    /// 时间戳的候选；同刻队列完成优先。
+    /// 两路皆无（0 调用）nil 整段隐藏不占位。
+    private var statusSummary: String? {
+        var queue: (text: String, atMs: Int64)?
         if let q = bridge.queueStatus,
            q.pending + q.done + q.failed
                + q.expired > 0 {
-            queue = Lang.tf("bridge.queue_status", [
+            queue = (Lang.tf("bridge.queue_status", [
                 "pending": "\(q.pending)",
                 "done": "\(q.done)",
-                "failed": "\(q.failed)"])
-        } else {
-            queue = Lang.t("bridge.queue_empty")
+                "failed": "\(q.failed)"]),
+                bridge.queueStatusAt.map {
+                    Int64($0.timeIntervalSince1970
+                          * 1000)
+                } ?? 0)
         }
-        guard let first = firstCallSummary
-        else { return queue }
-        return queue + "\n" + first
+        var call: (text: String, atMs: Int64)?
+        if let first = firstCallSummary,
+           let rec = bridge.recentCalls.first {
+            call = (first, rec.atMs)
+        }
+        switch (queue, call) {
+        case let (q?, c?):
+            return q.atMs >= c.atMs ? q.text : c.text
+        case let (q?, nil):
+            return q.text
+        case let (nil, c?):
+            return c.text
+        case (nil, nil):
+            return nil
+        }
     }
 
     /// 子页内容单点（宽屏右栏/单列 push 共用）：

@@ -1000,7 +1000,6 @@
   "bridge.calls_show_all": "전체 {count}개",
   "bridge.calls_show_less": "접기",
   "bridge.queue_empty": "대기열이 비어 있습니다",
-  "bridge.queue_failed_suffix": "{count}개 실패",
   "bridge.queue_detail_title": "대기열 세부 정보",
   "bridge.queue_pending": "대기 중",
   "bridge.queue_done": "완료",

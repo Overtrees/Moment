@@ -1572,16 +1572,57 @@
       const local = load(LS_QUEUE, []);
       const counts = { pending: 0, done: 0,
         failed: 0, expired: 0 };
-      for (const e of Array.isArray(local) ? local : [])
+      // 队列活动最新时刻：本地条目认
+      // enqueuedAt/executedAt/startedAt 最大值，
+      // 中继计数认 queue_status 到达 atMs；
+      // 缺时间戳记 0 降级最旧，不压真实最新。
+      let queueTs = 0;
+      for (const e of Array.isArray(local) ? local : []) {
         if (e && counts[e.status] !== undefined)
           counts[e.status]++;
+        if (e)
+          queueTs = Math.max(queueTs,
+            e.enqueuedAt || 0, e.executedAt || 0,
+            e.startedAt || 0);
+      }
       const st = relayState();
       const remote = st && st.queueStatus;
-      if (remote)
+      if (remote) {
         for (const k of Object.keys(counts))
           counts[k] += remote[k] | 0;
-      return { counts, local: Array.isArray(local)
-        ? local : [] };
+        queueTs = Math.max(queueTs,
+          remote.atMs || 0);
+      }
+      return { counts, queueTs,
+        local: Array.isArray(local) ? local : [] };
+    }
+    // 后台任务行状态只显时序最新一条
+    // （2026-12-28，同 iOS）：队列活动
+    // （计数总和 >0 才成候选，队列空不产生
+    // 状态）与最近调用按时间戳单选，同刻
+    // 队列完成优先；两路皆无回空串整段隐藏。
+    function backgroundStatus() {
+      const { counts, queueTs } = queueCounts();
+      const total = counts.pending + counts.done
+        + counts.failed + counts.expired;
+      const queue = total > 0 ? {
+        ts: queueTs,
+        text: tf(lt("bridge.queue_status",
+          t.advSummaryQueue), counts),
+      } : null;
+      const first = mergedCalls()[0];
+      const call = first ? {
+        ts: first.ts || 0,
+        text: tf(t.firstCall, {
+          source: first.source,
+          tool: toolLabel(first.tool),
+          result: first.ok
+            ? t.callOk : t.callFailed }),
+      } : null;
+      if (queue && call)
+        return queue.ts >= call.ts
+          ? queue.text : call.text;
+      return (queue || call || {}).text || "";
     }
     // AI 连接面持久挂载：mount 一次、节点随
     // 主页重渲染搬移不重建，配对会话勾选与
@@ -1677,8 +1718,6 @@
       const canAdjust = paired
         && global.MomentRelayClient
         && global.MomentRelayClient.updateScopes;
-      const { counts } = queueCounts();
-      const first = mergedCalls()[0];
       bodyEl.innerHTML =
         // 无页副标题、无卡片分组标签（条8）：连接
         // 面在位认 hero 唯一入口（connection 单点
@@ -1786,14 +1825,12 @@
                     updates:
                       Object.keys(updates).length })
                 : ""))
+        // 后台任务行只显时序最新一条、0 调用
+        // 隐藏（backgroundStatus 单点）；记录
+        // 与诊断行无状态文本，同 iOS。
         + card(homeRow("advanced", t.backgroundTask,
-              tf(t.advSummaryQueue, counts))
-          + homeRow("advanced", t.recordsDiag,
-              first ? tf(t.firstCall, {
-                  source: first.source,
-                  tool: toolLabel(first.tool),
-                  result: first.ok ? t.callOk : t.callFailed })
-                : t.callsEmpty))
+              backgroundStatus())
+          + homeRow("advanced", t.recordsDiag, ""))
         + `</div>`;
       wireNav(bodyEl);
       if (connEl) {

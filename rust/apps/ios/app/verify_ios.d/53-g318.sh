@@ -13,6 +13,7 @@ def lum(h):
     v = int(h, 16)
     return 0.2126 * (v >> 16 & 255) + 0.7152 * (v >> 8 & 255) + 0.0722 * (v & 255)
 pl = open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
+home = open("MomentBridgeSettings.swift").read()
 ctrl = b[b.index("private var controlGroup"):
          b.index("private var statusGroup")]
 body = b[b.index("    var body: some View"):]
@@ -36,6 +37,20 @@ checks = {
       and "T.onAccent" in row
       and m is not None
       and lum(m.group(2)) < lum(m.group(1)),
+  # 2026-12-28 后台任务行只显时序最新一条：
+  # 队列候选认计数>0+queueStatusAt、调用认
+  # atMs、缺时间戳降级 0、同刻队列优先；
+  # 主页无「队列为空」常驻与双行拼接、失败
+  # 后缀退役，子页明细空态保留。
+  "bg_status_latest_only":
+      "private var statusSummary: String?" in home
+      and "bridge.queueStatusAt" in home
+      and "rec.atMs" in home
+      and "q.atMs >= c.atMs" in home
+      and "bridge.queue_empty" not in home
+      and "queue_failed_suffix" not in b
+      and '"\\n" + first' not in home
+      and "bridge.queue_empty" in b,
   "wide_left_main_right_sub":
       "subContent(nav.wideSub)" in body
       and "controlGroup" in body,

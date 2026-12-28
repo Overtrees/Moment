@@ -733,9 +733,13 @@
         break;
       }
       case "queue_status":
+        // atMs 为到达时刻（同 iOS queueStatusAt），
+        // 供主页后台任务行时序单选；中继排空后
+        // 才推此帧，到达即队列活动完成时刻。
         queueStatus = {
           pending: obj.pending | 0, done: obj.done | 0,
           failed: obj.failed | 0, expired: obj.expired | 0,
+          atMs: Date.now(),
         };
         if (onState) { try { onState(getState()); }
           catch (_) {} }

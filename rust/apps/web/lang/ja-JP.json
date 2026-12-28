@@ -1000,7 +1000,6 @@
   "bridge.calls_show_all": "全{count}件",
   "bridge.calls_show_less": "閉じる",
   "bridge.queue_empty": "キューは空です",
-  "bridge.queue_failed_suffix": "{count}件失敗",
   "bridge.queue_detail_title": "キュー詳細",
   "bridge.queue_pending": "実行待ち",
   "bridge.queue_done": "完了",

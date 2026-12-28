@@ -1000,7 +1000,6 @@
   "bridge.calls_show_all": "全部 {count} 條",
   "bridge.calls_show_less": "收起",
   "bridge.queue_empty": "佇列為空",
-  "bridge.queue_failed_suffix": "{count} 條失敗",
   "bridge.queue_detail_title": "佇列明細",
   "bridge.queue_pending": "待執行",
   "bridge.queue_done": "已完成",

@@ -1000,7 +1000,6 @@
   "bridge.calls_show_all": "All {count}",
   "bridge.calls_show_less": "Show less",
   "bridge.queue_empty": "Queue is empty",
-  "bridge.queue_failed_suffix": "{count} failed",
   "bridge.queue_detail_title": "Queue details",
   "bridge.queue_pending": "Pending",
   "bridge.queue_done": "Done",
