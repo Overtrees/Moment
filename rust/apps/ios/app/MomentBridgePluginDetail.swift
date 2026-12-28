@@ -184,15 +184,42 @@ extension BridgePluginSectionView {
                 ScrollView {
                     VStack(alignment: .leading,
                            spacing: 14) {
-                        detailHeader(target, data)
-                        detailPermissions(data)
-                        detailActions(target, data)
+                        // 段序认骨架声明表迭代
+                        // （三期）；未知段键跳过
+                        // 并留 Diag src=skeleton。
+                        ForEach(BridgePluginSkeleton
+                            .detailSections) { section in
+                            detailSection(
+                                section.key,
+                                target, data)
+                        }
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
                 }
             }
             .background(T.bg)
+        }
+    }
+    /// 骨架段渲染分发（显隐仍宿主各段自判；
+    /// 未知键宽容跳过不白屏）。
+    @ViewBuilder
+    func detailSection(
+        _ key: String,
+        _ target: DetailTarget,
+        _ data: DetailData) -> some View {
+        switch key {
+        case "header":
+            detailHeader(target, data)
+        case "permissions":
+            detailPermissions(data)
+        case "actions":
+            detailActions(target, data)
+        default:
+            let _ = BridgePluginSkeleton
+                .noteUnknownSection(
+                    key, surface: "detail")
+            EmptyView()
         }
     }
     /// 头部整合卡：图标入浅染圆角槽、名称/
@@ -231,12 +258,15 @@ extension BridgePluginSectionView {
             }
             // 详细卡行式键值（借 Loon）：标签
             // 左、值右、分隔呼吸；描述作脚注。
-            detailDivider
-            detailKV("bridge.plugin_version",
-                     data.version)
-            detailDivider
-            detailKV("bridge.plugin_author",
-                     data.author)
+            // 行序/labelKey/valueSource 认骨架
+            // 头部行声明表迭代（三期）。
+            ForEach(BridgePluginSkeleton
+                .headerRows) { row in
+                detailDivider
+                detailKV(row.labelKey,
+                         detailHeaderValue(
+                            row.valueSource, data))
+            }
             if !data.description.isEmpty,
                data.description != data.name,
                data.description != data.version {
@@ -267,6 +297,16 @@ extension BridgePluginSectionView {
                 .multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 2)
+    }
+    /// 头部行值来源解析（枚举穷举，宿主供给）。
+    func detailHeaderValue(
+        _ source: BridgePluginSkeletonHeaderRow
+            .ValueSource,
+        _ data: DetailData) -> String {
+        switch source {
+        case .version: return data.version
+        case .author: return data.author
+        }
     }
     /// 运行模式胶囊：已装认审计分档，商店/
     /// 待装认安装态。
@@ -445,21 +485,13 @@ extension BridgePluginSectionView {
     func detailAdvanced(
         _ item: BridgePluginInstalled) -> some View {
         let m = item.package.manifest
-        let rows: [(String, String)] = [
-            ("commands", "bridge.plugin_commands"),
-            ("ai", "bridge.plugin_ai_title"),
-            ("triggers", "bridge.plugin_trigger_title"),
-            ("net", "bridge.plugin_net_title"),
-        ].filter { pair in
-            switch pair.0 {
-            case "commands":
-                return !m.phase3.commands.isEmpty
-            case "ai": return m.phase3.ai != nil
-            case "triggers":
-                return !m.phase3.triggers.isEmpty
-            default: return !m.net.isEmpty
+        // 子段序/labelKey/collapsible 认骨架
+        // advanced 声明表；无声明段不呈行仍
+        // 宿主谓词判定（三期，行为不变）。
+        let rows = BridgePluginSkeleton
+            .advancedSubsections.filter { decl in
+                detailAdvancedVisible(decl.key, m)
             }
-        }
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Text(Lang.t("bridge.plugin_advanced"))
@@ -468,41 +500,41 @@ extension BridgePluginSectionView {
                     .foregroundStyle(T.textMain)
                     .padding(.bottom, 4)
                 ForEach(Array(rows.enumerated()),
-                        id: \.element.0) { pair in
+                        id: \.element.key) { pair in
                     if pair.offset > 0 { detailDivider }
-                    DisclosureGroup(
-                        isExpanded: Binding(
-                            get: { ui.detailAdvanced
-                                .contains(pair.element.0) },
-                            set: { open in
-                                if open {
-                                    ui.detailAdvanced
-                                        .insert(pair.element.0)
-                                } else {
-                                    ui.detailAdvanced
-                                        .remove(pair.element.0)
-                                }
-                            })) {
-                        detailAdvancedSection(
-                            pair.element.0, item)
-                            .padding(.top, 8)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName:
-                                detailAdvancedIcon(
-                                    pair.element.0))
-                                .iconToken(.row,
-                                    color: T.accentFg)
-                                .frame(width: 28,
-                                       height: 28)
-                            Text(Lang.t(pair.element.1))
-                            .font(FontFactory.font(
-                                size: f14, weight: .regular))
-                                .foregroundStyle(T.textMain)
+                    if pair.element.collapsible {
+                        DisclosureGroup(
+                            isExpanded: Binding(
+                                get: { ui.detailAdvanced
+                                    .contains(
+                                        pair.element.key) },
+                                set: { open in
+                                    if open {
+                                        ui.detailAdvanced
+                                            .insert(
+                                                pair.element
+                                                    .key)
+                                    } else {
+                                        ui.detailAdvanced
+                                            .remove(
+                                                pair.element
+                                                    .key)
+                                    }
+                                })) {
+                            detailAdvancedSection(
+                                pair.element.key, item)
+                                .padding(.top, 8)
+                        } label: {
+                            detailAdvancedLabel(
+                                pair.element)
                         }
-                        .padding(.vertical, 10)
+                        .tint(T.textSecondary)
+                    } else {
+                        detailAdvancedLabel(pair.element)
+                        detailAdvancedSection(
+                            pair.element.key, item)
+                            .padding(.top, 8)
                     }
-                    .tint(T.textSecondary)
                 }
             }
             .padding(.horizontal, 16)
@@ -511,6 +543,37 @@ extension BridgePluginSectionView {
                    alignment: .leading)
             .glassCard(radius: Radius.panel)
         }
+    }
+    /// 高级子段显隐宿主谓词：无声明段不呈行
+    /// （未知键同不呈行，渲染分发另留 Diag）。
+    func detailAdvancedVisible(
+        _ key: String,
+        _ m: BridgePluginManifest) -> Bool {
+        switch key {
+        case "commands":
+            return !m.phase3.commands.isEmpty
+        case "ai": return m.phase3.ai != nil
+        case "triggers":
+            return !m.phase3.triggers.isEmpty
+        case "net": return !m.net.isEmpty
+        default: return false
+        }
+    }
+    @ViewBuilder
+    func detailAdvancedLabel(
+        _ decl: BridgePluginSkeletonSubsection
+    ) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName:
+                detailAdvancedIcon(decl.key))
+                .iconToken(.row, color: T.accentFg)
+                .frame(width: 28, height: 28)
+            Text(Lang.t(decl.labelKey ?? ""))
+                .font(FontFactory.font(
+                    size: f14, weight: .regular))
+                .foregroundStyle(T.textMain)
+        }
+        .padding(.vertical, 10)
     }
     func detailAdvancedIcon(
         _ key: String) -> String {
@@ -538,11 +601,19 @@ extension BridgePluginSectionView {
         case "triggers":
             BridgePluginTriggerSection(
                 item: item, embedded: true)
-        default:
+        case "net":
             BridgePluginNetSection(
                 item: item, embedded: true)
+        default:
+            let _ = BridgePluginSkeleton
+                .noteUnknownSection(
+                    key, surface: "advanced")
+            EmptyView()
         }
     }
+    /// 动作段：子段序认骨架 actions 声明表
+    /// 按模式迭代（三期）；容器/安全标记与
+    /// 各子段显隐判定仍宿主，行为不变。
     @ViewBuilder
     func detailActions(
         _ target: DetailTarget,
@@ -552,113 +623,11 @@ extension BridgePluginSectionView {
             if let item = store.installed
                 .first(where: { $0.id == id }) {
                 VStack(alignment: .leading, spacing: 14) {
-                    // 启用+配置合并一卡行分隔；
-                    // 只读件卡内绿字生效状态，
-                    // 无独立生效卡（定版）。
-                    VStack(alignment: .leading,
-                           spacing: 0) {
-                        HStack {
-                            Text(Lang.t(
-                                "bridge.plugin_enabled"))
-                                .font(FontFactory.font(
-                                    size: f14, weight: .bold))
-                                .foregroundStyle(T.textMain)
-                            Spacer()
-                            Toggle("", isOn: Binding(
-                                get: { item.enabled },
-                                set: {
-                                    store.setEnabled(id, $0)
-                                    if $0, !item.package
-                                        .needsManualRun {
-                                        run(item)
-                                    }
-                                }))
-                                .labelsHidden()
-                                .tint(T.switchOn)
-                                .accessibilityLabel(data.name)
-                        }
-                        .padding(.vertical, 6)
-                        if !item.package.needsManualRun {
-                            Text(Lang.t(ui.runningId == id
-                                ? "bridge.plugin_running"
-                                : "bridge.plugin_auto_effective"))
-                                .font(FontFactory.font(
-                                    size: f13,
-                                    weight: .regular))
-                                .foregroundStyle(T.success)
-                                .padding(.bottom, 6)
-                        }
-                        if !item.package.manifest
-                            .config.isEmpty {
-                            detailDivider
-                            BridgePluginConfigForm(
-                                manifest: item.package
-                                    .manifest,
-                                onSaved: {
-                                    if item.enabled,
-                                       !item.package
-                                           .needsManualRun {
-                                        run(item)
-                                    }
-                                },
-                                embedded: true)
-                                .padding(.top, 12)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity,
-                           alignment: .leading)
-                    .glassCard(radius: Radius.panel)
-                    if item.package.needsManualRun {
-                        detailPrimary(
-                            Lang.t(ui.runningId == id
-                                ? "bridge.plugin_running"
-                                : "bridge.plugin_run"),
-                            enabled: item.enabled
-                                && ui.runningId == nil
-                        ) { run(item) }
-                    }
-                    detailAdvanced(item)
-                    Button(role: .destructive) {
-                        ui.confirmUninstallId = id
-                    } label: {
-                        Text(Lang.t(
-                            "bridge.plugin_uninstall"))
-                            .font(FontFactory.font(
-                                size: f14, weight: .bold))
-                            .foregroundStyle(T.dangerFg)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                    }
-                    .buttonStyle(.plain)
-                    .confirmationDialog(
-                        Lang.tf(
-                            "bridge.plugin_uninstall_confirm",
-                            ["name": data.name]),
-                        isPresented: Binding(
-                            get: {
-                                ui.confirmUninstallId == id
-                            },
-                            set: {
-                                if !$0 {
-                                    ui.confirmUninstallId = nil
-                                }
-                            }),
-                        titleVisibility: .visible
-                    ) {
-                        Button(Lang.t(
-                            "bridge.plugin_uninstall"),
-                            role: .destructive) {
-                            store.uninstall(id)
-                            ui.confirmUninstallId = nil
-                            ui.detail = nil
-                        }
-                        Button(Lang.t(
-                            "bridge.plugin_cancel"),
-                            role: .cancel) {
-                            ui.confirmUninstallId = nil
-                        }
+                    ForEach(BridgePluginSkeleton
+                        .actionSubsections(
+                            for: .installed)) { decl in
+                        detailInstalledAction(
+                            decl.key, id, item, data)
                     }
                 }
                 // 配置/卸载面不可驱动（一期⑦）。
@@ -668,27 +637,187 @@ extension BridgePluginSectionView {
         case .index(let id):
             if let entry = store.indexEntries
                 .first(where: { $0.id == id }) {
-                let installed = store.installed
-                    .first(where: { $0.id == id })
-                // 商店详情：未装安装、已装关弹层
-                // 切已安装专属页（2026-12-28
-                // 真机点名，只关弹层等于无跳转）。
-                detailPrimary(
-                    Lang.t(installed == nil
-                        ? "bridge.plugin_index_install"
-                        : "bridge.plugin_view_installed"),
-                    enabled: installed != nil
-                        || ui.downloadingId == nil
-                ) {
-                    ui.detail = nil
-                    if installed == nil {
-                        downloadFromIndex(entry)
-                    } else {
-                        page = .installed
-                    }
+                ForEach(BridgePluginSkeleton
+                    .actionSubsections(
+                        for: .store)) { decl in
+                    detailStoreAction(decl.key, entry)
                 }
             }
         case .pending:
+            ForEach(BridgePluginSkeleton
+                .actionSubsections(
+                    for: .pending)) { decl in
+                detailPendingAction(decl.key, data)
+            }
+            // 安装确认不可驱动（一期⑦安全面）。
+            .accessibilityIdentifier(
+                "moment.safety.plugin-install-confirm")
+        }
+    }
+    @ViewBuilder
+    func detailInstalledAction(
+        _ key: String, _ id: String,
+        _ item: BridgePluginInstalled,
+        _ data: DetailData) -> some View {
+        switch key {
+        case "enableConfig":
+            // 启用+配置合并一卡行分隔；
+            // 只读件卡内绿字生效状态，
+            // 无独立生效卡（定版）。
+            VStack(alignment: .leading,
+                   spacing: 0) {
+                HStack {
+                    Text(Lang.t(
+                        "bridge.plugin_enabled"))
+                        .font(FontFactory.font(
+                            size: f14, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { item.enabled },
+                        set: {
+                            store.setEnabled(id, $0)
+                            if $0, !item.package
+                                .needsManualRun {
+                                run(item)
+                            }
+                        }))
+                        .labelsHidden()
+                        .tint(T.switchOn)
+                        .accessibilityLabel(data.name)
+                }
+                .padding(.vertical, 6)
+                if !item.package.needsManualRun {
+                    Text(Lang.t(ui.runningId == id
+                        ? "bridge.plugin_running"
+                        : "bridge.plugin_auto_effective"))
+                        .font(FontFactory.font(
+                            size: f13,
+                            weight: .regular))
+                        .foregroundStyle(T.success)
+                        .padding(.bottom, 6)
+                }
+                if !item.package.manifest
+                    .config.isEmpty {
+                    detailDivider
+                    BridgePluginConfigForm(
+                        manifest: item.package
+                            .manifest,
+                        onSaved: {
+                            if item.enabled,
+                               !item.package
+                                   .needsManualRun {
+                                run(item)
+                            }
+                        },
+                        embedded: true)
+                        .padding(.top, 12)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
+        case "run":
+            if item.package.needsManualRun {
+                detailPrimary(
+                    Lang.t(ui.runningId == id
+                        ? "bridge.plugin_running"
+                        : "bridge.plugin_run"),
+                    enabled: item.enabled
+                        && ui.runningId == nil
+                ) { run(item) }
+            }
+        case "advanced":
+            detailAdvanced(item)
+        case "uninstall":
+            Button(role: .destructive) {
+                ui.confirmUninstallId = id
+            } label: {
+                Text(Lang.t(
+                    "bridge.plugin_uninstall"))
+                    .font(FontFactory.font(
+                        size: f14, weight: .bold))
+                    .foregroundStyle(T.dangerFg)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .buttonStyle(.plain)
+            .confirmationDialog(
+                Lang.tf(
+                    "bridge.plugin_uninstall_confirm",
+                    ["name": data.name]),
+                isPresented: Binding(
+                    get: {
+                        ui.confirmUninstallId == id
+                    },
+                    set: {
+                        if !$0 {
+                            ui.confirmUninstallId = nil
+                        }
+                    }),
+                titleVisibility: .visible
+            ) {
+                Button(Lang.t(
+                    "bridge.plugin_uninstall"),
+                    role: .destructive) {
+                    store.uninstall(id)
+                    ui.confirmUninstallId = nil
+                    ui.detail = nil
+                }
+                Button(Lang.t(
+                    "bridge.plugin_cancel"),
+                    role: .cancel) {
+                    ui.confirmUninstallId = nil
+                }
+            }
+        default:
+            let _ = BridgePluginSkeleton
+                .noteUnknownSection(
+                    key, surface: "actions-installed")
+            EmptyView()
+        }
+    }
+    @ViewBuilder
+    func detailStoreAction(
+        _ key: String,
+        _ entry: BridgePluginIndexEntry
+    ) -> some View {
+        switch key {
+        case "primary":
+            let installed = store.installed
+                .first(where: { $0.id == entry.id })
+            // 商店详情：未装安装、已装关弹层
+            // 切已安装专属页（2026-12-28
+            // 真机点名，只关弹层等于无跳转）。
+            detailPrimary(
+                Lang.t(installed == nil
+                    ? "bridge.plugin_index_install"
+                    : "bridge.plugin_view_installed"),
+                enabled: installed != nil
+                    || ui.downloadingId == nil
+            ) {
+                ui.detail = nil
+                if installed == nil {
+                    downloadFromIndex(entry)
+                } else {
+                    page = .installed
+                }
+            }
+        default:
+            let _ = BridgePluginSkeleton
+                .noteUnknownSection(
+                    key, surface: "actions-store")
+            EmptyView()
+        }
+    }
+    @ViewBuilder
+    func detailPendingAction(
+        _ key: String,
+        _ data: DetailData) -> some View {
+        switch key {
+        case "confirm":
             VStack(spacing: 10) {
                 // 换钥全量确认（一期⑤）：指纹全值
                 // 呈现后点安装才放行。
@@ -750,9 +879,11 @@ extension BridgePluginSectionView {
                     size: f14, weight: .bold))
                 .foregroundStyle(T.textSecondary)
             }
-            // 安装确认不可驱动（一期⑦安全面）。
-            .accessibilityIdentifier(
-                "moment.safety.plugin-install-confirm")
+        default:
+            let _ = BridgePluginSkeleton
+                .noteUnknownSection(
+                    key, surface: "actions-pending")
+            EmptyView()
         }
     }
     /// 特性图标（商店/已安装同源；未声明回落

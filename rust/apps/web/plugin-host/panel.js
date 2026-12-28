@@ -1936,6 +1936,60 @@
               color:#fff;border:0;font-weight:700">`
         + `${esc(t.configSave)}</button></div></div>`;
     }
+    // 骨架三期（2026-12-28，双端同键同序）：
+    // 详情段声明表 detailSections
+    // skeletonVersion=1，段键序 header/
+    // permissions/enableConfig/run/advanced
+    // （Web 无 uninstall/primary/confirm
+    // 子段，actions 展开为 enableConfig/
+    // run/advanced 三段）；advanced 子段序
+    // commands/ai/triggers/net，各
+    // collapsible=true（details 原生）。
+    // 头部键值行 version/author；模型增强
+    // 参数行 capabilityRows 序 note/target/
+    // modeSwitch（逐 mode 展开）/
+    // dailyLimit/usage，行型 note/keyValue/
+    // switch/stepper/statusRow。声明为 app
+    // 内置表，渲染按表迭代拼段，段显隐判定
+    // 仍宿主；未知键跳过并 console 留痕
+    // src=skeleton。现行 HTML/文案/交互与
+    // ai-grant 安全标记零变化。
+    const DETAIL_SECTIONS = {
+      skeletonVersion: 1,
+      sections: [
+        { key: "header", rows: [
+          { key: "version", row: "keyValue" },
+          { key: "author", row: "keyValue" }] },
+        { key: "permissions" },
+        { key: "enableConfig" },
+        { key: "run" },
+        { key: "advanced", subsections: [
+          { key: "commands", collapsible: true },
+          { key: "ai", collapsible: true },
+          { key: "triggers", collapsible: true },
+          { key: "net", collapsible: true }] },
+      ],
+    };
+    const CAPABILITY_ROWS = [
+      { key: "note", row: "note" },
+      { key: "target", row: "keyValue" },
+      { key: "modeSwitch", row: "switch" },
+      { key: "dailyLimit", row: "stepper" },
+      { key: "usage", row: "statusRow" },
+    ];
+    const skeletonSkip = (kind, key) => {
+      console.warn("skeleton unknown " + kind
+        + " " + key + " skipped src=skeleton");
+      return "";
+    };
+    // 按声明表迭代拼段：未知键跳过留痕，
+    // 已知键认宿主 builder（显隐在 builder）。
+    const skeletonJoin = (decls, builders, kind) =>
+      decls.map((decl) => {
+        const build = builders[decl.key];
+        return build ? build(decl)
+          : skeletonSkip(kind, decl.key);
+      }).join("");
     function detailHtml(m, desc, installedId) {
       // 详情 UX 定版（2026-12-28，与 iOS
       // 同构）：头部整合卡（状态胶囊+详细
@@ -1971,17 +2025,21 @@
         + `<span style="opacity:.65">${esc(label)}</span>`
         + `<span style="flex:1;text-align:right">`
         + `${esc(value)}</span></div>`;
-      const headerCard = card(
+      const headerCardHtml = (decl) => card(
         `<div style="display:flex;gap:8px;flex-wrap:wrap">`
         + chip(m.signature ? t.signed : t.unsigned,
             m.signature ? "var(--color-success)"
               : "var(--color-warning)")
         + modeChip + `</div>`
         + `<div style="margin-top:6px">`
-        + kv(lt("bridge.plugin_version", "版本"),
-            m.version || "")
-        + kv(lt("bridge.plugin_author", "作者"),
-            m.author || "") + `</div>`
+        + skeletonJoin(decl.rows || [], {
+            version: () => kv(
+              lt("bridge.plugin_version", "版本"),
+              m.version || ""),
+            author: () => kv(
+              lt("bridge.plugin_author", "作者"),
+              m.author || ""),
+          }, "header-row") + `</div>`
         + (desc ? `<div style="font-size:12px;`
             + `opacity:.65;margin-top:6px">`
             + `${esc(desc)}</div>` : ""));
@@ -2038,33 +2096,67 @@
           + `background:var(--color-switch-on);`
           + `color:#fff;border:0;font-weight:700">`
           + `${esc(t.run)}</button>` : "";
-      // 高级收一卡：命令位/AI/触发/联网
-      // 行式入口，点开展开（details 原生）。
-      const advSections = installedId ? [
-        [lt("bridge.plugin_commands", "命令位"),
+      // 高级收一卡：子段序认声明表
+      // commands/ai/triggers/net，行式入口
+      // 点开展开（collapsible 认 details
+      // 原生）；空段宿主判定不呈现。
+      const advBuilders = {
+        commands: () => [
+          lt("bridge.plugin_commands", "命令位"),
           commandHtml(m)],
-        [lt("bridge.plugin_ai_title", "AI 生成"),
+        ai: () => [
+          lt("bridge.plugin_ai_title", "AI 生成"),
           aiGrantHtml(m)],
-        [lt("bridge.plugin_trigger_title", "自动触发"),
+        triggers: () => [
+          lt("bridge.plugin_trigger_title",
+            "自动触发"),
           triggerHtml(m)],
-        [lt("bridge.plugin_net_title", "联网请求"),
+        net: () => [
+          lt("bridge.plugin_net_title", "联网请求"),
           netHtml(m)],
-      ].filter((pair) => pair[1]) : [];
-      const advCard = advSections.length ? card(
-        `<div style="font-weight:700;font-size:15px">`
-        + `${esc(lt("bridge.plugin_advanced",
-            "高级"))}</div>`
-        + advSections.map((pair, i) =>
-          `<details style="padding:10px 0;`
-          + (i ? `border-top:.5px solid `
-              + `var(--border-color)` : ``)
-          + `"><summary style="cursor:pointer">`
-          + `${esc(pair[0])}</summary>${pair[1]}`
-          + `</details>`).join("")) : "";
+      };
+      const advCardHtml = (decl) => {
+        if (!installedId) return "";
+        const pairs = [];
+        for (const sub of decl.subsections || []) {
+          const build = advBuilders[sub.key];
+          if (!build) {
+            skeletonSkip("advanced-subsection",
+              sub.key);
+            continue;
+          }
+          const pair = build();
+          if (pair[1]) pairs.push([...pair, sub]);
+        }
+        if (!pairs.length) return "";
+        return card(
+          `<div style="font-weight:700;font-size:15px">`
+          + `${esc(lt("bridge.plugin_advanced",
+              "高级"))}</div>`
+          + pairs.map((pair, i) => {
+            const style = `padding:10px 0;`
+              + (i ? `border-top:.5px solid `
+                  + `var(--border-color)` : ``);
+            return pair[2].collapsible
+              ? `<details style="${style}">`
+                + `<summary style="cursor:pointer">`
+                + `${esc(pair[0])}</summary>${pair[1]}`
+                + `</details>`
+              : `<div style="${style}">`
+                + `<div>${esc(pair[0])}</div>`
+                + `${pair[1]}</div>`;
+          }).join(""));
+      };
       return `<div data-role="detail" `
         + `style="margin-top:10px;font-size:13px">`
-        + headerCard + permCard + enableCard
-        + runBtn + advCard + `</div>`;
+        + skeletonJoin(DETAIL_SECTIONS.sections, {
+            header: headerCardHtml,
+            permissions: () => permCard,
+            enableConfig: () => enableCard,
+            run: () => runBtn,
+            advanced: advCardHtml,
+          }, "detail-section")
+        + `</div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
     // 认关）+ 去向/模型/密钥槽明示 + 日上
@@ -2101,28 +2193,44 @@
         decl.credentialSlot
           ? at.slot + " " + decl.credentialSlot
           : ""].filter(Boolean).join(" · ");
+      // 参数行序认 CAPABILITY_ROWS 声明表
+      // （note/target/modeSwitch 逐 mode
+      // 展开/dailyLimit/usage），行显隐与
+      // 安全标记仍宿主；行间空白认现行字节。
+      const capabilityBuilders = {
+        note: () => `\n        <div style="opacity:.7">`
+          + `${esc(at.note)}</div>`,
+        target: () => `\n        `
+          + (target ? `<div style="opacity:.7">`
+              + `${esc(target)}</div>` : ""),
+        modeSwitch: () => `\n        ` + rows,
+        dailyLimit: () => `\n        <label `
+          + `style="display:flex;gap:8px;\n`
+          + `          align-items:center;`
+          + `margin-top:6px">\n`
+          + `          <span>${esc(at.dailyLimit)}`
+          + `</span>\n`
+          + `          <input type="number" `
+          + `min="1" max="10000"\n`
+          + `            data-ai-limit="${esc(m.id)}"\n`
+          + `            data-safety="moment.safety.ai-grant"\n`
+          + `            value="${grant.dailyLimit}"\n`
+          + `            style="width:90px"></label>`,
+        usage: () => `\n        <div `
+          + `style="opacity:.7;margin-top:6px">`
+          + `${esc(at.usage)} ${usage.calls} / `
+          + `${grant.dailyLimit} · in `
+          + `${usage.inputTokens} · out `
+          + `${usage.outputTokens}</div>`,
+      };
       return `<div data-role="plugin-ai"
         data-safety="moment.safety.ai-grant"
         style="margin-top:10px">
         <div style="font-weight:600">${esc(
-          at.title)}</div>
-        <div style="opacity:.7">${esc(at.note)}</div>
-        ${target ? `<div style="opacity:.7">${esc(
-          target)}</div>` : ""}
-        ${rows}
-        <label style="display:flex;gap:8px;
-          align-items:center;margin-top:6px">
-          <span>${esc(at.dailyLimit)}</span>
-          <input type="number" min="1" max="10000"
-            data-ai-limit="${esc(m.id)}"
-            data-safety="moment.safety.ai-grant"
-            value="${grant.dailyLimit}"
-            style="width:90px"></label>
-        <div style="opacity:.7;margin-top:6px">${esc(
-          at.usage)} ${usage.calls} / ${
-          grant.dailyLimit} · in ${
-          usage.inputTokens} · out ${
-          usage.outputTokens}</div></div>`;
+          at.title)}</div>`
+        + skeletonJoin(CAPABILITY_ROWS,
+            capabilityBuilders, "capability-row")
+        + `</div>`;
     }
     // 命令位详情段：逐插件授权勾选（默认
     // 关）+ 声明命令清单（标题/位）。安全面

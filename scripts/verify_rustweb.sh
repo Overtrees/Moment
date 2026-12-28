@@ -10865,6 +10865,119 @@ print("✓ §167 配置骨架解释器分组/控件/条件/降级/截断/cfgL段
 PYEOF167
 [ $? -ne 0 ] && FAIL=1
 
+echo "§168 Web 骨架三期详情段序+模型增强参数面（2026-12-28：detailSections skeletonVersion=1 段序/advanced子段collapsible/头部键值行/capabilityRows行型、按表迭代、未知键跳过console留痕src=skeleton、ai-grant安全标记不变）"
+python3 - <<'PYEOF168'
+import subprocess, sys
+from pathlib import Path
+panel=Path("rust/apps/web/plugin-host/panel.js").read_text()
+fail=[]
+# 渲染按表迭代在位（详情段/头部行/advanced
+# 子段/参数行四面），未知键留痕单源
+for needle in ("DETAIL_SECTIONS","CAPABILITY_ROWS",
+               "skeletonVersion: 1",
+               "skeletonJoin(DETAIL_SECTIONS.sections",
+               "skeletonJoin(decl.rows",
+               "decl.subsections",
+               'skeletonSkip("advanced-subsection"',
+               "skeletonJoin(CAPABILITY_ROWS",
+               "pair[2].collapsible",
+               "console.warn","src=skeleton"):
+    if needle not in panel: fail.append("panel 缺 "+needle)
+# 负对照：旧硬编码拼段回潮即红
+for stale in ("headerCard + permCard","advSections"):
+    if stale in panel: fail.append("旧硬编码拼段回潮 "+stale)
+# ai-grant 安全标记不变：容器/mode勾选/
+# 日上限三处属性标记恰三处
+if panel.count('data-safety="moment.safety.ai-grant"') != 3:
+    fail.append("ai-grant 安全标记处数变")
+# 行为锁：node 实跑声明表+迭代器，段序/
+# 子段/行型认契约字面，未知键跳过留痕；
+# 变异表（换序/未知键/collapsible关/行序
+# 换/头部行缺）逐一须被同一判据拒（负对照）
+js=r'''
+const fs=require("fs");
+const panel=fs.readFileSync(
+ "rust/apps/web/plugin-host/panel.js","utf8");
+const a=panel.indexOf("const DETAIL_SECTIONS");
+const b=panel.indexOf("function detailHtml");
+if(a<0||b<=a)throw new Error("skeleton chunk");
+eval(panel.slice(a,b)
+ +";globalThis.__skel={DETAIL_SECTIONS,"
+ +"CAPABILITY_ROWS,skeletonJoin};");
+const {DETAIL_SECTIONS,CAPABILITY_ROWS,
+ skeletonJoin}=globalThis.__skel;
+const assert=(c,m)=>{if(!c)throw new Error(m)};
+function check(detail,cap){
+ const errs=[];
+ const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ if(detail.skeletonVersion!==1)errs.push("version");
+ if(!eq(detail.sections.map(s=>s.key),
+   ["header","permissions","enableConfig",
+    "run","advanced"]))errs.push("section order");
+ const header=detail.sections[0]||{};
+ if(!eq((header.rows||[]).map(r=>[r.key,r.row]),
+   [["version","keyValue"],
+    ["author","keyValue"]]))errs.push("header rows");
+ const adv=detail.sections[4]||{};
+ if(!eq((adv.subsections||[]).map(
+     s=>[s.key,s.collapsible]),
+   [["commands",true],["ai",true],
+    ["triggers",true],["net",true]]))
+   errs.push("advanced subsections");
+ if(!eq(cap.map(r=>[r.key,r.row]),
+   [["note","note"],["target","keyValue"],
+    ["modeSwitch","switch"],
+    ["dailyLimit","stepper"],
+    ["usage","statusRow"]]))errs.push("capability rows");
+ return errs;
+}
+assert(check(DETAIL_SECTIONS,CAPABILITY_ROWS)
+ .length===0,"contract table");
+const clone=(x)=>JSON.parse(JSON.stringify(x));
+const muts=[];
+let d=clone(DETAIL_SECTIONS);
+[d.sections[1],d.sections[2]]=
+ [d.sections[2],d.sections[1]];
+muts.push([d,CAPABILITY_ROWS,"section swap"]);
+d=clone(DETAIL_SECTIONS);
+d.sections.splice(2,0,{key:"uninstall"});
+muts.push([d,CAPABILITY_ROWS,"unknown section"]);
+d=clone(DETAIL_SECTIONS);
+d.sections[4].subsections[1].collapsible=false;
+muts.push([d,CAPABILITY_ROWS,"collapsible off"]);
+d=clone(DETAIL_SECTIONS);
+d.sections[0].rows.pop();
+muts.push([d,CAPABILITY_ROWS,"header row drop"]);
+const c=clone(CAPABILITY_ROWS);
+[c[2],c[3]]=[c[3],c[2]];
+muts.push([DETAIL_SECTIONS,c,"capability swap"]);
+for(const [md,mc,name] of muts)
+ assert(check(md,mc).length>0,"mutation accepted "+name);
+// 未知键跳过+console留痕src=skeleton，
+// 已知键按表序拼（正负对照同跑）
+const warns=[];
+const orig=console.warn;
+console.warn=(s)=>warns.push(String(s));
+const out=skeletonJoin(
+ [{key:"bogus"},{key:"run"},{key:"header"}],
+ {header:()=>"H",run:()=>"R"},"detail-section");
+console.warn=orig;
+assert(out==="RH","unknown skipped, order kept");
+assert(warns.length===1
+ &&warns[0].includes("bogus")
+ &&warns[0].includes("src=skeleton"),
+ "console trace src=skeleton");
+console.log("skeleton168 behavior ok");
+'''
+r=subprocess.run(["node","-e",js],capture_output=True,text=True)
+if r.returncode!=0:
+    fail.append("node行为锁失败 "+(r.stderr or r.stdout)[:400])
+if fail:
+    print("§168 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §168 骨架三期段序/子段collapsible/头部行/参数行型/按表迭代/未知键跳过留痕/ai-grant标记不变")
+PYEOF168
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
