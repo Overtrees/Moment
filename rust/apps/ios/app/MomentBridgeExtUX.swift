@@ -859,8 +859,12 @@ extension BridgePluginSectionView {
                 let installed = store.installed
                     .first(where: { $0.id == id })
                 // 商店详情同口径：未装安装、已装
-                // 关详情回同页已安装组（更新只在
-                // 已安装组执行，无第二入口）。
+                // 关弹层并切已安装专属页（锤子
+                // 菜单分页面后同页已安装组不复
+                // 存在，只关弹层回商店页等于无
+                // 跳转，2026-12-28 真机点名；
+                // 更新只在已安装页执行，无第二
+                // 入口）。
                 detailPrimary(
                     Lang.t(installed == nil
                         ? "bridge.plugin_index_install"
@@ -871,6 +875,8 @@ extension BridgePluginSectionView {
                     ui.detail = nil
                     if installed == nil {
                         downloadFromIndex(entry)
+                    } else {
+                        page = .installed
                     }
                 }
             }

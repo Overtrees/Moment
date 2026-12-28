@@ -126,8 +126,8 @@ def check(overrides=None):
          and ext.count("bridge.plugin_index_update\"") == 0,
          "update execution surface not unique")
 
-    # 商店已装只显静态徽章（2026-12-27
-    # tab 退役，同页已安装组在下方）；
+    # 商店已装只显静态徽章（2026-12-28
+    # 锤子菜单分专属页，已安装不在同页）；
     # 未装保留安装（获得面）
     need("BridgeCapsule(" in store_row
          and "bridge.plugin_badge_updatable" in store_row
@@ -136,8 +136,13 @@ def check(overrides=None):
     need("if installed == nil {" in store_row
          and "bridge.plugin_index_install" in store_row,
          "store install for uninstalled missing")
+    # 查看已安装须关弹层+切已安装专属页：
+    # 只关弹层回商店页等于无跳转（2026-
+    # 12-28 真机点名，分页面后旧同页假设
+    # 失效）。
     need("bridge.plugin_view_installed" in detail_index
          and "ui.detail = nil" in detail_index
+         and "page = .installed" in detail_index
          and "ui.tab" not in detail_index,
          "store detail view-installed missing")
 
@@ -194,6 +199,11 @@ def self_test():
             ext.replace(
                 '"bridge.plugin_view_installed")',
                 '"bridge.plugin_index_update")')),
+        "view-installed page switch removed": (
+            "MomentBridgeExtUX.swift",
+            ext.replace(
+                "                        page = .installed\n",
+                "")),
         "installed update row removed": (
             "MomentBridgePluginSettings.swift",
             plug.replace(
