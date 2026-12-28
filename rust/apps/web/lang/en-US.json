@@ -999,6 +999,7 @@
   "bridge.call_source_plugin": "Plugin {name}",
   "bridge.call_ok": "Succeeded",
   "bridge.call_failed": "Not completed",
+  "bridge.call_blocked": "Blocked",
   "bridge.call_denied": "Not permitted",
   "bridge.call_invalid": "Invalid request",
   "bridge.calls_show_all": "All {count}",

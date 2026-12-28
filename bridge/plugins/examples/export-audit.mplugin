@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.export-audit","name":"导出核对","version":"1.3.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"84pHsPX7N4UAh33sOtqIQBJ0aY2qR+5+5jvmGHKWeesjWBqfvG4OdFq5GjIZrCYrg81QFNbca1esIk0GULFVCQ==","icon":{"symbol":"doc.text.magnifyingglass","tint":"ops"}}
+{"id":"app.moment.official.export-audit","name":"导出核对","version":"1.4.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"aE3o0TaZUnQ3Ak5fLAlN4NCpluEV1DBrlNEFGoNNGCk=","signature":"qsTqLxq2oGA+p4hW/JNpESkeksS9q+zQDtydKjNZY4HUrbGWvnZqj0cw2DzbxBzi6NxNFwNx58PuMxcvLtS/BQ==","icon":{"symbol":"doc.text.magnifyingglass","tint":"ops"}}
 */
 // 官方插件（2026-12-27 导出探针数据层插件化
 // 升级）：最近 50 篇 Markdown、最近 10 篇
@@ -22,7 +22,7 @@
   var failed = [];
   formats.forEach(function (spec) {
     var stat = { sampled: 0, checked: 0,
-      unavailable: 0, oversize: 0,
+      unavailable: 0, oversize: 0, blocked: 0,
       missingFiles: 0, totalBytes: 0 };
     perFormat[spec.format] = stat;
     items.slice(0, spec.sample).forEach(function (item) {
@@ -34,7 +34,10 @@
           metaOnly: true
         });
       } catch (e) {
-        if (e.code === "tool_unavailable_on_web") {
+        if (e.code === "note_locked") {
+          // 锁定篇拒读是保护生效已拦截，不计失败。
+          stat.blocked++;
+        } else if (e.code === "tool_unavailable_on_web") {
           stat.unavailable++;
         } else if (e.code === "export_too_large"
             || e.code === "plugin_result_too_large") {
@@ -81,10 +84,10 @@
   var failPath = { checked: 0, ok: 0 };
   [
     { args: { id: "export-audit-no-such-note",
-        format: "md", metaOnly: true },
+        format: "md", metaOnly: true, _probe: true },
       code: "note_not_found" },
     { args: { id: items.length ? items[0].id : "x",
-        format: "docx", metaOnly: true },
+        format: "docx", metaOnly: true, _probe: true },
       code: "invalid_params" }
   ].forEach(function (probe) {
     failPath.checked++;

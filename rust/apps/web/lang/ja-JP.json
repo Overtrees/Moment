@@ -999,6 +999,7 @@
   "bridge.call_source_plugin": "プラグイン {name}",
   "bridge.call_ok": "成功",
   "bridge.call_failed": "未完了",
+  "bridge.call_blocked": "ブロック済み",
   "bridge.call_denied": "権限なし",
   "bridge.call_invalid": "無効なリクエスト",
   "bridge.calls_show_all": "全{count}件",

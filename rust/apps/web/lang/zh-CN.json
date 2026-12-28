@@ -999,6 +999,7 @@
   "bridge.call_source_plugin": "插件 {name}",
   "bridge.call_ok": "成功",
   "bridge.call_failed": "未完成",
+  "bridge.call_blocked": "已拦截",
   "bridge.call_denied": "无权限",
   "bridge.call_invalid": "请求无效",
   "bridge.calls_show_all": "全部 {count} 条",

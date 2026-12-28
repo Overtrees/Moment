@@ -64,6 +64,16 @@ final class BridgeDispatcher {
         // 时落账，上限 100 枚滚动。
         let queueId = args.removeValue(
             forKey: "_queueId") as? String
+        // 插件自检探针保留标记：剥离后不入调用
+        // 记录（故意失败路径验证回码，如导出核对
+        // failPath），Diag 仍留决策行。只认插件
+        // 本地调用，AI 路带标记不生效防藏记录。
+        let isProbe = localCall
+            && (args.removeValue(forKey: "_probe")
+                as? Bool) == true
+        if !localCall {
+            args.removeValue(forKey: "_probe")
+        }
         if let queueId,
            Self.queueExecutedIds.contains(queueId) {
             DiagLog.shared.log(.info,
@@ -98,8 +108,16 @@ final class BridgeDispatcher {
                 Self.markQueueExecuted(queueId)
             }
             let ms = Int(Date().timeIntervalSince(t0) * 1000)
-            coordinator.recordCall(tool: name, code: code,
-                                   ms: ms, source: source)
+            if isProbe {
+                DiagLog.shared.log(.info,
+                    "BRIDGE probe tool=\(name) "
+                    + "ms=\(ms) code=\(code) "
+                    + "src=\(source)")
+            } else {
+                coordinator.recordCall(
+                    tool: name, code: code,
+                    ms: ms, source: source)
+            }
             MomentLiveOps.shared.bridgeWorkEnded()
             if let liveOpId {
                 MomentContinuedProcessing.shared.finish(

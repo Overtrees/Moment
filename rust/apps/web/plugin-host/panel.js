@@ -110,6 +110,7 @@
       recentCalls: "最近调用",
       callsEmpty: "暂无调用，运行插件或配对后这里会显示结果。",
       callOk: "成功", callFailed: "未完成",
+      callBlocked: "已拦截",
       notifyTitle: "通知",
       notifyNote: "页面打开时，完成结果在此呈现；浏览器通知需你授权，关闭标签页后不再推送。",
       notifyGranted: "浏览器通知已授权",
@@ -185,6 +186,7 @@
       recentCalls: "最近呼叫",
       callsEmpty: "暫無呼叫，執行外掛或配對後這裡會顯示結果。",
       callOk: "成功", callFailed: "未完成",
+      callBlocked: "已攔截",
       notifyTitle: "通知",
       notifyNote: "頁面開啟時，完成結果在此呈現；瀏覽器通知需你授權，關閉分頁後不再推送。",
       notifyGranted: "瀏覽器通知已授權",
@@ -274,6 +276,7 @@
       recentCalls: "Recent calls",
       callsEmpty: "No calls yet. Run a plugin or pair an assistant and results will appear here.",
       callOk: "Succeeded", callFailed: "Not completed",
+      callBlocked: "Blocked",
       notifyTitle: "Notifications",
       notifyNote: "While the page is open, results appear here; browser notifications need your permission and stop when the tab closes.",
       notifyGranted: "Browser notifications allowed",
@@ -356,6 +359,7 @@
       recentCalls: "最近の呼び出し",
       callsEmpty: "呼び出しはまだありません。プラグイン実行やペアリング後に結果が表示されます。",
       callOk: "成功", callFailed: "未完了",
+      callBlocked: "ブロック済み",
       notifyTitle: "通知",
       notifyNote: "ページを開いている間、結果はここに表示されます。ブラウザ通知には許可が必要で、タブを閉じると止まります。",
       notifyGranted: "ブラウザ通知は許可済み",
@@ -435,6 +439,7 @@
       recentCalls: "최근 호출",
       callsEmpty: "아직 호출이 없습니다. 플러그인을 실행하거나 페어링하면 결과가 표시됩니다.",
       callOk: "성공", callFailed: "완료되지 않음",
+      callBlocked: "차단됨",
       notifyTitle: "알림",
       notifyNote: "페이지가 열려 있는 동안 결과가 여기에 표시됩니다. 브라우저 알림은 권한이 필요하며 탭을 닫으면 중단됩니다.",
       notifyGranted: "브라우저 알림 허용됨",
@@ -2406,14 +2411,22 @@
     function mergedCalls() {
       const local = load(LS_CALLS, []).map((c) => ({
         ts: c.ts || 0, source: c.source,
-        tool: c.tool, ok: !!c.ok }));
+        tool: c.tool, ok: !!c.ok,
+        code: c.code || (c.ok ? "ok" : "failed") }));
       const st = relayState();
       const remote = ((st && st.recentCalls) || [])
         .map((c) => ({ ts: c.atMs || 0,
           source: "AI", tool: c.tool,
-          ok: c.code === "ok" }));
+          ok: c.code === "ok", code: c.code }));
       return [...local, ...remote]
         .sort((a, b) => b.ts - a.ts).slice(0, 50);
+    }
+    // note_locked 是保护生效已拦截，不计失败
+    // （同 iOS BridgeCallLabel）。
+    function callResultLabel(c) {
+      if (c.code === "note_locked")
+        return t.callBlocked;
+      return c.ok ? t.callOk : t.callFailed;
     }
     function queueCounts() {
       const local = load(LS_QUEUE, []);
@@ -2463,8 +2476,7 @@
         text: tf(t.firstCall, {
           source: first.source,
           tool: toolLabel(first.tool),
-          result: first.ok
-            ? t.callOk : t.callFailed }),
+          result: callResultLabel(first) }),
       } : null;
       if (queue && call)
         return queue.ts >= call.ts
@@ -4041,7 +4053,7 @@
             `<div style="font-size:13px;padding:6px 0;
                 border-bottom:.5px solid rgba(128,128,128,.25)">
               ${esc(c.source)} · ${esc(toolLabel(c.tool))}
-              · ${esc(c.ok ? t.callOk : t.callFailed)}
+              · ${esc(callResultLabel(c))}
               <span style="opacity:.6"> · ${esc(new Date(
                 c.ts).toLocaleString())}</span>
             </div>`).join("")

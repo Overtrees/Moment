@@ -999,6 +999,7 @@
   "bridge.call_source_plugin": "플러그인 {name}",
   "bridge.call_ok": "성공",
   "bridge.call_failed": "완료되지 않음",
+  "bridge.call_blocked": "차단됨",
   "bridge.call_denied": "권한 없음",
   "bridge.call_invalid": "잘못된 요청",
   "bridge.calls_show_all": "전체 {count}개",

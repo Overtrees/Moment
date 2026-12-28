@@ -4104,7 +4104,11 @@
           throw err("read_only_mode",
             "library is open read-only; write tools "
             + "are unavailable");
-        const a = args || {};
+        const a = { ...(args || {}) };
+        // 插件自检探针保留标记：剥离后不入调用
+        // 记录（故意失败路径验回码，同 iOS）。
+        const isProbe = a._probe === true;
+        delete a._probe;
         // batch 子 op 逐件认声明（一期契约）：
         // 只声明 notes_batch 不扩权到子工具。
         if (tool === "notes_batch"
@@ -4127,7 +4131,7 @@
             ? a._queue.ttlMs : undefined;
           const out = await enqueueQueue(
             tool, a, ttlMs, manifest.id);
-          hooks.onCall && hooks.onCall(tool, layer);
+          if (!isProbe) hooks.onCall && hooks.onCall(tool, layer);
           return out;
         }
         const dry = await twoStageGate(tool, a);
@@ -4155,7 +4159,7 @@
         if (enc.encode(JSON.stringify(out)).length
             > LIMITS.resultBytes)
           throw err("plugin_result_too_large");
-        hooks.onCall && hooks.onCall(tool, layer);
+        if (!isProbe) hooks.onCall && hooks.onCall(tool, layer);
         return out;
       },
       // 宿主入队写面：ttl 可为毫秒数或 {ttlMs}。

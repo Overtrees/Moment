@@ -1049,6 +1049,9 @@
     const queueId = typeof args0._queueId === "string"
       ? args0._queueId : null;
     delete args0._queueId;
+    // _probe 只认插件本地调用（自检不入记录），
+    // relay AI 路剥离不生效、防藏记录（同 iOS）。
+    delete args0._probe;
     if (queueId && meta.queueExecuted.includes(queueId))
       return resultOk({ queued: true, deduped: true,
         queueId });

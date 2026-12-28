@@ -147,9 +147,19 @@ struct BridgeResultBanner: View {
 /// 调用结果码用户话映射，原始 code 只在
 /// 开发者模式副显。
 enum BridgeCallLabel {
+    /// 锁定篇拒读是保护生效、不是调用失败：
+    /// 呈现「已拦截」且不计入失败记录。
+    static func isBlocked(_ code: String) -> Bool {
+        code == "note_locked"
+    }
+    static func isFailure(_ code: String) -> Bool {
+        code != "ok" && !isBlocked(code)
+    }
     static func result(_ code: String) -> String {
         switch code {
         case "ok": return Lang.t("bridge.call_ok")
+        case "note_locked":
+            return Lang.t("bridge.call_blocked")
         case "scope_denied", "unauthorized",
              "forbidden":
             return Lang.t("bridge.call_denied")

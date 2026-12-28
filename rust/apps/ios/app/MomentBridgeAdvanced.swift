@@ -44,7 +44,9 @@ struct BridgeStatusView: View {
         FontFactory.scaledSize(16, style: .callout)
     }
     private var failedCalls: [BridgeCallRecord] {
-        bridge.recentCalls.filter { $0.code != "ok" }
+        // note_locked 已拦截不计失败（保护生效）。
+        bridge.recentCalls.filter {
+            BridgeCallLabel.isFailure($0.code) }
     }
     private var shownCalls: [BridgeCallRecord] {
         let base = ui.failedOnly ? failedCalls
@@ -335,7 +337,11 @@ struct BridgeStatusView: View {
                         .font(FontFactory.font(
                             size: f12, weight: .bold))
                         .foregroundStyle(call.code == "ok"
-                            ? T.success : T.warning)
+                            ? T.success
+                            : BridgeCallLabel
+                                .isBlocked(call.code)
+                                ? T.textSecondary
+                                : T.warning)
                     Text(timeText(call.atMs))
                         .font(FontFactory.font(
                             size: f12, weight: .regular))
