@@ -92,6 +92,8 @@ checks = {
           "pickerStyle(.segmented)",
           "TextSizeRow()",
           "BackgroundModeStore"))
+      and "settings.edit_group" not in tsize
+      and "SectionHeader(" not in tsize
       and "preferredColorScheme" in app
       and "backgroundMode.colorScheme" in app,
   # 双列账：设置谓词+槽距单源、扩展左控
@@ -105,8 +107,8 @@ checks = {
       and "subContent(nav.wideSub)" in bridge
       and "dualColumn" in plug
       and "settingsTwoColumn" in tsize
-      and tsize.find("backgroundCard")
-          < tsize.find("editCard"),
+      and tsize.find("backgroundRow")
+          < tsize.find("editRows"),
   # 五语新键齐、退役键清零。
   "lang_five":
       all(all(p.get(k) for k in (

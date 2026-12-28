@@ -1102,7 +1102,6 @@
   "bridge.plugin_config_field_range": "{label} must be between {min} and {max}; not saved.",
   "bridge.plugin_config_field_min": "{label} must be at least {min}; not saved.",
   "bridge.plugin_config_field_max": "{label} must be at most {max}; not saved.",
-  "settings.edit_group": "Editing",
   "settings.storage_usage": "Storage",
   "settings.storage_usage_sub": "{size} · {n} notes",
   "settings.search_placeholder": "Search settings",

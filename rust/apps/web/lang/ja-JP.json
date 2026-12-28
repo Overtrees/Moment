@@ -1102,7 +1102,6 @@
   "bridge.plugin_config_field_range": "{label} は {min} から {max} の範囲で入力してください。保存していません。",
   "bridge.plugin_config_field_min": "{label} は {min} 以上で入力してください。保存していません。",
   "bridge.plugin_config_field_max": "{label} は {max} 以下で入力してください。保存していません。",
-  "settings.edit_group": "編集",
   "settings.storage_usage": "ストレージ使用量",
   "settings.storage_usage_sub": "{size} · {n} 件",
   "settings.search_placeholder": "設定を検索",

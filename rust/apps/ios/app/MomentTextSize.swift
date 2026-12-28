@@ -429,10 +429,11 @@ struct TextSizeSliderControl: View {
 }
 
 // ── 界面视觉页（2026-12-27 设置重构）──────
-// 深色改背景色三项行内选择、文字大小各自
-// 独立卡；编辑分组卡退役后双栏默认/灵动岛
-// 开关归位本页编辑卡（功能不丢、键与写点
-// 不变）。背景色偏好单源 BackgroundModeStore，
+// 背景色三项行内选择、文字大小、双栏默认/
+// 灵动岛开关全项平铺单卡（2026-12-28 用户
+// 裁定：去「编辑」标签与卡片分组，功能不
+// 丢、键与写点不变）。背景色偏好单源
+// BackgroundModeStore，
 // 根面 preferredColorScheme 消费，跟随系统
 // 即不覆盖（nil），不造第二主题机制。
 final class BackgroundModeStore: ObservableObject {
@@ -489,7 +490,7 @@ struct VisualView: View {
         FontFactory.scaledSize(16, style: .callout)
     }
 
-    private var backgroundCard: some View {
+    private var backgroundRow: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: IconToken.rowSpacing(
                 scale: SubpageLayout.tier
@@ -525,24 +526,20 @@ struct VisualView: View {
                  * SubpageLayout.tier.rowPadH)
         .padding(.vertical, 14
                  * SubpageLayout.tier.rowPadV)
-        .glassCard(radius: Radius.panel)
     }
 
-    private var textCard: some View {
-        TextSizeRow()
-            .glassCard(radius: Radius.panel)
+    private var rowDivider: some View {
+        Rectangle().fill(T.borderSoft)
+            .frame(height: 0.5)
+            .padding(.horizontal, 16)
     }
 
-    /// 编辑卡：双栏默认开关（形态分键偏好，
-    /// 与编辑页菜单即时开关同键；不可双栏形
-    /// 态不显、卡内只余灵动岛行不空卡）+
-    /// 灵动岛与锁屏进度开关。
-    private var editCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(
-                text: Lang.t("settings.edit_group"),
-                topPad: 24)
-            VStack(spacing: 0) {
+    /// 开关行平铺（无分组标签/卡片分组）：
+    /// 双栏默认开关（形态分键偏好，与编辑页
+    /// 菜单即时开关同键；不可双栏形态不显）
+    /// + 灵动岛与锁屏进度开关。
+    private var editRows: some View {
+        VStack(spacing: 0) {
                 if duo.twoPaneCapable {
                     HStack(spacing: 11) {
                         Image(systemName:
@@ -610,8 +607,6 @@ struct VisualView: View {
                 }
                 SettingsLiveToggleRow()
             }
-            .glassCard(radius: Radius.panel)
-        }
     }
 
     var body: some View {
@@ -619,10 +614,10 @@ struct VisualView: View {
                    onBack: { dismiss() },
                    column: .wide) {
             ScrollView {
-                // 双列按内容特性：左背景色（短选
-                // 择卡）+编辑开关卡，右文字大小
-                // （展开调节高卡）独占右栏，展开
-                // 不挤左栏；单列背景→文字→编辑。
+                // 全项平铺单卡（无分组标签/卡片
+                // 分组）：双列左卡背景色+开关行、
+                // 右卡文字大小（展开不挤左栏）；
+                // 单列全项一张卡背景→文字→开关。
                 // 双栏/切换认共享组件（中分隔线
                 // 单一区分、0.3s 过渡）。
                 SubpageColumnSwitch(
@@ -632,20 +627,28 @@ struct VisualView: View {
                         gutter: SubpageTier
                             .groupGutter) {
                         VStack(alignment: .leading,
-                               spacing: 12) {
-                            backgroundCard
-                            editCard
+                               spacing: 0) {
+                            backgroundRow
+                            rowDivider
+                            editRows
                         }
+                        .glassCard(
+                            radius: Radius.panel)
                     } right: {
-                        textCard
+                        TextSizeRow()
+                            .glassCard(
+                                radius: Radius.panel)
                     }
                 } single: {
                     VStack(alignment: .leading,
-                           spacing: 12) {
-                        backgroundCard
-                        textCard
-                        editCard
+                           spacing: 0) {
+                        backgroundRow
+                        rowDivider
+                        TextSizeRow()
+                        rowDivider
+                        editRows
                     }
+                    .glassCard(radius: Radius.panel)
                 }
                 .padding(.top, 12)
                 .settingsContentFrame(.wide)

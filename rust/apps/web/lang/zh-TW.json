@@ -1102,7 +1102,6 @@
   "bridge.plugin_config_field_range": "{label} 須在 {min} 到 {max} 之間，未儲存。",
   "bridge.plugin_config_field_min": "{label} 不得小於 {min}，未儲存。",
   "bridge.plugin_config_field_max": "{label} 不得大於 {max}，未儲存。",
-  "settings.edit_group": "編輯",
   "settings.storage_usage": "儲存佔用",
   "settings.storage_usage_sub": "{size} · 共 {n} 篇",
   "settings.search_placeholder": "搜尋設定",

@@ -1102,7 +1102,6 @@
   "bridge.plugin_config_field_range": "{label}은(는) {min}에서 {max} 사이여야 합니다. 저장하지 않았습니다.",
   "bridge.plugin_config_field_min": "{label}은(는) {min} 이상이어야 합니다. 저장하지 않았습니다.",
   "bridge.plugin_config_field_max": "{label}은(는) {max} 이하여야 합니다. 저장하지 않았습니다.",
-  "settings.edit_group": "편집",
   "settings.storage_usage": "저장 공간",
   "settings.storage_usage_sub": "{size}, {n}개",
   "settings.search_placeholder": "설정 검색",
