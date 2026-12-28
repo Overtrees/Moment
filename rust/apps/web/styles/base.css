@@ -54,6 +54,14 @@
     ::-webkit-scrollbar-track { background: var(--scrollbar-track); }
     ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: var(--radius-999); border: 2px solid var(--scrollbar-track); }
     ::-webkit-scrollbar-corner { background: var(--scrollbar-track); }
+    /* 首页滚动条隐藏（2026-12-28 用户定版，与 iOS
+       首页指示条隐藏同口径）：.container 仅首页
+       挂载，html:has 认首页根面；只藏样式，window
+       上下滚动/惯性不变，桌面拖滑块与长按拖动随
+       滚动条一并失去。经典条占宽回收由 --mn-sbw
+       量测自动归零（ResizeObserver），布局不留空带。 */
+    html:has(.container) { scrollbar-width: none; }
+    html:has(.container)::-webkit-scrollbar { display: none; }
     body {
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
         background-color: var(--mn-root-bg, var(--primary-bg));

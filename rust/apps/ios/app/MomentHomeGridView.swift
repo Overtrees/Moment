@@ -137,6 +137,10 @@ extension ListView {
             }
             .frame(maxWidth: .infinity)
         }
+        // 首页指示条隐藏与窄屏 List 同口径
+        // （只藏样式、滚动不变、长按拖动随
+        // 指示条失去，见 MomentHome 注）。
+        .scrollIndicators(.hidden, axes: .vertical)
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: gridEmptyReady) { empty in
             guard empty else { return }

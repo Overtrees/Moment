@@ -642,6 +642,12 @@ struct ListView: View {
                 // docs/reports/fix_home_spacer_
                 // minrow.md。
                 .environment(\.defaultMinListRowHeight, 0)
+                // 首页指示条隐藏（2026-12-28 用户
+                // 定版）：只藏样式，上下滚动/惯性
+                // 不变；系统长按指示条拖动随指示
+                // 条一并失去（无不可见可抓 API，
+                // 不自研边缘拖拽层）。
+                .scrollIndicators(.hidden, axes: .vertical)
                 .listStyle(.plain)
                 .scrollDismissesKeyboard(.interactively)
                 .scrollContentBackground(.hidden)
