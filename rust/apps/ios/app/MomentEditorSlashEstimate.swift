@@ -24,8 +24,11 @@ extension EditorView {
             if c.group > 0 { w += 20 }
             if w > maxContent { maxContent = w }
         }
-        return min(360, max(220, maxContent + 12,
-                            viewW - 24))
+        // 宽公式整替（283）：viewW-24 是上限
+        // 不是下限，旧式入 max 致恒 360、栏钳
+        // 后内容仍按 360 溢出右缘裁切。
+        return min(360, viewW - 24,
+                   max(220, maxContent + 12))
     }
 
     /// 斜杠面板首帧构成估高（实测回写前避免跳变）：

@@ -487,8 +487,24 @@ extension RunCoordinator {
             guard let anchor = current.first(where: { b in
                 ed.blocks.contains(where: { $0.id == b.id })
             }) else { return }
+            // 成员解析认栏（283 双栏同根根治）：
+            // 建面按栏切片、解析按全篇是双真源，
+            // 跨栏游程整段灌回单栏 tv 致帧高数千
+            // 跳变/左栏输入行被帧裁。双栏时解析
+            // 只在锚所在侧切片内做，与建面同账。
+            let scopeBlocks: [BlockState] = {
+                guard ed.columnsActive,
+                      let ai = ed.blocks.firstIndex(
+                        where: { $0.id == anchor.id })
+                else { return ed.blocks }
+                let b = min(ed.columnBoundaryIndex,
+                            ed.blocks.count)
+                return ai < b
+                    ? Array(ed.blocks[..<b])
+                    : Array(ed.blocks[b...])
+            }()
             resolved = RunFormation.units(
-                for: ed.blocks, editor: ed)
+                for: scopeBlocks, editor: ed)
                 .compactMap { unit -> [BlockState]? in
                     guard case .run(let bs) = unit
                     else { return nil }

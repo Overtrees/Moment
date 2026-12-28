@@ -13,6 +13,8 @@
 
 ## 未发布
 
+- 双栏组字同根根治（2026-12-28，锁 [405]）：成员解析认栏截断（建面切片与解析全篇双真源整替，跨栏游程不再灌回单栏 tv）、冻结高写侧宽守卫+冻结账带宽（探宽量测不污染帧高）、提交拍先 ensureLayout 落布局再 caret 真往返重断言、斜杠面板宽公式上限整替+裁切。左栏输入行不可见/右栏整页跳滚/光标停末字左侧/面板右缘裁切同源四面。真机终判未报。
+
 - CI 静态存量清账批八 SZ216 拆分（2026-12-28，线 N）：八文件超 1000 行按功能纯搬移拆分——EditorScrollState、HeaderActions、SlashEstimate、RunEnter、HotZone、HomeGroup、MultiSelectActions、NoteLockFace 八新文件入册（主遍 315→323、锚值与例外数同步、DiagCoverage 认领、合读面纳入），原文件 947–974 行。
 
 - CI 静态存量清账批七（2026-12-28，线 N）：全量复跑 80→14 红。剩余锁改判：面板信号认 panelSessionActive 单谓词、组字守卫认 Compose 单源、flow 分隔线内距差折算、RT Material 第三面圆形徽章登记、全选死族整删后认焦点区族（copy/deleteFocusSelectAll）、Web 左滑带宽 180。余 SZ216 八文件拆分与 NoteLock 体量五锁。

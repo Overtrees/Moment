@@ -386,6 +386,7 @@ extension EditorView {
                 }
             }
             .frame(width: panelW)
+            .clipped()
             .onGeometryChange(
                 for: CGFloat.self
             ) { _ in

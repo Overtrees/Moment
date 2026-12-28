@@ -237,8 +237,10 @@ struct BlockTextView: UIViewRepresentable {
         }
         let h = tv.sizeThatFits(CGSize(
             width: w, height: .greatestFiniteMagnitude)).height
-        if tv.markedTextRange != nil {
+        if tv.markedTextRange != nil,
+           abs(w - tv.bounds.width) < 0.5 {
             (tv as? EditorTextView)?.compose.frozenH = h
+            (tv as? EditorTextView)?.compose.frozenW = w
         }
         if !sigKey.isEmpty {
             context.coordinator.sizeCacheSig = sigKey

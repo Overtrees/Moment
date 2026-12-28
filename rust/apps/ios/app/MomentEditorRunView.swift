@@ -176,8 +176,13 @@ struct RunTextView: UIViewRepresentable {
         let h = tv.sizeThatFits(CGSize(
             width: w,
             height: .greatestFiniteMagnitude)).height
-        if tv.markedTextRange != nil {
+        // 冻结写侧宽守卫（283）：探宽/nil 提议
+        // 量测不写冻结账，只栏宽（≈bounds 宽）
+        // 量测播种，防异宽高污染帧高跳变。
+        if tv.markedTextRange != nil,
+           abs(w - tv.bounds.width) < 0.5 {
             (tv as? EditorTextView)?.compose.frozenH = h
+            (tv as? EditorTextView)?.compose.frozenW = w
             (tv as? EditorTextView)?.compose
                 .foldPending = false
         }

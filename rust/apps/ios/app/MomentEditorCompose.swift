@@ -19,6 +19,7 @@ struct ComposeSession {
     var markedStorageLen = 0
     // 量测冻结账：同行恒回冻结高、折行放行。
     var frozenH: CGFloat = -1
+    var frozenW: CGFloat = -1
     var caretTop: CGFloat = -1
     var foldPending = false
     var foldMarkedLen = 0
@@ -141,7 +142,8 @@ struct ComposeSession {
     func frozenHeight(width w: CGFloat,
                       boundsW: CGFloat) -> CGFloat? {
         guard !foldPending, frozenH > 0,
-              abs(w - boundsW) < 0.5
+              abs(w - boundsW) < 0.5,
+              frozenW <= 0 || abs(w - frozenW) < 0.5
         else { return nil }
         return frozenH
     }
@@ -166,6 +168,16 @@ extension UITextInput {
         let lastUnit: UInt16? =
             end > 0 && end <= ns.length
             ? ns.character(at: end - 1) : nil
+        // 提交拍先落布局再重断言（283 外查候
+        // 选并入）：TextKit 惰性布局未落定时
+        // caret 显示帧认旧字形停末字左侧，sel
+        // 数值精确与显示帧分叉。ensureLayout
+        // 认提交区+layoutIfNeeded 同拍落定。
+        if let tv = self as? UITextView,
+           let lm = tv.textLayoutManager {
+            lm.ensureLayout(for: lm.documentRange)
+            tv.layoutIfNeeded()
+        }
         inputDelegate?.selectionWillChange(self)
         if let prevOff = ComposeSession
             .reassertPrev(end: end,
