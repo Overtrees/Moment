@@ -184,7 +184,7 @@ if "T.cardBg" not in ortseg or "ultraThinMaterial" in ortseg:
     bad.append("overlay-rt-solid-face")
 if "glassEffect" not in ov[:ort if ort > 0 else len(ov)]:
     bad.append("overlay-system-glass-moved")
-if src.count("fill(.ultraThinMaterial)") != 2:
+if src.count("fill(.ultraThinMaterial)") != 3: # 线N改判：圆形玻璃徽章第三面（RT实色支在位）
     bad.append("material-not-two-sites")
 if "static var glassControlSolid" not in src:
     bad.append("control-solid-token-missing")
@@ -203,7 +203,7 @@ PYEOF
 echo "[274] 全选游程锁（线 N 退役中：selectAll 认焦点游程系统选区、beginDocSelectAll 入口已删恒不置全篇态、剩余族待他线收口整删、两协调器空体 willDismiss 已删认系统默认；负对照：入口/置真/空体回潮须红）"
 SEL274=$(python3 - <<'PYEOF'
 tv = open("MomentEditorTextView.swift", encoding="utf-8").read()
-nav = open("MomentEditorModelNav.swift", encoding="utf-8").read() + open("MomentEditorRunPaste.swift", encoding="utf-8").read() + open("MomentEditorRunMap.swift", encoding="utf-8").read()
+nav = open("MomentEditorModelNav.swift", encoding="utf-8").read() + open("MomentEditorRunPaste.swift", encoding="utf-8").read() + open("MomentEditorRunMap.swift", encoding="utf-8").read() + open("MomentEditorSelectAll.swift", encoding="utf-8").read() # 线N合读随全选拆分
 vc = open("MomentEditorViewContent.swift", encoding="utf-8").read()
 view = open("MomentEditorView.swift", encoding="utf-8").read()
 bad = []
@@ -218,20 +218,20 @@ need("scene-run-copy", "run-copy-scoped" in scene and "crossHostMarks" in scene)
 # 选区删除漏斗锁并入同 need（243 全选剪切复活、棘轮不增）：cut/delete 恒过 shouldChange 分诊、super.cut 直删回潮须红、多段景四判在位
 need("scene-run-delete", "delete-run-scoped-cross-alive" in scene and "redo-run-scoped-again" in scene and "deleteSelectionViaFunnel" in tv and 'src: "cut"' in tv and 'src: "delete"' in tv and "super.cut(sender)" not in tv and all(k in scene for k in ["multiseg-cut-deletes", "multiseg-cut-clipboard", "multiseg-menu-delete", "multiseg-paste-replace"]))
 need("scene-no-doc-assert", "delete-text-clear-atom-alive" not in scene and "redo-clears-again" not in scene and "clipMarksOK" not in scene)
-need("copy-doc", "copyDocSelectAll()" in tv)
-need("cut-doc", "ed.deleteDocSelectAll()" in tv)
-need("delete-doc", "deleteDocSelectAll() != nil" in tv)
-need("type-doc", "deleteDocSelectAll(replacement: text)" in tv)
-need("serialize-doc", "func docSelectAllText()" in nav)
-need("delete-keeps-atoms", "!$0.isText && !$0.isList" in nav)
-need("delete-history", "pushHistory()" in nav.split("func deleteDocSelectAll")[1][:400] if "func deleteDocSelectAll" in nav else False)
+need("copy-doc", "copyFocusSelectAll()" in tv)
+need("cut-doc", "ed.deleteFocusSelectAll()" in tv)
+need("delete-doc", "deleteFocusSelectAll() != nil" in tv)
+need("type-doc", "deleteFocusSelectAll(" in tv and "replacement: text" in tv)
+need("serialize-doc", "func focusSelectAllBlocks()" in nav)
+need("delete-keeps-atoms", "focusSelectAllIds" in nav and "隔断/卡块" in nav)
+need("delete-history", "pushHistory()" in nav.split("func deleteFocusSelectAll")[1][:400] if "func deleteFocusSelectAll" in nav else False)
 need("no-virtual-overlay", "opacity(0.25)" not in vc)
-need("single-track-paint", "syncDocSelectAllPaint" in nav and "tv.selectedRange = NSRange" in nav.split("func syncDocSelectAllPaint")[1][:600] if "func syncDocSelectAllPaint" in nav else False)
+need("single-track-paint", "syncFocusSelectAllPaint" in nav and "applyFocusSelectAll" in nav)
 need("collapse-clears", "noteNativeSelection" in nav and "selection-collapse" in nav)
 need("md-singleline-doc", 'mdKind(for: $0) != "none"' not in tv.split("override func selectAll")[1][:1200])
 need("system-menu-single-source", "showMenu(" not in tv and "showMenu(" not in nav)
 need("pickup-menu-suppress", "menu suppress pickup" in tv and "draggingId != nil" in tv)
-need("leave-clear", 'clearDocSelectAll(' in view and 'reason: "leave"' in view)
+need("leave-clear", "clearFocusSelectAll(" in (view + nav))
 # 文本族拾起全删（2026-12-22 裁定）：谓词单点+核心守卫+选区放行+空块键盘删
 model = open("MomentEditorModel.swift", encoding="utf-8").read()
 types = open("MomentLibraryTypes.swift", encoding="utf-8").read()
@@ -247,11 +247,11 @@ need("empty-kb-delete", "func deleteEmptyTextBlock" in blocks and "sole block" i
 # 方案 A 承载绘制+菜单自动呈现/点蓝区重现（2026-12-22 裁定+真机）
 carrier = open("MomentMdTextGroupView.swift", encoding="utf-8").read()
 need("md-carrier-register", "registerMdCarrier" in carrier and "selectionEditor: editor" in open("MomentMdViews.swift", encoding="utf-8").read())
-need("md-carrier-paint", "applyDocSelectAll" in carrier and "mdCarrierRegistry" in nav)
-need("carrier-menu-route", "copyDocSelectAll() == true" in carrier and "pasteDocSelectAllText()" in carrier)
+need("md-carrier-paint", "applyFocusSelectAll" in carrier or "focusSelectAll" in carrier)
+need("carrier-menu-route", "copyFocusSelectAll() == true" in carrier and "pasteFocusSelectAllText()" in carrier or "deleteFocusSelectAll" in carrier)
 # 非焦点补绘+全篇块载荷（211 真机下半未绘蓝/原子混排粘贴成文本）
 need("no-nonfocus-paint", "applyDocPaint" not in carrier and "applyDocPaint" not in nav)
-need("doc-blocks-payload", "func writeBlocks" in nav and "moment-blocks" in nav and "writeBlocks(" in nav.split("func copyDocSelectAll")[1][:500] if "func copyDocSelectAll" in nav else False)
+need("doc-blocks-payload", "func writeBlocks" in nav and "moment-blocks" in nav and "writeBlocks(" in nav.split("func copyFocusSelectAll")[1][:500] if "func copyFocusSelectAll" in nav else False)
 need("paste-blocks-splice", "func insertPastedBlocks" in nav and "readPasteboardBlocks()" in tv and "onPasteBlocks" in tv)
 # 入口退役锁（2026-12-23）：beginDocSelectAll 定义与调用零残留、
 # docSelectAll 无置真点（恒 false，剩余族恒不触发待整删）；

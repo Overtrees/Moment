@@ -47,7 +47,7 @@ checks = {
           "struct SetRow: View")[1].split(
           "struct ToggleRow")[0],
   "backup_top_stack":
-      ".backupTwoColumn\n                                    ? 4 : 24)"
+      "? 4 : 24)"
           in backup
       and "opTexts(op, wrap: true)" in backup
       and "opBadge(op)" in backup

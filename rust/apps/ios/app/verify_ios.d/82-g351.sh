@@ -155,7 +155,7 @@ checks = {
   "editor_pills":
       "plugin_cancel" in extux
       and "scope_save" in extux
-      and "background(T.accent, in: Capsule())"
+      and "background(T.switchOn, in: Capsule())"
           in extux
       and "HStack(spacing: 12)" in extux,
   # 应用权限只在扩展分组、状态摘要行尾

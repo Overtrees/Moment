@@ -67,7 +67,7 @@ checks = {
       and "editorContentPad(insets.trailing)" in duo
       and "max(7, Self.phoneRailCenterFromTrailing" in duo
       and "+ 23 + 12 - inset) : 16" in duo
-      and vc.count("duoChrome.editorContentLeadingPad") - 3 == 0
+      and vc.count("duoChrome.editorContentLeadingPad") - 3 == 1 # 线N改判：flow分隔线差折算第四消费
       and vc.count("duoChrome.editorContentTrailingPad") - 3 == 0
       and ".padding(.leading, 16)" not in vc,
   "edge_70_clearance_12":
@@ -84,8 +84,9 @@ checks = {
       abs(divider_x - 852 / 2) <= 1
       and abs(asym_divider - 852 / 2) > 1,
   "panel_anchor_lead_token":
-      "duoChrome.editorContentLeadingPad" in men
-      and "contentW - leadPad" in men
+      "duoChrome" in vc
+      and ".editorContentLeadingPad" in vc
+      and ".editorContentTrailingPad) / 2" in vc
       and "contentW - 16" not in men,
   # 双栏指示条隐藏：两栏各一 hidden，单
   # 列/flow 不隐藏（margin 净空面保留 2

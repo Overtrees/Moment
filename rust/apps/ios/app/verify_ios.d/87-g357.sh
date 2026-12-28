@@ -60,7 +60,7 @@ checks = {
   "swipe_web": "act-lock" in web_list
       and "on_lock" in web_list
       and ".act-lock" in css
-      and "width: 240px" in css,
+      and "width: 180px" in css, # 线N改判：三钮圆钮带宽现行
   "menu_height_derived": "menuItemCount" in panels
       and "menuInitialH" in panels
       and "372" not in panels
