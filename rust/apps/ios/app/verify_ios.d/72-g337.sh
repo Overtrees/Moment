@@ -74,10 +74,10 @@ checks = {
       and 'IconCategory.color("connector")' in perm
       # 改判（19:43 权限请求）：摘要卡在上，
       # 双列请求/已声明两组栏顶统一 16。
-      and 'requestKinds, 16)' in perm
-      and "PermKind.declaredKinds," in perm
+      and 'requestItems, 16)' in perm
+      and "declaredItems," in perm
       and ".settingsTwoColumn ? 16 : 24" not in perm
-      and "statusWord(kind, status)" in perm
+      and "statusWord(item, status)" in perm
       and "spacing: 11" not in perm
       and "color: T.accent" not in perm,
   # 改判（2026-12-27 日志分类四条）：等级

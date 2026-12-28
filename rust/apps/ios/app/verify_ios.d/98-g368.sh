@@ -27,13 +27,13 @@ checks = {
   "summary_in_use":
       '"perm.split_line"' in summary
       and '"perm.in_use_title"' in summary
-      and "inUseKinds" in summary
-      and "row(inUseKinds[idx])" in summary,
-  # 请求组认 requestKinds（grant 减已授权
-  # 单点 isInUse），不再直呈 grantKinds 全集。
+      and "inUseItems" in summary
+      and "row(inUseItems[idx])" in summary,
+  # 请求组认 requestItems（声明表分组解析
+  # 减已授权、单点 isInUse），不直呈全集。
   "request_hides_granted":
-      "private var requestKinds" in permv
-      and "filter { !isInUse($0) }" in permv
+      "private var requestItems" in permv
+      and "PermItem.items(in: .request" in permv
       and '"perm.group_request"' in permv
       and "PermKind.grantKinds, 16" not in permv
       and "group_grant" not in permv,

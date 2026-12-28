@@ -50,8 +50,12 @@ checks = {
       and '"settings.diag"' not in root
       and "menu.twopane" not in tsize
       and "SettingsLiveToggleRow" not in tsize
-      and ".notifications, .location,"
-          in code("MomentPermissions.swift")
+      # 分期二改判：全集含通知/定位认声明
+      # 表首两行（表序通知在定位前）。
+      and code("MomentPermissions.swift").find(
+              "kind: .notifications")
+          < code("MomentPermissions.swift").find(
+              "kind: .location")
       and "bridge.records_diag_title" in bridge,
   # 3 应用权限在扩展卡扩展项下方唯一。
   "perm_in_extensions":

@@ -69,10 +69,15 @@ checks = {
   # 血统改判（2026-12-27 19:43，锁368）：
   # 摘要卡正在被使用+AI描述保留，权限请求
   # 组只留未授权+已声明2。
-  "perm_full": "grantKinds" in perm
-      and "declaredKinds" in perm
+  # 分期二改判：全集认声明表（授权组+已声
+  # 明组表行），旧三集合零残留。
+  "perm_full": "static let table: [PermItem]" in perm
+      and "group: .declared" in perm
       and "activeKinds" not in perm
-      and "unusedKinds" in perm
+      and "unused: true" in perm
+      and "grantKinds" not in perm
+      and "declaredKinds" not in perm
+      and "unusedKinds" not in perm
       and "unusedSection" not in permv
       and "userWordKey" in perm
       and "summaryCard" in permv
@@ -82,8 +87,8 @@ checks = {
       and '"perm.in_use_title"' in permv
       and "showBridge" not in permv,
   "perm_unused_no_request":
-      "!PermKind.unusedKinds.contains(kind)"
-          in permv,
+      "hasRequestSurface && !unused" in perm
+      and "item.showsRequest(status)" in permv,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

@@ -320,7 +320,7 @@ struct DiagView: View {
                                 ui.todaySnap,
                                 selected: ui.category)
                         let headCount =
-                            ui.category == .all
+                            ui.category.kind == .all
                             ? ui.todaySnap.count
                             : (summaries.first?.count
                                ?? 0)

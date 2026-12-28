@@ -2978,7 +2978,7 @@ REGISTRY = [
     ("MomentBridgeSettings.swift", "ui.keyCopied"),
     ("MomentBridgeSettings.swift", "ui.confirmRevoke"),
     ("MomentHomeHeader.swift", "CompactTitle"),
-    ("MomentPermissions.swift", "rowContent(kind, status)"),
+    ("MomentPermissionsView.swift", "rowContent(item, status)"),
     ("MomentSettingsLanguage.swift", "rowCard("),
     ("MomentBridgePluginStoreFilter.swift", "categoryRow("),
 ]

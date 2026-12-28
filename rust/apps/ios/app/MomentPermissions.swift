@@ -31,102 +31,314 @@ import Network
 import ActivityKit
 #endif
 
-/// 权限项全集（与报告三态表逐行对应）。grant 组
-/// 进「需要授权」节，declared 组进「已声明的能力」
-/// 节（无用户授权面，只显已声明状态）。
+/// 权限项声明表（分期二骨架化单源）：每行
+/// {kind,id,titleKey,noteKey,icon,分组,状态探针,
+/// 请求动作} 加呈现派生字段（tone/gate/noteRule/
+/// unused/consequenceKey）。视图渲染/分组/计数、
+/// 状态真读与请求分发全认本表；新增权限项只加
+/// 表行 + 探针/请求枚举 case（switch 穷举逼补
+/// 实现），不改渲染。现行 12 项 + 已声明 2 项的
+/// 行为/文案/顺序与骨架化前逐字不变（Face ID
+/// 注为笔记锁定用途、恒显）。Web 同表同序见
+/// rust/apps/web/src/permissions.rs（平台无对应
+/// 物行在表内标注、不渲染不假行）。
+/// 分组口径：表行 group 为基准组——授权组行基准
+/// .request、已授权时 resolvedGroup 升 .inUse
+/// （正在被使用），已声明行恒 .declared。
+enum PermGroup {
+    case inUse, request, declared
+}
+
+/// 状态探针（PermCenter.refreshOne 认此分发；
+/// 本地网络无状态接口、探针即请求面，不进
+/// refreshAll 自动真读，口径见探针段注）。
+enum PermProbe {
+    case notifications, location, camera, photoRead
+    case photoAdd, microphone, faceID, localNetwork
+    case calendar, reminders, liveActivities, siri
+    case declared
+    var autoRefresh: Bool { self != .localNetwork }
+}
+
+/// 请求动作（PermCenter.request 认此分发；
+/// 实况无弹窗走系统设置深链、全 App 仅此一类；
+/// 已声明两项无请求面）。
+enum PermRequest {
+    case notifications, location, camera, photoRead
+    case photoAdd, microphone, faceID, localNetwork
+    case calendar, reminders, siri
+    case openSettings, none
+}
+
+/// 请求钮状态门：未定才出（已授权/已拒绝不出
+/// 钮——系统不会再弹）；Face ID 以「不可用」为
+/// 出钮条件（评估即触发面）；本地网络探针进行
+/// 中不出（其行另由 unused 抑制，见表行）。
+enum PermRequestGate {
+    case notDetermined, unavailable, notProbing
+    func allows(_ status: PermStatus) -> Bool {
+        switch self {
+        case .notDetermined:
+            return status == .notDetermined
+        case .unavailable:
+            return status == .unavailable
+        case .notProbing:
+            return status != .probing
+        }
+    }
+}
+
+/// 行注显示规则：功能说明注恒显；「暂无功能使
+/// 用」注未请求态不显、请求后才显（用户
+/// 2026-11-28 装机反馈改判，文案逐字不动）；
+/// 本地网络探针启动后才显。
+enum PermNoteRule {
+    case always, afterRequest, afterProbe
+}
+
+/// 行图标分类色（272 批）：创作面 create、系统
+/// 运维 data、安全/网络 diag、Siri connector、
+/// 通知 danger、定位 locationDiag；色值映射在
+/// PermissionsView.iconColor 单点认令牌。
+enum PermIconTone {
+    case create, diag, connector, danger
+    case locationDiag, data
+}
+
+struct PermItem {
+    let kind: PermKind
+    let id: String
+    let titleKey: String
+    let noteKey: String
+    let icon: String
+    let tone: PermIconTone
+    let group: PermGroup
+    let probe: PermProbe
+    let request: PermRequest
+    let gate: PermRequestGate
+    let noteRule: PermNoteRule
+    /// 暂无功能使用：不出请求钮（Face ID 已由笔
+    /// 记锁定使用，不在此列）。
+    let unused: Bool
+    /// 已拒绝/受限制/已关闭时的行注键（逐项后果
+    /// 说明，余项认通用句）。
+    let consequenceKey: String
+
+    var hasRequestSurface: Bool {
+        request != .none && request != .openSettings
+    }
+    func resolvedGroup(_ status: PermStatus)
+        -> PermGroup {
+        if group == .declared { return .declared }
+        return status.isInUse ? .inUse : .request
+    }
+
+    func showsRequest(_ status: PermStatus) -> Bool {
+        hasRequestSurface && !unused
+            && gate.allows(status)
+    }
+
+    func showsNote(_ status: PermStatus) -> Bool {
+        switch noteRule {
+        case .always:
+            return true
+        case .afterProbe:
+            return status != .unknown
+        case .afterRequest:
+            switch status {
+            case .granted, .denied, .restricted,
+                 .writeOnly, .limited:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    /// 声明表全集（顺序即呈现顺序：授权组 12 项
+    /// 在前、已声明 2 项在后，与骨架化前
+    /// grantKinds + declaredKinds 逐项同序）。
+    /// 图标优先取全 App 已在用的符号（相册两
+    /// 项、清单、定位均有现行使用点），余为部
+    /// 署目标内长期可用的系统符号。
+    static let table: [PermItem] = [
+        PermItem(kind: .notifications, id: "notifications",
+            titleKey: "perm.item_notifications",
+            noteKey: "perm.note_notifications",
+            icon: Icons.bellBadge, tone: .danger,
+            group: .request, probe: .notifications,
+            request: .notifications, gate: .notDetermined,
+            noteRule: .always, unused: false,
+            consequenceKey: "perm.consequence_notifications"),
+        PermItem(kind: .location, id: "location",
+            titleKey: "perm.item_location",
+            noteKey: "perm.note_location",
+            icon: Icons.location, tone: .locationDiag,
+            group: .request, probe: .location,
+            request: .location, gate: .notDetermined,
+            noteRule: .always, unused: false,
+            consequenceKey: "perm.consequence_location"),
+        PermItem(kind: .camera, id: "camera",
+            titleKey: "perm.item_camera",
+            noteKey: "perm.note_camera",
+            icon: Icons.camera, tone: .create,
+            group: .request, probe: .camera,
+            request: .camera, gate: .notDetermined,
+            noteRule: .afterRequest, unused: true,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .photoRead, id: "photo_read",
+            titleKey: "perm.item_photo_read",
+            noteKey: "perm.note_photo_read",
+            icon: Icons.photoOnRectangleAngled,
+            tone: .create, group: .request,
+            probe: .photoRead, request: .photoRead,
+            gate: .notDetermined,
+            noteRule: .afterRequest, unused: true,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .photoAdd, id: "photo_add",
+            titleKey: "perm.item_photo_add",
+            noteKey: "perm.note_photo_add",
+            icon: Icons.photoBadgePlus, tone: .create,
+            group: .request, probe: .photoAdd,
+            request: .photoAdd, gate: .notDetermined,
+            noteRule: .afterRequest, unused: true,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .microphone, id: "microphone",
+            titleKey: "perm.item_microphone",
+            noteKey: "perm.note_microphone",
+            icon: Icons.mic, tone: .create,
+            group: .request, probe: .microphone,
+            request: .microphone, gate: .notDetermined,
+            noteRule: .afterRequest, unused: true,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .faceID, id: "faceid",
+            titleKey: "perm.item_faceid",
+            noteKey: "perm.note_faceid",
+            icon: Icons.faceid, tone: .diag,
+            group: .request, probe: .faceID,
+            request: .faceID, gate: .unavailable,
+            noteRule: .always, unused: false,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .localNetwork, id: "local_network",
+            titleKey: "perm.item_local_network",
+            noteKey: "perm.note_local_network",
+            icon: Icons.network, tone: .diag,
+            group: .request, probe: .localNetwork,
+            request: .localNetwork, gate: .notProbing,
+            noteRule: .afterProbe, unused: true,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .calendar, id: "calendar",
+            titleKey: "perm.item_calendar",
+            noteKey: "perm.note_calendar",
+            icon: Icons.calendar, tone: .data,
+            group: .request, probe: .calendar,
+            request: .calendar, gate: .notDetermined,
+            noteRule: .afterRequest, unused: true,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .reminders, id: "reminders",
+            titleKey: "perm.item_reminders",
+            noteKey: "perm.note_reminders",
+            icon: Icons.checklist, tone: .data,
+            group: .request, probe: .reminders,
+            request: .reminders, gate: .notDetermined,
+            noteRule: .afterRequest, unused: true,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .liveActivities,
+            id: "live_activities",
+            titleKey: "perm.item_live_activities",
+            noteKey: "perm.note_live_activities",
+            icon: Icons.timer, tone: .data,
+            group: .request, probe: .liveActivities,
+            request: .openSettings, gate: .notDetermined,
+            noteRule: .always, unused: false,
+            consequenceKey: "perm.consequence_live"),
+        PermItem(kind: .siri, id: "siri",
+            titleKey: "perm.item_siri",
+            noteKey: "perm.note_siri",
+            icon: Icons.waveform, tone: .connector,
+            group: .request, probe: .siri,
+            request: .siri, gate: .notDetermined,
+            noteRule: .always, unused: false,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .background, id: "background",
+            titleKey: "perm.item_background",
+            noteKey: "perm.note_background",
+            icon: Icons.arrowTriangle2Circlepath,
+            tone: .data, group: .declared,
+            probe: .declared, request: .none,
+            gate: .notDetermined, noteRule: .always,
+            unused: false,
+            consequenceKey: "perm.consequence_generic"),
+        PermItem(kind: .pushEnv, id: "push_env",
+            titleKey: "perm.item_push_env",
+            noteKey: "perm.note_push_env",
+            icon: Icons.paperplane, tone: .data,
+            group: .declared, probe: .declared,
+            request: .none, gate: .notDetermined,
+            noteRule: .always, unused: false,
+            consequenceKey: "perm.consequence_generic"),
+    ]
+
+    static func item(for kind: PermKind) -> PermItem {
+        // 表为全集单源：每 kind 恰一行（断言锁
+        // 覆盖与唯一，缺行即编程错误）。
+        table.first { $0.kind == kind }!
+    }
+
+    /// 授权组全集（计数口径：已声明组无授权面、
+    /// 不入计数）。
+    static var grantItems: [PermItem] {
+        table.filter { $0.group != .declared }
+    }
+    static var declaredItems: [PermItem] {
+        table.filter { $0.group == .declared }
+    }
+
+    /// 按当前状态解析分组取行（正在被使用/权限
+    /// 请求/已声明，表序不变）。
+    static func items(
+        in group: PermGroup,
+        statuses: [PermKind: PermStatus]
+    ) -> [PermItem] {
+        table.filter {
+            $0.resolvedGroup(
+                statuses[$0.kind] ?? .unknown) == group
+        }
+    }
+
+    /// 摘要计数单点（权限页摘要卡与设置行共用）：
+    /// 已开启/总数/已拒绝认授权组全集与用户面
+    /// 四词收敛口径。
+    static func summaryCounts(
+        statuses: [PermKind: PermStatus]
+    ) -> (ok: Int, total: Int, denied: Int) {
+        let grant = grantItems.map {
+            statuses[$0.kind] ?? .unknown
+        }
+        return (
+            ok: grant.filter {
+                $0.userWordKey == "perm.status_on"
+            }.count,
+            total: grantItems.count,
+            denied: grant.filter {
+                $0.userWordKey
+                    == "perm.status_off_word"
+            }.count)
+    }
+}
+
+/// 权限项身份（状态字典键与 Diag token 的载
+/// 体；呈现/分组/探针/请求全认 PermItem 表行，
+/// 本枚举不另存映射）。
 enum PermKind: String, CaseIterable {
     case notifications, location, camera, photoRead,
          photoAdd, microphone, faceID, localNetwork,
          calendar, reminders, liveActivities, siri
     case background, pushEnv
 
-    static let grantKinds: [PermKind] = [
-        .notifications, .location, .camera, .photoRead,
-        .photoAdd, .microphone, .faceID, .localNetwork,
-        .calendar, .reminders, .liveActivities, .siri,
-    ]
-    static let declaredKinds: [PermKind] = [.background, .pushEnv]
-    /// 暂无功能使用 7 项：全集呈现中不出请求钮。
-    /// Face ID 已由笔记锁定使用（解锁验证），
-    /// 不在此列、不可用时出请求钮触发系统同意面。
-    static let unusedKinds: [PermKind] = [
-        .camera, .photoRead, .photoAdd, .microphone,
-        .localNetwork, .calendar, .reminders,
-    ]
-
+    var item: PermItem { PermItem.item(for: self) }
     /// Diag 打点 token（不本地化，与 SET 域口径同）。
-    var token: String {
-        switch self {
-        case .notifications: return "notifications"
-        case .location: return "location"
-        case .camera: return "camera"
-        case .photoRead: return "photo_read"
-        case .photoAdd: return "photo_add"
-        case .microphone: return "microphone"
-        case .faceID: return "faceid"
-        case .localNetwork: return "local_network"
-        case .calendar: return "calendar"
-        case .reminders: return "reminders"
-        case .liveActivities: return "live_activities"
-        case .siri: return "siri"
-        case .background: return "background"
-        case .pushEnv: return "push_env"
-        }
-    }
-
-    var titleKey: String { "perm.item_" + token }
-    var noteKey: String { "perm.note_" + token }
-
-    /// 行图标（SF Symbol，设置族行图标体系）：优先
-    /// 取全 App 已在用的符号（相册两项、清单、定位
-    /// 均有现行使用点），余为部署目标（16.0）内长
-    /// 期可用的系统符号，与各项系统设置面语义对应。
-    var icon: String {
-        switch self {
-        case .notifications: return Icons.bellBadge
-        case .location: return Icons.location
-        case .camera: return Icons.camera
-        case .photoRead: return Icons.photoOnRectangleAngled
-        case .photoAdd: return Icons.photoBadgePlus
-        case .microphone: return Icons.mic
-        case .faceID: return Icons.faceid
-        case .localNetwork: return Icons.network
-        case .calendar: return Icons.calendar
-        case .reminders: return Icons.checklist
-        case .liveActivities: return Icons.timer
-        case .siri: return Icons.waveform
-        case .background: return Icons.arrowTriangle2Circlepath
-        case .pushEnv: return Icons.paperplane
-        }
-    }
-
-    /// 请求钮可见性（状态相关部分在 PermCenter 侧
-    /// 的当前状态上判）：本类是否具备请求面。
-    var hasRequestSurface: Bool {
-        self != .background && self != .pushEnv
-            && self != .liveActivities
-    }
-
-    /// 行注是否为「暂无功能使用」类（与五语
-    /// perm.note_* 现行文案逐项对应：七项的注即
-    /// 该句、文案逐字不动；余六项为功能说明、
-    /// 恒显，Face ID 注为笔记锁定用途）。远程推送原亦为该句，经已声明组
-    /// 归类改判（声明+账号侧配套，见
-    /// fix_permissions_feedback63.md）注文案已
-    /// 改写为真实状态说明，归功能说明注、不在
-    /// 此列。本类行注的显示条件见
-    /// PermissionsView.showsNote（用户 2026-11-28
-    /// 装机反馈改判：未请求态不显、请求后才显）。
-    var noteIsNoFeature: Bool {
-        switch self {
-        case .calendar, .camera, .localNetwork,
-             .microphone, .photoAdd, .photoRead,
-             .reminders:
-            return true
-        default:
-            return false
-        }
-    }
+    var token: String { item.id }
 }
 
 /// 授权状态（呈现与 Diag 共用一套枚举，token 为
@@ -158,6 +370,18 @@ enum PermStatus {
     }
 
     var langKey: String { "perm.status_" + token }
+    /// 正在被使用判定单点：已授权类状态（含部
+    /// 分授权/仅写入/本地网络可用）入摘要卡，
+    /// 余留权限请求组（分组解析认 PermItem）。
+    var isInUse: Bool {
+        switch self {
+        case .granted, .enabled, .available,
+             .lanOK, .writeOnly, .limited:
+            return true
+        default:
+            return false
+        }
+    }
     /// 用户面四词收敛：已开启/已拒绝/未请求/不可用
     /// （已声明组例外保留已声明）。
     var userWordKey: String {
@@ -242,9 +466,9 @@ final class PermCenter: NSObject, ObservableObject,
     /// 检测」、由点按首探（点按才请求口径，
     /// 见探针段注）。
     func refreshAll() {
-        for kind in PermKind.allCases
-        where kind != .localNetwork {
-            refreshOne(kind)
+        for item in PermItem.table
+        where item.probe.autoRefresh {
+            refreshOne(item.kind)
         }
         // 本地网络复检门：已定论才自动活检
         // （已定论态下启动浏览不触发系统弹
@@ -264,7 +488,9 @@ final class PermCenter: NSObject, ObservableObject,
     /// 行，同步/异步同账）。
     private func refreshOne(_ kind: PermKind,
                             logResult: Bool = false) {
-        switch kind {
+        // 分发认表行探针（新增项加表行 + 探针
+        // case，本 switch 穷举逼补真读实现）。
+        switch kind.item.probe {
         case .notifications:
             UNUserNotificationCenter.current()
                 .getNotificationSettings {
@@ -304,7 +530,7 @@ final class PermCenter: NSObject, ObservableObject,
         case .liveActivities:
             apply(kind, liveStatus(), log: logResult)
         case .siri: apply(kind, SiriAuth.status(), log: logResult)
-        case .background, .pushEnv:
+        case .declared:
             apply(kind, .declared, log: logResult)
         }
     }
@@ -412,7 +638,9 @@ final class PermCenter: NSObject, ObservableObject,
     /// 出钮（点按无副作用的口径由可见性保证）；本
     /// 函数只对未定/可重探状态有实际动作。
     func request(_ kind: PermKind) {
-        switch kind {
+        // 分发认表行请求动作（深链/无请求面行
+        // 在 View 侧处置，本处无动作）。
+        switch kind.item.request {
         case .notifications:
             UNUserNotificationCenter.current()
                 .requestAuthorization(
@@ -474,7 +702,7 @@ final class PermCenter: NSObject, ObservableObject,
             SiriAuth.request { [weak self] s in
                 self?.apply(.siri, s, log: true)
             }
-        case .liveActivities, .background, .pushEnv:
+        case .openSettings, .none:
             break
         }
     }

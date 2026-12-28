@@ -6123,18 +6123,11 @@ fn ImagePage(
     }
 }
 
-/// 日志分类的显示名（Diag 页分类行现值、五档选项
-/// 与当日摘要行共用；rsx 格式化段内不能放 match，
-/// 故收在普通函数）。键认既有五语：全部/应用/扩展/
-/// 警告/错误，不新造同义键。
+/// 日志分类的显示名（Diag 页分类行现值、分类选
+/// 项与当日摘要行共用）：title_key 认 diag 分类
+/// 表行（CATEGORY_TABLE 单源），渲染不自持键表。
 fn diag_category_label(f: diag::CategoryFilter) -> String {
-    i18n::t(match f {
-        diag::CategoryFilter::All => "diag.level_all",
-        diag::CategoryFilter::App => "diag.filter_app",
-        diag::CategoryFilter::Extension => "diag.filter_ext",
-        diag::CategoryFilter::Warn => "diag.level_warn",
-        diag::CategoryFilter::Error => "diag.level_error",
-    })
+    i18n::t(f.title_key())
 }
 
 /// 诊断页（2026-11-25 改版；2026-12-27 用户四条）：
@@ -6238,7 +6231,7 @@ fn DiagView(
                     if *category_open.read() {
                         div { class: "diag-category-opts",
                             div { class: "seg-row",
-                                for f in diag::CategoryFilter::ALL {
+                                for f in diag::CategoryFilter::all() {
                                     button {
                                         class: if cur_category == f { "seg-btn sel" } else { "seg-btn" },
                                         key: "{f.key()}",

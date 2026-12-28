@@ -6,6 +6,14 @@ use moment_core::{
     read_backup_zip_migrated_from, BackupFile, CountingSink, Timestamp,
 };
 
+// 应用权限声明表（分期二骨架化）：与 iOS
+// PermItem.table 同表同序，设置页只呈有浏
+// 览器真权限面的支持行（通知/定位），平台
+// 无对应物行表内标注不假行。表为设置面子模
+// 块（唯一消费方在本文件）。
+#[path = "permissions.rs"]
+pub(crate) mod permissions;
+
 use crate::backup::BackupProvider;
 use crate::diag;
 use crate::i18n;
@@ -368,6 +376,19 @@ pub(crate) fn SettingsView(
     });
     let notif_label = perm_state_label(&notif_state.read());
     let geo_label = perm_state_label(&geo_state.read());
+    // 权限行渲染认声明表支持行（表序通知→定
+    // 位，状态词按行 id 取现读标签；无对应物
+    // 行不入渲染、不假行）。
+    let perm_view: Vec<(&'static permissions::PermRow, String)> =
+        permissions::supported_rows()
+            .map(|row| {
+                let label = match row.id {
+                    "notifications" => notif_label.clone(),
+                    _ => geo_label.clone(),
+                };
+                (row, label)
+            })
+            .collect();
     // 存储占用（数据卡）：笔记载荷 JSON 字节
     // 合计 + 篇数；附件 IDB 字节不在设置页同
     // 步读（回收页占用认异步尺寸单源）。
@@ -474,49 +495,50 @@ pub(crate) fn SettingsView(
                         }
                         crate::icons::RowChevron {}
                     }
-                    div { class: "about-div" }
-                    div { class: "set-row",
-                        onclick: move |_| {
-                            spawn(async move {
-                                let mut eval = document::eval(
-                                    "(async()=>{try{if(!('Notification' in window)){dioxus.send('unavailable');return}dioxus.send(await Notification.requestPermission())}catch(e){dioxus.send('unavailable')}})()",
-                                );
-                                if let Ok(v) = eval.recv::<String>().await {
-                                    diag::log("SET", &format!("notification permission {v} src=settings"));
-                                    notif_state.set(v);
+                    for (row, label) in perm_view {
+                        div { class: "about-div" }
+                        div { class: "set-row",
+                            onclick: move |_| {
+                                // 请求分发认表行 id：通知走
+                                // Notification.requestPermission、
+                                // 定位走 geolocation 首读（触发
+                                // 浏览器授权面），余支持行无
+                                // 对应请求面不动作。
+                                match row.id {
+                                    "notifications" => {
+                                        spawn(async move {
+                                            let mut eval = document::eval(
+                                                "(async()=>{try{if(!('Notification' in window)){dioxus.send('unavailable');return}dioxus.send(await Notification.requestPermission())}catch(e){dioxus.send('unavailable')}})()",
+                                            );
+                                            if let Ok(v) = eval.recv::<String>().await {
+                                                diag::log("SET", &format!("notification permission {v} src=settings"));
+                                                notif_state.set(v);
+                                            }
+                                        });
+                                    }
+                                    "location" => {
+                                        spawn(async move {
+                                            let mut eval = document::eval(
+                                                "(async()=>{try{await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));dioxus.send('granted')}catch(e){try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(_){dioxus.send('unavailable')}}})()",
+                                            );
+                                            if let Ok(v) = eval.recv::<String>().await {
+                                                diag::log("SET", &format!("geolocation permission {v} src=settings"));
+                                                geo_state.set(v);
+                                            }
+                                        });
+                                    }
+                                    _ => {}
                                 }
-                            });
-                        },
-                        SetRowIcon { name: "bell", color: "var(--icon-danger)" }
-                        div { class: "item-left",
-                            div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"perm.item_notifications\")}" }
-                            }
-                        }
-                        span { class: "set-row-state", "{notif_label}" }
-                        crate::icons::RowChevron {}
-                    }
-                    div { class: "about-div" }
-                    div { class: "set-row",
-                        onclick: move |_| {
-                            spawn(async move {
-                                let mut eval = document::eval(
-                                    "(async()=>{try{await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));dioxus.send('granted')}catch(e){try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(_){dioxus.send('unavailable')}}})()",
-                                );
-                                if let Ok(v) = eval.recv::<String>().await {
-                                    diag::log("SET", &format!("geolocation permission {v} src=settings"));
-                                    geo_state.set(v);
+                            },
+                            SetRowIcon { name: row.icon.unwrap_or_default(), color: row.tone.icon_color() }
+                            div { class: "item-left",
+                                div { class: "item-title",
+                                    span { class: "item-title-text", "{i18n::t(row.title_key)}" }
                                 }
-                            });
-                        },
-                        SetRowIcon { name: "navigation", color: "var(--icon-diag)" }
-                        div { class: "item-left",
-                            div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"perm.item_location\")}" }
                             }
+                            span { class: "set-row-state", "{label}" }
+                            crate::icons::RowChevron {}
                         }
-                        span { class: "set-row-state", "{geo_label}" }
-                        crate::icons::RowChevron {}
                     }
                 }
                 div { class: "page-gap" }

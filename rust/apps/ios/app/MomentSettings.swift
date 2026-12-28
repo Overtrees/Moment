@@ -497,8 +497,8 @@ struct SettingsView: View {
     // 限）→数据卡→指南/版本号/联系卡。编
     // 辑卡退役：双栏默认/灵动岛开关归界面
     // 视觉页编辑卡；通知卡退役：通知授权状
-    // 态在应用权限页全集（grantKinds 含通
-    // 知）；诊断入口退役：只在扩展后台任务
+    // 态在应用权限页全集（声明表授权组含
+    // 通知）；诊断入口退役：只在扩展后台任务
     // 面记录与诊断。双列按内容特性：左界面
     // 视觉+扩展（入口/状态卡），右数据+其
     // 他（记录/信息卡），行数 2+2 对 3+3。
@@ -549,16 +549,13 @@ struct SettingsView: View {
     }
 
     private var permSummary: String {
-        let grant = PermKind.grantKinds.map {
-            permCenter.statuses[$0] ?? .unknown
-        }
-        let ok = grant.filter {
-            $0.userWordKey == "perm.status_on"
-        }.count
-        let denied = grant.filter {
-            $0.userWordKey == "perm.status_off_word"
-        }.count
-        let total = PermKind.grantKinds.count
+        // 计数认声明表摘要单点（与权限页摘要
+        // 卡同源，授权组全集口径不变）。
+        let counts = PermItem.summaryCounts(
+            statuses: permCenter.statuses)
+        let ok = counts.ok
+        let denied = counts.denied
+        let total = counts.total
         return denied > 0
             ? Lang.tf("perm.summary_denied",
                 ["ok": "\(ok)", "total": "\(total)",

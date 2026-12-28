@@ -1711,8 +1711,10 @@ sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
 sp_vis=$(sp_ln 'settings\.visual\\"')
 sp_lang=$(sp_ln 'settings\.language\\"')
 sp_ext=$(sp_ln 'settings\.extensions\\"')
-sp_notif=$(sp_ln 'perm\.item_notifications\\"')
-sp_loc=$(sp_ln 'perm\.item_location\\"')
+sp_notif=$(sp_ln 'supported_rows')
+sp_loc=$(sp_ln 'for (row, label) in perm_view')
+perm_notif=$(grep -n 'item_notifications' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
+perm_loc=$(grep -n 'item_location' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
 sp_bak=$(sp_ln 'settings\.backup\\"')
 sp_guide=$(sp_ln 'guide\.title\\"')
 sp_ver=$(sp_ln 'settings\.version\\"')
@@ -1728,6 +1730,9 @@ if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
    && [ "$sp_ext" -lt "$sp_notif" ] \
    && [ "$sp_notif" -lt "$sp_loc" ] \
    && [ "$sp_loc" -lt "$sp_bak" ] \
+   && [ -n "$perm_notif" ] && [ -n "$perm_loc" ] \
+   && [ "$perm_notif" -lt "$perm_loc" ] \
+   && [ "$perm_notif" -lt "$perm_loc" ] \
    && [ "$sp_bak" -lt "$sp_guide" ] \
    && [ "$sp_guide" -lt "$sp_ver" ] \
    && [ "$sp_bg" -lt "$sp_font" ] \
@@ -9622,13 +9627,13 @@ if settings.count("on_visual.call") != 1 \
 # 应用权限在扩展卡扩展项下方（条3/4/7）：扩展行
 # <通知<定位<数据卡，且无权限组/通知组/入口行
 _seq = [settings.find(k) for k in
-        ("settings.extensions\\\"", "perm.item_notifications",
-         "perm.item_location", "set-g-data")]
+        ("settings.extensions\\\"", "supported_rows",
+         "for (row, label) in perm_view", "set-g-data")]
 if any(x < 0 for x in _seq) or _seq != sorted(_seq):
     fail.append(f"应用权限未在扩展项下方 {_seq}")
 for needle in ("notification_permission",
-               "perm.item_notifications",
-               "perm.item_location"):
+               "supported_rows",
+               "for (row, label) in perm_view"):
     if needle not in settings:
         fail.append("设置权限面缺 " + needle)
 # AI 四层只在扩展面板 2x2 格、只呈授予状态
@@ -10164,22 +10169,41 @@ main = rd("rust/apps/web/src/main.rs")
 diag = rd("rust/apps/web/src/diag.rs")
 settings = rd("rust/apps/web/src/settings.rs")
 panels = rd("rust/apps/web/styles/panels.css")
-# 一 分类五档同值同序（原生 DiagViewFilter rawValue）
-for needle in ('CategoryFilter::All => "all"', 'CategoryFilter::App => "app"',
-               'CategoryFilter::Extension => "ext"',
-               'CategoryFilter::Warn => "warn"',
-               'CategoryFilter::Error => "error"',
-               "pub const ALL: [CategoryFilter; 5]",
+# 一 分类五档认声明表（分期二骨架化：CATEGORY_TABLE
+# 与 iOS diagCategoryTable 同表同序，锁 [352] 对账；
+# 渲染/筛选/摘要全认表，枚举 switch 退役）
+for needle in ("pub const CATEGORY_TABLE",
+               'id: "all"', 'id: "app"', 'id: "ext"',
+               'id: "warn"', 'id: "error"',
+               'title_key: "diag.level_all"',
+               'title_key: "diag.filter_app"',
+               'title_key: "diag.filter_ext"',
+               'title_key: "diag.level_warn"',
+               'title_key: "diag.level_error"',
+               "kind: CategoryKind::All",
+               "kind: CategoryKind::App",
+               "kind: CategoryKind::Ext",
+               "levels: &[Level::Warn, Level::Error]",
+               "levels: &[Level::Error]",
                "moment_diag_category_v1", "from_legacy"):
     if needle not in diag:
-        fail.append("分类引擎缺 " + needle)
-if "diag.category" not in main or "CategoryFilter::ALL" not in main:
+        fail.append("分类表缺 " + needle)
+order = [diag.find(f'id: "{i}"')
+         for i in ("all", "app", "ext", "warn", "error")]
+if order != sorted(order) or -1 in order:
+    fail.append(f"分类表行序漂移 {order}")
+if "diag.category" not in main or "CategoryFilter::all()" not in main:
     fail.append("分类行未接线")
-# 警告含错误、错误只含错误（行为语义锁）
-if "CategoryFilter::Warn => line_level(line) >= Level::Warn" not in diag:
-    fail.append("警告分类语义漂移")
-if "CategoryFilter::Error => line_level(line) == Level::Error" not in diag:
-    fail.append("错误分类语义漂移")
+if "f.title_key()" not in main:
+    fail.append("分类名未认表行 title_key")
+for bad in ("pub enum CategoryFilter", "CategoryFilter::ALL",
+            "CategoryFilter::DETAIL",
+            '=> "diag.level_all"', '=> "diag.filter_app"'):
+    if bad in diag or bad in main:
+        fail.append("分类旧形态残留 " + bad)
+# 警告含错误、错误只含错误（level 集认表行语义锁）
+if "f.row.levels.contains(&line_level(line))" not in diag:
+    fail.append("等级分类语义漂移")
 # 二 导出全部入卡：序位 详细日志 < 导出全部 < 当天节
 pos = [main.find(k) for k in ("diag.trace_note", "diag.export_all",
                               "diag-today-head")]
@@ -10187,8 +10211,10 @@ if any(x < 0 for x in pos) or pos != sorted(pos):
     fail.append(f"导出行序位不符 {pos}")
 if "diag::export_all()" not in main or "pub fn export_all()" not in diag:
     fail.append("导出全部未接线")
-# 三 当日摘要认分类：全部四详情/选一，数量+最近
-for needle in ("category_summaries", "CategoryFilter::DETAIL",
+# 三 当日摘要认分类：全部出其余表行详情/选一，数量+最近
+for needle in ("category_summaries",
+               "selected.kind() == CategoryKind::All",
+               "c.kind() != CategoryKind::All",
                "diag.summary_detail", "diag.summary_detail_none",
                "diag-summary-card"):
     if needle not in diag and needle not in main:

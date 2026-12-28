@@ -33,13 +33,13 @@ struct PermissionsView: View {
     }
 
     private func permSection(
-        _ key: String, _ kinds: [PermKind],
+        _ key: String, _ items: [PermItem],
         _ topPad: CGFloat
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(text: Lang.t(key),
                           topPad: topPad)
-            card(kinds)
+            card(items)
         }
         .frame(maxWidth: .infinity)
     }
@@ -64,30 +64,30 @@ struct PermissionsView: View {
                     SubpageColumnSwitch(
                         twoColumn: SubpageLayout.tier
                             .settingsTwoColumn
-                            && !requestKinds.isEmpty) {
+                            && !requestItems.isEmpty) {
                         SubpageTwoColumn(
                             gutter: SubpageTier
                                 .groupGutter) {
                             permSection(
                                 "perm.group_request",
-                                requestKinds, 16)
+                                requestItems, 16)
                         } right: {
                             permSection(
                                 "perm.group_declared",
-                                PermKind.declaredKinds,
+                                declaredItems,
                                 16)
                         }
                     } single: {
                         VStack(alignment: .leading,
                                spacing: 0) {
-                            if !requestKinds.isEmpty {
+                            if !requestItems.isEmpty {
                                 permSection(
                                     "perm.group_request",
-                                    requestKinds, 16)
+                                    requestItems, 16)
                             }
                             permSection(
                                 "perm.group_declared",
-                                PermKind.declaredKinds,
+                                declaredItems,
                                 24)
                         }
                     }
@@ -107,61 +107,16 @@ struct PermissionsView: View {
                 id: "settings.permissions",
                 kind: "page",
                 instance: "-",
-                state: [
-                    "notifications": {
-                        center.statuses[.notifications]?
-                            .token ?? "unknown"
-                    },
-                    "location": {
-                        center.statuses[.location]?
-                            .token ?? "unknown"
-                    },
-                    "camera": {
-                        center.statuses[.camera]?
-                            .token ?? "unknown"
-                    },
-                    "photo_read": {
-                        center.statuses[.photoRead]?
-                            .token ?? "unknown"
-                    },
-                    "photo_add": {
-                        center.statuses[.photoAdd]?
-                            .token ?? "unknown"
-                    },
-                    "microphone": {
-                        center.statuses[.microphone]?
-                            .token ?? "unknown"
-                    },
-                    "faceid": {
-                        center.statuses[.faceID]?
-                            .token ?? "unknown"
-                    },
-                    "local_network": {
-                        center.statuses[.localNetwork]?
-                            .token ?? "unknown"
-                    },
-                    "calendar": {
-                        center.statuses[.calendar]?
-                            .token ?? "unknown"
-                    },
-                    "reminders": {
-                        center.statuses[.reminders]?
-                            .token ?? "unknown"
-                    },
-                    "live_activities": {
-                        center.statuses[.liveActivities]?
-                            .token ?? "unknown"
-                    },
-                    "background": {
-                        center.statuses[.background]?
-                            .token ?? "unknown"
-                    },
-                    "push_env": {
-                        center.statuses[.pushEnv]?
-                            .token ?? "unknown"
-                    },
-                    "siri": { center.statuses[.siri]?.token ?? "unknown" },
-                ])
+                // 逐项键认声明表 id 单源（新增
+                // 项加表行即自动入判读面）。
+                state: Dictionary(
+                    uniqueKeysWithValues:
+                        PermItem.table.map { item in
+                            (item.id, {
+                                center.statuses[item.kind]?
+                                    .token ?? "unknown"
+                            })
+                        })
         })
         .onAppear {
             DiagLog.shared.log(.trace,
@@ -175,23 +130,19 @@ struct PermissionsView: View {
         }
     }
 
-    /// 正在被使用判定单点：已授权类状态
-    /// （含部分授权/仅写入/本地网络可用）
-    /// 入摘要卡，余留权限请求组。
-    private func isInUse(_ kind: PermKind) -> Bool {
-        switch center.statuses[kind] ?? .unknown {
-        case .granted, .enabled, .available,
-             .lanOK, .writeOnly, .limited:
-            return true
-        default:
-            return false
-        }
+    /// 分组取行认声明表解析（正在被使用/权限
+    /// 请求按当前状态分流、已声明恒定，表序不
+    /// 变；判定单点在 PermStatus.isInUse）。
+    private var inUseItems: [PermItem] {
+        PermItem.items(in: .inUse,
+                       statuses: center.statuses)
     }
-    private var inUseKinds: [PermKind] {
-        PermKind.grantKinds.filter(isInUse)
+    private var requestItems: [PermItem] {
+        PermItem.items(in: .request,
+                       statuses: center.statuses)
     }
-    private var requestKinds: [PermKind] {
-        PermKind.grantKinds.filter { !isInUse($0) }
+    private var declaredItems: [PermItem] {
+        PermItem.declaredItems
     }
 
     /// 摘要 hero 全宽豁免（272 批登记）：
@@ -202,16 +153,11 @@ struct PermissionsView: View {
     /// 正在被使用项（已授权行整行移入，
     /// 请求组对应项自动隐藏）。
     private var summaryCard: some View {
-        let grant = PermKind.grantKinds.map {
-            center.statuses[$0] ?? .unknown
-        }
-        let ok = grant.filter {
-            $0.userWordKey == "perm.status_on"
-        }.count
-        let denied = grant.filter {
-            $0.userWordKey == "perm.status_off_word"
-        }.count
-        let total = PermKind.grantKinds.count
+        let counts = PermItem.summaryCounts(
+            statuses: center.statuses)
+        let ok = counts.ok
+        let denied = counts.denied
+        let total = counts.total
         return VStack(alignment: .leading, spacing: 0) {
             Text(denied > 0
                 ? Lang.tf("perm.summary_denied",
@@ -236,7 +182,7 @@ struct PermissionsView: View {
                 text: Lang.t("perm.in_use_title"),
                 topPad: 16)
                 .padding(.horizontal, 16)
-            if inUseKinds.isEmpty {
+            if inUseItems.isEmpty {
                 Text(Lang.t("perm.in_use_none"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
@@ -244,10 +190,10 @@ struct PermissionsView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
             } else {
-                ForEach(inUseKinds.indices,
+                ForEach(inUseItems.indices,
                         id: \.self) { idx in
                     if idx > 0 { rowDivider }
-                    row(inUseKinds[idx])
+                    row(inUseItems[idx])
                 }
             }
         }
@@ -263,32 +209,31 @@ struct PermissionsView: View {
     /// 分类色映射（272 批，恒 accent 退役）：
     /// 创作面 catCreate、系统运维 catOps、
     /// 安全/网络 catDiag、Siri catConnector，
-    /// 认 IconCategory 四类令牌。
+    /// 认 IconCategory 四类令牌；逐项 tone 认
+    /// 声明表行（PermIconTone），本处只认令牌
+    /// 到色值的单点映射。
     private func iconColor(
-        _ kind: PermKind) -> Color {
-        switch kind {
-        case .camera, .photoRead, .photoAdd,
-             .microphone:
+        _ item: PermItem) -> Color {
+        switch item.tone {
+        case .create:
             return IconCategory.color("create")
-        case .faceID, .localNetwork:
+        case .diag:
             return IconCategory.color("diag")
-        case .siri:
+        case .connector:
             return IconCategory.color("connector")
-        case .notifications:
+        case .danger:
             return T.iconDanger
-        case .location:
+        case .locationDiag:
             return T.iconDiag
-        case .calendar, .reminders,
-             .liveActivities, .background,
-             .pushEnv:
+        case .data:
             return T.iconData
         }
     }
-    private func card(_ kinds: [PermKind]) -> some View {
+    private func card(_ items: [PermItem]) -> some View {
         VStack(spacing: 0) {
-            ForEach(kinds.indices, id: \.self) { idx in
+            ForEach(items.indices, id: \.self) { idx in
                 if idx > 0 { rowDivider }
-                row(kinds[idx])
+                row(items[idx])
             }
         }
         .glassCard(radius: Radius.panel)
@@ -301,16 +246,17 @@ struct PermissionsView: View {
     /// 命中区 = 整行），胶囊只是行内的动作标示、
     /// 不再自成小钮；无动作行保持静态呈现。
     @ViewBuilder
-    private func row(_ kind: PermKind) -> some View {
-        let status = center.statuses[kind] ?? .unknown
-        if let act = rowAction(kind, status) {
+    private func row(_ item: PermItem) -> some View {
+        let status = center.statuses[item.kind]
+            ?? .unknown
+        if let act = rowAction(item, status) {
             Button(action: act) {
-                rowContent(kind, status)
+                rowContent(item, status)
             }
             .buttonStyle(RowPressStyle(radius: 0))
-            .accessibilityLabel(Lang.t(kind.titleKey))
+            .accessibilityLabel(Lang.t(item.titleKey))
         } else {
-            rowContent(kind, status)
+            rowContent(item, status)
         }
     }
 
@@ -318,22 +264,22 @@ struct PermissionsView: View {
     /// 实况走系统设置深链（全 App 仅此一类，PC44-4
     /// 口径不变）；余状态（已授权/已拒绝/已声明/
     /// 探针进行中）无动作、整行不可点。
-    private func rowAction(_ kind: PermKind,
+    private func rowAction(_ item: PermItem,
                            _ status: PermStatus)
         -> (() -> Void)? {
-        if kind == .liveActivities
+        if item.request == .openSettings
             || status == .denied
             || status == .restricted
             || status == .disabled {
             return { openAppSettings() }
         }
-        guard showsRequest(kind, status) else {
+        guard item.showsRequest(status) else {
             return nil
         }
-        return { center.request(kind) }
+        return { center.request(item.kind) }
     }
 
-    private func rowContent(_ kind: PermKind,
+    private func rowContent(_ item: PermItem,
                             _ status: PermStatus)
         -> some View {
         // 窄列状态词纵排（272 批）：双列状态
@@ -342,15 +288,15 @@ struct PermissionsView: View {
         HStack(alignment: .center, spacing: IconToken
             .rowSpacing(scale: SubpageLayout.tier
                 .chromeScale)) {
-            Image(systemName: kind.icon)
+            Image(systemName: item.icon)
                 .iconToken(.row,
-                           color: iconColor(kind))
+                           color: iconColor(item))
             VStack(alignment: .leading, spacing: 6) {
-                Text(Lang.t(kind.titleKey))
+                Text(Lang.t(item.titleKey))
                     .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
-                if showsNote(kind, status) {
-                    Text(noteText(kind, status))
+                if item.showsNote(status) {
+                    Text(noteText(item, status))
                         .font(FontFactory.font(size: f12, weight: .regular))
                         // 长注行距（0.55 倍字号随
                         // DT 缩放）。
@@ -358,11 +304,11 @@ struct PermissionsView: View {
                         .foregroundStyle(T.glassLabel)
                 }
                 if dual {
-                    statusWord(kind, status)
+                    statusWord(item, status)
                 }
             }
             Spacer()
-            trailing(kind, status,
+            trailing(item, status,
                      includeStatus: !dual)
         }
         .padding(.horizontal, 16
@@ -378,29 +324,17 @@ struct PermissionsView: View {
     }
 
     private func noteText(
-        _ kind: PermKind, _ status: PermStatus
+        _ item: PermItem, _ status: PermStatus
     ) -> String {
         if status == .denied || status == .restricted
             || status == .disabled {
-            switch kind {
-            case .notifications:
-                return Lang.t(
-                    "perm.consequence_notifications")
-            case .location:
-                return Lang.t(
-                    "perm.consequence_location")
-            case .liveActivities:
-                return Lang.t("perm.consequence_live")
-            default:
-                return Lang.t(
-                    "perm.consequence_generic")
-            }
+            return Lang.t(item.consequenceKey)
         }
         if status == .restricted {
-            return Lang.t(kind.noteKey) + " · "
+            return Lang.t(item.noteKey) + " · "
                 + Lang.t("perm.note_restricted")
         }
-        var base = Lang.t(kind.noteKey)
+        var base = Lang.t(item.noteKey)
         if status == .limited {
             base += " · " + Lang.t(
                 "perm.note_photo_limited")
@@ -414,86 +348,35 @@ struct PermissionsView: View {
     /// 属重复信息（2026-11-28 反馈），标示
     /// 在位时隐去；余状态词照常，值不动。
     @ViewBuilder
-    private func statusWord(_ kind: PermKind,
+    private func statusWord(_ item: PermItem,
                             _ status: PermStatus)
         -> some View {
         if !(status == .notDetermined
-             && showsRequest(kind, status)) {
+             && item.showsRequest(status)) {
             Text(Lang.t(status.userWordKey))
                 .font(FontFactory.font(size: f12, weight: .regular))
                 .foregroundStyle(statusTint(status))
         }
     }
     @ViewBuilder
-    private func trailing(_ kind: PermKind,
+    private func trailing(_ item: PermItem,
                             _ status: PermStatus,
                             includeStatus: Bool)
         -> some View {
         HStack(spacing: 10) {
             if includeStatus {
-                statusWord(kind, status)
+                statusWord(item, status)
             }
-            if showsRequest(kind, status) {
+            if item.showsRequest(status) {
                 actionMark(label: Lang.t("perm.request"))
             }
-            if kind == .liveActivities
+            if item.request == .openSettings
                 || status == .denied
                 || status == .restricted
                 || status == .disabled {
                 RowChevron(accessibilityLabel: Lang.t(
                     "perm.open_settings"))
             }
-        }
-    }
-
-    /// 行注显示条件（用户 2026-11-28 装机反馈改
-    /// 判）：功能说明注恒显；「暂无功能使用」注
-    /// （noteIsNoFeature）未请求态不显、被请求过
-    /// （状态进入请求后结果集）才显，文案逐字不
-    /// 动。结果集逐项按各框架状态面定：
-    /// - 标准授权面（日历/相机/麦克风/相册读/相
-    ///   册存/提醒）：已授权/已拒绝/受限制/仅写
-    ///   入；未请求（.notDetermined）与未读到
-    ///   （.unknown）不显；
-    /// - 本地网络：探针即请求面，未探针
-    ///   （.unknown）不显，探针启动后（检测中/
-    ///   浏览可用/已拒绝/未能确定）显；
-    /// - Face ID 注为笔记锁定用途（功能说明类），
-    ///   不入 noteIsNoFeature、恒显。
-    private func showsNote(_ kind: PermKind,
-                           _ status: PermStatus) -> Bool {
-        guard kind.noteIsNoFeature else { return true }
-        switch kind {
-        case .localNetwork:
-            return status != .unknown
-        default:
-            switch status {
-            case .granted, .denied, .restricted, .writeOnly, .limited:
-                return true
-            default:
-                return false
-            }
-        }
-    }
-
-    /// 请求钮可见性：未定状态才出（已授权/已拒绝
-    /// 不出钮——系统不会再弹，点按无意义）；Face
-    /// ID 以「不可用」为出钮条件（不可用含未定同
-    /// 意，评估即触发面）；本地网络恒可重探（探针
-    /// 进行中除外）。
-    private func showsRequest(_ kind: PermKind,
-                              _ status: PermStatus)
-        -> Bool {
-        guard kind.hasRequestSurface,
-              !PermKind.unusedKinds.contains(kind)
-        else { return false }
-        switch kind {
-        case .faceID:
-            return status == .unavailable
-        case .localNetwork:
-            return status != .probing
-        default:
-            return status == .notDetermined
         }
     }
 

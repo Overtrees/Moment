@@ -8,9 +8,12 @@
 # 控制。分类单源状态主页持有、摘要与预览
 # 共消费，应用/扩展认来源面、警告认
 # warning 级别及以上含 error、错误只认
-# error，导出恒全量。负对照：胶囊栏/等级
-# 名/等级门槛回潮、导出回独立卡、摘要或
-# 预览自持第二筛选、五语键缺失即红。
+# error，导出恒全量。分期二骨架化后五分
+# 类认声明表（diagCategoryTable，双端对
+# 账锁 [352]），渲染/筛选/摘要全认表。
+# 负对照：胶囊栏/等级名/等级门槛/枚举
+# switch 回潮、导出回独立卡、摘要或预览
+# 自持第二筛选、五语键缺失即红。
 echo "[359] 诊断日志分类四条（负对照：胶囊/等级名回潮/导出回独立卡/第二筛选即红）"
 ord359=$(python3 - <<'PYEOF'
 import json
@@ -57,9 +60,17 @@ def rows(cat):
             if e[1] == "error"]
 checks = {
   "category_picker": (
-      "case all, app, ext, warn, error"
-          in shared
-      and "enum DiagLogCategory" in shared
+      # 分期二骨架化：五分类认声明表行序，
+      # 枚举 switch 退役、allCases 认表派生。
+      "let diagCategoryTable" in shared
+      and "struct DiagLogCategory" in shared
+      and "enum DiagLogCategory" not in shared
+      and "diagCategoryTable.map" in shared
+      and shared.index('id: "all"')
+          < shared.index('id: "app"')
+          < shared.index('id: "ext"')
+          < shared.index('id: "warn"')
+          < shared.index('id: "error"')
       and 'Picker(Lang.t("diag.category")'
           in diag
       and "ForEach(DiagLogCategory.allCases"
@@ -82,9 +93,10 @@ checks = {
   "summary_controlled": (
       "diagCategorySummaries(" in diag
       and "selected: ui.category" in diag
-      and "selected == .all" in shared
-      and "[.app, .ext, .warn, .error]"
+      and "selected.kind == .all" in shared
+      and "DiagLogCategory.allCases.filter"
           in shared
+      and "$0.kind != .all" in shared
       and ": [selected]" in shared
       and "count: rows.count" in shared
       and "latest: rows.last" in shared
@@ -119,9 +131,13 @@ checks = {
       "!diagIsExt($0)" in shared
       and "entries.filter(diagIsExt)"
           in shared
-      and '$0.level == "warn"'
-          + ' || $0.level == "error"'
+      # level 集认表行（warn 含 error、error
+      # 只认 error），筛选器不自持等级字面。
+      and 'levels: ["warn", "error"]' in shared
+      and 'levels: ["error"]' in shared
+      and "category.row.levels.contains($0.level)"
           in shared
+      and '$0.level == "warn"' not in shared
       # 相对判据（[272] 硬编清账）：来源二分
       # 恒等样本全集、警告含错误且不含 info、
       # 错误面全 error。

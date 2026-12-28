@@ -449,24 +449,73 @@ private struct SettingsToastModifier: ViewModifier {
     }
 }
 
-// ── 日志分类（2026-12-27 四条）：同一日志
-// 引擎，应用/扩展按来源面分，警告认
-// warning 级别及以上（含 error，与 Web
-// diag.rs line_in_category 同口径）、错误
-// 只认 error；只滤呈现，导出恒全量。分类
-// 判据单源在此，主页分类项、今日摘要与
-// 日志预览共消费，预览页不再自持筛选。
-enum DiagLogCategory: String, CaseIterable {
-    case all, app, ext, warn, error
-    var title: String {
-        switch self {
-        case .all: return Lang.t("diag.level_all")
-        case .app: return Lang.t("diag.filter_app")
-        case .ext: return Lang.t("diag.filter_ext")
-        case .warn: return Lang.t("diag.level_warn")
-        case .error: return Lang.t("diag.level_error")
-        }
+// ── 日志分类（2026-12-27 四条；分期二骨
+// 架化）：同一日志引擎，分类改声明表单
+// 源——每行 {id,titleKey,判据类型,level
+// 集}，与 Web diag.rs CATEGORY_TABLE 同
+// 表同序（锁 [352] 对账）；主页分类项、
+// 今日摘要与日志预览全认表，新增分类只
+// 加表行（+五语文案）不改渲染/筛选/摘要
+// 逻辑。判据类型：all 全量、app 非扩展
+// 面、ext 扩展面、levels 认 level 集
+// （警告含 error、错误只认 error，与 Web
+// line_in_category 同口径）；只滤呈现，
+// 导出恒全量，预览页不自持筛选。
+enum DiagCategoryKind: Hashable {
+    case all, app, ext, levels
+}
+
+struct DiagCategoryRow: Hashable {
+    let id: String
+    let titleKey: String
+    let kind: DiagCategoryKind
+    let levels: [String]
+}
+
+let diagCategoryTable: [DiagCategoryRow] = [
+    .init(id: "all", titleKey: "diag.level_all",
+          kind: .all, levels: []),
+    .init(id: "app", titleKey: "diag.filter_app",
+          kind: .app, levels: []),
+    .init(id: "ext", titleKey: "diag.filter_ext",
+          kind: .ext, levels: []),
+    .init(id: "warn", titleKey: "diag.level_warn",
+          kind: .levels,
+          levels: ["warn", "error"]),
+    .init(id: "error",
+          titleKey: "diag.level_error",
+          kind: .levels, levels: ["error"]),
+]
+
+/// 分类值 = 表行引用：rawValue/title/判据
+/// 全认行，allCases 认表序；具名值只作入
+/// 口面种子（.all/.app/.ext），认 id 查表。
+struct DiagLogCategory: Hashable {
+    let row: DiagCategoryRow
+    var rawValue: String { row.id }
+    var title: String { Lang.t(row.titleKey) }
+    var kind: DiagCategoryKind { row.kind }
+    static var allCases: [DiagLogCategory] {
+        diagCategoryTable.map {
+            DiagLogCategory(row: $0) }
     }
+    init(row: DiagCategoryRow) { self.row = row }
+    init?(rawValue: String) {
+        guard let r = diagCategoryTable
+            .first(where: { $0.id == rawValue })
+        else { return nil }
+        row = r
+    }
+    private static func named(
+        _ id: String) -> DiagLogCategory {
+        // 表内具名行恒在（锁 [352] 对账五行）。
+        DiagLogCategory(rawValue: id)!
+    }
+    static let all = named("all")
+    static let app = named("app")
+    static let ext = named("ext")
+    static let warn = named("warn")
+    static let error = named("error")
 }
 
 /// 来源面 src= 令牌提取（无则 nil）：认
@@ -486,8 +535,9 @@ func diagSrc(_ e: DiagEntry) -> String? {
     return token.isEmpty ? nil : String(token)
 }
 
-/// 扩展面判据单源（双端同表，Web diag.rs
-/// EXT_* 常量镜像，锁 [352] 对账）：行首族
+/// 扩展面判据表邻单源（紧邻分类表，双端
+/// 同值，Web diag.rs EXT_* 镜像，锁 [352]
+/// 对账）：行首族
 /// BRIDGE/BRIDGEOPS/PLUGIN/OPS/QUEUE/
 /// INTENT 优先（带应用 src 亦归扩展），
 /// 否则 src 认 bridge/plugin/queue/intent/
@@ -513,18 +563,18 @@ func diagIsExt(_ e: DiagEntry) -> Bool {
     } || diagExtSrcExact.contains(src)
 }
 
+/// 筛选解释器：只认表行判据类型与 level
+/// 集，新分类加行即生效、不改此逻辑。
 func diagCategoryFiltered(
     _ entries: [DiagEntry],
     category: DiagLogCategory) -> [DiagEntry] {
-    switch category {
+    switch category.kind {
     case .all: return entries
     case .app: return entries.filter {
         !diagIsExt($0) }
     case .ext: return entries.filter(diagIsExt)
-    case .warn: return entries.filter {
-        $0.level == "warn" || $0.level == "error" }
-    case .error: return entries.filter {
-        $0.level == "error" }
+    case .levels: return entries.filter {
+        category.row.levels.contains($0.level) }
     }
 }
 
@@ -536,15 +586,17 @@ struct DiagCategorySummary {
     let latest: DiagEntry?
 }
 
-/// 摘要派生单点：选全部出四分类账，选
-/// 单分类只出该分类账，不串其他分类。
+/// 摘要派生单点：选 all 判据行出其余表
+/// 行分类账（表序），选单分类只出该分类
+/// 账，不串其他分类。
 func diagCategorySummaries(
     _ entries: [DiagEntry],
     selected: DiagLogCategory)
     -> [DiagCategorySummary] {
     let cats: [DiagLogCategory] =
-        selected == .all
-        ? [.app, .ext, .warn, .error]
+        selected.kind == .all
+        ? DiagLogCategory.allCases.filter {
+            $0.kind != .all }
         : [selected]
     return cats.map { cat in
         let rows = diagCategoryFiltered(

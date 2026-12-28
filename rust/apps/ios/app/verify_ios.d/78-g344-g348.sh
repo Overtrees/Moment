@@ -400,17 +400,22 @@ PYEOF
   || bad "CC348 缺项：$ord348"
 
 # 组 [352] 诊断分视图差项（2026-12-27；
-# 同日日志分类四条改判）：入口面
-# initialCategory 种子主页分类单源（设置
-# 其他组 .app / 扩展记录段 .ext / 默认
-# .all），预览认直传值无自持筛选；分类判
-# 据双端同表（行首族优先、末位 src=、ops
-# 精确值），同一引擎只滤呈现导出恒全量。
-# 负对照：判据表双端漂移、ops-rescue 误入
+# 同日日志分类四条改判；分期二分类表骨
+# 架化）：入口面 initialCategory 种子主页
+# 分类单源（设置其他组 .app / 扩展记录段
+# .ext / 默认 .all），预览认直传值无自持
+# 筛选；分类声明表双端同表同序（id/
+# titleKey/判据类型/level 集逐行对账，
+# 渲染/筛选/摘要全认表、枚举 switch 退
+# 役），扩展面判据表邻单源双端同值（行
+# 首族优先、末位 src=、ops 精确值），同
+# 一引擎只滤呈现导出恒全量。
+# 负对照：分类表/判据表双端漂移、表行增
+# 删改序、渲染自持键表、ops-rescue 误入
 # 扩展、正文内嵌 src= 抢判、入口面未种子
 # 单源/预览未直传两构造点、导出被筛选、
 # 五语面名同文即红。
-echo "[352] 诊断分视图差项（负对照：判据漂移/入口面未种子单源/导出被筛选即红）"
+echo "[352] 诊断分视图差项（负对照：分类表漂移/判据漂移/入口面未种子单源/导出被筛选即红）"
 ord352=$(python3 - <<'PYEOF'
 import json, re
 def code(p):
@@ -420,6 +425,7 @@ def code(p):
 diag = code("MomentDiagView.swift")
 shared = code("MomentSettingsAdvanced.swift")
 web = open("../../web/src/diag.rs").read()
+webmain = open("../../web/src/main.rs").read()
 packs = {c: json.load(open(
     "../../web/lang/%s.json" % c))
     for c in ("zh-CN", "zh-TW", "en-US",
@@ -459,7 +465,62 @@ cases = {
   "BRIDGEOPS tick": True,
   "LIVE end src=liveops": True,
 }
+# 分类声明表逐行解析（双端同格式字段序：
+# id/titleKey/判据类型/level 集），期望认
+# 现行五分类逐字不变。
+def ios_rows(src):
+    out = []
+    for m in re.finditer(
+            r'\.init\(id: "([^"]+)",\s*'
+            r'titleKey: "([^"]+)",\s*'
+            r'kind: \.(\w+),\s*'
+            r'levels: \[([^\]]*)\]\)', src):
+        out.append((m.group(1), m.group(2),
+                    m.group(3),
+                    tuple(re.findall(
+                        r'"([^"]+)"', m.group(4)))))
+    return out
+def web_rows(src):
+    out = []
+    for m in re.finditer(
+            r'CategoryRow \{\s*id: "([^"]+)",\s*'
+            r'title_key: "([^"]+)",\s*'
+            r'kind: CategoryKind::(\w+),\s*'
+            r'levels: &\[([^\]]*)\]', src):
+        out.append((m.group(1), m.group(2),
+                    m.group(3).lower(),
+                    tuple(x.lower() for x in
+                          re.findall(
+                              r'Level::(\w+)',
+                              m.group(4)))))
+    return out
+want_rows = [
+  ("all", "diag.level_all", "all", ()),
+  ("app", "diag.filter_app", "app", ()),
+  ("ext", "diag.filter_ext", "ext", ()),
+  ("warn", "diag.level_warn", "levels",
+   ("warn", "error")),
+  ("error", "diag.level_error", "levels",
+   ("error",)),
+]
 checks = {
+  "category_table_parity": (
+      ios_rows(shared) == want_rows
+      and web_rows(web) == want_rows),
+  "render_reads_table": (
+      "diagCategoryTable.map" in shared
+      and "Lang.t(row.titleKey)" in shared
+      and "switch category.kind" in shared
+      and "category.row.levels.contains"
+          in shared
+      and "enum DiagLogCategory" not in shared
+      and "pub enum CategoryFilter" not in web
+      and "f.title_key()" in webmain
+      and "CategoryFilter::all()" in webmain
+      and all(k not in webmain for k in (
+          "diag.level_all", "diag.filter_app",
+          "diag.filter_ext", "diag.level_warn",
+          "diag.level_error"))),
   "tables_parity": bool(tags) and bool(prefs)
       and bool(exact)
       and tags == table(web, "EXT_TAGS")

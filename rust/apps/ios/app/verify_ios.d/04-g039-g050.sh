@@ -387,7 +387,7 @@ ok = ('case .permissions: return "permissions"' in root
       and 'SetRow(title: Lang.t("perm.app_title")' in root
       and 'nav.open(.permissions)' in root
       and 'case .permissions:' in adv
-      and 'PermissionsView()' in adv)
+      and 'PermissionsView(' in adv)
 sys.exit(0 if ok else 1)
 PYEOF
 then
@@ -409,9 +409,9 @@ if census @f "$SH" 'NSCalendars' "=$ha_nskey" 'NSReminders' "=$ha_nskey" 'NSBonj
 else
   bad "PC44-7 声明增补或探针常量漂移"
 fi
-# PC44-8 文案键锁：perm.* 52 键五包齐全（48→47，2026-12-14 perm.intro 退役清零；47→49，线 J Siri 行 item/note 两键；49→52，扩展融合 faceid 三键+Web 独占 perm.web_note，引用面扩读 Web settings.rs 逐键对账，2026-12-27 改判），且新文件内 Lang.t 引用的每个键五包都在（[9]
+# PC44-8 文案键锁：perm.* 53 键五包齐全（48→47，2026-12-14 perm.intro 退役清零；47→49，线 J Siri 行 item/note 两键；49→52，扩展融合 faceid 三键+Web 独占 perm.web_note，引用面扩读 Web settings.rs 逐键对账，2026-12-27 改判；52→53，互链 perm.reverse_line 引用面扩读桥设置页，分期二表骨架改判：kind token 认声明表行 id、Web 行键认 permissions.rs 表），且新文件内 Lang.t 引用的每个键五包都在（[9]
 # 的引用键检查只扫 MomentApp.swift，此处补扫新文件；动态拼键 perm.item_/note_/status_ 以
-if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift MomentSettingsAdvanced.swift MomentPermissionsView.swift MomentBridgeAdvanced.swift ../../web/src/settings.rs <<'PYEOF'
+if python3 - "$LANGDIR" "$PERMF" MomentSettings.swift MomentSettingsAdvanced.swift MomentPermissionsView.swift MomentBridgeAdvanced.swift MomentBridgeSettings.swift ../../web/src/settings.rs ../../web/src/permissions.rs <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = []
@@ -422,7 +422,7 @@ for c in codes:
 perm = [k for k in packs[0] if k.startswith("perm.")]
 src_all = open(sys.argv[2], encoding="utf-8").read()
 kind_src, status_src = src_all.split("enum PermStatus", 1)
-kind_tokens = re.findall(r'case \.\w+: return "([^"]+)"', kind_src)
+kind_tokens = re.findall(r'PermItem\(kind: \.\w+,\s+id: "([^"]+)"', kind_src)
 status_tokens = re.findall(r'case \.\w+: return "([^"]+)"', status_src)
 static_keys = set(re.findall(r'"(perm\.[a-z_]+)"', src_all))
 # 2026-12-26 入口移高级页：perm.* 引用面含高级页文件。
@@ -440,7 +440,7 @@ used = set(re.findall(r'Lang\.t\(\s*"([^"]+)"', src))
 sys.exit(0 if all(k in packs[0] for k in used) else 1)
 PYEOF
 then
-  ok "PC44-8 perm.* 52 键五包齐 + 新文件引用键齐全（含 Web 独占 web_note）"
+  ok "PC44-8 perm.* 53 键五包齐 + 新文件引用键齐全（含 Web 独占 web_note/互链 reverse_line）"
 else
   bad "PC44-8 perm.* 键缺失或引用键无包"
 fi

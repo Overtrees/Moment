@@ -391,6 +391,53 @@ mod trace_level_tests {
         assert_eq!(CategoryFilter::from_key("ext"), CategoryFilter::Extension);
         assert_eq!(CategoryFilter::from_key("bogus"), CategoryFilter::All);
     }
+
+    /// 分类表骨架负对照（分期二）：渲染序/key/
+    /// title_key/判据全认 CATEGORY_TABLE，具名
+    /// 值与表行同 id，摘要详情 = 表行去 All 判
+    /// 据行；level 集认表（warn 含 error 不含
+    /// info、error 只含 error），旧别名
+    /// extension 落 ext 行不造新行。
+    #[test]
+    fn category_table_is_single_source() {
+        use super::{CategoryKind, CATEGORY_TABLE};
+        let ids: Vec<&str> =
+            CategoryFilter::all().map(|c| c.key()).collect();
+        assert_eq!(ids, ["all", "app", "ext", "warn", "error"]);
+        assert_eq!(
+            ids,
+            CATEGORY_TABLE.iter().map(|r| r.id).collect::<Vec<_>>());
+        for c in CategoryFilter::all() {
+            assert_eq!(CategoryFilter::from_key(c.key()), c);
+            assert!(c.title_key().starts_with("diag."));
+        }
+        assert_eq!(CategoryFilter::All.key(), "all");
+        assert_eq!(CategoryFilter::App.key(), "app");
+        assert_eq!(CategoryFilter::Extension.key(), "ext");
+        assert_eq!(CategoryFilter::Warn.key(), "warn");
+        assert_eq!(CategoryFilter::Error.key(), "error");
+        assert_eq!(
+            CategoryFilter::from_key("extension"),
+            CategoryFilter::Extension);
+        assert_eq!(CategoryFilter::Warn.kind(), CategoryKind::Levels);
+        let lines: Vec<String> = [
+            "[01:00:01] EDIT a src=editor",
+            "[01:00:02 W] EDIT slow src=editor",
+            "[01:00:03] ERR boom",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert_eq!(
+            filter_lines_category(&lines, CategoryFilter::Warn).len(), 2);
+        assert_eq!(
+            filter_lines_category(&lines, CategoryFilter::Error).len(), 1);
+        let detail: Vec<&str> = category_summaries(&lines, CategoryFilter::All)
+            .iter()
+            .map(|s| s.category.key())
+            .collect();
+        assert_eq!(detail, ["app", "ext", "warn", "error"]);
+    }
 }
 
 fn storage() -> Option<web_sys::Storage> {
@@ -1107,55 +1154,120 @@ pub fn line_level(line: &str) -> Level {
     Level::Info
 }
 
-/// 日志分类（用户 2026-12-27 四条之一）：旧等级行
-/// 与来源胶囊双维收敛为单维五档——全部/应用/扩展/
-/// 警告/错误，与原生 DiagViewFilter 同值同序（key =
-/// all/app/ext/warn/error）。应用/扩展按来源面分，
-/// 警告含 warn+error、错误只含 error（原生
-/// diagViewFiltered 同语义）；只滤呈现，导出恒全量。
+/// 日志分类（用户 2026-12-27 四条之一；分期二骨
+/// 架化）：旧等级行与来源胶囊双维收敛为单维五
+/// 档——全部/应用/扩展/警告/错误，改声明表单
+/// 源：每行 {id,title_key,判据类型,level 集}，
+/// 与 iOS diagCategoryTable 同表同序（锁 [352]
+/// 对账）；渲染/筛选/摘要全认表，新增分类只加
+/// 表行（+五语文案）不改逻辑。判据类型：All 全
+/// 量、App 非扩展面、Ext 扩展面、Levels 认
+/// level 集（警告含 warn+error、错误只含
+/// error）；只滤呈现，导出恒全量。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CategoryFilter {
+pub enum CategoryKind {
     All,
     App,
-    Extension,
-    Warn,
-    Error,
+    Ext,
+    Levels,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct CategoryRow {
+    pub id: &'static str,
+    pub title_key: &'static str,
+    pub kind: CategoryKind,
+    pub levels: &'static [Level],
+}
+
+pub const CATEGORY_TABLE: [CategoryRow; 5] = [
+    CategoryRow {
+        id: "all",
+        title_key: "diag.level_all",
+        kind: CategoryKind::All,
+        levels: &[],
+    },
+    CategoryRow {
+        id: "app",
+        title_key: "diag.filter_app",
+        kind: CategoryKind::App,
+        levels: &[],
+    },
+    CategoryRow {
+        id: "ext",
+        title_key: "diag.filter_ext",
+        kind: CategoryKind::Ext,
+        levels: &[],
+    },
+    CategoryRow {
+        id: "warn",
+        title_key: "diag.level_warn",
+        kind: CategoryKind::Levels,
+        levels: &[Level::Warn, Level::Error],
+    },
+    CategoryRow {
+        id: "error",
+        title_key: "diag.level_error",
+        kind: CategoryKind::Levels,
+        levels: &[Level::Error],
+    },
+];
+
+/// 分类值 = 表行引用：key/title_key/判据全认
+/// 行；具名值只作入口面种子与旧键迁移落点，
+/// 认表序下标（表序锁 [352] 对账）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CategoryFilter {
+    row: &'static CategoryRow,
+}
+
+#[allow(non_upper_case_globals)]
 impl CategoryFilter {
-    pub const ALL: [CategoryFilter; 5] = [
-        CategoryFilter::All,
-        CategoryFilter::App,
-        CategoryFilter::Extension,
-        CategoryFilter::Warn,
-        CategoryFilter::Error,
-    ];
-    /// 当日摘要在「全部」下的详情分类（不含全部本身）。
-    pub const DETAIL: [CategoryFilter; 4] = [
-        CategoryFilter::App,
-        CategoryFilter::Extension,
-        CategoryFilter::Warn,
-        CategoryFilter::Error,
-    ];
+    pub const All: CategoryFilter = CategoryFilter {
+        row: &CATEGORY_TABLE[0],
+    };
+    pub const App: CategoryFilter = CategoryFilter {
+        row: &CATEGORY_TABLE[1],
+    };
+    pub const Extension: CategoryFilter = CategoryFilter {
+        row: &CATEGORY_TABLE[2],
+    };
+    pub const Warn: CategoryFilter = CategoryFilter {
+        row: &CATEGORY_TABLE[3],
+    };
+    pub const Error: CategoryFilter = CategoryFilter {
+        row: &CATEGORY_TABLE[4],
+    };
+
+    /// 全部分类认表序（渲染选项单源）。
+    pub fn all() -> impl Iterator<Item = CategoryFilter> {
+        CATEGORY_TABLE
+            .iter()
+            .map(|row| CategoryFilter { row })
+    }
 
     pub fn key(self) -> &'static str {
-        match self {
-            CategoryFilter::All => "all",
-            CategoryFilter::App => "app",
-            CategoryFilter::Extension => "ext",
-            CategoryFilter::Warn => "warn",
-            CategoryFilter::Error => "error",
-        }
+        self.row.id
+    }
+
+    pub fn title_key(self) -> &'static str {
+        self.row.title_key
+    }
+
+    pub fn kind(self) -> CategoryKind {
+        self.row.kind
     }
 
     pub fn from_key(s: &str) -> CategoryFilter {
-        match s {
-            "app" => CategoryFilter::App,
-            "ext" | "extension" => CategoryFilter::Extension,
-            "warn" => CategoryFilter::Warn,
-            "error" => CategoryFilter::Error,
-            _ => CategoryFilter::All,
+        // "extension" 为旧来源键别名，非表行 id。
+        if s == "extension" {
+            return CategoryFilter::Extension;
         }
+        CATEGORY_TABLE
+            .iter()
+            .find(|r| r.id == s)
+            .map(|row| CategoryFilter { row })
+            .unwrap_or(CategoryFilter::All)
     }
 
     /// 旧双键迁移：来源已选应用/扩展时认来源（入口
@@ -1199,14 +1311,14 @@ pub fn set_category_filter(f: CategoryFilter) {
     log("DIAG", &format!("category {} src=diag-view", f.key()));
 }
 
-/// 一行是否属某分类（判据见 CategoryFilter 注）。
+/// 一行是否属某分类：筛选解释器只认表行判据
+/// 类型与 level 集，新分类加行即生效。
 pub fn line_in_category(line: &str, f: CategoryFilter) -> bool {
-    match f {
-        CategoryFilter::All => true,
-        CategoryFilter::App => !line_is_extension(line),
-        CategoryFilter::Extension => line_is_extension(line),
-        CategoryFilter::Warn => line_level(line) >= Level::Warn,
-        CategoryFilter::Error => line_level(line) == Level::Error,
+    match f.row.kind {
+        CategoryKind::All => true,
+        CategoryKind::App => !line_is_extension(line),
+        CategoryKind::Ext => line_is_extension(line),
+        CategoryKind::Levels => f.row.levels.contains(&line_level(line)),
     }
 }
 
@@ -1224,8 +1336,9 @@ pub fn filter_lines_category(
 }
 
 /// 扩展来源判据（扩展融合 2026-12-27）：同一日志引
-/// 擎分视图筛选应用/扩展，不双写不双存。判据双端
-/// 同表（iOS diagExt* 常量镜像，锁 [352] 对账）：行
+/// 擎分视图筛选应用/扩展，不双写不双存。判据表邻
+/// 单源双端同值（iOS diagExt* 镜像，锁 [352] 对
+/// 账）：行
 /// 首族 BRIDGE/BRIDGEOPS/PLUGIN/OPS/QUEUE/INTENT
 /// 优先（带应用 src 亦归扩展），否则末位 src= 认
 /// bridge/plugin/queue/intent/relay 前缀或
@@ -1271,18 +1384,21 @@ fn line_clock(line: &str) -> Option<String> {
         .filter(|h| !h.is_empty())
 }
 
-/// 当日摘要按分类筛选（用户四条之三）：全部显示四
-/// 分类详情（数量、最近新增），选分类只显示该分
-/// 类；计数认 line_in_category 同一判据（警告含错
-/// 误、应用+扩展=总量），不另造分账口径。
+/// 当日摘要按分类筛选（用户四条之三）：选 All 判
+/// 据行显示其余表行详情（数量、最近新增，表
+/// 序），选分类只显示该分类；计数认
+/// line_in_category 同一判据（警告含错误、应用+
+/// 扩展=总量），不另造分账口径。
 pub fn category_summaries(
     lines: &[String],
     selected: CategoryFilter,
 ) -> Vec<CategorySummary> {
-    let cats: &[CategoryFilter] = if selected == CategoryFilter::All {
-        &CategoryFilter::DETAIL
+    let cats: Vec<CategoryFilter> = if selected.kind() == CategoryKind::All {
+        CategoryFilter::all()
+            .filter(|c| c.kind() != CategoryKind::All)
+            .collect()
     } else {
-        std::slice::from_ref(&selected)
+        vec![selected]
     };
     cats.iter()
         .map(|&category| {

@@ -828,21 +828,23 @@ else
 fi
 
 echo "[60] 权限页呈现/交互调优（fix_permissions_uiux：图标列/行距/状态色分组/胶囊标示/整行命中/切换过渡——功能与状态口径零改动，PC44 组全数不破；fix_permissions_feedback63 追加：行注请求后才显/未请求文本去除/动作标示统一图标/文案缩短与已声明组归类，PU60-3 改判、PU60-6..8 新增）"
-# PU60-1 图标列锁：PermKind.icon 映射在位且13 项符号齐全（段内逐字核对；符号选型口径见
-# fix_permissions_uiux §二）。
-PU60ICON=$(sed -n '/var icon: String/,/^    }/p' "$PERMF")
-# 硬编清理 A 路：认 PermKind token 映射条数派生（每 kind 一图标）。
-ha_permicon=$(sed -n '/enum PermKind/,/enum PermStatus/p' "$PERMF" | grep -c 'return "')
-# （图标批沿革：13 项符号改引单源 Icons.*，段内计数腿改 return Icons. 计数、抽查腿改 Icons 名+
+# PU60-1 图标列锁（分期二改判：图标认声明表
+# 行 icon 字段，不再 PermKind.icon 映射）：表
+# 内逐行符号齐全（行数派生、段内逐字核对；
+# 符号选型口径见 fix_permissions_uiux §二），
+# 旧映射 var icon 零残留为负对照。
+PU60ICON=$(sed -n '/static let table: \[PermItem\]/,/^    \]/p' "$PERMF")
+ha_permicon=$(grep -c 'PermItem(kind:' "$PERMF")
+# （图标批沿革：符号改引单源 Icons.*，段内计数腿认 icon: Icons. 计数、抽查腿认 Icons 名+
 # $ICONS 定义行逐值钉，锁值不变。）
-if census @f "$PERMF" 'var icon: String' =1 @e PU60ICON "$PU60ICON" 'return Icons\.' "=$ha_permicon" 'Icons.bellBadge' \
+if census @f "$PERMF" 'static let table: \[PermItem\]' =1 'var icon: String' =0 @e PU60ICON "$PU60ICON" 'icon: Icons\.' "=$ha_permicon" 'Icons.bellBadge' \
    PF 'Icons.photoOnRectangleAngled' PF 'Icons.photoBadgePlus' PF 'Icons.arrowTriangle2Circlepath' PF \
    'Icons.paperplane' PF @f "$ICONS" 'static let bellBadge = "bell.badge"' P \
    'static let photoOnRectangleAngled = "photo.on.rectangle.angled"' P \
    'static let photoBadgePlus = "photo.badge.plus"' P \
    'static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"' P \
    'static let paperplane = "paperplane"' P && [ "$ha_permicon" -gt 1 ]; then
-  ok "PU60-1 权限行图标列（13 项符号映射齐全）"
+  ok "PU60-1 权限行图标列（声明表逐行符号映射齐全）"
 else
   bad "PU60-1 图标列缺失或符号漂移"
 fi
@@ -860,7 +862,7 @@ fi
 # 改判（272 批 22:57）：自绘折线退役删除，动作标示认 RowChevron
 # 小圆包裹单源（直径24弱底/次级色/光学偏移），定义在 $ICONS。
 # 硬编清理 A 路：认双调用上下文集派生（请求标示/实况标示逐面在位）。
-ha_actionmark=$(partA eq MomentPermissionsView.swift 'actionMark(label: Lang.t(' 'if showsRequest(kind, status)')
+ha_actionmark=$(partA eq MomentPermissionsView.swift 'actionMark(label: Lang.t(' 'if item.showsRequest(status)')
 if census @f MomentPermissionsView.swift 'pillLabel' =0 'private var f13' =0 'func actionMark' =1 'actionMark(label: Lang.t(' \
    "=$ha_actionmark" 'PermGuideGlyph' =0 'RowChevron(accessibilityLabel: label)' =1 \
    'glassControl(radius: Radius.pill)' =0 @f "$ICONS" 'struct RowChevron: View' =1 'PermGuideGlyph' =0 && [ "$ha_actionmark" -gt 0 ]; then
@@ -890,21 +892,64 @@ if census @f MomentPermissionsView.swift 'lineSpacing(f12' =1 'easeOut(duration:
 else
   bad "PU60-5 行距或过渡缺失"
 fi
-# PU60-6 无功能行注显示条件锁（fix_permis-sions_feedback63 ①⑥）：noteIsNoFeature
-# 集合恰七项（远程推送经已声明组归类改判移出、Face ID 笔记锁定在用移出，注改真实用途说明），showsNote 谓词单点且
-PU60NOTE=$(sed -n '/var noteIsNoFeature: Bool/,/^    }/p' "$PERMF")
-if census @f "$PERMF" 'var noteIsNoFeature: Bool' =1 @f MomentPermissionsView.swift 'func showsNote' =1 'if showsNote(kind, status)' =1 \
-   'return status != .unknown' =1 'return status == .available' =0 \
-   'case .granted, .denied, .restricted, .writeOnly, .limited:' =1 @e PU60NOTE "$PU60NOTE" '.calendar' PF \
-   '.localNetwork' PF '.reminders' PF '.pushEnv' AF '.faceID' AF; then
-  ok "PU60-6 无功能行注请求后才显（集合七项 + Face ID 用途注恒显 + 谓词逐项条件）"
+# PU60-6 无功能行注显示条件锁（分期二改判：
+# 显示规则认声明表行 noteRule，不再
+# noteIsNoFeature 集合+View 谓词）：无功能七
+# 项 afterRequest 六项+本地网络 afterProbe
+# 一项、功能说明 always 七项（Face ID 笔记
+# 锁定用途注恒显、远程推送已声明归类恒显），
+# 显示判定单点 PermItem.showsNote，View 只
+# 认表行调用；旧集合/旧谓词零残留负对照。
+if python3 - "$PERMF" <<'PYEOF'
+import re, sys
+perm = open(sys.argv[1], encoding="utf-8").read()
+view = open("MomentPermissionsView.swift",
+            encoding="utf-8").read()
+rows = re.findall(
+    r"PermItem\(kind: \.(\w+),.*?noteRule: \.(\w+),",
+    perm, re.S)
+rule = dict(rows)
+exp = {
+    "notifications": "always", "location": "always",
+    "camera": "afterRequest",
+    "photoRead": "afterRequest",
+    "photoAdd": "afterRequest",
+    "microphone": "afterRequest",
+    "faceID": "always",
+    "localNetwork": "afterProbe",
+    "calendar": "afterRequest",
+    "reminders": "afterRequest",
+    "liveActivities": "always", "siri": "always",
+    "background": "always", "pushEnv": "always",
+}
+ok = rule == exp \
+    and perm.count("func showsNote(") == 1 \
+    and "case .granted, .denied, .restricted," \
+        in perm \
+    and view.count("item.showsNote(status)") == 1 \
+    and "func showsNote" not in view \
+    and "noteIsNoFeature" not in view \
+    and "var noteIsNoFeature" not in perm
+# 负对照：任一行规则翻转（Face ID 改
+# afterRequest/本地网络改 always）判据必假。
+for kind, bad_rule in (("faceID", "afterRequest"),
+                       ("localNetwork", "always"),
+                       ("pushEnv", "afterRequest")):
+    mut = dict(rule)
+    mut[kind] = bad_rule
+    if mut == exp:
+        ok = False
+sys.exit(0 if ok else 1)
+PYEOF
+then
+  ok "PU60-6 无功能行注请求后才显（表行 noteRule 七项 + Face ID 用途注恒显 + 判定单点）"
 else
   bad "PU60-6 行注显示条件漂移"
 fi
 # PU60-7 「未请求」文本去除锁（fix_permis-sions_feedback63 ②）：statusWord 段内状态词渲染被「未定 +
 # 请求标示在位」门挡恰一处（272 批状态词抽单点、双列纵排与单列尾随共用）；状态词本体仍在
 PU60TRAIL=$(sed -n '/private func statusWord/,/^    }/p' MomentPermissionsView.swift)
-if census @e PU60TRAIL "$PU60TRAIL" 'if !(status == .notDetermined' PF '&& showsRequest(kind, status)) {' PF \
+if census @e PU60TRAIL "$PU60TRAIL" 'if !(status == .notDetermined' PF '&& item.showsRequest(status)) {' PF \
    'Text(Lang.t(status.userWordKey))' PF; then
   ok "PU60-7 未请求文本去除（与请求标示并置时隐去、余状态不动）"
 else
@@ -977,6 +1022,149 @@ then
   ok "PU60-8 文案缩短 + 已声明组归类措辞（新文案在位、旧长文零残留）"
 else
   bad "PU60-8 文案漂移（新文案缺失或旧长文回潮）"
+fi
+
+# PU60-9 权限项声明表骨架锁（分期二）：iOS
+# PermItem.table 与 Web permissions.rs
+# PERM_TABLE 同表同序逐字段对账（id/title/
+# note/tone/group/probe/request/gate/
+# noteRule/unused/consequence），Web 支持行
+# 恰通知/定位（有浏览器真权限面）、余 12 项
+# NoCounterpart 且 icon=None 不假行，设置页
+# 渲染认 supported_rows 不硬编行键；iOS 视
+# 图/设置行认表（分组解析/摘要计数单点），
+# 旧 grantKinds/declaredKinds/unusedKinds
+# 零残留。负对照：表序交换、支持集扩行、
+# unused 翻转、文案键漂移、旧符号回潮任一
+# 判据必假。
+if python3 - "$PERMF" <<'PYEOF'
+import copy, re, sys
+perm = open(sys.argv[1], encoding="utf-8").read()
+view = open("MomentPermissionsView.swift",
+            encoding="utf-8").read()
+root = open("MomentSettings.swift",
+            encoding="utf-8").read()
+web = open("../../web/src/permissions.rs",
+           encoding="utf-8").read()
+wset = open("../../web/src/settings.rs",
+            encoding="utf-8").read()
+
+def code(src):
+    return "\n".join(
+        ln for ln in src.split("\n")
+        if not ln.lstrip().startswith("//"))
+
+def snake(name):
+    return re.sub(r"(?<!^)(?=[A-Z])", "_",
+                  name).lower().replace(
+                      "face_i_d", "face_id")
+
+ios = []
+for txt in re.findall(
+        r"PermItem\(kind: .*?consequenceKey: "
+        r'"[^"]+"\)', perm, re.S):
+    g = lambda pat: re.search(pat, txt).group(1)
+    ios.append({
+        "id": g(r'id: "([^"]+)"'),
+        "title": g(r'titleKey: "([^"]+)"'),
+        "note": g(r'noteKey: "([^"]+)"'),
+        "tone": g(r"tone: \.(\w+)"),
+        "group": g(r"group: \.(\w+)"),
+        "probe": snake(g(r"probe: \.(\w+)")),
+        "request": snake(g(r"request: \.(\w+)")),
+        "gate": g(r"gate: \.(\w+)"),
+        "rule": g(r"noteRule: \.(\w+)"),
+        "unused": g(r"unused: (\w+)") == "true",
+        "cons": g(r'consequenceKey: "([^"]+)"'),
+    })
+webrows = []
+for txt in re.findall(r"PermRow \{(.*?)\n    \},",
+                      web, re.S):
+    g = lambda pat: re.search(pat, txt).group(1)
+    webrows.append({
+        "id": g(r'id: "([^"]+)"'),
+        "title": g(r'title_key: "([^"]+)"'),
+        "note": g(r'note_key: "([^"]+)"'),
+        "icon": g(r'icon: (Some\("[^"]+"\)|None)'),
+        "tone": g(r"tone: Tone::(\w+)"),
+        "group": g(r"group: Group::(\w+)"),
+        "probe": g(r'probe: "([^"]+)"'),
+        "request": g(r'request: "([^"]+)"'),
+        "gate": g(r"gate: Gate::(\w+)"),
+        "rule": g(r"note_rule: NoteRule::(\w+)"),
+        "unused": g(r"unused: (\w+)") == "true",
+        "cons": g(r'consequence_key: "([^"]+)"'),
+        "support": g(r"support: Support::(\w+)"),
+    })
+
+def cap(name):
+    return name[0].upper() + name[1:]
+
+def parity(a, b):
+    if len(a) != len(b) or not a:
+        return False
+    for x, y in zip(a, b):
+        if not (x["id"] == y["id"]
+                and x["title"] == y["title"]
+                and x["note"] == y["note"]
+                and cap(x["tone"]) == y["tone"]
+                and cap(x["group"]) == y["group"]
+                and x["probe"] == y["probe"]
+                and x["request"] == y["request"]
+                and cap(x["gate"]) == y["gate"]
+                and cap(x["rule"]) == y["rule"]
+                and x["unused"] == y["unused"]
+                and x["cons"] == y["cons"]):
+            return False
+    supported = [r["id"] for r in b
+                 if r["support"] == "Supported"]
+    if supported != ["notifications", "location"]:
+        return False
+    for r in b:
+        if (r["support"] == "Supported") \
+                != r["icon"].startswith("Some"):
+            return False
+    return True
+
+def wiring_ok(v, r, w):
+    old = ("grantKinds", "declaredKinds",
+           "unusedKinds")
+    return all(o not in code(v) and o not in code(r)
+               for o in old) \
+        and "PermItem.items(in: .inUse" in v \
+        and "PermItem.items(in: .request" in v \
+        and "PermItem.declaredItems" in v \
+        and "PermItem.summaryCounts(" in v \
+        and "PermItem.summaryCounts(" in r \
+        and "permissions::supported_rows()" in w \
+        and '"perm.item_notifications"' not in w \
+        and '"perm.item_location"' not in w
+
+ok = parity(ios, webrows) \
+    and wiring_ok(view, root, wset)
+# 负对照：五类变异判据必假。
+mut = copy.deepcopy(webrows)
+mut[0], mut[1] = mut[1], mut[0]
+ok = ok and not parity(ios, mut)
+mut = copy.deepcopy(webrows)
+mut[2]["support"] = "Supported"
+mut[2]["icon"] = 'Some("camera")'
+ok = ok and not parity(ios, mut)
+mut = copy.deepcopy(ios)
+mut[2]["unused"] = False
+ok = ok and not parity(mut, webrows)
+mut = copy.deepcopy(webrows)
+mut[0]["title"] = "perm.item_location"
+ok = ok and not parity(ios, mut)
+ok = ok and not wiring_ok(
+    view + "\nlet x = PermKind.grantKinds",
+    root, wset)
+sys.exit(0 if ok else 1)
+PYEOF
+then
+  ok "PU60-9 权限声明表双端同表同序（Web 无对应物标注不假行、渲染认表、旧集合零残留）"
+else
+  bad "PU60-9 声明表双端漂移或渲染未认表"
 fi
 
 echo "[62] 实况按功能样式设计（impl_liveops_design：kind 图标/色单点 / phase 参与渲染 / 灵动岛成卡治长黑条 / 终态步名）"

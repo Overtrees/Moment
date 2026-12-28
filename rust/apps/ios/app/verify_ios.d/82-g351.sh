@@ -34,15 +34,19 @@ checks = {
   # 设置面全集单源（改判19:43：摘要卡
   # 正在被使用+描述保留），无 sheet 跳转。
   "settings_full_rows":
-      ".calendar, .reminders, .liveActivities, .siri,"
-          in perm
-      and "[.background, .pushEnv]" in perm
+      # 分期二改判：全集认声明表行（授权组
+      # 尾行+已声明两行 group 标注）。
+      "kind: .liveActivities" in perm
+      and "kind: .siri" in perm
+      and "kind: .background" in perm
+      and "kind: .pushEnv" in perm
+      and perm.count("group: .declared") == 2
       and "activeKinds" not in perm
       and "activeKinds" not in permv
       and '"perm.group_request"' in permv
       and '"perm.group_declared"' in permv
-      and "PermKind.grantKinds" in permv
-      and "PermKind.declaredKinds" in permv
+      and "PermItem.summaryCounts(" in permv
+      and "PermItem.declaredItems" in permv
       and '"perm.split_line"' in permv
       and '"perm.in_use_title"' in permv
       and "showBridge" not in permv
