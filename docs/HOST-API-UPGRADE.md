@@ -63,7 +63,7 @@
    - 配置骨架 `configLayout`（2026-12-28 定版，工具面落地）：manifest 可选声明布局意图，宿主只认骨架原语渲染、视觉认宿主令牌，插件改分组/顺序/折叠只发新版插件包、不发 app。形态 `configLayout:{version:1,sections:[{id,title?,titleI18n?{zh-CN,zh-TW,en-US,ja-JP,ko-KR},collapsed?,rows:[{row:"field",field,control?,visibleWhen?}|{row:"pair",fields:[a,b],visibleWhen?}|{row:"action",action,style?,visibleWhen?}|{row:"note",text?,textI18n?,visibleWhen?}|{row:"divider"}]}]}`，`visibleWhen:{field,equals|notEquals|truthy:true}` 纯数据谓词无表达式。控件按字段 type 约束（text→input/textarea、number→input/stepper/slider、select→segmented（≤3 项）/menu、boolean→switch、secret→仅 secretBox 或缺省不可降级明文），动作白名单 `useCurrentLocation/pickNote/pickDate` 由宿主执行回填，`visibleWhen` 不得以 secret 字段为谓词。签名绑定：cfg 段后追加 `\ncfgL:<sha256(规范 JSON)>`（递归键排序、数组保序、`JSON.stringify` 式无空格、UTF-8 小写 hex；`collapsed:false` 与缺省同形），段序 ui/net/share/cfg/cfgL/att/p3/icon/net2，缺省不占位、存量载荷逐字节不变。单签名全载荷（2026-12-28 用户裁定退役双签名兼容）：`signature` 认含 cfgL 全载荷，manifest 不带第二签名段、残留拒包，骨架前旧宿主不再兼容带 layout 的包（等新包再更新）；`sign-plugin` 单签、publish/conformance 单路校验。分工工具严、宿主宽：签名/`validate`/conformance 严格面拒未知键/行/控件/动作、超限（≤8 组 ≤40 行）、坏引用/重复排/secret 谓词（`sign-plugin.mjs` 导出 `validateConfigLayout`/`layoutCanonical`，`plugin-cli` init 模板带示例、publish 索引镜像 `configLayout` 且排版变更不进权限 diff）；宿主渲染宽容降级（未知 version/row/control/action 跳行或回默认控件、整表不可解析回字段序单组、未排字段自动追加末组，永不白屏），宿主宽容不反推工具放行。天气官方插件已迁移（位置组坐标 pair+定位胶囊、显示组单位 segmented、密钥组折叠双 secret，组名五语，1.1.0→1.2.0，索引条目同步）；重签名与 sha256 回填、双端宿主解释器渲染待主线/宿主线收口，未验不记已落地。
 2. **`moment.net`**：精确域名、方法与凭据槽声明，宿主拼 URL 并注入凭据，HTTPS-only，防 SSRF 与重定向换域；独立第五维授权默认关，外发默认确认。先以 Telegram 连接器打样。Web 不经中继代理，CORS 不可达如实标注。契约与落码状态见 [`bridge/contract/NET.md`](../bridge/contract/NET.md)：276 合批四段开关翻开、双端注入 `moment.net.request` + 确认面 + 传输（iOS URLSession/Web fetch），第五维授权默认关逐条目勾选、逐次确认，凭据认配置密钥面；授权勾选 UI 归设置/扩展面属主线，Telegram 直发升级待授权/凭据/重签名同批。
 3. **`moment.share`**：系统分享面，用户手势触发、目标由用户选、后台拒绝；无发布 API 的平台只做分享拉起，不冒充直发。契约（2026-12-27 二期线 C 落码，`features.share` 276 翻开默认开）：manifest 声明 `"share":["text","url"]` 子集（无重复，签名载荷 `share:` 段绑定，索引条目同字段对账）；`moment.share({title?,text?,url?})` 同步语义，title 伴随 text/url、单独不成立，text ≤32768B、title ≤200 字、url ≤2048 字且只认 http/https 禁内嵌凭据；门序配额（单次运行限 3、计入 call 配额）→ 开关（关回 `share_disabled`）→ 声明（超声明 `scope_denied`）/载荷（`invalid_params`）→ 前台呈现（后台/无呈现面 `share_unavailable`），等待不计执行超时上限 180s；回 `{presented,completed,target}`，用户取消 `completed:false` 不抛错，Web `target:null` 不虚报。iOS 注入面与 `UIActivityViewController` 衔接在位（安全面标记 `moment.safety.share`，开关只认本机设置、默认开、插件页开关行可关）；Web 同形模块 `plugin-host/share.js`（`navigator.share` 衔接）已随资产装载，host.js/panel.js 注入接线已随 275 合批落地、276 翻开默认开并补面板开关行（Web 带 share 声明包按 share 段验签、`capabilities.features.share` 双端认本机开关∩声明）。conformance share 向量锁门序/回码/常量双端同值与 Web 接线。
-4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、锁定篇默认不可读；276 Web 注入启用：manifest `attachments:true` 声明进签名 att 段、Worker `moment.attachments` 注入、面板钩子接 Rust 真存储（篇属主+锁定复核、commit 原子落块），`features.attachments` Web 认声明∩钩子、iOS 注入未落地恒 `false` 如实分端）。
+4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、锁定篇默认不可读；276 Web 注入启用：manifest `attachments:true` 声明进签名 att 段、Worker `moment.attachments` 注入、面板钩子接 Rust 真存储（篇属主+锁定复核、commit 原子落块），`features.attachments` 双端认声明∩授权（iOS 注入 2026-12-28 线 K 落地、featureEnabled 已翻 true））。
 
 ## 5 三期：生态
 
@@ -99,8 +99,8 @@
 
 ## 8 宿主缺口普查（2026-12-28）
 
-三面对照：app UI 动作 / 桥工具面（62 件，
-含 `plugins_run`）/ 插件 API 面。判定三类：
+三面对照：app UI 动作 / 桥工具面（普查时
+62 件，补齐后 65 件）/ 插件 API 面。判定三类：
 补桥工具、补插件 API、故意不开放（安全面）。
 补齐落码与桥工具注册表同文件分区，须与在飞
 线协调后单源落地（注册表/权限声明/五语/锁
@@ -120,7 +120,7 @@
 | 开发者模式开关 | 有 | 无 | 无 | 故意不开放：侧载门安全面 |
 | 触发/命令/联网/AI 授权态与运行账读 | 有 | 无 | capabilities 自报 | 补桥读面：`plugins_list` 扩字段回授权态，不新件 |
 | 改标题/置顶 | 有 | 无（create 有 title） | 无 | 补桥 `notes_update_meta`（write+加密帧，title/pinned） |
-| 编辑器选区读/定位偏移 | 有 | 无（focus 只认块首尾） | invocation 仅手势给 selectionText | 补桥扩既有：`editor_get_state` 回 selection、`editor_focus_block` 扩 offset，不新件 |
+| 编辑器选区读/定位偏移 | 有 | 无（focus 只认块首尾） | invocation 仅手势给 selectionText | 补桥扩既有：`editor_get_state` 回 selection、`editor_focus_block` 扩 offset+length 区间，不新件（已落地） |
 | 多选合并导出 | 有 | 单篇 export_note | 无 | 补桥扩 `export_note` ids 多篇（打包形态与字节上限评估后落，P2） |
 | 撤销/重做 | 有 | 无 | 无 | 故意不开放：会话栈语义，数据写快照恢复面已替代 |
 | 查找替换 | 有 | 无 | 无 | 不补：搜索+块写组合可达 |
@@ -145,15 +145,34 @@
 relay 描述「恢复仅最近一篇」已过期，随补齐
 批修正。
 
-### 8.2 补齐账（待协调落码）
+### 8.2 补齐账（2026-12-28 已落地，锁 [401]）
 
 新工具 3 件（62→65）：`plugins_manage`
 （ops+两段+hostOnly）、`notes_update_meta`
 （write+加密帧）、`backup_snapshots_list`
 （ops 只读）。扩既有 4 处：`plugins_list`
 授权态字段、`editor_get_state`/`editor_focus_block`
-选区、`export_note` 多篇（P2）、设置开关
-白名单扩两键。插件 API 补 d.ts 三面类型。
+选区、`export_note` 多篇 ids（评估后落：
+md/html 认 UI 多选合并单源、2..50 篇、单回
+512KiB 上限同单篇、offset/maxBytes 分块续
+读，zip/pdf/card 二进制不出桥）、设置开关
+白名单扩两键。插件 API 补 d.ts 三面类型
+（net/config/attachments，双端已注入
+如实标注）。Web `plugins_run` 已
+补实现入 implemented（runId 登记保留 20
+次），两段令牌账提升模块级根治 relay 每调
+新建 dispatcher 令牌即失。首装无已装基线不
+算权限 diff（有效集声明∩配对勾选、各面授
+权默认关不随装开启），更新任一权限面变更
+或换钥回码拒须扩展页 UI 确认。relay
+`notes_restore_deleted` 过期描述已修正为
+任意篇恢复。G2 合并同批（线 K/J 重叠
+项）：选区 length 区间设置双端+relay、
+featureEnabled 翻 true、Web 媒体/卡型面
+同步（makeBlockNode 18 型）、d.ts 双端
+已注入表述；编辑页 census 真缺口清零、
+直达+可达 65/71（92%）。未验：Swift 真编译待 CI、真机
+终判未报、Web 未部署（部署账报协调者）。
 故意不开放 12 项见矩阵判定列。插件件无新
 发布需求（缺口全在宿主面）；index 门字段
 （minHost/apiVersion）现行仅 input-selftest

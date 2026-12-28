@@ -355,7 +355,7 @@ const TOOLS = [
   },
   {
     name: "settings_get",
-    description: "设置状态回读：语言偏好与生效码、白名单开关现值、天气 key 状态与来源（只报状态，绝不回值）。",
+    description: "设置状态回读：语言偏好与生效码、白名单开关现值（diagAutodel/recycleAutopurge/diagTrace）、天气 key 状态与来源（只报状态，绝不回值）。",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
@@ -373,7 +373,7 @@ const TOOLS = [
   },
   {
     name: "settings_set_toggle",
-    description: "改白名单开关（需 write 能力位）。注册表首批仅 diagAutodel（Diag 30 天自动删除）；桥自身开关等永不入表。",
+    description: "改白名单开关（需 write 能力位）。注册表三键：diagAutodel（Diag 30 天自动删除）、recycleAutopurge（回收到期自动清理，默认开）、diagTrace（Diag trace 档，默认关）；桥自身开关/外观字号等永不入表。",
     inputSchema: {
       type: "object",
       properties: {
@@ -414,7 +414,7 @@ const TOOLS = [
   },
   {
     name: "notes_restore_deleted",
-    description: "恢复待删集中的笔记（需 write 能力位）。仅支持最近一篇待删（App 现行撤销口径），非最近一篇回 restore_unsupported。",
+    description: "恢复待删集中的任意一篇笔记（需 write 能力位）：按 memoId 恢复回收集内指定篇（与回收页恢复同路），不在待删集回 memo_not_found，锁定篇回 note_locked。写前自动快照。",
     inputSchema: {
       type: "object",
       properties: {
@@ -504,7 +504,7 @@ const TOOLS = [
   },
   {
     name: "editor_get_state",
-    description: "编辑器在席状态回读（只读）：在席篇 id/标题/dirty/聚焦块/块序（id+type，不含正文）。无在席回 seated=false；带 memoId 与在席不符回 memo_busy。",
+    description: "编辑器在席状态回读（只读）：在席篇 id/标题/dirty/聚焦块/块序（id+type，不含正文）+ selection{blockId,start,length,endBlockId?,endStart?}（块内字符口径，不回选区正文；无活选区为 null）。无在席回 seated=false；带 memoId 与在席不符回 memo_busy。",
     inputSchema: {
       type: "object",
       properties: {
@@ -515,13 +515,14 @@ const TOOLS = [
   },
   {
     name: "editor_focus_block",
-    description: "把编辑器焦点落到指定块（需 write 能力位）：caret=end（缺省）/start 两态。无在席回 nav_unavailable，他篇在席回 memo_busy。",
+    description: "把编辑器焦点落到指定块（需 write 能力位）：caret=end（缺省）/start 两态，或 offset 块内字符口径落点（在场优先于 caret，越界回 invalid_params 不钳制）；length 选区区间长（非负、须与 offset 同给、offset+length 超块长拒不钳制，回包带 length）。无在席回 nav_unavailable，他篇在席回 memo_busy。",
     inputSchema: {
       type: "object",
       properties: {
         memoId: { type: "string" },
         blockId: { type: "string" },
         caret: { type: "string", enum: ["end", "start"] },
+        offset: { type: "integer", minimum: 0 },
       },
       required: ["memoId", "blockId"],
       additionalProperties: false,
@@ -669,22 +670,22 @@ const TOOLS = [
   },
   {
     name: "notes_create",
-    description: "新建笔记（需 write 能力位 + 端到端加密帧）：真参数 {title?,pinned?,blocks?:[{type,text?,level?,checked?,variant?,lang?,items?}],idempotencyKey} 加密于 _e2e 内，中继不见正文。块型限文本族/列表/divider。写前自动快照。",
+    description: "新建笔记（需 write 能力位 + 端到端加密帧）：真参数 {title?,pinned?,blocks?:[{type,text?,level?,checked?,variant?,lang?,items?,start?,url?,title?,fileId?,fileIds?,caption?,name?}],idempotencyKey} 加密于 _e2e 内，中继不见正文。块型 18 型（文本族含 mathBlock/formula、列表、卡族 musicCard/link-card/imgTextCard/imageTextRow、媒体族 image/gallery/attachment 认已入店 fileId 引用不认字节、divider）。写前自动快照。",
     inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
   },
   {
     name: "editor_insert_block",
-    description: "向一篇笔记插入一个块（需 write + 加密帧）：真参数 {memoId,block:{type,text?...},toIndex?/beforeBlockId?/afterBlockId?（缺省文末）,expectedDocHash,idempotencyKey}。在席篇回 memo_busy。",
+    description: "向一篇笔记插入一个块（需 write + 加密帧）：真参数 {memoId,block:{type,text?/items?/start?/url?/title?/fileId?/fileIds?/caption?/name?...}（18 型同 notes_create，媒体认已入店 fileId、空源拒）,toIndex?/beforeBlockId?/afterBlockId?（缺省文末）,expectedDocHash,idempotencyKey}。在席篇回 memo_busy。",
     inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
   },
   {
     name: "editor_update_block",
-    description: "改一个块的正文/勾选/级别/变体/语言/列表项（需 write + 加密帧）：真参数 {memoId,blockId,text?/checked?/level?/variant?/lang?/items?,expectedDocHash,idempotencyKey}，至少一项。",
+    description: "改一个块的正文/勾选/级别/变体/语言/列表项/卡媒体文本位（需 write + 加密帧）：真参数 {memoId,blockId,text?/checked?/level?/variant?/lang?/items?/start?/caption?/url?/title?/name?/fileId?（图文塞图）,expectedDocHash,idempotencyKey}，至少一项；媒体既有 fileId 不经本面改指。",
     inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
   },
   {
     name: "editor_set_block_type",
-    description: "块转型（需 write + 加密帧）：真参数 {memoId,blockId,type,level?/checked?/variant?/lang?,expectedDocHash,idempotencyKey}；正文保真取材，id 不变。",
+    description: "块转型（需 write + 加密帧）：真参数 {memoId,blockId,type（18 型）,level?/checked?/variant?/lang?/start?/url?/title?/fileId?/fileIds?/caption?/name?,expectedDocHash,idempotencyKey}；正文保真取材、转卡/媒体缺 url/fileId 点名拒不造空块，id 不变。",
     inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段三", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
   },
   {
@@ -694,8 +695,8 @@ const TOOLS = [
   },
   {
     name: "export_note",
-    description: "导出一篇笔记（read 级）：参数 {id,format?:md|html|pdf|card（缺省 md）,metaOnly?,offset?,maxBytes?}；md/html 回文本（不带分块上限 512KiB，offset+maxBytes 分块续读逐块有界、nextOffset 续达全集），pdf/card 与 metaOnly 只回元数据；可选 _e2e 加密帧（真参数加密于内、回包同帧加密），不带 _e2e 时明文调用口径不变。锁定篇拒 note_locked（含 metaOnly）。",
-    inputSchema: { type: "object", properties: { id: { type: "string" }, format: { type: "string", enum: ["md", "html", "pdf", "card"] }, metaOnly: { type: "boolean" }, offset: { type: "integer", minimum: 0 }, maxBytes: { type: "integer", minimum: 1024, maximum: 262144 }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, anyOf: [{ required: ["id"] }, { required: ["_e2e"] }], additionalProperties: false },
+    description: "导出笔记（read 级）：单篇 {id,format?:md|html|pdf|card（缺省 md）,metaOnly?,offset?,maxBytes?}；多篇合并 {ids:[2..50],format?:md|html} 认 UI 多选合并单源（zip/pdf/card 二进制不出桥，多篇余格回 invalid_params），回 {ids,package:merge,bytes,notes:[{id,title,docHash,missingFiles}]}。md/html 回文本（不带分块上限 512KiB，offset+maxBytes 分块续读逐块有界、nextOffset 续达全集，超限回 export_too_large），pdf/card 与 metaOnly 只回元数据；可选 _e2e 加密帧（真参数加密于内、回包同帧加密），不带 _e2e 时明文调用口径不变。锁定篇拒 note_locked（含 metaOnly、多篇任一锁定整批拒）。",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, ids: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 50 }, format: { type: "string", enum: ["md", "html", "pdf", "card"] }, metaOnly: { type: "boolean" }, offset: { type: "integer", minimum: 0 }, maxBytes: { type: "integer", minimum: 1024, maximum: 262144 }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内，见 docs/MCP-BRIDGE-UPGRADE.md 阶段五", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, anyOf: [{ required: ["id"] }, { required: ["ids"] }, { required: ["_e2e"] }], additionalProperties: false },
   },
   {
     name: "events_subscribe",
@@ -745,7 +746,7 @@ const TOOLS = [
   },
   {
     name: "plugins_list",
-    description: "插件盘点（read 级，宿主专属插件不可声明）：回已安装全量 {id,name,version,enabled,unsigned,signed,tools,hasConfig,updateAvailable}、商店索引全量、计数与 updateCount（与扩展页同源）、索引新鲜度 index{state:loaded|not_loaded|loading|failed,count,updatedAtMs?}。首调可能 not_loaded 并触发后台拉取，次调即 loaded；可选 _e2e 加密帧。",
+    description: "插件盘点（read 级，宿主专属插件不可声明）：回已安装全量 {id,name,version,enabled,unsigned,signed,tools,hasConfig,updateAvailable,commands,triggers,net{declared,granted,grantedEntries},ai{declaredModes,grantedModes,granted},grants{commands,triggers,net,ai}}（授权态只读，勾选不可远程代勾）、商店索引全量、计数与 updateCount（与扩展页同源）、索引新鲜度 index{state:loaded|not_loaded|loading|failed,count,updatedAtMs?}。首调可能 not_loaded 并触发后台拉取，次调即 loaded；可选 _e2e 加密帧。",
     inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
   },
   {
@@ -775,16 +776,45 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "plugins_manage",
+    description: "插件管理（需 ops 维护层 + 两段提交，宿主专属插件不可声明防套娃）：参数 {op:install|update|uninstall|set_enabled|config_set,pluginId,enabled?,values?,idempotencyKey,dryRun?,actionToken?}，先 dryRun=true 取 actionToken。install/update 仅商店索引件（sha256 对账+验签+全字段对账单源），首装无基线不算权限 diff（有效集仍声明∩配对勾选，net/ai/命令/触发/界面授权默认关不随装开启）；更新任一权限面变更回 plugin_permission_diff_confirmation_required、换钥回 plugin_key_change_confirmation_required，均须扩展页 UI 确认桥面不代确认；不在索引回 plugin_not_in_index、已装同版回 plugin_already_installed、降级回 plugin_downgrade_rejected、宿主门未满足回 plugin_host_gate_unmet。config_set 只认非密字段整批校验零写入（values 值 null=清除），secret 键在场整批拒 plugin_config_secret_ui_only（密钥只 UI 写入）。侧载/授权勾选/开发者模式不开放。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        op: { type: "string", enum: ["install", "update", "uninstall", "set_enabled", "config_set"] },
+        pluginId: { type: "string", minLength: 1, maxLength: 128 },
+        enabled: { type: "boolean" },
+        values: { type: "object" },
+        idempotencyKey: { type: "string" },
+        dryRun: { type: "boolean" },
+        actionToken: { type: "string" },
+        _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false },
+      },
+      required: ["op", "pluginId", "idempotencyKey"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "notes_update_meta",
+    description: "改标题/置顶（需 write 能力位 + 端到端加密帧）：真参数 {memoId,title?,pinned?,expectedDocHash,idempotencyKey} 加密于 _e2e 内，至少一项；守卫同正文写（docHash 乐观并发、在席回 memo_busy、锁定回 note_locked、已软删拒绝），写前自动快照，回摘要+pre/postDocHash+snapshotId。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）；真参数 JSON 加密于 ct 内", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["_e2e"], additionalProperties: false },
+  },
+  {
+    name: "backup_snapshots_list",
+    description: "快照列表（需 ops 维护层，只读）：回 {snapshots:[{id,snapshotId,atMs,reason,memoCount,bytes,libraryHash,restorable}],count,restorableCount,retention:{maxCount:10,maxAgeDays:7}}，新→旧序；zip 缺失条目 restorable=false（恢复回 snapshot_not_found）。与 backup_restore_snapshot 闭环；备份 zip 导出/导入不开放（全库外发/覆盖须 UI 手势）。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
-const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot", "plugins_run"]);
+const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot", "plugins_run", "plugins_manage", "backup_snapshots_list"]);
 const WRITE_SCOPE_TOOLS = new Set([
   "settings_set_language", "settings_set_toggle", "settings_clear_weather_key",
   "notes_soft_delete", "notes_restore_deleted",
   "editor_delete_block", "editor_move_block",
   "editor_open", "editor_focus_block", "editor_save_now",
   "notes_create", "editor_insert_block", "editor_update_block",
-  "editor_set_block_type", "notes_batch",
+  "editor_set_block_type", "notes_batch", "notes_update_meta",
 ]);
 const UITEST_SCOPE_TOOLS = new Set([
   "uitest_list_surfaces", "uitest_run", "uitest_get_result", "uitest_measure",

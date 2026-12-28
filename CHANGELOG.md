@@ -13,6 +13,8 @@
 
 ## 未发布
 
+- 宿主缺口补齐（2026-12-28，锁 [401]）：桥工具 62→65 新增 plugins_manage（ops+两段提交+宿主专属防套娃，install/update 仅商店索引件认 sha 对账/验签/条目对账单源，更新权限 diff/换钥回码拒须扩展页确认，config_set 非密整批校验、secret 整批拒）、notes_update_meta（write+加密帧改标题/置顶）、backup_snapshots_list（ops 只读闭环恢复面）；扩 plugins_list 授权态、editor 选区 offsets 与 focus offset+length 区间（超长拒不钳制）、设置白名单 recycleAutopurge/diagTrace、export_note 多篇 ids 合并（md/html、2..50 篇、512KiB 上限分块续读）；moment.d.ts 补 net/config/attachments 类型；Web plugins_run 补实现、两段令牌账模块级根治 relay 跨调丢失；relay 恢复描述过期修正。G2 合并同批线 K/J 重叠项：featureEnabled 翻 true、Web 媒体/卡型面同步 18 型、d.ts 双端已注入表述，编辑页 census 真缺口清零（直达+可达 65/71=92%）。故意不开放 12 项不动。Swift 真编译待 CI、真机终判未报，Web 只改源码未部署。
+
 - 首页左滑三钮缩小去文字图标居中（2026-12-28，锁 [400]）：横屏真机图裁定置顶/锁定/删除三钮缩小、去钮内文字、图标居中；网格钮径双端同公式 clamp(44, 卡宽×0.23, 52)（旧顶格 66 为钮大定因），图标占钮径 42%，iOS 三钮同认实心图标族（旧描边 pin 窄高墨迹弱为置顶图标异常定因）、Web pin-off 状态形补齐，竖屏列表 iOS 系统钮只去文字、Web 圆钮 48/揭示 180；五语键转无障碍标签保留。Swift 真编译待 CI、真机终判未报，Web 只改源码未部署。
 
 - 统一机制分叉 P2 根治（2026-12-28，锁 [399]）：全选认模型全文焦点区单点、游程/块面/承载宿主只投影（双栏分界不切游程、quote 块面扩相邻、跨栏虚拟态复制/删除认模型账面），全选全篇死族整删、清选区认独立单点；落点投递单点三面同消费；组字认 ComposeSession 单源，标题/卡内/原子/链接/查找/图文草稿字段同提交拍真往返重断言（系统 alert 字段为系统面边界）；跟随链账按面分键、标记锚回落记触发行；面板锚认宿主相对坐标旋转同拍重投影免 0.05s 延迟；Web Duo 展开竖单列与 iOS 双栏记 DESIGN 平台差待裁定不擅改谓词。Swift 真编译待 CI、跨栏三面与组字/锚真机终判未报。

@@ -6,8 +6,10 @@ import Foundation
 // ── 设置读/写工具（M2）──
 // 天气 key 只报状态与来源、绝不回值（方案
 // §5.7）；语言走 LangStore 同一入口；开关只许
-// 注册表白名单（首批 diagAutodel，桥自身开关与
-// 哨兵/备份键永不入表）。
+// 注册表白名单（diagAutodel 首批，2026-12-28
+// 缺口补齐扩 recycleAutopurge/diagTrace 两
+// 键；桥自身开关与哨兵/备份键永不入表，外观/
+// 字号纯呈现远程无消费方不入表登记 §8.1）。
 
 enum BridgeSettingsTools {
 
@@ -32,6 +34,17 @@ enum BridgeSettingsTools {
             "toggles": [
                 "diagAutodel": UserDefaults.standard
                     .bool(forKey: "diagAutodel"),
+                // 回收自动清理默认开（键缺失=开，
+                // 与 Library.recycleAutopurge
+                // Enabled/回收页同口径）。
+                "recycleAutopurge":
+                    UserDefaults.standard.object(
+                        forKey: "recycleAutopurge")
+                        == nil
+                    || UserDefaults.standard.bool(
+                        forKey: "recycleAutopurge"),
+                "diagTrace":
+                    DiagLog.shared.traceEnabled,
             ],
             "weather": weather,
             "bridge": BridgeReadTools.bridgeStatus(
@@ -68,9 +81,15 @@ enum BridgeSettingsTools {
         ])
     }
 
-    /// 开关注册表（白名单）：首批仅 diagAutodel。
+    /// 开关注册表（白名单）：diagAutodel +
+    /// recycleAutopurge（回收到期自动清理，
+    /// 默认开）+ diagTrace（Diag trace 档，
+    /// 默认关）。三键各认现行真源写点，不另
+    /// 起偏好键。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
+        "recycleAutopurge",
+        "diagTrace",
     ]
 
     static func setToggle(
@@ -89,18 +108,43 @@ enum BridgeSettingsTools {
         guard toggleRegistry.contains(key) else {
             return .failure(.invalidParams(
                 "toggle not in bridge registry: \(key) "
-                + "(registry: diagAutodel)"))
+                + "(registry: diagAutodel, "
+                + "recycleAutopurge, diagTrace)"))
         }
-        UserDefaults.standard.set(
-            value, forKey: "diagAutodel")
-        if value {
-            DiagLog.shared.loadIfNeeded()
-            DiagLog.shared.applyAutodelete()
+        switch key {
+        case "diagAutodel":
+            UserDefaults.standard.set(
+                value, forKey: "diagAutodel")
+            if value {
+                DiagLog.shared.loadIfNeeded()
+                DiagLog.shared.applyAutodelete()
+            }
+        case "recycleAutopurge":
+            // 键名认待删核心 autopurgeDefaults
+            // Key 单点（recycleAutopurge），
+            // 执行面下次启动/清理点现读。
+            UserDefaults.standard.set(
+                value, forKey: "recycleAutopurge")
+            DiagLog.shared.log(.info,
+                "RECYCLE autopurge toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        default: // diagTrace
+            // 认 DiagLog.setTraceEnabled 单点
+            // （内存缓存+偏好+决策行同收口）。
+            DiagLog.shared.setTraceEnabled(value)
+        }
+        let current: Bool
+        switch key {
+        case "diagTrace":
+            current = DiagLog.shared.traceEnabled
+        default:
+            current = UserDefaults.standard
+                .bool(forKey: key)
         }
         return .success([
             "key": key,
-            "value": UserDefaults.standard.bool(
-                forKey: "diagAutodel"),
+            "value": current,
         ])
     }
 

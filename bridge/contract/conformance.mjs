@@ -1872,8 +1872,8 @@ check("Web 宿主可直载且导出一期面",
       "rust/apps/ios/app/MomentBridgePluginIndex.swift");
   const contract = read(
     "bridge/contract/ATTACHMENT-HANDLES.md");
-  check("附件句柄 iOS 同形（注入未落地开关关/上限/错误码）",
-    swift.includes("static let featureEnabled = false")
+  check("附件句柄 iOS 同形（注入已落地开关开/上限/错误码）",
+    swift.includes("static let featureEnabled = true")
     && swift.includes('"attachments":')
     && A.ERRORS.every((c) => swift.includes(
       '"' + c + '"') && contract.includes(c))
@@ -4948,6 +4948,273 @@ check("Web 宿主可直载且导出一期面",
   check("工具链 CLI init/simulate/publish",
     ["init", "simulate", "publish"]
       .every((c) => cli.includes(c)));
+}
+
+// ── 宿主缺口补齐向量（2026-12-28 §8.2，
+// 工具 62→65）：新三件层归属/hostOnly/
+// 两段集、声明套娃拒、config_set secret
+// 拒、notes_update_meta 加密帧、快照只
+// 读、plugins_list 授权态形、editor
+// selection/offset、设置三键、export 多
+// 篇上限、Web plugins_run implemented、
+// d.ts 三面、五语四键、relay 过期描述不
+// 回潮。负对照：任一回潮即红。
+{
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/commands.js"));
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/triggers.js"));
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/ai.js"));
+  const H = globalThis.MomentPluginHost;
+  const R = H.REGISTRY;
+  check("缺口补齐 工具总数 65",
+    R.tools.length === 65, String(R.tools.length));
+  check("缺口补齐 plugins_manage ops+hostOnly+两段+dataWrite",
+    R.ops.includes("plugins_manage")
+    && R.hostOnly.includes("plugins_manage")
+    && R.twoStage.includes("plugins_manage")
+    && R.dataWrite.includes("plugins_manage")
+    && R.implemented.includes("plugins_manage"));
+  check("缺口补齐 notes_update_meta write+dataWrite+implemented",
+    R.write.includes("notes_update_meta")
+    && R.dataWrite.includes("notes_update_meta")
+    && R.implemented.includes("notes_update_meta"));
+  check("缺口补齐 backup_snapshots_list ops 只读 implemented",
+    R.ops.includes("backup_snapshots_list")
+    && !R.write.includes("backup_snapshots_list")
+    && !R.dataWrite.includes(
+      "backup_snapshots_list")
+    && R.implemented.includes(
+      "backup_snapshots_list"));
+  check("缺口补齐 Web plugins_run implemented",
+    R.implemented.includes("plugins_run"));
+  let declCode = "ok";
+  try {
+    H.declarationCheck({ id: "x.evil",
+      tools: ["plugins_manage"] });
+  } catch (e) { declCode = e.code; }
+  check("缺口补齐 插件声明 plugins_manage 拒（负对照）",
+    declCode === "plugin_declaration_rejected");
+  check("缺口补齐 iOS hostOnly/两段/e2e 集含新件",
+    cryptoSrc.includes('"plugins_manage"')
+    && cryptoSrc.includes('"notes_update_meta"')
+    && toolsSrc.includes('"plugins_manage"'));
+  check("缺口补齐 relay 过期恢复描述不回潮（负对照）",
+    !workerSrc.includes("仅支持最近一篇")
+    && !workerSrc.includes("restore_unsupported")
+    && workerSrc.includes("任意一篇"));
+  const dts = read("bridge/plugins/moment.d.ts");
+  check("缺口补齐 d.ts net/config/attachments 三面",
+    dts.includes("net?:") && dts.includes("config?:")
+    && dts.includes("attachments?:")
+    && dts.includes("credentialSlot")
+    && dts.includes("readChunk"));
+  for (const lang of ["zh-CN", "zh-TW", "en-US",
+                      "ja-JP", "ko-KR"]) {
+    const pack = JSON.parse(read(
+      `rust/apps/web/lang/${lang}.json`));
+    check(`缺口补齐 五语 ${lang} 四键齐`,
+      ["plugins_run", "plugins_manage",
+       "notes_update_meta",
+       "backup_snapshots_list"].every(
+        (t) => typeof pack["tool." + t]
+          === "string" && pack["tool." + t]));
+  }
+  const hostMan = { id: "host",
+    tools: R.tools };
+  const memo = (id, extra = {}) => ({
+    id, title: "题" + id,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    doc: [{ id: id + "-b0", type: "paragraph",
+      text: "正文" + id }], ...extra });
+  const snap = {
+    memos: [memo("g1"), memo("g2"),
+      memo("g3", { locked: true })],
+    md: { g1: "# 甲", g2: "# 乙", g3: "# 丙" },
+    html: {}, diag: [],
+    editor: { memoId: "g1", title: "题g1",
+      focusBlockId: "g1-b0",
+      blocks: [{ id: "g1-b0",
+        type: "paragraph" }],
+      selection: { blockId: "g1-b0",
+        start: 1, length: 2 } },
+    backupSnapshots: [{ id: "snap-1",
+      atMs: 1, reason: "test", memoCount: 3,
+      bytes: 10, libraryHash: "h" }],
+  };
+  const d = H.makeDispatcher(snap,
+    { read: true, write: true, ops: true }, {});
+  const codeOf = async (tool, args) => {
+    try {
+      await d.call(hostMan, tool, args);
+      return "ok";
+    } catch (e) { return e.code; }
+  };
+  const snaps = await d.call(hostMan,
+    "backup_snapshots_list", {});
+  check("缺口补齐 backup_snapshots_list 只读形",
+    snaps.count === 1
+    && snaps.snapshots[0].snapshotId === "snap-1"
+    && snaps.retention.maxCount === 10);
+  const seat = await d.call(hostMan,
+    "editor_get_state", {});
+  check("缺口补齐 editor selection offsets 形",
+    seat.selection?.blockId === "g1-b0"
+    && seat.selection.start === 1
+    && seat.selection.length === 2
+    && !("text" in seat.selection));
+  check("缺口补齐 editor offset 越界拒（负对照）",
+    await codeOf("editor_focus_block",
+      { memoId: "g1", blockId: "g1-b0",
+        offset: 999 }) === "invalid_params");
+  // 选区 length（census 余 1）：合法区间过
+  // 校验后认无 hook 回 nav_unavailable（不
+  // 假报落焦）；超长/无 offset/负数拒。
+  check("缺口补齐 editor length 合法区间过校验",
+    await codeOf("editor_focus_block",
+      { memoId: "g1", blockId: "g1-b0",
+        offset: 1, length: 2 })
+      === "nav_unavailable");
+  check("缺口补齐 editor length 超块长拒不钳制（负对照）",
+    await codeOf("editor_focus_block",
+      { memoId: "g1", blockId: "g1-b0",
+        offset: 1, length: 999 })
+      === "invalid_params"
+    && await codeOf("editor_focus_block",
+      { memoId: "g1", blockId: "g1-b0",
+        length: 1 }) === "invalid_params"
+    && await codeOf("editor_focus_block",
+      { memoId: "g1", blockId: "g1-b0",
+        offset: 0, length: -1 })
+      === "invalid_params");
+  // Web 媒体/卡型面（线 J/K 同步）：image
+  // 认 fileId 落块、空源拒、转卡缺 url 拒。
+  const imgIns = await d.call(hostMan,
+    "editor_insert_block",
+    { memoId: "g2",
+      block: { type: "image", fileId: "f-1",
+        caption: "图" },
+      idempotencyKey: "conf-g2-img" });
+  const g2got = await d.call(hostMan,
+    "notes_get", { id: "g2" });
+  check("缺口补齐 Web image 引用插入落块",
+    (g2got.blocks || []).some(
+      (b) => b.id === imgIns.blockId
+        && b.type === "image"
+        && b.attrs?.fileId === "f-1"
+        && b.caption === "图"));
+  check("缺口补齐 Web 媒体空源/转卡缺 url 拒（负对照）",
+    await codeOf("editor_insert_block",
+      { memoId: "g2", block: { type: "image" },
+        idempotencyKey: "conf-g2-img2" })
+      === "invalid_params"
+    && await codeOf("editor_set_block_type",
+      { memoId: "g2", blockId: "g2-b0",
+        type: "musicCard",
+        idempotencyKey: "conf-g2-set1" })
+      === "invalid_params"
+    && await codeOf("editor_insert_block",
+      { memoId: "g2",
+        block: { type: "video", text: "x" },
+        idempotencyKey: "conf-g2-img3" })
+      === "invalid_params");
+  const sg = await d.call(hostMan, "settings_get", {});
+  check("缺口补齐 settings_get 三键读",
+    ["diagAutodel", "recycleAutopurge",
+     "diagTrace"].every(
+      (k) => typeof sg.toggles[k] === "boolean"));
+  const st = await d.call(hostMan,
+    "settings_set_toggle",
+    { key: "recycleAutopurge", value: false,
+      idempotencyKey: "conf-g2-toggle" });
+  check("缺口补齐 settings 三键写",
+    st.key === "recycleAutopurge"
+    && st.value === false);
+  check("缺口补齐 settings 白名单外拒（负对照）",
+    await codeOf("settings_set_toggle",
+      { key: "fontSize", value: true,
+        idempotencyKey: "conf-g2-toggle2" })
+      === "invalid_params");
+  const exp = await d.call(hostMan, "export_note",
+    { ids: ["g1", "g2"], format: "md" });
+  check("缺口补齐 export 多篇合并形",
+    exp.package === "merge"
+    && exp.notes.length === 2
+    && exp.content.includes("# 甲")
+    && exp.content.includes("# 乙"));
+  check("缺口补齐 export 多篇锁定整批拒（负对照）",
+    await codeOf("export_note",
+      { ids: ["g1", "g3"], format: "md" })
+      === "note_locked");
+  check("缺口补齐 export 多篇 pdf 拒（负对照）",
+    await codeOf("export_note",
+      { ids: ["g1", "g2"], format: "pdf" })
+      === "invalid_params");
+  check("缺口补齐 export 多篇超 50 拒（负对照）",
+    await codeOf("export_note",
+      { ids: Array.from({ length: 51 },
+          (_, i) => "x" + i), format: "md" })
+      === "invalid_params");
+  const hash = await H.docHashOf(snap.memos[0]);
+  const meta = await d.call(hostMan,
+    "notes_update_meta",
+    { memoId: "g1", title: "新题", pinned: true,
+      expectedDocHash: hash,
+      idempotencyKey: "conf-g2-meta" });
+  check("缺口补齐 notes_update_meta title/pinned",
+    meta.title === "新题" && meta.pinned === true
+    && meta.preDocHash === hash
+    && meta.postDocHash !== hash);
+  check("缺口补齐 notes_update_meta 锁定拒（负对照）",
+    await codeOf("notes_update_meta",
+      { memoId: "g3", title: "x",
+        expectedDocHash: "h",
+        idempotencyKey: "conf-g2-meta2" })
+      === "note_locked");
+  check("缺口补齐 plugins_manage 缺两段令牌拒（负对照）",
+    await codeOf("plugins_manage",
+      { op: "uninstall", pluginId: "x.none",
+        idempotencyKey: "conf-g2-manage" })
+      === "confirmation_required");
+  const dry = await d.call(hostMan,
+    "plugins_manage",
+    { op: "uninstall", pluginId: "x.none",
+      idempotencyKey: "conf-g2-manage",
+      dryRun: true });
+  check("缺口补齐 plugins_manage 两段令牌跨 dispatcher",
+    typeof dry.actionToken === "string");
+  const d2 = H.makeDispatcher(snap,
+    { read: true, write: true, ops: true }, {});
+  let manageCode = "ok";
+  try {
+    await d2.call(hostMan, "plugins_manage",
+      { op: "uninstall", pluginId: "x.none",
+        idempotencyKey: "conf-g2-manage2",
+        actionToken: dry.actionToken });
+  } catch (e) { manageCode = e.code; }
+  check("缺口补齐 plugins_manage 未装回 plugin_not_found",
+    manageCode === "plugin_not_found");
+  check("缺口补齐 plugins_run 未装回 plugin_not_found",
+    await codeOf("plugins_run",
+      { pluginId: "x.none" })
+      === "plugin_not_found");
+  check("缺口补齐 plugins_run 未知 runId 回码（负对照）",
+    await codeOf("plugins_run",
+      { runId: "run-none" })
+      === "plugin_run_not_found");
+  const plist = await d.call(hostMan,
+    "plugins_list", {});
+  check("缺口补齐 plugins_list 授权态形在位",
+    Array.isArray(plist.installed)
+    && plist.installed.every((r) =>
+      Array.isArray(r.commands)
+      && Array.isArray(r.triggers)
+      && r.net && Array.isArray(r.net.declared)
+      && r.ai && Array.isArray(r.ai.declaredModes)
+      && r.grants
+      && typeof r.grants.net === "boolean"));
 }
 
 console.log(failures === 0

@@ -141,3 +141,30 @@ enum BridgeBackupTools {
         }
     }
 }
+
+// ── backup_snapshots_list 快照列表读（2026-12-28
+// 缺口补齐 §8.2）：ops 只读，使恢复面闭环
+// （此前 snapshotId 来源仅写回包）。清单
+// 认 WriteSupport.snapshotList 单源；保留
+// 策略（10 份/7 天）明示，zip 缺失条目
+// restorable=false 如实标注。备份 zip 导
+// 出/导入故意不开放（全库外发/覆盖须 UI
+// 手势，§8.1），本面只列元数据不出字节。
+extension BridgeBackupTools {
+    static func snapshotsList()
+        -> [String: Any] {
+        let items = BridgeWriteSupport.shared
+            .snapshotList()
+        return [
+            "snapshots": items,
+            "count": items.count,
+            "restorableCount": items.filter {
+                ($0["restorable"] as? Bool) == true
+            }.count,
+            "retention": [
+                "maxCount": 10,
+                "maxAgeDays": 7,
+            ],
+        ]
+    }
+}

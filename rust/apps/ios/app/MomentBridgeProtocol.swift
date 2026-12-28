@@ -205,6 +205,15 @@ enum BridgeProto {
         // 本身不绕权限。清单合计 62 件，中继
         // TOOLS 同批，manifestHash 随之更新。
         "plugins_run",
+        // 宿主缺口补齐批（2026-12-28，线 G
+        // census §8.2）：plugins_manage（ops
+        // +两段+宿主专属）、notes_update_meta
+        // （write+加密帧）、backup_snapshots_
+        // list（ops 只读）。清单合计 65 件，
+        // 中继 TOOLS 同批，manifestHash 更新。
+        "plugins_manage",
+        "notes_update_meta",
+        "backup_snapshots_list",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

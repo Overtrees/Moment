@@ -38,6 +38,9 @@ enum BridgeE2E {
         // 事件载荷逐件封帧，明文订阅一律拒绝。
         "events_subscribe",
         "events_unsubscribe",
+        // 标题/置顶写（2026-12-28 缺口补齐）：
+        // 标题属正文面，同正文写强制加密帧。
+        "notes_update_meta",
     ]
 
     private static let service =
@@ -218,14 +221,16 @@ enum BridgeToolDeclaration {
         "queue_list", "queue_result",
     ]
 
-    /// 宿主专属三件（2026-12-28）：AI 桥可
+    /// 宿主专属四件（2026-12-28）：AI 桥可
     /// 调、插件不可声明——防插件枚举全部插
     /// 件与他插件非密配置、防插件套娃运行他
-    /// 插件（plugins_run）。plugins_run 归
-    /// ops 集（分发器维护门），余两件 read。
+    /// 插件（plugins_run）、防插件自装/自卸/
+    /// 改他插件配置（plugins_manage）。
+    /// plugins_run/plugins_manage 归 ops 集
+    /// （分发器维护门），余两件 read。
     static let hostOnlyTools: Set<String> = [
         "plugins_list", "plugin_config_get",
-        "plugins_run",
+        "plugins_run", "plugins_manage",
     ]
 
     /// 某 scope 集下可调工具集（与分发器能力门

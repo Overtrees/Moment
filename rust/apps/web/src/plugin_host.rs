@@ -193,6 +193,12 @@ async fn snapshot_json(data: &BackupFile) -> String {
             "languagePreference": local_get("moment_lang"),
             "toggles": {
                 "diagAutodel": diag::autodel_enabled(),
+                // 2026-12-28 缺口补齐两键真源：
+                // 回收自动清理默认开、diag trace
+                // 默认关（与 iOS 白名单同集）。
+                "recycleAutopurge":
+                    crate::recycle::autopurge_enabled(),
+                "diagTrace": diag::trace_enabled(),
             },
             "fontSize": local_get("sj_fontsize"),
             "weather": {
@@ -279,6 +285,22 @@ async fn apply_side_ops(
                         diag::log("PLUGIN", &format!(
                             "op settings_set_toggle ok \
                              key=diagAutodel value={on} \
+                             src=plugin"));
+                    }
+                    ("recycleAutopurge", Some(on)) => {
+                        let ok = crate::recycle::
+                            set_autopurge_enabled(on);
+                        diag::log("PLUGIN", &format!(
+                            "op settings_set_toggle ok \
+                             key=recycleAutopurge \
+                             value={on} persisted={ok} \
+                             src=plugin"));
+                    }
+                    ("diagTrace", Some(on)) => {
+                        diag::set_trace_enabled(on);
+                        diag::log("PLUGIN", &format!(
+                            "op settings_set_toggle ok \
+                             key=diagTrace value={on} \
                              src=plugin"));
                     }
                     _ => diag::log_warn("PLUGIN", &format!(

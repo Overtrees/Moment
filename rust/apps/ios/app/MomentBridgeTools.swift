@@ -846,11 +846,25 @@ final class BridgeDispatcher {
             guard let library else {
                 fail(.libraryUnavailable); return
             }
-            BridgeReadTools.exportNote(
-                args, library: library) { result in
-                switch result {
-                case .success(let p): ok(p)
-                case .failure(let e): fail(e)
+            // ids 在场走多篇合并面（md/html，
+            // 同上限/分块），缺席单篇原路不变。
+            if args["ids"] != nil {
+                BridgeReadTools.exportNotesMulti(
+                    args, library: library
+                ) { result in
+                    switch result {
+                    case .success(let p): ok(p)
+                    case .failure(let e): fail(e)
+                    }
+                }
+            } else {
+                BridgeReadTools.exportNote(
+                    args, library: library
+                ) { result in
+                    switch result {
+                    case .success(let p): ok(p)
+                    case .failure(let e): fail(e)
+                    }
                 }
             }
         case "events_subscribe":
@@ -893,6 +907,29 @@ final class BridgeDispatcher {
                 case .failure(let e): fail(e)
                 }
             }
+        case "plugins_manage":
+            // ops 门 + 两段令牌门在分发器前段
+            // （opsScopeTools/twoStageTools
+            // 集）；宿主专属声明门另拒插件自管。
+            BridgePluginTools.pluginsManage(
+                args, coordinator: coordinator,
+                source: source) { result in
+                switch result {
+                case .success(let p): ok(p)
+                case .failure(let e): fail(e)
+                }
+            }
+        case "notes_update_meta":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeWriteTools.updateMeta(
+                args, library: library) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "backup_snapshots_list":
+            ok(BridgeBackupTools.snapshotsList())
         default:
             fail(BridgeToolError(
                 code: "unknown_tool",

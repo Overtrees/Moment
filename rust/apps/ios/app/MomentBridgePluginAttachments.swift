@@ -22,11 +22,9 @@
 // image/* 落 image 块），访问范围认篇属主
 // 引用校验（附件须被该篇引用），大小/句
 // 柄/上传/TTL 上限认 Registry 常量。
-// featureEnabled 常量翻转在 G2 在飞文件
-// MomentBridgeToolSets.swift，本批以显式
-// enabled:true 构造注册表翻开 iOS 面，常
-// 量与 conformance 断言改判随 G2 合并停报
-// 协调者（不碰其 dirty 文件）。
+// featureEnabled 常量已随 G2 合并翻 true
+// （MomentBridgeToolSets.swift），本批显式
+// enabled:true 构造与常量同值。
 
 import Foundation
 import JavaScriptCore

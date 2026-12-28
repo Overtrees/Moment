@@ -481,6 +481,33 @@ final class BridgeWriteSupport {
                 entry.bytes, path)
     }
 
+    /// 快照清单读面（2026-12-28 缺口补齐
+    /// backup_snapshots_list）：manifest 单
+    /// 源现读、新→旧序，zip 实体在位标记
+    /// 逐项如实（清单在而 zip 被清者
+    /// restorable=false，恢复面同判
+    /// snapshot_not_found，不虚报可恢复）。
+    func snapshotList() -> [[String: Any]] {
+        loadManifest()
+            .sorted { $0.atMs > $1.atMs }
+            .map { e in
+                let exists = FileManager.default
+                    .fileExists(
+                        atPath: snapshotsDir + "/"
+                            + e.id + ".zip")
+                return [
+                    "id": e.id,
+                    "snapshotId": e.id,
+                    "atMs": e.atMs,
+                    "reason": e.reason,
+                    "memoCount": e.memoCount,
+                    "bytes": e.bytes,
+                    "libraryHash": e.preHash,
+                    "restorable": exists,
+                ] as [String: Any]
+            }
+    }
+
     /// 写完成收口：幂等结果登记 + 操作流水追加
     /// （只记元数据，不记正文/参数全文）+ BRIDGE
     /// write 结果行（方案 §9.5 口径）。

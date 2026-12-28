@@ -38,19 +38,19 @@
   const REGISTRY = {
     protocolVersion: "2025-06-18",
     apiVersion: "1.1",
-    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get","plugins_run"],
-    hostOnly: ["plugins_list","plugin_config_get","plugins_run"],
-    write: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch"],
-    ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot","plugins_run"],
+    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get","plugins_run","plugins_manage","notes_update_meta","backup_snapshots_list"],
+    hostOnly: ["plugins_list","plugin_config_get","plugins_run","plugins_manage"],
+    write: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","notes_update_meta"],
+    ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot","plugins_run","plugins_manage","backup_snapshots_list"],
     testOnly: ["uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","export_probe","export_fail_probe"],
-    implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot","plugins_list","plugin_config_get"],
+    implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot","plugins_list","plugin_config_get","plugins_run","plugins_manage","notes_update_meta","backup_snapshots_list"],
     // 以下三集与 iOS BridgeDispatcher 同名集逐字
     // 对账（conformance 实读）：安全模式受限集、
     // 两段提交集、数据写集。分发门认此三集单源，
     // 不在消费处另抄清单。
     safeLimited: ["bridge_status","app_state","diag_tail","diag_search","ops_get_effective","ops_refresh","rescue_status","rescue_try_normal_start","rescue_open_readonly"],
-    twoStage: ["notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","uitest_run","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly"],
-    dataWrite: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","notes_delete_permanent","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue"],
+    twoStage: ["notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","uitest_run","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","plugins_manage"],
+    dataWrite: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","notes_update_meta","notes_delete_permanent","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","plugins_manage"],
   };
   const LIMITS = { timeoutMs: 5000, maxCalls: 200,
     scriptBytes: 262144, resultBytes: 262144,
@@ -1555,7 +1555,61 @@
     "rescue_try_normal_start", "rescue_arm_safe_mode",
     "backup_restore_snapshot", "ops_command_issue",
     "ops_command_revoke", "rescue_clear_caches",
-    "rescue_open_readonly"]);
+    "rescue_open_readonly", "plugins_manage"]);
+  // 两段令牌账模块级单源（2026-12-28 根治）：
+  // relay 每调新建 dispatcher，实例内 Map
+  // 使 dryRun 令牌下一调即失、既有高危件经
+  // relay 两段不可达；提升模块级后插件/relay
+  // 两路共账，绑工具+参数哈希/60s/一次性口
+  // 径不变。
+  const ACTION_TOKENS = new Map();
+  // plugins_run 运行登记模块级（保留最近
+  // 20 次，与 iOS 同口径）：relay 每调新建
+  // dispatcher，登记驻实例则 runId 轮询
+  // 跨调即失。
+  const PLUGIN_RUNS = new Map();
+  // 权限 diff 面（plugins_manage 更新门，
+  // 与 iOS permissionDiffFaces 同面）：任
+  // 一面变更回码拒须扩展页 UI 确认，桥面
+  // 不代确认。首装无基线不算 diff（有效
+  // 集声明∩配对勾选，各面授权默认关）。
+  function permissionDiffFaces(oldM, newM) {
+    const faces = [];
+    const setEq = (a, b) => JSON.stringify(
+      [...(a || [])].sort())
+      === JSON.stringify([...(b || [])].sort());
+    if (!setEq(oldM.tools, newM.tools))
+      faces.push("tools");
+    if (!setEq(oldM.uiDrive, newM.uiDrive))
+      faces.push("uiDrive");
+    if (!setEq(oldM.network, newM.network))
+      faces.push("network");
+    if (!setEq(oldM.share, newM.share))
+      faces.push("share");
+    const netSeg = (m) => {
+      if (!global.MomentPluginNet) return "absent";
+      try {
+        return global.MomentPluginNet
+          .signatureSegment(m || {});
+      } catch (_) { return "invalid"; }
+    };
+    if (netSeg(oldM) !== netSeg(newM))
+      faces.push("net");
+    if ((oldM.attachments === true)
+        !== (newM.attachments === true))
+      faces.push("attachments");
+    const p3 = (m) => {
+      try {
+        return phase3Canonical(validatePhase3(m));
+      } catch (_) { return null; }
+    };
+    if (p3(oldM) !== p3(newM)) faces.push("phase3");
+    const cfg = (m) => JSON.stringify(
+      (m.config || []).map((f) => [f.key, f.type,
+        !!f.required]));
+    if (cfg(oldM) !== cfg(newM)) faces.push("config");
+    return faces;
+  }
   // 破坏性集：排空执行前须 fresh confirm。
   const QUEUE_DESTRUCTIVE = new Set([
     ...TWO_STAGE_TOOLS, "notes_soft_delete",
@@ -1858,7 +1912,8 @@
   const IDEM_RESULT_BYTES = 32768;
   const IDEM_TOOLS = new Set([...WRITE,
     "notes_delete_permanent", "rescue_arm_safe_mode",
-    "backup_restore_snapshot", "ops_command_issue"]);
+    "backup_restore_snapshot", "ops_command_issue",
+    "plugins_manage"]);
   function loadIdem() {
     const raw = lsGet(LS_IDEM);
     const entries = Array.isArray(raw) ? raw : [];
@@ -2054,7 +2109,7 @@
     // 60s、一次性；缺/错参/过期/复用一律
     // confirmation_required）。令牌只驻内存。
     const TWO_STAGE = TWO_STAGE_TOOLS;
-    const actionTokens = new Map();
+    const actionTokens = ACTION_TOKENS;
     async function paramsHash(args) {
       const a = { ...(args || {}) };
       delete a.dryRun; delete a.actionToken;
@@ -2353,6 +2408,188 @@
       walk(node || {});
       return parts.join(" ");
     }
+    // 块型面与 iOS BridgeBodyTools.makeNode
+    // 同账（2026-12-28 census 线 J/K Web 同
+    // 步）：18 型 creatable，媒体族认已入店
+    // fileId 引用不认字节、空源拒不造死块；
+    // 引用校验认锁定篇独占拒（在店清单
+    // snapshot.attachmentIds 在场才判，缺供
+    // 不把故障伪装成不存在，与 iOS 同口径）。
+    const TEXT_TYPES = ["paragraph", "heading",
+      "todo", "quote", "callout", "codeBlock",
+      "mathBlock", "formula"];
+    const LIST_TYPES = ["bulleted-list",
+      "numbered-list"];
+    const CARD_TYPES = ["musicCard", "link-card",
+      "imgTextCard", "imageTextRow"];
+    const MEDIA_TYPES = ["image", "gallery",
+      "attachment"];
+    const CREATABLE_TYPES = [...TEXT_TYPES,
+      ...LIST_TYPES, ...CARD_TYPES,
+      ...MEDIA_TYPES, "divider"];
+    function fileRefsIn(value, out = new Set()) {
+      if (Array.isArray(value)) {
+        for (const v of value) fileRefsIn(v, out);
+      } else if (value
+          && typeof value === "object") {
+        for (const [k, v] of Object.entries(value)) {
+          if (k === "fileId"
+              && typeof v === "string" && v)
+            out.add(v);
+          else fileRefsIn(v, out);
+        }
+      }
+      return out;
+    }
+    function validateMediaRefs(node) {
+      const refs = fileRefsIn(node);
+      if (!refs.size) return;
+      const stored = snapshot.attachmentIds;
+      if (Array.isArray(stored)) {
+        for (const fid of [...refs].sort())
+          if (!stored.includes(fid))
+            throw err("attachment_not_found",
+              "attachment not in store: " + fid);
+      }
+      for (const fid of [...refs].sort()) {
+        let lockedRef = false;
+        let openRef = false;
+        for (const m of memos) {
+          if (!fileRefsIn(m.doc || []).has(fid))
+            continue;
+          if (isLocked(m)) lockedRef = true;
+          else openRef = true;
+        }
+        if (lockedRef && !openRef)
+          throw err("note_locked",
+            "attachment is only referenced by "
+            + "a locked note: " + fid);
+      }
+    }
+    function makeBlockNode(spec, fallbackId) {
+      const type = spec?.type;
+      if (!CREATABLE_TYPES.includes(type))
+        throw err("invalid_params",
+          "block type must be one of "
+          + [...CREATABLE_TYPES].sort().join(","));
+      const id = (typeof spec.id === "string"
+        && spec.id) ? spec.id : fallbackId;
+      if (type === "divider")
+        return { id, type };
+      if (LIST_TYPES.includes(type)) {
+        let items;
+        if (Array.isArray(spec.items)) {
+          items = spec.items.map((it) => {
+            if (typeof it?.text !== "string")
+              throw err("invalid_params",
+                "list item text required");
+            const n = { type: "list-item",
+              children: [{ text: it.text }] };
+            if (typeof it.checked === "boolean")
+              n.attrs = { checked: it.checked };
+            return n;
+          });
+        } else if (typeof spec.text === "string") {
+          items = [{ type: "list-item",
+            children: [{ text: spec.text }] }];
+        }
+        if (!items?.length)
+          throw err("invalid_params",
+            "list block requires items or text");
+        const node = { id, type, children: items };
+        if (type === "numbered-list") {
+          node.attrs = {};
+          if (Number.isInteger(spec.start)
+              && spec.start > 1)
+            node.attrs.start = spec.start;
+        }
+        return node;
+      }
+      if (MEDIA_TYPES.includes(type)) {
+        if (type === "gallery") {
+          let fids = [];
+          if (Array.isArray(spec.fileIds))
+            fids = spec.fileIds.filter((x) =>
+              typeof x === "string" && x);
+          else if (Array.isArray(spec.items))
+            fids = spec.items.map((x) => x?.fileId)
+              .filter((x) =>
+                typeof x === "string" && x);
+          if (!fids.length)
+            throw err("invalid_params",
+              "gallery block requires fileIds "
+              + "(stored attachment ids)");
+          const node = { id, type,
+            attrs: { items: fids.map((fileId) =>
+              ({ fileId })) },
+            children: [] };
+          if (typeof spec.caption === "string"
+              && spec.caption)
+            node.caption = spec.caption;
+          return node;
+        }
+        const fid = spec.fileId;
+        if (typeof fid !== "string" || !fid)
+          throw err("invalid_params",
+            type + " block requires fileId "
+            + "(stored attachment id)");
+        if (type === "image") {
+          const node = { id, type,
+            attrs: { fileId: fid }, children: [] };
+          if (typeof spec.caption === "string"
+              && spec.caption)
+            node.caption = spec.caption;
+          return node;
+        }
+        const attrs = { fileId: fid,
+          name: (typeof spec.name === "string"
+            && spec.name) ? spec.name : fid };
+        if (Number.isInteger(spec.size)
+            && spec.size >= 0)
+          attrs.size = spec.size;
+        return { id, type, attrs, children: [] };
+      }
+      if (CARD_TYPES.includes(type)) {
+        if (type === "musicCard"
+            || type === "link-card") {
+          const url = spec.url;
+          if (typeof url !== "string"
+              || !(url.startsWith("http://")
+                || url.startsWith("https://")))
+            throw err("invalid_params",
+              "card block requires http(s) url");
+          const node = { id, type, url,
+            status: "loading" };
+          if (typeof spec.title === "string"
+              && spec.title)
+            node.title = spec.title;
+          return node;
+        }
+        return { id, type,
+          text: typeof spec.text === "string"
+            ? spec.text : "" };
+      }
+      if (typeof spec.text !== "string")
+        throw err("invalid_params",
+          "block text required");
+      const node = { id, type,
+        children: [{ text: spec.text }] };
+      if (type === "heading")
+        node.attrs = { level: Math.min(3,
+          Math.max(1, spec.level || 2)) };
+      if (type === "todo")
+        node.attrs = { checked: !!spec.checked };
+      if (type === "callout") {
+        const v = String(spec.variant || "note")
+          .toLowerCase();
+        node.calloutType = ["note", "warning",
+          "tip", "important", "caution"]
+          .includes(v) ? v : "note";
+      }
+      if (type === "codeBlock" && spec.lang)
+        node.attrs = { lang: spec.lang };
+      return node;
+    }
     const handlers = {
       async notes_list(args) {
         let items = memos.filter((m) =>
@@ -2423,6 +2660,77 @@
         return s;
       },
       async export_note(args) {
+        // 多篇 ids 合并（2026-12-28，与 iOS
+        // 同形）：md/html 认 snapshot 逐篇
+        // 内容按 ids 序合并，任一缺供如实回
+        // tool_unavailable_on_web 不部分
+        // 导出；上限/分块/metaOnly 同单篇。
+        if (args.ids !== undefined) {
+          const ids = args.ids;
+          if (!Array.isArray(ids) || ids.length < 2
+              || ids.length > 50
+              || ids.some((x) => !x
+                || typeof x !== "string")
+              || new Set(ids).size !== ids.length)
+            throw err("invalid_params",
+              "ids must be 2...50 unique memo ids");
+          const format = args.format || "md";
+          if (!["md", "html"].includes(format))
+            throw err("invalid_params",
+              "multi-note export format must be "
+              + "md or html (zip/pdf/card binary "
+              + "does not cross the bridge)");
+          const parts = [];
+          const notes = [];
+          for (const id of ids) {
+            const m = byId(id);
+            if (!m) throw err("note_not_found",
+              "no memo with id " + id);
+            requireUnlocked(m);
+            const c = format === "html"
+              ? (html[m.id] ?? null)
+              : (md[m.id] ?? null);
+            if (c === null)
+              throw err("tool_unavailable_on_web",
+                "export " + format
+                + " not in snapshot for " + id);
+            parts.push(c);
+            notes.push({ id: m.id,
+              title: m.title || "",
+              docHash: await docHashOf(m),
+              missingFiles: [] });
+          }
+          const content = parts.join(
+            format === "md" ? "\n\n---\n\n" : "\n");
+          const bytes = enc.encode(content).length;
+          const metaOnly = !!args.metaOnly;
+          const out = { ids, format,
+            package: "merge", bytes, notes,
+            audit: {
+              nonEmpty: content.trim().length > 0,
+              noDeadRef: !content.includes(
+                "attachment://"),
+              hasBom:
+                content.charCodeAt(0) === 0xFEFF,
+            } };
+          const chunkArgs = metaOnly
+            ? null : parseChunkArgs(args);
+          if (chunkArgs) {
+            const chunk = utf8Slice(content,
+              chunkArgs.offset, chunkArgs.maxBytes);
+            out.content = chunk.text;
+            out.offset = chunkArgs.offset;
+            out.returnedBytes = chunk.returnedBytes;
+            if (chunk.nextOffset !== null)
+              out.nextOffset = chunk.nextOffset;
+            return out;
+          }
+          if (!metaOnly
+              && bytes > LIMITS.exportBytes)
+            throw err("export_too_large");
+          if (!metaOnly) out.content = content;
+          return out;
+        }
         if (!args.id)
           throw err("invalid_params", "id required");
         const format = args.format || "md";
@@ -2563,10 +2871,11 @@
         const now = new Date().toISOString();
         const id = "m-" + Math.random().toString(36).slice(2, 10)
           + "-" + Date.now().toString(36);
-        const doc = (args.blocks || []).map((b, i) => ({
-          id: id + "-b" + i, type: b.type || "paragraph",
-          children: b.text !== undefined
-            ? [{ text: b.text }] : (b.children || []) }));
+        const doc = (args.blocks || []).map((b, i) =>
+          makeBlockNode(
+            { type: "paragraph", ...b },
+            id + "-b" + i));
+        for (const n of doc) validateMediaRefs(n);
         const memo = { id, title: args.title || "",
           createdAt: now, updatedAt: now, doc };
         memos.unshift(memo);
@@ -2581,12 +2890,11 @@
         if (idemOnce(args)) return { deduped: true };
         const b = args.block || {};
         m.doc = m.doc || [];
-        const node = { id: b.id || m.id + "-b"
-            + m.doc.length + "-"
-            + Date.now().toString(36),
-          type: b.type || "paragraph",
-          children: b.text !== undefined
-            ? [{ text: b.text }] : (b.children || []) };
+        const node = makeBlockNode(
+          { type: "paragraph", ...b },
+          m.id + "-b" + m.doc.length + "-"
+            + Date.now().toString(36));
+        validateMediaRefs(node);
         if (m.doc.some((x) => x.id === node.id))
           throw err("invalid_params",
             "block id already exists: " + node.id);
@@ -2695,25 +3003,73 @@
         if (idemOnce(args)) return { deduped: true };
         let node = m.doc[idx];
         const type = node.type || "";
-        const textTypes = ["paragraph", "heading", "todo",
-          "quote", "callout", "codeBlock"];
-        const listTypes = ["bulleted-list", "numbered-list"];
         let touched = false;
-        if (listTypes.includes(type)
+        if (LIST_TYPES.includes(type)
             && Array.isArray(args.items)) {
-          node = { ...node, children: args.items.map(
-            (it) => {
-              if (typeof it?.text !== "string")
-                throw err("invalid_params",
-                  "list item text required");
-              const item = { type: "list-item",
-                children: [{ text: it.text }] };
-              if (typeof it.checked === "boolean")
-                item.attrs = { checked: it.checked };
-              return item;
-            }) };
+          node = makeBlockNode({ type,
+            id: args.blockId, items: args.items,
+            start: args.start }, args.blockId);
           touched = true;
-        } else if (textTypes.includes(type)) {
+        } else if (type === "numbered-list"
+            && Number.isInteger(args.start)) {
+          node = { ...node,
+            attrs: { ...(node.attrs || {}) } };
+          if (args.start > 1)
+            node.attrs.start = args.start;
+          else delete node.attrs.start;
+          touched = true;
+        } else if (CARD_TYPES.includes(type)
+            || MEDIA_TYPES.includes(type)) {
+          node = { ...node,
+            attrs: { ...(node.attrs || {}) } };
+          if (type === "imgTextCard"
+              || type === "imageTextRow") {
+            if (typeof args.text === "string") {
+              node.text = args.text;
+              touched = true;
+            }
+            if (typeof args.fileId === "string"
+                && args.fileId) {
+              node.attrs.fileId = args.fileId;
+              touched = true;
+            }
+          }
+          if (type === "attachment"
+              && typeof args.name === "string"
+              && args.name) {
+            node.attrs.name = args.name;
+            touched = true;
+          }
+          if ((type === "image"
+              || type === "gallery")
+              && typeof args.caption === "string") {
+            if (args.caption)
+              node.caption = args.caption;
+            else delete node.caption;
+            touched = true;
+          }
+          if (type === "musicCard"
+              || type === "link-card") {
+            if (typeof args.url === "string") {
+              if (!(args.url.startsWith("http://")
+                  || args.url
+                    .startsWith("https://")))
+                throw err("invalid_params",
+                  "card url must be http(s)");
+              node.url = args.url;
+              node.status = "loading";
+              touched = true;
+            }
+            if (typeof args.title === "string") {
+              node.title = args.title;
+              touched = true;
+            }
+          }
+          if (!Object.keys(node.attrs).length)
+            delete node.attrs;
+          if (touched && args.fileId !== undefined)
+            validateMediaRefs(node);
+        } else if (TEXT_TYPES.includes(type)) {
           node = { ...node,
             attrs: { ...(node.attrs || {}) } };
           if (typeof args.text === "string") {
@@ -2750,7 +3106,9 @@
         if (!touched)
           throw err("invalid_params",
             "no updatable field for block type " + type
-            + " (text/checked/level/variant/lang/items)");
+            + " (text/checked/level/variant/lang/"
+            + "items/start/caption/url/title/name/"
+            + "fileId)");
         m.doc[idx] = node;
         m.updatedAt = new Date().toISOString();
         ops.push({ op: "update_block", id: m.id });
@@ -2760,54 +3118,36 @@
       },
       async editor_set_block_type(args) {
         const { m, pre } = await guardedMemo(args);
-        const creatable = ["paragraph", "heading", "todo",
-          "quote", "callout", "codeBlock",
-          "bulleted-list", "numbered-list", "divider"];
-        if (!creatable.includes(args.type))
+        if (!CREATABLE_TYPES.includes(args.type))
           throw err("invalid_params",
             "type must be one of "
-            + [...creatable].sort().join(","));
+            + [...CREATABLE_TYPES].sort().join(","));
         const idx = blockIndex(m, args.blockId);
         if (idemOnce(args)) return { deduped: true };
         const old = m.doc[idx];
         const oldType = old.type || "";
-        const listTypes = ["bulleted-list", "numbered-list"];
-        let node;
-        if (args.type === "divider") {
-          node = { id: old.id, type: "divider" };
-        } else if (listTypes.includes(args.type)) {
-          const items = listTypes.includes(oldType)
-            ? (old.children || []).map(
-                (c) => nodeText(c))
-            : [nodeText(old)];
-          node = { id: old.id, type: args.type,
-            children: items.map((text) => ({
-              type: "list-item",
-              children: [{ text }] })) };
-          if (args.type === "numbered-list")
-            node.attrs = {};
-        } else {
-          const text = listTypes.includes(oldType)
+        const spec = { type: args.type, id: old.id };
+        if (LIST_TYPES.includes(args.type)) {
+          if (LIST_TYPES.includes(oldType))
+            spec.items = (old.children || []).map(
+              (c) => ({ text: nodeText(c) }));
+          else spec.text = nodeText(old);
+          if (args.start !== undefined)
+            spec.start = args.start;
+        } else if (args.type !== "divider") {
+          spec.text = LIST_TYPES.includes(oldType)
             ? (old.children || [])
                 .map((c) => nodeText(c)).join("\n")
             : nodeText(old);
-          node = { id: old.id, type: args.type,
-            children: [{ text }] };
-          if (args.type === "heading")
-            node.attrs = { level: Math.min(3, Math.max(1,
-              args.level || 2)) };
-          if (args.type === "todo")
-            node.attrs = { checked: !!args.checked };
-          if (args.type === "callout") {
-            const v = String(args.variant || "note")
-              .toLowerCase();
-            node.calloutType = ["note", "warning", "tip",
-              "important", "caution"].includes(v)
-              ? v : "note";
-          }
-          if (args.type === "codeBlock" && args.lang)
-            node.attrs = { lang: args.lang };
+          for (const k of ["level", "checked",
+              "variant", "lang", "url", "title",
+              "start", "fileId", "fileIds",
+              "items", "caption", "name"])
+            if (args[k] !== undefined)
+              spec[k] = args[k];
         }
+        const node = makeBlockNode(spec, old.id);
+        validateMediaRefs(node);
         m.doc[idx] = node;
         m.updatedAt = new Date().toISOString();
         ops.push({ op: "set_block_type", id: m.id });
@@ -2901,6 +3241,65 @@
                 (m.config || []).length,
               updateAvailable: !!up };
             if (up) row.storeVersion = up.version;
+            // 授权态只读扩（2026-12-28 缺口
+            // 补齐，与 iOS 同形）：声明+授权现
+            // 读各面单源，勾选不可远程代勾。
+            const Cmd = global.MomentPluginCommands;
+            const Trg = global.MomentPluginTriggers;
+            const Net = global.MomentPluginNet;
+            const AI = global.MomentPluginAI;
+            row.commands = Cmd
+              ? Cmd.declaredCommands(m).map((c) => ({
+                  id: c.id, title: c.title,
+                  placements: c.placements }))
+              : [];
+            const trgGrant = Trg
+              ? Trg.createStore().grantOf(m.id)
+              : { granted: false, policies: {} };
+            row.triggers = (m.triggers || [])
+              .map((t) => ({ id: t.id,
+                kind: t.kind,
+                commandId: t.commandId || null,
+                confirmPolicy:
+                  trgGrant.policies?.[t.id]
+                  || t.confirmPolicy || null }));
+            const netDecl = Net
+              ? Net.validateDeclaration(m).entries
+              : [];
+            const netGrant = Net
+              ? Net.loadGrants(m.id)
+              : { net: false, netEntries: [] };
+            row.net = {
+              declared: netDecl.map((e) => ({
+                host: e.host, methods: e.methods,
+                paths: e.paths,
+                credentialSlot:
+                  e.credentialSlot || null,
+                entryKey: Net.entryKey(e) })),
+              granted: !!netGrant.net,
+              grantedEntries: netGrant.netEntries,
+            };
+            const aiDecl = AI
+              ? AI.declarationOf(m) : null;
+            const aiGrant = AI
+              ? AI.loadGrant(m.id)
+              : { ai: false, modes: [] };
+            const grantedModes = AI
+              ? AI.effectiveModes(m, aiGrant) : [];
+            row.ai = {
+              declaredModes: aiDecl
+                ? aiDecl.modes : [],
+              grantedModes,
+              granted: grantedModes.length > 0,
+            };
+            row.grants = {
+              commands: Cmd
+                ? !!Cmd.loadGrant(m.id).commands
+                : false,
+              triggers: !!trgGrant.granted,
+              net: !!netGrant.net,
+              ai: grantedModes.length > 0,
+            };
             return row;
           });
         const store = entries.map((p) => {
@@ -2963,6 +3362,339 @@
           missingRequired: C
             ? C.missingRequired(m) : [] };
       },
+      // ── plugins_run 远程运行（2026-12-28
+      // 缺口补齐 implemented 缺）：认已安装记
+      // 录 parse+verify 后调 runPlugin 单源，
+      // 内层 memos/ops 并回外层（同快照派生
+      // 整体替换/追加，apply 认差分落盘）。
+      // hooks 只透传外层既有面：confirm 缺钩
+      // 子默认拒不假确认；net/ai/attachments
+      // 钩子面板专属，relay 路径缺席即该面
+      // 不可用回码不虚报。runId 登记模块级
+      // 保留 20 次。
+      async plugins_run(args) {
+        if (args.runId) {
+          const rec = PLUGIN_RUNS.get(args.runId);
+          if (!rec)
+            throw err("plugin_run_not_found",
+              "unknown runId: " + args.runId);
+          return { ...rec };
+        }
+        const pluginId = args.pluginId;
+        if (!pluginId || typeof pluginId !== "string")
+          throw err("invalid_params",
+            "pluginId or runId required");
+        const waitMs = args.waitMs === undefined
+          ? 0 : args.waitMs;
+        if (!Number.isInteger(waitMs)
+            || waitMs < 0 || waitMs > 15000)
+          throw err("invalid_params",
+            "waitMs must be 0...15000");
+        const rec = pluginStore
+          .loadInstalled()[pluginId];
+        if (!rec)
+          throw err("plugin_not_found",
+            "plugin not installed: " + pluginId);
+        if (rec.enabled === false)
+          throw err("plugin_disabled",
+            "plugin disabled: " + pluginId);
+        const pkg = parsePackage(rec.source);
+        await verifyPackage(pkg, {
+          allowUnsigned:
+            lsGet("moment_web_dev_mode_v1") === true,
+        });
+        const runId = "run-"
+          + Date.now().toString(36) + "-"
+          + Math.random().toString(36).slice(2, 8);
+        const started = Date.now();
+        const entry = { runId, pluginId,
+          status: "running", calls: 0 };
+        PLUGIN_RUNS.set(runId, entry);
+        while (PLUGIN_RUNS.size > 20)
+          PLUGIN_RUNS.delete(
+            PLUGIN_RUNS.keys().next().value);
+        const task = (async () => {
+          try {
+            const out = await runPlugin(
+              pkg, snapshot, grants, {
+                ...hooks,
+                onCall: () => { entry.calls++; },
+                sourcePluginId: pluginId,
+              });
+            memos.splice(0, memos.length,
+              ...out.memos);
+            ops.push(...out.ops);
+            Object.assign(entry, { status: "done",
+              ok: true, result: out.result,
+              ms: Date.now() - started });
+          } catch (e) {
+            Object.assign(entry, { status: "done",
+              ok: false,
+              code: e.code || "plugin_run_failed",
+              message: e.message || String(e),
+              ms: Date.now() - started });
+          }
+          return entry;
+        })();
+        if (waitMs > 0)
+          await Promise.race([task,
+            new Promise((r) =>
+              setTimeout(r, waitMs))]);
+        return { ...entry };
+      },
+      // ── plugins_manage（ops+两段+hostOnly，
+      // 2026-12-28 缺口补齐）：install/update
+      // 仅索引件，下载 sha 对账/parse/verify/
+      // declarationCheck/indexEntryMismatch
+      // 认面板 installChain 同校验链单源件，
+      // 只不复用其 UI confirm 步——权限 diff/
+      // 换钥回码拒须扩展页确认。config_set
+      // 非密认 config.js save 整批校验，
+      // secret 键在场整批拒。侧载/授权勾选/
+      // 开发者模式不开放。
+      async plugins_manage(args) {
+        const op = args.op;
+        const pluginId = args.pluginId;
+        if (!["install", "update", "uninstall",
+              "set_enabled", "config_set"]
+            .includes(op)
+            || !pluginId
+            || typeof pluginId !== "string")
+          throw err("invalid_params",
+            "op and pluginId required");
+        requireIdemKey(args);
+        if (idemOnce(args)) return { deduped: true };
+        const installed = pluginStore.loadInstalled();
+        const existing = installed[pluginId];
+        const saveInstalled = () =>
+          lsSet(LS_PLUGINS, installed);
+        if (op === "uninstall") {
+          if (!existing)
+            throw err("plugin_not_found",
+              "plugin not installed: " + pluginId);
+          // 清理认面板卸载同集：各面授权/配
+          // 置与 secret/数据隔离区，零残留。
+          global.MomentPluginNet?.clearGrant(pluginId);
+          if (global.MomentPluginAI) {
+            global.MomentPluginAI.clearGrant(pluginId);
+            global.MomentPluginAI.clearUsage(pluginId);
+          }
+          global.MomentPluginCommands
+            ?.clearGrant(pluginId);
+          global.MomentPluginConfig
+            ?.clearPlugin(pluginId);
+          clearPluginData(pluginId);
+          delete installed[pluginId];
+          saveInstalled();
+          return { op, pluginId, uninstalled: true };
+        }
+        if (op === "set_enabled") {
+          if (!existing)
+            throw err("plugin_not_found",
+              "plugin not installed: " + pluginId);
+          if (typeof args.enabled !== "boolean")
+            throw err("invalid_params",
+              "enabled(bool) required");
+          existing.enabled = args.enabled;
+          saveInstalled();
+          return { op, pluginId,
+            enabled: args.enabled };
+        }
+        if (op === "config_set") {
+          if (!existing)
+            throw err("plugin_not_found",
+              "plugin not installed: " + pluginId);
+          const values = args.values;
+          if (!values || typeof values !== "object"
+              || Array.isArray(values)
+              || !Object.keys(values).length)
+            throw err("invalid_params",
+              "values object required");
+          const m = existing.manifest || {};
+          const fields = new Map(
+            (m.config || []).map((f) => [f.key, f]));
+          for (const key of Object.keys(values)) {
+            const f = fields.get(key);
+            if (!f)
+              throw err("invalid_params",
+                "plugin config key undeclared: "
+                + key);
+            if (f.type === "secret")
+              throw err(
+                "plugin_config_secret_ui_only",
+                "secret config is UI-only: " + key);
+          }
+          const C = global.MomentPluginConfig;
+          if (!C)
+            throw err("tool_unavailable_on_web",
+              "config module unavailable");
+          const r = await C.save(m, values);
+          return { op, pluginId, saved: r.saved,
+            cleared: r.cleared,
+            missingRequired: C.missingRequired(m) };
+        }
+        // install / update：仅索引件。
+        if (op === "update" && !existing)
+          throw err("plugin_not_found",
+            "plugin not installed: " + pluginId);
+        if (!pluginIndexCache.entries)
+          await fetchPluginIndex();
+        else fetchPluginIndex().catch(() => {});
+        const entry = (pluginIndexCache.entries || [])
+          .find((p) => p.id === pluginId);
+        if (!entry)
+          throw err("plugin_not_in_index",
+            "plugin not in store index (index-only "
+            + "install): " + pluginId);
+        if (existing) {
+          const cmp = compareVersion(entry.version,
+            existing.manifest.version);
+          if (cmp === 0)
+            throw err("plugin_already_installed",
+              "already installed at "
+              + entry.version);
+          if (cmp !== null && cmp < 0)
+            throw err("plugin_downgrade_rejected",
+              "index version " + entry.version
+              + " older than installed "
+              + existing.manifest.version);
+        }
+        const resp = await fetch(entry.url);
+        if (!resp.ok)
+          throw err("plugin_download_failed",
+            "download failed: HTTP " + resp.status);
+        const source = await resp.text();
+        const bytes = enc.encode(source);
+        if (bytes.length > LIMITS.scriptBytes)
+          throw err("plugin_script_too_large");
+        if (await sha256Hex(bytes) !== entry.sha256)
+          throw err("plugin_sha_mismatch",
+            "sha256 mismatch with index entry");
+        const pkg = parsePackage(source);
+        const m = pkg.manifest;
+        await verifyPackage(pkg, {
+          allowUnsigned:
+            lsGet("moment_web_dev_mode_v1") === true,
+        });
+        declarationCheck(m);
+        const mismatch = indexEntryMismatch(entry, m);
+        if (mismatch.length)
+          throw err("plugin_index_mismatch",
+            mismatch.join(","));
+        if (existing
+            && existing.manifest.publicKey
+              !== m.publicKey)
+          throw err(
+            "plugin_key_change_confirmation_required",
+            "signing key changed; confirm the new "
+            + "fingerprint in the extensions page");
+        if (existing) {
+          const faces = permissionDiffFaces(
+            existing.manifest, m);
+          if (faces.length)
+            throw err(
+              "plugin_permission_diff_confirmation_required",
+              "permission declaration changed ("
+              + faces.join(",")
+              + "); confirm in the extensions page");
+        }
+        if (global.MomentPluginConfig)
+          global.MomentPluginConfig.reconcile(
+            existing ? existing.manifest : null, m,
+            { keyChanged: false });
+        installed[pluginId] = { manifest: m, source,
+          display: { name: entry.name,
+            description: entry.description,
+            nameI18n: entry.nameI18n,
+            descriptionI18n: entry.descriptionI18n,
+            icon: entry.icon || null },
+          enabled: existing
+            ? existing.enabled !== false : true };
+        saveInstalled();
+        return { op, pluginId, version: m.version,
+          installed: true,
+          enabled: installed[pluginId].enabled,
+          update: !!existing };
+      },
+      // ── notes_update_meta（write，2026-12-28
+      // 缺口补齐）：title/pinned 至少一项，
+      // 守卫同正文写（锁定拒/docHash/幂等/
+      // 已软删拒），落盘认 memos 差分。
+      async notes_update_meta(args) {
+        const memoId = args.memoId;
+        if (!memoId)
+          throw err("invalid_params",
+            "memoId required");
+        requireIdemKey(args);
+        const m = byId(memoId);
+        if (!m) throw err("note_not_found");
+        requireUnlocked(m);
+        if (m.deletedAt)
+          throw err("invalid_params",
+            "memo is in recycle bin: " + memoId);
+        if (args.title === undefined
+            && args.pinned === undefined)
+          throw err("invalid_params",
+            "title or pinned required");
+        if (args.title !== undefined
+            && (typeof args.title !== "string"
+              || hasControl(args.title)))
+          throw err("invalid_params",
+            "title must be a string without "
+            + "control characters");
+        if (args.pinned !== undefined
+            && typeof args.pinned !== "boolean")
+          throw err("invalid_params",
+            "pinned must be a boolean");
+        const preDocHash = await docHashOf(m);
+        if (!args.expectedDocHash)
+          throw err("invalid_params",
+            "expectedDocHash required");
+        if (args.expectedDocHash !== preDocHash)
+          throw err("revision_conflict",
+            "expectedDocHash mismatch");
+        if (idemOnce(args)) return { deduped: true };
+        if (args.title !== undefined)
+          m.title = args.title;
+        if (args.pinned !== undefined) {
+          m.pinned = args.pinned;
+          if (args.pinned)
+            m.pinnedAt = new Date().toISOString();
+          else delete m.pinnedAt;
+        }
+        m.updatedAt = new Date().toISOString();
+        ops.push({ op: "notes_update_meta",
+          id: memoId });
+        return { id: m.id, title: m.title || "",
+          pinned: !!m.pinned, targetId: memoId,
+          preDocHash, postDocHash: await docHashOf(m) };
+      },
+      // ── backup_snapshots_list（ops 只读）：
+      // 认 snapshot.backupSnapshots 供数面；
+      // Web 无可恢复快照仓时回空清单如实标
+      // 注，不虚报可恢复。
+      async backup_snapshots_list() {
+        const list = Array.isArray(
+          snapshot.backupSnapshots)
+          ? snapshot.backupSnapshots : [];
+        const items = list.map((s) => ({
+          id: s.id || s.snapshotId,
+          snapshotId: s.snapshotId || s.id,
+          atMs: s.atMs ?? null,
+          reason: s.reason || "",
+          memoCount: s.memoCount ?? null,
+          bytes: s.bytes ?? null,
+          libraryHash: s.libraryHash
+            ?? s.preHash ?? null,
+          restorable: s.restorable !== false,
+        }));
+        return { snapshots: items,
+          count: items.length,
+          restorableCount: items
+            .filter((s) => s.restorable).length,
+          retention: { maxCount: 10,
+            maxAgeDays: 7 } };
+      },
       async settings_get() {
         const snap = snapshot.settings || {};
         const stored = lsRaw("moment_lang");
@@ -3015,7 +3747,21 @@
           toggles: { diagAutodel:
             settingsLedger.toggles?.diagAutodel
             ?? snap.toggles?.diagAutodel
-            ?? lsRaw("moment_diag_autodel_v1") === "1" },
+            ?? lsRaw("moment_diag_autodel_v1") === "1",
+            // 两键扩读（2026-12-28）：真源键
+            // moment_recycle_autopurge_v1 缺
+            // 失默认开、moment_diag_trace_v1
+            // 默认关，snapshot 供数优先。
+            recycleAutopurge:
+            settingsLedger.toggles?.recycleAutopurge
+            ?? snap.toggles?.recycleAutopurge
+            ?? lsRaw("moment_recycle_autopurge_v1")
+              !== "0",
+            diagTrace:
+            settingsLedger.toggles?.diagTrace
+            ?? snap.toggles?.diagTrace
+            ?? lsRaw("moment_diag_trace_v1")
+              === "1" },
           weather,
           bridge: await handlers.bridge_status({}),
         };
@@ -3048,6 +3794,13 @@
           columnsActive: !!seat.columnsActive };
         if (typeof seat.dirty === "boolean")
           out.dirty = seat.dirty;
+        // 选区读面（2026-12-28）：snapshot
+        // 供数在位才回 offsets 形，缺席回
+        // null 不猜测（Web 在席信号未暴露时
+        // 如实，iOS 同形）。
+        out.selection = seat.selection
+          && typeof seat.selection === "object"
+          ? seat.selection : null;
         return out;
       },
       async notes_batch(args) {
@@ -3651,16 +4404,23 @@
           throw err("invalid_params",
             "key and value(bool) required");
         requireIdemKey(args);
-        if (args.key !== "diagAutodel")
+        const TOGGLE_KEYS = {
+          diagAutodel: "moment_diag_autodel_v1",
+          recycleAutopurge:
+            "moment_recycle_autopurge_v1",
+          diagTrace: "moment_diag_trace_v1",
+        };
+        if (!(args.key in TOGGLE_KEYS))
           throw err("invalid_params",
             "toggle not in bridge registry: "
-            + args.key + " (registry: diagAutodel)");
+            + args.key + " (registry: diagAutodel, "
+            + "recycleAutopurge, diagTrace)");
         if (idemOnce(args)) return { deduped: true };
         settingsLedger.toggles = {
           ...(settingsLedger.toggles || {}),
-          diagAutodel: args.value };
+          [args.key]: args.value };
         persistSettings();
-        lsSetRaw("moment_diag_autodel_v1",
+        lsSetRaw(TOGGLE_KEYS[args.key],
           args.value ? "1" : "0");
         ops.push({ op: "settings_set_toggle",
           key: args.key, value: args.value });
@@ -3800,16 +4560,77 @@
           throw err("block_not_found",
             "no block with id " + args.blockId
             + " in the open memo");
-        if (seat.focusBlockId === args.blockId)
-          return { memoId, focusBlockId: args.blockId,
-            caretEnd };
+        // offset 块内字符落点（2026-12-28，
+        // 与 iOS 同口径）：校验后透传 ops/
+        // hook，不假报已落焦。length 选区区
+        // 间设置同批：非负、须与 offset 同
+        // 给、offset+length 超块长拒不钳制。
+        let offset;
+        let length;
+        const blk = (byId(memoId)?.doc || [])
+          .find((b) => b.id === args.blockId);
+        const blkText = blk?.text ?? blk?.content
+          ?? (Array.isArray(blk?.children)
+            ? blk.children.map((c) =>
+                typeof c?.text === "string"
+                  ? c.text : "").join("")
+            : undefined);
+        if (args.offset !== undefined) {
+          if (!Number.isInteger(args.offset)
+              || args.offset < 0)
+            throw err("invalid_params",
+              "offset must be a non-negative "
+              + "integer");
+          if (typeof blkText === "string"
+              && args.offset > [...blkText].length)
+            throw err("invalid_params",
+              "offset beyond block text length");
+          offset = args.offset;
+        }
+        if (args.length !== undefined) {
+          if (!Number.isInteger(args.length)
+              || args.length < 0)
+            throw err("invalid_params",
+              "length must be a non-negative "
+              + "integer");
+          if (offset === undefined)
+            throw err("invalid_params",
+              "length requires offset");
+          if (typeof blkText === "string"
+              && offset + args.length
+                > [...blkText].length)
+            throw err("invalid_params",
+              "offset+length beyond block "
+              + "text length");
+          length = args.length;
+        }
+        const focusOut = { memoId,
+          focusBlockId: args.blockId,
+          caretEnd: offset === undefined
+            && caretEnd };
+        if (offset !== undefined)
+          focusOut.offset = offset;
+        if (length !== undefined)
+          focusOut.length = length;
+        if (seat.focusBlockId === args.blockId
+            && offset === undefined)
+          return focusOut;
         ops.push({ op: "editor_focus_block",
-          id: memoId, blockId: args.blockId, caretEnd });
+          id: memoId, blockId: args.blockId,
+          caretEnd: focusOut.caretEnd,
+          ...(offset !== undefined
+            ? { offset } : {}),
+          ...(length !== undefined
+            ? { length } : {}) });
         if (typeof hooks.editorNav === "function") {
           await hooks.editorNav("focus",
-            { memoId, blockId: args.blockId, caretEnd });
-          return { memoId, focusBlockId: args.blockId,
-            caretEnd };
+            { memoId, blockId: args.blockId,
+              caretEnd: focusOut.caretEnd,
+              ...(offset !== undefined
+                ? { offset } : {}),
+              ...(length !== undefined
+                ? { length } : {}) });
+          return focusOut;
         }
         throw err("nav_unavailable",
           "navigation channel not wired "

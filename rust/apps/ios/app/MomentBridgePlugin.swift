@@ -700,8 +700,7 @@ final class BridgePluginStore: ObservableObject {
                     + "id=\(package.id) "
                     + "src=plugin:\(package.id)")
                 return .failure(BridgeToolError(
-                    code: "plugin_key_change_"
-                        + "confirmation_required",
+                    code: "plugin_key_change_confirmation_required",
                     message: "plugin signing key "
                         + "changed; fingerprint "
                         + "confirmation required"))

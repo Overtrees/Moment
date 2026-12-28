@@ -27,6 +27,9 @@ extension BridgeDispatcher {
         "editor_update_block",
         "editor_set_block_type",
         "notes_batch",
+        // 标题/置顶写（2026-12-28 缺口补齐，
+        // write 层 + 强制加密帧）。
+        "notes_update_meta",
     ]
     /// ops 层工具：须 ops 能力位。M3c 增补：
     /// 运维命令签发/撤销与救援两件（清缓存/
@@ -50,6 +53,11 @@ extension BridgeDispatcher {
         // 护层：未授 ops 不可远程运行；插件
         // 内部工具仍逐项认声明∩勾选。
         "plugins_run",
+        // 插件管理（2026-12-28 缺口补齐）归
+        // 维护层 + 两段提交；快照列表只读同
+        // 归维护层（快照含全库元数据面）。
+        "plugins_manage",
+        "backup_snapshots_list",
     ]
     /// 诊断回读两件（一期⑥）：含隐私面归
     /// ops 层（安全模式救援豁免）；不入
@@ -97,6 +105,11 @@ extension BridgeDispatcher {
             // 快照先行对 diag 域写无意义，记账
             // 走 operations.jsonl 同账）。
             "ops_command_issue",
+            // 插件管理写插件仓/配置仓：入集取
+            // 幂等回放 + 只读门 + 禁桥门（快照
+            // 先行对插件仓无意义，同 ops 命令
+            // 口径；安装/卸载自身有验签与对账）。
+            "plugins_manage",
         ])
     /// 两段提交工具（方案 §7.3）：先 dryRun 取得
     /// 绑定工具名 + 参数哈希的一次性 actionToken，
@@ -114,6 +127,9 @@ extension BridgeDispatcher {
         "ops_command_revoke",
         "rescue_clear_caches",
         "rescue_open_readonly",
+        // 插件装/卸/启停/配置写全 op 两段
+        // （2026-12-28 缺口补齐）。
+        "plugins_manage",
     ]
     /// 实况长操作集（权限批 §5.3）：快照/恢复/硬删
     /// 类在执行开始起 Live Activity、回执时收口；
@@ -154,11 +170,13 @@ extension BridgeDispatcher {
 // 进脚本；确需字节走 readChunk 分块，写入
 // begin/chunk/commit 原子落块。与 Web
 // attachment-handles.js 同形同码同上限。
-// featureEnabled 默认关：未启用一切入口回
-// attachment_feature_disabled，不查存在性；
-// 脚本注入与真实存储接线待启用批。
+// featureEnabled 已翻开（2026-12-28 线 K
+// iOS 注入落地：脚本注入与真实存储接线在
+// MomentBridgePluginAttachments，capabilities
+// 认开关∩声明；关时一切入口回
+// attachment_feature_disabled，不查存在性）。
 enum BridgeAttachmentHandles {
-    static let featureEnabled = false
+    static let featureEnabled = true
     static let chunkBytes = 65536
     static let maxBytes = 33554432
     static let handleTtlMs = 300000

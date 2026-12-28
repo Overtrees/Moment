@@ -174,7 +174,76 @@ enum BridgeEditorTools {
                 .isDiverged(editor: editor,
                             library: library)
         }
+        // 选区读面（2026-12-28 缺口补齐）：
+        // 只回块 id + 字符口径 start/length
+        // （+跨段 endBlockId/endStart），不回
+        // 选区正文（get_state 不出正文红线不
+        // 变；正文经 notes_get 读）。无编辑
+        // 会话/无活选区回 null 不猜测。
+        d["selection"] = selectionDict()
+            ?? NSNull()
         return d
+    }
+
+    /// 活选区单点（与 EditorModel.currentSel
+    /// 同口径：编辑块 textView 实时选区优先，
+    /// 游程坐标经 RunMap locate 归属到块再
+    /// 字符换算；其次焦点请求在飞落点）。
+    static func selectionDict()
+        -> [String: Any]? {
+        guard let editor = EditorSeatRegistry
+            .shared.currentEditor
+        else { return nil }
+        if let bid = editor.editingBlockId,
+           let tv = editor.tvForBlock(bid) {
+            if let rc = tv.delegate
+                as? RunCoordinator {
+                let r = tv.selectedRange
+                if let s = rc.runMap.locate(
+                        r.location),
+                   let e = rc.runMap.locate(
+                        r.location + r.length) {
+                    let loc = EditorModel.charOffset(
+                        text: s.block.text,
+                        utf16Offset: s.local)
+                    let end = EditorModel.charOffset(
+                        text: e.block.text,
+                        utf16Offset: e.local)
+                    var out: [String: Any] = [
+                        "blockId": s.block.id,
+                        "start": loc,
+                        "length": s.block.id
+                                == e.block.id
+                            ? max(0, end - loc) : 0,
+                    ]
+                    if s.block.id != e.block.id {
+                        out["endBlockId"] = e.block.id
+                        out["endStart"] = end
+                    }
+                    return out
+                }
+            }
+            let text = tv.text ?? ""
+            let r = tv.selectedRange
+            let loc = EditorModel.charOffset(
+                text: text, utf16Offset: r.location)
+            let end = EditorModel.charOffset(
+                text: text,
+                utf16Offset: r.location + r.length)
+            return [
+                "blockId": bid, "start": loc,
+                "length": max(0, end - loc),
+            ]
+        }
+        if let fid = editor.focusBlockId,
+           let off = editor.pendingCaretOffset {
+            return [
+                "blockId": fid, "start": off,
+                "length":
+                    editor.pendingSelectionLength,
+            ]
+        }
+        return nil
     }
 
     static func open(
@@ -281,12 +350,21 @@ enum BridgeEditorTools {
         if let e = requireSeat(memoId) {
             return .failure(e)
         }
-        // caret 口径（方案 §5.3 的 end/offset）：
-        // 在席落焦地基只有块尾/块首两态（编辑器
-        // 内既有落焦同字段 focusCaretEnd），
-        // offset 数值位不设第二口径——缺省与
-        // "end" 落块尾、"start" 落块首，其余值
-        // 明确拒绝不假装。
+        // caret 口径（方案 §5.3 的 end/offset；
+        // 2026-12-28 缺口补齐 offset）：缺省与
+        // "end" 落块尾、"start" 落块首；offset
+        // 为块内字符口径落点（与 pendingCaret
+        // Offset/get_state selection 同单位），
+        // 在场时优先于 caret 两态，投递认编辑
+        // 器既有 pendingCaretOffset 链（游程/
+        // 单块双面同消费），不另起落点机制。
+        // offset 越界（负/超块文本长）明确拒
+        // 绝不钳制假装。length 选区区间设置
+        // （2026-12-28 census 余 1 真缺口）：
+        // 非负整数、须与 offset 同给（区间起
+        // 点单源），offset+length 超块长拒不
+        // 钳制；投递认 pendingSelectionLength
+        // 既有链（selectionDict 在飞回读同源）。
         let caretEnd: Bool
         switch args["caret"] as? String {
         case nil, "end": caretEnd = true
@@ -295,18 +373,84 @@ enum BridgeEditorTools {
             return .failure(.invalidParams(
                 "caret must be end or start"))
         }
-        guard EditorSeatRegistry.shared.focusBlock(
-            blockId, caretEnd: caretEnd) else {
+        var offset: Int?
+        if let raw = args["offset"] {
+            guard let n = raw as? NSNumber,
+                  String(cString: n.objCType) != "c",
+                  n.doubleValue
+                    == n.doubleValue.rounded(),
+                  n.intValue >= 0
+            else {
+                return .failure(.invalidParams(
+                    "offset must be a "
+                    + "non-negative integer"))
+            }
+            offset = n.intValue
+        }
+        var length: Int?
+        if let raw = args["length"] {
+            guard let n = raw as? NSNumber,
+                  String(cString: n.objCType) != "c",
+                  n.doubleValue
+                    == n.doubleValue.rounded(),
+                  n.intValue >= 0
+            else {
+                return .failure(.invalidParams(
+                    "length must be a "
+                    + "non-negative integer"))
+            }
+            guard offset != nil else {
+                return .failure(.invalidParams(
+                    "length requires offset"))
+            }
+            length = n.intValue
+        }
+        guard let editor = EditorSeatRegistry
+                .shared.currentEditor,
+              let block = editor.blocks.first(
+                where: { $0.id == blockId })
+        else {
             return .failure(BridgeToolError(
                 code: "block_not_found",
                 message: "no block with id "
                     + "\(blockId) in the open memo"))
         }
-        return .success([
+        if let offset, offset > block.text.count {
+            return .failure(.invalidParams(
+                "offset \(offset) beyond block "
+                + "text length \(block.text.count)"))
+        }
+        if let offset, let length,
+           offset + length > block.text.count {
+            return .failure(.invalidParams(
+                "offset+length \(offset + length) "
+                + "beyond block text length "
+                + "\(block.text.count)"))
+        }
+        // 先置落点意图再置焦点：focusBlockId
+        // 发布触发视图更新轮，投递链同轮读到
+        // pendingCaretOffset（同块已聚焦亦然）。
+        if let offset {
+            editor.pendingSelectionLength =
+                length ?? 0
+            editor.pendingCaretOffset = offset
+        }
+        guard EditorSeatRegistry.shared.focusBlock(
+            blockId, caretEnd: offset == nil
+                && caretEnd) else {
+            return .failure(BridgeToolError(
+                code: "block_not_found",
+                message: "no block with id "
+                    + "\(blockId) in the open memo"))
+        }
+        var out: [String: Any] = [
             "memoId": memoId,
             "focusBlockId": blockId,
-            "caretEnd": caretEnd,
-        ])
+            "caretEnd": offset == nil && caretEnd,
+        ]
+        if let offset { out["offset"] = offset }
+        if let length { out["length"] = length }
+        return .success(out)
     }
 
     static func saveNow(

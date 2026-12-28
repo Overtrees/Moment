@@ -290,3 +290,172 @@ enum BridgeBatchTools {
         }
     }
 }
+
+// ── export_note 多篇 ids（2026-12-28 缺口
+// 补齐 §8.2，P2 评估后落）：打包形态认 UI
+// 多选合并导出单源——md 经 MultiExportCore
+// .mergedMarkdown、html 经 ExportHtml
+// .mergedDocument（与多选 merge 段同链）；
+// zip/pdf/card 二进制不出桥（单篇 pdf/card
+// 亦只回元数据），多篇只认 md/html，余格
+// invalid_params 明示不假打包。字节上限与
+// 单篇同：不分块单回 ≤512KiB
+// （BridgeProto.maxExportBytes），超限回
+// export_too_large，offset/maxBytes 分块
+// 续读逐块有界达全集；metaOnly 只回逐篇
+// 元数据 + 总字节不受单回限。篇数 2..50
+// （与 notes_batch 上限同值），ids 序即合
+// 并序，重复/缺失/锁定任一整批拒不部分
+// 导出。落本文件因批量面同族且避新文件构
+// 建清单全量登记（build-app2.d 逐调用列名）。
+extension BridgeReadTools {
+    static let maxExportNotes = 50
+
+    static func exportNotesMulti(
+        _ args: [String: Any], library: Library,
+        completion: @escaping (
+            Result<[String: Any], BridgeToolError>)
+            -> Void
+    ) {
+        guard let ids = args["ids"] as? [Any],
+              ids.count >= 2,
+              ids.count <= maxExportNotes,
+              ids.allSatisfy({
+                  ($0 as? String)?.isEmpty == false
+              })
+        else {
+            completion(.failure(.invalidParams(
+                "ids must be 2...\(maxExportNotes) "
+                + "non-empty memo ids")))
+            return
+        }
+        let idList = ids.compactMap { $0 as? String }
+        guard Set(idList).count == idList.count
+        else {
+            completion(.failure(.invalidParams(
+                "ids must not contain duplicates")))
+            return
+        }
+        let format = (args["format"] as? String)
+            ?? "md"
+        guard ["md", "html"].contains(format)
+        else {
+            completion(.failure(.invalidParams(
+                "multi-note export format must be "
+                + "md or html (zip/pdf/card "
+                + "binary does not cross the "
+                + "bridge)")))
+            return
+        }
+        let metaOnly =
+            (args["metaOnly"] as? NSNumber)?
+                .boolValue ?? false
+        var items: [MemoItem] = []
+        for id in idList {
+            guard let raw = allMemos(library)
+                .first(where: { $0.id == id })
+            else {
+                completion(.failure(BridgeToolError(
+                    code: "note_not_found",
+                    message: "no memo with id "
+                        + id)))
+                return
+            }
+            if raw.locked {
+                completion(.failure(lockedError(id)))
+                return
+            }
+            items.append(library.persistedView(raw))
+        }
+        let ctxs = items.map {
+            ExportContextBuilder.build(
+                memo: $0, library: library)
+        }
+        let content = format == "md"
+            ? MultiExportCore.mergedMarkdown(
+                documents: ctxs.map {
+                    ExportMarkdown.document(ctx: $0)
+                })
+            : ExportHtml.mergedDocument(
+                ctxs: ctxs, pageBreaks: false)
+        let bytes = content.utf8.count
+        var out: [String: Any] = [
+            "ids": idList,
+            "format": format,
+            "package": "merge",
+            "bytes": bytes,
+            "notes": zip(items, ctxs).map {
+                ["id": $0.0.id,
+                 "title": $0.0.title,
+                 "docHash":
+                    BridgeDocHash.of($0.0) ?? "",
+                 "missingFiles":
+                    $0.1.missingFiles]
+                    as [String: Any]
+            },
+            "audit": [
+                "nonEmpty": !content
+                    .trimmingCharacters(
+                        in: .whitespacesAndNewlines)
+                    .isEmpty,
+                "noDeadRef":
+                    !content.contains(
+                        "attachment://"),
+                "hasBom": content.utf8.starts(
+                    with: [0xEF, 0xBB, 0xBF]),
+            ] as [String: Any],
+        ]
+        DiagLog.shared.log(.info,
+            "BRIDGE export_note multi "
+            + "n=\(idList.count) "
+            + "format=\(format) bytes=\(bytes) "
+            + "meta=\(metaOnly ? 1 : 0) "
+            + "src=bridge-export")
+        if metaOnly {
+            completion(.success(out))
+            return
+        }
+        if args["maxBytes"] != nil
+            || args["offset"] != nil {
+            let maxBytes =
+                (args["maxBytes"] as? NSNumber)?
+                    .intValue ?? 131072
+            let offset =
+                (args["offset"] as? NSNumber)?
+                    .intValue ?? 0
+            guard (1024...262144).contains(maxBytes),
+                  offset >= 0,
+                  let chunk = utf8Slice(
+                    content, offset: offset,
+                    maxBytes: maxBytes)
+            else {
+                completion(.failure(.invalidParams(
+                    "maxBytes must be "
+                    + "1024...262144 and offset "
+                    + "on a UTF-8 boundary")))
+                return
+            }
+            out["content"] = chunk.text
+            out["offset"] = offset
+            out["returnedBytes"] =
+                chunk.returnedBytes
+            if let next = chunk.nextOffset {
+                out["nextOffset"] = next
+            }
+            completion(.success(out))
+            return
+        }
+        if bytes > BridgeProto.maxExportBytes {
+            completion(.failure(BridgeToolError(
+                code: "export_too_large",
+                message: "merged export is "
+                    + "\(bytes) bytes, over the "
+                    + "512KiB bridge return cap; "
+                    + "use offset/maxBytes "
+                    + "chunked read")))
+            return
+        }
+        out["content"] = content
+        completion(.success(out))
+    }
+}

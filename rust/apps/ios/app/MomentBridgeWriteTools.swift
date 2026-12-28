@@ -447,3 +447,120 @@ enum BridgeWriteTools {
         }
     }
 }
+
+// ── notes_update_meta 标题/置顶写（2026-12-28
+// 缺口补齐 §8.2）：write 层 + 强制加密帧
+// （BridgeE2E.requiredTools）。守卫链与正
+// 文写同：guardedMemo（docHash 乐观并发 +
+// 锁定拒）+ 未删 + 在席拒（编辑器副本下
+// 一次保存整篇覆写，标题同被覆盖）+ 写前
+// 快照。title/pinned 至少一项；pinned 变
+// 化认 togglePin 同口径 pinnedAt 独立记时
+// 刻（置顶写 isoNow、取消删键），persist
+// 单源落盘并刷新 updatedAt/重排。标题长
+// 度上限与新建同面无硬限，此处只拒控制字
+// 符（防标题注入日志/呈现面）。
+extension BridgeWriteTools {
+    static func updateMeta(
+        _ args: [String: Any], library: Library
+    ) -> Result<[String: Any], BridgeToolError> {
+        let item: MemoItem
+        let pre: String
+        switch guardedMemo(args, library: library) {
+        case .success(let v): (item, pre) = v
+        case .failure(let e): return .failure(e)
+        }
+        guard item.deletedAtMs == nil,
+              library.pendingDeletions[item.id]
+                == nil
+        else {
+            return .failure(.invalidParams(
+                "memo is soft-deleted: \(item.id)"))
+        }
+        let hasTitle = args["title"] != nil
+        let hasPinned = args["pinned"] != nil
+        guard hasTitle || hasPinned else {
+            return .failure(.invalidParams(
+                "title and/or pinned required"))
+        }
+        var newTitle = item.title
+        if hasTitle {
+            guard let t = args["title"] as? String,
+                  t.unicodeScalars.allSatisfy({
+                      $0.value >= 0x20
+                          && $0.value != 0x7f
+                  })
+            else {
+                return .failure(.invalidParams(
+                    "title must be a string "
+                    + "without control characters"))
+            }
+            newTitle = t
+        }
+        var newPinned = item.pinned
+        if hasPinned {
+            guard let p = args["pinned"]
+                    as? NSNumber,
+                  String(cString: p.objCType) == "c"
+            else {
+                return .failure(.invalidParams(
+                    "pinned must be a boolean"))
+            }
+            newPinned = p.boolValue
+        }
+        if let busy = BridgeEditorSeat
+            .seatedConflict(
+                memoId: item.id, library: library,
+                purpose: "meta writes on the "
+                    + "library path") {
+            return .failure(busy)
+        }
+        let snap: String
+        switch BridgeWriteSupport.shared
+            .ensureSnapshot(
+                library: library, args: args,
+                reason: "notes_update_meta",
+                force: false) {
+        case .success(let s): snap = s
+        case .failure(let e): return .failure(e)
+        }
+        var next = item
+        next.title = newTitle
+        if newPinned != item.pinned {
+            next.pinned = newPinned
+            if newPinned {
+                next.raw["pinnedAt"] =
+                    Clock.isoNow()
+            } else {
+                next.raw.removeValue(
+                    forKey: "pinnedAt")
+            }
+        }
+        library.persist(next)
+        guard let after = library.memos.first(
+            where: { $0.id == item.id }),
+              after.title == newTitle,
+              after.pinned == newPinned
+        else {
+            return .failure(BridgeToolError(
+                code: "write_outcome_unknown",
+                message: "meta write did not "
+                    + "reflect in the library "
+                    + "mirror", retryable: true))
+        }
+        DiagLog.shared.log(.info,
+            "BRIDGE notes_update_meta "
+            + "id=\(item.id) "
+            + "title=\(hasTitle ? 1 : 0) "
+            + "pinned=\(newPinned ? 1 : 0) "
+            + "src=bridge-write")
+        var payload = BridgeReadTools.memoSummary(
+            library.persistedView(after))
+        payload["targetId"] = item.id
+        payload["snapshotId"] = snap
+        payload["preDocHash"] = pre
+        payload["postDocHash"] =
+            BridgeDocHash.of(after) ?? ""
+        return .success(payload)
+    }
+}

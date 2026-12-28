@@ -169,12 +169,12 @@ const WRITE_TOOLS = ["settings_set_language", "settings_set_toggle",
   "notes_restore_deleted", "editor_delete_block", "editor_move_block",
   "editor_open", "editor_focus_block", "editor_save_now",
   "notes_create", "editor_insert_block", "editor_update_block",
-  "editor_set_block_type", "notes_batch"];
+  "editor_set_block_type", "notes_batch", "notes_update_meta"];
 const OPS_TOOLS = ["ops_refresh", "notes_delete_permanent",
   "rescue_try_normal_start", "rescue_arm_safe_mode",
   "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke",
   "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot",
-  "plugins_run"];
+  "plugins_run", "plugins_manage", "backup_snapshots_list"];
 const UITEST_TOOLS = ["uitest_list_surfaces", "uitest_run",
   "uitest_get_result", "uitest_measure"];
 
@@ -748,7 +748,7 @@ test("阶段五清单：四新工具 read 配对可见、形态与受理口径",
                       "events_unsubscribe", "events_poll"]) {
     assert.ok(byName.has(name), name + " 须对 read 配对可见");
   }
-  // 全量 62 件（plugins_run ops 层入册，
+  // 全量 65 件（plugins_manage/backup_snapshots_list ops 层、notes_update_meta write 层入册，
   // read 配对不可见）read 配对可见 32
   assert.equal(tools.length, 32);
   for (const name of ["plugins_list",

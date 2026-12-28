@@ -132,6 +132,81 @@ interface MomentPluginApi {
   };
   /** 运行上下文（三期，启用段注入）。 */
   invocation?: MomentInvocation;
+  /** 受控网络面（features.net 认 net 声明
+   * ∩第五维授权默认关∩逐次确认；契约
+   * bridge/contract/NET.md §3）。headers
+   * 只许 Accept/Content-Type/
+   * Accept-Language，凭据经 credentialSlot
+   * 宿主注入脚本不见明文；4xx/5xx 不抛错
+   * 回 status，契约/传输错误抛 Error 带
+   * error.code。 */
+  net?: {
+    request(args: {
+      host: string;
+      method: string;
+      path: string;
+      query?: Record<string, string>;
+      headers?: Record<string, string>;
+      body?: string;
+      credentialSlot?: string;
+    }): {
+      status: number;
+      headers: { "content-type": string };
+      bodyText: string;
+    };
+  };
+  /** 配置只读面（features.config 认 config
+   * 声明）：非密回有效值，secret 恒 null，
+   * 未声明/未填回 undefined；无写面，
+   * 配置写入只经扩展页 UI（桥面
+   * plugins_manage config_set 非密除外）。 */
+  config?: {
+    get(key: string): unknown;
+    has(key: string): boolean;
+  };
+  /** 附件句柄面（契约
+   * bridge/contract/ATTACHMENT-HANDLES.md；
+   * features.attachments 认声明∩授权。
+   * 双端已注入（iOS 2026-12-28 线 K 落
+   * 地），插件须先探 features 再用，不假
+   * 跑）。句柄短时
+   * 有效，purpose 限 net|share|ai|read，
+   * 锁定篇不可读。 */
+  attachments?: {
+    open(args: {
+      noteId: string;
+      attachmentId: string;
+      purpose: "net" | "share" | "ai" | "read";
+    }): {
+      handle: string; name: string;
+      mime: string; bytes: number;
+      expiresAt: number;
+    };
+    stat(handle: string): {
+      name: string; mime: string;
+      bytes: number; expiresAt: number;
+    };
+    readChunk(handle: string, args: {
+      offset: number; maxBytes: number;
+    }): {
+      dataB64: string; offset: number;
+      returnedBytes: number;
+      nextOffset?: number;
+    };
+    close(handle: string): { closed: boolean };
+    beginWrite(args: {
+      noteId: string; name: string;
+      mime: string; totalBytes: number;
+    }): { uploadId: string; expiresAt: number };
+    writeChunk(uploadId: string, args: {
+      seq: number; dataB64: string;
+    }): { receivedBytes: number };
+    commitWrite(uploadId: string): {
+      attachmentId: string; blockId: string;
+    };
+    abortWrite(uploadId: string):
+      { aborted: boolean };
+  };
 }
 
 declare const moment: MomentPluginApi;

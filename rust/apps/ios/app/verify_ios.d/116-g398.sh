@@ -14,7 +14,8 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 eng = code("MomentBridgeUIDrive.swift")
-host = code("MomentBridgePluginHost.swift")
+host = code("MomentBridgePluginHost.swift") \
+    + code("MomentBridgePluginHostOps.swift")
 proto = code("MomentBridgeProtocol.swift")
 sets = code("MomentBridgeToolSets.swift")
 crypto = code("MomentBridgeCrypto.swift")
@@ -62,7 +63,7 @@ checks = {
       and "why=undeclared" in host
       and "why=ui_scope_ungranted" in host
       and 'refusal = "invalid_params"' in host,
-  # plugins_run：清单 62、ops 集、宿主专
+  # plugins_run：清单 65（2026-12-28 缺口补齐 62→65）、ops 集、宿主专
   # 属集、relay 同步、Web 集同步、套娃拒
   "plugins_run_registry":
       '"plugins_run"' in proto
@@ -78,12 +79,12 @@ checks = {
       and "plugin_run_not_found" in ptools
       and "remote_run" in ptools
       and 'case "plugins_run"' in tools,
-  # 工具数同账：iOS 清单 62 件
-  "tool_count_62":
+  # 工具数同账：iOS 清单 65 件
+  "tool_count_65":
       proto.count('"plugins_') >= 2
       and len(re.findall(r'"[a-z0-9_]+",',
           proto.split("toolNames: [String] = [")[1]
-          .split("]")[0])) == 62,
+          .split("]")[0])) == 65,
   # minHost 门：hostApi 1.1 双端、index
   # 条目标门、manifest apiVersion 同账、
   # 声明只用旧值域（旧宿主可装）
