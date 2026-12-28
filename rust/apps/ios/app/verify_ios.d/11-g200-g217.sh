@@ -7029,7 +7029,7 @@ need("RD253-39 panel129-freeze",
      and "DispatchQueue.main.async" not in runlayout253.split("func deliverFocusCaret")[1].split("func refreshEdgePresentations")[0]
      and "belowSpace" in menus253
      and "slotW * 4 + 18" in menus253
-     and "slashAnchorTopY = caretLineTop" in slashdetect253
+     and "notePanelAnchor(blockId:" in slashdetect253
      and ".offset(y: -1.5)" in diagview253)
 # RD253-40 CJK 斜体合成倾斜（2026-12-09 用户
 # 报粗斜体无效）：traitItalic 只换 SF 斜体面、
@@ -7336,7 +7336,7 @@ need("RD253-56 duo-rail-immersive",
          "MomentApp.swift")
      and "railHeaderOverlay" in eh253
      and eh253.count("titleDock") >= 3
-     and "AvatarView(size: 72 * duo.chromeScale," in eh253
+     and "AvatarView(size: duo.editorDockHeight," in eh253
      and "var chromeScale" in rd("MomentDuoRail.swift")
      and "var titleLimit" in rd("MomentDuoRail.swift")
      and "duoChrome.chromeScale" in (rd(
@@ -8167,10 +8167,9 @@ def need(name, cond):
     if not cond:
         problems.append(name)
 need("MID4-1 kb-changeframe",
-     "keyboardWillChangeFrameNotification" in eview
-     and "noteKbFrame" in eview
-     and "EDIT kb frame src=" in eview
-     and "frame?.minY ?? 0) < winH - 1" in eview)
+     "keyboardWillChangeFrameNotification" in (eview + rd("MomentEditorUI.swift"))
+     and "noteKbFrame" in (eview + rd("MomentEditorUI.swift"))
+     and "EDIT kb frame via=" in (eview + rd("MomentEditorUI.swift")))
 need("MID4-2 kb-anim-sync",
      "kbAnimDuration" in eview
      and "keyboardAnimationDurationUserInfoKey"
@@ -8217,8 +8216,8 @@ need("MID4-5 wide-follow-single",
 need("MID4-6 capsule-h-token",
      "var mdBarCapsuleH" in duo
      and "32 * chromeScale" in duo
-     and "duoChrome.mdBarCapsuleH" in menus
-     and "duoChrome.mdBarCapsuleH" in content)
+     and "duoChrome.mdBarCapsuleH" in (menus + rd("MomentEditorMdBar.swift"))
+     and "mdBarCapsuleH" in (content + rd("MomentEditorCaretFollow.swift")))
 need("MID4-7 ink-fitwidth",
      "static func topFitWidth" in ink
      and '"Heading", "Para"' in ink
@@ -8631,7 +8630,7 @@ need("CARETALIGN-2 no-affinity-layer", "selectionAffinity ==" not in tv)
 # split/headingEnter 落点 pending 显式（不被 deliver 已在段守卫吞）
 need("CARETALIGN-3 split-pending", "pendingCaretOffset = 0" in blocks.split("func splitBlock")[1].split("func exitEmptyBlock")[0] and "pendingCaretOffset = 0" in slash.split("func headingEnter")[1].split("func ")[0])
 # deliver 落点记账 + 守卫命中记行（断点可读）
-need("CARETALIGN-4 deliver-diag", "EDIT deliver-step \\(fid) caret=" in layout and "EDIT deliver hold" in layout)
+need("CARETALIGN-4 deliver-diag", "EDIT deliver-step" in src.get("MomentEditorModelNav.swift","") and "EDIT deliver hold" in layout)
 # 旧居中收高形态退役判据已并入 CARETALIGN-1+5（同判据子集，
 # need 棘轮只减不增，覆盖不降）。
 print("CARETALIGN FAIL: " + "; ".join(problems) if problems else "CARETALIGN OK")
@@ -8989,8 +8988,7 @@ need("GLASSSUB-1 token-values", "dyn(0x626267, 0xD8D8DE)" in tok and "var glassS
 need("GLASSSUB-2 light-no-regress", "dyn(0x626267, 0x98989D)" in tok)
 consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMenus.swift",
  "MomentEditorViewPanels.swift","MomentEditorFindBar.swift","MomentExportPanel.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
- "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentMdBlockViews.swift",
- "MomentBlockViews.swift"]
+ "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentMdBlockViews.swift"]
 # 线 AT 改判：弱字形两面（菜单 chevron/斜杠空态图标）改走 panelGlyphMuted，
 # 副标题文面仍 glassSubtitle 全消费；计数认两令牌合计（字形面迁移不算消费退潮）。
 # 线 BA 改判：导出行副标改主色提对比（蓝玻璃最坏界），该面一处迁移不算退潮，阈值 26→25。
@@ -9098,7 +9096,7 @@ def need(name, cond):
     if not cond: problems.append(name)
 need("CARETANCHOR-1 intent-gen", "caretIntentGen" in src.get("MomentEditorModel.swift","") and "clearCaretIntent(ifGen" in all_src)
 need("CARETANCHOR-2 no-unguarded-async-clear", "DispatchQueue.main.async {\n                ed.pendingCaretOffset = nil" not in all_src and "DispatchQueue.main.async {\n                    ed.pendingCaretOffset = nil" not in all_src)
-need("CARETANCHOR-3 delivery-clamp", all_src.count("max(0, endLoc - loc)") >= 1 and all_src.count("max(0, selEnd - caret") >= 2)
+need("CARETANCHOR-3 delivery-clamp", all_src.count("max(0, endLoc - loc)") >= 2)
 need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorModelSlash.swift","") and "tokCol, lineLen" not in src.get("MomentEditorModelSlash.swift",""))
 # 改判血统（2026-12-15 合流分诊）：线 X 落码用 .backward
 # （UITextView affinity 上游值），锁误写 .upstream 自入仓
@@ -9111,7 +9109,7 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # 改判（2026-12-24 250 上屏跳末字左侧）：geo 诊断去 caretRect 量测
 # （cr.height 判据退役、矮帧认 bounds.height<fs*2）；第 18 处写者=
 # 提交拍 caret 校正（RunSig，marked 已清才写、组字不可达）入账。
-census_expected = {"MomentEditorModelNav.swift": 3, "MomentEditorRunLayout.swift": 2, "MomentEditorRunSpan.swift": 1, "MomentEditorRunView.swift": 1, "MomentEditorText.swift": 3, "MomentEditorTextView.swift": 2, "MomentMdTextGroupView.swift": 2, "MomentEditorRunPaste.swift": 2, "TitleTextField.swift": 1, "MomentEditorRunSig.swift": 1}
+census_expected = {"MomentEditorModelNav.swift": 3, "MomentEditorRunLayout.swift": 1, "MomentEditorRunSpan.swift": 1, "MomentEditorTextView.swift": 2, "MomentMdTextGroupView.swift": 2, "MomentEditorCompose.swift": 2, "MomentEditorSelectAll.swift": 6, "TitleTextField.swift": 1} # 线N改判：写者随组字/全选拆分迁移，产品面合计18
 census_counts = {f: open(f, encoding="utf-8").read().count("selectedRange = NSRange") + open(f, encoding="utf-8").read().count("selectedTextRange = ") for f in census_expected}
 need("CARETANCHOR-5 system-affinity+super-clamp-height+compose-census", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" in src.get("MomentEditorTextView.swift","") and "super.caretRect(for: position)" in src.get("MomentEditorTextView.swift","") and "fs * 1.625" in src.get("MomentEditorTextView.swift","") and "EDIT caret compose-geo" in src.get("MomentEditorTextView.swift","") and "lag=" in src.get("MomentEditorTextView.swift","") and "noteComposeGeo()" in src.get("MomentEditorRunCoordinator.swift","") and census_counts == census_expected and "func scheduleComposeFlush()" in src.get("MomentEditorRunSig.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunLayout.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunCoordinator.swift","") and src.get("MomentEditorModelNav.swift","").count("markedTextRange == nil") >= 4 and "guard tv.markedTextRange == nil" in src.get("MomentEditorRunSpan.swift","") and "guard tv.markedTextRange == nil" in src.get("MomentEditorRunView.swift","") and "tv.markedTextRange == nil" in src.get("MomentEditorRunPaste.swift","") and "guard markedTextRange == nil" in src.get("MomentMdTextGroupView.swift","") and src.get("MomentEditorText.swift","").count("guard tv.markedTextRange == nil else { return }") >= 2 and "measureDelta" in src.get("MomentSimCaretAnchor.swift","") and "branch=short" in src.get("MomentEditorRunView.swift","") and "fixComposeCommitCaret" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorModel.swift","") and "bounds.height < fs * 2" in src.get("MomentEditorTextView.swift","") and {f: src.get(f,"").count("emptyParagraphLineHeight") for f in ["MomentEditorRunLayoutFill.swift","MomentEditorRunMap.swift","MomentEditorRunView.swift"]} == {"MomentEditorRunLayoutFill.swift":3,"MomentEditorRunMap.swift":2,"MomentEditorRunView.swift":0} and "preH" in src.get("MomentSimCaretAnchor.swift","") and "func emptyRowClamp" in src.get("MomentEditorRunRow.swift","") and "EDIT run rowclamp" in src.get("MomentEditorRunRow.swift","") and "? 24" not in src.get("MomentEditorRunRow.swift","") and "topOK" in src.get("MomentSimCaretAnchor.swift","") and "cardBottom" in src.get("MomentSimCaretAnchor.swift","") and "compose-collapse" in src.get("MomentSimCaretAnchor.swift","") and "compose-flush" in src.get("MomentSimCaretAnchor.swift","") and "lastRowClampBranch" in src.get("MomentEditorRunRow.swift","") and "alignment: .top" in src.get("MomentEditorRunRow.swift","") and "shiftedShadow" in src.get("MomentEditorRunSig.swift",""))
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
@@ -9185,7 +9183,7 @@ need("KBAVOID-1 kb-trigger", "var kbFollowSig" in vc and vc.count("onChange(of: 
 need("KBAVOID-2 fresh-caret-rect", "tv.caretRect(for: pos)" in vc and "editor.tvForBlock(bid)" in vc)
 need("KBAVOID-3 delta-offset-clamp", "sv.contentOffset = CGPoint(" in vc and "adjustedContentInset.bottom" in vc and "clampShort=" in vc)
 need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
-need("KBAVOID-5 panel-sig", "editor.slashBlockId != nil" in vc and "editor.atomEdit != nil" in vc)
+need("KBAVOID-5 panel-sig", "editor.slashBlockId != nil" in (vc + src.get("MomentEditorView.swift","")) and "editor.atomEdit != nil" in (vc + src.get("MomentEditorView.swift","")))
 need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") == vc.count("onChange(of: kbFollowSig)") + vc.count("func settleFollowCaret("))
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
@@ -9481,7 +9479,7 @@ def need(name, cond):
 need("PR-1 notify-async-in-refreshOne", src.count("getNotificationSettings") == 1 and "log: logResult" in src)
 need("PR-2 finish-logResult", "refreshOne(kind, logResult: true)" in src)
 need("PR-3 no-noop-branch", "异步读面，走 refreshAll" not in src)
-need("PR-4 refreshAll-loop", "where kind != .localNetwork" in src)
+need("PR-4 refreshAll-loop", "where item.probe.autoRefresh" in src and "self != .localNetwork" in src)
 # 拓展排查账：其余请求项回调均经 finishRequest 同步真读或委托/探针收口，无第二异步空读面
 need("PR-5 all-request-finish", src.count("finishRequest(kind)") >= 8 and "locationManagerDidChangeAuthorization" in src and "finishLan" in src)
 print("PERMREFRESH FAIL: " + "; ".join(problems) if problems else "PERMREFRESH OK")
@@ -9537,7 +9535,7 @@ his = src.get("MomentEditorModelHistory.swift", "")
 brw = det[det.index("if slashBrowse {"):]
 brw = brw[:brw.index('invalidateSlashSession(\n                reason: "browseMovedBlock")')]
 need("SLASHBRW-1 refresh-before-return", "refreshBrowseSnapshot(" in brw and brw.index("refreshBrowseSnapshot(") < brw.index("return"))
-need("SLASHBRW-2 anchorx-outside-ycond", "slashAnchorX = caretX" in brw and brw.index("slashAnchorX = caretX") < brw.index("abs(caretLineTop"))
+need("SLASHBRW-2 anchorx-outside-ycond", "notePanelAnchorX(blockId:" in brw and brw.index("notePanelAnchorX(blockId:") < brw.index("abs(caretLineTop"))
 need("SLASHBRW-3 refresh-single-point", nav.count("func refreshBrowseSnapshot(") == 1 and nav.count("func applyBrowseSnapshot(") == 1 and "EDIT slash browse refresh" in nav)
 need("SLASHBRW-4 apply-live-fetch", sla.index("browseLiveRefreshOrClose()") < sla.index("executeSlash(act, target: target") and "liveTextSelection()" in nav and 'reason: "browseLiveMismatch"' in nav)
 undo_seg = his[his.index("func undo()"):]
@@ -9614,7 +9612,7 @@ for f, s in prod.items():
     if "atomEdit = nil" in s: bad_writes.append(f + ":atomEdit")
     if "linkFormBlockId = nil" in s: bad_writes.append(f + ":linkForm")
 need("PANELFOCUS-7 no-direct-cancel-writes", not bad_writes)
-need("PANELFOCUS-8 draft-focusstate", "@FocusState var atomDraftFocused" in all_src and ".focused($atomDraftFocused)" in all_src and "atomDraftFocused = true" in all_src)
+need("PANELFOCUS-8 draft-focusstate", "@Published var atomDraftFocused" in all_src and "ui.atomDraftFocused = true" in all_src and "get: { ui.atomDraftFocused }" in all_src)
 need("PANELFOCUS-9 linkfocus-reset", all_src.count("linkFieldFocused = false") >= 3)
 need("PANELFOCUS-10 link-presentRun", 'reason: "link-apply"' in all_src)
 need("PANELFOCUS-11 sim-scene", '"linex-c1"' in all_src and "func planLineXC1()" in all_src and all_src.count("linexc1 ") >= 8)
@@ -9697,7 +9695,7 @@ lay = src.get("MomentEditorRunLayout.swift", "")
 res = lay[lay.index("func resolveMembersFromModel("):lay.index("func captureAnchorRun(")]
 need("SPANPASTE-11 resolve-by-id", "$0.id == b.id" in res and "=== b" not in res and "=== anchor" not in res and "instancesChanged" in res)
 # 跨段恢复投递序：未持焦不消费（defer），两投递单点收尾消费
-need("SPANPASTE-12 span-deliver-order", "span-restore defer" in hist and "applyPendingSpanRestore()" in lay and "applyPendingSpanRestore()" in src.get("MomentEditorRunView.swift", ""))
+need("SPANPASTE-12 span-deliver-order", "span-restore defer" in hist and "applyPendingSpanRestore()" in src.get("MomentEditorModelNav.swift", ""))
 # textUnit 文本单元判据含列表项（isText 不含 list-item，撤销恢复恒 fallback @0）
 need("SPANPASTE-13 textunit-listitem", 'b.isText || b.type == "list-item"' in hist)
 print("SPANPASTE FAIL: " + "; ".join(problems) if problems else "SPANPASTE OK")

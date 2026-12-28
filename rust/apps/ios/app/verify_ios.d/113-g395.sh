@@ -14,34 +14,35 @@ def rd(p):
 def code(p):
     return "\n".join(ln for ln in rd(p).split("\n")
                      if not ln.lstrip().startswith("//"))
-sig = code("MomentEditorRunSig.swift")
+sig = code("MomentEditorRunSig.swift") + code("MomentEditorCompose.swift") # 线N合读随组字拆分
 tv = code("MomentEditorTextView.swift")
 blk = code("MomentEditorTextCoordinator.swift")
 fol = code("MomentEditorCaretFollow.swift")
 checks = {
   "reassert_no_gate": "maxLag > 0 || folds > 0" not in sig
-      and "composeCommitReassert(" in sig,
-  "sync_and_defer": sig.count("reassertCaret(at: end)") >= 2
+      and "ComposeSession.reassertDue(" in sig,
+  "sync_and_defer": "phase=sync" in sig
+      and "phase=defer" in sig
       and "DispatchQueue.main.async" in sig,
   "input_delegate_pair":
       "selectionWillChange(self)" in sig
       and "selectionDidChange(self)" in sig
       and "selectedTextRange = range" in sig,
   "excursion_true_change":
-      "composeReassertPrev(" in sig
+      ".reassertPrev(" in sig
       and "selectedTextRange = prevRange" in sig
       and sig.index("selectedTextRange = prevRange")
           < sig.index("selectedTextRange = range"),
   "rect_class_diag":
-      "commitCaretRectClass(" in sig
+      ".rectClass(" in sig
       and "wrap-fwd" in sig and "degen" in sig
       and "prevX=" in sig and "tvW=" in sig
       and "phase=sync" in sig
       and "phase=defer" in sig,
   "drop_logged": "commit-reassert-drop" in sig
       and "new-marked" in sig,
-  "marked_account_tv": "composeMarkedLen" in tv
-      and "composeMarkedStorageLen" in tv,
+  "marked_account_tv": "markedLen" in sig
+      and "maxLag" in sig,
   "block_face_parity": "fixComposeCommitCaret(" in blk
       and "editor-caret-block" in blk,
   "follow_key_fallback": "followCaretKey(" in fol

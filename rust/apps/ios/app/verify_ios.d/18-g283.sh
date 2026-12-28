@@ -5,7 +5,7 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-sig = strip("MomentEditorRunSig.swift")
+sig = strip("MomentEditorRunSig.swift") + strip("MomentEditorCompose.swift") # 线N合读随组字拆分
 coord = strip("MomentEditorRunCoordinator.swift")
 tv = strip("MomentEditorTextView.swift")
 checks = {
@@ -14,10 +14,10 @@ checks = {
   "commit_fix": "noteComposeMarked(tv)" in coord
       and "fixComposeCommitCaret(tv)" in coord
       and "EDIT caret commit-fix" in sig
-      and "src=editor-caret" in sig,
+      and "src=\\(src)" in sig,
   # 校正认 marked 区间内 lag 签名（258 整替 1-2 窗），派生认存储长差。
-  "lag_signature": "composeCommitLagFix" in sig
-      and "composeCommitEnd" in sig
+  "lag_signature": "ComposeSession.lagFix(" in sig
+      and "takeCommitEnd(" in sig
       and "selLoc >= markedStart" in sig and "selLoc < commitEnd" in sig,
   # geo 诊断零量测：noteComposeGeo 体内无
   # caretRect 调用。

@@ -13,6 +13,8 @@
 
 ## 未发布
 
+- CI 静态存量清账批六（2026-12-28，线 N）：几何与组字 caret 簇锁改判现行机制——顶距认 editorTopPadNow 派生、斜杠左缘扣 inset 调用点、浏览锚认 notePanelAnchorX、组字单源 ComposeSession 纯判据（lagFix/reassertDue/reassertPrev/rectClass）、选区写者 census 随组字/全选拆分迁移（产品面 18）、面板焦点认 ui 盒 Binding、权限刷新认 autoRefresh 声明、Web scroll-padding 现行式。
+
 - CI 静态存量清账批五（2026-12-28，线 N）：指南/扩展/索引簇锁改判现行机制——根桥行与权限行认声明表、指南插件数 42 与点触表述、详情拆分合读面补齐（CC330/332/342/370）、export-audit 版本 1.4.0、插件分段扫描认 rowBadges 声明表与 detailStoreAction（自测负对照同步）、CC348/CC366/NL350/NL351/CC337 声明表与拆分合读、403 census 65/71。
 
 - CI 静态存量清账批四（2026-12-28，线 N）：批三行尾注释吃续行四锁语法修复（SPB-2/SB-19/EB63-9/BR126）、DC181 判读键认 PermItem 声明表派生、PD73 弱断言 grep -q 形态迁 census 统一引擎（PRES 107→79 帽 85 内）、BS186 粗体出口登记随拆分迁移、[280] need 合并腾位、[272] 分类器剔注释与 CSS 令牌定义行 + 三类基线登记血统（382-404 新锁行为/几何断言入账，只减不增不变）。静态红 80→52（批三后实测）。

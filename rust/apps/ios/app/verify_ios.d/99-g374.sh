@@ -17,7 +17,7 @@ i = vc.find("if editor.twoPaneIndependent {")
 j = vc.find("} else {", i)
 ind = vc[i:j]
 def viewport_ok(s):
-    return (s.count("duoChrome.editorTopPad") >= 2
+    return (s.count("editorTopPadNow") >= 2 # 线N改判：顶距认派生单源
         and ".padding(.bottom, 8)" not in s
         and s.count("maxWidth: .infinity") >= 2
         and "alignLeading: true" in s)
@@ -33,7 +33,7 @@ center_x = 852 / 2
 checks = {
   "viewport_full": viewport_ok(ind),
   "viewport_mutation_red": not viewport_ok(
-      ind.replace("duoChrome.editorTopPad",
+      ind.replace("editorTopPadNow",
                   "0")),
   "trailing_deduct": "editorContentPad(insets.trailing)" in duo
       and "editorContentPad(insets.leading)" in duo

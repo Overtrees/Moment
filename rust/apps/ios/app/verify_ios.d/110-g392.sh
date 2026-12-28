@@ -44,7 +44,7 @@ checks = {
       "html.mn-kb-open .editor-title-dock { visibility: hidden; }" in css
       and "html.mn-kb-open .editor-pad" in css,
   "web_scroll_padding_fixed":
-      "max(12px, calc(var(--mn-kb-h, 0px) - 20px))" in css,
+      "calc(12px + var(--mn-kb-h, 0px))" in css,
   "web_top_floor":
       "topFloor" in core
       and "rect.bottom > topFloor" in core,

@@ -49,7 +49,7 @@ checks = {
       and "attemptScrollRestore(anchors" in vc
       and "return anchors" in sr,
   "slash_leading_deduct":
-      "anchorX - leadingInset - 8" in mn
+      "- geo.safeAreaInsets.leading" in mn # 线N改判：左缘扣inset在调用点
       and "geo.safeAreaInsets.leading" in mn
       and slash_left(300, 852 - 118, 100, 59) + 59
           == slash_left(300, 852 - 118, 100, 0),

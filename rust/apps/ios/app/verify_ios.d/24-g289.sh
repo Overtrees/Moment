@@ -35,7 +35,7 @@ checks = {
       "var rowGeometryLive" in de
       and "pressingId != nil" in de
       and "cardMenuBlockId != nil" in de
-      and "slashBlockId != nil" in de,
+      and "panelSessionActive" in de,
   "blockrow_gated":
       br.count("if editor.rowGeometryLive") >= 3
       and "onChange(of: editor.rowGeometryLive)"

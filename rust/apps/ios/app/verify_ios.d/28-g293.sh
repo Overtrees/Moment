@@ -7,17 +7,17 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-sig = strip("MomentEditorRunSig.swift")
+sig = strip("MomentEditorRunSig.swift") + strip("MomentEditorCompose.swift") # 线N合读随组字拆分
 tv = strip("MomentEditorTextView.swift")
 checks = {
   "lag_interval": "selLoc >= markedStart" in sig
       and "selLoc < commitEnd" in sig
       and "commitEnd - selLoc <= 2" not in sig,
   "commit_reassert": "commit-reassert" in sig
-      and "composeCommitReassert" in sig
-      and "maxLag > 0 || folds > 0" in sig
-      and "DispatchQueue.main.async" in sig.split("func fixComposeCommitCaret")[1],
-  "maxlag_track": "composeMaxLag" in tv,
+      and "ComposeSession.reassertDue(" in sig
+      and "maxLag > 0 || folds > 0" not in sig
+      and "DispatchQueue.main.async" in sig.split("func fixComposeCommitCaret", 1)[1],
+  "maxlag_track": "maxLag = max(maxLag, lag)" in sig,
   "yield_retired": "longpress-yield" not in open("MomentEditorText.swift").read(),
   "tap_writer_diag": "verdict=sel-range-write" not in tv
       and "verdict=sel-textrange-write" not in tv
