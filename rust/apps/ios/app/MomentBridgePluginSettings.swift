@@ -187,7 +187,7 @@ struct BridgePluginSectionView: View {
                 // 用户真机：T.bg 实心底呈实心栏；
                 // 同导出面板 overlayCard 单点）：
                 // 呈现层满幅玻璃延展含键盘圆角后
-                // 角区（天气填 API 白角同治、染层
+                // 角区（天气填 API 白角同治、玻璃底
                 // 非系统白底），内容层不另落底，
                 // 深浅/降低透明度认玻璃栈自适应。
                 .presentationBackground {

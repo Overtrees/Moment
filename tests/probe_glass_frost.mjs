@@ -114,7 +114,7 @@ for (const scheme of ['light', 'dark']) {
   await page.waitForSelector('.editor-menu-panel', { timeout: 15000 });
   await sleep(700);
   let f = await face('.editor-menu-panel');
-  ok(`${scheme} menu-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) <= 0.78,
+  ok(`${scheme} menu-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) <= 0.66,
     JSON.stringify(f));
 
   // 导出面板 + 条纹背板像素判据
@@ -122,7 +122,7 @@ for (const scheme of ['light', 'dark']) {
   await page.waitForSelector('.editor-export-panel', { timeout: 15000 });
   await sleep(900);
   f = await face('.editor-export-panel');
-  ok(`${scheme} export-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) <= 0.78,
+  ok(`${scheme} export-panel frost computed`, !!f && f.bf.includes('blur') && alpha(f.bg) <= 0.66,
     JSON.stringify(f));
 
   const stdevInPanel = async () => {

@@ -331,10 +331,11 @@ struct OverlayCard: ViewModifier {
     @available(iOS 26.0, *)
     private var glass: Glass {
         var g = Glass.regular
-        // 中性浮层认 glassOverlayTint 染层（与
-        // Web --glass-overlay-bg alpha 同账），
-        // 不裸系统玻璃压饱和背板吞字。
-        g = g.tint(tint ?? T.glassOverlayTint)
+        // 中性浮层不染（2026-12-28 用户裁定回退：
+        // tint 染层把所有弹窗染白；恢复裸系统玻璃，
+        // 仅显式 tint 钮面认调性。权限调整全透异常
+        // 靠 sheet 玻璃底在位修复，不靠染层。）
+        if let tint { g = g.tint(tint) }
         if interactive { g = g.interactive() }
         return g
     }

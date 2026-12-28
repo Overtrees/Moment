@@ -75,13 +75,17 @@ checks = {
       "RowChevron(expanded: ui.categoryOpen)",
       "RowChevron(expanded: model.expanded)")),
   # 可读性（2026-12-28 菜单压图卡）：圆底/
-  # 字形升档、浮层 tint 同账、菜单副文认
-  # 玻璃标签；旧弱值回潮即红（负对照）。
+  # 字形升档、菜单副文认玻璃标签；弹窗不染
+  # （用户裁定回退染白：中性浮层裸系统玻璃、
+  # 回退罩层恢复 0.60/0.543，tint 染层回潮
+  # 即红，负对照）。
   "readable": all(k in tokens for k in (
       "dynA(0x000000, 0.12, 0xFFFFFF, 0.16)",
       "dyn(0x48494F, 0xD1D1D6)",
-      "dynA(0xFFFFFF, 0.72, 0x1C1C1E, 0.78)"))
-      and "tint ?? T.glassOverlayTint" in
+      "dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)"))
+      and "if let tint { g = g.tint(tint) }" in
+          allswift.get("MomentGlass.swift", "")
+      and "tint ?? T.glassOverlayTint" not in
           allswift.get("MomentGlass.swift", "")
       and "T.glassLabel" in allswift.get(
           "MomentEditorViewPanels.swift", "")
@@ -89,7 +93,7 @@ checks = {
   # 标题胶囊铬面档（2026-12-28 真机纯白实心）：
   # CompactTitle 认 glassControl 系统玻璃、
   # Web .page-title.compact 认 control 令牌；
-  # 回潮浮层 overlay 档（染层 .72 洗掉玻璃）即红。
+  # 回潮浮层 overlay 档即红。
   "title_chrome": (
       ".glassControl(radius: Radius.panelS)" in
           allswift.get("MomentSubpageLayout.swift", "")

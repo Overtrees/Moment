@@ -211,16 +211,13 @@ enum T {
     static var glassControlFallbackTint: Color {
         dynA(0xFFFFFF, 0.10, 0x38383C, 0.18)
     }
-    /// 玻璃罩层（浮层档，2026-12-28 菜单压
-    /// 饱和图卡真机图）：系统玻璃无 tint 透出
-    /// 过量、副文与箭头被背板吞；认 Web
-    /// --glass-overlay-bg 同账 alpha 浅 0.72/
-    /// 深 0.78（透 28/22 保磨砂可见），最差
-    /// 黑/白背板合成后玻璃标签副文对比 ≥4.9。
-    /// OverlayCard 系统玻璃 tint 与旧系统回退
-    /// 罩层同认本令牌。
+    /// 玻璃罩层（浮层档）：三档统一透出 16%，
+    /// t 浅 0.60 / 暗 0.543。仅 OverlayCard
+    /// 旧系统回退罩层消费；26+ 系统玻璃中性
+    /// 浮层不染（2026-12-28 用户裁定回退染层，
+    /// 染层曾把所有弹窗染白）。
     static var glassOverlayTint: Color {
-        dynA(0xFFFFFF, 0.72, 0x1C1C1E, 0.78)
+        dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)
     }
     static var glassBorder: Color {
         dynA(0x000000, 0.16, 0xFFFFFF, 0.16)
