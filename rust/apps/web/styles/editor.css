@@ -1622,7 +1622,7 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
 .menu-icon svg { display: block; width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
 .menu-copy { min-width: 0; flex: 1; }
 .menu-title { display: block; font-size: calc(var(--font-15) * var(--chrome-scale)); font-weight: var(--font-weight-bold); letter-spacing: -0.1px; }
-.menu-sub { display: block; font-size: calc(var(--font-11) * var(--chrome-scale)); color: var(--text-secondary); margin-top: 2px; }
+.menu-sub { display: block; font-size: calc(var(--font-11) * var(--chrome-scale)); color: var(--glass-label-color); margin-top: 2px; }
 /* 页内查找栏（feat_web_find，与 iOS 轻量版同形：底部
    玻璃胶囊，输入+计数+上/下/关闭）；高亮走 Custom
    Highlight API 临时呈现、不写正文。 */

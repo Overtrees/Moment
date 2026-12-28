@@ -496,8 +496,8 @@
   --icon-glyph-size: 15px; --icon-glyph-slot: 28px;
   --icon-chevron-glyph: 18px; --icon-chevron-slot: 28px;
   --icon-chevron-circle: 24px;
-  --icon-chevron-bg: rgba(0, 0, 0, 0.05);
-  --icon-chevron-fg: var(--text-secondary);
+  --icon-chevron-bg: rgba(0, 0, 0, 0.12);
+  --icon-chevron-fg: var(--glass-label-color);
   --icon-chevron-optical-x: -0.4px;
   --icon-plugin-size: 24px; --icon-plugin-slot: 38px;
   --icon-empty-size: 28px; --icon-empty-slot: 56px;
@@ -635,11 +635,11 @@
     --color-danger-bright-fg: #ff453a;
     /* chevron 字形深色提亮：次级灰叠小圆弱底后
        仅 2.76，提至 placeholder-strong 档达 3.58 */
-    --icon-chevron-fg: #aeaeb2;
+    --icon-chevron-fg: #d1d1d6;
     /* 可更新胶囊深色压暗档（白字对比保 ≥4.5）。 */
     --update-badge-bg: #B92E28;
     --panel-glyph-muted: rgba(216, 216, 222, 0.72);
-    --icon-chevron-bg: rgba(255, 255, 255, 0.09);
+    --icon-chevron-bg: rgba(255, 255, 255, 0.16);
     --cat-ops: #8582ff; --cat-diag: #64d2ff;
     --cat-create: #ff6482; --cat-connector: #ff9f0a;
     /* 语言字标深色提亮档（同色相，压最差合成底
@@ -666,7 +666,7 @@
    白；历史初分档透出 content50/control40/overlay45
    即 alpha .5/.6/.55）。现回归历史透出量级保人眼可见
    磨砂、菜单字仍可读（夹具浅深实测）：卡面最透
-   （浅 .52/深 .58）、浮层中档（.58/.64）、控件
+   （浅 .52/深 .58）、浮层中档（.72/.78，2026-12-28 菜单压饱和图卡副文/箭头可读、透 28/22 保磨砂）、控件
    （.60/.66，blur 12→16 抹字形）；blur 分档
    24/16/28。内容面等价实色化公式随 content alpha
    同步（浅 132.6+.48·sat、深 18.56/20.88+.42·sat）。
@@ -675,13 +675,13 @@
    不证可见，旧判据与真用户路径分叉属假绿已补。 */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :root {
-    --glass-overlay-bg: rgba(255, 255, 255, 0.58);
+    --glass-overlay-bg: rgba(255, 255, 255, 0.72);
     --glass-content-bg: rgba(255, 255, 255, 0.52);
     --glass-control-bg: rgba(255, 255, 255, 0.60);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --glass-overlay-bg: rgba(28, 28, 30, 0.64);
+      --glass-overlay-bg: rgba(28, 28, 30, 0.78);
       --glass-content-bg: rgba(32, 32, 36, 0.58);
       --glass-control-bg: rgba(56, 56, 60, 0.66);
     }

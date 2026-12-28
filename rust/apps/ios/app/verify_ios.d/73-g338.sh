@@ -26,7 +26,9 @@ consumers = {
   # 改判（351）：未授组退役，权限页
   # RowChevron 消费 3→2。
   "MomentPermissionsView.swift": 2,
-  "MomentBridgePluginSettings.swift": 2,
+  # 改判（2026-12-28）：插件设置行迁详情/
+  # 配置骨架，消费认 ConfigForm 分组行。
+  "MomentBridgePluginConfigForm.swift": 1,
   "MomentBridgePluginStoreFilter.swift": 1,
   "MomentBridgeAdvanced.swift": 1,
   "MomentBridgeExtUX.swift": 1,
@@ -72,6 +74,18 @@ checks = {
       # showUnused 展开行随未授组退役（351）。
       "RowChevron(expanded: ui.categoryOpen)",
       "RowChevron(expanded: model.expanded)")),
+  # 可读性（2026-12-28 菜单压图卡）：圆底/
+  # 字形升档、浮层 tint 同账、菜单副文认
+  # 玻璃标签；旧弱值回潮即红（负对照）。
+  "readable": all(k in tokens for k in (
+      "dynA(0x000000, 0.12, 0xFFFFFF, 0.16)",
+      "dyn(0x48494F, 0xD1D1D6)",
+      "dynA(0xFFFFFF, 0.72, 0x1C1C1E, 0.78)"))
+      and "tint ?? T.glassOverlayTint" in
+          allswift.get("MomentGlass.swift", "")
+      and "T.glassLabel" in allswift.get(
+          "MomentEditorViewPanels.swift", "")
+      and "0xAEAEB2" not in tokens,
   "line_cap": all(
       len(open(f).read().split("\n")) - 1 <= 1000
       for f in consumers),

@@ -284,18 +284,10 @@ struct BridgePluginConfigForm: View {
                                     .foregroundStyle(
                                         T.textSecondary)
                                     .tracking(0.3)
-                                Image(systemName:
-                                    Icons.chevronRight)
-                                    .font(FontFactory.font(
-                                        size: f12,
-                                        weight: .semibold))
-                                    .foregroundStyle(
-                                        T.textSecondary)
-                                    .rotationEffect(.degrees(
-                                        ui.expandedSections
-                                            .contains(
-                                                section.id)
-                                            ? 90 : 0))
+                                RowChevron(expanded:
+                                    ui.expandedSections
+                                        .contains(
+                                            section.id))
                                 Spacer()
                             }
                             .frame(minHeight: 44)

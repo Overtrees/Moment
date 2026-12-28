@@ -100,13 +100,16 @@ enum T {
     /// --icon-chevron-bg 同账，消费面只经
     /// RowChevron 单源组件、禁散写圆底。
     static var chevronCircleBg: Color {
-        dynA(0x000000, 0.05, 0xFFFFFF, 0.09)
+        dynA(0x000000, 0.12, 0xFFFFFF, 0.16)
     }
-    /// chevron 字形色：次级灰叠小圆弱底深色仅
-    /// 2.76，深色提至 AEAEB2 达 3.58（Web
-    /// --icon-chevron-fg 同值），浅色同次级灰。
+    /// chevron 字形色（2026-12-28 菜单压图卡
+    /// 真机图：弱底 0.05/0.09+次级灰箭头近
+    /// 不可见）：认玻璃标签档 48494F/D1D1D6，
+    /// 圆底升 0.12/0.16，最差背板合成后对比
+    /// 浅 ≥4.8/深 ≥4.3（Web --icon-chevron-*
+    /// 同值）。
     static var chevronFg: Color {
-        dyn(0x626267, 0xAEAEB2)
+        dyn(0x48494F, 0xD1D1D6)
     }
     /// 分类色（图标令牌批：设置入口与插件共用映射）：运维/诊断/
     /// 创作/连接器四类单源，浅色取系统同族深一档
@@ -186,10 +189,16 @@ enum T {
     static var glassControlFallbackTint: Color {
         dynA(0xFFFFFF, 0.10, 0x38383C, 0.18)
     }
-    /// 玻璃罩层（浮层档）：三档统一透出 16%，
-    /// t 浅 0.60 / 暗 0.543。OverlayCard 专用。
+    /// 玻璃罩层（浮层档，2026-12-28 菜单压
+    /// 饱和图卡真机图）：系统玻璃无 tint 透出
+    /// 过量、副文与箭头被背板吞；认 Web
+    /// --glass-overlay-bg 同账 alpha 浅 0.72/
+    /// 深 0.78（透 28/22 保磨砂可见），最差
+    /// 黑/白背板合成后玻璃标签副文对比 ≥4.9。
+    /// OverlayCard 系统玻璃 tint 与旧系统回退
+    /// 罩层同认本令牌。
     static var glassOverlayTint: Color {
-        dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)
+        dynA(0xFFFFFF, 0.72, 0x1C1C1E, 0.78)
     }
     static var glassBorder: Color {
         dynA(0x000000, 0.16, 0xFFFFFF, 0.16)

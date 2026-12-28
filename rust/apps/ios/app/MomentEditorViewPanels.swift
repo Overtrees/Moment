@@ -669,7 +669,10 @@ extension EditorView {
                     if let sub {
                         Text(sub)
                             .font(FontFactory.font(size: f11, weight: .regular))
-                            .foregroundStyle(T.glassSubtitle)
+                            // 菜单副文认玻璃标签档（压
+                            // 图卡背板可读，Web .menu-sub
+                            // 同认 --glass-label-color）。
+                            .foregroundStyle(T.glassLabel)
                     }
                 }
                 Spacer()

@@ -9256,8 +9256,8 @@ for name, want in (("--icon-chevron-circle", 24.0),
     m = re.search(re.escape(name) + r":\s*(-?[0-9.]+)", tokens)
     if not m or abs(float(m.group(1)) - want) > 0.001:
         fail.append("tokens chevron 令牌漂移 " + name)
-for needle in ("--icon-chevron-bg: rgba(0, 0, 0, 0.05);",
-               "--icon-chevron-bg: rgba(255, 255, 255, 0.09);"):
+for needle in ("--icon-chevron-bg: rgba(0, 0, 0, 0.12);",
+               "--icon-chevron-bg: rgba(255, 255, 255, 0.16);"):
     if needle not in tokens:
         fail.append("tokens 缺 chevron 令牌 " + needle)
 for needle in (".row-chevron-circle {",

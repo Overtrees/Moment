@@ -331,7 +331,10 @@ struct OverlayCard: ViewModifier {
     @available(iOS 26.0, *)
     private var glass: Glass {
         var g = Glass.regular
-        if let tint { g = g.tint(tint) }
+        // 中性浮层认 glassOverlayTint 染层（与
+        // Web --glass-overlay-bg alpha 同账），
+        // 不裸系统玻璃压饱和背板吞字。
+        g = g.tint(tint ?? T.glassOverlayTint)
         if interactive { g = g.interactive() }
         return g
     }
