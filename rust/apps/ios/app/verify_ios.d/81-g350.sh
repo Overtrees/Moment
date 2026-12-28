@@ -31,15 +31,13 @@ checks = {
       and "view.frame = nav.view.bounds" in trans
       and "origin: .zero" in trans
       and "viewWillTransition" in trans,
-  # 界面视觉页编辑卡默认开关同键
-  # （2026-12-27 归位改判）。
+  # 界面视觉编辑卡组退役（2026-12-28）：
+  # 双栏开关只编辑菜单、默认键保留。
   "settings_twopane":
-      "twoPaneCapable" in code(
-          "MomentTextSize.swift")
-      and "src=settings-visual" in code(
+      "twoPaneCapable" not in code(
           "MomentTextSize.swift")
       and "editorIndependentScroll." in code(
-          "MomentTextSize.swift")
+          "MomentEditorModelDragExport.swift")
       and "twoPaneCapable" not in settings,
   # 菜单锚决策行在位。
   "menu_diag": "src=editor-menu" in view

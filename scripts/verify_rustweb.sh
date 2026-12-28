@@ -9584,23 +9584,22 @@ panel = rd("rust/apps/web/plugin-host/panel.js")
 host = rd("rust/apps/web/plugin-host/host.js")
 panels = rd("rust/apps/web/styles/panels.css")
 # 设置四卡序位（条1-7/12）：视觉语言<扩展权限<
-# 数据<指南版本；视觉页全项平铺单卡（2026-12-28
-# 去卡片分组）背景色<文字大小、无视觉分组。
+# 数据<指南版本；视觉页两卡背景色<文字大小
+# （276 布局恢复 2026-12-28）。
 groups = ["set-g-general", "set-g-extensions",
-          "set-g-data", "set-g-other"]
+          "set-g-data", "set-g-other",
+          "set-g-visual-bg", "set-g-visual-font"]
 pos = [settings.find(g) for g in groups]
 if any(x < 0 for x in pos) or pos != sorted(pos):
-    fail.append(f"设置四卡序位不符 {pos}")
+    fail.append(f"设置四卡+视觉两卡序位不符 {pos}")
 # 组数认 groups 名单长（相对判据，不抄数值）
 if settings.count('class: "set-group ') != len(groups):
-    fail.append("设置组数非四卡")
-if "set-g-visual" in settings:
-    fail.append("视觉页卡片分组残留")
+    fail.append("设置组数非四卡+视觉两卡")
 _vspan = settings.split("fn VisualView")[1].split(
     "fn GesturesView")[0]
 if not (0 <= _vspan.find("settings.background")
         < _vspan.find("settings.font_size")):
-    fail.append("视觉页单卡行序不符")
+    fail.append("视觉页两卡行序不符")
 # 入口：扩展面板单一、诊断入口去除、视觉入口单一
 if settings.count("plugin_host::open") != 1:
     fail.append("扩展面板入口非单一")

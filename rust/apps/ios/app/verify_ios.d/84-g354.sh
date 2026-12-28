@@ -68,15 +68,16 @@ checks = {
       and "SettingsContactRow()" in root
       and "SettingsAboutRow" not in root + adv
       and "settings.version" in adv,
-  # 编辑功能归位界面视觉页：双栏/灵动岛
-  # 开关与背景色三选、文字大小独立卡。
+  # 界面视觉 276 布局：背景色三选、文字
+  # 大小独立卡；编辑卡组退役、灵动岛默认
+  # 保留（2026-12-28）。
   "visual_page":
-      "menu.twopane" in tsize
-      and "SettingsLiveToggleRow()" in tsize
+      "menu.twopane" not in tsize
+      and "SettingsLiveToggleRow" not in tsize
       and "settings.background" in tsize
       and "TextSizeRow()" in tsize
-      and "MomentLiveOps.liveActivityEnabled"
-          in adv,
+      and "liveActivityEnabled" in code(
+          "MomentLiveOps.swift"),
   # 五语新键齐平、退役键清零。
   "lang_five":
       all(all(p.get(k) for k in (

@@ -620,9 +620,9 @@ pub(crate) fn SettingsView(
     }
 }
 
-/// 界面视觉二级页（条12）：背景色与文字大小全项
-/// 平铺单卡（2026-12-28 去卡片分组），标题标签
-/// 只在此二级页出现。背景色三项
+/// 界面视觉二级页（条12）：背景色与文字大小各自
+/// 独立卡（276 布局恢复，2026-12-28；Web 本无
+/// 编辑卡组），标题标签只在此二级页出现。背景色三项
 /// 跟随系统/浅色/深色行内选择（单源 theme_pref /
 /// apply_theme_pref，落地属性+持久+广播）；文字大小
 /// 三档行内选择（sj_fontsize 持久 + font_size 信号）。
@@ -658,6 +658,8 @@ pub(crate) fn VisualView(
                 "{i18n::t(\"settings.visual\")}"
             }
             div { class: "{content_class} cq",
+                div { class: "set-groups",
+                div { class: "set-group set-g-visual-bg",
                 div { class: "backup-card",
                     div { class: "set-row list-item-static",
                         div { class: "item-left",
@@ -680,7 +682,11 @@ pub(crate) fn VisualView(
                             }
                         }
                     }
-                    div { class: "about-div" }
+                }
+                div { class: "page-gap" }
+                }
+                div { class: "set-group set-g-visual-font",
+                div { class: "backup-card",
                     div { class: "set-row list-item-static",
                         div { class: "item-left",
                             div { class: "item-title",
@@ -702,6 +708,8 @@ pub(crate) fn VisualView(
                             }
                         }
                     }
+                }
+                }
                 }
             }
         }

@@ -429,10 +429,10 @@ struct TextSizeSliderControl: View {
 }
 
 // ── 界面视觉页（2026-12-27 设置重构）──────
-// 背景色三项行内选择、文字大小、双栏默认/
-// 灵动岛开关全项平铺单卡（2026-12-28 用户
-// 裁定：去「编辑」标签与卡片分组，功能不
-// 丢、键与写点不变）。背景色偏好单源
+// 背景色三项行内选择、文字大小各自独立卡
+// （276 布局恢复，2026-12-28 用户裁定：整个
+// 编辑卡组去除，双栏/灵动岛开关入口退役、
+// 功能默认与存量偏好保留）。背景色偏好单源
 // BackgroundModeStore，
 // 根面 preferredColorScheme 消费，跟随系统
 // 即不覆盖（nil），不造第二主题机制。
@@ -478,11 +478,7 @@ struct VisualView: View {
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var bg =
         BackgroundModeStore.shared
-    @ObservedObject private var duo = DuoChrome.shared
     @ObservedObject private var fontHub = FontHub.shared
-    private var f14: CGFloat {
-        FontFactory.scaledSize(14, style: .body)
-    }
     private var f12: CGFloat {
         FontFactory.scaledSize(12, style: .caption1)
     }
@@ -490,7 +486,7 @@ struct VisualView: View {
         FontFactory.scaledSize(16, style: .callout)
     }
 
-    private var backgroundRow: some View {
+    private var backgroundCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: IconToken.rowSpacing(
                 scale: SubpageLayout.tier
@@ -526,129 +522,38 @@ struct VisualView: View {
                  * SubpageLayout.tier.rowPadH)
         .padding(.vertical, 14
                  * SubpageLayout.tier.rowPadV)
+        .glassCard(radius: Radius.panel)
     }
 
-    private var rowDivider: some View {
-        Rectangle().fill(T.borderSoft)
-            .frame(height: 0.5)
-            .padding(.horizontal, 16)
+    private var textCard: some View {
+        TextSizeRow()
+            .glassCard(radius: Radius.panel)
     }
-
-    /// 开关行平铺（无分组标签/卡片分组）：
-    /// 双栏默认开关（形态分键偏好，与编辑页
-    /// 菜单即时开关同键；不可双栏形态不显）
-    /// + 灵动岛与锁屏进度开关。
-    private var editRows: some View {
-        VStack(spacing: 0) {
-                if duo.twoPaneCapable {
-                    HStack(spacing: 11) {
-                        Image(systemName:
-                            Icons.rectangleSplit2x1)
-                            .foregroundStyle(T.iconData)
-                            .frame(width: 24, height: 24)
-                        VStack(alignment: .leading,
-                               spacing: 1) {
-                            Text(Lang.t("menu.twopane"))
-                                .font(FontFactory.font(
-                                    size: f14,
-                                    weight: .bold))
-                                .foregroundStyle(
-                                    T.textMain)
-                            Text(Lang.t(
-                                "menu.twopane_sub"))
-                                .font(FontFactory.font(
-                                    size: f12,
-                                    weight: .regular))
-                                .foregroundStyle(
-                                    T.textSecondary)
-                        }
-                        Spacer()
-                        Toggle("", isOn: Binding(
-                            get: {
-                                let form =
-                                    duo.twoPaneForm
-                                let key =
-                                    "editorIndependentScroll."
-                                    + form.rawValue
-                                if let v = UserDefaults
-                                    .standard
-                                    .object(forKey: key)
-                                    as? Bool {
-                                    return v
-                                }
-                                return DuoChrome
-                                    .twoPaneDefaultOn(form)
-                            },
-                            set: { v in
-                                UserDefaults.standard
-                                    .set(v, forKey:
-                                        "editorIndependentScroll."
-                                        + duo.twoPaneForm
-                                            .rawValue)
-                                DiagLog.shared.log(
-                                    .info,
-                                    "EDIT twoPane default="
-                                    + "\(v ? 1 : 0)"
-                                    + " form="
-                                    + duo.twoPaneForm
-                                        .rawValue
-                                    + " src=settings-visual")
-                            }))
-                            .labelsHidden()
-                            .tint(T.accent)
-                            .accessibilityLabel(
-                                Lang.t("menu.twopane"))
-                    }
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 56)
-                    Rectangle().fill(T.borderSoft)
-                        .frame(height: 0.5)
-                        .padding(.horizontal, 16)
-                }
-                SettingsLiveToggleRow()
-            }
-    }
-
     var body: some View {
         ChromeView(title: Lang.t("settings.visual"),
                    onBack: { dismiss() },
                    column: .wide) {
             ScrollView {
-                // 全项平铺单卡（无分组标签/卡片
-                // 分组）：双列左卡背景色+开关行、
-                // 右卡文字大小（展开不挤左栏）；
-                // 单列全项一张卡背景→文字→开关。
-                // 双栏/切换认共享组件（中分隔线
-                // 单一区分、0.3s 过渡）。
+                // 276 布局：双列左背景色卡、右文字
+                // 大小卡独占（展开不挤左栏）；单列
+                // 背景→文字。双栏/切换认共享组件
+                // （0.3s 过渡，分隔线只编辑页）。
                 SubpageColumnSwitch(
                     twoColumn: SubpageLayout.tier
                         .settingsTwoColumn) {
                     SubpageTwoColumn(
                         gutter: SubpageTier
                             .groupGutter) {
-                        VStack(alignment: .leading,
-                               spacing: 0) {
-                            backgroundRow
-                            rowDivider
-                            editRows
-                        }
-                        .glassCard(
-                            radius: Radius.panel)
+                        backgroundCard
                     } right: {
-                        TextSizeRow()
-                            .glassCard(
-                                radius: Radius.panel)
+                        textCard
                     }
                 } single: {
                     VStack(alignment: .leading,
-                           spacing: 0) {
-                        backgroundRow
-                        rowDivider
-                        TextSizeRow()
-                        rowDivider
-                        editRows
+                           spacing: 12) {
+                        backgroundCard
+                        textCard
                     }
-                    .glassCard(radius: Radius.panel)
                 }
                 .padding(.top, 12)
                 .settingsContentFrame(.wide)

@@ -500,33 +500,6 @@ func diagCategorySummaries(
     }
 }
 
-// ── 设置分组差项行组件（2026-12-27）──────
-/// 灵动岛与锁屏进度开关行（编辑子组）：偏
-/// 好认 MomentLiveOps 单源（与扩展运行状
-/// 态同键同写点）。
-struct SettingsLiveToggleRow: View {
-    @EnvironmentObject private var langStore: LangStore
-    final class LiveUI: ObservableObject {
-        @Published var liveOn =
-            MomentLiveOps.liveActivityEnabled
-    }
-    @StateObject private var ui = LiveUI()
-    var body: some View {
-        ToggleRow(
-            title: Lang.t("bridge.adv_live"),
-            meta: Lang.t("bridge.adv_live_note"),
-            icon: Icons.timer,
-            iconColor: T.iconConnect,
-            isOn: Binding(
-                get: { ui.liveOn },
-                set: {
-                    ui.liveOn = $0
-                    MomentLiveOps
-                        .setLiveActivityEnabled($0)
-                }))
-    }
-}
-
 /// 回收站副标题：自动清理状态常显（开关
 /// 认 Library.recycleAutopurgeEnabled 单
 /// 源），待删计数非空时续接。
