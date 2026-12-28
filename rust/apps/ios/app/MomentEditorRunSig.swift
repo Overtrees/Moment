@@ -467,7 +467,24 @@ extension RunCoordinator {
             && selLoc >= markedStart
             && selLoc < commitEnd
     }
+    /// 提交拍 caret 显示重断言判据（景直测
+    /// 面）：sel 精确落上屏末位且本轮组字
+    /// 曾 lag 或曾折行（帧高冻结增高、上屏
+    /// 布局塌缩）即重断言——2026-12-28
+    /// 真机 280 竖屏长 marked 320/折行
+    /// 13 轮 maxLag=0、sel=269 精确，旧
+    /// 判据只认 lag 致 commit-skip、caret
+    /// 显示帧停文末左侧复现。短组字零
+    /// lag 零折行不扰（负对照）。
+    static func composeCommitReassert(
+        selLoc: Int, selLen: Int, commitEnd: Int,
+        maxLag: Int, folds: Int
+    ) -> Bool {
+        selLen == 0 && selLoc == commitEnd
+            && (maxLag > 0 || folds > 0)
+    }
     func fixComposeCommitCaret(_ tv: UITextView) {
+        let folds = composeFolds
         defer { lastMarkedLen = 0; composeMaxLag = 0 }
         guard let end = Self.composeCommitEnd(
             markedStart: lastMarkedStart,
@@ -491,12 +508,21 @@ extension RunCoordinator {
             selLoc: sel.location, selLen: sel.length,
             markedStart: lastMarkedStart,
             commitEnd: end)
-        // sel 已精确但本轮组字期 lag>0：系统 caret
-        // 绘制帧可停在滞后位（256 显示左侧、数值
-        // 对），提交拍同值重断言选区真值单点刷
-        // 新系统 caret；零 lag 轮不扰。
-        let reassert = !lagFix && sel.length == 0
-            && sel.location == end && composeMaxLag > 0
+        // sel 已精确但本轮组字期 lag>0 或折行
+        // >0：系统 caret 绘制帧可停在滞后位
+        // （256 显示左侧、数值对；280 零 lag
+        // 折行 13 轮同症），同值重断言选区真
+        // 值单点刷新系统 caret。重断言 defer
+        // 至下一 runloop：本拍其后 flush 属性
+        // 重涂+handleLayout 帧高塌缩，同步重
+        // 断言的 caret 帧仍会被塌缩布局盖回
+        // 陈旧位；defer 拍守卫 sel 仍落末位
+        // 且 marked 已清，用户已移光标不扰。
+        let reassert = !lagFix && Self
+            .composeCommitReassert(
+                selLoc: sel.location,
+                selLen: sel.length, commitEnd: end,
+                maxLag: composeMaxLag, folds: folds)
         guard lagFix || reassert else {
             DiagLog.shared.log(.info,
                 "EDIT caret commit-skip "
@@ -505,22 +531,40 @@ extension RunCoordinator {
                 + "start=\(lastMarkedStart) "
                 + "markedLen=\(lastMarkedLen) "
                 + "maxLag=\(composeMaxLag) "
+                + "folds=\(folds) "
                 + "src=editor-caret")
             return
         }
-        let cr = tv.position(
-            from: tv.beginningOfDocument, offset: end)
-            .map { tv.caretRect(for: $0) } ?? .zero
-        DiagLog.shared.log(.info,
-            (lagFix ? "EDIT caret commit-fix " : "EDIT caret commit-reassert ")
-            + "selBefore=\(sel.location) "
-            + "commitEnd=\(end) "
-            + "lag=\(end - sel.location) "
-            + "maxLag=\(composeMaxLag) "
-            + "caretX=\(Int(cr.minX)) caretY=\(Int(cr.minY)) "
-            + "src=editor-caret")
-        tv.selectedRange = NSRange(
-            location: end, length: 0)
+        if lagFix {
+            tv.selectedRange = NSRange(
+                location: end, length: 0)
+        }
+        let maxLag = composeMaxLag
+        DispatchQueue.main.async { [weak tv] in
+            guard let tv, tv.markedTextRange == nil,
+                  tv.selectedRange.location == end,
+                  tv.selectedRange.length == 0
+            else { return }
+            let cr = tv.position(
+                from: tv.beginningOfDocument,
+                offset: end)
+                .map { tv.caretRect(for: $0) }
+                ?? .zero
+            DiagLog.shared.log(.info,
+                (lagFix
+                    ? "EDIT caret commit-fix "
+                    : "EDIT caret commit-reassert ")
+                + "selBefore=\(sel.location) "
+                + "commitEnd=\(end) "
+                + "lag=\(end - sel.location) "
+                + "maxLag=\(maxLag) folds=\(folds) "
+                + "caretX=\(Int(cr.minX)) "
+                + "caretY=\(Int(cr.minY)) "
+                + "aff=\(tv.selectionAffinity == .backward ? "b" : "f") "
+                + "src=editor-caret")
+            tv.selectedRange = NSRange(
+                location: end, length: 0)
+        }
     }
 
     /// caretRect 降频判据（243，景直测面）：
