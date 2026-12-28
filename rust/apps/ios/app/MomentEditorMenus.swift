@@ -861,7 +861,9 @@ extension EditorView {
                 fontSize: f14, keyboardType: .URL,
                 autocapitalization: .none,
                 autocorrection: false,
-                focus: $linkFieldFocused,
+                focus: Binding(
+                    get: { ui.linkFieldFocused },
+                    set: { ui.linkFieldFocused = $0 }),
                 src: "editor-link-field") {
                     submitLinkForm() }
                 // 输入框（Web .slash-link-input 口径，
@@ -920,7 +922,7 @@ extension EditorView {
                     // 回命令列表（Web 口径，与 Esc 同）：
                     // 经关闭单点以快照恢复 tv 焦点，
                     // 斜杠会话在位不变。
-                    linkFieldFocused = false
+                    ui.linkFieldFocused = false
                     editor.closePanel(
                         restore: .snapshot,
                         via: "link-cancel")
@@ -949,13 +951,13 @@ extension EditorView {
                 ? ui.linkPanelH : 180, maxH))
         .overlayCard()
         .background { panelFrameProbe }
-        .onAppear { linkFieldFocused = true }
-        .onDisappear { linkFieldFocused = false }
+        .onAppear { ui.linkFieldFocused = true }
+        .onDisappear { ui.linkFieldFocused = false }
     }
 
     private func submitLinkForm() {
         if editor.applyLink(url: ui.linkDraft) {
-            linkFieldFocused = false
+            ui.linkFieldFocused = false
             ui.linkDraft = ""
             ui.linkError = false
         } else {

@@ -12,6 +12,7 @@ ja-JP:bg.title
 ja-JP:bridge.call_ok
 ja-JP:bridge.notify
 ja-JP:bridge.plugin_ai_title
+ja-JP:bridge.plugin_author
 ja-JP:bridge.plugin_config_example
 ja-JP:bridge.plugin_index_update
 ja-JP:bridge.plugin_net_purpose
@@ -69,7 +70,7 @@ zh-TW:bridge.plugin_ai_daily_limit
 zh-TW:bridge.plugin_ai_model
 zh-TW:bridge.plugin_ai_target
 zh-TW:bridge.plugin_ai_title
-zh-TW:bridge.plugins_update_badge
+zh-TW:bridge.plugin_author
 zh-TW:bridge.plugin_badge_updatable
 zh-TW:bridge.plugin_cancel
 zh-TW:bridge.plugin_cat_all
@@ -84,6 +85,8 @@ zh-TW:bridge.plugin_tab_store
 zh-TW:bridge.plugin_timeout_dismiss
 zh-TW:bridge.plugin_trigger_dismiss
 zh-TW:bridge.plugin_trigger_shortcut
+zh-TW:bridge.plugin_version
+zh-TW:bridge.plugins_update_badge
 zh-TW:bridge.queue_done
 zh-TW:bridge.uidrive_stop
 zh-TW:callout.caution

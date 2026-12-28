@@ -86,6 +86,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/blockviews.o"
 # 块视图拆分文件（refactor_godfile_round2 分道E二次拆分）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -172,6 +173,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/card_blockview.o"
 # 块视图拆分文件（refactor_godfile_round2 分道E二次拆分）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -258,6 +260,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/attachment_blocks.o"
 # 编辑器文本族拆分文件（refactor_godfile_split
 # B10 立）：primary 一遍。
@@ -344,6 +347,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editortext.o"
 # 编辑器文本视图子类（fix_editor_body_tap_focus 体量拆分）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -429,6 +433,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editortextview.o"
 # 正文行内标签胶囊（HT236）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -514,6 +519,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editorhashtag.o"
 # 编辑器文本拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -600,6 +606,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editortext_coordinator.o"
 
 # 文本层原生化重构新文件 primary 遍（MomentEditorInline.swift）。
@@ -687,6 +694,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_inline.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -772,6 +780,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_inline_highlight.o"
 
 # 文本层原生化重构新文件 primary 遍（MomentEditorRunMap.swift）。
@@ -859,6 +868,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runmap.o"
 
 # 文本层原生化重构新文件 primary 遍（MomentEditorRunView.swift）。
@@ -946,6 +956,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runview.o"
 
 # 文本层原生化重构新文件 primary 遍（MomentEditorRunCoordinator.swift）。
@@ -1034,6 +1045,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runcoord.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1119,6 +1131,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runpaste.o"
 # [216] 拆分新文件 primary 遍（MomentEditorRunSpan.swift，跨段替换面自 RunCoordinator 迁出）。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1205,6 +1218,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runspan.o"
 
 # 文本层原生化重构新文件 primary 遍（MomentEditorRunKeys.swift）。
@@ -1292,6 +1306,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runkeys.o"
 
 # 文本层原生化重构新文件 primary 遍（MomentEditorRunLayout.swift）。
@@ -1380,6 +1395,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runlayout.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1466,6 +1482,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runlayoutfill.o"
 # MomentEditorRunSig.swift（线X路C1 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1553,6 +1570,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runsig.o"
 
 
@@ -1641,6 +1659,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_rundecor.o"
 
 # 文本层原生化重构新文件 primary 遍（MomentEditorRunRow.swift）。
@@ -1728,6 +1747,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/editor_runrow.o"
 # 开屏独立承载拆分文件（fix_statusbar_dynamic
 # 立）：primary 一遍。（状态栏采样两文件的
@@ -1816,6 +1836,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/settings.o"
 # 设置族拆分文件（refactor_godfile_round2 设置+写景道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1902,6 +1923,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/settings_backup.o"
 # 设置族拆分文件（refactor_godfile_round2 设置+写景道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1988,6 +2010,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/settings_weather.o"
 # 设置族拆分文件（refactor_godfile_round2 设置+写景道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2074,6 +2097,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/settings_gestures.o"
 # 设置族拆分文件（refactor_godfile_round2 设置+写景道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2160,6 +2184,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/settings_language.o"
 # 设置高级页（P-07 运维面收纳）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2246,6 +2271,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/settings_advanced.o"
 # 数据层拆分文件（refactor_godfile_split
 # B12 立）：primary 一遍。
@@ -2332,6 +2358,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2417,6 +2444,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/librarywatchdog.o"
 # 库拆分文件（refactor_godfile_round2 分道E二次拆分）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2503,6 +2531,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_types.o"
 # 库拆分文件（refactor_godfile_round2 分道E二次拆分）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2589,6 +2618,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_seed.o"
 # 落盘态账本拆分文件（fix_persist_premutation_leak）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2675,6 +2705,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_load.o"
 # 落盘态账本拆分文件（fix_persist_premutation_leak）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2761,6 +2792,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_deletion.o"
 # 落盘态账本拆分文件（fix_persist_premutation_leak）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2847,6 +2879,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_persist.o"
 # 落盘态账本拆分文件（fix_persist_premutation_leak）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2933,6 +2966,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_backup.o"
 # MD 资产包导入拆分文件（线 AM）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3019,6 +3053,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_mdimport.o"
 
 # 落盘态账本拆分文件（fix_persist_premutation_leak）：primary 一遍。
@@ -3106,6 +3141,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/library_links.o"
 # 首页族拆分文件（refactor_godfile_round2 首页道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3192,6 +3228,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_derive.o"
 # 首页族拆分文件（refactor_godfile_round2 首页道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3278,6 +3315,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_avatar.o"
 # 首页族拆分文件（refactor_godfile_round2 首页道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3364,6 +3402,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_scroll.o"
 # 首页族拆分文件（refactor_godfile_round2 首页道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3450,6 +3489,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_listrows.o"
 # 首页族拆分文件（refactor_godfile_round2 首页道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3537,6 +3577,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_grid.o"
 # 首页宽屏网格空态（SZ216 体量拆分 自 MomentHomeGrid 迁出）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3624,6 +3665,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_grid_empty.o"
 
 # 首页多选（impl_list_multiselect）：primary 一遍。
@@ -3711,6 +3753,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_multiselect.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3796,6 +3839,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/home_multi_export_options.o"
 # 多选导出纯核心（impl_list_multiselect）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3882,4 +3926,5 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGridView.swift" \
   "$HERE/MomentMultiSelectStore.swift" \
   "$HERE/MomentNoteAI.swift" \
+  "$HERE/MomentBridgePluginAttachments.swift" \
   $COMMON -o "$OUT/multi_export_core.o"

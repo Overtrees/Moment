@@ -846,7 +846,9 @@ extension EditorView {
                     mono: ["codeBlock", "formula",
                            "mathBlock"].contains(
                             editor.atomEdit?.type ?? ""),
-                    focus: $atomDraftFocused,
+                    focus: Binding(
+                        get: { ui.atomDraftFocused },
+                        set: { ui.atomDraftFocused = $0 }),
                     src: "editor-atom-field")
                 // 正文框定高 96（线H）：防弹性撑高顶按钮出框。
                 .frame(height: 96)
@@ -909,7 +911,7 @@ extension EditorView {
         .overlayCard()
         .background { panelFrameProbe }
         .onAppear {
-            atomDraftFocused = true
+            ui.atomDraftFocused = true
             DiagLog.shared.log(.info,
                 "EDIT atom panel layout type="
                 + (editor.atomEdit?.type ?? "-")

@@ -1044,6 +1044,8 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 线 N 全选全篇景（2026-12-22）：混合
                # 块夹具标记字面同性质豁免随立
                "MomentSimUndoBlocks.swift",
+               # compose-real真键组字景（2026-12-28）：sim夹具字面量面同性质豁免随立（线N补登记）
+               "MomentSimComposeReal.swift",
                "MomentSimWatchdog.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",

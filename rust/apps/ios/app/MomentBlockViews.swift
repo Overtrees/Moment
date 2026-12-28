@@ -454,13 +454,14 @@ struct MusicPillView: View {
     @EnvironmentObject private var langStore: LangStore
     var block: BlockState
     @StateObject private var state = PillState()
-    @State private var fieldFocus = false
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
     private var f14: CGFloat = 14
 
     final class PillState: ObservableObject {
         @Published var text = ""
+        // 焦点态归状态盒（@State 宏插件缺失口径）。
+        @Published var fieldFocus = false
     }
 
     var body: some View {
@@ -483,7 +484,9 @@ struct MusicPillView: View {
                 fontSize: f14, keyboardType: .URL,
                 autocapitalization: .none,
                 autocorrection: false,
-                returnKey: .go, focus: $fieldFocus,
+                returnKey: .go, focus: Binding(
+                    get: { state.fieldFocus },
+                    set: { state.fieldFocus = $0 }),
                 src: "editor-card-field") {
                     editor.submitMusicInput(
                         block, rawText: state.text)
@@ -491,7 +494,7 @@ struct MusicPillView: View {
                 .onChange(of: editor.focusMusicId) { id in
                     // 斜杠 musicCard 落点：焦点落胶囊本身。
                     if id == block.id {
-                        fieldFocus = true
+                        state.fieldFocus = true
                         editor.focusMusicId = nil
                     }
                 }

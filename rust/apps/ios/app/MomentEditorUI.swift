@@ -28,6 +28,10 @@ extension EditorView {
         private var titleControlSub:
             AnyCancellable?
         @Published var showPhotoPicker = false
+        /// 链接表单/原子草稿字段焦点（线N自
+        /// EditorView @State 迁入状态盒）。
+        @Published var linkFieldFocused = false
+        @Published var atomDraftFocused = false
         @Published var showFilePicker = false
         @Published var showMenu = false
         /// 页内查找（轻量版，2026-12-26）：临时

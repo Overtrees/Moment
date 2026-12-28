@@ -45,8 +45,8 @@ struct EditorView: View {
     // M30：减弱动态效果时浮层进出场降级瞬时。
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
-    @State var linkFieldFocused = false
-    @State var atomDraftFocused = false
+    // 链接/草稿字段焦点态归 EditorUI 盒
+    // （@State 宏插件缺失口径，线N收口）。
     // 字号走 ScaledMetric 相对缩放（基准与既有定值逐值一致）。
     @ScaledMetric(relativeTo: .caption2)
     var f10: CGFloat = 10
