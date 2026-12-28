@@ -294,7 +294,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             "caret-compose-geo-\(lag)-\(Int(bounds.height))-\(selectedRange.location / 10)",
             .info,
             "EDIT caret compose-geo "
-            + "sel=\(selectedRange.location) "
+            + "sel=\(selectedRange.location)"
+            + "+\(selectedRange.length) "
             + "marked=\(mStart)+\(mEnd - mStart) "
             + "lag=\(lag) "
             + "tvH=\(Int(bounds.height.rounded())) "

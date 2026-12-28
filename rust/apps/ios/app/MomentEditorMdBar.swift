@@ -173,7 +173,6 @@ extension EditorView {
                             }
                             .padding(.horizontal, 10)
                         }
-                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.bottom,
