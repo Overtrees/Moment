@@ -182,6 +182,15 @@ struct BridgePluginSectionView: View {
             detailSheet(target)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                // sheet 底认 T.bg 单源（键盘白角
+                // 根治，2026-12-28 天气填 API 真
+                // 机）：无 presentationBackground
+                // 时系统白底在键盘圆角后露出白角，
+                // 内容 .background(T.bg) 随键盘
+                // 安全区收缩盖不住角区；底色上移
+                // 呈现层满幅延展、内容层删底，
+                // 深浅认 T.bg 动态令牌系统自适应。
+                .presentationBackground(T.bg)
         }
         .confirmationDialog(
             Lang.t("bridge.adv_dev_confirm_title"),

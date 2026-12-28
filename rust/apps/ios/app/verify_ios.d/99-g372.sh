@@ -205,6 +205,15 @@ checks = {
           "bridge.plugin_version",
           "bridge.plugin_author"))
           for p in packs.values()),
+  "detail_sheet_bg_kb_corner":
+      ".presentationBackground(T.bg)" in code(
+          "MomentBridgePluginSettings.swift")
+      and ".background(T.bg)" not in code(
+          "MomentBridgePluginDetail.swift"),
+  "detail_sheet_bg_mutation_red":
+      ".presentationBackground(T.bg)" not in code(
+          "MomentBridgePluginSettings.swift").replace(
+          ".presentationBackground(T.bg)", ""),
   "detail_ux_mutation_red":
       "detailChrome" not in code(
           "MomentBridgePluginDetail.swift").replace(

@@ -193,7 +193,9 @@ extension BridgePluginSectionView {
                     .padding(.bottom, 24)
                 }
             }
-            .background(T.bg)
+            // 底色认呈现层 presentationBackground
+            // (T.bg) 单源，内容层不另落底（键盘
+            // 白角根治删层，见 PluginSettings）。
         }
     }
     /// 骨架段渲染分发（显隐仍宿主各段自判；
