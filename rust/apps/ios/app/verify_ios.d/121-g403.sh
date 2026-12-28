@@ -99,8 +99,8 @@ checks = {"audit_clean": audit(att, host, body, idx) == []}
 # 上限同账：iOS 注册表常量 == Web LIMITS
 for v in ["65536", "33554432", "300000"]:
     checks["limit_" + v] = v in toolsets and v in web
-checks["census_64"] = "64/71" in census \
-    and "90%" in census
+checks["census_64"] = "65/71" in census \
+    and "92%" in census # 线N改判：G2后现行计数
 # 变异负对照：逐项破坏须被 audit 抓红
 checks["mutation_undeclared_red"] = audit(
     att.replace(

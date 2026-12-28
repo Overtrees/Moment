@@ -47,7 +47,7 @@ checks = {
       all(k in code("MomentBridgeSettings.swift")
           for k in ("T.iconPlugin",
                     "T.iconData", "T.iconDiag"))
-      and "T.iconWarn" in code("MomentSettings.swift"),
+      and "T.iconWarn" in code("MomentTextSize.swift"), # 线N改判：存储黄认声明表tone映射
 }
 bad = [k for k, v in checks.items() if not v]
 print("CC366 FAIL " + ",".join(bad) if bad

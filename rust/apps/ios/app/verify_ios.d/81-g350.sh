@@ -14,7 +14,7 @@ panels = code("MomentEditorViewPanels.swift")
 view = code("MomentEditorView.swift")
 capsule = code("MomentEditorHeaderCapsule.swift")
 duo = code("MomentDuoRail.swift")
-trans = code("MomentEditorTransition.swift")
+trans = code("MomentEditorTransition.swift") + code("MomentEditorTransitionHost.swift") # 线N合读随拆分
 settings = code("MomentSettings.swift")
 checks = {
   # 菜单锚同系：pad 只认同系钮帧，insets 不入式。

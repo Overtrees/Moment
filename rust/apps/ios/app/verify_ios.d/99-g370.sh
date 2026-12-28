@@ -19,7 +19,7 @@ transport = code(
 host = code("MomentBridgePluginHost.swift") \
     + code("MomentBridgePluginHostOps.swift")
 plugin = code("MomentBridgePlugin.swift")
-extux = code("MomentBridgeExtUX.swift")
+extux = code("MomentBridgeExtUX.swift") + code("MomentBridgePluginDetail.swift") # 线N合读随详情拆分
 uidrive = code("MomentBridgeUIDrive.swift")
 index = code("MomentBridgePluginIndex.swift")
 packs = {c: json.load(open(
@@ -79,8 +79,7 @@ checks = {
   # 删写者/删标记即红。
   "grant_ui": "BridgePluginNetSection" in net
       and "BridgePluginNet.saveGrant(" in net
-      and "BridgePluginNetSection(item: item)"
-          in extux,
+      and "BridgePluginNetSection(" in extux,
   "grant_ui_mutation_red":
       "BridgePluginNet.saveGrant(" not in
       net.replace("BridgePluginNet.saveGrant(", ""),

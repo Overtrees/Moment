@@ -62,7 +62,8 @@ def check(overrides=None):
 
     plug = read("MomentBridgePluginSettings.swift",
                 overrides)
-    ext = read("MomentBridgeExtUX.swift", overrides)
+    ext = read("MomentBridgePluginDetail.swift", overrides)
+    skel = read("MomentBridgePluginSkeleton.swift", overrides)
     settings = read("MomentBridgeSettings.swift", overrides)
     for name, src in (("PluginSettings", plug),
                       ("ExtUX", ext)):
@@ -84,10 +85,10 @@ def check(overrides=None):
     store_row = section(
         plug, "    private func indexRow(",
         "    func downloadFromIndex(")
-    actions = section(ext, "    func detailActions(")
+    # 线N改判：详情动作认 detailStoreAction 区段
     detail_index = section(
-        actions, "        case .index(let id):",
-        "        case .pending:")
+        ext, "    func detailStoreAction(",
+        "    @ViewBuilder\n    func detailPendingAction(")
 
     # 可更新徽章挂扩展主页插件行（条目1）
     need("pluginsUpdateBadge" in settings
@@ -115,7 +116,7 @@ def check(overrides=None):
     # 商店行/商店详情零更新执行
     need("bridge.plugin_index_update\"" in installed_row
          and "downloadFromIndex(entry)" in installed_row
-         and "if let entry = updateEntry(item) {"
+         and "if let entry = updateEntry(item)"
          in installed_row,
          "installed row missing update execution")
     need("bridge.plugin_index_update\"" not in store_row,
@@ -129,12 +130,14 @@ def check(overrides=None):
     # 商店已装只显静态徽章（2026-12-28
     # 锤子菜单分专属页，已安装不在同页）；
     # 未装保留安装（获得面）
+    # 线N改判：行尾徽章认 rowBadges 声明表
     need("BridgeCapsule(" in store_row
-         and "bridge.plugin_badge_updatable" in store_row
+         and "rowBadge(surface: .store" in store_row
+         and "bridge.plugin_badge_updatable" in skel
          and "ui.tab" not in store_row,
          "store installed badge missing")
-    need("if installed == nil {" in store_row
-         and "bridge.plugin_index_install" in store_row,
+    need("badge.kind == .action" in store_row
+         and "bridge.plugin_index_install" in skel,
          "store install for uninstalled missing")
     # 查看已安装须关弹层+切已安装专属页：
     # 只关弹层回商店页等于无跳转（2026-
@@ -165,19 +168,19 @@ def check(overrides=None):
 def self_test():
     base = {n: read(n) for n in (
         "MomentBridgePluginSettings.swift",
-        "MomentBridgeExtUX.swift",
+        "MomentBridgePluginDetail.swift",
+        "MomentBridgePluginSkeleton.swift",
         "MomentBridgeSettings.swift")}
     plug = base["MomentBridgePluginSettings.swift"]
-    ext = base["MomentBridgeExtUX.swift"]
+    ext = base["MomentBridgePluginDetail.swift"]
+    skel = base["MomentBridgePluginSkeleton.swift"]
     settings = base["MomentBridgeSettings.swift"]
     cases = {
         "store row update button back": (
-            "MomentBridgePluginSettings.swift",
-            plug.replace(
-                'Lang.t(updatable\n'
-                '                        ? "bridge.plugin_badge_updatable"',
-                'Lang.t(updatable\n'
-                '                            ? "bridge.plugin_index_update"')),
+            "MomentBridgePluginSkeleton.swift",
+            skel.replace(
+                '"bridge.plugin_badge_updatable"',
+                '"bridge.plugin_index_update"', 1)),
         "sideload back in shared body": (
             "MomentBridgePluginSettings.swift",
             plug.replace(
@@ -187,28 +190,30 @@ def self_test():
         "badge removed": (
             "MomentBridgePluginSettings.swift",
             plug.replace(
-                "bridge.plugin_badge_updatable",
-                "bridge.plugin_tab_installed", 1)),
+                "badge.kind == .action",
+                "badge.kind == .status", 1)),
         "segment update badge removed": (
             "MomentBridgeSettings.swift",
             settings.replace(
                 "bridge.plugins_update_badge",
                 "bridge.plugins_update_count")),
         "store detail update back": (
-            "MomentBridgeExtUX.swift",
+            "MomentBridgePluginDetail.swift",
             ext.replace(
                 '"bridge.plugin_view_installed")',
-                '"bridge.plugin_index_update")')),
+                '"bridge.plugin_index_update")', 1)),
         "view-installed page switch removed": (
-            "MomentBridgeExtUX.swift",
+            "MomentBridgePluginDetail.swift",
             ext.replace(
-                "                        page = .installed\n",
-                "")),
+                "                    page = .installed\n",
+                "", 1)),
         "installed update row removed": (
             "MomentBridgePluginSettings.swift",
             plug.replace(
-                "if let entry = updateEntry(item) {",
-                "if let entry = updateEntry(item), false {")),
+                "downloadFromIndex(entry)",
+                "downloadFromIndex(entry) //x", 1).replace(
+                '"bridge.plugin_index_update"',
+                '"bridge.plugin_index_upd"', 1)),
     }
     bad = []
     for label, (name, mutated) in cases.items():

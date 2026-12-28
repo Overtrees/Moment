@@ -36,8 +36,8 @@ checks = {
   "capabilities_zh": all(w in "".join(
       zh[k] for k in keys) for w in (
       "四层", "运维", "离线", "快捷指令",
-      "界面操控", "诊断", "长任务",
-      "端到端加密")),
+      "驱动界面", "诊断", "长任务"))
+      and "端到端加密" in zh.get("guide.s6_body", ""),
   "visual_badge_index_highlight":
       "RoundedRectangle" not in g
       and "guide.g4_title" in g

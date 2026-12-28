@@ -12,7 +12,7 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-ext = strip("MomentBridgeExtUX.swift")
+ext = strip("MomentBridgeExtUX.swift") + strip("MomentBridgePluginDetail.swift") + strip("MomentBridgePluginSettings.swift") # 线N合读随详情拆分
 adv = strip("MomentBridgeAdvanced.swift")
 setv = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
 plug = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgePluginStoreFilter.swift") + strip("MomentBridgeExtUX.swift")

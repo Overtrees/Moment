@@ -51,7 +51,7 @@ checks = {
             "uitest_run", "scenarios_run"}
            & set(manifest["tools"])),
   "index_match":
-      entry["version"] == manifest["version"] == "1.2.0"
+      entry["version"] == manifest["version"] == "1.4.0"
       and entry["publicKey"] == manifest["publicKey"]
       and entry["sha256"] == hashlib.sha256(
           (root / "bridge/plugins/examples/"

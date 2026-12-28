@@ -281,7 +281,7 @@ checks = {
   # 单卡分组（调整行在网格上方、格无独立
   # glassCard），仅配对时显。
   "perm_split":
-      "glyph: .shield" in root
+      "glyph: .shield" in code("MomentTextSize.swift")
       and "permissionGrid" in bridge
       and "LazyVGrid" in bridge
       and all(f"permCell(.{g}" in bridge
@@ -328,7 +328,7 @@ checks = {
       and "setNotifyEnabled" in status
       and "adv_auth" not in status
       and "notificationAuthStatus" not in status
-      and "notifications" in permv,
+      and "notifications" in code("MomentPermissions.swift"),
   # 灵动岛：授权在应用权限页、偏好在运行状态
   "live_split":
       "liveActivities" in code(
@@ -343,7 +343,7 @@ checks = {
       and "diagCategorySummaries" in diag
       and "categoryPicker" in diag
       and "filterChips" not in diag
-      and "case all, app, ext, warn, error"
+      and "case all, app, ext, levels"
           in shared
       and "func diagSrc" in shared
       and "func diagIsExt" in shared

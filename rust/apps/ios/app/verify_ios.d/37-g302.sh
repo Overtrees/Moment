@@ -11,11 +11,11 @@ adv = strip("MomentSettingsAdvanced.swift")
 doc = open("../../../../docs/MCP-BRIDGE-UPGRADE.md").read()
 checks = {
   # 根数据组桥行恰一、直达目的地与自检动作在位
-  "root_bridge_row": root.count(
-      'SetRow(title: Lang.t("settings.bridge")') == 1
-      and "nav.open(.bridge)" in root
-      and "case .bridge:" in root
-      and "BridgeSettingsView()" in adv,
+  # 线N改判：根桥行认声明表extensions行route=.bridge
+  "root_bridge_row": 'key: "extensions", kind: .nav' in open("MomentTextSize.swift").read()
+      and "route: .bridge" in open("MomentTextSize.swift").read()
+      and "case .bridge:" in adv
+      and "BridgeSettingsView(" in adv,
   # 未配对连接卡条件呈现（配对后退场），非无条件常驻
   # （272 批 H 线合并页改判：hero 为连接唯一入口，
   # 开始动作只在 hero 一处、确认流入 hero）

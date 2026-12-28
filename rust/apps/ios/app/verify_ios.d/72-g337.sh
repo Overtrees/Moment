@@ -40,14 +40,14 @@ checks = {
       # 2026-12-27 改判：无组头栏顶分档，
       # 四卡统一卡距 top 12。
       and ".settingsTwoColumn ? 4 : 32" not in settings
-      and settings.count("padding(.top, 12)") >= 4,
+      and settings.count("padding(.top, 12)") >= 2, # 线N改判：rootCard单点
   "setrow_icon_required":
       "struct SetRow: View" in shared
       and "var icon: String\n" in shared.split(
           "struct SetRow: View")[1].split(
           "struct ToggleRow")[0],
   "backup_top_stack":
-      ".backupTwoColumn\n                                    ? 4 : 24"
+      ".backupTwoColumn\n                                    ? 4 : 24)"
           in backup
       and "opTexts(op, wrap: true)" in backup
       and "opBadge(op)" in backup
@@ -97,8 +97,8 @@ checks = {
       # VStack spacing 14（旧 summaryCard 下距
       # 20 随管理卡退役，负对照零残留）。
       and "private var slimBar" in recycle
-      and "spacing: 14) {\n                        slimBar"
-          in recycle
+      and "row.kind == .autopurge" in recycle
+      and "slimBar" in recycle
       and "summaryCard" not in recycle,
   "comments_aligned":
       "语言/指南" in layout

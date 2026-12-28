@@ -161,11 +161,10 @@ checks = {
   # 应用权限只在扩展分组、状态摘要行尾
   # （2026-12-27 改判，原副标题提 AI 去
   # 向退役）。
+  # 线N改判：应用权限行认声明表extensions卡
   "root_subtitle_ai":
-      root.count("perm.app_title") == 1
-      and root.find("extensionsSection")
-          < root.find("perm.app_title")
-          < root.find("permSummary")
+      'key: "appPermissions"' in code("MomentTextSize.swift")
+      and "status: .permSummary" in code("MomentTextSize.swift")
       and "perm.ai_in_extensions" not in root
       and all("perm.ai_in_extensions" not in p
               for p in packs.values()),

@@ -13,7 +13,7 @@ def strip(p):
 tools = strip("MomentBridgeTools.swift")
 crypto = strip("MomentBridgeCrypto.swift")
 bridge = strip("MomentBridge.swift")
-ext = strip("MomentBridgeExtUX.swift") + strip("MomentBridgeScopeEditor.swift")  # SZ216 拆分合读
+ext = strip("MomentBridgeExtUX.swift") + strip("MomentBridgeScopeEditor.swift") + strip("MomentBridgePluginDetail.swift")  # SZ216 拆分合读（线N补详情）
 plug = strip("MomentBridgePlugin.swift")
 index = strip("MomentBridgePluginIndex.swift")
 web = open("../../web/src/plugin_host.rs").read()
