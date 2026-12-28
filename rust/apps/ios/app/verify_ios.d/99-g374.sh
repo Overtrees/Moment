@@ -21,8 +21,8 @@ def viewport_ok(s):
         and ".padding(.bottom, 8)" not in s
         and s.count("maxWidth: .infinity") >= 2
         and "alignLeading: true" in s)
-# 852 横屏几何账：安全区右 59、右预留扣回
-trail = max(16, 90 - 59)
+# 852 横屏几何账：安全区右 59、钮贴缘后右预留下限 16
+trail = max(16, 24 - 59)
 content_w = 852 - 59 - 59 - 16 - trail
 col_w = (content_w - 1) / 2
 divider_x = 59 + 16 + col_w + 0.5

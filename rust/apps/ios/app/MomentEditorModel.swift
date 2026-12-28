@@ -29,6 +29,12 @@ final class EditorScrollState: ObservableObject {
     /// 静止基线捕获制（首个有效探针值+形态，切换重捕）。
     var baseY: CGFloat?
     var baseMode = -1
+    /// 双栏逐栏账+恢复种子（2026-12-28）。
+    var baseYByCol: [CGFloat?] = [nil, nil]
+    var colY: [CGFloat] = [0, 0]
+    var lastRawByCol: [CGFloat] = [.nan, .nan]
+    var seedY: [CGFloat?] = [nil, nil, nil]
+    var seedMode = -1
     /// SCROLL 轨迹打点节流（诊断用）：上次记行值与时刻。
     var traceY: CGFloat = .nan
     var traceAt: Date = .distantPast

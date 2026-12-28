@@ -15,6 +15,7 @@ extension EditorView {
         Group {
         if ui.wide {
             wideColumns
+                .transition(.opacity)
         } else {
         ScrollViewReader { proxy in
         ScrollView {
@@ -134,8 +135,15 @@ extension EditorView {
                         reason: .keyboard)
         }
         }
+        .transition(.opacity)
         }
         }
+        // 双栏↔单列切换过渡（2026-12-28 真机：
+        // 关闭双栏即时硬切、坞顶裁切）：两分支
+        // 交叉淡入，布局/顶距随 wide 动画插值，
+        // 滚动锚恢复在动画窗内落位不跳位。
+        .animation(.easeInOut(duration: 0.3),
+                   value: ui.wide)
         // 背景不在本树（fix_bg_bottom_edge 承载重
         // 构立、fix_bg_bottom_band_5 收官）：合成
         // 面（图 > 色 > 默认三级派生）是承载宿主
@@ -244,17 +252,69 @@ extension EditorView {
     /// 守卫二：单列/flow 下探针真实静止值远大于 0，
     /// 首帧的偏好默认值 0 不作数、防竞态锁错基线。
     /// 写入独立 scrollState，发布只失效页眉子树。
-    func updateScrollY(_ y: CGFloat) {
+    func updateScrollY(_ y: CGFloat,
+                       column: Int? = nil) {
         let s = editor.scrollState
         let mode = ui.wide
             ? (editor.twoPaneIndependent ? 2 : 1) : 0
         if s.baseMode != mode {
             s.baseMode = mode
             s.baseY = nil
+            s.baseYByCol = [nil, nil]
+            s.colY = [0, 0]
+            s.lastRawByCol = [.nan, .nan]
+            // 旧形态恢复残种清（同形态种子是
+            // 本形态恢复先于首探针落的，保留）。
+            if s.seedMode != mode {
+                s.seedY = [nil, nil, nil]
+            }
+        }
+        // 逐栏账（independent）：基线按栏捕获
+        // （恢复种子加回），页眉量认两栏最大。
+        if mode == 2, let col = column,
+           col == 0 || col == 1 {
+            if s.baseYByCol[col] == nil {
+                s.baseYByCol[col] = y
+                    + (s.seedY[col + 1] ?? 0)
+                s.seedY[col + 1] = nil
+                DiagLog.shared.log(.trace,
+                    "SCROLL base mode=2 col=\(col) "
+                    + "y=\(Int(y))")
+            }
+            let moved = s.lastRawByCol[col].isNaN
+                || abs(y - s.lastRawByCol[col]) > 0.5
+            s.lastRawByCol[col] = y
+            s.colY[col] = max(0,
+                (s.baseYByCol[col] ?? y) - y)
+            let v = max(s.colY[0], s.colY[1])
+            if v > s.maxScrollY { s.maxScrollY = v }
+            if abs(v - s.scrollY) > 0.5 {
+                noteUserScrollGesture()
+                s.scrollY = v
+                ScrollFrameMeter.shared.noteActivity(
+                    source: "editor-scroll") {
+                    [weak editor] in
+                    guard let editor else { return "" }
+                    let chars = editor.blocks.reduce(0) {
+                        $0 + EditorModel.plainText(
+                            of: $1).count
+                    }
+                    return "chars=\(chars) "
+                        + "blocks=\(editor.blocks.count)"
+                }
+            }
+            // 带下内容随任一栏滚动变：最大值未
+            // 变时另一栏动也要重估（旧 bandTrigger
+            // 职责并入本探针，不再双挂）。
+            if moved {
+                StatusBarEngine.shared.inputChanged()
+            }
+            return
         }
         if s.baseY == nil {
             if mode != 2 && y == 0 { return }
-            s.baseY = y
+            s.baseY = y + (s.seedY[0] ?? 0)
+            s.seedY[0] = nil
             DiagLog.shared.log(.trace,
                 "SCROLL base mode=\(mode) y=\(Int(y))")
         }
@@ -282,19 +342,7 @@ extension EditorView {
             // 样改 offset，旧口径一律记手动、守卫
             // 误挡键盘路补推；只认真实拖拽手势期
             // （拖拽/追踪/惯性）的位置变化为手动。
-            let userGesture = ui.scrollViewByKey
-                .values.contains {
-                    $0.sv?.isDragging == true
-                        || $0.sv?.isTracking == true
-                        || $0.sv?.isDecelerating == true
-                }
-            if userGesture,
-               CFAbsoluteTimeGetCurrent()
-                > ui.followScrollUntil {
-                ui.userScrollAt =
-                    CFAbsoluteTimeGetCurrent()
-                ui.kbVisibleAtUserScroll = ui.kbVisible
-            }
+            noteUserScrollGesture()
             s.scrollY = v
             // 滚动帧量测起臂（fix_editor_
             // scrollperf，L1 编辑面判别）：与状态
@@ -324,31 +372,40 @@ extension EditorView {
     /// 报 0——0.9.9/0.9.13 两版日志合证：base 永不
     /// 捕获、轨迹全灭、maxY 恒定——观测链整体换代。
     var scrollProbe: some View {
+        scrollProbe(column: nil)
+    }
+
+    /// 逐栏探针（independent 左 0/右 1）：两栏
+    /// 各挂一份，基线分账、页眉认最大值；带区
+    /// 触发职责并入 updateScrollY 逐栏支，旧
+    /// bandTriggerProbe 退役（2026-12-28）。
+    func scrollProbe(column: Int?) -> some View {
         Color.clear
             .frame(height: 1)
             .onGeometryChange(for: CGFloat.self) { geo in
                 geo.frame(in: .named("editorScroll")).minY
             } action: { y in
-                updateScrollY(y)
+                updateScrollY(y, column: column)
             }
     }
 
-    /// 带区触发探针（双栏 independent 右栏专用）：
-    /// 右栏无 scrollProbe 喂点（其滚动不入共享
-    /// scrollY 基线账），带下内容随其滚动变、答
-    /// 案须跟——本探针只送状态栏引擎重估（栏内
-    /// 容全局帧纵移即滚动），不写 scrollState
-    /// （fix_statusbar_band_content）。左栏与单
-    /// 列/flow 已由 scrollProbe 的 updateScrollY
-    /// 同点送达，不在此重复挂。
-    var bandTriggerProbe: some View {
-        Color.clear
-            .frame(height: 1)
-            .onGeometryChange(for: CGFloat.self) { geo in
-                geo.frame(in: .global).minY
-            } action: { _ in
-                StatusBarEngine.shared.inputChanged()
+    /// 手动滚动记账单点（单列/flow/逐栏共用）：
+    /// 只认真实拖拽手势期（拖拽/追踪/惯性）的
+    /// 位置变化，跟随动画窗内不记。
+    func noteUserScrollGesture() {
+        let userGesture = ui.scrollViewByKey
+            .values.contains {
+                $0.sv?.isDragging == true
+                    || $0.sv?.isTracking == true
+                    || $0.sv?.isDecelerating == true
             }
+        if userGesture,
+           CFAbsoluteTimeGetCurrent()
+            > ui.followScrollUntil {
+            ui.userScrollAt =
+                CFAbsoluteTimeGetCurrent()
+            ui.kbVisibleAtUserScroll = ui.kbVisible
+        }
     }
 
     /// 行间 6pt 可点带：点块间空白 → 下一行行首（无下行
@@ -554,6 +611,8 @@ extension EditorView {
     /// 宽屏判定同步（Web 媒体查询口径）：进入宽屏且为
     /// 独立模式时触发一次性落锚。
     func syncWide(_ size: CGSize) {
+        let oldW = ui.viewW
+        let oldH = ui.viewH
         ui.viewW = size.width
         ui.viewH = size.height
         let baseWide = (size.width >= 768
@@ -567,9 +626,40 @@ extension EditorView {
                 && editor.twoPaneIndependent)
         editor.columnsActive = w
         Marks.spreadWidth = w ? size.width : 0
+        // 旋转/形态切换滚动锚会话内迁移
+        // （2026-12-28 页眉等价根治）：单列/双
+        // 栏不同 ScrollView 身份，旧形切换滚动
+        // 归零、页眉紧凑归假。切换前按旧形态
+        // capture 锚、切换后按新形态映射
+        // restore（跨面映射认 restoreSurface），
+        // 页眉量由恢复 offset 种子派生不归零。
+        // 首同步（oldW=0）是进入不是迁移，不捕。
         if w != ui.wide {
-            ui.wide = w
+            let anchors = oldW > 0
+                ? captureScrollAnchor() : []
+            // 切换入动画事务：正文交叉淡入、页
+            // 眉坞形态/顶距同拍插值，切换瞬间不
+            // 裁切不硬切（首同步不动画）。
+            if oldW > 0 {
+                withAnimation(
+                    .easeInOut(duration: 0.3)) {
+                    ui.wide = w
+                }
+            } else {
+                ui.wide = w
+            }
             if w { editor.captureAnchorIfNeeded() }
+            if !anchors.isEmpty {
+                attemptScrollRestore(anchors, left: 30)
+            }
+        }
+        // 尺寸真变（旋转含宽屏→宽屏）：斜杠/
+        // 原子面板锚为窗口系旧值，布局落定后
+        // 重算不陈旧。
+        if oldW > 0,
+           abs(size.width - oldW) > 1
+            || abs(size.height - oldH) > 1 {
+            editor.refreshPanelAnchorAfterResize()
         }
     }
 
@@ -604,7 +694,7 @@ extension EditorView {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
-                        scrollProbe
+                        scrollProbe(column: 0)
                         // 左栏外层多探针 1 + 间距 6，
                         // minH 相应扣 7 保账平。
                         blockColumn(0..<b,
@@ -662,9 +752,13 @@ extension EditorView {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading,
-                           spacing: 0) {
+                           spacing: 6) {
+                        scrollProbe(column: 1)
+                        // 右栏同左栏探针账：多探针
+                        // 1 + 间距 6，minH 扣 7 保平，
+                        // 两栏首块顶对齐不变。
                         blockColumn(b..<n,
-                                    minH: colMinH,
+                                    minH: max(0, colMinH - 7),
                                     showBacklinks: b < n,
                                     alignLeading: true)
                         caretScrollMarker("col1")
@@ -681,7 +775,6 @@ extension EditorView {
                                 proxy, surface: "col1",
                                 scope: b..<n)
                         }
-                        .background(bandTriggerProbe)
                         .background(EditorScrollSurfaceProbe(
                             surface: "col1", ui: ui))
                 }

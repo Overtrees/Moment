@@ -241,19 +241,45 @@ final class DuoChrome: ObservableObject {
             : Self.railCenterFromTrailing
                 - railColumnWidth / 2
     }
+    /// 手机横屏钮心距屏右缘（2026-12-28 真
+    /// 机红圈：钮右空一处浪费）：栏钮层在安
+    /// 全区内（trailing 59），旧 offset 0 +
+    /// 右距 20 致钮心距屏缘 107、钮右缘空
+    /// 84，安全区与右距双扣（同双栏右预留
+    /// 同族，hasRail 阈值 60 恰漏 59）。钮
+    /// 径 46，钮心 35 即钮右缘距屏 12 最小
+    /// 边距、热区完整在屏内；灵动岛在侧边
+    /// 纵向居中，钮列顶区不重叠。offset 探
+    /// 入安全区 = inset + (48−35)。
+    static let phoneRailCenterFromTrailing:
+        CGFloat = 35
     var railOffsetX: CGFloat {
-        hasRail ? barTrailing + railCenterOffsetX : 0
+        if hasRail {
+            return barTrailing + railCenterOffsetX
+        }
+        if homeForm == .phoneLandscapeRail {
+            return insets.trailing
+                + Self.railCenterFromTrailing
+                - Self.phoneRailCenterFromTrailing
+        }
+        return 0
     }
-    /// 网格内容右预留单点：系统竖栏内容已在
-    /// 安全区内、右内距恒 24；应用竖栏须自
-    /// 预留列宽+右距+间隙 14 防卡面钻栏下
-    /// （右距随中心线反推：手机横屏
-    /// 56+20+14=90 逐值不变，展开竖
-    /// 66.08+14.96+14≈95，卡右缘与栏列左界
-    /// 间隙恒 14）。
+    /// 网格内容右预留单点（安全区内距口径）：
+    /// 系统竖栏恒 24；Duo 展开竖列宽+右距+
+    /// 间隙 14≈95；手机横屏钮右移后栏列左
+    /// 界距屏 63（钮心 35+列半宽 28），内容
+    /// 右缘让至左界+14、扣已计安全区 59 后
+    /// 内距 18，取网格标准下限 24（旧 90 为
+    /// 安全区内再叠全预留双扣）。
     var railContentReserve: CGFloat {
-        hasRail ? 24
-            : railColumnWidth + railTrailingPad + 14
+        if hasRail { return 24 }
+        if homeForm == .phoneLandscapeRail {
+            return max(24,
+                Self.phoneRailCenterFromTrailing
+                    + railColumnWidth / 2 + 14
+                    - insets.trailing)
+        }
+        return railColumnWidth + railTrailingPad + 14
     }
 
     /// 编辑正文右内距单点（方案 A）：手机横
@@ -264,12 +290,10 @@ final class DuoChrome: ObservableObject {
     /// 内、Duo 展开竖正文不钻栏）。
     var editorContentTrailingPad: CGFloat {
         // 横屏右预留扣回已计安全区（2026-12-28
-        // 真机双栏挤中左定因）：正文已在安全区
-        // 内，trailing 安全区（灵动岛侧约 59）
-        // 本身即让位，再叠 railContentReserve
-        // 90 为双扣——右总边距 149、左 75，整
-        // 组推中左。扣回后 90−59=31，钮列与正
-        // 文间隙仍守恒。
+        // 双栏挤中左+钮右空同族）：正文在安全
+        // 区内，钮右移贴缘后预留 24 已是内距
+        // 口径，本式扣 inset 后取下限 16，正
+        // 文右缘距屏 75、与栏列左界间隙 12。
         homeForm == .phoneLandscapeRail
             ? max(16, railContentReserve
                 - insets.trailing) : 16

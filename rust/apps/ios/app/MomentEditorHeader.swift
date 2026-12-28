@@ -105,12 +105,8 @@ struct EditorHeaderView: View {
     /// 式由真翻假，headerOverlay 在横/竖两分支间
     /// 换结构，焦点事务中的 TextField 随之销毁
     /// 重建——.focused 的目标视图其结构身份是焦
-    /// 点值本身的函数（自指涉），焦点回滚与
-    /// onChange 写 titleBase 的整树重演算叠加成
-    /// 环，横排点按必卡死；竖排公式恒假不翻转，
-    /// 故独正常。本工具链无 @State 宏插件，锁存
-    /// 与翻转计数由 ObservableObject 承载（与
-    /// HeaderMeasure 同纪律）。
+    /// 点值本身的函数（自指涉），横排点按必
+    /// 卡死。锁存与计数由 ObservableObject 承载。
     final class DockSession: ObservableObject {
         @Published var latchedCompact = false
         /// 坞分支翻转计数（面包屑）：分支每次真
@@ -188,10 +184,14 @@ struct EditorHeaderView: View {
                     "scrollY": { "\(scroll.scrollY)" },
                 ])
         })
-        // 紧凑态切换（Web 口径）：0.25s 缓动。动画值在
-        // 本视图内读 scrollY，滚动重演算不外溢。
+        // 紧凑态切换 0.25s 缓动（Web 口径）。
         .animation(.easeInOut(duration: 0.25),
                    value: dockCompact)
+        // 形态切换坞同拍插值不裁切。
+        .animation(.easeInOut(duration: 0.3),
+                   value: ui.wide)
+        .animation(.easeInOut(duration: 0.3),
+                   value: duo.homeForm)
         // —— 会话锁存的同步点与翻转面包屑（写者纪
         // 律见 DockSession 注释：同步写仅此三处，
         // F28-3 锁写者封闭）——
@@ -241,27 +241,23 @@ private var backButton: some View {
     .modifier(FrameMeasure { ui.backBtnFrame = $0 })
 }
 
-/// 标题坞（原 iPhone 布局单点）：非紧凑态头像 72
-/// 在上、标题胶囊在下竖排居中，紧凑态横排。Duo
-/// 折叠/展开态与普通 iPhone 共用同一坞（用户
-/// 2026-12-09 裁定恢复原布局），竖栏只承载返回/
-/// 更多，不再拆坞。
+/// 标题坞：非紧凑竖排、紧凑/横屏横排。
 @ViewBuilder
 private var titleDock: some View {
-    // 手机横屏恒横排坞（矮高不竖排，见
-    // DuoChrome.editorDockLandscapeCompact）；
-    // 胶囊紧凑态随之（meta 行不渲染）。
+    // 手机横屏恒横排坞，meta 不渲染。
     if dockCompact
         || duo.editorDockLandscapeCompact {
         HStack(spacing: 8) {
             avatarButton
             titleCapsule(compact: true)
         }
+        .transition(.opacity)
     } else {
         VStack(spacing: 6) {
             avatarButton
             titleCapsule(compact: false)
         }
+        .transition(.opacity)
     }
 }
 
@@ -903,7 +899,7 @@ private var capsuleWidth: CGFloat {
     // 胶囊可用宽按形态扣减（方案 A）：inline
     // 两侧钮各扣 62×缩放（上账）；竖栏态左侧
     // 无钮、只扣左内距 16 与右竖栏预留
-    // railContentReserve（手机横屏 90、系统
+    // railContentReserve（手机横屏 24、系统
     // 竖栏 24），旧恒扣 124×缩放令竖栏胶囊
     // 上限被无谓压窄。
     let sideDeduct: CGFloat =

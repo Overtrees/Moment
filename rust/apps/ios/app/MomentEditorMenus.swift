@@ -336,8 +336,12 @@ extension EditorView {
                 }
             }
             .position(
-                x: slashPanelLeft(panelW: panelW,
-                                  viewW: geo.size.width)
+                x: Self.slashPanelLeft(
+                        panelW: panelW,
+                        viewW: geo.size.width,
+                        anchorX: editor.slashAnchorX,
+                        leadingInset:
+                            geo.safeAreaInsets.leading)
                     + panelW / 2,
                 y: panelTop + h / 2)
             // 放置决策行（分叉点真值）：首开键盘
@@ -431,11 +435,16 @@ extension EditorView {
 
     /// 斜杠面板左缘（J2-F18，Web render.rs:650）：
     /// left = min(视口宽 − 面板宽 − 12, 锚 X − 8)，
-    /// 再钳 ≥12（窗口左缘即视口左缘 vx=0）。
-    private func slashPanelLeft(panelW: CGFloat,
-                                viewW: CGFloat) -> CGFloat {
+    /// 再钳 ≥12。锚 X 为窗口系、本层 geo 原点
+    /// 在 leading 安全区内（只忽略上下），横屏
+    /// leading>0 时须扣回，旧形直入致左栏面
+    /// 板右偏一个 inset（2026-12-28 等价根治）。
+    static func slashPanelLeft(
+        panelW: CGFloat, viewW: CGFloat,
+        anchorX: CGFloat,
+        leadingInset: CGFloat) -> CGFloat {
         max(min(viewW - panelW - 12,
-                editor.slashAnchorX - 8), 12)
+                anchorX - leadingInset - 8), 12)
     }
 
     /// 斜杠面板首帧构成估高（实测回写前避免跳变）：

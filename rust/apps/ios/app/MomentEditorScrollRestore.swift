@@ -205,7 +205,11 @@ extension EditorView {
     /// pick nil 分两类：页眉区合法不存（该面
     /// 无锚回顶部即原位）vs 几何缺失（sv 不
     /// 在/块高全零，整表不写、不删旧锚）。
-    func captureScrollAnchor() {
+    /// 返回锚集供旋转会话内迁移同拍 restore；
+    /// 几何缺失回空（不迁移、不删旧锚）。
+    @discardableResult
+    func captureScrollAnchor()
+        -> [ScrollRestoreStore.Anchor] {
         let topPad = Double(duoChrome.editorTopPad)
         let surfaces = ScrollRestoreStore.surfaces(
             wide: ui.wide,
@@ -220,7 +224,7 @@ extension EditorView {
                     + "surface=\(surface) "
                     + "block=none why=geom-missing "
                     + "src=editor-scroll")
-                return
+                return []
             }
             let offsetY = sv.contentOffset.y
             let table = scrollContentTable(
@@ -234,7 +238,7 @@ extension EditorView {
                     + "block=none why=geom-missing "
                     + "offset=\(Int(offsetY)) "
                     + "src=editor-scroll")
-                return
+                return []
             }
             let topLine = Double(offsetY) + topPad
             var anchor = ScrollRestoreStore.pick(
@@ -257,6 +261,7 @@ extension EditorView {
         }
         ScrollRestoreStore.save(
             noteId: editor.item.id, anchors: anchors)
+        return anchors
     }
 
     /// 进入恢复：首布局后有界重试（块帧/滚动面
@@ -276,7 +281,7 @@ extension EditorView {
         attemptScrollRestore(anchors, left: 30)
     }
 
-    private func attemptScrollRestore(
+    func attemptScrollRestore(
         _ anchors: [ScrollRestoreStore.Anchor],
         left: Int) {
         guard left > 0 else {
@@ -355,6 +360,31 @@ extension EditorView {
                 x: sv.contentOffset.x,
                 y: min(max(CGFloat(target), minY),
                        maxY))
+            // 页眉量种子（旋转迁移/进入恢复同
+            // 口径）：恢复量 = offset − 静止位，
+            // 先于首探针落 offset 时基线捕获加
+            // 回此量，页眉紧凑由恢复位派生不归
+            // 零；探针已捕基线时其下拍自会算对，
+            // 种子只在捕获拍消费、形态锁防残种。
+            let restored = max(0,
+                sv.contentOffset.y - minY)
+            let sState = editor.scrollState
+            sState.seedMode = ui.wide
+                ? (editor.twoPaneIndependent
+                    ? 2 : 1) : 0
+            switch item.surface {
+            case "col0":
+                sState.seedY[1] = restored
+                sState.colY[0] = restored
+            case "col1":
+                sState.seedY[2] = restored
+                sState.colY[1] = restored
+            default:
+                sState.seedY[0] = restored
+            }
+            sState.scrollY = sState.seedMode == 2
+                ? max(sState.colY[0], sState.colY[1])
+                : restored
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore apply "
                 + "surface=\(item.surface) "
@@ -367,4 +397,47 @@ extension EditorView {
         }
         ui.followTargetOffsetByKey.removeAll()
     }
+}
+
+extension EditorModel {
+    /// 旋转/尺寸变后面板锚重算（2026-12-28
+    /// 页眉等价根治）：锚为窗口系旧值，布局
+    /// 落定后按活光标窗帧重写，斜杠锚不陈
+    /// 旧；无活视图退锚块窗帧（winMinX/Y 由
+    /// 行几何同拍更新）。geometryEpoch  bump
+    /// 迫浮层按新锚重算放置。
+    func refreshPanelAnchorAfterResize() {
+        guard let bid = slashAnchorBlockId
+            ?? atomEdit?.blockId
+            ?? linkFormBlockId else { return }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.05) { [weak self] in
+            guard let self else { return }
+            if let tv = tvForBlock(bid),
+               let end = tv.position(
+                   from: tv.beginningOfDocument,
+                   offset: tv.selectedRange.location
+                       + tv.selectedRange.length) {
+                let rect = tv.convert(
+                    tv.caretRect(for: end), to: nil)
+                slashAnchorX = rect.minX
+                slashAnchorTopY = rect.minY
+                slashAnchorBottomY = rect.maxY
+            } else if let blk = blocks.first(
+                where: { $0.id == bid }) {
+                slashAnchorX = blk.winMinX
+                slashAnchorTopY = blk.winMinY
+                slashAnchorBottomY =
+                    blk.winMinY + blk.height
+            } else { return }
+            slashAnchorBlockId = bid
+            geometryEpoch += 1
+            DiagLog.shared.log(.trace,
+                "EDIT panel anchor refresh "
+                + "x=\(Int(slashAnchorX)) "
+                + "y=\(Int(slashAnchorTopY)) "
+                + "src=panel")
+        }
+    }
+
 }
