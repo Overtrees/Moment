@@ -950,20 +950,21 @@ fn MultiCheck(selected: bool) -> Element {
     }
 }
 
-/// 揭示宽量测单点（线 AJ）：网格方卡认卡面
-/// 宽派生圆钮揭示宽，列表行恒 240（三钮，
-/// 锁定批三）。挂载与
+/// 揭示宽量测单点（线 AJ；线 I 三钮缩小
+/// 去文字）：网格方卡认卡面宽派生圆钮揭示
+/// 宽，列表行恒 180（三钮 48 圆钮+隙+
+/// 内距）。挂载与
 /// 按下两时点调用（旋转/缩放后按下即校准）。
 fn measure_swipe_reveal(mid: String, mut reveal: Signal<i32>) {
     spawn(async move {
         let js = format!(
             "const w=document.querySelector('[data-mid=\"{mid}\"]');\
-             if(!w){{dioxus.send(240);}}else{{\
+             if(!w){{dioxus.send(180);}}else{{\
              const c=w.querySelector('.list-item,.img-card');\
              const r=(c||w).getBoundingClientRect();\
              const grid=!!w.closest('.container')&&Math.abs(r.height-r.width)<3;\
-             if(!grid){{dioxus.send(240);}}else{{\
-             const d=Math.min(66,Math.max(50,r.width*0.29));\
+             if(!grid){{dioxus.send(180);}}else{{\
+             const d=Math.min(52,Math.max(44,r.width*0.23));\
              dioxus.send(Math.round(d+18));}}}}"
         );
         let mut ev = document::eval(&js);
@@ -1046,14 +1047,15 @@ pub(crate) fn MemoRow(
     // left 内缩驱动在 base.css .multi-active。
     let wrapper_multi = if multi_active { " multi-active" } else { "" };
     let offset = *off.read();
-    // 揭示宽动态单点（线 AJ）：列表行恒 240（三钮）；
-    // 网格方卡按卡面宽派生圆钮径
-    // clamp(50, 卡宽×0.29, 66)+18（与 iOS
-    // GridSwipeMetrics 同公式同值、占宽
-    // ≤约 40%）。卡面宽经 eval 量测（挂载
-    // 与按下时刷新，旋转/缩放后按下即校准），
-    // CSS 钮径认 cqw 同公式、探针锁两值一致。
-    let reveal = use_signal(|| 240i32);
+    // 揭示宽动态单点（线 AJ；线 I 缩小）：
+    // 列表行恒 180（三钮 48 圆钮）；网格方
+    // 卡按卡面宽派生圆钮径
+    // clamp(44, 卡宽×0.23, 52)+18（与 iOS
+    // GridSwipeMetrics 同公式同值）。卡面宽
+    // 经 eval 量测（挂载与按下时刷新，旋转/
+    // 缩放后按下即校准），CSS 钮径认 cqw
+    // 同公式、探针锁两值一致。
+    let reveal = use_signal(|| 180i32);
     {
         let mid = mid.clone();
         use_effect(move || {
@@ -1061,11 +1063,10 @@ pub(crate) fn MemoRow(
         });
     }
     let reveal_w = *reveal.read();
-    let snap_t = if reveal_w >= 240 {
-        55
-    } else {
-        reveal_w / 2
-    };
+    // 吸附阈：揭示半宽与 55 取小（列表旧
+    // 240/新 180 恒 55、网格恒半宽，线 I
+    // 缩小后行为逐值不变）。
+    let snap_t = (reveal_w / 2).min(55);
     let p = (offset.unsigned_abs() as f64 / reveal_w as f64).min(1.0);
     let pin_p = ((p - 0.35) / 0.65).clamp(0.0, 1.0);
     let del_p = (p / 0.55).clamp(0.0, 1.0);
@@ -1104,9 +1105,13 @@ pub(crate) fn MemoRow(
             if multi_active {
                 MultiCheck { selected: multi_selected }
             }
+            // 线 I：三钮去可见文字、图标居中，
+            // 五语键转 aria-label/title 保留。
             div { class: "swipe-actions",
                 button {
                     class: "swipe-action-btn act-pin",
+                    "aria-label": if pinned { i18n::t("action.unpin") } else { i18n::t("action.pin") },
+                    title: if pinned { i18n::t("action.unpin") } else { i18n::t("action.pin") },
                     style: "transform:translateX({(1.0 - pin_p) * 60.0}px);opacity:{pin_p};pointer-events:{pe};",
                     onclick: {
                         let mid = mid.clone();
@@ -1116,13 +1121,14 @@ pub(crate) fn MemoRow(
                             on_pin.call(mid.clone());
                         }
                     },
-                    { icons::Icon(icons::IconProps { name: "pin".to_string(), size: 17, stroke_width: "2.2".to_string(), stroke: "var(--color-on-warning)".to_string() }) }
-                    span { if pinned { "{i18n::t(\"action.unpin\")}" } else { "{i18n::t(\"action.pin\")}" } }
+                    { icons::Icon(icons::IconProps { name: if pinned { "pin-off".to_string() } else { "pin".to_string() }, size: 20, stroke_width: "2.2".to_string(), stroke: "var(--color-on-warning)".to_string() }) }
                 }
                 // 左滑锁定钮（锁定批三）：置顶/锁定/
                 // 删除三钮，锁定先验证（on_lock 单点）。
                 button {
                     class: "swipe-action-btn act-lock",
+                    "aria-label": if locked { i18n::t("lock.bar_remove") } else { i18n::t("lock.bar_lock") },
+                    title: if locked { i18n::t("lock.bar_remove") } else { i18n::t("lock.bar_lock") },
                     style: "transform:translateX({(1.0 - pin_p) * 45.0}px);opacity:{pin_p};pointer-events:{pe};",
                     onclick: {
                         let mid = mid.clone();
@@ -1132,11 +1138,12 @@ pub(crate) fn MemoRow(
                             on_lock.call(mid.clone());
                         }
                     },
-                    { icons::Icon(icons::IconProps { name: if locked { "lock-open".to_string() } else { "lock".to_string() }, size: 17, stroke_width: "2.2".to_string(), stroke: "var(--color-white)".to_string() }) }
-                    span { if locked { "{i18n::t(\"lock.bar_remove\")}" } else { "{i18n::t(\"lock.bar_lock\")}" } }
+                    { icons::Icon(icons::IconProps { name: if locked { "lock-open".to_string() } else { "lock".to_string() }, size: 20, stroke_width: "2.2".to_string(), stroke: "var(--color-white)".to_string() }) }
                 }
                 button {
                     class: "swipe-action-btn act-del",
+                    "aria-label": "{i18n::t(\"action.delete\")}",
+                    title: "{i18n::t(\"action.delete\")}",
                     style: "transform:translateX({(1.0 - del_p) * 30.0}px);opacity:{del_p};pointer-events:{pe};",
                     onclick: {
                         let mid = mid.clone();
@@ -1146,8 +1153,7 @@ pub(crate) fn MemoRow(
                             on_delete.call(mid.clone());
                         }
                     },
-                    { icons::Icon(icons::IconProps { name: "del".to_string(), size: 17, stroke_width: "2.2".to_string(), stroke: "var(--color-white)".to_string() }) }
-                    span { "{i18n::t(\"action.delete\")}" }
+                    { icons::Icon(icons::IconProps { name: "del".to_string(), size: 20, stroke_width: "2.2".to_string(), stroke: "var(--color-white)".to_string() }) }
                 }
             }
             if is_image_card {

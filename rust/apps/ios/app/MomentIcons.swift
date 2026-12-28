@@ -34,9 +34,17 @@ enum Icons {
     static let xmarkCircleFill = "xmark.circle.fill"
     static let xmarkOctagonFill = "xmark.octagon.fill"
     static let trash = "trash"
+    /// 左滑三钮实心族（线 I 2026-12-28）：
+    /// 钮面只显图标居中，置顶/锁定/删除同
+    /// 认实心变体同族（旧描边 pin 窄高墨迹
+    /// 弱于锁定/删除）；描边名保留给菜单/
+    /// 指南等行面消费，不撞形。
+    static let trashFill = "trash.fill"
     static let pencil = "pencil"
     static let pin = "pin"
     static let pinSlash = "pin.slash"
+    static let pinFill = "pin.fill"
+    static let pinSlashFill = "pin.slash.fill"
     static let exclamationmarkTriangle = "exclamationmark.triangle"
     static let exclamationmarkTriangleFill = "exclamationmark.triangle.fill"
     static let exclamationmarkCircle = "exclamationmark.circle"
@@ -134,6 +142,7 @@ enum Icons {
     static let stethoscope = "stethoscope"
     static let lock = "lock"
     static let lockOpen = "lock.open"
+    static let lockOpenFill = "lock.open.fill"
 }
 
 /// 斜杠菜单入口字形（2026-12-12 用户裁定）：

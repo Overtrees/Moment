@@ -214,8 +214,8 @@ wf = open("../../../../.github/workflows/ios-simulator.yml", encoding="utf-8", e
 need("GRIDSWIPE-1 menu-retired", ".contextMenu" not in ms and "菜单仅在非多选态" not in ms and "长按菜单补" not in grid)
 # 2 左滑揭示机制：拖拽/轴向锁定/钳位/吸附阈值/决策行
 need("GRIDSWIPE-2 swipe-mechanism", all(k in ms for k in ["UIPanGestureRecognizer(", "func rubber", "* 0.35", "predictedDx: tx + vx * 0.25", "-revealW / 2", "HOME grid swipe open", "HOME grid swipe settled", "src=grid", "response: 0.32"]))
-# 2b 动态圆钮（线 AJ）：钮径按卡宽派生钳 [50,66]、揭示=钮径+18、圆钮面、决策行带 d/ratio；固定 74×2 矩形口径退役零残留
-need("GRIDSWIPE-11 dynamic-circle", all(k in ms for k in ["struct GridSwipeMetrics", "cardW * 0.29", "min(66, max(50", "Circle().fill(color)", "trailingInset: 10, leadGap: 8", "d=\\(Int(metrics.diameter))", "ratio=", "setMetrics(cardW:"]) and "74×2" not in ms and "static let revealW" not in ms)
+# 2b 动态圆钮（线 AJ；2026-12-28 线 I 改判：三钮缩小去文字、钳 [44,52]×0.23、图标 0.42 居中实心族，锁 [400] 细账）：钮径按卡宽派生、揭示=钮径+18、圆钮面、决策行带 d/ratio；固定 74×2 矩形口径退役零残留
+need("GRIDSWIPE-11 dynamic-circle", all(k in ms for k in ["struct GridSwipeMetrics", "cardW * 0.23", "min(52, max(44", "diameter * 0.42", "Circle().fill(color)", "trailingInset: 10, leadGap: 8", "d=\\(Int(metrics.diameter))", "ratio=", "setMetrics(cardW:"]) and "74×2" not in ms and "static let revealW" not in ms and "labelSize" not in ms)
 # 2c 网格不折叠（2026-12-22 用户裁定对齐 Web）：叠卡层/折叠药丸/展开点按整套退役
 # 零残留，网格子列全显；景 11/12 认注册表全显（nofold）+ 多选/左滑 + 卡面对齐像素门
 need("GRIDSWIPE-12 grid-nofold", all(k not in grid for k in ["if stacked {", "squareFoldPill", "DynFace", "shownInSublist"]) and "ForEach(memos)" in grid and all(k in sim for k in ["gridswipe nofold ", "gridswipe nofoldmulti", "gridswipe nofoldswipe"]) and "grid_swipe_pixel_scan.py facealign" in wf and "gridswipe nofold PASS" in wf)

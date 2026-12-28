@@ -243,20 +243,23 @@
         position: absolute; right: 0; top: 0; bottom: 0;
         border-radius: var(--radius-32); overflow: hidden;
         display: flex; align-items: center; justify-content: flex-end;
-        gap: 8px; padding: 0 10px; width: 240px;
+        gap: 8px; padding: 0 10px; width: 180px;
         z-index: 2; pointer-events: none;
     }
+    /* 线 I：三钮缩小去文字、图标居中——
+       列表圆钮 48（旧 68×44 药丸+文字），
+       网格认 --swipe-d 同公式；名称只走
+       aria-label/title。 */
     .swipe-action-btn {
         flex: none; border: none; cursor: pointer; display: flex;
-        flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-        width: 68px; height: 44px; border-radius: var(--radius-22);
-        corner-shape: round;
+        align-items: center; justify-content: center;
+        width: 48px; height: 48px; border-radius: 50%;
         backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
         border: 0.5px solid rgba(255,255,255,0.22);
-        font-size: 0.6875rem; font-family: inherit; font-weight: var(--font-weight-bold); color: var(--color-white);
+        color: var(--color-white);
         transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1), opacity 0.18s ease;
     }
-    .swipe-action-btn svg { display: block; }
+    .swipe-action-btn svg { display: block; width: 20px; height: 20px; }
     /* 左滑按钮底色走类规则，不进 Dioxus 内联 style 串（根治）：
        内联串里的 transform/opacity 随手势逐帧重写，dioxus-web
        0.7 的 style 保留路径（快照→setAttribute→setProperty 回填）
@@ -929,18 +932,19 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         position: relative;
         z-index: 1;
     }
-    /* 网格左滑圆钮动态尺寸（线 AJ）：钮径
-       按卡面宽派生 clamp(50px, 29cqw, 66px)
-       （cqw 认 wrapper 内容宽=卡面宽），
-       揭示宽=钮径+18、占宽 ≤约 40%（竖屏
-       原生参照）；圆钮竖排置顶上/删除下，
-       图标与字号随钮径同比。Rust 揭示量测
+    /* 网格左滑圆钮动态尺寸（线 AJ；线 I
+       缩小去文字）：钮径按卡面宽派生
+       clamp(44px, 23cqw, 52px)（cqw 认
+       wrapper 内容宽=卡面宽，与 iOS
+       GridSwipeMetrics 同公式同值），揭示
+       宽=钮径+18；圆钮竖排置顶上/删除下，
+       图标占钮径 42% 居中。Rust 揭示量测
        同公式、探针锁一致。 */
     .container .swipe-wrapper {
         container-type: inline-size;
     }
     .container .swipe-actions {
-        --swipe-d: clamp(50px, 29cqw, 66px);
+        --swipe-d: clamp(44px, 23cqw, 52px);
         width: calc(var(--swipe-d) + 18px);
         flex-direction: column;
         align-items: flex-end;
@@ -952,12 +956,10 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         width: var(--swipe-d);
         height: var(--swipe-d);
         border-radius: 50%;
-        font-size: calc(var(--swipe-d) * 0.2);
-        gap: 2px;
     }
     .container .swipe-action-btn svg {
-        width: calc(var(--swipe-d) * 0.3);
-        height: calc(var(--swipe-d) * 0.3);
+        width: calc(var(--swipe-d) * 0.42);
+        height: calc(var(--swipe-d) * 0.42);
     }
 }
 

@@ -7,19 +7,25 @@ import UIKit
 
 /// 网格左滑钮动态尺寸单点（线 AJ，用户
 /// 2026-12-19 真机实报：固定宽矩形双钮
-/// 在三列窄卡占宽约 70%）：圆形钮竖排，
-/// 钮径按卡宽派生（卡宽已编码列数与设备
-/// 形态：手机横屏三列/Duo 展开竖三列/
-/// Duo 展开横与 iPad 横四列/iPad 竖三列），
-/// 揭示总宽 = 钮径 + 尾距 10 + 前隙 8，
-/// 占卡宽比恒 ≤ 约 40%（竖屏 List 原生
-/// 揭示 148 / 行卡宽约 370 ≈ 40% 为上限
-/// 参照，iOS 27 模拟器 AX 帧实测单钮宽
-/// 74）。钮径钳 [50, 66] 保触摸目标与
-/// 图标+文字纵排可读；图标/字号随钮径
-/// 同比缩放。Web 网格面同公式同值
-/// （base.css --swipe-d 与 list.rs 揭示
-/// 量测同账）。
+/// 在三列窄卡占宽约 70%；线 I 2026-12-28
+/// 横屏真机图再裁：三钮缩小、去钮内文字、
+/// 图标整体居中）：圆形钮竖排，钮径按卡
+/// 宽派生（卡宽已编码列数与设备形态：
+/// 手机横屏三列/Duo 展开竖三列/Duo 展开
+/// 横与 iPad 横四列/iPad 竖三列），揭示
+/// 总宽 = 钮径 + 尾距 10 + 前隙 8。旧钳
+/// [50, 66]×0.29 在横屏大卡宽下恒顶格
+/// 66、三钮竖排占卡高过半（钮大定因：
+/// 令牌单源无分叉，是钳顶过高）；去文字
+/// 后钮径钳 [44, 52]×0.23（下限认触摸
+/// 目标 44，上限横屏 66→52），图标占钮
+/// 径 0.42 居中（旧图标+文字纵排图标仅
+/// 0.30 且置顶 SF pin 窄高描边墨迹远小
+/// 于锁定/删除、橙底深字更显细弱——横
+/// 屏图标异常定因，非资源/裁切/旋转层；
+/// 三钮同改实心变体同族）。Web 网格面同
+/// 公式同值（base.css --swipe-d 与
+/// list.rs 揭示量测同账）。
 struct GridSwipeMetrics: Equatable {
     let cardW: CGFloat
     let cols: Int
@@ -33,12 +39,11 @@ struct GridSwipeMetrics: Equatable {
     var ratio: CGFloat {
         cardW > 0 ? revealW / cardW : 0
     }
-    var iconSize: CGFloat { diameter * 0.30 }
-    var labelSize: CGFloat { diameter * 0.20 }
+    var iconSize: CGFloat { diameter * 0.42 }
 
     static func make(cardW: CGFloat,
                      cols: Int) -> GridSwipeMetrics {
-        let d = min(66, max(50, cardW * 0.29))
+        let d = min(52, max(44, cardW * 0.23))
         return GridSwipeMetrics(
             cardW: cardW, cols: cols,
             diameter: d,
@@ -232,7 +237,8 @@ struct MultiGridCardFace<Content: View>: View {
                         ? Lang.t("action.unpin")
                         : Lang.t("action.pin"),
                     icon: memo.pinned
-                        ? Icons.pinSlash : Icons.pin,
+                        ? Icons.pinSlashFill
+                        : Icons.pinFill,
                     color: T.iconWarn,
                     fg: T.onWarning,
                     progress: pinProgress) {
@@ -246,7 +252,8 @@ struct MultiGridCardFace<Content: View>: View {
                         ? Lang.t("lock.bar_remove")
                         : Lang.t("lock.bar_lock"),
                     icon: memo.locked
-                        ? Icons.lockOpen : Icons.lock,
+                        ? Icons.lockOpenFill
+                        : Icons.lockFill,
                     color: T.accent,
                     progress: pinProgress) {
                     closeReveal()
@@ -254,7 +261,7 @@ struct MultiGridCardFace<Content: View>: View {
                 }
                 swipeButton(
                     title: Lang.t("action.delete"),
-                    icon: Icons.trash,
+                    icon: Icons.trashFill,
                     color: T.danger,
                     progress: deleteProgress) {
                     closeReveal()
@@ -407,28 +414,25 @@ struct MultiGridCardFace<Content: View>: View {
         action: @escaping () -> Void) -> some View {
         let d = metrics.diameter
         return Button(action: action) {
-            VStack(spacing: 2) {
-                Image(systemName: icon)
-                    .font(FontFactory.font(
-                        size: metrics.iconSize,
-                        weight: .bold))
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(FontFactory.font(
-                        size: metrics.labelSize,
-                        weight: .regular))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(fg)
-            .frame(width: d, height: d)
-            .background(Circle().fill(color))
-            .contentShape(Circle())
+            // 线 I：钮面只显图标、整体居中
+            // （frame 默认居中对齐），可见文字
+            // 节点退役；title 只作无障碍标签
+            // （五语键转 a11y 保留、不退役）。
+            Image(systemName: icon)
+                .font(FontFactory.font(
+                    size: metrics.iconSize,
+                    weight: .bold))
+                .accessibilityHidden(true)
+                .foregroundStyle(fg)
+                .frame(width: d, height: d)
+                .background(Circle().fill(color))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .scaleEffect(0.55 + 0.45 * progress)
         .opacity(progress)
-        // 钮名显式单点：图标+文字组合标签会拼
-        // 入符号名，辅助功能与景判读均认纯标题。
+        // 钮名显式单点：辅助功能与景判读均
+        // 认纯标题（去可见文字不去标签）。
         .accessibilityLabel(title)
         .disabled(shownW < revealW - 1)
     }

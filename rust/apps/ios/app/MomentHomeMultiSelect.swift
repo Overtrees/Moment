@@ -822,6 +822,11 @@ struct MultiListRowTail: ViewModifier {
             .listRowInsets(EdgeInsets(
                 top: 3, leading: 16,
                 bottom: 3, trailing: 16))
+            // 线 I：竖屏列表认系统 swipeActions
+            // （钮径系统定、不自研缩小），三钮
+            // 与网格同口径去可见文字只显实心
+            // 图标居中（labelStyle iconOnly），
+            // Label 标题转无障碍标签保留。
             .swipeActions(edge: .trailing,
                           allowsFullSwipe: false) {
                 Button(role: .destructive) {
@@ -829,7 +834,8 @@ struct MultiListRowTail: ViewModifier {
                     library.softRemove(memo)
                 } label: {
                     Label(Lang.t("action.delete"),
-                          systemImage: Icons.trash)
+                          systemImage: Icons.trashFill)
+                        .labelStyle(.iconOnly)
                 }
                 .tint(T.dangerFg)
                 Button {
@@ -840,7 +846,9 @@ struct MultiListRowTail: ViewModifier {
                           ? Lang.t("action.unpin")
                           : Lang.t("action.pin"),
                           systemImage: memo.pinned
-                            ? Icons.pinSlash : Icons.pin)
+                            ? Icons.pinSlashFill
+                            : Icons.pinFill)
+                        .labelStyle(.iconOnly)
                 }
                 .tint(T.iconWarn)
                 // 左滑锁定钮（锁定批三）：锁定/
@@ -854,8 +862,9 @@ struct MultiListRowTail: ViewModifier {
                           ? Lang.t("lock.bar_remove")
                           : Lang.t("lock.bar_lock"),
                           systemImage: memo.locked
-                            ? Icons.lockOpen
-                            : Icons.lock)
+                            ? Icons.lockOpenFill
+                            : Icons.lockFill)
+                        .labelStyle(.iconOnly)
                 }
                 .tint(T.accentFg)
             }
