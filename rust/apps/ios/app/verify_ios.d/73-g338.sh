@@ -86,6 +86,25 @@ checks = {
       and "T.glassLabel" in allswift.get(
           "MomentEditorViewPanels.swift", "")
       and "0xAEAEB2" not in tokens,
+  # 标题胶囊铬面档（2026-12-28 真机纯白实心）：
+  # CompactTitle 认 glassControl 系统玻璃、
+  # Web .page-title.compact 认 control 令牌；
+  # 回潮浮层 overlay 档（染层 .72 洗掉玻璃）即红。
+  "title_chrome": (
+      ".glassControl(radius: Radius.panelS)" in
+          allswift.get("MomentSubpageLayout.swift", "")
+      and ".overlayCard" not in
+          allswift.get("MomentSubpageLayout.swift", "")
+              .split("struct CompactTitle")[1]
+              .split("\n}\n")[0]
+      and "background: var(--glass-control-bg)" in
+          open("../../web/styles/base.css").read()
+              .split(".page-title.compact {")[1]
+              .split("}")[0]
+      and "--glass-overlay" not in
+          open("../../web/styles/base.css").read()
+              .split(".page-title.compact {")[1]
+              .split("}")[0]),
   "line_cap": all(
       len(open(f).read().split("\n")) - 1 <= 1000
       for f in consumers),

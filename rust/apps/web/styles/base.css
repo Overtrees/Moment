@@ -197,10 +197,15 @@
         padding: calc(6px * var(--chrome-scale)) calc(16px * var(--chrome-scale));
         border-radius: calc(var(--radius-20) * var(--chrome-scale));
         corner-shape: round;
-        background: var(--glass-overlay-bg);
-        backdrop-filter: var(--glass-overlay-filter);
-        -webkit-backdrop-filter: var(--glass-overlay-filter);
-        border: 0.5px solid var(--glass-overlay-border);
+        /* 标题胶囊是铬面控件、与返回钮/编辑标题
+           胶囊同认 control 档；此前误认浮层档，
+           菜单可读染层升至白 .72 后全页标题近
+           纯白实心（2026-12-28 用户真机指图），
+           iOS CompactTitle 同改 glassControl。 */
+        background: var(--glass-control-bg);
+        backdrop-filter: var(--glass-control-filter);
+        -webkit-backdrop-filter: var(--glass-control-filter);
+        border: 0.5px solid var(--glass-control-border);
         opacity: 1;
         pointer-events: none;
         white-space: nowrap;

@@ -33,13 +33,16 @@ struct CompactTitle: View {
                      16 * SubpageLayout.tier.chromeScale)
             .padding(.vertical,
                      6 * SubpageLayout.tier.chromeScale)
-            // 材质档（Web .page-title.compact =
-            // --glass-overlay，base.css:85-111）：
-            // overlay 档（overlayCard），此前误用
-            // glassCard 内容档（B4 登记项；各子页
-            // 经 ChromeView 共用同一组件、Web 同
-            // 为 overlay，一并对齐）。
-            .overlayCard(radius: Radius.panelS)
+            // 材质档：标题胶囊是铬面控件、与返回
+            // 圆钮/编辑标题胶囊同认 glassControl
+            // 系统玻璃（26+ 无染 glassEffect）。
+            // 此前误认浮层 overlay 档：菜单可读
+            // 染层升至白 0.72 后全页标题被染成
+            // 近纯白实心、玻璃感被洗掉（2026-12-28
+            // 用户真机指图）；浮层档只归菜单/弹窗
+            // 面。Web .page-title.compact 同改
+            // --glass-control-* 同账。
+            .glassControl(radius: Radius.panelS)
     }
 }
 
