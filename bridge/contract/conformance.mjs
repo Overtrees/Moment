@@ -546,7 +546,16 @@ for (const entry of index.plugins || []) {
     "載荷", "payload", "ペイロード", "페이로드",
     "prototype", "プロトタイプ", "프로토타입",
     "网络代理", "網路代理", "network proxy",
-    "ネットワーク代理", "네트워크 프록시"];
+    "ネットワーク代理", "네트워크 프록시",
+    // 2026-12-28 描述全面用户向后扩锁：开发术语
+    // 与模糊说法（回码/决策行/幂等/骨架/种子/
+    // 字符集/新鲜度/暂不/待逐）回潮即 FAIL。
+    "回码", "決策行", "决策行", "幂等", "冪等",
+    "骨架", "落点", "落點", "种子", "種子",
+    "字符集", "新鲜度", "新鮮度", "摘要面",
+    "块面", "塊面", "孤儿嫌疑", "孤兒嫌疑",
+    "暂不", "暫不", "待逐", "idempotent",
+    "charset", "seed-based"];
   const userText = [entry.name, entry.description,
     ...Object.values(entry.nameI18n || {}),
     ...Object.values(entry.descriptionI18n || {})]

@@ -3,7 +3,7 @@
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽查最近笔记的 Markdown、HTML、PDF 与内容卡导出是否完整，含缺失附件与失败回码核对，只读不写。",
+      "description": "检查最近的笔记导出成 Markdown、HTML、PDF 和内容卡是否完整，有没有缺附件。只查看，不改笔记。",
       "id": "app.moment.official.export-audit",
       "name": "导出核对",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -26,17 +26,17 @@
         "ko-KR": "내보내기 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "抽查最近笔记的 Markdown、HTML、PDF 与内容卡导出是否完整，含缺失附件与失败回码核对，只读不写。",
-        "zh-TW": "抽查最近筆記的 Markdown、HTML、PDF 與內容卡匯出是否完整，含缺失附件與失敗回碼核對，只讀不寫。",
-        "en-US": "Spot-checks recent notes for complete Markdown, HTML, PDF and content-card exports, including missing attachments and failure codes. Read-only.",
-        "ja-JP": "最近のノートの Markdown、HTML、PDF、コンテンツカードのエクスポート完全性を抽出確認します。欠落添付と失敗コードも確認し、読み取り専用です。",
-        "ko-KR": "최근 노트의 Markdown, HTML, PDF, 콘텐츠 카드 내보내기 완전성을 표본 점검합니다. 누락 첨부와 실패 코드도 확인하며 읽기 전용입니다."
+        "zh-CN": "检查最近的笔记导出成 Markdown、HTML、PDF 和内容卡是否完整，有没有缺附件。只查看，不改笔记。",
+        "zh-TW": "檢查最近的筆記匯出成 Markdown、HTML、PDF 和內容卡是否完整，有沒有缺附件。只查看，不改筆記。",
+        "en-US": "Checks that recent notes export completely to Markdown, HTML, PDF and content cards, with no missing attachments. View only; notes are not changed.",
+        "ja-JP": "最近のノートが Markdown、HTML、PDF、コンテンツカードへ完全に書き出せるか、添付が欠けていないか確認します。確認のみでノートは変更しません。",
+        "ko-KR": "최근 노트가 Markdown, HTML, PDF, 콘텐츠 카드로 온전히 내보내지는지, 빠진 첨부가 없는지 확인합니다. 보기만 하며 노트는 바꾸지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "扫描至多 1000 篇笔记汇总标签分布、无标签篇数与孤标签，只读。",
+      "description": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
       "id": "app.moment.official.tag-audit",
       "name": "标签审计",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -58,17 +58,17 @@
         "ko-KR": "태그 감사"
       },
       "descriptionI18n": {
-        "zh-CN": "扫描至多 1000 篇笔记汇总标签分布、无标签篇数与孤标签，只读。",
-        "zh-TW": "掃描至多 1000 篇筆記彙總標籤分布、無標籤篇數與孤標籤，只讀。",
-        "en-US": "Scans up to 1,000 notes and summarizes tag distribution, untagged notes, and orphan tags. Read-only.",
-        "ja-JP": "最大1000件を走査し、タグ分布・タグなし件数・孤立タグを集計。読み取り専用。",
-        "ko-KR": "최대 1,000개의 노트를 스캔해 태그 분포, 태그 없는 노트, 고립 태그를 요약합니다. 읽기 전용."
+        "zh-CN": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
+        "zh-TW": "統計最多 1000 篇筆記的標籤使用情況，列出沒加標籤的篇數和只用過一次的標籤。只查看，不修改。",
+        "en-US": "Counts tag use across up to 1,000 notes, including untagged notes and tags used only once. View only.",
+        "ja-JP": "最大 1,000 件のノートのタグ使用状況を集計し、タグなしの件数と一度だけ使われたタグを示します。確認のみです。",
+        "ko-KR": "최대 1,000개 노트의 태그 사용 현황을 집계하고, 태그 없는 노트 수와 한 번만 쓰인 태그를 보여줍니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "扫描空笔记先预览清单经用户确认后移入回收站（可恢复），单次至多 50 篇，取消零删除。",
+      "description": "找出空笔记，先给你看清单，确认后移入回收站，可以恢复。一次最多 50 篇。",
       "id": "app.moment.official.empty-cleanup",
       "name": "空笔记清理",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -91,17 +91,17 @@
         "ko-KR": "빈 노트 정리"
       },
       "descriptionI18n": {
-        "zh-CN": "扫描空笔记先预览清单经用户确认后移入回收站（可恢复），单次至多 50 篇，取消零删除。",
-        "zh-TW": "掃描空筆記先預覽清單經使用者確認後移入回收筒（可復原），單次至多 50 篇，取消零刪除。",
-        "en-US": "Previews empty notes and, after your confirmation, moves up to 50 at a time to Trash (recoverable). Cancelling deletes nothing.",
-        "ja-JP": "空ノートをプレビューし、確認後にゴミ箱へ移動（復元可）。1回最大50件、取消時は削除なし。",
-        "ko-KR": "빈 노트를 미리 보여주고 확인 후 휴지통으로 이동합니다(복원 가능). 한 번에 최대 50개, 취소하면 삭제하지 않습니다."
+        "zh-CN": "找出空笔记，先给你看清单，确认后移入回收站，可以恢复。一次最多 50 篇。",
+        "zh-TW": "找出空筆記，先給你看清單，確認後移入回收筒，可以還原。一次最多 50 篇。",
+        "en-US": "Finds empty notes and shows a list first; after you confirm, moves up to 50 at a time to the trash, where they can be restored.",
+        "ja-JP": "空のノートを見つけて一覧を表示し、確認後に一度に最大 50 件までゴミ箱へ移します。復元できます。",
+        "ko-KR": "빈 노트를 찾아 목록을 먼저 보여주고, 확인하면 한 번에 최대 50개까지 휴지통으로 옮깁니다. 복원할 수 있습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "汇总连接状态、启动模式、库状态与笔记计数对账，异常逐项点名，只读。",
+      "description": "检查连接、启动方式和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
       "id": "app.moment.official.health-check",
       "name": "健康检查",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -126,17 +126,17 @@
         "ko-KR": "상태 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "汇总连接状态、启动模式、库状态与笔记计数对账，异常逐项点名，只读。",
-        "zh-TW": "彙總連接狀態、啟動模式、資料庫狀態與筆記計數對帳，異常逐項點名，只讀。",
-        "en-US": "Summarizes connection, startup mode, library state, and note counts, naming any issues. Read-only.",
-        "ja-JP": "接続状態・起動モード・ライブラリ状態・ノート数を集計し、異常を個別に指摘。読み取り専用。",
-        "ko-KR": "연결 상태, 시작 모드, 라이브러리 상태, 노트 수를 요약하고 이상을 항목별로 알립니다. 읽기 전용."
+        "zh-CN": "检查连接、启动方式和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+        "zh-TW": "檢查連線、啟動方式和筆記數量是否正常，有問題逐項列出。只查看，不修改。",
+        "en-US": "Checks the connection, startup mode and note count, listing any problems one by one. View only.",
+        "ja-JP": "接続、起動方法、ノート数が正常か確認し、問題があれば一つずつ示します。確認のみです。",
+        "ko-KR": "연결, 시작 방식, 노트 수가 정상인지 확인하고 문제가 있으면 하나씩 보여줍니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "摘要面扫至多 1000 篇、块面查最近 100 篇，查重复、时间戳异常、空块与孤儿附件嫌疑，只读报告。",
+      "description": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
       "id": "app.moment.official.data-audit",
       "name": "数据审计",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -159,17 +159,17 @@
         "ko-KR": "데이터 감사"
       },
       "descriptionI18n": {
-        "zh-CN": "摘要面扫至多 1000 篇、块面查最近 100 篇，查重复、时间戳异常、空块与孤儿附件嫌疑，只读报告。",
-        "zh-TW": "摘要面掃至多 1000 篇、區塊面查最近 100 篇，查重複、時間戳異常、空區塊與孤兒附件嫌疑，只讀報告。",
-        "en-US": "Scans up to 1,000 note summaries and the 100 most recent notes' blocks for duplicates, timestamp issues, empty blocks, and orphan attachment suspects. Read-only report.",
-        "ja-JP": "概要は最大1000件、ブロックは最近100件を走査し、重複・時刻異常・空ブロック・孤立添付の疑いを報告。読み取り専用。",
-        "ko-KR": "요약 최대 1,000개와 최근 100개의 블록을 스캔해 중복, 시간 이상, 빈 블록, 고립 첨부 의심 항목을 보고합니다. 읽기 전용."
+        "zh-CN": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
+        "zh-TW": "檢查最多 1000 篇筆記有沒有重複、時間不對、空內容，或附件找不到原檔案。只出報告，不修改。",
+        "en-US": "Checks up to 1,000 notes for duplicates, wrong timestamps, empty content and attachments whose files are missing. Report only; nothing is changed.",
+        "ja-JP": "最大 1,000 件のノートに重複、時刻の異常、空の内容、ファイルが見つからない添付がないか確認します。報告のみで変更しません。",
+        "ko-KR": "최대 1,000개 노트에서 중복, 잘못된 시간, 빈 내용, 원본 파일을 찾을 수 없는 첨부를 확인합니다. 보고서만 내며 바꾸지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "逐篇导出最近 30 篇核完整性并对账回收站恢复点，只读不写。",
+      "description": "检查最近 30 篇笔记能否完整导出，并确认回收站里有可以恢复的笔记。只查看，不修改。",
       "id": "app.moment.official.backup-audit",
       "name": "备份核对",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -193,17 +193,17 @@
         "ko-KR": "백업 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "逐篇导出最近 30 篇核完整性并对账回收站恢复点，只读不写。",
-        "zh-TW": "逐篇匯出最近 30 篇核完整性並對帳回收筒復原點，只讀不寫。",
-        "en-US": "Exports the 30 most recent notes to verify integrity and checks Trash restore points. Read-only.",
-        "ja-JP": "最近30件を書き出して完全性を確認し、ゴミ箱の復元ポイントと照合。読み取り専用。",
-        "ko-KR": "최근 노트 30개를 내보내 무결성을 확인하고 휴지통 복원 지점을 대조합니다. 읽기 전용."
+        "zh-CN": "检查最近 30 篇笔记能否完整导出，并确认回收站里有可以恢复的笔记。只查看，不修改。",
+        "zh-TW": "檢查最近 30 篇筆記能否完整匯出，並確認回收筒裡有可以還原的筆記。只查看，不修改。",
+        "en-US": "Checks that the 30 most recent notes export completely and that restorable notes exist in the trash. View only.",
+        "ja-JP": "最近 30 件のノートが完全に書き出せるか、ゴミ箱に復元できるノートがあるか確認します。確認のみです。",
+        "ko-KR": "최근 30개 노트가 온전히 내보내지는지, 휴지통에 복원할 수 있는 노트가 있는지 확인합니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "汇总诊断异常计数与最近决策行，附版本与授权状态，只读不写；需维护权限。",
+      "description": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
       "id": "app.moment.official.diag-linkage",
       "name": "诊断联动",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -227,17 +227,17 @@
         "ko-KR": "진단 연동"
       },
       "descriptionI18n": {
-        "zh-CN": "汇总诊断异常计数与最近决策行，附版本与授权状态，只读不写；需维护权限。",
-        "zh-TW": "彙總診斷異常計數與最近決策行，附版本與授權狀態，只讀不寫；需維護權限。",
-        "en-US": "Summarizes diagnostic issue counts and recent decision lines with version and grant state. Read-only; needs the Maintain permission.",
-        "ja-JP": "診断の異常件数と最近の決定行を、バージョンと許可状態付きで集計。読み取り専用、保守権限が必要。",
-        "ko-KR": "진단 이상 건수와 최근 결정 행을 버전 및 권한 상태와 함께 요약합니다. 읽기 전용이며 유지 권한이 필요합니다."
+        "zh-CN": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
+        "zh-TW": "彙總最近的異常紀錄、版本和授權狀態，方便排查問題。只查看，需要維護權限。",
+        "en-US": "Summarises recent error records, version and permission status to help troubleshoot. View only; needs maintenance permission.",
+        "ja-JP": "最近の異常記録、バージョン、権限の状態をまとめて、問題の切り分けを助けます。確認のみで、メンテナンス権限が必要です。",
+        "ko-KR": "최근 오류 기록, 버전, 권한 상태를 모아 문제 해결을 돕습니다. 보기만 하며 유지 관리 권한이 필요합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "确保今日日记存在（同日不重复建），是 AI 一句话写日记的落点篇。",
+      "description": "创建今天的日记，同一天只建一篇，之后可以让 AI 往里写。",
       "id": "app.moment.official.diary-today",
       "name": "今日日记",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -260,17 +260,17 @@
         "ko-KR": "오늘의 일기"
       },
       "descriptionI18n": {
-        "zh-CN": "确保今日日记存在（同日不重复建），是 AI 一句话写日记的落点篇。",
-        "zh-TW": "確保今日日記存在（同日不重複建），是 AI 一句話寫日記的落點篇。",
-        "en-US": "Makes sure today's diary note exists (never duplicated the same day) as the target for one-line AI diary entries.",
-        "ja-JP": "今日の日記ノートを用意（同日に重複作成なし）。AIの一言日記の書き込み先です。",
-        "ko-KR": "오늘의 일기 노트가 있도록 보장합니다(같은 날 중복 생성 없음). AI 한 줄 일기의 기록 대상입니다."
+        "zh-CN": "创建今天的日记，同一天只建一篇，之后可以让 AI 往里写。",
+        "zh-TW": "建立今天的日記，同一天只建一篇，之後可以讓 AI 往裡寫。",
+        "en-US": "Creates today's diary note, only one per day, ready for AI to write in.",
+        "ja-JP": "今日の日記を作成します。同じ日に作るのは 1 件だけで、その後 AI に書かせることができます。",
+        "ko-KR": "오늘의 일기를 만듭니다. 같은 날에는 하나만 만들며, 이후 AI가 이어서 쓸 수 있습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "建文案草稿骨架（标题/钩子/正文/行动号召/标签），正文待 AI 填充。",
+      "description": "新建一篇文案草稿，包含标题、开头、正文、行动号召和标签，内容可以让 AI 补写。",
       "id": "app.moment.official.copywriting-draft",
       "name": "文案草稿",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -292,17 +292,17 @@
         "ko-KR": "카피 초안"
       },
       "descriptionI18n": {
-        "zh-CN": "建文案草稿骨架（标题/钩子/正文/行动号召/标签），正文待 AI 填充。",
-        "zh-TW": "建文案草稿骨架（標題/鉤子/正文/行動號召/標籤），正文待 AI 填充。",
-        "en-US": "Creates a copywriting draft skeleton (title, hook, body, call to action, tags) for AI to fill in.",
-        "ja-JP": "コピー下書きの骨組み（タイトル/フック/本文/CTA/タグ）を作成し、本文はAIが埋めます。",
-        "ko-KR": "카피 초안 뼈대(제목/후킹/본문/행동 유도/태그)를 만들고 본문은 AI가 채웁니다."
+        "zh-CN": "新建一篇文案草稿，包含标题、开头、正文、行动号召和标签，内容可以让 AI 补写。",
+        "zh-TW": "新建一篇文案草稿，包含標題、開頭、正文、行動呼籲和標籤，內容可以讓 AI 補寫。",
+        "en-US": "Creates a copy draft with title, hook, body, call to action and tags, ready for AI to fill in.",
+        "ja-JP": "タイトル、つかみ、本文、行動喚起、タグを含む原稿の下書きを作成し、AI に内容を補わせることができます。",
+        "ko-KR": "제목, 도입, 본문, 행동 촉구, 태그가 들어간 문안 초안을 만들며, 내용은 AI가 채울 수 있습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "建排版模板篇（标题层级/引用/提示/列表搭配骨架），AI 按骨架落块。",
+      "description": "新建一篇排版示例，包含标题、引用、提示和列表，照着写就可以。",
       "id": "app.moment.official.layout-template",
       "name": "排版模板",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -324,17 +324,17 @@
         "ko-KR": "레이아웃 템플릿"
       },
       "descriptionI18n": {
-        "zh-CN": "建排版模板篇（标题层级/引用/提示/列表搭配骨架），AI 按骨架落块。",
-        "zh-TW": "建排版範本篇（標題層級/引用/提示/列表搭配骨架），AI 按骨架落區塊。",
-        "en-US": "Creates a layout template note (headings, quotes, callouts, lists) for AI to fill block by block.",
-        "ja-JP": "レイアウトテンプレート（見出し/引用/注記/リストの骨組み）を作成し、AIがブロックごとに埋めます。",
-        "ko-KR": "레이아웃 템플릿 노트(제목/인용/알림/목록 뼈대)를 만들고 AI가 블록별로 채웁니다."
+        "zh-CN": "新建一篇排版示例，包含标题、引用、提示和列表，照着写就可以。",
+        "zh-TW": "新建一篇排版範例，包含標題、引用、提示和清單，照著寫就可以。",
+        "en-US": "Creates a layout example with headings, quotes, callouts and lists that you can follow as you write.",
+        "ja-JP": "見出し、引用、注意書き、リストを含むレイアウト例を作成します。そのまま真似て書けます。",
+        "ko-KR": "제목, 인용, 안내, 목록이 들어간 서식 예시를 만듭니다. 그대로 따라 쓰면 됩니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "把最近一篇整理成微博待发内容，经确认后生成，暂不直接发布。",
+      "description": "把最近一篇笔记整理成适合微博发布的内容，确认后生成，不会直接发布。",
       "id": "app.moment.official.weibo-publish",
       "name": "微博发布准备",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -357,17 +357,17 @@
         "ko-KR": "웨이보 게시 준비"
       },
       "descriptionI18n": {
-        "zh-CN": "把最近一篇整理成微博待发内容，经确认后生成，暂不直接发布。",
-        "zh-TW": "把最近一篇整理成微博待發內容，經確認後生成，暫不直接發布。",
-        "en-US": "Turns your latest note into a ready-to-post Weibo draft after confirmation. Does not post directly yet.",
-        "ja-JP": "直近ノートをWeibo投稿用の下書きに整理し、確認後に生成。まだ直接投稿はしません。",
-        "ko-KR": "최근 노트를 웨이보 게시용 초안으로 정리해 확인 후 생성합니다. 아직 직접 게시하지는 않습니다."
+        "zh-CN": "把最近一篇笔记整理成适合微博发布的内容，确认后生成，不会直接发布。",
+        "zh-TW": "把最近一篇筆記整理成適合微博發布的內容，確認後產生，不會直接發布。",
+        "en-US": "Turns your most recent note into a Weibo-ready post after you confirm. It does not publish directly.",
+        "ja-JP": "最近のノートを微博に投稿しやすい形に整え、確認後に作成します。直接投稿はしません。",
+        "ko-KR": "최근 노트를 웨이보에 올리기 좋은 형태로 정리하고 확인 후 만듭니다. 바로 게시하지는 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "扫描至多 1000 篇笔记按内容与标题摘要分组列重复组并建议保留最新，只读不删。",
+      "description": "在最多 1000 篇笔记里找出内容或标题相同的重复笔记，建议保留最新一篇。只查看，不删除。",
       "id": "app.moment.official.duplicate-detect",
       "name": "重复笔记检测",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -389,17 +389,17 @@
         "ko-KR": "중복 노트 감지"
       },
       "descriptionI18n": {
-        "zh-CN": "扫描至多 1000 篇笔记按内容与标题摘要分组列重复组并建议保留最新，只读不删。",
-        "zh-TW": "掃描至多 1000 篇筆記按內容與標題摘要分組列重複組並建議保留最新，只讀不刪。",
-        "en-US": "Scans up to 1,000 notes, groups duplicates by content and title/snippet, and suggests keeping the newest. Read-only.",
-        "ja-JP": "最大1000件を走査し、内容とタイトル・概要で重複をグループ化して最新保持を提案。読み取り専用。",
-        "ko-KR": "최대 1,000개의 노트를 스캔해 내용과 제목/요약으로 중복을 그룹화하고 최신본 유지를 제안합니다. 읽기 전용."
+        "zh-CN": "在最多 1000 篇笔记里找出内容或标题相同的重复笔记，建议保留最新一篇。只查看，不删除。",
+        "zh-TW": "在最多 1000 篇筆記裡找出內容或標題相同的重複筆記，建議保留最新一篇。只查看，不刪除。",
+        "en-US": "Finds duplicate notes with the same content or title among up to 1,000 notes and suggests keeping the newest. View only; nothing is deleted.",
+        "ja-JP": "最大 1,000 件の中から内容やタイトルが同じ重複ノートを見つけ、最新の 1 件を残すよう提案します。確認のみで削除しません。",
+        "ko-KR": "최대 1,000개 노트에서 내용이나 제목이 같은 중복 노트를 찾아 가장 최신 것을 남기도록 제안합니다. 보기만 하며 삭제하지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽查最近 50 篇列附件引用缺失的孤儿嫌疑清单，只读不自动删附件。",
+      "description": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
       "id": "app.moment.official.attachment-orphan-cleanup",
       "name": "附件孤儿检查",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -422,17 +422,17 @@
         "ko-KR": "고아 첨부 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "抽查最近 50 篇列附件引用缺失的孤儿嫌疑清单，只读不自动删附件。",
-        "zh-TW": "抽查最近 50 篇列附件引用缺失的孤兒嫌疑清單，只讀不自動刪附件。",
-        "en-US": "Samples the latest 50 notes and lists orphan-attachment suspects with missing references. Read-only, never auto-deletes.",
-        "ja-JP": "直近50件を抽出検査し、参照欠落の孤立添付候補を一覧化。読み取り専用で自動削除なし。",
-        "ko-KR": "최근 50개 노트를 검사해 참조가 없는 고아 첨부 후보를 나열합니다. 읽기 전용, 자동 삭제 없음."
+        "zh-CN": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
+        "zh-TW": "檢查最近 50 篇筆記的附件是否還在，列出找不到檔案的附件。只查看，不刪除。",
+        "en-US": "Checks the attachments in your 50 most recent notes and lists any whose files are missing. View only; nothing is deleted.",
+        "ja-JP": "最近 50 件のノートの添付が残っているか確認し、ファイルが見つからない添付を示します。確認のみで削除しません。",
+        "ko-KR": "최근 50개 노트의 첨부가 남아 있는지 확인하고 파일을 찾을 수 없는 첨부를 보여줍니다. 보기만 하며 삭제하지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "列回收站中距 30 天自动清理到期不足 7 天与已逾期的笔记，只读提醒。",
+      "description": "提醒回收站里快到 30 天自动清理期限的笔记。只查看，不修改。",
       "id": "app.moment.official.recycle-expiry-reminder",
       "name": "回收站到期提醒",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -454,17 +454,17 @@
         "ko-KR": "휴지통 만료 알림"
       },
       "descriptionI18n": {
-        "zh-CN": "列回收站中距 30 天自动清理到期不足 7 天与已逾期的笔记，只读提醒。",
-        "zh-TW": "列回收筒中距 30 天自動清理到期不足 7 天與已逾期的筆記，只讀提醒。",
-        "en-US": "Lists trashed notes within 7 days of the 30-day auto-purge deadline or already overdue. Read-only.",
-        "ja-JP": "30日自動削除の期限まで7日以内、または期限超過のゴミ箱ノートを一覧化。読み取り専用。",
-        "ko-KR": "30일 자동 삭제 기한이 7일 이내이거나 이미 지난 휴지통 노트를 나열합니다. 읽기 전용."
+        "zh-CN": "提醒回收站里快到 30 天自动清理期限的笔记。只查看，不修改。",
+        "zh-TW": "提醒回收筒裡快到 30 天自動清理期限的筆記。只查看，不修改。",
+        "en-US": "Reminds you about notes in the trash that are nearing the 30-day auto-cleanup deadline. View only.",
+        "ja-JP": "ゴミ箱の中で 30 日の自動削除期限が近づいているノートをお知らせします。確認のみです。",
+        "ko-KR": "휴지통에서 30일 자동 정리 기한이 다가온 노트를 알려줍니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "找块数最多的大笔记按标题层级给出拆分点建议，只读不改原文。",
+      "description": "找出内容最长的笔记，建议可以从哪些标题处拆开。只查看，不改原文。",
       "id": "app.moment.official.large-note-split",
       "name": "大笔记拆分建议",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -487,17 +487,17 @@
         "ko-KR": "큰 노트 분할 제안"
       },
       "descriptionI18n": {
-        "zh-CN": "找块数最多的大笔记按标题层级给出拆分点建议，只读不改原文。",
-        "zh-TW": "找塊數最多的大筆記按標題層級給出拆分點建議，只讀不改原文。",
-        "en-US": "Finds the largest notes and suggests split points at heading boundaries. Read-only.",
-        "ja-JP": "最大のノートを見つけ、見出し境界での分割点を提案。読み取り専用。",
-        "ko-KR": "가장 큰 노트를 찾아 제목 경계 기준 분할 지점을 제안합니다. 읽기 전용."
+        "zh-CN": "找出内容最长的笔记，建议可以从哪些标题处拆开。只查看，不改原文。",
+        "zh-TW": "找出內容最長的筆記，建議可以從哪些標題處拆開。只查看，不改原文。",
+        "en-US": "Finds your longest notes and suggests headings where they could be split. View only; the original is not changed.",
+        "ja-JP": "最も長いノートを見つけ、どの見出しで分けられるか提案します。確認のみで原文は変更しません。",
+        "ko-KR": "가장 긴 노트를 찾아 어떤 제목에서 나눌 수 있는지 제안합니다. 보기만 하며 원문은 바꾸지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "汇总近 7 天更新笔记按标签分组建本周周报骨架，正文待 AI 填充，同周不重复建。",
+      "description": "汇总近 7 天更新的笔记，按标签生成本周周报，内容可以让 AI 补写；同一周只建一篇。",
       "id": "app.moment.official.weekly-report",
       "name": "周报汇总",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -520,17 +520,17 @@
         "ko-KR": "주간 보고서"
       },
       "descriptionI18n": {
-        "zh-CN": "汇总近 7 天更新笔记按标签分组建本周周报骨架，正文待 AI 填充，同周不重复建。",
-        "zh-TW": "彙總近 7 天更新筆記按標籤分組建本週週報骨架，正文待 AI 填充，同週不重複建。",
-        "en-US": "Collects notes updated in the last 7 days, groups them by tag, and creates this week's report skeleton for AI to fill in. Never duplicated the same week.",
-        "ja-JP": "直近7日に更新されたノートをタグ別にまとめ、今週のレポート骨組みを作成。本文はAIが埋め、同週に重複作成しません。",
-        "ko-KR": "최근 7일간 수정된 노트를 태그별로 모아 이번 주 보고서 뼈대를 만듭니다. 본문은 AI가 채우며 같은 주에 중복 생성하지 않습니다."
+        "zh-CN": "汇总近 7 天更新的笔记，按标签生成本周周报，内容可以让 AI 补写；同一周只建一篇。",
+        "zh-TW": "彙總近 7 天更新的筆記，按標籤產生本週週報，內容可以讓 AI 補寫；同一週只建一篇。",
+        "en-US": "Summarises notes updated in the last 7 days by tag into this week's report, ready for AI to fill in. One report per week.",
+        "ja-JP": "直近 7 日に更新したノートをタグ別にまとめ、今週の週報を作成します。内容は AI に補わせることができ、同じ週に作るのは 1 件だけです。",
+        "ko-KR": "최근 7일간 업데이트한 노트를 태그별로 모아 이번 주 주간 보고서를 만듭니다. 내용은 AI가 채울 수 있으며 같은 주에는 하나만 만듭니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "收集带读书/摘录标签的笔记至多 30 篇，把引用块汇成摘录整理篇，同日不重复建。",
+      "description": "把带“读书”或“摘录”标签的笔记引用汇成一篇，最多 30 篇；同一天只建一篇。",
       "id": "app.moment.official.reading-excerpts",
       "name": "读书摘录整理",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -554,17 +554,17 @@
         "ko-KR": "독서 발췌 정리"
       },
       "descriptionI18n": {
-        "zh-CN": "收集带读书/摘录标签的笔记至多 30 篇，把引用块汇成摘录整理篇，同日不重复建。",
-        "zh-TW": "收集帶讀書/摘錄標籤的筆記至多 30 篇，把引用區塊彙成摘錄整理篇，同日不重複建。",
-        "en-US": "Collects quote blocks from up to 30 notes tagged for reading/excerpts into one digest note. Never duplicated the same day.",
-        "ja-JP": "読書/抜粋タグのノート最大30件から引用ブロックを集めて1件にまとめます。同日に重複作成しません。",
-        "ko-KR": "독서/발췌 태그 노트 최대 30개에서 인용 블록을 모아 하나의 정리 노트로 만듭니다. 같은 날 중복 생성하지 않습니다."
+        "zh-CN": "把带“读书”或“摘录”标签的笔记引用汇成一篇，最多 30 篇；同一天只建一篇。",
+        "zh-TW": "把帶「讀書」或「摘錄」標籤的筆記引用彙成一篇，最多 30 篇；同一天只建一篇。",
+        "en-US": "Collects quotes from up to 30 notes tagged for reading or excerpts into one note. One collection per day.",
+        "ja-JP": "「読書」や「抜粋」タグのノートから引用を集めて 1 件にまとめます。最大 30 件、同じ日に作るのは 1 件だけです。",
+        "ko-KR": "‘독서’나 ‘발췌’ 태그가 있는 노트의 인용을 모아 하나로 만듭니다. 최대 30개, 같은 날에는 하나만 만듭니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "建会议纪要骨架（议程/讨论/决议/待办/参会），AI 按骨架填充。",
+      "description": "新建一篇会议纪要，包含议程、讨论、决议、待办和参会人，内容可以让 AI 补写。",
       "id": "app.moment.official.meeting-notes",
       "name": "会议纪要模板",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -586,17 +586,17 @@
         "ko-KR": "회의록 템플릿"
       },
       "descriptionI18n": {
-        "zh-CN": "建会议纪要骨架（议程/讨论/决议/待办/参会），AI 按骨架填充。",
-        "zh-TW": "建會議紀要骨架（議程/討論/決議/待辦/參會），AI 按骨架填充。",
-        "en-US": "Creates a meeting-notes skeleton (agenda, discussion, decisions, actions, attendees) for AI to fill.",
-        "ja-JP": "会議メモの骨格（議題・議論・決定・アクション・参加者）を作成し、AIが埋めます。",
-        "ko-KR": "회의록 골격(안건/논의/결정/할 일/참석자)을 만들어 AI가 채웁니다."
+        "zh-CN": "新建一篇会议纪要，包含议程、讨论、决议、待办和参会人，内容可以让 AI 补写。",
+        "zh-TW": "新建一篇會議紀要，包含議程、討論、決議、待辦和與會者，內容可以讓 AI 補寫。",
+        "en-US": "Creates meeting notes with agenda, discussion, decisions, action items and attendees, ready for AI to fill in.",
+        "ja-JP": "議題、議論、決定、やること、参加者を含む会議メモを作成し、AI に内容を補わせることができます。",
+        "ko-KR": "안건, 논의, 결정, 할 일, 참석자가 들어간 회의록을 만들며, 내용은 AI가 채울 수 있습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "从 30 天未更新的旧笔记中按日种子抽一篇，经确认追加复活标记段。",
+      "description": "从 30 天没更新的旧笔记里每天挑一篇，确认后在篇尾加上回顾标记，方便重温。",
       "id": "app.moment.official.inspiration-revival",
       "name": "灵感随机复活",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -619,17 +619,17 @@
         "ko-KR": "영감 되살리기"
       },
       "descriptionI18n": {
-        "zh-CN": "从 30 天未更新的旧笔记中按日种子抽一篇，经确认追加复活标记段。",
-        "zh-TW": "從 30 天未更新的舊筆記中按日種子抽一篇，經確認追加復活標記段。",
-        "en-US": "Picks one note untouched for 30+ days by daily seed and, after confirmation, appends a revival marker.",
-        "ja-JP": "30日以上更新のないノートから日付シードで1件選び、確認後に復活マーカーを追記。",
-        "ko-KR": "30일 이상 수정되지 않은 노트 중 날짜 시드로 하나를 골라 확인 후 되살리기 표시를 추가합니다."
+        "zh-CN": "从 30 天没更新的旧笔记里每天挑一篇，确认后在篇尾加上回顾标记，方便重温。",
+        "zh-TW": "從 30 天沒更新的舊筆記裡每天挑一篇，確認後在篇尾加上回顧標記，方便重溫。",
+        "en-US": "Each day picks one note untouched for 30 days and, after you confirm, adds a revisit marker at the end.",
+        "ja-JP": "30 日更新していない古いノートから毎日 1 件を選び、確認後に末尾へ見直しマークを付けます。",
+        "ko-KR": "30일간 업데이트하지 않은 오래된 노트 중 매일 하나를 골라, 확인 후 끝에 다시 보기 표시를 붙입니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "把最近一篇整理成 Telegram 频道待发内容，经确认后生成，暂不直接发送。",
+      "description": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
       "id": "app.moment.official.telegram-channel",
       "name": "Telegram 频道连接器",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -652,17 +652,17 @@
         "ko-KR": "Telegram 채널 커넥터"
       },
       "descriptionI18n": {
-        "zh-CN": "把最近一篇整理成 Telegram 频道待发内容，经确认后生成，暂不直接发送。",
-        "zh-TW": "把最近一篇整理成 Telegram 頻道待發內容，經確認後生成，暫不直接發送。",
-        "en-US": "Turns your latest note into a ready-to-post Telegram channel draft after confirmation. Does not send directly yet.",
-        "ja-JP": "直近ノートをTelegramチャンネル投稿用の下書きに整理し、確認後に生成。まだ直接送信はしません。",
-        "ko-KR": "최근 노트를 Telegram 채널 게시용 초안으로 정리해 확인 후 생성합니다. 아직 직접 전송하지는 않습니다."
+        "zh-CN": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
+        "zh-TW": "把最近一篇筆記整理成適合 Telegram 頻道發布的內容，確認後產生，不會直接傳送。",
+        "en-US": "Turns your most recent note into a Telegram channel post after you confirm. It does not send directly.",
+        "ja-JP": "最近のノートを Telegram チャンネルに投稿しやすい形に整え、確認後に作成します。直接送信はしません。",
+        "ko-KR": "최근 노트를 Telegram 채널에 올리기 좋은 형태로 정리하고 확인 후 만듭니다. 바로 보내지는 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "把最近一篇整理成 Threads 待发内容（至多 500 字），经确认后生成，暂不直接发布。",
+      "description": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
       "id": "app.moment.official.threads-publish",
       "name": "Threads 发布连接器",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -685,17 +685,17 @@
         "ko-KR": "Threads 게시 커넥터"
       },
       "descriptionI18n": {
-        "zh-CN": "把最近一篇整理成 Threads 待发内容（至多 500 字），经确认后生成，暂不直接发布。",
-        "zh-TW": "把最近一篇整理成 Threads 待發內容（至多 500 字），經確認後生成，暫不直接發布。",
-        "en-US": "Turns your latest note into a ready-to-post Threads draft (up to 500 characters) after confirmation. Does not post directly yet.",
-        "ja-JP": "直近ノートをThreads投稿用の下書き（最大500字）に整理し、確認後に生成。まだ直接投稿はしません。",
-        "ko-KR": "최근 노트를 Threads 게시용 초안(최대 500자)으로 정리해 확인 후 생성합니다. 아직 직접 게시하지는 않습니다."
+        "zh-CN": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
+        "zh-TW": "把最近一篇筆記整理成適合 Threads 發布的內容，最多 500 字，確認後產生，不會直接發布。",
+        "en-US": "Turns your most recent note into a Threads post of up to 500 characters after you confirm. It does not publish directly.",
+        "ja-JP": "最近のノートを最大 500 文字の Threads 投稿に整え、確認後に作成します。直接投稿はしません。",
+        "ko-KR": "최근 노트를 최대 500자의 Threads 게시물로 정리하고 확인 후 만듭니다. 바로 게시하지는 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "按关键词规则给无标签笔记建议标签，经确认预览后逐篇追加标签段，上限 20 篇。",
+      "description": "给没加标签的笔记按关键词推荐标签，先预览确认，再逐篇加上。一次最多 20 篇。",
       "id": "app.moment.official.tag-auto-classify",
       "name": "标签自动归类",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -718,17 +718,17 @@
         "ko-KR": "태그 자동 분류"
       },
       "descriptionI18n": {
-        "zh-CN": "按关键词规则给无标签笔记建议标签，经确认预览后逐篇追加标签段，上限 20 篇。",
-        "zh-TW": "按關鍵詞規則給無標籤筆記建議標籤，經確認預覽後逐篇追加標籤段，上限 20 篇。",
-        "en-US": "Suggests tags for untagged notes by keyword rules; after preview confirmation appends tag paragraphs, up to 20 notes.",
-        "ja-JP": "キーワード規則で無タグノートにタグを提案し、プレビュー確認後に追記（上限20件）。",
-        "ko-KR": "키워드 규칙으로 태그 없는 노트에 태그를 제안하고 미리보기 확인 후 추가합니다(최대 20개)."
+        "zh-CN": "给没加标签的笔记按关键词推荐标签，先预览确认，再逐篇加上。一次最多 20 篇。",
+        "zh-TW": "給沒加標籤的筆記按關鍵字推薦標籤，先預覽確認，再逐篇加上。一次最多 20 篇。",
+        "en-US": "Suggests tags by keyword for untagged notes; preview and confirm before they are added, up to 20 notes at a time.",
+        "ja-JP": "タグのないノートにキーワードからタグを提案し、プレビューで確認してから付けます。一度に最大 20 件です。",
+        "ko-KR": "태그 없는 노트에 키워드로 태그를 제안하고, 미리보기로 확인한 뒤 붙입니다. 한 번에 최대 20개입니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽查至多 50 篇笔记正文提及他篇标题却未加双链的配对，给出补链建议，只读。",
+      "description": "检查最多 50 篇笔记，找出提到其他笔记标题却还没加链接的地方。只查看，不修改。",
       "id": "app.moment.official.wikilink-suggest",
       "name": "双链补全建议",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -751,17 +751,17 @@
         "ko-KR": "위키링크 제안"
       },
       "descriptionI18n": {
-        "zh-CN": "抽查至多 50 篇笔记正文提及他篇标题却未加双链的配对，给出补链建议，只读。",
-        "zh-TW": "抽查至多 50 篇筆記正文提及他篇標題卻未加雙鏈的配對，給出補鏈建議，只讀。",
-        "en-US": "Checks up to 50 notes for mentions of other note titles without wiki links and suggests links to add. Read-only.",
-        "ja-JP": "最大50件の本文で他ノートのタイトルに触れながらリンクがない箇所を探し、追加を提案。読み取り専用。",
-        "ko-KR": "최대 50개 노트 본문에서 다른 노트 제목을 언급했지만 링크가 없는 곳을 찾아 추가를 제안합니다. 읽기 전용."
+        "zh-CN": "检查最多 50 篇笔记，找出提到其他笔记标题却还没加链接的地方。只查看，不修改。",
+        "zh-TW": "檢查最多 50 篇筆記，找出提到其他筆記標題卻還沒加連結的地方。只查看，不修改。",
+        "en-US": "Checks up to 50 notes for mentions of other note titles that are not linked yet. View only.",
+        "ja-JP": "最大 50 件のノートで、他のノートのタイトルに触れているのにリンクされていない箇所を見つけます。確認のみです。",
+        "ko-KR": "최대 50개 노트에서 다른 노트 제목을 언급했지만 아직 링크되지 않은 곳을 찾습니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽查最近 50 篇未勾待办，列正文日期已过期与长期未更新的陈旧待办，只读。",
+      "description": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
       "id": "app.moment.official.overdue-todos",
       "name": "过期待办扫描",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -784,17 +784,17 @@
         "ko-KR": "기한 지난 할 일 스캔"
       },
       "descriptionI18n": {
-        "zh-CN": "抽查最近 50 篇未勾待办，列正文日期已过期与长期未更新的陈旧待办，只读。",
-        "zh-TW": "抽查最近 50 篇未勾待辦，列正文日期已逾期與長期未更新的陳舊待辦，只讀。",
-        "en-US": "Samples the latest 50 notes for unchecked todos, listing past-due dated items and long-stale ones. Read-only.",
-        "ja-JP": "直近50件の未完了タスクを検査し、期限切れと長期放置を一覧化。読み取り専用。",
-        "ko-KR": "최근 50개 노트의 미완료 할 일을 검사해 기한 지난 항목과 오래된 항목을 나열합니다. 읽기 전용."
+        "zh-CN": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
+        "zh-TW": "檢查最近 50 篇筆記裡沒完成的待辦，列出已經過期和很久沒動的。只查看，不修改。",
+        "en-US": "Checks unfinished to-dos in your 50 most recent notes and lists overdue or long-untouched ones. View only.",
+        "ja-JP": "最近 50 件のノートの未完了のやることを確認し、期限切れや長く触れていないものを示します。確認のみです。",
+        "ko-KR": "최근 50개 노트의 끝나지 않은 할 일을 확인하고 기한이 지났거나 오래 손대지 않은 것을 보여줍니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "把最近一篇整理成公众号草稿内容（标题/摘要/正文），经确认后生成，暂不直接推送。",
+      "description": "把最近一篇笔记整理成公众号草稿，包含标题、摘要和正文，确认后生成，不会直接推送。",
       "id": "app.moment.official.wechat-oa-draft",
       "name": "公众号草稿推送准备",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -820,17 +820,17 @@
         "ko-KR": "위챗 초안 준비"
       },
       "descriptionI18n": {
-        "zh-CN": "把最近一篇整理成公众号草稿内容（标题/摘要/正文），经确认后生成，暂不直接推送。",
-        "zh-TW": "把最近一篇整理成公眾號草稿內容（標題/摘要/正文），經確認後生成，暫不直接推送。",
-        "en-US": "Turns your latest note into a WeChat Official Account draft (title, summary, body) after confirmation. Does not push it directly yet.",
-        "ja-JP": "直近ノートをWeChat公式アカウントの下書き（タイトル/概要/本文）に整理し、確認後に生成。まだ直接送信はしません。",
-        "ko-KR": "최근 노트를 위챗 공식 계정 초안(제목/요약/본문)으로 정리해 확인 후 생성합니다. 아직 직접 전송하지는 않습니다."
+        "zh-CN": "把最近一篇笔记整理成公众号草稿，包含标题、摘要和正文，确认后生成，不会直接推送。",
+        "zh-TW": "把最近一篇筆記整理成公眾號草稿，包含標題、摘要和正文，確認後產生，不會直接推送。",
+        "en-US": "Turns your most recent note into a WeChat Official Account draft with title, summary and body after you confirm. It does not push directly.",
+        "ja-JP": "最近のノートをタイトル、要約、本文を含む微信公式アカウントの下書きに整え、確認後に作成します。直接送信はしません。",
+        "ko-KR": "최근 노트를 제목, 요약, 본문이 들어간 위챗 공식 계정 초안으로 정리하고 확인 후 만듭니다. 바로 보내지는 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "把最近一篇整理成音乐分享卡（标题/摘要/来源，含音乐链接），确认后生成，暂不直接拉起分享。",
+      "description": "把最近一篇笔记整理成音乐分享卡，包含标题、摘要、来源和音乐链接，确认后生成，不会直接分享。",
       "id": "app.moment.official.music-share-card",
       "name": "音乐分享卡",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -853,17 +853,17 @@
         "ko-KR": "음악 공유 카드"
       },
       "descriptionI18n": {
-        "zh-CN": "把最近一篇整理成音乐分享卡（标题/摘要/来源，含音乐链接），确认后生成，暂不直接拉起分享。",
-        "zh-TW": "把最近一篇整理成音樂分享卡（標題/摘要/來源，含音樂連結），確認後生成，暫不直接拉起分享。",
-        "en-US": "Turns your latest note into a music share card (title, summary, source, with the music link) after confirmation. Does not open the share sheet directly yet.",
-        "ja-JP": "直近ノートを音楽シェアカード（タイトル/概要/出典、音楽リンク付き）に整理し、確認後に生成。まだ共有画面は直接開きません。",
-        "ko-KR": "최근 노트를 음악 공유 카드(제목/요약/출처, 음악 링크 포함)로 정리해 확인 후 생성합니다. 아직 공유 화면을 직접 열지는 않습니다."
+        "zh-CN": "把最近一篇笔记整理成音乐分享卡，包含标题、摘要、来源和音乐链接，确认后生成，不会直接分享。",
+        "zh-TW": "把最近一篇筆記整理成音樂分享卡，包含標題、摘要、來源和音樂連結，確認後產生，不會直接分享。",
+        "en-US": "Turns your most recent note into a music share card with title, summary, source and music link after you confirm. It does not share directly.",
+        "ja-JP": "最近のノートをタイトル、要約、出典、音楽リンクを含む音楽シェアカードに整え、確認後に作成します。直接共有はしません。",
+        "ko-KR": "최근 노트를 제목, 요약, 출처, 음악 링크가 들어간 음악 공유 카드로 정리하고 확인 후 만듭니다. 바로 공유하지는 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "扫描最近 50 篇识别 Spotify 歌曲/专辑/歌单链接，确认后追加引用卡块；曲目信息暂不同步。",
+      "description": "找出最近 50 篇笔记里的 Spotify 链接，确认后在笔记里加上引用卡；不会同步歌曲信息。",
       "id": "app.moment.official.spotify-reference",
       "name": "Spotify 引用",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -887,17 +887,17 @@
         "ko-KR": "Spotify 참조"
       },
       "descriptionI18n": {
-        "zh-CN": "扫描最近 50 篇识别 Spotify 歌曲/专辑/歌单链接，确认后追加引用卡块；曲目信息暂不同步。",
-        "zh-TW": "掃描最近 50 篇識別 Spotify 歌曲/專輯/歌單連結，確認後追加引用卡區塊；曲目資訊暫不同步。",
-        "en-US": "Scans the 50 most recent notes for Spotify track, album, and playlist links and appends reference cards after confirmation. Track details are not synced yet.",
-        "ja-JP": "最近50件からSpotifyの曲/アルバム/プレイリストのリンクを探し、確認後に参照カードを追加。曲情報はまだ同期しません。",
-        "ko-KR": "최근 노트 50개에서 Spotify 곡/앨범/플레이리스트 링크를 찾아 확인 후 참조 카드를 추가합니다. 곡 정보는 아직 동기화하지 않습니다."
+        "zh-CN": "找出最近 50 篇笔记里的 Spotify 链接，确认后在笔记里加上引用卡；不会同步歌曲信息。",
+        "zh-TW": "找出最近 50 篇筆記裡的 Spotify 連結，確認後在筆記裡加上引用卡；不會同步歌曲資訊。",
+        "en-US": "Finds Spotify links in your 50 most recent notes and, after you confirm, adds a reference card. Track details are not synced.",
+        "ja-JP": "最近 50 件のノート内の Spotify リンクを見つけ、確認後に引用カードを追加します。曲情報は同期しません。",
+        "ko-KR": "최근 50개 노트에서 Spotify 링크를 찾아 확인 후 인용 카드를 붙입니다. 곡 정보는 동기화하지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "掃描未置頂且超過 180 天未更新的筆記，預覽確認後移入回收站，單次至多 50 篇。",
+      "description": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
       "id": "app.moment.official.stale-batch-cleanup",
       "name": "陈旧笔记批量清理",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -920,17 +920,17 @@
         "ko-KR": "오래된 노트 일괄 정리"
       },
       "descriptionI18n": {
-        "zh-CN": "掃描未置頂且超過 180 天未更新的筆記，預覽確認後移入回收站，單次至多 50 篇。",
-        "zh-TW": "掃描未置頂且超過 180 天未更新的筆記，預覽確認後移入回收站，單次至多 50 篇。",
-        "en-US": "Finds unpinned notes untouched for over 180 days and moves them to trash after preview and confirmation, up to 50 at a time.",
-        "ja-JP": "ピン留めなしで180日以上未更新のノートをプレビュー確認後にゴミ箱へ、最大50件。",
-        "ko-KR": "고정되지 않고 180일 넘게 수정되지 않은 노트를 미리보기 확인 후 휴지통으로, 최대 50개."
+        "zh-CN": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
+        "zh-TW": "找出沒置頂且超過 180 天沒更新的筆記，預覽確認後移入回收筒，可以還原。一次最多 50 篇。",
+        "en-US": "Finds unpinned notes untouched for over 180 days; preview and confirm to move up to 50 at a time to the trash, where they can be restored.",
+        "ja-JP": "ピン留めされておらず 180 日以上更新していないノートを見つけ、プレビューで確認して一度に最大 50 件までゴミ箱へ移します。復元できます。",
+        "ko-KR": "고정되지 않았고 180일 넘게 업데이트하지 않은 노트를 찾아, 미리보기로 확인한 뒤 한 번에 최대 50개까지 휴지통으로 옮깁니다. 복원할 수 있습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽样最近 100 篇按正文字符集统计中日韩英分布，只读。",
+      "description": "统计最近 100 篇笔记主要用中文、日文、韩文还是英文。只查看，不修改。",
       "id": "app.moment.official.language-inventory",
       "name": "语言分布盘点",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -953,17 +953,17 @@
         "ko-KR": "언어 분포"
       },
       "descriptionI18n": {
-        "zh-CN": "抽样最近 100 篇按正文字符集统计中日韩英分布，只读。",
-        "zh-TW": "抽樣最近 100 篇按正文字符集統計中日韓英分布，只讀。",
-        "en-US": "Samples the 100 most recent notes and reports Chinese, Japanese, Korean and English distribution by character set. Read-only.",
-        "ja-JP": "最近100件を抽出し文字種で中日韓英の分布を集計。読み取り専用。",
-        "ko-KR": "최근 100개를 표본으로 문자 집합 기준 중일한영 분포를 집계합니다. 읽기 전용."
+        "zh-CN": "统计最近 100 篇笔记主要用中文、日文、韩文还是英文。只查看，不修改。",
+        "zh-TW": "統計最近 100 篇筆記主要用中文、日文、韓文還是英文。只查看，不修改。",
+        "en-US": "Counts whether your 100 most recent notes are mainly in Chinese, Japanese, Korean or English. View only.",
+        "ja-JP": "最近 100 件のノートが主に中国語、日本語、韓国語、英語のどれで書かれているか集計します。確認のみです。",
+        "ko-KR": "최근 100개 노트가 주로 중국어, 일본어, 한국어, 영어 중 어떤 언어로 쓰였는지 집계합니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "统计回收站篇数、块数合计与最旧最新删除时间，只读。",
+      "description": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
       "id": "app.moment.official.recycle-inventory",
       "name": "回收站容量盘点",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -985,17 +985,17 @@
         "ko-KR": "휴지통 용량"
       },
       "descriptionI18n": {
-        "zh-CN": "统计回收站篇数、块数合计与最旧最新删除时间，只读。",
-        "zh-TW": "統計回收站篇數、塊數合計與最舊最新刪除時間，只讀。",
-        "en-US": "Reports trash count, total blocks, and oldest and newest deletion times. Read-only.",
-        "ja-JP": "ゴミ箱の件数、ブロック合計、最古と最新の削除時刻を集計。読み取り専用。",
-        "ko-KR": "휴지통 개수, 블록 합계, 가장 오래된/최근 삭제 시각을 집계합니다. 읽기 전용."
+        "zh-CN": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
+        "zh-TW": "統計回收筒裡有多少篇筆記、多少內容，以及最早和最近刪除的時間。只查看，不修改。",
+        "en-US": "Counts notes and content in the trash, with the oldest and most recent deletion times. View only.",
+        "ja-JP": "ゴミ箱内のノート数と内容量、最も古い削除日時と最新の削除日時を集計します。確認のみです。",
+        "ko-KR": "휴지통에 노트가 몇 개, 내용이 얼마나 있는지와 가장 오래된 삭제 시간, 최근 삭제 시간을 집계합니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "按配置经纬度取当日天气写入日记篇；联网授权默认关，开启后逐次确认才外发。",
+      "description": "按你填写的位置获取今天的天气，并写进日记。联网默认关闭，开启后每次都会先问你。",
       "id": "app.moment.official.weather",
       "name": "天气",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1017,11 +1017,11 @@
         "ko-KR": "날씨"
       },
       "descriptionI18n": {
-        "zh-CN": "按配置经纬度取当日天气写入日记篇；联网授权默认关，开启后逐次确认才外发。",
-        "zh-TW": "按設定經緯度取當日天氣寫入日記篇；聯網授權預設關，開啟後逐次確認才外發。",
-        "en-US": "Fetches today's weather for the configured coordinates into a journal note; network access is off by default and each request asks for confirmation once enabled.",
-        "ja-JP": "設定した緯度経度の当日天気を日記ノートへ。ネットワーク許可は初期状態でオフ、有効化後も送信ごとに確認します。",
-        "ko-KR": "설정한 위경도의 오늘 날씨를 일기 노트에 기록합니다. 네트워크 권한은 기본 꺼짐이며, 켠 뒤에도 전송마다 확인합니다."
+        "zh-CN": "按你填写的位置获取今天的天气，并写进日记。联网默认关闭，开启后每次都会先问你。",
+        "zh-TW": "按你填寫的位置取得今天的天氣，並寫進日記。連網預設關閉，開啟後每次都會先問你。",
+        "en-US": "Gets today's weather for the location you set and writes it into your diary. Online access is off by default and asks you each time when on.",
+        "ja-JP": "設定した場所の今日の天気を取得して日記に書きます。ネット接続は初期状態でオフで、オンにしても毎回確認します。",
+        "ko-KR": "설정한 위치의 오늘 날씨를 가져와 일기에 씁니다. 온라인 연결은 기본으로 꺼져 있고, 켜도 매번 먼저 묻습니다."
       },
       "network": [
         "api.open-meteo.com"
@@ -1157,7 +1157,7 @@
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "列出无标题、标题过长与纯符号标题清单，只读不改。",
+      "description": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
       "id": "app.moment.official.title-normalize",
       "name": "无标题笔记盘点",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1179,17 +1179,17 @@
         "ko-KR": "제목 없는 노트"
       },
       "descriptionI18n": {
-        "zh-CN": "列出无标题、标题过长与纯符号标题清单，只读不改。",
-        "zh-TW": "列出無標題、標題過長與純符號標題清單，只讀不改。",
-        "en-US": "Lists untitled, overlong-title and symbol-only-title notes. Read-only.",
-        "ja-JP": "無題、長すぎる題、記号のみの題を一覧。読み取り専用。",
-        "ko-KR": "제목 없음, 너무 긴 제목, 기호만 있는 제목을 나열합니다. 읽기 전용."
+        "zh-CN": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
+        "zh-TW": "在最多 1000 篇裡列出沒標題、標題太長或只有符號的筆記，方便你逐篇改好。只查看，不修改。",
+        "en-US": "Lists, among up to 1,000 notes, those with no title, an overlong title or a symbols-only title so you can fix them. View only.",
+        "ja-JP": "最大 1,000 件の中から、タイトルがない、長すぎる、記号だけのノートを示し、直しやすくします。確認のみです。",
+        "ko-KR": "최대 1,000개 노트 중 제목이 없거나 너무 길거나 기호뿐인 노트를 보여줘 고치기 쉽게 합니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "报置顶篇数与置顶超 90 天未更新清单，只读。",
+      "description": "列出置顶的笔记，以及置顶后超过 90 天没更新的。只查看，不修改。",
       "id": "app.moment.official.pinned-review",
       "name": "置顶笔记复核",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1211,17 +1211,17 @@
         "ko-KR": "고정 노트 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "报置顶篇数与置顶超 90 天未更新清单，只读。",
-        "zh-TW": "報置頂篇數與置頂超 90 天未更新清單，只讀。",
-        "en-US": "Reports pinned count and pinned notes untouched for over 90 days. Read-only.",
-        "ja-JP": "ピン留め件数と90日以上未更新のピン留め一覧。読み取り専用。",
-        "ko-KR": "고정 개수와 90일 넘게 수정되지 않은 고정 노트를 보고합니다. 읽기 전용."
+        "zh-CN": "列出置顶的笔记，以及置顶后超过 90 天没更新的。只查看，不修改。",
+        "zh-TW": "列出置頂的筆記，以及置頂後超過 90 天沒更新的。只查看，不修改。",
+        "en-US": "Lists pinned notes, including any not updated for over 90 days. View only.",
+        "ja-JP": "ピン留めしたノートと、90 日以上更新していないものを示します。確認のみです。",
+        "ko-KR": "고정한 노트와 90일 넘게 업데이트하지 않은 노트를 보여줍니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "汇总本月新建与更新及标签分布，同月幂等建回顾篇。",
+      "description": "汇总本月新建和更新的笔记及标签使用情况，生成本月回顾；同一月只建一篇。",
       "id": "app.moment.official.monthly-review",
       "name": "月度回顾汇总",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1244,17 +1244,17 @@
         "ko-KR": "월간 회고"
       },
       "descriptionI18n": {
-        "zh-CN": "汇总本月新建与更新及标签分布，同月幂等建回顾篇。",
-        "zh-TW": "彙總本月新建與更新及標籤分布，同月冪等建回顧篇。",
-        "en-US": "Summarizes this month's new and updated notes and top tags into an idempotent monthly review note.",
-        "ja-JP": "今月の新規・更新とタグ分布をまとめ、同月冪等にレビューノートを作成。",
-        "ko-KR": "이번 달 새 노트와 수정, 태그 분포를 모아 같은 달 멱등하게 회고 노트를 만듭니다."
+        "zh-CN": "汇总本月新建和更新的笔记及标签使用情况，生成本月回顾；同一月只建一篇。",
+        "zh-TW": "彙總本月新建和更新的筆記及標籤使用情況，產生本月回顧；同一月只建一篇。",
+        "en-US": "Summarises notes created and updated this month and their tag use into a monthly review. One review per month.",
+        "ja-JP": "今月作成・更新したノートとタグ使用状況をまとめて月次レビューを作成します。同じ月に作るのは 1 件だけです。",
+        "ko-KR": "이번 달에 만들고 업데이트한 노트와 태그 사용 현황을 모아 월간 회고를 만듭니다. 같은 달에는 하나만 만듭니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽样最近 100 篇提取外链域名分布，只读不访问外链。",
+      "description": "统计最近 100 篇笔记里的外链来自哪些网站。只查看，不打开链接。",
       "id": "app.moment.official.link-inventory",
       "name": "外链盘点",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1277,17 +1277,17 @@
         "ko-KR": "외부 링크 목록"
       },
       "descriptionI18n": {
-        "zh-CN": "抽样最近 100 篇提取外链域名分布，只读不访问外链。",
-        "zh-TW": "抽樣最近 100 篇提取外鏈域名分布，只讀不訪問外鏈。",
-        "en-US": "Samples the 100 most recent notes and reports external link domain distribution without visiting links. Read-only.",
-        "ja-JP": "最近100件から外部リンクのドメイン分布を抽出。リンク先にはアクセスしません。",
-        "ko-KR": "최근 100개에서 외부 링크 도메인 분포를 추출합니다. 링크에 접속하지 않습니다."
+        "zh-CN": "统计最近 100 篇笔记里的外链来自哪些网站。只查看，不打开链接。",
+        "zh-TW": "統計最近 100 篇筆記裡的外部連結來自哪些網站。只查看，不開啟連結。",
+        "en-US": "Counts which websites the external links in your 100 most recent notes point to. View only; links are not opened.",
+        "ja-JP": "最近 100 件のノート内の外部リンクがどのサイトを指すか集計します。確認のみでリンクは開きません。",
+        "ko-KR": "최근 100개 노트의 외부 링크가 어떤 사이트를 가리키는지 집계합니다. 보기만 하며 링크를 열지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽样最近 100 篇按附件引用数排名列大户篇，只读不删附件。",
+      "description": "按附件多少给最近 100 篇笔记排名，列出附件最多的笔记。只查看，不删除。",
       "id": "app.moment.official.attachment-heavy",
       "name": "附件大户盘点",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1310,44 +1310,44 @@
         "ko-KR": "첨부 많은 노트 목록"
       },
       "descriptionI18n": {
-        "zh-CN": "抽样最近 100 篇按附件引用数排名列大户篇，只读不删附件。",
-        "zh-TW": "抽樣最近 100 篇按附件引用數排名列大戶篇，只讀不刪附件。",
-        "en-US": "Samples the 100 most recent notes and ranks those with the most attachment references. Read-only.",
-        "ja-JP": "最近100件から添付参照の多いノートを順位付け。読み取り専用。",
-        "ko-KR": "최근 100개에서 첨부 참조가 많은 노트를 순위별로 나열합니다. 읽기 전용."
+        "zh-CN": "按附件多少给最近 100 篇笔记排名，列出附件最多的笔记。只查看，不删除。",
+        "zh-TW": "按附件多少給最近 100 篇筆記排名，列出附件最多的筆記。只查看，不刪除。",
+        "en-US": "Ranks your 100 most recent notes by attachment count and lists those with the most. View only; nothing is deleted.",
+        "ja-JP": "最近 100 件のノートを添付数で並べ、添付が多いものを示します。確認のみで削除しません。",
+        "ko-KR": "최근 100개 노트를 첨부 수 순으로 정렬해 첨부가 많은 노트를 보여줍니다. 보기만 하며 삭제하지 않습니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "按记录的上次备份日期算新鲜度并提醒，超 7 天提醒、超 30 天强提醒，只读。",
+      "description": "按上次备份日期提醒你备份：超过 7 天提醒，超过 30 天重点提醒。只查看，不修改。",
       "id": "app.moment.official.backup-freshness",
-      "name": "备份新鲜度提醒",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "834ad6ca47953be5f0b9b84517325d203dab0467252a5fbad5e68774915cd18a",
+      "name": "备份提醒",
+      "publicKey": "+nDLIVWIrEdY0FM8DrNRIL7Xew2znhwEw/JYM9D2PPA=",
+      "sha256": "a9e2c30927375aa271b14e9200126dbe22b80c499d515f21d4cf14d5ef1c99b2",
       "tools": [
         "app_state",
         "notes_list"
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-freshness.mplugin",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": {
         "symbol": "clock.arrow.circlepath",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "备份新鲜度提醒",
-        "zh-TW": "備份新鮮度提醒",
-        "en-US": "Backup Freshness Reminder",
-        "ja-JP": "バックアップ鮮度リマインダー",
-        "ko-KR": "백업 최신성 알림"
+        "zh-CN": "备份提醒",
+        "zh-TW": "備份提醒",
+        "en-US": "Backup Reminder",
+        "ja-JP": "バックアップのリマインダー",
+        "ko-KR": "백업 알림"
       },
       "descriptionI18n": {
-        "zh-CN": "按记录的上次备份日期算新鲜度并提醒，超 7 天提醒、超 30 天强提醒，只读。",
-        "zh-TW": "按記錄的上次備份日期算新鮮度並提醒，超 7 天提醒、超 30 天強提醒，只讀。",
-        "en-US": "Checks backup freshness from your recorded last-backup date; reminds after 7 days, strongly after 30. Read-only.",
-        "ja-JP": "記録した前回バックアップ日から鮮度を判定し、7日超で通知、30日超で強く通知。読み取り専用。",
-        "ko-KR": "기록한 마지막 백업 날짜로 최신성을 판정해 7일 초과 시 알리고 30일 초과 시 강하게 알립니다. 읽기 전용."
+        "zh-CN": "按上次备份日期提醒你备份：超过 7 天提醒，超过 30 天重点提醒。只查看，不修改。",
+        "zh-TW": "按上次備份日期提醒你備份：超過 7 天提醒，超過 30 天重點提醒。只查看，不修改。",
+        "en-US": "Reminds you to back up based on your last backup date: a reminder after 7 days, a stronger one after 30. View only.",
+        "ja-JP": "前回のバックアップ日から、7 日を超えたらお知らせし、30 日を超えたら強くお知らせします。確認のみです。",
+        "ko-KR": "마지막 백업 날짜를 기준으로 7일이 지나면 알려주고 30일이 지나면 더 강하게 알려줍니다. 보기만 합니다."
       },
       "config": [
         {
@@ -1361,7 +1361,7 @@
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "汇总连接链路、配对授权与库计数对账，异常逐项点名，只读。",
+      "description": "检查连接、配对授权和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
       "id": "app.moment.official.sync-inventory",
       "name": "同步状态盘点",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1385,17 +1385,17 @@
         "ko-KR": "동기화 상태 목록"
       },
       "descriptionI18n": {
-        "zh-CN": "汇总连接链路、配对授权与库计数对账，异常逐项点名，只读。",
-        "zh-TW": "彙總連接鏈路、配對授權與資料庫計數對帳，異常逐項點名，只讀。",
-        "en-US": "Summarizes link state, pairing, scopes, and library count reconciliation, naming any issues. Read-only.",
-        "ja-JP": "接続状態・ペアリング・権限・ライブラリ数の照合を集計し、異常を個別に指摘。読み取り専用。",
-        "ko-KR": "연결 상태, 페어링, 권한, 라이브러리 수 대조를 요약하고 이상을 항목별로 알립니다. 읽기 전용."
+        "zh-CN": "检查连接、配对授权和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+        "zh-TW": "檢查連線、配對授權和筆記數量是否正常，有問題逐項列出。只查看，不修改。",
+        "en-US": "Checks the connection, pairing permission and note count, listing any problems one by one. View only.",
+        "ja-JP": "接続、ペアリング権限、ノート数が正常か確認し、問題があれば一つずつ示します。確認のみです。",
+        "ko-KR": "연결, 페어링 권한, 노트 수가 정상인지 확인하고 문제가 있으면 하나씩 보여줍니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "抽标题词逐篇回搜核命中率，验证搜索索引健康，只读。",
+      "description": "用标题里的词实际搜索，确认笔记都能被搜到。只查看，不修改。",
       "id": "app.moment.official.search-index-health",
       "name": "搜索索引健康",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1418,17 +1418,17 @@
         "ko-KR": "검색 인덱스 상태"
       },
       "descriptionI18n": {
-        "zh-CN": "抽标题词逐篇回搜核命中率，验证搜索索引健康，只读。",
-        "zh-TW": "抽標題詞逐篇回搜核命中率，驗證搜尋索引健康，只讀。",
-        "en-US": "Searches title terms back note by note to verify search index hit rate. Read-only.",
-        "ja-JP": "タイトル語で1件ずつ再検索し、検索インデックスのヒット率を検証。読み取り専用。",
-        "ko-KR": "제목 단어로 노트별 재검색해 검색 인덱스 적중률을 검증합니다. 읽기 전용."
+        "zh-CN": "用标题里的词实际搜索，确认笔记都能被搜到。只查看，不修改。",
+        "zh-TW": "用標題裡的詞實際搜尋，確認筆記都能被搜到。只查看，不修改。",
+        "en-US": "Searches using words from note titles to confirm every note can be found. View only.",
+        "ja-JP": "タイトルの言葉で実際に検索し、すべてのノートが見つかるか確認します。確認のみです。",
+        "ko-KR": "제목에 있는 단어로 실제로 검색해 모든 노트를 찾을 수 있는지 확인합니다. 보기만 합니다."
       }
     },
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "登记 RSS 订阅地址建订阅篇，条目抓取待逐源开启，暂不抓取。",
+      "description": "保存 RSS 订阅地址，并建一篇订阅笔记。目前只登记地址，不抓取文章。",
       "id": "app.moment.official.rss-subscribe",
       "name": "RSS 订阅连接器",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1450,11 +1450,11 @@
         "ko-KR": "RSS 구독 커넥터"
       },
       "descriptionI18n": {
-        "zh-CN": "登记 RSS 订阅地址建订阅篇，条目抓取待逐源开启，暂不抓取。",
-        "zh-TW": "登記 RSS 訂閱地址建訂閱篇，條目抓取待逐源開啟，暫不抓取。",
-        "en-US": "Registers an RSS feed address as a subscription note; item fetching is not enabled yet.",
-        "ja-JP": "RSSフィードアドレスを購読ノートとして登録。記事取得はまだ有効ではありません。",
-        "ko-KR": "RSS 피드 주소를 구독 노트로 등록합니다. 항목 가져오기는 아직 활성화되지 않았습니다."
+        "zh-CN": "保存 RSS 订阅地址，并建一篇订阅笔记。目前只登记地址，不抓取文章。",
+        "zh-TW": "保存 RSS 訂閱地址，並建一篇訂閱筆記。目前只登記地址，不抓取文章。",
+        "en-US": "Saves an RSS feed address and creates a subscription note. For now it only records the address and does not fetch articles.",
+        "ja-JP": "RSS フィードのアドレスを保存し、購読ノートを作成します。現在はアドレスを記録するだけで記事は取得しません。",
+        "ko-KR": "RSS 구독 주소를 저장하고 구독 노트를 만듭니다. 지금은 주소만 기록하며 글은 가져오지 않습니다."
       },
       "config": [
         {
@@ -1468,7 +1468,7 @@
     {
       "apiVersion": "1.0",
       "author": "Moment 官方",
-      "description": "登记网页来源建剪藏篇骨架，正文抓取待逐站开启，暂不抓取全文。",
+      "description": "保存网页地址，并建一篇剪藏笔记。目前只登记地址，不抓取正文。",
       "id": "app.moment.official.web-clip",
       "name": "网页剪藏连接器",
       "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
@@ -1490,11 +1490,11 @@
         "ko-KR": "웹 클립 커넥터"
       },
       "descriptionI18n": {
-        "zh-CN": "登记网页来源建剪藏篇骨架，正文抓取待逐站开启，暂不抓取全文。",
-        "zh-TW": "登記網頁來源建剪藏篇骨架，正文抓取待逐站開啟，暫不抓取全文。",
-        "en-US": "Registers a web page source as a clip note skeleton; full-text fetching is not enabled yet.",
-        "ja-JP": "Webページの出典をクリップノートの骨格として登録。全文取得はまだ有効ではありません。",
-        "ko-KR": "웹페이지 출처를 클립 노트 골격으로 등록합니다. 본문 가져오기는 아직 활성화되지 않았습니다."
+        "zh-CN": "保存网页地址，并建一篇剪藏笔记。目前只登记地址，不抓取正文。",
+        "zh-TW": "保存網頁地址，並建一篇剪藏筆記。目前只登記地址，不抓取正文。",
+        "en-US": "Saves a web page address and creates a clipping note. For now it only records the address and does not fetch the page text.",
+        "ja-JP": "ウェブページのアドレスを保存し、クリッピングノートを作成します。現在はアドレスを記録するだけで本文は取得しません。",
+        "ko-KR": "웹페이지 주소를 저장하고 스크랩 노트를 만듭니다. 지금은 주소만 기록하며 본문은 가져오지 않습니다."
       },
       "config": [
         {
