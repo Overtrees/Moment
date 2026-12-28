@@ -9179,16 +9179,23 @@ for bad in ("column-count", "column-rule", "column-gap: 0",
             'data-editor-column="right"] {\n    padding-left: 16px'):
     if bad in css:
         fail.append("independent 旧几何残留 " + bad)
-# 负对照：锁滚类改动回潮即红（用户口径不动外层机制/
-# 安全区/栏几何）；定高旧形保持原样
+# 改判（2026-12-28 Safari 双栏页眉/底部实心栏
+# 根治）：满高栏视口+顶/底距移栏内，pad 纵向
+# 归零认 :has 直子判别；旧中间带定高（187/
+# 内容顶+底距扣高）回潮即红。外层锁滚仍禁。
 for bad in (".detail:has(> .editor-pad > .editor-body.is-independent-scroll)",
             "body:has(.editor-body.is-independent-scroll)",
-            ".editor-pad:has(> .editor-body.is-independent-scroll)"):
+            "100dvh - 187px",
+            "100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad)",
+            "100dvh - var(--landscape-chrome-top) - var(--landscape-bottom-pad)"):
     if bad in css:
-        fail.append("锁滚类改动残留 " + bad)
-chrome_px = 187
-if f"100dvh - {chrome_px}px" not in css:
-    fail.append("双栏定高旧形被改动（本线不动栏几何）")
+        fail.append("实心栏旧形/锁滚残留 " + bad)
+for needle in (".editor-pad:has(> .editor-body.is-independent-scroll)",
+               "height: 100dvh;",
+               "padding-top: calc(env(safe-area-inset-top) + var(--landscape-content-top));",
+               "background-position: 0 calc(env(safe-area-inset-top) + var(--landscape-content-top));"):
+    if needle not in css:
+        fail.append("满高双栏缺 " + needle)
 if css.count("background-color: var(--mn-root-bg, var(--primary-bg));") < 2:
     fail.append("双栏正文/栏根色背景收敛缺失")
 for needle in ("outer scrollbar indicator hidden",
@@ -9204,6 +9211,8 @@ for needle in ("852 divider centered single line gap intact",
                # 改判（2026-12-28 缘距70对称）：左右缘距屏
                # 恒 70、右钮净空 12，旧左内距 16 退役。
                "852 edges symmetric 70 clearance 12",
+               "852 independent full height no solid bars",
+               "852 content scrolls under header and bottom bands",
                "812 dual unreachable single column",
                "1280 independent geometry equals flow",
                "1280 quote fills column",

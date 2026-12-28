@@ -92,7 +92,13 @@ const geo = (page) => page.evaluate(() => {
   const listRow = document.querySelector('.list-row');
   return {
     cls: body.className,
-    bodyX: br.x, bodyW: br.width, bodyRight: br.right, bodyCx: br.x + br.width / 2,
+    bodyX: br.x, bodyY: br.y, bodyW: br.width, bodyH: br.height, bodyRight: br.right, bodyCx: br.x + br.width / 2,
+    colY: cols.map((c) => c.getBoundingClientRect().y),
+    colH: cols.map((c) => c.getBoundingClientRect().height),
+    firstTop: cols.length && cols[0].firstElementChild
+      ? cols[0].firstElementChild.getBoundingClientRect().top : -1,
+    bgSize: getComputedStyle(body).backgroundSize,
+    bgPos: getComputedStyle(body).backgroundPosition,
     colW: cols.map((c) => c.getBoundingClientRect().width),
     colX: cols.map((c) => c.getBoundingClientRect().x),
     gap: cols.length === 2
@@ -135,6 +141,31 @@ const geo = (page) => page.evaluate(() => {
       && Math.abs((852 - g.bodyRight) - 70) <= 1, JSON.stringify(g));
   ok('852 column scrollbar hidden no gutter',
     g.colScrollbar === 'none' && g.htmlGutter === 'auto', JSON.stringify(g));
+  // 实心栏根治（2026-12-28 Safari 真机）：栏视口
+  // 满高、首行起内容顶 90、分隔线只铺 90–361；
+  // 滚动后内容透出页眉带（首块顶 <90）与底带
+  // （可见块底 >361），旧中间带容器两项皆裁。
+  ok('852 independent full height no solid bars',
+    Math.abs(g.bodyY) <= 1 && Math.abs(g.bodyH - 393) <= 1
+      && g.colY.every((y) => Math.abs(y) <= 1)
+      && g.colH.every((h) => Math.abs(h - 393) <= 1)
+      && Math.abs(g.firstTop - 90) <= 2, JSON.stringify(g));
+  const scrolled = await page.evaluate(async () => {
+    const col = document.querySelector('.editor-column');
+    col.scrollTop = 240;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const first = col.firstElementChild.getBoundingClientRect();
+    const visible = [...col.children].map((e) => e.getBoundingClientRect())
+      .filter((r) => r.bottom > 0 && r.top < 393);
+    return {
+      scrollTop: col.scrollTop, firstTop: first.top,
+      maxVisibleBottom: Math.max(...visible.map((r) => r.bottom)),
+    };
+  });
+  console.log('852 scrolled', JSON.stringify(scrolled));
+  ok('852 content scrolls under header and bottom bands',
+    scrolled.scrollTop > 200 && scrolled.firstTop < 90
+      && scrolled.maxVisibleBottom > 361, JSON.stringify(scrolled));
   ok('852 no page errors', errors.length === 0, errors.join('|'));
   await ctx.close();
 }

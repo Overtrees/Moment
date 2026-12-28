@@ -1240,14 +1240,26 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   html:has(.editor-body.is-independent-scroll)::-webkit-scrollbar {
     display: none;
   }
+  /* 独立双栏满高（2026-12-28 Safari 真机页眉/
+     底部实心栏根治，与 iOS 同构）：顶/底距移入
+     栏内滚动内容，栏视口满幅、内容滚到玻璃页
+     眉下透出不截断；旧形容器只占中间带（顶距
+     在视口外），带外整幅实心、内容在带边硬裁。
+     pad 纵向内距归零只留横向缘距，单列/flow
+     pad 账不变。 */
+  .editor-pad:has(> .editor-body.is-independent-scroll) {
+    height: 100dvh;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
   .editor-spread > .editor-body.is-independent-scroll {
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(28px, 3.2vw, 52px);
-    height: max(200px, calc(100dvh - 187px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    height: 100%;
     min-height: 0;
-    max-height: calc(100dvh - 187px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: 100%;
     overflow: hidden;
     /* 漏色收敛：正文/栏底恒认根色单源，scrollbar-
        gutter 预留带与栏底 padding 区不露透明底。 */
@@ -1256,6 +1268,9 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        旧左栏 border-right 落栏右缘、偏中线 gap/2。 */
     background-image: linear-gradient(to right, transparent calc(50% - 0.5px), var(--border-color) calc(50% - 0.5px), var(--border-color) calc(50% + 0.5px), transparent calc(50% + 0.5px));
     background-repeat: no-repeat;
+    /* 非横屏分隔线全高（iOS 内收恒 0 同账）；
+       横屏段改只铺正文区。 */
+    background-size: 100% 100%;
     padding: 0;
   }
   .editor-spread > .editor-body.is-independent-scroll > .editor-column {
@@ -1270,9 +1285,16 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     overscroll-behavior-y: contain;
     background-color: var(--mn-root-bg, var(--primary-bg));
     scrollbar-width: none;
-    scroll-padding-block: 12px calc(24px + var(--mn-kb-h, 0px));
-    padding-top: 4px;
-    padding-bottom: calc(24px + var(--mn-kb-h, 0px));
+    /* 揭示顶界认内容顶+8（与 iOS followCaret
+       同账），否则光标滚入页眉玻璃下被盖。 */
+    scroll-padding-block: calc(env(safe-area-inset-top) + 155px * var(--chrome-scale) + 8px) calc(24px + var(--mn-kb-h, 0px));
+    padding-top: calc(env(safe-area-inset-top) + 155px * var(--chrome-scale));
+    padding-bottom: calc(env(safe-area-inset-bottom) + 24px + var(--mn-kb-h, 0px));
+  }
+  /* 横幅在场底距追加同 pad 账（双栏底距 24
+     档，横屏段另认 32）。 */
+  body.mn-banner-present .editor-spread > .editor-body.is-independent-scroll > .editor-column {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 24px + var(--mn-kb-h, 0px) + var(--mn-banner-h, 0px) + var(--mn-bottom-slot-lift, 0px) + 16px);
   }
   .editor-spread > .editor-body.is-independent-scroll > .editor-column::-webkit-scrollbar {
     display: none;
@@ -1583,10 +1605,10 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
     /* 呼吸档（2026-12-28 定版）：坞顶距 14、
        坞高 64（头像/胶囊同高）、内容顶 90、
        底距 32，令牌单源 tokens --landscape-*；
-       分隔线背景只铺正文区（independent 容
-       器起于内容顶、高 = 视口 − 内容顶 − 底
-       距，线 90–361 与首行持平），flow 线
-       在正文盒内同账。 */
+       分隔线背景只铺正文区（independent 满
+       高容器内 background-size/position 定
+       线 90–361 与首行持平），flow 线在正
+       文盒内同账。 */
     .editor-title-dock { top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }
     .editor-title-dock .editor-title-meta { display: none; }
     .editor-avatar-button { width: var(--landscape-dock-h); height: var(--landscape-dock-h); }
@@ -1603,26 +1625,27 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
         .editor-pad { padding-left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }
         .editor-title-dock { left: max(7px, calc(var(--landscape-body-edge) - var(--rail-safe-left))); }
     }
-    .editor-spread > .editor-body.is-independent-scroll { height: max(200px, calc(100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: calc(100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-    /* 栏内首行与线顶同起内容顶（旧栏顶内距
-       4 致首行低线顶 4 退役）；栏底距呼吸档
-       32 与单列/flow 同账。 */
-    .editor-spread > .editor-body.is-independent-scroll > .editor-column { padding-top: 0; padding-bottom: calc(var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); scroll-padding-block: 12px calc(var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); }
+    /* 满高栏视口（实心栏根治）：分隔线只铺正
+       文区（线顶=内容顶与首行持平、线底距屏
+       32），线不穿页眉/底带；栏顶/底距入栏内。 */
+    .editor-spread > .editor-body.is-independent-scroll { height: 100%; max-height: 100%; background-size: 100% calc(100% - env(safe-area-inset-top) - var(--landscape-content-top) - env(safe-area-inset-bottom) - var(--landscape-bottom-pad)); background-position: 0 calc(env(safe-area-inset-top) + var(--landscape-content-top)); }
+    .editor-spread > .editor-body.is-independent-scroll > .editor-column { padding-top: calc(env(safe-area-inset-top) + var(--landscape-content-top)); padding-bottom: calc(env(safe-area-inset-bottom) + var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); scroll-padding-block: calc(env(safe-area-inset-top) + var(--landscape-content-top) + 8px) calc(var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); }
+    body.mn-banner-present .editor-spread > .editor-body.is-independent-scroll > .editor-column { padding-bottom: calc(env(safe-area-inset-bottom) + var(--landscape-bottom-pad) + var(--mn-kb-h, 0px) + var(--mn-banner-h, 0px) + var(--mn-bottom-slot-lift, 0px) + 16px); }
     /* 横屏输入态（2026-12-28 真机双栏打字几乎不可用，
        与 iOS 同账）：正文键盘在位（html.mn-kb-open，
        core.js syncKbVar 写、标题编辑不入）标题坞让位
        隐藏、内容顶回收 90→14（坞顶距令牌），可见带
-       约 54→约 130px；栏高随内容顶回收扩、栏底恒
-       视口−32 不变。scroll-padding 底纠倒置：栏底
-       361、带底 393−kb、目标光标底带底−12 ⇒ 底
-       padding = kb−20（旧 32+kb 过推 52、目标区负
-       高光标压坞下）；顶 padding 认回收后内容顶+8。
+       约 54→约 130px；栏视口满高不变、栏内顶距
+       随回收。scroll-padding 底认满高栏底：带底
+       393−kb、目标光标底带底−12 ⇒ 底 padding =
+       kb+12（旧中间带栏底 361 的 kb−20 随实心栏
+       根治退役）；顶 padding 认回收后内容顶+8。
        html 整页层同账（单列/flow 横屏同病）。 */
     html.mn-kb-open .editor-title-dock { visibility: hidden; }
     html.mn-kb-open .editor-pad { padding-top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); }
     html.mn-kb-open { scroll-padding-block: calc(env(safe-area-inset-top) + var(--landscape-chrome-top) + 8px) calc(12px + var(--mn-kb-h, 0px)); }
-    html.mn-kb-open .editor-spread > .editor-body.is-independent-scroll { height: max(200px, calc(100dvh - var(--landscape-chrome-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: calc(100dvh - var(--landscape-chrome-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-    html.mn-kb-open .editor-spread > .editor-body.is-independent-scroll > .editor-column { scroll-padding-block: calc(var(--landscape-chrome-top) + 8px) max(12px, calc(var(--mn-kb-h, 0px) - 20px)); }
+    html.mn-kb-open .editor-spread > .editor-body.is-independent-scroll { height: 100%; max-height: 100%; background-size: 100% calc(100% - env(safe-area-inset-top) - var(--landscape-chrome-top) - env(safe-area-inset-bottom) - var(--landscape-bottom-pad)); background-position: 0 calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); }
+    html.mn-kb-open .editor-spread > .editor-body.is-independent-scroll > .editor-column { padding-top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); scroll-padding-block: calc(env(safe-area-inset-top) + var(--landscape-chrome-top) + 8px) calc(var(--mn-kb-h, 0px) + 12px); }
     /* 斜杠/原子浮层宽钳扣两侧 inset（定位钳制认
        --mn-safe-* 真值，见 core.js safeInsets）。 */
     .mn-atom-editor-wrap { max-width: calc(100vw - 16px - var(--rail-safe-left) - var(--rail-safe-right)); }
