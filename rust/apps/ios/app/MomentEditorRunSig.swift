@@ -323,6 +323,11 @@ extension RunCoordinator {
                 }
                 if !folded
                     && tv.bounds.height >= fs0 * 2 {
+                    // 同行早退仍盖组字心跳重臂跟
+                    // 随（节流单点在 EditorModel，
+                    // 不量 caretRect）：输入行在
+                    // 带外时跟随不触发饥饿。
+                    self.editor?.noteComposeHeartbeat()
                     self.composeFlushBypass = false
                     return
                 }
@@ -468,87 +473,141 @@ extension RunCoordinator {
             && selLoc < commitEnd
     }
     /// 提交拍 caret 显示重断言判据（景直测
-    /// 面）：sel 精确落上屏末位且本轮组字
-    /// 曾 lag 或曾折行（帧高冻结增高、上屏
-    /// 布局塌缩）即重断言——2026-12-28
-    /// 真机 280 竖屏长 marked 320/折行
-    /// 13 轮 maxLag=0、sel=269 精确，旧
-    /// 判据只认 lag 致 commit-skip、caret
-    /// 显示帧停文末左侧复现。短组字零
-    /// lag 零折行不扰（负对照）。
+    /// 面）：sel 精确落上屏末位即重断言，
+    /// 不再认 lag/折行门——281 真机竖屏快
+    /// 速拼音短组字上屏仍停文末字左侧：
+    /// 同行不折行、选区回调合并使 maxLag
+    /// 采样为 0，73bd09e8 的 lag∨folds
+    /// 门恒 commit-skip，显示帧与 sel 数
+    /// 值分叉无门可判（分叉本身不可观测，
+    /// 门控即漏网）。提交拍恒重断言成本一
+    /// 次选区通知/提交；sel 已移位/非零选
+    /// 区负对照必拒（用户已移光标不扰）。
     static func composeCommitReassert(
-        selLoc: Int, selLen: Int, commitEnd: Int,
-        maxLag: Int, folds: Int
+        selLoc: Int, selLen: Int, commitEnd: Int
     ) -> Bool {
         selLen == 0 && selLoc == commitEnd
-            && (maxLag > 0 || folds > 0)
     }
     func fixComposeCommitCaret(_ tv: UITextView) {
         let folds = composeFolds
+        let maxLag = composeMaxLag
         defer { lastMarkedLen = 0; composeMaxLag = 0 }
-        guard let end = Self.composeCommitEnd(
-            markedStart: lastMarkedStart,
-            markedLen: lastMarkedLen,
-            markedStorageLen: lastMarkedStorageLen,
-            storageLen: tv.textStorage.length),
-              end <= tv.textStorage.length
+        (tv as? EditorTextView)?
+            .fixComposeCommitCaret(
+                src: "editor-caret",
+                maxLag: maxLag, folds: folds)
+    }
+}
+
+extension EditorTextView {
+    /// 选区重断言单点（外查采纳：Apple
+    /// UITextInputDelegate 指引——外部选区
+    /// 变更须 selectionWill/DidChange 成对
+    /// 通知系统输入面；同值 selectedRange
+    /// 裸赋值可被去重、caret 显示帧不重查
+    /// caretRect）。新鲜 UITextRange 对象
+    /// + 成对通知，系统据此重绘 caret。
+    /// 只在 marked 已清时调用（组字期零自
+    /// 研选区写入 census 不变）。
+    func reassertCaret(at end: Int) {
+        guard markedTextRange == nil,
+              let pos = position(
+                from: beginningOfDocument,
+                offset: end),
+              let range = textRange(
+                from: pos, to: pos)
+        else { return }
+        inputDelegate?.selectionWillChange(self)
+        selectedTextRange = range
+        inputDelegate?.selectionDidChange(self)
+    }
+    /// 提交拍 caret 校正双面单点（游程/块
+    /// 面共用，旧块面零校正漏网）：同步相
+    /// 在提交拍内即重断言（快速连选下一
+    /// marked 起前显示帧先落位），defer 相
+    /// 在 flush 重涂/帧高塌缩后二次重断言
+    /// 防塌缩盖回；defer 被新组字/移光标
+    /// 吞必记 drop 行带 reason（旧静默
+    /// return 致真机日志不可判），新组字
+    /// 提交拍恒重断言自愈收口。affinity
+    /// 只记账不改写（backward 显示在前字
+    /// 右侧、非末字左侧成因，外查判别）。
+    func fixComposeCommitCaret(
+        src: String, maxLag: Int = 0,
+        folds: Int = 0
+    ) {
+        let start = composeMarkedStart
+        let markedLen = composeMarkedLen
+        defer { composeMarkedLen = 0 }
+        guard let end = RunCoordinator
+            .composeCommitEnd(
+                markedStart: start,
+                markedLen: markedLen,
+                markedStorageLen:
+                    composeMarkedStorageLen,
+                storageLen: textStorage.length),
+              end <= textStorage.length
         else {
             DiagLog.shared.log(.info,
                 "EDIT caret commit-skip "
-                + "sel=\(tv.selectedRange.location) "
-                + "selLen=\(tv.selectedRange.length) "
-                + "start=\(lastMarkedStart) "
-                + "markedLen=\(lastMarkedLen) "
-                + "maxLag=\(composeMaxLag) "
-                + "src=editor-caret")
+                + "sel=\(selectedRange.location) "
+                + "selLen=\(selectedRange.length) "
+                + "start=\(start) "
+                + "markedLen=\(markedLen) "
+                + "maxLag=\(maxLag) folds=\(folds) "
+                + "reason=no-end src=\(src)")
             return
         }
-        let sel = tv.selectedRange
-        let lagFix = Self.composeCommitLagFix(
-            selLoc: sel.location, selLen: sel.length,
-            markedStart: lastMarkedStart,
-            commitEnd: end)
-        // sel 已精确但本轮组字期 lag>0 或折行
-        // >0：系统 caret 绘制帧可停在滞后位
-        // （256 显示左侧、数值对；280 零 lag
-        // 折行 13 轮同症），同值重断言选区真
-        // 值单点刷新系统 caret。重断言 defer
-        // 至下一 runloop：本拍其后 flush 属性
-        // 重涂+handleLayout 帧高塌缩，同步重
-        // 断言的 caret 帧仍会被塌缩布局盖回
-        // 陈旧位；defer 拍守卫 sel 仍落末位
-        // 且 marked 已清，用户已移光标不扰。
-        let reassert = !lagFix && Self
+        let sel = selectedRange
+        let lagFix = RunCoordinator
+            .composeCommitLagFix(
+                selLoc: sel.location,
+                selLen: sel.length,
+                markedStart: start,
+                commitEnd: end)
+        let reassert = !lagFix && RunCoordinator
             .composeCommitReassert(
                 selLoc: sel.location,
-                selLen: sel.length, commitEnd: end,
-                maxLag: composeMaxLag, folds: folds)
+                selLen: sel.length,
+                commitEnd: end)
         guard lagFix || reassert else {
             DiagLog.shared.log(.info,
                 "EDIT caret commit-skip "
                 + "sel=\(sel.location) "
                 + "selLen=\(sel.length) "
-                + "start=\(lastMarkedStart) "
-                + "markedLen=\(lastMarkedLen) "
-                + "maxLag=\(composeMaxLag) "
-                + "folds=\(folds) "
-                + "src=editor-caret")
+                + "start=\(start) "
+                + "markedLen=\(markedLen) "
+                + "maxLag=\(maxLag) folds=\(folds) "
+                + "commitEnd=\(end) "
+                + "reason=sel-moved src=\(src)")
             return
         }
-        if lagFix {
-            tv.selectedRange = NSRange(
-                location: end, length: 0)
-        }
-        let maxLag = composeMaxLag
-        DispatchQueue.main.async { [weak tv] in
-            guard let tv, tv.markedTextRange == nil,
-                  tv.selectedRange.location == end,
-                  tv.selectedRange.length == 0
-            else { return }
-            let cr = tv.position(
-                from: tv.beginningOfDocument,
+        // 同步相：提交拍内落位，快速连续上
+        // 屏时下一 marked 起前显示帧已正。
+        reassertCaret(at: end)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let marked = self.markedTextRange != nil
+            let nowSel = self.selectedRange
+            guard !marked,
+                  nowSel.location == end,
+                  nowSel.length == 0
+            else {
+                DiagLog.shared.log(.info,
+                    "EDIT caret commit-reassert-drop "
+                    + "commitEnd=\(end) "
+                    + "sel=\(nowSel.location) "
+                    + "selLen=\(nowSel.length) "
+                    + "marked=\(marked ? 1 : 0) "
+                    + "reason="
+                    + "\(marked ? "new-marked" : "sel-moved") "
+                    + "src=\(src)")
+                return
+            }
+            let cr = self.position(
+                from: self.beginningOfDocument,
                 offset: end)
-                .map { tv.caretRect(for: $0) }
+                .map { self.caretRect(for: $0) }
                 ?? .zero
             DiagLog.shared.log(.info,
                 (lagFix
@@ -560,13 +619,14 @@ extension RunCoordinator {
                 + "maxLag=\(maxLag) folds=\(folds) "
                 + "caretX=\(Int(cr.minX)) "
                 + "caretY=\(Int(cr.minY)) "
-                + "aff=\(tv.selectionAffinity == .backward ? "b" : "f") "
-                + "src=editor-caret")
-            tv.selectedRange = NSRange(
-                location: end, length: 0)
+                + "aff=\(self.selectionAffinity == .backward ? "b" : "f") "
+                + "src=\(src)")
+            self.reassertCaret(at: end)
         }
     }
+}
 
+extension RunCoordinator {
     /// caretRect 降频判据（243，景直测面）：
     /// 首查恒 due，marked 增长满 6 字再查。
     static func composeCaretCheckDue(

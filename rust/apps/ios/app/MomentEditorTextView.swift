@@ -40,6 +40,12 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 块交接）。RunTextView.makeUIView 注入、
     /// dismantle 时清。
     weak var runCoordinator: RunCoordinator?
+    /// 组字末态账（双面单源，RunSig 提交拍
+    /// caret 校正消费）：setMarkedText 写者点
+    /// 记录，游程/块面同账不分叉。
+    var composeMarkedStart = 0
+    var composeMarkedLen = 0
+    var composeMarkedStorageLen = 0
     /// 布局回调钩（游程量测面）：RunTextView 注入
     /// ——layoutSubviews 后由 RunCoordinator 做
     /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
@@ -303,6 +309,17 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         let t0 = CFAbsoluteTimeGetCurrent()
         super.setMarkedText(markedText, selectedRange: selectedRange)
         runCoordinator?.msMarked += (CFAbsoluteTimeGetCurrent()-t0)*1000
+        // 末态账写者点：marked 在途逐拍刷新
+        // （连换/部分上屏同账），提交拍以存储
+        // 长差派生上屏末位；清 marked 不清账，
+        // 提交消费后由校正单点清零。
+        if let mr = markedTextRange {
+            composeMarkedStart = offset(
+                from: beginningOfDocument, to: mr.start)
+            composeMarkedLen = offset(
+                from: mr.start, to: mr.end)
+            composeMarkedStorageLen = textStorage.length
+        }
     }
     override func draw(_ rect: CGRect) {
         let t0 = CFAbsoluteTimeGetCurrent()

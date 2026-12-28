@@ -7,7 +7,39 @@ import Foundation
 import SwiftUI
 import UIKit
 
+extension EditorModel {
+    /// 组字心跳重臂跟随（双栏看不到输入栏
+    /// 根治）：组字同行拍 flush 早退跳过
+    /// noteCaret、caretScrollSig 恒不变，
+    /// 输入行沉键盘下/顶出带外时跟随触发
+    /// 饥饿、重试耗尽无重臂。心跳只盖光标
+    /// 事件戳（节流 0.3s、不量 caretRect
+    /// 不加重组字 lag），followCaret 据真
+    /// 矩形裁决、在带内 delta=0 静默。
+    static func composeHeartbeatDue(
+        now: TimeInterval,
+        lastEventAt: TimeInterval
+    ) -> Bool { now - lastEventAt > 0.3 }
+    func noteComposeHeartbeat() {
+        let now = CFAbsoluteTimeGetCurrent()
+        guard Self.composeHeartbeatDue(
+            now: now, lastEventAt: caretEventAt)
+        else { return }
+        caretEventAt = now
+    }
+}
+
 extension EditorView {
+    /// 跟随行键单点（景直测面）：编辑块不
+    /// 在行单元表（图文卡内文/原子子编辑）
+    /// 时回落块 id 本身——行键只作日志/重
+    /// 试键、推滚认 delta 直调，旧 guard
+    /// 认 nil 静默整链不跑（双栏输入栏不
+    /// 可见漏网面）。
+    static func followCaretKey(
+        rowKey: String?, blockId: String
+    ) -> String { rowKey ?? blockId }
+
 
     /// 滚动跟随 1pt 底标记（各滚动面一份，id
     /// 按面名区分防 scrollTo 串面）：锚对象恒为
@@ -78,13 +110,31 @@ extension EditorView {
                      surface: String,
                      scope: Range<Int>?,
                      reason: CaretFollowReason = .caret) {
-        guard let key = caretRowKey,
-              let bid = editor.editingBlockId
+        guard let bid = editor.editingBlockId
                 ?? editor.focusBlockId,
               let idx = editor.blocks.firstIndex(
                 where: { $0.id == bid })
-        else { return }
+        else {
+            DiagLog.shared.logOnce(
+                "caret-reveal-noblock-\(surface)",
+                .info,
+                "EDIT caret reveal skip surface="
+                + "\(surface) reason=no-block "
+                + "src=editor-caret")
+            return
+        }
+        let key = Self.followCaretKey(
+            rowKey: caretRowKey, blockId: bid)
         if let scope, !scope.contains(idx) {
+            // 本栏不含编辑块属正常分工（另一
+            // 栏同签名触发承接），只 trace 记
+            // 账不刷屏；两栏皆不含时日志可判。
+            DiagLog.shared.logOnce(
+                "caret-reveal-scope-\(surface)-\(bid)",
+                .trace,
+                "EDIT caret reveal skip surface="
+                + "\(surface) reason=scope "
+                + "idx=\(idx) src=editor-caret")
             return
         }
         if reason == .keyboard,
@@ -104,7 +154,22 @@ extension EditorView {
         }
         guard let win = ui.scrollWinByKey[surface],
               win.height > 0
-        else { return }
+        else {
+            // 滚动面窗位未注册（双栏重建首帧
+            // 竞态）：有界重试等注册，不静默
+            // 整链丢弃；异常必记行带面名。
+            DiagLog.shared.logOnce(
+                "caret-reveal-nowin-\(surface)-\(key)",
+                .info,
+                "EDIT caret reveal retry surface="
+                + "\(surface) reason=no-win "
+                + "key=\(key) src=editor-caret")
+            scheduleFollowRetry(
+                proxy, surface: surface,
+                scope: scope, reason: reason,
+                key: key)
+            return
+        }
         // offset 重置守卫入口拍（219）：量测
         // 前先同拍恢复被语义位置重置的
         // offset，量测不认重置后窗位；探针
@@ -257,15 +322,24 @@ extension EditorView {
                 != sampleKey {
                 ui.followTransientKeyByKey[surface]
                     = sampleKey
-                ui.followTransientSinceByKey[surface]
-                    = now
+                // 首见时刻不随样本跳变重置：快
+                // 速打字逐键改 rowBottom 旧账恒
+                // 重置稳定计时、整行在顶线之上
+                // 永不接受拉回（输入栏不可见）。
+                // 过渡总窗封顶 0.6s 后认合法上
+                // 方照常拉回，见下方 stableMs。
+                if (ui.followTransientSinceByKey[
+                    surface] ?? 0) <= 0 {
+                    ui.followTransientSinceByKey[
+                        surface] = now
+                }
             }
             let stableMs = Int(
                 (now - (ui.followTransientSinceByKey[surface] ?? now))
                     * 1000)
             let budgetLast =
                 ui.followRetryLeftByKey[surface] == 1
-            if stableMs < 200, !budgetLast {
+            if stableMs < 600, !budgetLast {
                 DiagLog.shared.logOnce(
                     "caret-transient-hold-\(surface)"
                         + "-\(key)-\(Int(rowBottom))"
@@ -308,8 +382,10 @@ extension EditorView {
                 + "budgetLast=\(budgetLast ? 1 : 0) "
                 + "src=editor-caret")
             ui.followTransientKeyByKey[surface] = ""
+            ui.followTransientSinceByKey[surface] = 0
         } else {
             ui.followTransientKeyByKey[surface] = ""
+            ui.followTransientSinceByKey[surface] = 0
         }
         // 容差 0.5：行底恰停目标线/行顶恰停顶
         // 线不算未达标（真机 delta=0 零推开链

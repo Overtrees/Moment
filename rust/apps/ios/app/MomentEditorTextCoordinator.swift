@@ -524,10 +524,19 @@ extension BlockTextView {
                 // 作用、提交/取消拍由首个 unmarked
                 // didChange 单点消费。
                 wasComposing = true
+                parent.editor?.noteComposeHeartbeat()
             }
             guard tv.markedTextRange == nil else { return }
             let commitTransition = wasComposing
             wasComposing = false
+            // 提交拍 caret 校正双面同账（旧块面
+            // 零校正、快速上屏光标停末字左侧漏
+            // 网；单点在 EditorTextView）。
+            if commitTransition {
+                (tv as? EditorTextView)?
+                    .fixComposeCommitCaret(
+                        src: "editor-caret-block")
+            }
             // 输入延迟量测记点（量测口径统一批）：
             // 此处 = 变更提交点（组字中间态已在上
             // 方守卫早退、与 Web 非组字输入同语

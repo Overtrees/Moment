@@ -404,14 +404,28 @@ extension AuditMdRunner {
                 && lf(7664, 0, 7369, 7665) && lf(7661, 0, 7369, 7665)
                 && !lf(7665, 0, 7369, 7665) && !lf(7300, 0, 7369, 7665)
                 && !lf(7664, 5, 7369, 7665) && !lf(7666, 0, 7369, 7665)
-                // 280 零 lag 折行轮 sel 精确仍
-                // 重断言；短组字零 lag 零折行、
-                // sel 已移位、非零选区负对照拒。
-                && ra(269, 0, 269, 0, 13)
-                && ra(269, 0, 269, 2, 0)
-                && !ra(269, 0, 269, 0, 0)
-                && !ra(268, 0, 269, 0, 13)
-                && !ra(269, 1, 269, 0, 13)
+                // 281 竖屏快速短组字零 lag 零
+                // 折行 sel 精确恒重断言（门控
+                // 退役）；sel 已移位、非零选区
+                // 负对照必拒。
+                && ra(269, 0, 269)
+                && ra(12, 0, 12)
+                && !ra(268, 0, 269)
+                && !ra(270, 0, 269)
+                && !ra(269, 1, 269)
+                // 双栏跟随行键回落+组字心跳节
+                // 流（负对照：行键在位不回落、
+                // 节流窗内不重臂）。
+                && EditorView.followCaretKey(
+                    rowKey: nil, blockId: "b1")
+                    == "b1"
+                && EditorView.followCaretKey(
+                    rowKey: "run-x", blockId: "b1")
+                    == "run-x"
+                && EditorModel.composeHeartbeatDue(
+                    now: 10, lastEventAt: 9)
+                && !EditorModel.composeHeartbeatDue(
+                    now: 10, lastEventAt: 9.9)
             self.log("caret-anchor compose-commit "
                 + "\(commitPass ? "PASS" : "FAIL") "
                 + "neg=\(!lf(7665, 0, 7369, 7665) ? 1 : 0)")
