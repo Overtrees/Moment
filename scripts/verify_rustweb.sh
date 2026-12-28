@@ -2887,9 +2887,14 @@ for frag in ("function safeInsets()",
              "setProperty('--mn-safe-right'"):
     if frag not in _core:
         bad("安全区真值单源缺失: %s" % frag)
-if _apply.count("const safe = safeInsets();") != 2 \
-        or "vw - width - 8 - safe.right" not in _apply:
-    bad("原子浮层钳制未认安全区真值（两处须同式）")
+# 面板认栏钳制批后安全区钳制收敛 placeAtomPanel 单点
+# （boundL/boundR 认 safe 真值、双调用同走），旧两处同式
+# 计数锁改判单点式，裸边距回潮即红。
+if _apply.count("const safe = safeInsets();") != 1 \
+        or "8 + safe.left" not in _apply \
+        or "vw - 8 - safe.right" not in _apply \
+        or _apply.count("placeAtomPanel(wrap, rect,") < 2:
+    bad("原子浮层钳制未认安全区真值（placeAtomPanel 单点双调用）")
 for frag in ('safe_var("--mn-safe-left")', 'safe_var("--mn-safe-right")',
              "vw - 24.0 - safe_left - safe_right"):
     if frag not in _render:
@@ -8063,8 +8068,15 @@ for needle in ("function focusHost(el)", "host.focus({ preventScroll: true })",
         fail.append("core 缺 " + needle[:50])
 if "requestCaretVisible('focus')" not in js["apply.js"]:
     fail.append("apply __mnFocus 未走 requestCaretVisible")
-if js["apply.js"].count("const band = vvBand();") != 2:
-    fail.append("apply 原子/面面板未双走 vvBand 钳制")
+# 面板认栏钳制批（2026-12-28）后原子/标记面板几何定位
+# 收敛 placeAtomPanel 单点、vvBand 钳制在单点内、两调用
+# 方（原子面/标记面）同走单点；旧「vvBand 两处」计数锁
+# 滞后改判单点+双调用，任一调用方绕过单点即红。
+_ap = js["apply.js"]
+if _ap.count("const band = vvBand();") != 1 or "const placeAtomPanel = (wrap, rect, anchorEl)" not in _ap:
+    fail.append("apply 面板 vvBand 钳制未收敛 placeAtomPanel 单点")
+if _ap.count("placeAtomPanel(wrap, rect,") < 2:
+    fail.append("apply 原子/面面板未双走 placeAtomPanel 单点")
 for name, src in js.items():
     if "hostOf(el).focus()" in src:
         fail.append(name + " 程序 focus 无 preventScroll 残留")

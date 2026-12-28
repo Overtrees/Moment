@@ -450,10 +450,12 @@ await p3.keyboard.press('Backspace');
 { const want = [
     { type: 'paragraph', text: '' },
     { type: 'image', text: '' },
+    { type: 'paragraph', text: 'bbbb' },
     { type: 'gallery', text: '' },
+    { type: 'paragraph', text: 'cccc' },
   ];
   const d = await waitDoc(p3, '键盘K5全选', docEq(want));
-  ok('K5b Ctrl+A 删除：全篇文本清空、原子原位存活', docEq(want)(d), JSON.stringify(d)); }
+  ok('K5b Ctrl+A 删除：只清焦点游程、余段与原子原位保留', docEq(want)(d), JSON.stringify(d)); }
 
 // K5c 头原子：Ctrl+A 只选图片后文本游程（k5c-1/2），
 // 删除并成一空段，首图片原位保留。
