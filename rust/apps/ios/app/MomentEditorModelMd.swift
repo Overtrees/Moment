@@ -517,7 +517,14 @@ extension EditorModel {
     /// 块行首（文本块/列表首项）；紧随为原子块
     /// 等无文本面时在其前落一新空段承接。MD
     /// 块本身保持渲染态、不入编辑；落焦经现行
-    /// focus 认领链弹键盘。
+    /// focus 认领链弹键盘。independent 双栏
+    /// 栏界截断（2026-12-28 双栏审计）：本块为
+    /// 左栏末块时下方空白/gap/MD 尾带点按不跳
+    /// 右栏行首，在本块后（即分界位）新建空段
+    /// 焦本栏——锚归一认 right 首存活块位置，
+    /// 新段插分界位即归左栏，锚名单不改写。
+    /// 单列/flow 不入截断（flow 分界重算登记、
+    /// 不强修），行为不变。
     func focusBelowMd(_ block: BlockState) {
         guard let i = blocks.firstIndex(
             where: { $0 === block }) else {
@@ -530,9 +537,18 @@ extension EditorModel {
                 + "-> stale-instance src=editor-md")
             return
         }
+        // 栏尾截断判据单点：independent 在位∧
+        // 紧随块即右栏首块。右栏为空（分界=文
+        // 末）时 i+1==count 走既有新建路、不重
+        // 复判；左栏为空无本块可锚，空栏热区
+        // 走 focusNewParagraph(at:)。
+        let atColumnTail = columnsActive
+            && twoPaneIndependent
+            && i + 1 < blocks.count
+            && i + 1 == columnBoundaryIndex
         var created = false
         let target: BlockState
-        if i + 1 < blocks.count {
+        if i + 1 < blocks.count, !atColumnTail {
             let next = blocks[i + 1]
             if next.isList {
                 target = next.itemStates.first ?? next
@@ -549,11 +565,32 @@ extension EditorModel {
         }
         DiagLog.shared.log(.info,
             "EDIT md below \(block.id) -> "
-            + "\(target.id)\(created ? " new" : "") src=editor-md")
+            + "\(target.id)\(created ? " new" : "")"
+            + "\(atColumnTail ? " col-tail" : "")"
+            + " src=editor-md")
         focusBlockId = target.id
         focusCaretEnd = false
         pendingCaretOffset = 0
         if created { scheduleSave() }
+    }
+
+    /// 空栏落焦（independent 栏内无块时热区点
+    /// 按）：在栏界位新建空段并焦之，归属随位
+    /// 置（左栏空插 0、右栏空插文末，锚归一同
+    /// focusBelowMd 栏尾口径）。仅空栏热区调
+    /// 用，非空栏恒走 focusBelowMd/空段直焦。
+    func focusNewParagraph(at index: Int) {
+        let p = BlockState(
+            node: Self.emptyParagraphNode())
+        let at = max(0, min(index, blocks.count))
+        blocks.insert(p, at: at)
+        DiagLog.shared.log(.info,
+            "EDIT md below empty-col -> \(p.id)"
+            + " new at=\(at) src=editor-md")
+        focusBlockId = p.id
+        focusCaretEnd = false
+        pendingCaretOffset = 0
+        scheduleSave()
     }
 
     /// 渲染态待办勾选（主线裁决③：勾选钮保持

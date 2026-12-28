@@ -8,6 +8,23 @@ import UIKit
 import UniformTypeIdentifiers
 
 extension EditorView {
+    /// 横屏输入态谓词单点（2026-12-28 真机
+    /// 双栏打字几乎不可用）：手机横屏∧键盘
+    /// 在位∧正文焦点在位。标题编辑不入
+    /// （坞须在位编辑标题）；页眉坞隐藏与
+    /// 内容顶回收同认本谓词，几何令牌在
+    /// DuoChrome.editorTopPad(inputBand:)。
+    var landscapeKbInputBand: Bool {
+        duoChrome.editorDockLandscapeCompact
+            && ui.kbVisible
+            && (editor.editingBlockId != nil
+                || editor.focusBlockId != nil)
+    }
+    var editorTopPadNow: CGFloat {
+        duoChrome.editorTopPad(
+            inputBand: landscapeKbInputBand)
+    }
+
     /// 正文区（单列/双栏分流；从 body 拆出以免
     /// 编译器类型检查超时）。
     @ViewBuilder
@@ -68,7 +85,8 @@ extension EditorView {
                         })
                 }
                 caretScrollMarker("single")
-                focusHotZone(slice: editor.blocks)
+                focusHotZone(
+                    range: 0..<editor.blocks.count)
                 backlinksSection
                     .padding(.top, 6)
             }
@@ -106,14 +124,14 @@ extension EditorView {
             // （键盘落定遮挡量，内容对键盘安全区免疫
             // 后的等价补偿；无键盘时恒 0、账面不变）。
             .frame(minHeight: max(0, ui.viewH
-                - duoChrome.editorTopPad
+                - editorTopPadNow
                 - duoChrome.editorBottomPad(dual: false)
                 + 4),
                    alignment: .top)
             .padding(.leading, duoChrome.editorContentLeadingPad)
             .padding(.trailing,
                      duoChrome.editorContentTrailingPad)
-            .padding(.top, duoChrome.editorTopPad)
+            .padding(.top, editorTopPadNow)
             .padding(.bottom,
                 duoChrome.editorBottomPad(dual: false)
                 + ui.kbPad)
@@ -296,8 +314,11 @@ extension EditorView {
                 (s.baseYByCol[col] ?? y) - y)
             let v = max(s.colY[0], s.colY[1])
             if v > s.maxScrollY { s.maxScrollY = v }
+            if moved {
+                noteUserScrollGesture(
+                    surface: "col\(col)")
+            }
             if abs(v - s.scrollY) > 0.5 {
-                noteUserScrollGesture()
                 s.scrollY = v
                 ScrollFrameMeter.shared.noteActivity(
                     source: "editor-scroll") {
@@ -350,7 +371,8 @@ extension EditorView {
             // 样改 offset，旧口径一律记手动、守卫
             // 误挡键盘路补推；只认真实拖拽手势期
             // （拖拽/追踪/惯性）的位置变化为手动。
-            noteUserScrollGesture()
+            noteUserScrollGesture(
+                surface: mode == 1 ? "flow" : "single")
             s.scrollY = v
             // 滚动帧量测起臂（fix_editor_
             // scrollperf，L1 编辑面判别）：与状态
@@ -400,19 +422,27 @@ extension EditorView {
     /// 手动滚动记账单点（单列/flow/逐栏共用）：
     /// 只认真实拖拽手势期（拖拽/追踪/惯性）的
     /// 位置变化，跟随动画窗内不记。
-    func noteUserScrollGesture() {
-        let userGesture = ui.scrollViewByKey
-            .values.contains {
-                $0.sv?.isDragging == true
-                    || $0.sv?.isTracking == true
-                    || $0.sv?.isDecelerating == true
-            }
+    func noteUserScrollGesture(surface: String) {
+        // 按面分键（双栏审计）：只认本面滚动
+        // 视图手势，滚另一栏不挡本栏跟随；
+        // 面板开着手动滚本栏同步刷新面板锚。
+        let sv = ui.scrollViewByKey[surface]?.sv
+        let userGesture = sv?.isDragging == true
+            || sv?.isTracking == true
+            || sv?.isDecelerating == true
         if userGesture,
            CFAbsoluteTimeGetCurrent()
-            > ui.followScrollUntil {
-            ui.userScrollAt =
+            > (ui.followScrollUntilByKey[surface]
+                ?? 0) {
+            ui.userScrollAtByKey[surface] =
                 CFAbsoluteTimeGetCurrent()
-            ui.kbVisibleAtUserScroll = ui.kbVisible
+            ui.kbVisibleAtUserScrollByKey[surface]
+                = ui.kbVisible
+            if editor.slashAnchorBlockId != nil
+                || editor.atomEdit != nil
+                || editor.linkFormBlockId != nil {
+                editor.refreshPanelAnchorAfterResize()
+            }
         }
     }
 
@@ -420,7 +450,8 @@ extension EditorView {
     /// 则在本行末块后新建空段），与行下缘点按同体。
     /// 复用 focusBelowMd（其分支已覆盖：下一块文本 →
     /// 落其行首；下一块原子/无下一块 → trailingParagraph
-    /// 新建），不另立第二套落点逻辑。
+    /// 新建；independent 左栏末行 gap 由其栏界截断在
+    /// 本栏新建、不跳右栏），不另立第二套落点逻辑。
     ///
     /// 无障碍：纯几何命中面、无独立语义（6pt 带不适合做
     /// VoiceOver 焦点），故 accessibilityHidden 收口；等价
@@ -462,14 +493,28 @@ extension EditorView {
     /// kbPad 单源派生不变不回双写残留）；
     /// 点按即时落焦（原生手势无 Web 的位移门/
     /// 触摸回声问题，手势内同步兑现、等价更优）。
-    /// slice = 本栏块切片；栏内无块回退全文末块。
-    func focusHotZone(slice: [BlockState])
+    /// range = 本栏块序区间（单列为全文）：锚恒
+    /// 取本栏末块，independent 栏尾新建由
+    /// focusBelowMd 栏界截断承接、空栏在栏界位
+    /// 新建（focusNewParagraph），不回退全文末
+    /// 块跳栏；单列/flow 空切片回退口径不变。
+    func focusHotZone(range: Range<Int>)
         -> some View {
         Color.clear
             .frame(minHeight: 220, maxHeight: .infinity)
             .contentShape(Rectangle())
             .onTapGesture {
-                let anchor = slice.last ?? editor.blocks.last
+                let lo = max(0, min(range.lowerBound,
+                                    editor.blocks.count))
+                let hi = max(lo, min(range.upperBound,
+                                     editor.blocks.count))
+                if lo == hi, editor.columnsActive,
+                   editor.twoPaneIndependent {
+                    editor.focusNewParagraph(at: lo)
+                    return
+                }
+                let anchor = editor.blocks[lo..<hi].last
+                    ?? editor.blocks.last
                 guard let anchor else { return }
                 // 末块已是空段（连点空白/回车留下的）：
                 // 直接聚焦它，避免空段堆积。
@@ -591,7 +636,7 @@ extension EditorView {
                         })
                 }
             }
-            focusHotZone(slice: Array(editor.blocks[range]))
+            focusHotZone(range: range)
             if showBacklinks {
                 backlinksSection
                     .padding(.top, 6)
@@ -703,7 +748,7 @@ extension EditorView {
             // viewH − 顶距 − 底距（横屏呼吸档
             // 90/32），热区吸收余高。
             let colMinH = max(0, ui.viewH
-                - duoChrome.editorTopPad
+                - editorTopPadNow
                 - duoChrome.editorBottomPad(dual: true))
             HStack(alignment: .top, spacing: 0) {
                 ScrollViewReader { proxy in
@@ -720,7 +765,7 @@ extension EditorView {
                     }
                     .padding(.trailing, half)
                     .padding(.top,
-                             duoChrome.editorTopPad)
+                             editorTopPadNow)
                     .padding(.bottom,
                         duoChrome.editorBottomPad(dual: true)
                         + ui.kbPad)
@@ -772,7 +817,7 @@ extension EditorView {
                 Rectangle().fill(T.borderSoft)
                     .frame(width: 1)
                     .padding(.top,
-                             duoChrome.dividerTopInset)
+                             duoChrome.dividerTopInset(inputBand: landscapeKbInputBand))
                     .padding(.bottom,
                              duoChrome.dividerBottomInset)
                 ScrollViewReader { proxy in
@@ -791,7 +836,7 @@ extension EditorView {
                     }
                         .padding(.leading, half)
                         .padding(.top,
-                                 duoChrome.editorTopPad)
+                                 editorTopPadNow)
                         .padding(.bottom,
                             duoChrome.editorBottomPad(dual: true)
                             + ui.kbPad)
@@ -863,15 +908,13 @@ extension EditorView {
                     // 横距），左右各解本栏末文本块；栏内
                     // 热区另覆盖高栏旁侧的矮栏空白。
                     HStack(alignment: .top, spacing: 0) {
-                        focusHotZone(
-                            slice: Array(editor.blocks[0..<b]))
+                        focusHotZone(range: 0..<b)
                             .frame(maxWidth: .infinity)
                         Rectangle()
                             .fill(T.borderSoft)
                             .frame(width: 1)
                             .padding(.horizontal, half)
-                        focusHotZone(
-                            slice: Array(editor.blocks[b..<n]))
+                        focusHotZone(range: b..<n)
                             .frame(maxWidth: .infinity)
                     }
                     backlinksSection
@@ -883,14 +926,14 @@ extension EditorView {
                 // 派生）。下距同单列加 ui.kbPad
                 // （0.9.48）。
                 .frame(minHeight: max(0, ui.viewH
-                    - duoChrome.editorTopPad
+                    - editorTopPadNow
                     - duoChrome.editorBottomPad(dual: true)
                     + 4),
                        alignment: .top)
                 .padding(.leading, duoChrome.editorContentLeadingPad)
                 .padding(.trailing,
                          duoChrome.editorContentTrailingPad)
-                .padding(.top, duoChrome.editorTopPad)
+                .padding(.top, editorTopPadNow)
                 .padding(.bottom,
                     duoChrome.editorBottomPad(dual: true)
                     + ui.kbPad)

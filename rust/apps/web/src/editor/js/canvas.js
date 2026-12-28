@@ -24,8 +24,10 @@
   // 动/长按意图未定，免污染按压状态机判据）。click 降为
   // 兜底（无 Pointer Events 的环境与键盘/程序化 click），
   // 主路已落焦的点按在 1s/≤2px 内去重跳过。滚动手势位
-  // 移超阈或经 pointercancel 清记录，均不触发；长按拾起
-  // 走 pointerdown 链，其按下点在块内、本就不记画布点按。
+  // 移超阈或经 pointercancel 清记录，均不触发；长按空白
+  // 超 480ms（与卡拾起同口径）松手不落焦/插段，合成
+  // click 同手势抑制；长按拾起走 pointerdown 链，其按
+  // 下点在块内、本就不记画布点按。
   // 关键区分：跨段拖拽选区（及一切起于块内的拖拽）在异元
   // 素上释放时，click 的 target 是共同祖先 body 本体——与
   // 真空白点按同形。故路由另以两道守卫定性：手势起点必须
@@ -86,6 +88,10 @@
   // 程序化 click）。记录一次性：命中/取消/新按下即清。
   let canvasTap = null;
   let canvasTapDone = null;
+  // 长按空白抑制记录：按下超 480ms（与卡拾起同口径）
+  // 松手不落焦/插段，合成 click 兜底同手势亦不路由
+  // （见 pointerup 时长门与 click 去重）。
+  let canvasTapLong = null;
   let canvasEcho = null;
   root.addEventListener('pointerdown', (e) => {
     const t = e.target;
@@ -109,11 +115,12 @@
       canvasPressDetailBg = e.clientY >= boundary;
     }
     canvasTap = null;
+    canvasTapLong = null;
     canvasEcho = null;
     if ((canvasPressOnCanvas || canvasPressDetailBg)
       && (e.isPrimary === undefined || e.isPrimary)
       && (e.pointerType !== 'mouse' || e.button === 0)) {
-      canvasTap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      canvasTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
     }
   }, true);
   // AL-7：单元下方空白 → 下一单元行首。渲染态 MD 块与
@@ -387,6 +394,13 @@
     canvasTap = null;
     const dx = e.clientX - tap.x, dy = e.clientY - tap.y;
     if (dx * dx + dy * dy > 100) return;
+    // 长按门（与卡拾起 480ms 同口径）：长按空白松手
+    // 不是点按，不落焦/插段；抑制记录供同手势合成
+    // click 兜底去重，短按行为不变。
+    if (Date.now() - tap.t > 480) {
+      canvasTapLong = { x: e.clientX, y: e.clientY, t: Date.now() };
+      return;
+    }
     if (canvasFocusRoute(e)) {
       canvasTapDone = { x: e.clientX, y: e.clientY, t: Date.now() };
       // 触摸手势另武装回声抑制（见 canvasEcho 注释）：
@@ -664,6 +678,12 @@
         if (canvasTapDone && Date.now() - canvasTapDone.t <= 1000) {
           const ddx = e.clientX - canvasTapDone.x, ddy = e.clientY - canvasTapDone.y;
           dup = ddx * ddx + ddy * ddy <= 4;
+        }
+        // 长按空白的合成 click 同手势抑制（pointerup
+        // 时长门已判非点按，兜底不得绕门落焦/插段）。
+        if (!dup && canvasTapLong && Date.now() - canvasTapLong.t <= 1000) {
+          const ddx = e.clientX - canvasTapLong.x, ddy = e.clientY - canvasTapLong.y;
+          if (ddx * ddx + ddy * ddy <= 4) { dup = true; canvasTapLong = null; }
         }
         if (!dup) canvasFocusRoute(e);
       }
@@ -1180,14 +1200,34 @@
       && el.dataset.btype !== 'musicInput'
       && el.dataset.btype !== 'codeBlock') {
       // 块载荷粘贴（跨端 B）：锚块后 splice 块列，
-      // 校验/续号在 Rust sanitize 复验。
+      // 校验/续号在 Rust sanitize 复验。非空选区在场
+      // 时先删选区再粘（与图片粘贴同序：replaceRange
+      // 单点删、锚认删后接合块，空锚段由 Rust 整替；
+      // 全选复制粘回原文不再整篇保留再插一份）；跨段
+      // 选区认 nspan、单段选区认 nativeEnds 端点排序，
+      // 无选区/折叠光标行为不变。
       e.preventDefault();
+      let anchorBid = el.dataset.bid;
+      let delSpan = nspan;
+      if (!delSpan) {
+        const ends = nativeEnds();
+        if (ends && !ends.collapsed) {
+          const ord = orderPair(ends.a, ends.f);
+          if (ord && (ord[0].bid !== ord[1].bid || ord[0].off !== ord[1].off)) {
+            delSpan = { ord };
+          }
+        }
+      }
+      if (delSpan) {
+        sendReplaceSpan(delSpan, '', 'paste-blocks');
+        anchorBid = delSpan.ord[0].bid;
+      }
       dioxus.send(JSON.stringify({
-        op: 'pasteBlocks', id: el.dataset.bid,
+        op: 'pasteBlocks', id: anchorBid,
         plain: clipPayload.plain, payload: clipPayload,
       }));
       mnNote('clip paste blocks=' + clipPayload.blocks.length
-        + ' bid=' + el.dataset.bid);
+        + ' bid=' + anchorBid + ' selDel=' + (delSpan ? 1 : 0));
       return;
     }
     if (clipPayload && el.dataset.btype !== 'musicInput'

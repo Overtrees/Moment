@@ -1458,7 +1458,14 @@ pub(super) fn SlashPanel(
     // 动态限高（原版 slash-panel 内联口径）：上限随锚点位
     // 置收紧、面板永不溢出带底——下半部带靠收缩而非翻
     // 转解决；CSS 的静态 max-height:320 只作兜底。
-    let max_h = (band_bottom - top - 16.0).clamp(120.0, 320.0);
+    // 横屏键盘带窄（2026-12-28 双栏审计）：带底 144 时
+    // 旧下限 120+顶钳 76 溢进键盘 52px——可用高不足
+    // 120 先上移顶边贴带顶、限高下限降 48 真收缩，
+    // 面板恒在带内可滚。
+    if band_bottom - top - 16.0 < 120.0 {
+        top = (band_bottom - 136.0).max(vy + 8.0);
+    }
+    let max_h = (band_bottom - top - 16.0).clamp(48.0, 320.0);
     let style = format!("left:{left}px;top:{top}px;width:{width}px;max-height:{max_h}px");
     if link_for.read().as_deref() == Some(bid.as_str()) {
         // 链接表单（斜杠审计 S8，原版口径）：预填 https:// 并

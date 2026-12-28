@@ -263,9 +263,10 @@ extension EditorModel {
     /// 斜杠面板·浏览入口（入口③）：工具栏钮开面板，零长 token 快照预置、
     /// slashBrowse 置位，面板行走 applySlash token 入口（剥离为空操作）。
     func openSlashBrowse() {
-        guard let sel = liveTextSelection() else {
+        guard atomEdit == nil,
+              let sel = liveTextSelection() else {
             DiagLog.shared.log(.warn,
-                "EDIT slash browse miss src=editor-slash")
+                "EDIT slash browse miss atom=\(atomEdit?.type ?? "none") src=editor-slash")
             return
         }
         slashTokenStart = sel.start + sel.len

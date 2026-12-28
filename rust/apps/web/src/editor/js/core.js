@@ -309,6 +309,14 @@
       }
     }
     const safe = safeInsets();
+    // 横屏输入态标记（2026-12-28 双栏打字可见带根治）：
+    // 正文键盘在位写 html.mn-kb-open，横屏段据此隐标题
+    // 坞、回收内容顶 90→14；标题输入不入（坞须在位）。
+    const titleEditing = document.activeElement
+      && document.activeElement.closest
+      && document.activeElement.closest('.editor-title-dock');
+    document.documentElement.classList.toggle(
+      'mn-kb-open', kb > 120 && !!editing && !titleEditing);
     document.documentElement.style.setProperty('--mn-safe-left', safe.left + 'px');
     document.documentElement.style.setProperty('--mn-safe-right', safe.right + 'px');
     if (Math.abs(kb - kbVarLast) <= 1) return kb;
@@ -319,6 +327,7 @@
   }
   bridgeDisposers.push(() => {
     document.documentElement.style.removeProperty('--mn-kb-h');
+    document.documentElement.classList.remove('mn-kb-open');
     kbVarLast = -1;
   });
   function caretFocusRect() {
@@ -376,13 +385,25 @@
       return;
     }
     const band = vvBand();
+    // 顶界认固定坞底（2026-12-28 双栏审计：原生揭示过推
+    // 把光标压坞下时旧判据只认 vv 带顶、判 inband 永不
+    // 拉回）：坞实测底缘入顶界，横屏输入态坞隐藏时
+    // visibility 判退、顶界回带顶；钳制防带窄倒置。
+    const dockEl = document.querySelector('.editor-title-dock');
+    const dockBottom = dockEl
+      && getComputedStyle(dockEl).visibility !== 'hidden'
+      ? dockEl.getBoundingClientRect().bottom : band.top;
+    const topFloor = Math.max(band.top,
+      Math.min(dockBottom, band.bottom - 40));
     // 顶边只认整行在带外：iOS 原生上推期 vv offsetTop 抬升、
     // 光标行顶边部分越带顶是浏览器自身揭示过程，光标距带底
     // 数百 px 仍逐 selectionchange 顶对齐滚页与原生互搏即
     // 组字上推抖（2026-12-23 PWA 日志 13 次滚动 11 次
     // gapAfter 326–382 全为顶边触发）；部分可见即视为可见，
     // 整行在带顶之上才滚回。
-    if (rect.bottom <= band.bottom - 12 && rect.bottom > band.top) {
+    if (rect.bottom <= band.bottom - 12 && rect.bottom > topFloor
+        && (rect.top >= topFloor - 2
+          || topFloor <= band.top + 1)) {
       // 带内空转也留决策行（2026-12-24 真机胶囊盖行：
       // 新戳两段输入态无任何 caret visible 行，落焦对齐
       // 是带内空转还是未触发不可分，责任面判不了）。
@@ -391,6 +412,7 @@
         + ' vvBottom=' + Math.round(band.bottom)
         + ' gap=' + Math.round(band.bottom - rect.bottom)
         + ' kb=' + Math.round(band.kb) + ' acc=' + Math.round(band.acc || 0)
+        + ' topFloor=' + Math.round(topFloor)
         + ' src=editor-js-bridge');
       return;
     }
@@ -418,7 +440,8 @@
     // 最近滚动器（独立栏/窗口），一次到位不复检。
     let delta = 0;
     if (rect.bottom > band.bottom - 12) delta = rect.bottom - (band.bottom - 12);
-    else if (rect.bottom <= band.top) delta = rect.top - (band.top + 8);
+    else if (rect.bottom <= topFloor
+        || rect.top < topFloor - 2) delta = rect.top - (topFloor + 8);
     if (!delta) {
       cvNote('caret visible skip why=' + why + ' reason=zero-delta'
         + ' caretBottom=' + Math.round(rect.bottom)

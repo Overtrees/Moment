@@ -653,8 +653,11 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 面整段为界回范围（行内原子不切界，
         // 249 真机），复制/剪切/删
         // 除/粘贴覆打恒认同一 selectedRange。
+        // 零长范围（空段焦点区）同认：落光标
+        // 位无选区，不回落系统全选整宿主
+        // （2026-12-28 空段全选漏网根治，旧
+        // length>0 把关使零长回值仍走 super）。
         if let scope = onSelectAllScope?(self),
-           scope.length > 0,
            scope.location + scope.length
                <= textStorage.length {
             selectedRange = scope

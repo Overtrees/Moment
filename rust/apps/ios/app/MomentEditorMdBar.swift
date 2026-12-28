@@ -17,7 +17,9 @@ extension EditorView {
     /// 套用不丢选区）；仅光标 = 样式钮胶囊开
     /// 浏览面板（openSlashBrowse、入口③）。呈
     /// 现条件与 122 同：编辑会话在位 ∧ 斜杠面
-    /// 板未开（面板在位时条让位），挂载点在
+    /// 板未开 ∧ 原子面板未开（两面板在位时条
+    /// 均让位，2026-12-28 双栏审计：原子面板
+    /// 期胶囊与面板重叠），挂载点在
     /// EditorView 本体 ZStack、显隐随键盘（宿
     /// 主层以 kbVisible 把关）。
     /// 停靠：底距认 EditorUI.kbHeight（键盘通知
@@ -34,6 +36,7 @@ extension EditorView {
     var mdBarLayer: some View {
         Group {
             if editor.slashBlockId == nil,
+               editor.atomEdit == nil,
                editor.editingBlockId != nil
                 || editor.focusBlockId != nil {
                 VStack(spacing: 0) {

@@ -514,7 +514,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    保存双钮；容器走斜杠面板玻璃面、内距 12 与 iOS
    同值，标题/双钮复用 slash-link-* 单源，编辑区
    对齐 iOS minHeight 72/圆角 10/fillSubtle）。 */
-.mn-atom-editor-wrap { position: fixed; z-index: 90; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 12px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); animation: slashIn var(--motion-slash) ease both; }
+/* 面板高钳认键盘带：max-height 扣 --mn-kb-h，键盘在
+   位时面板底不沉键盘下；apply.js placeAtomPanel 同认
+   带底钳顶/高并在 vv resize 复钳，高超带内容内滚。 */
+.mn-atom-editor-wrap { position: fixed; z-index: 90; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: calc(100dvh - var(--mn-kb-h, 0px) - 16px); overflow-y: auto; padding: 12px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); animation: slashIn var(--motion-slash) ease both; }
 .mn-atom-editor-wrap .slash-link-form { padding: 0; }
 .mn-atom-variants { display: flex; flex-wrap: wrap; gap: 6px; }
 .mn-atom-variants button { box-sizing: border-box; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-999); background: var(--fill-hover); color: var(--text-main); font: var(--font-weight-bold) var(--font-12)/1 var(--font-family-base); cursor: pointer; }
@@ -1605,6 +1608,21 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
        4 致首行低线顶 4 退役）；栏底距呼吸档
        32 与单列/flow 同账。 */
     .editor-spread > .editor-body.is-independent-scroll > .editor-column { padding-top: 0; padding-bottom: calc(var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); scroll-padding-block: 12px calc(var(--landscape-bottom-pad) + var(--mn-kb-h, 0px)); }
+    /* 横屏输入态（2026-12-28 真机双栏打字几乎不可用，
+       与 iOS 同账）：正文键盘在位（html.mn-kb-open，
+       core.js syncKbVar 写、标题编辑不入）标题坞让位
+       隐藏、内容顶回收 90→14（坞顶距令牌），可见带
+       约 54→约 130px；栏高随内容顶回收扩、栏底恒
+       视口−32 不变。scroll-padding 底纠倒置：栏底
+       361、带底 393−kb、目标光标底带底−12 ⇒ 底
+       padding = kb−20（旧 32+kb 过推 52、目标区负
+       高光标压坞下）；顶 padding 认回收后内容顶+8。
+       html 整页层同账（单列/flow 横屏同病）。 */
+    html.mn-kb-open .editor-title-dock { visibility: hidden; }
+    html.mn-kb-open .editor-pad { padding-top: calc(env(safe-area-inset-top) + var(--landscape-chrome-top)); }
+    html.mn-kb-open { scroll-padding-block: calc(env(safe-area-inset-top) + var(--landscape-chrome-top) + 8px) calc(12px + var(--mn-kb-h, 0px)); }
+    html.mn-kb-open .editor-spread > .editor-body.is-independent-scroll { height: max(200px, calc(100dvh - var(--landscape-chrome-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: calc(100dvh - var(--landscape-chrome-top) - var(--landscape-bottom-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+    html.mn-kb-open .editor-spread > .editor-body.is-independent-scroll > .editor-column { scroll-padding-block: calc(var(--landscape-chrome-top) + 8px) max(12px, calc(var(--mn-kb-h, 0px) - 20px)); }
     /* 斜杠/原子浮层宽钳扣两侧 inset（定位钳制认
        --mn-safe-* 真值，见 core.js safeInsets）。 */
     .mn-atom-editor-wrap { max-width: calc(100vw - 16px - var(--rail-safe-left) - var(--rail-safe-right)); }

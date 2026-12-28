@@ -523,6 +523,64 @@
     if (atomEditorEl) { atomEditorEl.remove(); atomEditorEl = null; }
   };
   bridgeDisposers.push(closeAtomEditor);
+  // 子编辑面板定位单点（原子/标记两面板共用）：宽取
+  // 锚宽夹 [220,420] 再钳视口、left 钳 [8, vw-宽-8]
+  // 同旧口径；高/顶钳认键盘带底——带底取 vvBand 与
+  // innerHeight - --mn-kb-h 两真值之小者（旧定位只钳
+  // 顶、面板高认 100dvh 不认键盘，高超带时顶钳带顶
+  // 后底仍沉键盘下、双钮不可达）。面板先落锚下方、
+  // 底溢翻锚上方、再钳带内；高超带先压编辑区
+  // min-height（下限 36、框内自滚），仍超则面板内滚
+  // （editor.css overflow-y），双钮恒在带内。预览面
+  // 触发时键盘在开面板后才升起，vv resize 复钳同单
+  // 点（只上拉不回跳锚位）；面板摘除即撤监听。
+  const placeAtomPanel = (wrap, rect) => {
+    const vw = window.innerWidth;
+    const safe = safeInsets();
+    const width = Math.min(420, Math.max(220, rect.width), vw - 16 - safe.left - safe.right);
+    wrap.style.width = width + 'px';
+    wrap.style.left = Math.min(Math.max(8 + safe.left, rect.left), Math.max(8 + safe.left, vw - width - 8 - safe.right)) + 'px';
+    wrap.style.top = (rect.bottom + 6) + 'px';
+    document.body.appendChild(wrap);
+    const ta = wrap.querySelector('.mn-atom-editor');
+    const clamp = (flip) => {
+      const band = vvBand();
+      const kbVar = parseFloat(getComputedStyle(document.documentElement)
+        .getPropertyValue('--mn-kb-h')) || 0;
+      const bandBottom = Math.min(band.bottom, window.innerHeight - kbVar);
+      const avail = Math.max(0, bandBottom - band.top - 16);
+      // 自然高量测须先撤高钳（内联与 CSS 变量钳同撤，
+      // 同步量测无中间绘制），再按带高回钳。
+      wrap.style.maxHeight = 'none';
+      if (ta) ta.style.minHeight = '';
+      let h = wrap.getBoundingClientRect().height;
+      if (ta && h > avail) {
+        const cur = ta.getBoundingClientRect().height;
+        ta.style.minHeight = Math.max(36, cur - (h - avail)) + 'px';
+      }
+      wrap.style.maxHeight = avail + 'px';
+      h = wrap.getBoundingClientRect().height;
+      let top = parseFloat(wrap.style.top) || (rect.bottom + 6);
+      if (top + h > bandBottom - 8) {
+        top = flip ? rect.top - h - 6 : bandBottom - h - 8;
+      }
+      top = Math.max(band.top + 8,
+        Math.min(top, Math.max(band.top + 8, bandBottom - h - 8)));
+      wrap.style.top = top + 'px';
+    };
+    clamp(true);
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => clamp(false);
+    vv.addEventListener('resize', onResize);
+    const mo = new MutationObserver(() => {
+      if (!wrap.isConnected) {
+        vv.removeEventListener('resize', onResize);
+        mo.disconnect();
+      }
+    });
+    mo.observe(document.body, { childList: true });
+  };
   // 点面直开子编辑（2026-12-13 用户裁定，统一 iOS
   // 口径）：可编辑原子单击即开对应面板，不先整选文本
   // （旧首点整选/再点编辑致用户见选中块上文本、且同文
@@ -667,26 +725,12 @@
     actions.appendChild(saveBtn);
     form.appendChild(actions);
     wrap.appendChild(form);
-    // 几何封顶：宽取原子宽夹 [220,420] 再钳视口，
-    // left 钳 [8, vw-宽-8]（旧口径无右界钳制、行中
-    // 右部原子浮层右溢裁切）；top 先落原子下方，底
-    // 溢翻上方、再钳 [8, vh-高-8]。
+    // 几何定位认 placeAtomPanel 单点（宽/左钳与高/顶
+    // 键盘带钳同账）。
     const rect = sp.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const band = vvBand();
-    const vh = band.bottom;
-    const safe = safeInsets();
-    const width = Math.min(420, Math.max(220, rect.width), vw - 16 - safe.left - safe.right);
-    wrap.style.width = width + 'px';
-    wrap.style.left = Math.min(Math.max(8 + safe.left, rect.left), Math.max(8 + safe.left, vw - width - 8 - safe.right)) + 'px';
-    wrap.style.top = (rect.bottom + 6) + 'px';
     wrap.dataset.atomId = node.id || '';
-    document.body.appendChild(wrap);
+    placeAtomPanel(wrap, rect);
     atomEditorEl = wrap;
-    const wrapH = wrap.getBoundingClientRect().height;
-    if (rect.bottom + 6 + wrapH > vh - 8) {
-      wrap.style.top = Math.max(band.top + 8, Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
-    }
     // 开启前光标快照（线X 项4）：选区在宿主内认其
     // 偏移，否则认原子后位；取消回焦此快照。
     const preSel = window.getSelection();
@@ -934,23 +978,11 @@
     actions.appendChild(saveBtn);
     form.appendChild(actions);
     wrap.appendChild(form);
+    // 几何定位认 placeAtomPanel 单点（与原子面板同
+    // 键盘带钳）。
     const rect = face.el.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const band = vvBand();
-    const vh = band.bottom;
-    const safe = safeInsets();
-    const width = Math.min(420, Math.max(220, rect.width), vw - 16 - safe.left - safe.right);
-    wrap.style.width = width + 'px';
-    wrap.style.left = Math.min(Math.max(8 + safe.left, rect.left),
-      Math.max(8 + safe.left, vw - width - 8 - safe.right)) + 'px';
-    wrap.style.top = (rect.bottom + 6) + 'px';
-    document.body.appendChild(wrap);
+    placeAtomPanel(wrap, rect);
     facePanelEl = wrap;
-    const wrapH = wrap.getBoundingClientRect().height;
-    if (rect.bottom + 6 + wrapH > vh - 8) {
-      wrap.style.top = Math.max(band.top + 8,
-        Math.min(rect.top - wrapH - 6, vh - wrapH - 8)) + 'px';
-    }
     focusHost(ta);
     ta.select();
     let done = false;

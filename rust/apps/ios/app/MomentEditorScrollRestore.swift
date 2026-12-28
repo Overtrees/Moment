@@ -210,7 +210,7 @@ extension EditorView {
     @discardableResult
     func captureScrollAnchor()
         -> [ScrollRestoreStore.Anchor] {
-        let topPad = Double(duoChrome.editorTopPad)
+        let topPad = Double(editorTopPadNow)
         let surfaces = ScrollRestoreStore.surfaces(
             wide: ui.wide,
             independent: editor.twoPaneIndependent)
@@ -349,7 +349,7 @@ extension EditorView {
                     curTop: item.row.top,
                     curH: item.row.h,
                     topPad: Double(
-                        duoChrome.editorTopPad))
+                        editorTopPadNow))
             let sv = item.sv
             let minY = -sv.adjustedContentInset.top
             let maxY = max(minY,

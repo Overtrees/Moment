@@ -709,11 +709,27 @@ extension RunCoordinator {
     /// 全选一次覆盖文本+同行原子混排整区，
     /// 隔断只认卡面整段。回范
     /// 围即选区真值，复制/剪切/删除/粘贴覆
-    /// 打同认 selectedRange 不另扩。
+    /// 打同认 selectedRange 不另扩。空段（焦点
+    /// 区零长，2026-12-28 双栏审计漏网）：回光
+    /// 标位零长范围、不回 nil——回 nil 令消费
+    /// 方回落系统全选整宿主，空段全选漏出卡
+    /// 隔断外文本；零长即无选区，消费方认之
+    /// 不再以 length>0 把关回落。
     func selectAllScope(
         tv: UITextView) -> NSRange? {
         let segs = runMap.segments
-        guard !segs.isEmpty else { return nil }
+        guard !segs.isEmpty else {
+            // 段表空而宿主在位：同回零长不回落
+            // 系统全选（位置钳宿主长内）。
+            let at = min(tv.selectedRange.location,
+                         tv.textStorage.length)
+            DiagLog.shared.log(.info,
+                "EDIT sel select-all scope loc=\(at)"
+                + " len=0 caret="
+                + "\(tv.selectedRange.location)"
+                + " segs=none src=editor-selection")
+            return NSRange(location: at, length: 0)
+        }
         let caret = tv.selectedRange.location
         func isCardFace(_ b: BlockState) -> Bool {
             guard let f = RunStyle.editFace(b)
@@ -740,7 +756,8 @@ extension RunCoordinator {
         let start = segs[lo].range.location
         let end = segs[hi].range.location
             + segs[hi].range.length
-        guard end > start else { return nil }
+        // end==start（空段焦点区）回零长范围
+        // （见函数注），不回 nil 回落系统全选。
         DiagLog.shared.log(.info,
             "EDIT sel select-all scope loc=\(start)"
             + " len=\(end - start) caret=\(caret)"

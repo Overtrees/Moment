@@ -565,6 +565,23 @@ final class DuoChrome: ObservableObject {
             + 144 * chromeScale + 8)
     }
 
+    /// 横屏输入态内容顶单点（2026-12-28 真
+    /// 机：双栏打字键盘占下半、页眉坞 90 顶
+    /// 距再吃一截，可见带只剩约三行、光标
+    /// 行被顶到屏顶切掉）：正文键盘在位时
+    /// 标题坞让位（页眉同谓词隐藏）、内容
+    /// 顶回收至坞顶距 14，可见带由约 75
+    /// 扩至约 150（约五行上下文）；收键盘
+    /// 回呼吸档 90。谓词（横屏∧键盘∧正文
+    /// 焦点，标题编辑不入）由消费方组装、
+    /// 本点只认布尔入参不散算几何。
+    func editorTopPad(inputBand: Bool)
+        -> CGFloat {
+        editorDockLandscapeCompact && inputBand
+            ? Self.landscapeChromeTopPad
+            : editorTopPad
+    }
+
     /// 编辑正文底距单点：手机横屏呼吸档恒
     /// 32（单列/flow/independent 同值，旧
     /// 单列 40/双栏 24 分叉退役）；其余形态
@@ -586,6 +603,14 @@ final class DuoChrome: ObservableObject {
     var dividerTopInset: CGFloat {
         homeForm == .phoneLandscapeRail
             ? editorTopPad : 0
+    }
+    /// 输入态线顶随内容顶回收（持平不变量
+    /// 不变：线顶恒 = 当刻内容顶）。
+    func dividerTopInset(inputBand: Bool)
+        -> CGFloat {
+        homeForm == .phoneLandscapeRail
+            ? editorTopPad(inputBand: inputBand)
+            : 0
     }
     var dividerBottomInset: CGFloat {
         homeForm == .phoneLandscapeRail

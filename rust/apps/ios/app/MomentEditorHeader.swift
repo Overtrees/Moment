@@ -271,6 +271,25 @@ private var railHeaderOverlay: some View {
             titleDock
             Spacer(minLength: 0)
         }
+        // 横屏输入态坞让位（2026-12-28 真机
+        // 双栏打字可见带只剩约三行）：正文键
+        // 盘在位时标题坞淡出不占带，内容顶
+        // 同谓词回收（EditorView.landscape-
+        // KbInputBand 同账，标题编辑不入本支
+        // ——标题焦点在位时坞恒显）；右竖栏
+        // 返回/更多/完成钮不动，收键盘坞回。
+        .opacity(duo.editorDockLandscapeCompact
+            && ui.kbVisible && !titleFocused
+            && (editor.editingBlockId != nil
+                || editor.focusBlockId != nil)
+            ? 0 : 1)
+        .allowsHitTesting(
+            !(duo.editorDockLandscapeCompact
+                && ui.kbVisible && !titleFocused
+                && (editor.editingBlockId != nil
+                    || editor.focusBlockId != nil)))
+        .animation(.easeInOut(duration: 0.25),
+                   value: ui.kbVisible)
         .padding(.top, duo.chromeTopPad)
         // 无障碍顺序显式排序（方案 A）：竖栏
         // ZStack 子序为坞→钮列，与 inline 的

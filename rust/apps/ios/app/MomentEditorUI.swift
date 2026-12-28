@@ -132,31 +132,31 @@ extension EditorView {
             weak var sv: UIScrollView?
         }
         var scrollViewByKey: [String: WeakScrollBox] = [:]
-        /// 用户手动滚动裁决账：最近手动滚动时刻
+        /// 用户手动滚动裁决账（按滚动面分键，2026-12-28 双栏审计：全局单账滚另一栏挡本栏跟随/作废目标、单槽重试切栏丢链，整组账面逐面分键）：最近手动滚动时刻
         /// 与当时键盘是否在位；跟随动画窗内几何
         /// 变化不记手动（followScrollUntil）。
-        var userScrollAt: TimeInterval = 0
-        var kbVisibleAtUserScroll = false
-        var followScrollUntil: TimeInterval = 0
+        var userScrollAtByKey: [String: TimeInterval] = [:]
+        var kbVisibleAtUserScrollByKey: [String: Bool] = [:]
+        var followScrollUntilByKey: [String: TimeInterval] = [:]
         /// reveal 几何就绪重试账（fix_ios_kb_
         /// avoid_tail 场景二）：新建行落焦时光标
         /// 几何（段帧/矩形）可能未就绪，跟随以有
         /// 界重试等就绪再裁决，单飞取消旧账。
-        var followRetryWork: DispatchWorkItem?
-        var followRetryLeft: Int = 0
+        var followRetryWorkByKey: [String: DispatchWorkItem] = [:]
+        var followRetryLeftByKey: [String: Int] = [:]
         /// reveal 链账（线 W）：一次推滚+复检链的
         /// 序号与终局事实——logOnce 键带链序号，
         /// 同键二次收敛/钳位终局不被去重吞（真机
         /// 日志复检收敛与否不可判读的根因）；终局
         /// 值供 exhausted 行对账。
         var followChainSeq: Int = 0
-        var followChainRevealed = false
-        var followChainSettleChecked = false
-        var followSettleWork: DispatchWorkItem?
-        var followLastClampShort: CGFloat = 0
-        var followLastCaretBottom: CGFloat = 0
-        var followLastKbTop: CGFloat = 0
-        var followLastTarget: CGFloat = 0
+        var followChainRevealedByKey: [String: Bool] = [:]
+        var followChainSettleCheckedByKey: [String: Bool] = [:]
+        var followSettleWorkByKey: [String: DispatchWorkItem] = [:]
+        var followLastClampShortByKey: [String: CGFloat] = [:]
+        var followLastCaretBottomByKey: [String: CGFloat] = [:]
+        var followLastKbTopByKey: [String: CGFloat] = [:]
+        var followLastTargetByKey: [String: CGFloat] = [:]
         /// 滚动位置单真源（219 根治）：编辑器内
         /// contentOffset 的唯一程序写者是
         /// followCaret（全仓核：编辑面无第二写
@@ -177,7 +177,7 @@ extension EditorView {
         /// 过渡门稳定性判别、落定后拉回。
         var followTargetOffsetByKey:
             [String: CGFloat] = [:]
-        var followTargetAt: TimeInterval = 0
+        var followTargetAtByKey: [String: TimeInterval] = [:]
         /// offset 观测账（写者判别）：探针
         /// layout 拍与 follow 入口各记前后值
         /// 与 contentSize，跳变首见面（via）
@@ -189,13 +189,13 @@ extension EditorView {
         /// 过渡量测样本（稳定性判别账）：整
         /// 行在顶线之上的样本签名与首见时
         /// 刻，持续稳定达窗才认合法上方。
-        var followTransientKey = ""
-        var followTransientSince: TimeInterval = 0
+        var followTransientKeyByKey: [String: String] = [:]
+        var followTransientSinceByKey: [String: TimeInterval] = [:]
 
         func noteFollowTarget(_ surface: String,
                               offset: CGFloat) {
             followTargetOffsetByKey[surface] = offset
-            followTargetAt =
+            followTargetAtByKey[surface] =
                 CFAbsoluteTimeGetCurrent()
             followObservedOffsetByKey[surface] =
                 offset
@@ -248,8 +248,9 @@ extension EditorView {
                   let target =
                     followTargetOffsetByKey[surface]
             else { return false }
-            if userScrollAt > followTargetAt,
-               userScrollAt > 0 {
+            if (userScrollAtByKey[surface] ?? 0)
+                > (followTargetAtByKey[surface] ?? 0),
+               (userScrollAtByKey[surface] ?? 0) > 0 {
                 // 用户在目标落定后手动滚过：目
                 // 标作废、不抢回（手动守卫同界）。
                 followTargetOffsetByKey[surface] =
@@ -257,7 +258,7 @@ extension EditorView {
                 DiagLog.shared.logOnce(
                     "caret-offset-guard-skip-"
                         + "\(surface)-"
-                        + "\(Int(userScrollAt))",
+                        + "\(Int(userScrollAtByKey[surface] ?? 0))",
                     .info,
                     "EDIT caret offset-guard skip "
                     + "surface=\(surface) via=\(via) "
@@ -441,7 +442,7 @@ extension EditorView {
                 // 收键盘清跟随目标与过渡样本：
                 // 下次升起不认上会话陈旧落点。
                 followTargetOffsetByKey.removeAll()
-                followTransientKey = ""
+                followTransientKeyByKey.removeAll()
             }
             DiagLog.shared.log(.trace,
                 "EDIT kb visible=\(visible ? 1 : 0) "
