@@ -92,13 +92,6 @@ extension EditorView {
                 editor.focusBelowMd(anchor)
             }
     }
-
-    /// 反向链接区（Web .wiki-backlinks 口径）：宽
-    /// min(100%, 720)、上距 24、顶分隔线 1px + 内
-    /// 距 14、标题 12/650 次级、列表 gap 2；行扁平
-    /// ——min-height 44、padding 6/8、radius 10 命
-    /// 中形、透明底、「↗」次级前缀、标题 link 色。
-    @ViewBuilder
 }
 
 /// 滚动面认领探针（fix_ios_kb_caret_visibi-
