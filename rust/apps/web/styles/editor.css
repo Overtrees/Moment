@@ -1179,6 +1179,15 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-body.is-independent-scroll > .editor-column {
   display: contents;
 }
+/* 双栏↔单列切换过渡（2026-12-28 与 iOS 0.3s 同
+   口径）：三态各挂异名淡入动画，类翻转即重触发，
+   关闭双栏不再硬切；坞形态由自身 transition 插值。 */
+@keyframes mnBodyInSingle { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mnBodyInFlow { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mnBodyInDual { from { opacity: 0; } to { opacity: 1; } }
+.editor-body { animation: mnBodyInSingle 0.3s ease; }
+.editor-body.is-flow-columns { animation-name: mnBodyInFlow; }
+.editor-body.is-independent-scroll { animation-name: mnBodyInDual; }
 
 .editor-column-mode-toggle {
   box-sizing: border-box;
@@ -1260,6 +1269,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     /* 漏色收敛：正文/栏底恒认根色单源，scrollbar-
        gutter 预留带与栏底 padding 区不露透明底。 */
     background-color: var(--mn-root-bg, var(--primary-bg));
+    /* 分隔线锁内容中线（与 flow 同式、iOS 同口径）：
+       旧左栏 border-right 落栏右缘、偏中线 gap/2。 */
+    background-image: linear-gradient(to right, transparent calc(50% - 0.5px), var(--border-color) calc(50% - 0.5px), var(--border-color) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    background-repeat: no-repeat;
     padding: 0;
     column-count: 1;
     column-rule: none;
@@ -1283,7 +1296,6 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   }
   .editor-spread > .editor-body.is-independent-scroll > .editor-column[data-editor-column="left"] {
     padding-right: 16px;
-    border-right: 1px solid var(--border-color);
   }
   .editor-spread > .editor-body.is-independent-scroll > .editor-column[data-editor-column="right"] {
     padding-left: 16px;
@@ -1568,12 +1580,14 @@ body.mn-banner-present .editor-pad { padding-bottom: calc(env(safe-area-inset-bo
    坞居中同口径）；菜单/导出面板锚栏列下位钮（右缘
    与栏列右缘同线 20+安全区、顶在更多钮下 6）。 */
 @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
-    .editor-title-dock { left: var(--rail-safe-left); right: calc(90px + var(--rail-safe-right)); }
-    .editor-menu-panel, .editor-export-panel { right: calc(20px + var(--rail-safe-right)); top: calc(20px + var(--chrome-fab) * 2 + 20px); }
+    .editor-title-dock { left: var(--rail-safe-left); right: var(--rail-reserve-editor); flex-direction: row; gap: 8px; }
+    .editor-title-dock .editor-title-meta { display: none; }
+    .editor-menu-panel, .editor-export-panel { right: var(--rail-btn-right); top: calc(20px + var(--chrome-fab) * 2 + 20px); }
     /* 正文横向认首页同口径（2026-12-25 横屏安全区
        补齐）：左 24+刘海侧 inset、右 90 竖栏预留+
        inset，正文不钻挖孔/竖栏钮下；非横屏恒 16。 */
-    .editor-pad { padding-left: calc(24px + var(--rail-safe-left)); padding-right: calc(90px + var(--rail-safe-right)); }
+    .editor-pad { padding-top: calc(env(safe-area-inset-top) + 87px); padding-left: calc(24px + var(--rail-safe-left)); padding-right: var(--rail-reserve-editor); }
+    .editor-spread > .editor-body.is-independent-scroll { height: max(200px, calc(100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: calc(100dvh - 119px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
     /* 斜杠/原子浮层宽钳扣两侧 inset（定位钳制认
        --mn-safe-* 真值，见 core.js safeInsets）。 */
     .mn-atom-editor-wrap { max-width: calc(100vw - 16px - var(--rail-safe-left) - var(--rail-safe-right)); }

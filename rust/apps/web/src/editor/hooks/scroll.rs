@@ -31,7 +31,12 @@ use_effect(move || {
             // 侧联动（关菜单判定/斜杠锚索取）是松手抖动期
             // 主线程重活之一；每帧至多回送最新 y 一次，联动
             // 语义逐值不变（>2px 去重保留）。
-            "if (window.__mnEdScroll) window.removeEventListener('scroll', window.__mnEdScroll); let last = -1; let raf = 0; const send = () => { raf = 0; const y = window.scrollY || 0; if (Math.abs(y - last) > 2) { last = y; const p = window.__mnProgScroll; dioxus.send([y, (p && Date.now() < p.until) ? 1 : 0]); } }; const f = () => { if (!raf) raf = requestAnimationFrame(send); }; window.__mnEdScroll = f; window.addEventListener('scroll', f, { passive: true }); send();",
+            // 认栏最大值（2026-12-28 与 iOS 同口径）：独立
+            // 双栏栏内滚动不冒泡 window，捕获段听栏 scroll，
+            // y 认 window 与两栏 scrollTop 最大值——任一深
+            // 滚坞紧凑、双双回顶才展开。--mn-sbw 实测经典
+            // 滚动条占宽供横屏右钮让净空（覆盖型为 0）。
+            "if (window.__mnEdScroll) { window.removeEventListener('scroll', window.__mnEdScroll); document.removeEventListener('scroll', window.__mnEdScroll, true); } let last = -1; let raf = 0; const sbw = () => { const w = Math.max(0, innerWidth - document.documentElement.clientWidth); document.documentElement.style.setProperty('--mn-sbw', w + 'px'); }; const send = () => { raf = 0; sbw(); let y = window.scrollY || 0; document.querySelectorAll('.editor-body.is-independent-scroll > .editor-column').forEach((c) => { y = Math.max(y, c.scrollTop || 0); }); if (Math.abs(y - last) > 2) { last = y; const p = window.__mnProgScroll; dioxus.send([y, (p && Date.now() < p.until) ? 1 : 0]); } }; const f = () => { if (!raf) raf = requestAnimationFrame(send); }; window.__mnEdScroll = f; window.addEventListener('scroll', f, { passive: true }); document.addEventListener('scroll', f, { passive: true, capture: true }); send();",
         );
         while let Ok(v) = eval.recv::<Vec<f64>>().await {
             let y = v.first().copied().unwrap_or(0.0);

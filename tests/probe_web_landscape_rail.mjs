@@ -1,7 +1,7 @@
 // 探针：Web 手机横屏右侧竖栏（用户 2026-12-11 按
 // iOS 手机横屏同款，搜索贴键盘按 Web 特性适配）。
-// 行为锁：横屏竖栏几何（56 钮/顶右 20/间距 14/
-// 内容右预留 90/网格 3 列）+ 贴键盘胶囊（fixed
+// 行为锁：横屏竖栏几何（56 钮/顶 20 右缘 8/间距 14/
+// 内容右预留 76/网格 3 列，2026-12-28 贴缘口径）+ 贴键盘胶囊（fixed
 // 底部居中、visualViewport 键盘高模拟下底距=键盘
 // 高+1）+ 命中/空态 + 负对照（竖屏原地展开、
 // 桌面细指针低高窗口退回原地、旧紧凑页眉不现）。
@@ -64,15 +64,15 @@ const geo = (page) => page.evaluate(() => {
 let page = await open(874, 402);
 let g = await geo(page);
 ok('① 横屏粗指针媒体命中', g.coarse, JSON.stringify(g));
-ok('① 头像右栏顶距/右距 20、径 56',
-  Math.abs(g.avatar.y - 20) <= 2 && Math.abs(g.avatar.right - 20) <= 2
+ok('① 头像右栏顶距 20/右缘 8、径 56',
+  Math.abs(g.avatar.y - 20) <= 2 && Math.abs(g.avatar.right - 8) <= 2
     && Math.abs(g.avatar.w - 56) <= 2, JSON.stringify(g.avatar));
-ok('① 搜索圆钮同径 56、头像下间距 14、右距 20',
+ok('① 搜索圆钮同径 56、头像下间距 14、右缘 8',
   Math.abs(g.trig.w - 56) <= 2 && Math.abs(g.trig.h - 56) <= 2
     && Math.abs(g.trig.y - (g.avatar.y + 56 + 14)) <= 2
-    && Math.abs(g.trig.right - 20) <= 2, JSON.stringify(g.trig));
-ok('① 内容全高顶距 20、右预留 90、网格 3 列',
-  Math.abs(g.padTop - 20) <= 2 && Math.abs(g.padRight - 90) <= 2 && g.cols === 3,
+    && Math.abs(g.trig.right - 8) <= 2, JSON.stringify(g.trig));
+ok('① 内容全高顶距 20、右预留 76、网格 3 列',
+  Math.abs(g.padTop - 20) <= 2 && Math.abs(g.padRight - 76) <= 2 && g.cols === 3,
   JSON.stringify(g));
 // 网格判读：三列列宽逐列同值≈卡宽，截图只显左列
 // 是种子分组少条（新建单独/置顶 1 条）右空，非列数
@@ -95,7 +95,7 @@ ok('① 滚动紧凑胶囊屏幕居中（中心=437）',
   JSON.stringify(g.capsule));
 await shot(page, 'web-landscape-compact');
 // 安全区模拟（刘海在右：inset-right 47、bottom 21）：
-// 竖栏右距=20+47、内容右预留=90+47、胶囊中心随
+// 钮探入安全区右缘恒 8、内容右预留恒 76 不双扣、胶囊中心随
 // 安全区偏移至 (874-47)/2。变量间接模拟 env()。
 await page.evaluate(() => {
   const s = document.documentElement.style;
@@ -104,9 +104,9 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 g = await geo(page);
-ok('① 安全区竖栏右距/内容预留叠加 inset-right',
-  Math.abs(g.avatar.right - 67) <= 2 && Math.abs(g.trig.right - 67) <= 2
-    && Math.abs(g.padRight - 137) <= 2, JSON.stringify(g));
+ok('① 安全区钮贴缘 8/内容预留 76 不双扣',
+  Math.abs(g.avatar.right - 8) <= 2 && Math.abs(g.trig.right - 8) <= 2
+    && Math.abs(g.padRight - 76) <= 2, JSON.stringify(g));
 ok('① 安全区胶囊中心偏移至安全区中心 413.5',
   Math.abs(g.capsule.x + g.capsule.w / 2 - (874 - 47) / 2) <= 2,
   JSON.stringify(g.capsule));
@@ -153,6 +153,73 @@ ok('③ Esc 收起回竖栏圆钮、键盘监听清理',
   !g.panel && !!g.trig && g.kbVar === '', JSON.stringify(g));
 await page.close();
 
+// ③b 编辑页 852×393（2026-12-28 Web 同构 iOS）：
+// 默认真单列、坞横排无 meta、右钮贴缘；开双栏等宽
+// 分隔线居中、右栏深滚坞紧凑（认最大值）；关回单列。
+page = await open(852, 393);
+await page.evaluate(() => {
+  const t = [...document.querySelectorAll('.img-card-title-text, .list-item .item-title-text')]
+    .find((e) => e.textContent.includes('使用指南'));
+  if (t) t.click();
+});
+await page.waitForSelector('#editor-root .editor-body', { timeout: 8000 });
+await page.waitForTimeout(900);
+const egeo = () => page.evaluate(() => {
+  const body = document.querySelector('#editor-root .editor-body');
+  const dock = document.querySelector('.editor-title-dock');
+  const fab = document.querySelector('.editor-fab.right');
+  const cols = [...document.querySelectorAll('.editor-column')];
+  const br = body.getBoundingClientRect();
+  return {
+    cls: body.className, dockH: dock.getBoundingClientRect().height,
+    dockRow: getComputedStyle(dock).flexDirection,
+    meta: getComputedStyle(document.querySelector('.editor-title-meta')).display,
+    fabRight: innerWidth - fab.getBoundingClientRect().right,
+    sbw: document.documentElement.style.getPropertyValue('--mn-sbw'),
+    padRight: parseFloat(getComputedStyle(document.querySelector('.editor-pad')).paddingRight),
+    bodyCx: br.x + br.width / 2,
+    colW: cols.map((c) => c.getBoundingClientRect().width),
+    sepX: cols.length === 2
+      ? (cols[0].getBoundingClientRect().right + cols[1].getBoundingClientRect().left) / 2 : 0,
+    dockScrolled: dock.classList.contains('scrolled'),
+  };
+});
+let eg = await egeo();
+ok('③b 横屏默认真单列（非 flow）、坞横排无 meta',
+  !eg.cls.includes('is-flow') && !eg.cls.includes('is-independent')
+    && eg.dockRow === 'row' && eg.meta === 'none' && eg.dockH <= 80,
+  JSON.stringify(eg));
+ok('③b 右钮贴缘 8+滚动条宽、正文右扩预留 66+滚动条宽',
+  Math.abs(eg.fabRight - 8 - parseFloat(eg.sbw || 0)) <= 2
+    && Math.abs(eg.padRight - 66 - parseFloat(eg.sbw || 0)) <= 2,
+  JSON.stringify(eg));
+await shot(page, 'web-landscape-editor-single');
+await page.click('.editor-fab.right');
+await page.waitForSelector('.editor-column-mode-toggle', { timeout: 8000 });
+await page.$eval('.editor-column-mode-toggle', (e) => e.click());
+await page.waitForTimeout(700);
+eg = await egeo();
+ok('③b 开双栏独立等宽、分隔线居内容中线±2',
+  eg.cls.includes('is-independent-scroll')
+    && Math.abs(eg.colW[0] - eg.colW[1]) <= 2
+    && Math.abs(eg.sepX - eg.bodyCx) <= 2, JSON.stringify(eg));
+await shot(page, 'web-landscape-editor-dual');
+await page.evaluate(() => {
+  document.querySelector('.editor-column[data-editor-column="right"]').scrollTop = 200;
+});
+await page.waitForTimeout(600);
+eg = await egeo();
+ok('③b 右栏深滚坞紧凑（认两栏最大值）', eg.dockScrolled, JSON.stringify(eg));
+await page.click('.editor-fab.right');
+await page.waitForSelector('.editor-column-mode-toggle', { timeout: 8000 });
+await page.$eval('.editor-column-mode-toggle', (e) => e.click());
+await page.waitForTimeout(700);
+eg = await egeo();
+ok('③b 关双栏回真单列（非 flow）',
+  !eg.cls.includes('is-flow') && !eg.cls.includes('is-independent'),
+  JSON.stringify(eg));
+await page.close();
+
 // ④ 竖屏负对照：布局逐值不变（头像左上、触发钮
 // 右上、容器顶距 46/右距 16 原值）、原地展开、
 // --search-kb 不写（用户 2026-12-11 竖向不动）
@@ -187,7 +254,7 @@ await page.close();
 page = await open(874, 402, false);
 g = await geo(page);
 ok('⑤ 桌面细指针不进竖栏（头像非右栏 56）',
-  !g.coarse && Math.abs(g.avatar.right - 20) > 2, JSON.stringify(g));
+  !g.coarse && Math.abs(g.avatar.right - 8) > 2, JSON.stringify(g));
 await page.click('.glass-search-trigger');
 await page.waitForSelector('.glass-search-panel', { timeout: 8000 });
 await page.waitForTimeout(300);

@@ -1013,6 +1013,19 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
         --rail-safe-left: env(safe-area-inset-left, 0px);
         --rail-safe-right: env(safe-area-inset-right, 0px);
         --rail-safe-bottom: env(safe-area-inset-bottom, 0px);
+        /* 右钮贴缘（2026-12-28 与 iOS 同口径）：钮探入
+           安全区、右缘边距 8（定版），不再叠加 inset-right 双
+           扣（旧右空 84）；经典滚动条占宽 --mn-sbw 由
+           编辑页滚动钩子实测写入，钮让出滚动条+12 净
+           空，覆盖型指示条（Safari）实测 0 恒贴缘 8。
+           内容右预留随钮位收窄：56 钮+边距 8+间隙 12
+           =76 下限，安全区超 64 时认 inset+16 不钻岛。 */
+        --rail-btn-right: calc(8px + var(--mn-sbw, 0px));
+        --rail-reserve: calc(max(76px, var(--rail-safe-right) + 16px) + var(--mn-sbw, 0px));
+        /* 编辑页钮径 46 小于首页 56：正文右缘随钮右扩
+           最大化，预留 46+8+12=66 下限（安全区大时认
+           inset+16，852 真机右缘距屏 75 与 iOS 同）。 */
+        --rail-reserve-editor: calc(max(66px, var(--rail-safe-right) + 16px) + var(--mn-sbw, 0px));
         /* 竖栏头像径 56 只改圆径变量，恐龙构图随
            变量同派生（见 tokens --home-avatar 注）。 */
         --home-avatar: 56px;
@@ -1023,15 +1036,15 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .page-title:not(.compact) {
         position: fixed; top: 20px;
-        right: calc(20px + var(--rail-safe-right)); left: auto;
+        right: var(--rail-btn-right); left: auto;
         padding: 0; z-index: var(--z-chrome); font-size: 0; line-height: 0;
         opacity: 1 !important; visibility: visible !important;
         transform: none !important;
     }
     .home-avatar-menu { left: auto; right: 0; }
-    .glass-search-trigger {
+    body .glass-search-trigger {
         position: fixed; top: 90px;
-        right: calc(20px + var(--rail-safe-right));
+        right: var(--rail-btn-right);
         width: 56px; height: 56px; padding: 0;
         opacity: 1 !important; visibility: visible !important;
     }
@@ -1055,7 +1068,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     .container {
         padding-top: 20px;
         padding-left: calc(24px + var(--rail-safe-left));
-        padding-right: calc(90px + var(--rail-safe-right));
+        padding-right: var(--rail-reserve);
     }
 }
 @media (min-width: 1280px) {

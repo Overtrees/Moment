@@ -100,10 +100,13 @@ pub(super) fn sync_editor_cleanup() {
         }
     }
     let _ = js_sys::Reflect::set(wv, &"__mnWideCleanup".into(), &null);
-    // ② window scroll 监听
+    // ② window scroll + document capture 栏 scroll 监听
     if let Ok(f) = js_sys::Reflect::get(wv, &"__mnEdScroll".into()) {
         if let Some(func) = f.dyn_ref::<js_sys::Function>() {
             let _ = w.remove_event_listener_with_callback("scroll", func);
+            if let Some(d) = w.document() {
+                let _ = d.remove_event_listener_with_callback_and_bool("scroll", func, true);
+            }
         }
     }
     let _ = js_sys::Reflect::set(wv, &"__mnEdScroll".into(), &null);

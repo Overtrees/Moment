@@ -393,7 +393,7 @@ fn EditorInner(
     // 初值取交接备忘，菜单锁定/移除写点同笔镜像总数据
     // 与本信号；导出门与菜单行读本信号不回查总表。
     let locked_sig = use_signal(|| memo.is_locked());
-    let Columns { avatar_url, dom_set, bg, twopane, wide } = hooks::use_columns(data, memo_id.clone(), doc, bg_init, layout_init, avatar_held, layout_sig);
+    let Columns { avatar_url, dom_set, bg, twopane, wide, phone_landscape } = hooks::use_columns(data, memo_id.clone(), doc, bg_init, layout_init, avatar_held, layout_sig);
 
     let MenuSignals { mut menu_open, bg_open, mut menu_closing, mut menu_gen, bg_closing, bg_gen, bg_staged } = hooks::use_menu_signals();
     // 页内查找开合（feat_web_find）：菜单行/Cmd+F 唤起，查找栏本体 find::FindBar。
@@ -778,7 +778,10 @@ fn EditorInner(
     // 走 CSS 多列：成员由浏览器按实测高平衡，卡片/图片
     // 加载前后分界漂移、回来再进来块跨栏迁移。
     let two_col = twopane_state && *wide.read();
-    let show_cols = *wide.read();
+    // 手机横屏关双栏回真单列（2026-12-28 与 iOS 同
+    // 口径）：flow 双栏只属大屏默认形态，横屏默认
+    // 单列、手动开独立、关即单列，不回 flow。
+    let show_cols = two_col || (*wide.read() && !*phone_landscape.read());
     // 分界来源记行（feat_web_diag_decision_coverage）：
     // columns.rs 三路（锚命中/锚失效回落/无锚规范）此前全
     // 静默，块跨栏迁移类问题无从读起；渲染热路径以

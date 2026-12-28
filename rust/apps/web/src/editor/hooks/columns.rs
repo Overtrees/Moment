@@ -13,6 +13,7 @@ pub(in crate::editor) struct Columns {
     pub(in crate::editor) bg: Signal<Option<String>>,
     pub(in crate::editor) twopane: Signal<bool>,
     pub(in crate::editor) wide: Signal<bool>,
+    pub(in crate::editor) phone_landscape: Signal<bool>,
 }
 
 /// 视口形态（2026-12-27 双栏裁定，Web 按视口同口径）：
@@ -99,6 +100,7 @@ let mut twopane = use_signal(|| {
 // 以形态码回送；进手机横屏关断双栏（默认关手动开，
 // 不沿用大屏/偏好的开态）。
 let mut wide = use_signal(|| form_init != PaneForm::Narrow);
+let mut phone_landscape = use_signal(|| form_init == PaneForm::PhoneLandscape);
 use_effect(move || {
     spawn(async move {
         let mut eval = document::eval(
@@ -108,6 +110,10 @@ use_effect(move || {
             let can = v != "narrow";
             if *wide.peek() != can {
                 wide.set(can);
+            }
+            let pl = v == "phone-landscape";
+            if *phone_landscape.peek() != pl {
+                phone_landscape.set(pl);
             }
             if v == "phone-landscape" && *twopane.peek() {
                 twopane.set(false);
@@ -181,7 +187,7 @@ let mut col_anchor_done = use_signal(|| false);
         });
     });
 }
-    Columns { avatar_url, dom_set, bg, twopane, wide }
+    Columns { avatar_url, dom_set, bg, twopane, wide, phone_landscape }
 }
 
 #[cfg(test)]
