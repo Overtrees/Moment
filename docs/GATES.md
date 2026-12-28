@@ -304,6 +304,8 @@ workflow 登记 EVIDENCE-ONLY 行、level 恒 NL，
 
 | 276 头判定轮 52121769192（2026-12-27 取消重派定性） | 景步长跑非卡死+景判读假红 | attempt1 景步 58 分钟未终态被误判卡死取消：日志实证 45 景逐个 PASS 稳步推进，慢因选景 fallback-full-l1（bump/docs diff 空选景回落全量 37 audit+11 core，非定向集）；attempt2 跑满 failure：唯一 L1-GATE RED recycle-select core-content-empty（纯底四截 frac 恒 0.0001）+recycle-actions-fail，bridge-export-probe/dual-state quarantine line-y:2026-12-29 登记不判，recycle NL ready-timeout 登记。根治：内容空重试中途重拉 app 一次（CORE-CONTENT-RELAUNCH，锁[339]同批），判据不降；新头定向轮 52143559438 复证红续定性：relaunch 后落定超时 120s（ready 空）+底栏 edges=0——种子非幂等，每拉再软删 6 篇耗尽 memos，落定门恒等放弃导航；根治种子补齐到 6 篇幂等、偏移绝对时刻、落定门认待删非空（锁[339]同批，e8edbbbd）；push 复证轮 52148967583 scenes-gate success（2026-12-28 02:49 CST）选景不含 recycle 两态，不作 recycle 销账；定向 dispatch 轮 52163782323（core=recycle-confirm,recycle-select）2026-12-28 05:10 CST completed/success，recycle 定向复证销账。模拟器层绿不等于真机终判，真机未报不记通过 | 主线 | 2026-12-29 |
 
+| quarantine 六景到期处置+CI/体积/relay 核（2026-12-28 线C） | 六景 L1 不入移除评估；276 轮 bridge-export-probe/dual-state 同签名复发、hashtag 根治待新头复证，无同头连跑 3 绿，不得恢复判红亦不得删除 | 处置结论：六景（export-probe/dual-state/cycles/hashtag-pill/enter-split/crossline）quarantine 续至 2027-01-05（注册表同步），下一步 ios 机位空出后定向单景复跑对 Diag 定性（dual-state 行内套用、export pdf_todo 复发），连跑 3 绿才摘。另核：verify_ios.sh 分段 glob [0-9][0-9] 漏载 101–113 三位数段（锁373–395 全量版不跑、静态版读全集不受影响）已根治任意位前缀+数值序+source/目录集合对账（合成负对照旧 glob 漏 101/113、新认全集、非数字前缀计数不等判红）；relay 线上 59 件缺 plugin_config_get/plugins_list 已部署同步至 61/61/61（worker 测 35/35）；dist/wasm 超预算处置见 verify_rustweb §8 账（lang 压缩一比一+wasm 归因改判）。HEAD rust-web 红为 verify ios static 多锁（线A/B 面）、ios-simulator 排队未终态，compose-real 首跑待 caret-anchor 选景轮实证 | 线C | 2027-01-05 |
+
 登记纪律：
 
 - 新假红景先入册再隔离：机制类以日志证据定性（失败步+

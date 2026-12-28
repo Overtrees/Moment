@@ -407,23 +407,35 @@ hasE() { grep -qE -- "$1" "$2"; }
 # source；与原单文件同序同文，切分账见
 # docs/reports/refactor_build_scripts_20261203.md）──
 # 分段清单认目录派生（硬编根治 B 路）：目录集即
-# source 集（集合恒等由构造保证），编号前缀须
-# 自 01 起连续——删段/跳号即红，不锁段数绝对值。
-seg_expect=1
+# source 集。2026-12-28 根治三位数段漏载：旧 glob
+# [0-9][0-9]-*.sh 只认两位前缀，101–113 段（锁
+# 373–395）全量版从未 source（静态版读全集不受
+# 影响）。改认任意位数字前缀、按前缀数值序 source
+# （词典序会把 101 排到 11 前）；集合恒等显式对账
+# source 数==目录 .sh 总数，漏载/非数字前缀段即红，
+# 不锁段数绝对值。编号允许同号多段（99 段族）与
+# 跳号，只锁数值序不回退。
+seg_list=$(for seg_f in verify_ios.d/[0-9]*-*.sh; do
+  [ -f "$seg_f" ] || continue
+  seg_n=${seg_f##*/}; seg_n=${seg_n%%-*}
+  printf '%s\t%s\n' "$((10#$seg_n))" "$seg_f"
+done | sort -t "$(printf '\t')" -k1,1n -k2,2 | cut -f2-)
 seg_count=0
-for seg_file in verify_ios.d/[0-9][0-9]-*.sh; do
-  [ -f "$seg_file" ] || continue
+seg_prev=0
+for seg_file in $seg_list; do
   seg_num=${seg_file##*/}
   seg_num=${seg_num%%-*}
   seg_num=$((10#$seg_num))
-  if [ "$seg_num" != "$seg_expect" ]; then
-    bad "verify_ios 分段编号不连续：期望 $seg_expect 得 $seg_file"
+  if [ "$seg_num" -lt "$seg_prev" ]; then
+    bad "verify_ios 分段数值序回退：$seg_file"
   fi
-  seg_expect=$((seg_num + 1))
+  seg_prev=$seg_num
   seg_count=$((seg_count + 1))
   . "$seg_file"
 done
+seg_total=$(printf '%s\n' verify_ios.d/*.sh | wc -l | tr -d ' ')
 [ "$seg_count" -gt 0 ] || bad "verify_ios 分段目录为空"
+[ "$seg_count" = "$seg_total" ] || bad "verify_ios 分段漏载：source $seg_count / 目录 $seg_total"
 
 # ── 统一收口（2026-12-07 补）：此前仅 01/09 段内有
 # 边界断点（红即 exit 1），11 段等后续段的 bad 只置

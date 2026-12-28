@@ -139,7 +139,19 @@ cp plugin-host/connection.js dist/plugin-connection.js
 cp plugin-host/panel.js dist/plugin-panel.js
 cp plugin-host/relay-client.js dist/plugin-relay-client.js
 cp icon-192.png icon-512.png dist/
-cp -r lang dist/lang
+# 语言包构建期压缩（2026-12-28 体积处置）：源 lang/*.json
+# 保持 pretty 可读，dist 副本去空白（五语共省约 23.7KB）；
+# 一比一门禁=写出后回读解析与源解析逐键全等，不等停建。
+python3 - <<'PYEOF'
+import json, pathlib
+src = pathlib.Path("lang"); dst = pathlib.Path("dist/lang")
+dst.mkdir(parents=True, exist_ok=True)
+for f in sorted(src.glob("*.json")):
+    data = json.loads(f.read_text(encoding="utf-8"))
+    out = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    assert json.loads(out) == data, f"lang minify mismatch: {f}"
+    (dst / f.name).write_text(out, encoding="utf-8")
+PYEOF
 VER=$(md5sum dist/moment-web_bg.wasm | cut -c1-10)
 # 资产指纹 AF：胶水 JS 与 wasm 内容对的 md5 前 10 位。两件
 # 产物改内容寻址名（moment-web.<AF>.js / moment-web-<AF>
