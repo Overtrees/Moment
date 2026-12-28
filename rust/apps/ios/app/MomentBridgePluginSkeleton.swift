@@ -92,6 +92,34 @@ struct BridgePluginSkeletonCapabilityRow:
     }
 }
 
+/// 商店/已安装列表行徽章声明（骨架尾项
+/// rowBadges）：条件枚举宿主判定（已装/
+/// 可更新真值不外放），声明只管键序/
+/// 标签键/色调/行型；首个条件命中即呈，
+/// 新状态徽章只加一行声明不改行代码。
+struct BridgePluginSkeletonRowBadge:
+    Identifiable {
+    enum Surface: String {
+        case store, installed
+    }
+    enum Condition: String {
+        case notInstalled, updatable, installed
+    }
+    enum Tone: String {
+        case accent, success
+    }
+    enum Kind: String {
+        case action, capsule
+    }
+    let key: String
+    let surface: Surface
+    let condition: Condition
+    let labelKey: String
+    let tone: Tone
+    let kind: Kind
+    var id: String { key }
+}
+
 enum BridgePluginSkeleton {
     static let skeletonVersion = 1
 
@@ -160,6 +188,52 @@ enum BridgePluginSkeleton {
         .init(key: "dailyLimit", kind: .stepper),
         .init(key: "usage", kind: .statusRow),
     ]
+
+    /// 行徽章表：商店行未装=安装动作、
+    /// 已装可更新=可更新胶囊、已装=详情
+    /// 胶囊（更新执行只在已安装组，商店
+    /// 不留第二执行入口）；已安装行可更新
+    /// 胶囊带版本号标签。序即命中优先序。
+    static let rowBadges:
+        [BridgePluginSkeletonRowBadge] = [
+        .init(key: "storeInstall", surface: .store,
+              condition: .notInstalled,
+              labelKey: "bridge.plugin_index_install",
+              tone: .accent, kind: .action),
+        .init(key: "storeUpdatable",
+              surface: .store,
+              condition: .updatable,
+              labelKey: "bridge.plugin_badge_updatable",
+              tone: .accent, kind: .capsule),
+        .init(key: "storeDetail", surface: .store,
+              condition: .installed,
+              labelKey: "bridge.plugin_detail",
+              tone: .success, kind: .capsule),
+        .init(key: "installedUpdatable",
+              surface: .installed,
+              condition: .updatable,
+              labelKey:
+                "bridge.plugin_index_update_available",
+              tone: .accent, kind: .capsule),
+    ]
+
+    /// 行徽章解析单点：宿主给已装/可更新
+    /// 真值，认表首个同面条件命中；无命中
+    /// 返回 nil（行尾不呈徽章，降级不崩）。
+    static func rowBadge(
+        surface: BridgePluginSkeletonRowBadge.Surface,
+        installed: Bool, updatable: Bool
+    ) -> BridgePluginSkeletonRowBadge? {
+        rowBadges.first {
+            $0.surface == surface
+                && (($0.condition == .notInstalled
+                        && !installed)
+                    || ($0.condition == .updatable
+                        && installed && updatable)
+                    || ($0.condition == .installed
+                        && installed))
+        }
+    }
 
     /// actions 段某模式子段表（单源派生，
     /// 不另存第二份序）。

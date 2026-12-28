@@ -15,6 +15,7 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 skel = code("MomentBridgePluginSkeleton.swift")
 detail = code("MomentBridgePluginDetail.swift")
+settings = code("MomentBridgePluginSettings.swift")
 aiui = code("MomentBridgePluginAIUI.swift")
 build = "".join(open(f).read() for f in
                 sorted(glob.glob("build-app2.d/*.sh")))
@@ -25,7 +26,9 @@ KEY_SEQ = ["header", "permissions", "actions",
            "actionBar", "primary", "confirm",
            "version", "author",
            "note", "target", "modeSwitch",
-           "dailyLimit", "usage"]
+           "dailyLimit", "usage",
+           "storeInstall", "storeUpdatable",
+           "storeDetail", "installedUpdatable"]
 def keys(src):
     return re.findall(r'key: "([A-Za-z]+)"', src)
 def segment(src, start, end):
@@ -181,6 +184,24 @@ checks = {
       "bridge.plugin_auto_effective"))
       and 'case "run":' not in detail
       and 'case "uninstall":' not in detail,
+  "row_badges_table":
+      all(x in skel for x in (
+          "rowBadges", "surface: .store",
+          "condition: .notInstalled",
+          "condition: .updatable",
+          "condition: .installed",
+          "bridge.plugin_badge_updatable",
+          "bridge.plugin_detail",
+          "bridge.plugin_index_install",
+          "bridge.plugin_index_update_available"))
+      and settings.count(".rowBadge(") >= 2
+      and "badge.labelKey" in settings
+      and "badge.tone" in settings
+      and "badge.kind == .action" in settings,
+  "row_badges_mutation_red":
+      not table_ok(skel.replace(
+          'key: "storeUpdatable"',
+          'key: "storeDetailX"')),
   "build_registered": build_ok(build),
   "build_missing_mutation_red": not build_ok(
       build.replace(

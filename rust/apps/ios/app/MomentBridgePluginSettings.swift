@@ -513,13 +513,18 @@ struct BridgePluginSectionView: View {
             // 可更新行（272 批）：更新执行面
             // 只在已安装组——下载对账后入既有
             // 待安装确认，机制不变。
-            if let entry = updateEntry(item) {
+            if let entry = updateEntry(item),
+               let badge = BridgePluginSkeleton
+                .rowBadge(surface: .installed,
+                          installed: true,
+                          updatable: true) {
                 HStack(spacing: 12) {
                     BridgeCapsule(
                         text: Lang.tf(
-                            "bridge.plugin_index_update_available",
+                            badge.labelKey,
                             ["version": entry.version]),
-                        color: T.accentFg)
+                        color: badge.tone == .accent
+                            ? T.accentFg : T.success)
                     Spacer()
                     Button(Lang.t(
                         ui.downloadingId == item.id
@@ -774,27 +779,30 @@ struct BridgePluginSectionView: View {
             }
             .buttonStyle(.plain)
             Spacer()
-            if installed == nil {
-                // 商店管获得：未装才有安装执行。
-                Button(Lang.t(
-                    "bridge.plugin_index_install")) {
-                    downloadFromIndex(entry)
+            // 行尾认 rowBadges 声明表首命中
+            // （骨架尾项）：未装=安装动作，
+            // 已装只显状态胶囊（更新在下方
+            // 已安装组执行，商店不留第二执
+            // 行入口）；条件真值宿主判定。
+            if let badge = BridgePluginSkeleton
+                .rowBadge(surface: .store,
+                          installed: installed != nil,
+                          updatable: updatable) {
+                if badge.kind == .action {
+                    Button(Lang.t(badge.labelKey)) {
+                        downloadFromIndex(entry)
+                    }
+                    .font(FontFactory.font(
+                        size: f13, weight: .bold))
+                    .foregroundStyle(T.accentFg)
+                    .bridgeHitTarget()
+                    .disabled(ui.downloadingId != nil)
+                } else {
+                    BridgeCapsule(
+                        text: Lang.t(badge.labelKey),
+                        color: badge.tone == .accent
+                            ? T.accentFg : T.success)
                 }
-                .font(FontFactory.font(
-                    size: f13, weight: .bold))
-                .foregroundStyle(T.accentFg)
-                .bridgeHitTarget()
-                .disabled(ui.downloadingId != nil)
-            } else {
-                // 已装只显状态徽章（更新在下方
-                // 已安装组执行，商店不留第二执
-                // 行入口）。
-                BridgeCapsule(
-                    text: Lang.t(updatable
-                        ? "bridge.plugin_badge_updatable"
-                        : "bridge.plugin_detail"),
-                    color: updatable
-                        ? T.accentFg : T.success)
             }
         }
         .padding(.vertical, 11)

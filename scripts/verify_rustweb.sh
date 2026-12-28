@@ -11003,7 +11003,8 @@ for needle in ("DETAIL_SECTIONS","CAPABILITY_ROWS",
                "skeletonJoin(decl.rows",
                "decl.subsections",
                'skeletonSkip("advanced-subsection"',
-               "skeletonJoin(CAPABILITY_ROWS",
+               "skeletonJoin(CAPABILITY_ROWS","ROW_BADGES",
+               'rowBadge("store"','rowBadge("installed"',
                "pair[2].collapsible",
                "console.warn","src=skeleton"):
     if needle not in panel: fail.append("panel 缺 "+needle)
@@ -11027,9 +11028,9 @@ const b=panel.indexOf("function detailHtml");
 if(a<0||b<=a)throw new Error("skeleton chunk");
 eval(panel.slice(a,b)
  +";globalThis.__skel={DETAIL_SECTIONS,"
- +"CAPABILITY_ROWS,skeletonJoin};");
+ +"CAPABILITY_ROWS,ROW_BADGES,rowBadge,skeletonJoin};");
 const {DETAIL_SECTIONS,CAPABILITY_ROWS,
- skeletonJoin}=globalThis.__skel;
+ ROW_BADGES,rowBadge,skeletonJoin}=globalThis.__skel;
 const assert=(c,m)=>{if(!c)throw new Error(m)};
 function check(detail,cap){
  const errs=[];
@@ -11091,6 +11092,13 @@ assert(warns.length===1
  &&warns[0].includes("bogus")
  &&warns[0].includes("src=skeleton"),
  "console trace src=skeleton");
+// rowBadges 行为锁：四态首命中/无命中降级
+assert(rowBadge("store",false,false).key==="storeInstall","badge install");
+assert(rowBadge("store",true,true).key==="storeUpdatable","badge updatable");
+assert(rowBadge("store",true,false).key==="storeDetail","badge detail");
+assert(rowBadge("installed",true,true).key==="installedUpdatable","badge installed");
+assert(rowBadge("installed",true,false)===null,"badge none");
+assert(ROW_BADGES.map(b=>b.key).join(",")==="storeInstall,storeUpdatable,storeDetail,installedUpdatable","badge order");
 console.log("skeleton168 behavior ok");
 '''
 r=subprocess.run(["node","-e",js],capture_output=True,text=True)

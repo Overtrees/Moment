@@ -1999,6 +1999,41 @@
       { key: "dailyLimit", row: "stepper" },
       { key: "usage", row: "statusRow" },
     ];
+    // 行徽章声明表 rowBadges（骨架尾项，
+    // 与 iOS 同键同序）：条件宿主判定
+    // （已装/可更新真值），声明只管键序/
+    // 标签键/色调/行型，首命中即呈；商店
+    // 未装=安装动作、已装可更新/详情胶囊，
+    // 已安装可更新胶囊带版本号。
+    const ROW_BADGES = [
+      { key: "storeInstall", surface: "store",
+        condition: "notInstalled",
+        labelKey: "bridge.plugin_index_install",
+        tone: "accent", kind: "action" },
+      { key: "storeUpdatable", surface: "store",
+        condition: "updatable",
+        labelKey: "bridge.plugin_badge_updatable",
+        tone: "accent", kind: "capsule" },
+      { key: "storeDetail", surface: "store",
+        condition: "installed",
+        labelKey: "bridge.plugin_detail",
+        tone: "success", kind: "capsule" },
+      { key: "installedUpdatable",
+        surface: "installed",
+        condition: "updatable",
+        labelKey:
+          "bridge.plugin_index_update_available",
+        tone: "accent", kind: "capsule" },
+    ];
+    const rowBadge = (surface, installed,
+        updatable) => ROW_BADGES.find((b) =>
+      b.surface === surface
+      && ((b.condition === "notInstalled"
+            && !installed)
+        || (b.condition === "updatable"
+            && installed && updatable)
+        || (b.condition === "installed"
+            && installed))) || null;
     const skeletonSkip = (kind, key) => {
       console.warn("skeleton unknown " + kind
         + " " + key + " skipped src=skeleton");
@@ -2897,10 +2932,16 @@
           const m = rec.manifest;
           const up = updates[id];
           const enabled = rec.enabled !== false;
-          const badge = up
+          const decl = rowBadge("installed",
+            true, !!up);
+          const badge = decl
             ? `<span data-role="update-badge"
+                data-badge-key="${esc(decl.key)}"
                 style="font-size:12px;align-self:center">
-                ${esc(t.updateAvailable)} ${esc(up.version)}</span>`
+                ${esc(lt(decl.labelKey,
+                  t.updateAvailable + " {version}")
+                  .replace("{version}",
+                    up.version))}</span>`
             : "";
           const disp = rec.display;
           return row(disp ? locName(disp) : m.name,
@@ -3934,15 +3975,21 @@
             const inst = plugins[p.id];
             // 商店只显状态徽章（点按展开已安装组
             // 对应详情），更新执行只在已安装组。
-            const btn = !inst
+            const decl = rowBadge("store",
+              !!inst, !!updates[p.id]);
+            const btn = !decl ? ""
+              : decl.kind === "action"
               ? `<button data-install="${esc(p.id)}"
+                  data-badge-key="${esc(decl.key)}"
                   data-safety="moment.safety.install">
-                  ${esc(t.install)}</button>`
-              : `<button data-view-installed="${esc(p.id)}">
-                  ${esc(updates[p.id]
-                    ? lt("bridge.plugin_badge_updatable",
-                        t.updateAvailable)
-                    : t.detail)}</button>`;
+                  ${esc(lt(decl.labelKey,
+                    t.install))}</button>`
+              : `<button data-view-installed="${esc(p.id)}"
+                  data-badge-key="${esc(decl.key)}">
+                  ${esc(lt(decl.labelKey,
+                    decl.condition === "updatable"
+                      ? t.updateAvailable
+                      : t.detail))}</button>`;
             const pseudo = { tools: p.tools || [],
               uiDrive: p.uiDrive || [],
               network: p.network || [],
