@@ -9973,8 +9973,8 @@ if len(_vals) < 2 or _lum(_vals[1]) >= _lum(_vals[0]):
 # 常驻（子页保留），relay 队列到达时刻在位。
 if "function backgroundStatus()" not in panel \
         or "queue.ts >= call.ts" not in panel \
-        or 'homeRow("advanced", t.backgroundTask,\n              backgroundStatus())' not in panel \
-        or 'homeRow("advanced", t.recordsDiag, "")' not in panel \
+        or 'homeRow("advanced", t.backgroundTask,\n              backgroundStatus(), "", "background")' not in panel \
+        or 'homeRow("advanced", t.recordsDiag, "",\n              "", "records", true)' not in panel \
         or panel.count("t.callsEmpty") != 1 \
         or "atMs: Date.now()" not in relay:
     fail.append("panel 后台任务时序单选缺失/旧常驻残留")
@@ -11158,6 +11158,28 @@ print("✓ §169 settingsRows 表序/全子页认表迭代/未知行留痕")
 PYEOF169
 [ $? -ne 0 ] && FAIL=1
 
+
+echo "§170 Web 扩展页整页子页与 iOS 同等（2026-12-28：返回圆钮/标题胶囊/玻璃卡/主页行图标 chevron 圆，旧 sheet 裸卡文字关闭退役）"
+python3 - <<'PYEOF170'
+import sys
+panel=open("rust/apps/web/plugin-host/panel.js").read()
+conn=open("rust/apps/web/plugin-host/connection.js").read()
+fail=[]
+for needle in ("mn-chrome","mn-title-capsule","mn-card",
+  "glass-content-bg","glass-control-bg","row-chevron-circle",
+  "HOME_ICONS",'view !== "home"'):
+    if needle not in panel: fail.append("panel 缺 "+needle)
+if "glass-content-bg" not in conn: fail.append("connection 卡未认玻璃令牌")
+for bad in ("align-items:flex-end","max-height:88vh",
+  "+ homeRow(\"plugins\"",'ui: "界面操控"',
+  "border-radius:24px 24px 0 0","← ${esc(t.back)}",
+  'data-act="close">${esc(t.close)}'):
+    if bad in panel: fail.append("旧 sheet 形态残留 "+bad)
+if fail:
+    print("§170 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §170 扩展整页子页 chrome/玻璃卡/行图标+旧 sheet 负对照")
+PYEOF170
+[ $? -ne 0 ] && FAIL=1
 
 echo "---"
 if [ $FAIL -eq 0 ]; then

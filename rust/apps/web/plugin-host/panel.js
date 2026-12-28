@@ -74,7 +74,7 @@
       errDowngrade: "版本低于已安装版，拒绝降级",
       errIndex: "商店索引拉取或解析失败",
       errMismatch: "插件与商店条目不一致，已拒绝",
-      ui: "界面操控", relay: "连接 AI 助手",
+      ui: "点触", relay: "连接 AI 助手",
       runStatus: "运行状态",
       relayPaired: "已配对", relayUnpaired: "未配对",
       relayConnected: "已连接", relayConnecting: "连接中",
@@ -84,7 +84,7 @@
       opDone: "已执行", opUnavailable: "此能力在 Web 端不可用",
       opFailed: "执行失败", opQueued: "已排队待宿主执行",
       confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
-      uiDrive: "界面操控声明：",
+      uiDrive: "点触声明：",
       back: "返回", plugins: "插件",
       fingerprint: "设备指纹",
       disconnectNote: "断开后当前配对立即失效，需要重新配对才能再接入。",
@@ -150,7 +150,7 @@
       errDowngrade: "版本低於已安裝版，拒絕降級",
       errIndex: "商店索引拉取或解析失敗",
       errMismatch: "外掛與商店條目不一致，已拒絕",
-      ui: "介面操控", relay: "連接 AI 助手",
+      ui: "點觸", relay: "連接 AI 助手",
       runStatus: "運行狀態",
       relayPaired: "已配對", relayUnpaired: "未配對",
       relayConnected: "已連接", relayConnecting: "連接中",
@@ -234,7 +234,7 @@
       errIndex: "Failed to fetch or parse the store index",
       errMismatch:
         "Plugin does not match the store entry, rejected",
-      ui: "UI control", relay: "Connect AI assistant",
+      ui: "Tap", relay: "Connect AI assistant",
       runStatus: "Running status",
       relayPaired: "Paired", relayUnpaired: "Not paired",
       relayConnected: "Connected",
@@ -318,7 +318,7 @@
       errDowngrade: "インストール済みより古い版です。ダウングレードを拒否しました",
       errIndex: "ストア索引の取得または解析に失敗",
       errMismatch: "ストア項目と一致しません。拒否しました",
-      ui: "UI 操作", relay: "AI アシスタントを接続",
+      ui: "タップ", relay: "AI アシスタントを接続",
       runStatus: "実行状態",
       relayPaired: "ペアリング済み",
       relayUnpaired: "未ペアリング",
@@ -399,7 +399,7 @@
       errDowngrade: "설치된 버전보다 오래되어 다운그레이드를 거부했습니다",
       errIndex: "스토어 색인을 가져오거나 해석하지 못했습니다",
       errMismatch: "스토어 항목과 일치하지 않아 거부했습니다",
-      ui: "UI 조작", relay: "AI 어시스턴트 연결",
+      ui: "탭", relay: "AI 어시스턴트 연결",
       runStatus: "실행 상태",
       relayPaired: "페어링됨", relayUnpaired: "페어링 안 됨",
       relayConnected: "연결됨", relayConnecting: "연결 중",
@@ -752,14 +752,49 @@
     const root = document.createElement("div");
     root.id = "mn-plugin-panel";
     root.setAttribute("role", "dialog");
+    // 整页子页（2026-12-28 与 iOS 同等重构）：
+    // 旧底部 sheet+裸边框卡+文字关闭与 iOS
+    // 整页（返回圆钮/标题胶囊/玻璃卡）两模
+    // 两样，用户真机判几乎不可用；整替为
+    // 子页族整页：根认 --primary-bg、内容
+    // 限宽认 --subpage-cap、页眉玻璃控件档、
+    // 卡认 glass-content 令牌单源。
     root.style.cssText = "position:fixed;inset:0;z-index:7000;"
-      + "background:rgba(0,0,0,.35);display:flex;"
-      + "align-items:flex-end;justify-content:center";
+      + "background:var(--primary-bg,#DAE3F0);"
+      + "overflow:auto;-webkit-overflow-scrolling:touch";
     root.innerHTML = `<style>
       #mn-plugin-panel button{font:inherit;color:inherit;
-        background:rgba(128,128,128,.14);
-        border:.5px solid rgba(128,128,128,.35);
-        border-radius:999px;padding:6px 14px;cursor:pointer}
+        background:var(--glass-control-bg,rgba(255,255,255,.6));
+        backdrop-filter:var(--glass-control-filter);
+        -webkit-backdrop-filter:var(--glass-control-filter);
+        border:.5px solid var(--glass-control-border,
+          rgba(128,128,128,.35));
+        border-radius:999px;padding:6px 14px;cursor:pointer;
+        min-height:36px;font-weight:600}
+      #mn-plugin-panel .mn-chrome{display:grid;
+        grid-template-columns:46px 1fr 46px;align-items:center;
+        position:relative;margin-bottom:16px}
+      #mn-plugin-panel .mn-chrome-btn{width:46px;height:46px;
+        border-radius:50%;padding:0;display:flex;
+        align-items:center;justify-content:center}
+      #mn-plugin-panel .mn-title-capsule{justify-self:center;
+        min-height:46px;display:flex;align-items:center;
+        padding:0 20px;border-radius:999px;
+        background:var(--glass-control-bg,rgba(255,255,255,.6));
+        backdrop-filter:var(--glass-control-filter);
+        -webkit-backdrop-filter:var(--glass-control-filter);
+        border:.5px solid var(--glass-control-border,
+          rgba(128,128,128,.35));
+        font-size:16px;font-weight:700;white-space:nowrap}
+      #mn-plugin-panel .mn-card{
+        background:var(--glass-content-bg,rgba(255,255,255,.6));
+        backdrop-filter:var(--glass-content-filter);
+        -webkit-backdrop-filter:var(--glass-content-filter);
+        border:.5px solid var(--glass-content-border,
+          rgba(128,128,128,.3));
+        border-radius:var(--radius-28,28px);
+        padding:14px 16px;margin-bottom:12px;
+        box-sizing:border-box}
       #mn-plugin-panel button:disabled{opacity:.45;cursor:default}
       #mn-plugin-panel input[type=checkbox]{accent-color:var(--color-switch-on)}
       #mn-plugin-panel input[type=url],
@@ -768,9 +803,11 @@
       #mn-plugin-panel input[type=number],
       #mn-plugin-panel textarea,
       #mn-plugin-panel select{font:inherit;color:inherit;
-        background:rgba(128,128,128,.1);
-        border:.5px solid rgba(128,128,128,.35);
-        border-radius:10px;padding:6px 10px}
+        background:var(--glass-control-bg,rgba(255,255,255,.6));
+        border:.5px solid var(--glass-control-border,
+          rgba(128,128,128,.35));
+        border-radius:12px;padding:8px 12px;min-height:40px;
+        box-sizing:border-box}
       /* 配置骨架 switch 控件（layout 声明才
          挂 data-config-control，无 layout 的
          boolean 勾选框形态不变） */
@@ -805,9 +842,14 @@
       #mn-plugin-panel .mn-sheet{
         container-type:inline-size;
         width:min(var(--subpage-cap,720px),100%);
-        padding:20px calc(20px + env(safe-area-inset-right,0px))
-          calc(20px + env(safe-area-inset-bottom,0px))
-          calc(20px + env(safe-area-inset-left,0px));
+        margin-inline:auto;min-height:100dvh;
+        box-sizing:border-box;
+        padding:calc(env(safe-area-inset-top,0px) + 14px)
+          calc(var(--page-padding-x,20px)
+            + env(safe-area-inset-right,0px))
+          calc(40px + env(safe-area-inset-bottom,0px))
+          calc(var(--page-padding-x,20px)
+            + env(safe-area-inset-left,0px));
         transition:width .3s ease,padding .3s ease}
       #mn-plugin-panel .mn-cols{display:grid;gap:0;
         align-items:start;position:relative}
@@ -846,11 +888,7 @@
           padding-right:calc(max(var(--page-padding-x,20px),
             var(--rail-body-right,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)))}
-        #mn-plugin-panel [data-act=close]{
-          position:fixed;z-index:5;
-          top:calc(env(safe-area-inset-top,0px)
-            + var(--landscape-chrome-top,14px));
-          right:var(--rail-btn-right,12px)}}
+        #mn-plugin-panel .mn-chrome{margin-bottom:12px}}
       @keyframes mnCapIn{from{opacity:0;
         transform:translateY(8px)}
         to{opacity:1;transform:none}}
@@ -861,20 +899,22 @@
       @media (prefers-reduced-motion:reduce){
         #mn-plugin-panel .mn-cap-in{
           animation-name:mnCapFade}}
-      </style><div class="mn-sheet" style="background:var(--primary-bg,#fff);
-      color:var(--text-main,#111);
-      max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;
-      box-sizing:border-box">
-      <div style="display:flex;justify-content:space-between;
-        align-items:center;position:relative">
-        <strong data-role="panel-title" style="font-size:17px">
-          ${esc(t.title)}</strong>
-        <span style="display:flex;gap:8px;align-items:center">
-        <button data-act="plugin-page-menu" aria-haspopup="menu"
-          aria-expanded="false" style="display:none;width:40px;
-          height:40px;border-radius:50%;padding:0;
-          font-size:17px;line-height:1;font-weight:var(--font-weight-normal,400)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 0)"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning,#ff9500)" stroke-width="1.5" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></g></svg></button>
-        <button data-act="close">${esc(t.close)}</button></span>
+      </style><div class="mn-sheet" style="
+      color:var(--text-main,#111)">
+      <div class="mn-chrome">
+        <button class="mn-chrome-btn" data-act="close"
+          aria-label="${esc(t.close)}"><svg width="20" height="20"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.4" stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7"/></svg></button>
+        <strong class="mn-title-capsule"
+          data-role="panel-title">${esc(t.title)}</strong>
+        <button class="mn-chrome-btn"
+          data-act="plugin-page-menu" aria-haspopup="menu"
+          aria-expanded="false" style="display:none;
+          font-weight:var(--font-weight-normal,400)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 0)"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning,#ff9500)" stroke-width="1.5" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></g></svg></button>
+        <span data-role="chrome-spacer"></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;
           z-index:5;min-width:168px;padding:6px;
@@ -1609,10 +1649,8 @@
       return { memos, forward, notes, receipts };
     }
     const card = (inner, attrs, styleExtra) =>
-      `<div ${attrs || ""} style="border:.5px solid
-        rgba(128,128,128,.3);border-radius:16px;
-        padding:14px;margin-bottom:12px;${styleExtra || ""}">
-        ${inner}</div>`;
+      `<div class="mn-card" ${attrs || ""}
+        style="${styleExtra || ""}">${inner}</div>`;
     const note = (s) =>
       `<div style="font-size:12px;opacity:.65;margin-top:6px">
         ${esc(s)}</div>`;
@@ -2611,6 +2649,10 @@
           ? t.runStatus : t.title;
       pageMenuBtn.style.display =
         view === "plugins" ? "" : "none";
+      const spacer = root.querySelector(
+        "[data-role=chrome-spacer]");
+      if (spacer) spacer.style.display =
+        view === "plugins" ? "none" : "";
       if (view === "plugins")
         applyHammerWeight();
       if (view !== "plugins") closePageMenu();
@@ -2619,8 +2661,8 @@
       else renderHome();
     }
     function backBtn() {
-      return `<button data-nav="home" style="margin-bottom:10px">
-        ← ${esc(t.back)}</button>`;
+      // 返回认页眉圆钮单点，页内不再复述。
+      return "";
     }
     function wireNav(scope) {
       scope.querySelectorAll("[data-nav]").forEach((el) =>
@@ -2632,13 +2674,37 @@
     // 记录与诊断行共用，data-home-row 供断言。
     // badge 为可更新红胶囊（2026-12-28）：空值
     // 整胶囊不渲染不占位，meta 空不留空注行。
-    function homeRow(nav, title, meta, badge) {
+    const HOME_ICONS = {
+      plugins: ["var(--icon-plugin)",
+        "M14 7V4a2 2 0 1 0-4 0v3H7a2 2 0 0 0-2 2v3H2a2 2 0 1 0 0 4h3v3a2 2 0 0 0 2 2h3v-3a2 2 0 1 0 4 0v3h3a2 2 0 0 0 2-2v-3h3a2 2 0 1 0 0-4h-3V9a2 2 0 0 0-2-2z"],
+      background: ["var(--icon-data)",
+        "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
+      records: ["var(--icon-diag)",
+        "M5 3v6a5 5 0 0 0 10 0V3|M5 3H3m2 0h2m8 0h2m-2 0h-2|M10 14v3a5 5 0 0 0 10 0v-1|M20 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"],
+    };
+    function homeRow(nav, title, meta, badge, icon, divided) {
+      const ic = HOME_ICONS[icon];
+      const iconHtml = ic
+        ? `<span style="flex:none;width:28px;display:flex;
+            justify-content:center" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24"
+            fill="none" stroke="${ic[0]}" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">`
+          + ic[1].split("|").map((d) =>
+            `<path d="${d}"/>`).join("") + `</svg></span>`
+        : "";
       return `<button data-nav="${nav}"`
         + ` data-home-row="${title}"
             style="width:100%;text-align:left;background:none;
-              border:none;color:inherit;font:inherit;cursor:pointer;
-              padding:10px 0;display:flex;align-items:center;gap:10px">
-            <span style="flex:1"><strong>${esc(title)}</strong>
+              border:none;border-radius:0;backdrop-filter:none;
+              -webkit-backdrop-filter:none;min-height:0;
+              color:inherit;font:inherit;cursor:pointer;
+              padding:14px 0;display:flex;align-items:center;gap:10px;
+              ${divided ? "border-top:.5px solid var(--border-color);"
+                : ""}">
+            ${iconHtml}
+            <span style="flex:1;min-width:0">
+            <strong style="font-size:16px">${esc(title)}</strong>
             ${meta ? note(meta) : ""}</span>`
         + (badge
           ? `<span data-update-badge style="flex:none;
@@ -2647,7 +2713,11 @@
               border-radius:999px;padding:4px 10px">
               ${esc(badge)}</span>`
           : "")
-        + `<span aria-hidden="true">›</span>
+        + `<span class="row-chevron" aria-hidden="true">
+            <span class="row-chevron-circle"><svg viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5l7 7-7 7"/></svg></span></span>
           </button>`;
     }
     function renderHome() {
@@ -2770,18 +2840,19 @@
           // 插件行只留可更新胶囊（2026-12-28）：
           // updates 认 refreshUpdates 真源（已装
           // 版本 vs 商店索引），>0 才显、=0 隐藏。
-          + homeRow("plugins", t.plugins, "",
+          homeRow("plugins", t.plugins, "",
               Object.keys(updates).length > 0
                 ? tf(t.pluginsUpdateBadge, {
                     updates:
                       Object.keys(updates).length })
-                : ""))
+                : "", "plugins"))
         // 后台任务行只显时序最新一条、0 调用
         // 隐藏（backgroundStatus 单点）；记录
         // 与诊断行无状态文本，同 iOS。
         + card(homeRow("advanced", t.backgroundTask,
-              backgroundStatus())
-          + homeRow("advanced", t.recordsDiag, ""))
+              backgroundStatus(), "", "background")
+          + homeRow("advanced", t.recordsDiag, "",
+              "", "records", true))
         + `</div>`;
       wireNav(bodyEl);
       if (connEl) {
@@ -4177,8 +4248,14 @@
         renderAdvanced();
       };
     }
+    // 页眉返回圆钮（同 iOS 子页）：子页回
+    // 扩展主页、主页退出回设置；旧文字
+    // 关闭+页内 ←返回 pill 退役。
     root.querySelector("[data-act=close]").onclick =
       () => {
+        if (view !== "home") {
+          view = "home"; render(); return;
+        }
         if (triggerTimer) clearInterval(triggerTimer);
         triggerTimer = null;
         root.remove(); opts.onClose && opts.onClose();

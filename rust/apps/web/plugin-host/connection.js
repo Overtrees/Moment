@@ -416,10 +416,17 @@
         return t("bridge.reason_timeout");
       return st.reason ? t("bridge.reason_unknown") : "";
     }
+    // 连接卡认玻璃内容令牌（与扩展页 mn-card
+    // 同档、iOS glassCard 同语言）。
     const card = (inner) =>
-      `<div style="border:.5px solid var(--border-color,`
-      + `rgba(128,128,128,.35));border-radius:16px;`
-      + `padding:14px 16px;margin:12px 0">${inner}</div>`;
+      `<div style="background:var(--glass-content-bg,`
+      + `rgba(255,255,255,.6));`
+      + `backdrop-filter:var(--glass-content-filter);`
+      + `-webkit-backdrop-filter:var(--glass-content-filter);`
+      + `border:.5px solid var(--glass-content-border,`
+      + `rgba(128,128,128,.3));`
+      + `border-radius:var(--radius-28,28px);`
+      + `padding:14px 16px;margin:0 0 12px">${inner}</div>`;
     const primaryBtn = (act, label, disabled) =>
       `<button data-act="${act}" ${disabled ? "disabled" : ""} `
       + `style="width:100%;min-height:44px;border:0;`
