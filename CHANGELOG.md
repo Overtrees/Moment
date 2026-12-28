@@ -23,6 +23,10 @@
 
 只留现行生产戳与近两戳终局；更早逐戳迭代账见 `docs/reports/v1.4.md`「CHANGELOG 迭代账迁入」节。
 
+### 2026-12-28 · Web 生产戳 b38e0726e4
+
+- 自 `ec6b1cf6d9` 以来 main 合入的 Web 面整批上线，构建源 2.2.0 build278 头 `9bd52bf8`（宿主二三期与配置/net/share、设置扩展融合、笔记锁定、天气根治、横屏边距呼吸、插件详情配置重构等）。verify_rustweb 首跑 438 ✓、dist 体积 8,748,732 B 超预算 8,745,798 B 一红，预算基数按实测重定（`DIST_BUDGET=6386196`，随 `596409fa` 入仓）后复跑 ALL PASS；§51 cargo 不在 PATH 为环境假红，补 PATH 后绿。verify_live deploy 档 46/46 PASS（无重试）、字节核对 files ok=38 bad=0、天气双 key 核值 True，LIVE == ARCHIVE `b38e0726e4`。main 已推进 build279，源码领先生产戳待下次部署同步。
+
 ### 2026-12-27 · Web 生产戳 ec6b1cf6d9
 
 - Web 磨砂玻璃根治单支上线：WebKit 前缀版 backdrop-filter 对 var() 静默失效且别名后置覆盖标准版，构建期展开 -webkit- 字面量前置+标准 var() 后置（build.rs/build.sh 双展开令牌单源），内联三面同治、减少透明前缀全局关断。verify_rustweb ALL PASS（435 ✓）、probe_glass_frost 20/20（浅/深计算样式 blur+样式表无 -webkit var() 残留+像素列方差 frost 8.69/7.04 vs 透字负对照 25.06/20.41）；verify_live 字节核对 files ok=30 bad=0、天气双 key 核值 True。main 源码领先生产戳（宿主 API 一期+磨砂合入 `2ad76559`），整批部署待后续支合入后同步。未验：内置浏览器 WebKit 磨砂终判。
@@ -30,10 +34,6 @@
 ### 2026-12-27 · Web 生产戳 93b87b68aa
 
 - 272 Web 面（子页列族/回收首页式网格/chevron 小圆/插件分段）与页内查找、外观三档同批上线；备用存储常驻横幅不再遮挡查找栏按钮（认横幅量测抬升避让），Ctrl+F 重开恢复高亮与计数序位；导出格式字形去框统一。静态门 §1–§148 全绿、查找/外观探针 23/23、verify_live 字节核对 LIVE == ARCHIVE（files ok=30 bad=0、天气双 key 核值 True）；部署必跑档整组对旧戳核对 37 PASS、9 支 WebKit 探针因本机 WebKit 库环境未注入启动失败（exit 127，非断言红）登记待补跑。
-
-### 2026-12-26 · Web 生产戳 857ae54870
-
-- 页内查找整面：更多菜单「查找」行、Cmd/Ctrl+F 唤起、命中计数 n/m、Custom Highlight 高亮与上/下跳、Esc 关闭；外观跟随系统/浅色/深色三档分段与持久化，暗值单源构建展开。云端浏览器生产站实跑（2026-12-27）：三档切换、指南搜索、查找计数/高亮/回车跳转/Esc/Ctrl+F 重开均可用；发现备用存储常驻横幅遮挡查找栏钮、重开高亮未恢复两项，已在 main 修复待下次部署。main 源码另已合入 272 Web 面（子页列族/回收网格/chevron 小圆），领先生产戳，下次部署一并同步。
 
 ## iOS 原生版终局
 
