@@ -374,9 +374,9 @@ extension AuditMdRunner {
                     let win = tv.convert(f, to: nil)
                     tailBid = last.id
                     self.log("kbreveal tail\(round)"
-                        + " x=\\(Int(win.minX + 40))"
-                        + " y=\\(Int(win.midY))"
-                        + " bid=\\(last.id)")
+                        + " x=\(Int(win.minX + 40))"
+                        + " y=\(Int(win.midY))"
+                        + " bid=\(last.id)")
                 } else {
                     self.log("kbreveal tail\(round)"
                         + "-missing FAIL")
@@ -388,7 +388,7 @@ extension AuditMdRunner {
                     || self.ed.focusBlockId == tailBid)
             }) { ok in
                 self.log("kbreveal tail\(round)tapped"
-                    + " ok=\\(ok ? 1 : 0)")
+                    + " ok=\(ok ? 1 : 0)")
                 self.flushAuditLines()
             }
             step(1.2) {
@@ -410,8 +410,8 @@ extension AuditMdRunner {
                                     ? kbTop - 16
                                     : win.maxY + 40)
                     self.log("kbreveal blank\(round)"
-                        + " x=\\(Int(win.minX + 40))"
-                        + " y=\\(Int(y))")
+                        + " x=\(Int(win.minX + 40))"
+                        + " y=\(Int(y))")
                 } else {
                     self.log("kbreveal blank\(round)"
                         + "-missing FAIL")
@@ -428,8 +428,8 @@ extension AuditMdRunner {
                                 == self.ed.blocks.last?.id))
             }) { ok in
                 self.log("kbreveal blank\(round)tapped"
-                    + " ok=\\(ok ? 1 : 0)"
-                    + " blocks=\\(self.ed.blocks.count)")
+                    + " ok=\(ok ? 1 : 0)"
+                    + " blocks=\(self.ed.blocks.count)")
                 self.flushAuditLines()
             }
             step(1.2) {

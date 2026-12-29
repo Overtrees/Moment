@@ -198,6 +198,18 @@ checks = [
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb
     and "below2" in kb,
+    # 景/workflow 真点配对（2026-12-30
+    # CI 52556147327 假红根治）：景等
+    # tail/blank 两轮真点，workflow
+    # tap 序须全配对，景日志坐标插值
+    # 不得转义（转义即 x= 不可解析、
+    # stepWait 120×4 超 DONE 预算）
+    all(t in open("../../../../.github/"
+                  "workflows/ios-simulator.yml")
+        .read()
+        for t in ("tail0", "blank0",
+                  "tail1", "blank1"))
+    and "\\\\(" not in kb,
 ]
 bad = [i for i, c in enumerate(checks) if not c]
 print("CC417 FAIL " + ",".join(map(str, bad))

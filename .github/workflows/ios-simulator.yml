@@ -1503,7 +1503,7 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
                 bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                for TAG in upper mid lower leftupper leftlower; do
+                for TAG in upper mid lower leftupper leftlower tail0 blank0 tail1 blank1; do
                   for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbreveal $TAG " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                   TX=$(grep -a -m 1 "kbreveal $TAG " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
