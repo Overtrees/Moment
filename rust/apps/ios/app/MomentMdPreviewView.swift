@@ -136,6 +136,17 @@ struct MdPreviewView: View {
             }
         }
         .coordinateSpace(name: "mdPreview")
+        // 物化点入桶（290 种子判别补件）：
+        // 289 真机 seed=1 会话 mdPreviewMat
+        // =0/N=0——body 求值桶在会话起臂后
+        // 已物化行滚动不重演、恒不触发，判
+        // 别面与顿挫面错位。行入窗 onAppear
+        // 是物化点，计数入同桶（耗时仍认
+        // body 段，N 认入窗行数）。
+        .onAppear {
+            ScrollPerfBuckets.count(
+                "mdPreviewMat")
+        }
         // 公式面帧到达重入墨迹账（面帧与子块帧
         // 到达序不定，noteInk 缺席暂缓）。
         .onChange(of: block.mdMathFaceFrames) {

@@ -265,6 +265,11 @@ extension EditorView {
                 isRetry: true)
             return
         }
+        // bandTop 认页眉坞底+8（290 用户纠正
+        // 2026-12-29）：页眉悬浮既有设计，
+        // 上滚首行入页眉区被遮为正常接受，
+        // 不压页眉扩带；下方 2 行约束只在
+        // 带底（键盘/胶囊）。
         let bandTop = editorTopPadNow + 8
         let capsuleBand = mdBarPresented
             ? duoChrome.mdBarCapsuleH
@@ -411,16 +416,25 @@ extension EditorView {
             + "expY=\(Int(expectedTargetY)) "
             + "markedEnd=\(markedEndOff)"
         // 带内静默认定位行+下方 2 行全入带；
-        // 已抵可滚上限（文档尾）滚不够豁免，
-        // 不反复触发无效揭示。
+        // atLimit 豁免收窄（290 基调审计）：
+        // 仅下方确无 2 行内容（文末）才豁免，
+        // 有行而滚不够不再静默判 visible。
         let atLimit = sv.contentOffset.y
             >= maxOffset - 0.5
+        let caretContentBottom =
+            sv.contentOffset.y + caretBottom
+            - svWin.minY
+        let hasBelowRows =
+            sv.contentSize.height
+            - caretContentBottom
+            > belowNeed + 2
         if caretWin.minY >= bandTop - 2,
            caretBottom + belowNeed
                <= belowBottom + 2
                || (caretBottom
                    <= bandBottom + 2
-                   && atLimit) {
+                   && atLimit
+                   && !hasBelowRows) {
             DiagLog.shared.logOnce(
                 "caret-reveal-visible-\(surface)"
                     + "-\(key)-\(Int(caretBottom / 8))",

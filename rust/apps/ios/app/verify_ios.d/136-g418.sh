@@ -70,7 +70,12 @@ checks = [
         's.buckets["mdPreviewMat"]',
         's.buckets["blockRowMat"]'))
     and '"mdPreviewMat"' in mdprev
-    and '"blockRowMat"' in block,
+    and '"blockRowMat"' in block
+    # 290 物化点入桶：onAppear 计数在位，
+    # 只挂 body 求值（289 seed 桶恒 0）
+    # 回潮即红
+    and 'ScrollPerfBuckets.count(' in mdprev
+    and '.onAppear' in mdprev,
 ]
 bad = [i for i, c in enumerate(checks) if not c]
 print("CC418 FAIL " + ",".join(map(str, bad))

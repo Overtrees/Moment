@@ -83,6 +83,12 @@ checks = [
     and "followScrollUntilByKey[surface]" in cf
     and abs((816 + 39 - (-62)) - 917) <= 2
     and abs(198 - 917) > 2,
+    # 290 atLimit 豁免收窄：下方无行才豁
+    # 免（有行滚不够静默判 visible 回潮
+    # 即红）；bandTop 恒页眉底+8 不压页眉
+    "hasBelowRows" in cf
+    and "&& !hasBelowRows" in cf
+    and "editorTopPadNow + 8" in cf,
     # 景登记：L1 横屏景+下方2行量测在位
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb
