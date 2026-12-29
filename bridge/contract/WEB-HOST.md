@@ -306,6 +306,19 @@ relay 同口径；与上文冲突时以本节为准。
   262144B（256KiB）双端同值；超限回
   `plugin_result_too_large`，不截断冒充
   成功。脚本返回值超限同码拒绝。
+- 脚本回读序列化单点（锁 [410]，双端同
+  口径）：字符串认原文、undefined/null
+  认空值、其余（对象/数组/数字/布尔）认
+  JS `JSON.stringify` 形；iOS detail 为该
+  文本、远程 `plugins_run` 回读认任意顶层
+  JSON（`parseAny` allowFragments）解析
+  回嵌，非 JSON 认原文串。循环引用/BigInt
+  使 stringify 抛错、函数/symbol 回
+  undefined，均回
+  `plugin_result_unserializable` 并记 Diag
+  （src=plugin:<id>），不以 toString 压成
+  `[object Object]` 冒充成功；256KiB 上限
+  对序列化文本判。
 - 读面工具载荷预算 261120B（上限减
   1KiB 信封余量）：`notes_list` /
   `notes_search` / `notes_get` 按字节裁

@@ -18,14 +18,17 @@ def audit(t):
         bad.append("bridge-not-equal-split")
     if "leftWidth: controlContainerW" in bs:
         bad.append("bridge-left-narrow-284")
-    if "BridgeStatusView(containerW:" in bs:
-        bad.append("status-container-284")
+    # 287 分档改判：后台/插件认实际容器
+    # W/H ExtensionTier，284 等宽分栏保留。
+    if "statusGroup(embedded:" not in bs:
+        bad.append("status-container-not-tier")
     adv = t.get("MomentBridgeAdvanced.swift", "")
-    if "SubpageColumnSwitch(twoColumn: dualColumn)" in adv:
-        bad.append("status-dual-284")
+    if "ExtensionTier(containerW: containerW" not in adv:
+        bad.append("status-dual-not-tier")
     ps = t.get("MomentBridgePluginSettings.swift", "")
-    if "containerW: innerW" not in ps:
-        bad.append("plugin-dual-not-innerw")
+    if "ExtensionTier(containerW: containerW" not in ps \
+            or "featureTwoColumn" not in ps:
+        bad.append("plugin-dual-not-tier")
     pv = t.get("MomentPermissionsView.swift", "")
     if "&& !requestItems.isEmpty" not in pv:
         bad.append("perm-not-283")
@@ -41,7 +44,7 @@ muts = [
     ("MomentBridgeSettings.swift",
      "splitColumnWidth", "leftWidth: controlContainerW"),
     ("MomentBridgePluginSettings.swift",
-     "containerW: innerW", "containerW: containerW"),
+     "featureTwoColumn", "true"),
     ("MomentPermissionsView.swift",
      "&& !requestItems.isEmpty", ""),
     ("MomentHomeGridSwipe.swift",

@@ -251,7 +251,9 @@ struct SettingsView: View {
                  "scheme-toggle-subpage": route = .diag
             case "subpage-backup": route = .backup
             case "subpage-bridge",
-                 "subpage-bridge-status": route = .bridge
+                 "subpage-bridge-status",
+                 "subpage-bridge-plugins",
+                 "subpage-bridge-diag": route = .bridge
             case "readme-gestures", "subpage-guide": route = .guide
             default: break
             }

@@ -641,3 +641,76 @@ case "$TALLY276" in
   OK*) ok "[280] 名集/注册表恒等 + 豁免判读块逐项在位 + 截图全 NL + 静态锁棘轮未超基线（$TALLY276）" ;;
   *) bad "[280] 假覆盖门恒等漂移：$TALLY276" ;;
 esac
+
+# 腿七（287）：surfaces 覆盖棘轮 + 单文件 diff
+# 期望集自验。产品 Swift（Sim 景文件除外）未被
+# 任一景 surfaces 子串覆盖的文件数只减不增
+# （基线为 287 补登 MdFace/MediaDecode 后实测
+# 登记，存量真覆盖后只许下调）；单文件 diff
+# 选景期望集逐项恒等（MdFace/MediaDecode 两面
+# 登记集），合成删一登记面须被同判据判红
+# （负对照），防 surfaces 补登静默回退。
+echo "COV268 腿七 surfaces 覆盖棘轮 + 单文件期望集（负对照合成删面）"
+COV268=$(python3 - "$REG266" <<'PYEOF'
+import glob, os, sys
+reg = []
+for ln in open(sys.argv[1], encoding="utf-8"):
+    if ln.startswith("#") or not ln.strip():
+        continue
+    reg.append(ln.rstrip("\n").split("\t"))
+def uncovered(rows):
+    toks = [t for f in rows for t in f[4].split(";")]
+    return [p for p in sorted(glob.glob("*.swift"))
+            if "MomentSim" not in p
+            and not any(t in "rust/apps/ios/app/" + p
+                        for t in toks)]
+def selected(rows, probe):
+    return {f[0] for f in rows
+            if any(t in probe for t in f[4].split(";"))}
+bad = []
+base = 62
+now = uncovered(reg)
+if len(now) > base:
+    bad.append("未覆盖 %d 超基线 %d：%s"
+               % (len(now), base, ",".join(now[:4])))
+expect = {
+  "rust/apps/ios/app/MomentMdFace.swift":
+    {"editor-mix", "callout-parity", "audit-md-a",
+     "audit-md-b", "atom-all", "bridge-export-probe",
+     "atom-all-b", "empty-code", "empty-code-edit",
+     "table-heading"},
+  "rust/apps/ios/app/MomentMediaDecode.swift":
+    {"home", "bg-color-hold", "selfverify-avatar",
+     "bridge-export-probe"},
+}
+for probe, want in expect.items():
+    got = selected(reg, probe)
+    if got != want:
+        bad.append("单文件期望集漂移 %s 得 %s 期 %s"
+                   % (probe, sorted(got), sorted(want)))
+# 负对照：合成删 editor-mix 的 MdFace 登记面，
+# 期望集判据须红；合成删全部 MdFace 面，
+# 未覆盖数须涨（棘轮判据须红）。
+synth = [list(f) for f in reg]
+for f in synth:
+    if f[0] == "editor-mix":
+        f[4] = ";".join(
+            t for t in f[4].split(";")
+            if "MomentMdFace" not in t)
+if selected(synth, "rust/apps/ios/app/MomentMdFace.swift") \
+        == expect["rust/apps/ios/app/MomentMdFace.swift"]:
+    bad.append("负对照失效：合成删面期望集未判红")
+synth2 = [list(f) for f in reg]
+for f in synth2:
+    f[4] = ";".join(t for t in f[4].split(";")
+                    if "MomentMdFace" not in t)
+if len(uncovered(synth2)) <= len(now):
+    bad.append("负对照失效：合成删面未覆盖未涨")
+print("；".join(bad) if bad else
+      "uncovered=%d/%d" % (len(now), base))
+PYEOF
+)
+case "$COV268" in
+  uncovered=*) ok "COV268 腿七 覆盖棘轮未超基线 + 单文件期望集恒等（$COV268，负对照双红）" ;;
+  *) bad "COV268 腿七 覆盖/期望集漂移：$COV268" ;;
+esac

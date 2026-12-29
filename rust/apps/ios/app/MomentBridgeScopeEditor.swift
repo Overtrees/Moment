@@ -16,7 +16,6 @@ struct BridgeScopeEditorView: View {
         @Published var loaded = false
     }
     @StateObject private var ui = UI()
-    @ObservedObject private var duo = DuoChrome.shared
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
@@ -57,6 +56,9 @@ struct BridgeScopeEditorView: View {
             glyph: .eye,
             isOn: .constant(true))
             .disabled(true)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
         ToggleRow(
             title: Lang.t("bridge.cap_edit"),
             meta: rowMeta(
@@ -65,6 +67,9 @@ struct BridgeScopeEditorView: View {
             isOn: $ui.write)
             .disabled(overCap("write"))
             .opacity(overCap("write") ? 0.55 : 1)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
     }
     @ViewBuilder
     private var rightRows: some View {
@@ -76,6 +81,9 @@ struct BridgeScopeEditorView: View {
             isOn: $ui.ops)
             .disabled(overCap("ops"))
             .opacity(overCap("ops") ? 0.55 : 1)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
         ToggleRow(
             title: Lang.t("bridge.cap_uidrive"),
             meta: rowMeta(
@@ -84,6 +92,9 @@ struct BridgeScopeEditorView: View {
             isOn: $ui.ui)
             .disabled(overCap("ui"))
             .opacity(overCap("ui") ? 0.55 : 1)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
     }
     @ViewBuilder
     private var actionRow: some View {
@@ -120,36 +131,54 @@ struct BridgeScopeEditorView: View {
         .padding(.top, 6)
     }
     var body: some View {
-        // 弹窗内双列（方案 A）：宽档左说明·
-        // 查看·修改、右维护·点触·动作行，
-        // 栏内独立滚动；页眉标题胶囊居中顶
-        // 认 chromeTopPad+4 与底页同高（横
-        // 屏呼吸 14 档）。窄档单列序不变、
-        // 标题仍左排文本逐值不变。
-        ZStack(alignment: .top) {
-            SheetDualColumn(padH: 20, topPad: 20,
-                            bottomPad: 20) {
-                if SheetDualColumn<EmptyView,
-                    EmptyView>.dual {
-                    titleNote
-                } else {
+        // 分档归栏：权限调整不劈栏，认 sheet
+        // 实际容器宽，够宽 2×2 网格、窄档单
+        // 列四行，动作行粘性置底；禁直读整
+        // 窗 tier。标题左排文本逐值不变。
+        GeometryReader { geo in
+            let tier = ExtensionTier(
+                containerW: geo.size.width
+                        - 2 * SubpageTier.sheetPadH,
+                containerH: geo.size.height)
+            ScrollView {
+                VStack(alignment: .leading,
+                       spacing: 14) {
                     Text(Lang.t(
                         "bridge.permission_adjust_title"))
                         .font(FontFactory.font(
                             size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     titleNote
+                    LazyVGrid(columns: Array(
+                        repeating: GridItem(
+                            .flexible(), spacing: 12),
+                        count: tier.featureTwoColumn
+                            ? 2 : 1),
+                        alignment: .leading,
+                        spacing: 12) {
+                        leftRows
+                        rightRows
+                    }
                 }
-                leftRows
-            } right: {
-                rightRows
-                actionRow
+                .padding(.horizontal, SubpageTier.sheetPadH)
+                .padding(.top, 20)
+                .padding(.bottom, 20)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
             }
-            if SheetDualColumn<EmptyView,
-                EmptyView>.dual {
-                CompactTitle(text: Lang.t(
-                    "bridge.permission_adjust_title"))
-                    .padding(.top, duo.chromeTopPad + 4)
+            .safeAreaInset(edge: .bottom) {
+                actionRow
+                    .padding(.horizontal, SubpageTier.sheetPadH)
+                    .padding(.top, 10)
+                    .padding(.bottom, 8)
+                    .background(T.bg.opacity(0.92))
+            }
+            .onAppear {
+                SubpageLayout.logDecision(
+                    column: .wide, page: "scope",
+                    containerW: geo.size.width
+                    - 2 * SubpageTier.sheetPadH,
+                    src: "sheet-ext", extTier: tier)
             }
         }
         // 授权配置面不可驱动（一期⑦）。

@@ -437,19 +437,23 @@ enum InlineAtomFace {
         let key = keyParts.joined(separator: "|")
             as NSString
         if let hit = cache.object(forKey: key) {
+            // 命中只计数（287 W9）：滚动中原子面
+            // 全命中而长帧残差仍高 = 重绘不在栅格
+            // 绘制、指向 CA 合成；未起臂 count 空
+            // 转，热路零增负。
+            ScrollPerfBuckets.count("atomHit")
             return hit.render
         }
-        // 滚动帧构成桶（286 阳台笔记卡顿定因）：
-        // 原子面缓存未命中绘制入 atomFace 桶，
-        // 命中零成本不入，长帧构成可分原子绘制
-        // 与未归因残差（CA 合成/玻璃）。
-        let out = ScrollPerfBuckets.measure(
-            "atomFace") {
-            draw(node: node, type: type,
-                 variant: variant, body: body,
-                 scale: scale, dark: dark,
-                 capW: capW)
-        }
+        // 滚动帧构成桶（286 阳台笔记卡顿定因，
+        // 287 W9 分段）：未命中在 draw 内分
+        // atomMeasure（文本构建+boundingRect
+        // 测量）/atomDraw（栅格绘制）两桶，旧
+        // atomFace 合桶退役防长帧工作双计；未起
+        // 臂 stamp 为 nil、零时间读。
+        let out = draw(node: node, type: type,
+                       variant: variant, body: body,
+                       scale: scale, dark: dark,
+                       capW: capW)
         cache.setObject(Box(out), forKey: key)
         return out
     }
@@ -461,6 +465,9 @@ enum InlineAtomFace {
                              scale: CGFloat,
                              dark: Bool,
                              capW: CGFloat) -> Render {
+        // measure 段起戳（文本构建+测量，见
+        // render 注）；未起臂 nil 零读表。
+        let measureStamp = ScrollPerfBuckets.stamp()
         let isCallout = type == "callout"
         let isCode = type == "codeBlock"
         let isMedia = type == "image"
@@ -653,6 +660,28 @@ enum InlineAtomFace {
         // 标记（H 级/勾选框/•/N./∑/ƒx/媒体图
         // 标）独立绘制，文随其后；面宽随文测
         // 量、封顶 maxWidth 面内折行不裁字。
+        // 符号领标单源（名+径）：量测与绘制共认，
+        // leadW 认图标实宽+间隙不认硬编预留——
+        // ƒx 实宽超旧 22 预留、正文压进图标与尾
+        // 随文重叠（286 实报，code 无领标/引用标
+        // 窄故正常）；∑/媒体同机制。缺失回旧预留。
+        let leadSymbol: (name: String,
+                         pointSize: CGFloat)? =
+            switch type {
+            case "mathBlock": (Icons.sum, 14 * scale)
+            case "formula": (Icons.function, 13 * scale)
+            case "image": (Icons.photo, 14 * scale)
+            case "gallery":
+                (Icons.photoOnRectangleAngled, 14 * scale)
+            case "imageTextRow":
+                (Icons.rectangleSplit2x1, 14 * scale)
+            default: nil
+            }
+        let leadIconW = leadSymbol.flatMap {
+            UIImage(systemName: $0.name,
+                    withConfiguration: UIImage.SymbolConfiguration(
+                        pointSize: $0.pointSize, weight: .bold))?.size.width
+        }
         let leadW: CGFloat
         switch type {
         case "callout":
@@ -662,9 +691,10 @@ enum InlineAtomFace {
         case "todo": leadW = 26 * scale
         case "bulleted-list": leadW = 16 * scale
         case "numbered-list": leadW = 24 * scale
-        case "mathBlock", "formula": leadW = 22 * scale
-        case "image", "gallery", "imageTextRow":
-            leadW = 24 * scale
+        case "mathBlock", "formula", "image",
+             "gallery", "imageTextRow":
+            leadW = leadIconW.map { ceil($0) + 6 * scale }
+                ?? 22 * scale
         default: leadW = 0
         }
         let maxTextW = max(16,
@@ -695,6 +725,11 @@ enum InlineAtomFace {
                 + padV * 2
         let size = CGSize(
             width: width + gapH * 2, height: height)
+        // measure 段收口、draw 段起戳：分界 =
+        // 几何全定、栅格器开绘前。
+        ScrollPerfBuckets.addStamp(
+            "atomMeasure", since: measureStamp)
+        let drawStamp = ScrollPerfBuckets.stamp()
         let format = UIGraphicsImageRendererFormat()
         format.scale = UIScreen.main.scale
         format.opaque = false
@@ -899,28 +934,15 @@ enum InlineAtomFace {
                 leadText(
                     "\(BlockState.atomStart(node)).",
                     bodyFont, T.glassLabelAccentUI)
-            case "mathBlock":
-                symbol(Icons.sum, atX: padH,
-                       pointSize: 14 * scale,
-                       color: T.glassLabelAccentUI)
-            case "formula":
-                symbol(Icons.function, atX: padH,
-                       pointSize: 13 * scale,
-                       color: T.glassLabelAccentUI)
-            case "image":
-                symbol(Icons.photo, atX: padH,
-                       pointSize: 14 * scale,
-                       color: T.glassLabelAccentUI)
-            case "gallery":
-                symbol(Icons.photoOnRectangleAngled,
-                       atX: padH,
-                       pointSize: 14 * scale,
-                       color: T.glassLabelAccentUI)
-            case "imageTextRow":
-                symbol(Icons.rectangleSplit2x1,
-                       atX: padH,
-                       pointSize: 14 * scale,
-                       color: T.glassLabelAccentUI)
+            case "mathBlock", "formula", "image",
+                 "gallery", "imageTextRow":
+                // 绘制认量测同一 leadSymbol，同账。
+                if let leadSymbol {
+                    symbol(leadSymbol.name, atX: padH,
+                           pointSize:
+                               leadSymbol.pointSize,
+                           color: T.glassLabelAccentUI)
+                }
             case "divider":
                 // 线—装饰—线：装饰居中、两侧线段
                 // 随面宽伸缩（面外无热区，命中认
@@ -965,6 +987,8 @@ enum InlineAtomFace {
             _ = ctx
             }
         }
+        ScrollPerfBuckets.addStamp(
+            "atomDraw", since: drawStamp)
         let firstAscender = isCallout
             ? titleFont.ascender : bodyFont.ascender
         let descent = max(

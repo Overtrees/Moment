@@ -132,7 +132,8 @@ checks = {
       and "--landscape-content-top" in web
       and "mn-kb-open" in web,
   "f5_flow_single_hotzone":
-      content.count("focusHotZone(range:") == 2
+      content.count("focusHotZone(range:")
+          - content.count("func focusHotZone(range:") == 2
       and "dividerTopInset" in content
       and "dividerBottomInset" in content,
   "mutation_mount_red":
@@ -151,7 +152,8 @@ checks = {
           "editorTopPadNow"),
   "mutation_shared_hotzone_red":
       (content + "focusHotZone(range: 0..<b)")
-          .count("focusHotZone(range:") != 2,
+          .count("focusHotZone(range:")
+          - content.count("func focusHotZone(range:") != 2,
 }
 for k, v in checks.items():
     print(k + "=" + ("1" if v else "0"))

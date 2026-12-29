@@ -153,6 +153,9 @@ enum SubpageTier: Equatable {
     static let groupGutter: CGFloat = 28
     static let cardGutter: CGFloat = 20
     static let innerGutter: CGFloat = 12
+    /// 弹窗内容横距单源（详情/权限/调用详情
+    /// 页眉·底栏·内容同账，禁各面手抄 20）。
+    static let sheetPadH: CGFloat = 20
 
     /// 内容可用宽单点：安全区宽 − 竖栏尾距
     /// 补差，钳有效 cap（手机横屏认
@@ -319,6 +322,62 @@ enum SubpageTier: Equatable {
     }
 }
 
+/// 扩展分档单源（2026-12-29 用户裁定，效果
+/// 图敲定）：谓词只认实际容器宽 W/高 H，不认
+/// 设备名/整窗。A W<432 单列 push；B H≤560
+/// 且 W≥432（手机横）整页特性双列、子页 push
+/// 整页；C 432≤W<892 整页特性双列 push；
+/// D W≥892 才有条件左主右子。阈值派生不写
+/// 死：432=2×最小列宽+组槽距（特性双列下
+/// 限），892=2×432+组槽距（左右两栏各自再
+/// 入特性双列的下限，右栏认栏宽判内双列）。
+/// 弹窗传 sheet 实际容器 W/H 同走本谓词。
+enum ExtensionTier: Equatable {
+    case a, b, c, d
+
+    static var featureMinWidth: CGFloat {
+        2 * SubpageTier.minColumnWidth
+            + SubpageTier.groupGutter
+    }
+    static var masterDetailMinWidth: CGFloat {
+        2 * featureMinWidth
+            + SubpageTier.groupGutter
+    }
+    /// 手机横高界（与 DuoChrome 横屏形态同值）。
+    static let landscapeMaxHeight: CGFloat = 560
+
+    init(containerW: CGFloat,
+         containerH: CGFloat) {
+        if containerW < Self.featureMinWidth {
+            self = .a
+        } else if containerW
+            >= Self.masterDetailMinWidth {
+            self = .d
+        } else if containerH > 0
+            && containerH
+                <= Self.landscapeMaxHeight {
+            self = .b
+        } else {
+            self = .c
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .a: return "A"
+        case .b: return "B"
+        case .c: return "C"
+        case .d: return "D"
+        }
+    }
+    /// 特性双列可达（B/C 整页、D 右栏内双列
+    /// 认栏宽重算本谓词后同判）。
+    var featureTwoColumn: Bool { self != .a }
+    /// 左主右子仅 D 可达（B/C 子页恒 push，
+    /// wideSub/selected/锤子寄居随之退役）。
+    var masterDetail: Bool { self == .d }
+}
+
 /// 子页内容列形态：standard 列表列、wide 设置
 /// 双栏列、terminal 日志终端列（行长受益于宽）。
 /// 页头对齐与内容限宽共用同一 cap，单点派生。
@@ -446,7 +505,8 @@ enum SubpageLayout {
         page: String,
         gutter: CGFloat = SubpageTier.groupGutter,
         containerW: CGFloat? = nil,
-        src: String = "subpage"
+        src: String = "subpage",
+        extTier: ExtensionTier? = nil
     ) {
         let t = tier
         let win = DuoChrome.shared.winSize
@@ -475,6 +535,7 @@ enum SubpageLayout {
             + "-\(Int(effCap))-\(align)-\(twoCol)"
             + "-\(cardCol)-\(stack)-\(Int(container))"
             + "-\(Int(gutter))-\(pageTag)-\(src)"
+            + "-\(extTier?.name ?? "-")"
         guard key != lastLogged else { return }
         lastLogged = key
         let edgeL = Int(LandscapeContentEdge
@@ -495,7 +556,9 @@ enum SubpageLayout {
             + " containerW=\(Int(container))"
             + " gutter=\(Int(gutter))"
             + " edgeL=\(edgeL) edgeR=\(edgeR)"
-            + " col=\(colName) page=\(pageTag) src=\(src)")
+            + " col=\(colName) page=\(pageTag) src=\(src)"
+            + (extTier.map {
+                " extTier=\($0.name)" } ?? ""))
     }
 }
 
@@ -729,21 +792,21 @@ enum SubpageTransition {
 }
 
 /// 弹窗内双列共享组件（方案 A，2026-12-28
-/// 用户定版）：宽档（谓词认扩展主页双栏
-/// bridgeTwoColumn 同源：手机横屏/Duo 展开/
-/// iPad 入双列、手机竖屏单列）弹窗内等宽
-/// 两栏、槽距 groupGutter、栏内独立滚动，
-/// 无分隔线（非编辑页定版）；内容顶/底认
-/// 子页令牌（手机横屏呼吸档顶 90 底 32、
-/// 缘距认 LandscapeContentEdge 式距屏 70
-/// 净空 12，与底页同账），页眉由消费方浮
-/// 层同账对齐。窄档回落单列滚动，内距/
-/// 顶距逐值认消费方既有账（padH/topPad）。
+/// 用户定版；2026-12-29 扩展分档改判）：扩展
+/// 族弹窗传 containerTier=true，谓词认 sheet
+/// 实际容器 W/H 走 ExtensionTier 单源（禁直
+/// 读整窗 tier），双列下限同特性双列 432；
+/// 非扩展消费方（导出/多选）默认旧整窗谓词
+/// 逐值不变。等宽两栏、槽距 groupGutter、
+/// 栏内独立滚动，无分隔线；内容顶/底认子页
+/// 令牌，页眉由消费方浮层同账对齐。窄档回
+/// 落单列滚动，内距/顶距认消费方账。
 struct SheetDualColumn<Left: View,
                        Right: View>: View {
-    var padH: CGFloat = 20
+    var padH: CGFloat = SubpageTier.sheetPadH
     var topPad: CGFloat = 74
     var bottomPad: CGFloat = 24
+    var containerTier: Bool = false
     @ViewBuilder var left: () -> Left
     @ViewBuilder var right: () -> Right
     @ObservedObject private var duo = DuoChrome.shared
@@ -753,7 +816,35 @@ struct SheetDualColumn<Left: View,
     }
 
     var body: some View {
-        if Self.dual {
+        if containerTier {
+            GeometryReader { geo in
+                let padL = LandscapeContentEdge
+                    .leadingPad(fallback: padH)
+                let padR = LandscapeContentEdge
+                    .trailingPad(fallback: padH)
+                let tier = ExtensionTier(
+                    containerW: geo.size.width
+                        - padL - padR,
+                    containerH: geo.size.height)
+                content(dual: tier.featureTwoColumn)
+                    .onAppear {
+                        SubpageLayout.logDecision(
+                            column: .wide,
+                            page: "sheet",
+                            containerW: geo.size.width
+                                - padL - padR,
+                            src: "sheet-ext",
+                            extTier: tier)
+                    }
+            }
+        } else {
+            content(dual: Self.dual)
+        }
+    }
+
+    @ViewBuilder
+    private func content(dual: Bool) -> some View {
+        if dual {
             HStack(alignment: .top,
                    spacing: SubpageTier.groupGutter) {
                 column { left() }

@@ -84,8 +84,9 @@ def check(overrides=None, lang_overrides=None):
     sub = section(setv, "enum Sub:", "}\n\n}")
     need("case plugins" in sub
          and "case status" in sub
+         and "case diag" in sub
          and "case advanced" not in sub,
-         "subpage enum not plugins/status only")
+         "subpage enum not plugins/status/diag only")
 
     # hero 连接唯一入口：开始钮与待配对确认
     # 流只在 hero；确认/取消只在确认流内，
@@ -113,7 +114,7 @@ def check(overrides=None, lang_overrides=None):
     # 安全卡承指纹与断开吊销：指纹全值与吊销
     # 动作只在此卡，hero/入口不复述。
     card = section(setv, "private var securityCard",
-                   "private var controlGroup")
+                   "private var leftGroup")
     need('"bridge.fingerprint"' in card
          and "bridge.deviceFingerprint" in card
          and setv.count("bridge.deviceFingerprint") == 1
@@ -141,7 +142,7 @@ def check(overrides=None, lang_overrides=None):
     # 授权只认权限行：四层摘要与调整 sheet
     # 只在权限行；已配对授权胶囊面退役。
     perm = section(setv, "private var permissionGrid",
-                   "private var queueWarnSuffix")
+                   "private var pluginSection")
     # 2026-12-27 改判：分组标签退役，
     # 授权面只认四格+调整编辑器。
     need('"bridge.group_permissions"' not in perm
@@ -243,10 +244,10 @@ def self_test():
             None),
         "recent row back": (
             {"MomentBridgeSettings.swift": setv.replace(
-                "                    permissionGrid\n",
-                "                    permissionGrid\n"
-                "                        Text(Lang.t("
-                "\"bridge.recent_activity\"))\n", 1)},
+                "            pluginSection\n",
+                "            Text(Lang.t("
+                "\"bridge.recent_activity\"))\n"
+                "            pluginSection\n", 1)},
             None),
         "retired key back": (
             None,

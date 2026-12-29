@@ -113,13 +113,19 @@ def check(overrides=None):
                  overrides)
     detail = read("MomentBridgePluginDetail.swift",
                   overrides)
-    need("SheetDualColumn" in scope
+    # 287 改判：权限调整不劈栏（自持 ScrollView
+    # + ExtensionTier 判 2x2），详情仍 SheetDualColumn。
+    need("ScrollView {" in scope
+         and "featureTwoColumn" in scope
+         and "SheetDualColumn" not in scope
          and "SheetDualColumn" in detail
          and layout.count("ScrollView {") >= 1,
          "detail/scope sheets missing scroll")
 
     plug = read("MomentBridgePluginSettings.swift", overrides)
-    need("dualColumn" in plug and "innerW" in plug,
+    need("dualColumn" in plug
+         and "ExtensionTier(containerW: containerW" in plug
+         and "featureTwoColumn" in plug,
          "plugin grid not container-gated")
     filt = read("MomentBridgePluginStoreFilter.swift",
                 overrides)
@@ -185,6 +191,14 @@ def self_test():
             base["MomentPermissionsView.swift"].replace(
                 "ChromeView(", "BridgeSettingsView( ChromeView(",
                 1)),
+        "scope split back": (
+            "MomentBridgeScopeEditor.swift",
+            base["MomentBridgeScopeEditor.swift"].replace(
+                "featureTwoColumn", "SheetDualColumn", 1)),
+        "plugin grid ungated": (
+            "MomentBridgePluginSettings.swift",
+            base["MomentBridgePluginSettings.swift"].replace(
+                "featureTwoColumn", "true", 1)),
         "rescue padding literal": (
             "MomentRescue.swift",
             base["MomentRescue.swift"].replace(

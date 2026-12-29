@@ -20,7 +20,8 @@ def viewport_ok(s):
     return (s.count("editorTopPadNow") >= 2 # 线N改判：顶距认派生单源
         and ".padding(.bottom, 8)" not in s
         and s.count("maxWidth: .infinity") >= 2
-        and "alignLeading: true" in s)
+        and "lazyBlockColumn(" in s
+        and "alignLeading: true" in vc)
 # 852 横屏几何账（2026-12-28 对称右扩改
 # 判，血统：旧内距 16/缘距屏 75）：安全区
 # 左右各 59，内距 = max(7, 70-59) = 11，

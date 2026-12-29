@@ -26,23 +26,28 @@ struct BridgeSettingsView: View {
     @ObservedObject private var pluginStore =
         BridgePluginStore.shared
     @StateObject private var nav = BridgeNav()
-    /// 插件专属页（2026-12-28）：页眉锤子
-    /// 菜单三选一，默认商店；窄屏子页眉与
-    /// 宽屏主眉右槽共用同一菜单钮。
-    /// 宽屏右栏当前子页（左主右子）：单列走
-    /// nav.route push，宽屏点入口只换右栏。
+    @ObservedObject private var duo = DuoChrome.shared
+    /// 插件专属页锤子菜单三选一，默认商店；
+    /// A/B/C 锤子只在插件子页自有页眉，D 右
+    /// 栏去页眉后入右栏内容顶行，不寄居主眉。
+    /// route 单源（2026-12-29 分档整替，wideSub
+    /// 退役）：A/B/C route 驱动 push，D route
+    /// 驱动右栏，旋转跨档同一 route 迁移不丢。
 
     final class BridgeNav: ObservableObject {
         #if MOMENT_SIM_SCREENSHOTS
         init() {
-            if SimScene.current
-                == "subpage-bridge-status" {
+            switch SimScene.current {
+            case "subpage-bridge-status":
                 route = .status
-                wideSub = .status
+            case "subpage-bridge-plugins":
+                route = .plugins
+            case "subpage-bridge-diag":
+                route = .diag
+            default: break
             }
         }
         #endif
-        @Published var wideSub: Sub = .plugins
         @Published var pluginPage: PluginPage = .store
         func open(_ sub: Sub) {
             withAnimation { route = sub }
@@ -216,12 +221,8 @@ struct BridgeSettingsView: View {
         }
     }
 
-    /// 状态 hero 卡（方案 A；272 批合并页）：
-    /// 合成状态一句话 + 启用开关 + 连接唯一
-    /// 入口（未配对开始/待配对确认流原样入
-    /// hero）；断开吊销归安全卡、授权归权限
-    /// 行，hero 不复述。解释文只在未配对/
-    /// 异常出现。
+    /// 状态 hero 卡：合成状态 + 启用开关 +
+    /// 连接唯一入口，吊销/授权不复述。
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 10) {
@@ -302,10 +303,7 @@ struct BridgeSettingsView: View {
         }
     }
 
-    /// 安全卡（272 批合并页，原安全子页整替
-    /// 为主页卡）：指纹全值 + 已配对断开吊销
-    /// （两段确认不变）/未配对吊销回执只显
-    /// 此一处；授权不在此复述（只认权限行）。
+    /// 安全卡：指纹全值 + 断开吊销/回执。
     private var securityCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
@@ -363,11 +361,10 @@ struct BridgeSettingsView: View {
         .padding(.top, 12)
     }
 
-    /// 控制面组（2026-12-27 重构）：无页副
-    /// 标题/分组标签，连接（hero 唯一入口 +
-    /// 安全卡）→ 权限 2×2 → 插件卡 → 后台
-    /// 任务卡；特殊项只留状态文本。
-    private var controlGroup: some View {
+    /// 主页左栏（分档归栏）：hero 连接唯一
+    /// 入口 + 密钥卡 + 安全卡；B/C 特性双列
+    /// 左栏、D 左主上段、A 单列上段同体。
+    private var leftGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
                     heroCard
 
@@ -423,28 +420,45 @@ struct BridgeSettingsView: View {
                         securityCard
                     }
 
-                    // AI 权限卡仅配对时出现，未配
-                    // 对自动隐藏不占位；出现/消失
-                    // 淡入上移，减动效纯淡入。
-                    if bridge.isPaired {
-                        permissionGrid
-                            .transition(reduceMotion
-                                ? AnyTransition.opacity
-                                : AnyTransition.asymmetric(
-                                    insertion: .opacity
-                                        .combined(with:
-                                            .offset(y: 8)),
-                                    removal: .opacity
-                                        .combined(with:
-                                            .offset(y: -8))))
-                    }
-                    pluginSection
-                    advancedSection
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    /// 主页右栏（分档归栏）：权限 2×2 + 插件/
+    /// 后台入口。B/C/D 未配对权限空态常驻
+    /// （四格未授 + 未确认授权范围一句，栏不
+    /// 塌陷）；A 单列未配对隐藏不占位。
+    private func rightGroup(
+        resident: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if bridge.isPaired || resident {
+                permissionGrid
+                    .transition(reduceMotion
+                        ? AnyTransition.opacity
+                        : AnyTransition.asymmetric(
+                            insertion: .opacity
+                                .combined(with:
+                                    .offset(y: 8)),
+                            removal: .opacity
+                                .combined(with:
+                                    .offset(y: -8))))
+            }
+            pluginSection
+            advancedSection
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.22),
                    value: bridge.isPaired)
+    }
+
+    /// 单列/左主整组：左栏上、右栏下同序。
+    private func controlGroup(
+        resident: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            leftGroup
+            rightGroup(resident: resident)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// 本面实际容器内容宽：sheet 传参优先，
@@ -453,41 +467,37 @@ struct BridgeSettingsView: View {
         containerW ?? SubpageLayout.tier
             .usableContentWidth(.wide)
     }
-    /// 双栏谓词认实际容器（272 批），槽距
-    /// 与 HStack spacing 同读 groupGutter。
-    private var wide: Bool {
-        SubpageLayout.tier.twoColumn(
-            containerW: pageContainerW,
-            gutter: SubpageTier.groupGutter)
+    /// 分档谓词单源：容器 W=整页可用宽、
+    /// H=窗高（sheet 宿主时 W 认传参容器）。
+    private var extTier: ExtensionTier {
+        ExtensionTier(containerW: pageContainerW,
+                      containerH: duo.winSize.height)
     }
-    /// 左控制栏容器宽（双栏等宽分栏/单列
-    /// 整宽；285 用户裁定恢复 283 列形态，
-    /// 撤 284 左 1/3 右 2/3 与容器谓词）。
+    /// D 条件左主右子：仅 D 且 route 已选子
+    /// 页才主从；D 未选呈 B/C 同式特性双列
+    /// 主页，点入口 route 入位即切主从。
+    private var masterDetail: Bool {
+        extTier.masterDetail && nav.route != nil
+    }
+    /// 分栏后单栏容器宽（等宽分栏；A 整宽）。
+    /// hero 配对流与 D 右栏子页同认此宽判内
+    /// 双列，不再叠嵌套内距。
     private var controlContainerW: CGFloat {
         SubpageLayout.tier.splitColumnWidth(
             containerW: pageContainerW,
             gutter: SubpageTier.groupGutter)
-    }
-    /// 右栏子页容器宽（与左栏同分栏账）。
-    private var subContainerW: CGFloat {
-        controlContainerW
     }
     private var entryDivider: some View {
         Rectangle().fill(T.borderSoft)
             .frame(height: 0.5)
             .padding(.horizontal, 16)
     }
-    /// AI 权限卡片分组（2026-12-27）：单张
-    /// glassCard 内调整钮行在上、2×2 格在下，
-    /// 眼/铅笔/扳手/点按光标正式符号整组，
-    /// 授予态与一句说明逐格呈现；仅配对时由
-    /// controlGroup 呈现，调整原地补授/收回
-    /// 不换密钥。应用权限不在此面。
+    /// AI 权限卡：调整钮行 + 2×2 格。
     private var permissionGrid: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // 调整钮行右对齐居网格上方：卡片
-            // 仅配对时出现，无未配对禁用态；
-            // 与设置应用权限面不共用开关。
+            // 调整钮仅配对时显；未配对空态常驻
+            // 只呈四格未授 + 未确认授权范围。
+            if bridge.isPaired {
             HStack(spacing: 8) {
                 Spacer()
                 Button(Lang.t(
@@ -504,6 +514,12 @@ struct BridgeSettingsView: View {
                         T.capsuleTintOpacity),
                     in: Capsule())
                 .bridgeHitTarget()
+            }
+            } else {
+                Text(Lang.t("bridge.scopes_none"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
             }
             LazyVGrid(columns: [
                 GridItem(.flexible(), spacing: 10),
@@ -542,8 +558,9 @@ struct BridgeSettingsView: View {
     private func permCell(
         _ glyph: PermGlyph, _ scope: String,
         _ exclusion: PermExclusionKind) -> some View {
-        let granted = scope == "read"
-            || bridge.scopes.contains(scope)
+        let granted = bridge.isPaired
+            && (scope == "read"
+                || bridge.scopes.contains(scope))
         return HStack(spacing: 10) {
             ZStack(alignment: .bottomTrailing) {
                 PermGlyphIcon(
@@ -593,11 +610,7 @@ struct BridgeSettingsView: View {
                 : "bridge.plugin_scope_not_granted"))
     }
 
-    /// 插件卡（2026-12-27 重构）：无分组
-    /// 标签/副标题，插件单入口（商店/已安
-    /// 装在插件页内分卡）；天气假已安装行
-    /// 已删（2026-12-28，天气归天气插件
-    /// 详情配置）；插件行只留可更新胶囊。
+    /// 插件单入口卡，只留可更新胶囊。
     private var pluginSection: some View {
         VStack(spacing: 0) {
             SetRow(
@@ -606,20 +619,16 @@ struct BridgeSettingsView: View {
                 statusBadge: pluginsUpdateBadge,
                 icon: Icons.puzzlePiece,
                 iconColor: T.iconPlugin,
-                chevron: !wide,
-                selected: wide
-                    && nav.wideSub == .plugins) {
+                chevron: !masterDetail,
+                selected: masterDetail
+                    && nav.route == .plugins) {
                 openSub(.plugins)
             }
         }
         .glassCard(radius: Radius.panel)
         .padding(.top, 12)
     }
-    /// 后台任务卡（原高级段改名，自动化入
-    /// 口退役——快捷指令在后台任务页内）：
-    /// 后台任务行状态只显时序最新一条
-    /// （2026-12-28），记录与诊断为诊断
-    /// 唯一产品入口面。
+    /// 后台任务 + 记录与诊断入口卡。
     private var advancedSection: some View {
         VStack(spacing: 0) {
             SetRow(
@@ -628,9 +637,9 @@ struct BridgeSettingsView: View {
                 status: statusSummary,
                 icon: "", glyph: .wrench,
                 iconColor: T.iconData,
-                chevron: !wide,
-                selected: wide
-                    && nav.wideSub == .status) {
+                chevron: !masterDetail,
+                selected: masterDetail
+                    && nav.route == .status) {
                 openSub(.status)
             }
             entryDivider
@@ -639,9 +648,9 @@ struct BridgeSettingsView: View {
                     "bridge.records_diag_title"),
                 icon: Icons.stethoscope,
                 iconColor: T.iconDiag,
-                chevron: !wide,
-                selected: wide
-                    && nav.wideSub == .diag) {
+                chevron: !masterDetail,
+                selected: masterDetail
+                    && nav.route == .diag) {
                 openSub(.diag)
             }
         }
@@ -663,75 +672,91 @@ struct BridgeSettingsView: View {
                 .result(call.code)]),
             call.atMs)
     }
-    /// 运行状态五组：独立文件承
-    /// 运行状态/自动化/通知与灵动岛/记录/开发者；
-    /// 状态组单队列卡满栏宽，不再认容器阈值
-    /// 并排（272 批调用卡退役）。
-    private var statusGroup: some View {
-        BridgeStatusView()
+    private func statusGroup(
+        embedded: Bool) -> some View {
+        BridgeStatusView(
+            containerW: embedded
+                ? controlContainerW : pageContainerW,
+            containerH: duo.winSize.height)
     }
 
     var body: some View {
+        // 主眉恒无锤子寄居：锤子只在插件子页
+        // 自有页眉（A/B/C）或 D 右栏内容顶行。
         ChromeView(title: Lang.t("bridge.title"),
                    onBack: { dismiss() },
-                   trailing: wide
-                       && nav.wideSub == .plugins
-                       ? AnyView(pluginPageMenu)
-                       : nil,
                    column: .wide) {
             ScrollView {
-                // 双栏左主右子：左控制面（状态/
-                // 入口/权限行），右当前子页；单列
-                // 只呈控制面、子页 push。谓词认实
-                // 际容器宽（272 批）；双栏/切换认
-                // 共享组件（中分隔线单一区分、
-                // 0.3s 过渡），右栏换子页转场不变。
-                SubpageColumnSwitch(
-                    twoColumn: wide) {
+                // 分档组装：A 单列；B/C（及 D 未
+                // 选子页）特性双列左 hero+安全、
+                // 右权限+入口，子页 push 整页；
+                // D 已选左主（整组）右子（去自有
+                // 页眉、去嵌套内距，栏宽判内双列）。
+                if masterDetail, let route = nav.route {
                     SubpageTwoColumn(
                         gutter: SubpageTier
                             .groupGutter) {
-                        controlGroup
+                        controlGroup(resident: true)
                     } right: {
-                        subContent(nav.wideSub)
-                            .id(nav.wideSub)
+                        subContent(route,
+                                   embedded: true)
+                            .id(route)
                             .transition(
                                 SubpageTransition.fade)
                             .animation(
                                 SubpageTransition.animation,
-                                value: nav.wideSub)
+                                value: route)
                     }
-                } single: {
-                    controlGroup
+                    .settingsContentFrame(.wide)
+                } else if extTier == .a {
+                    controlGroup(resident: false)
+                        .settingsContentFrame(.wide)
+                } else {
+                    SubpageTwoColumn(
+                        gutter: SubpageTier
+                            .groupGutter) {
+                        leftGroup
+                    } right: {
+                        rightGroup(resident: true)
+                    }
+                    .settingsContentFrame(.wide)
                 }
-                .settingsContentFrame(.wide)
             }
         }
-        // 子页目的地：body 直挂 item 单份表示
-        // （守 fix_settings_tap_dead 红线，与
-        // BridgeStatusView 同形）；返回认子页
-        // ChromeView 返回钮 dismiss，route 经
-        // 绑定回写清零。
+        // route 单源迁移：D 目的地恒 nil（右栏
+        // 呈现），跨档入 D 时系统 pop 回写 nil
+        // 不清 route；A/B/C 目的地认 route，
+        // 跨档出 D 自动 push 同一子页，用户返
+        // 回回写 nil 才清 route。
         .navigationDestination(item: Binding(
-            get: { nav.route },
-            set: { nav.route = $0 })) { sub in
+            get: { extTier.masterDetail
+                ? nil : nav.route },
+            set: { if !extTier.masterDetail {
+                nav.route = $0 } })) { sub in
             subPage(sub)
         }
         .onAppear {
             DiagLog.shared.log(.trace, "SET bridge enter")
-            if containerW != nil {
-                SubpageLayout.logDecision(
-                    column: .wide,
-                    page: Lang.t("bridge.title"),
-                    containerW: pageContainerW,
-                    src: "bridge-sheet")
-            }
+            SubpageLayout.logDecision(
+                column: .wide,
+                page: Lang.t("bridge.title"),
+                containerW: pageContainerW,
+                src: containerW != nil
+                    ? "bridge-sheet" : "bridge-ext",
+                extTier: extTier)
             // 进页校准：配对状态以中继事实为准，
             // 不等前台轮询窗口（定案
             // fix_bridge_pairing_state.md）。
             bridge.revalidatePairing()
             pluginStore.reload()
             pluginStore.refreshIndex()
+        }
+        .onChange(of: duo.winSize) { _ in
+            SubpageLayout.logDecision(
+                column: .wide,
+                page: Lang.t("bridge.title"),
+                containerW: pageContainerW,
+                src: "bridge-ext", extTier: extTier)
         }
         .onDisappear {
             ui.confirmRevoke = false
@@ -767,26 +792,20 @@ struct BridgeSettingsView: View {
                     "callsCount": {
                         "\(bridge.recentCalls.count)"
                     },
+                    "extTier": { extTier.name },
+                    "route": { nav.route?.id ?? "" },
                 ])
         })
     }
 
 private func openSub(_ sub: Sub) {
-        if wide {
-            SubpageTransition.perform {
-                nav.wideSub = sub
-            }
-        } else {
-            nav.open(sub)
-        }
+        // route 单写点：A/B/C push、D 右栏，
+        // 呈现形态由分档派生不另存状态。
+        nav.open(sub)
     }
 
-    /// 插件行状态只留可更新（2026-12-28
-    /// 用户裁定）：判定认 store.updateCount
-    /// 真源（已安装 vs 商店索引版本比较，
-    /// 进页 reload+refreshIndex 后自动更新）；
-    /// >0 红胶囊显计数，=0 nil 整胶囊隐藏，
-    /// 已安装/已启用/商店件数文本退役。
+    /// 插件行状态只留可更新：认
+    /// store.updateCount，=0 整胶囊隐藏。
     private var pluginsUpdateBadge: String? {
         guard pluginStore.updateCount > 0
         else { return nil }
@@ -796,17 +815,10 @@ private func openSub(_ sub: Sub) {
                 "\(pluginStore.updateCount)"])
     }
 
-    /// 后台任务行状态只显时序最新一条
-    /// （2026-12-28 用户裁定）：候选两路——
-    /// 离线队列活动（计数总和 >0 才成候选，
-    /// 队列空不产生状态、「队列为空」常驻
-    /// 退役，子页明细空态保留）与最近调用
-    /// 记录；队列时刻认 queueStatusAt（中继
-    /// 排空后推 queue_status 的到达时刻），
-    /// 调用时刻认 record atMs。时间戳缺失
-    /// （nil/0）降级为最旧、不得压过带真实
-    /// 时间戳的候选；同刻队列完成优先。
-    /// 两路皆无（0 调用）nil 整段隐藏不占位。
+    /// 后台行状态只显时序最新一条：队列
+    /// （计数>0，时刻 queueStatusAt）与最近
+    /// 调用（atMs）竞时，缺戳降级最旧、同刻
+    /// 队列优先，两路皆无 nil 隐藏。
     private var statusSummary: String? {
         var queue: (text: String, atMs: Int64)?
         if let q = bridge.queueStatus,
@@ -877,46 +889,51 @@ private func openSub(_ sub: Sub) {
             "bridge.plugin_page_menu_aria"))
     }
 
-    /// 子页内容单点（宽屏右栏/单列 push 共用）：
-    /// 子面容器宽认所在栏（右栏分栏宽/push 整
-    /// 宽，单列时二者同值），不直喂整窗谓词。
+    /// 子页内容单点：embedded=D 右栏（容器认
+    /// 栏宽、去自有页眉/嵌套内距），否则 push
+    /// 整页（容器认整页可用宽、诊断自带页眉）。
     @ViewBuilder
-    private func subContent(_ sub: Sub) -> some View {
+    private func subContent(
+        _ sub: Sub, embedded: Bool) -> some View {
         switch sub {
         case .plugins:
             BridgePluginSectionView(
-                containerW: subContainerW,
+                containerW: embedded
+                    ? controlContainerW
+                    : pageContainerW,
+                containerH: duo.winSize.height,
+                embeddedMenu: embedded
+                    ? AnyView(pluginPageMenu) : nil,
                 page: $nav.pluginPage)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
         case .status:
-            statusGroup
+            statusGroup(embedded: embedded)
         case .diag:
-            // 诊断入口归扩展后台任务卡：同一引擎
-            // 扩展面 .ext；library 未接线时回落
-            // 运行状态记录面，不假入口。
             if let library = bridge.library {
                 DiagView(library: library,
-                         initialCategory: .ext)
+                    initialCategory: .ext,
+                    containerW: embedded
+                        ? controlContainerW : nil,
+                    containerH: duo.winSize.height,
+                    embedded: embedded)
             } else {
-                statusGroup
+                statusGroup(embedded: embedded)
             }
         }
     }
 
     @ViewBuilder
     private func subPage(_ sub: Sub) -> some View {
-        // 诊断页自带 ChromeView，不再套
-        // 子页壳免双页头。
         if sub == .diag {
-            subContent(sub)
+            subContent(sub, embedded: false)
         } else {
             BridgeSubPage(
                 title: Lang.t(sub.pageTitleKey),
                 trailing: sub == .plugins
                     ? AnyView(pluginPageMenu)
                     : nil) {
-                subContent(sub)
+                subContent(sub, embedded: false)
             }
         }
     }

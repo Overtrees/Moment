@@ -137,14 +137,25 @@ checks = {
   # 真双栏七页同消费共享组件各恰一，
   # 旧 HStack 槽距散写零残留；卡网格页
   # 不入中线组件。
+  # 287 改判：桥页分档三分支（D 主从/
+  # A 单列/B-C 特性双列）两处 TwoColumn、
+  # 无 Switch；余六页各一对不变。
   "two_column_consumers":
       all(s.count("SubpageTwoColumn(") == 1
           and s.count("SubpageColumnSwitch(") == 1
           and "spacing: SubpageTier" not in s
           and "spacing: 28" not in s
-          for s in pages.values())
+          for k, s in pages.items() if k != "bridge")
+      and pages["bridge"].count("SubpageTwoColumn(") == 2
+      and "SubpageColumnSwitch(" not in pages["bridge"]
+      and "if masterDetail, let route" in pages["bridge"]
+      and "else if extTier == .a" in pages["bridge"]
       and all("SubpageTwoColumn" not in s
               for s in cards),
+  "two_column_bridge_mutation_red":
+      pages["bridge"].replace(
+          "SubpageTwoColumn(", "HStack(", 1).count(
+          "SubpageTwoColumn(") != 2,
   # 去线改判（2026-12-28 定版）：双列分隔
   # 线只有编辑页需要，子页双栏无中线、槽
   # 距认 gutter、两栏等宽 frame infinity。

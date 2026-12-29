@@ -780,13 +780,26 @@ extension EditorModel {
                     !$0.trimmingCharacters(
                         in: .whitespaces).isEmpty
                 }) {
+                    // 正文首认首行真形（MIXMAP-3）：
+                    // old+lead+1+(空格?1:0)——缩进
+                    // 引用 lead 入账、">甲" 无空格
+                    // 不多吞正文首字；旧硬编码 +2
+                    // 两形皆错位。
+                    let old = l.first?.old ?? oldLen
+                    let lead = text.prefix(
+                        while: { $0 == " "
+                            || $0 == "\t" }).count
+                    let tc = Array(text)
+                    let gtSpace = lead + 1 < tc.count
+                        && tc[lead + 1] == " "
+                        ? 1 : 0
                     emitAtom(group, node: BlockState
                         .makeInlineAtom(
                             type: "quote",
                             children:
                                 markedLinesKids(body)),
-                        bodyStart: (l.first?.old
-                            ?? oldLen) + 2)
+                        bodyStart: old + lead + 1
+                            + gtSpace)
                 } else {
                     group.forEach(emit)
                 }

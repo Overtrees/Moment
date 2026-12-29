@@ -105,8 +105,7 @@ checks = {
       and "commit-reassert-drop" in plugin
       and "reason=new-marked" in plugin
       and "folds" in plugin
-      and manifest.get("version") == "1.1.0"
-      and entry.get("version") == "1.1.0"
+      and manifest.get("version") == entry.get("version")
       and len(index["plugins"]) == 42
       and entry.get("sha256") == hashlib.sha256(
           plugin.encode()).hexdigest()

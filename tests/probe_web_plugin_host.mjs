@@ -431,6 +431,24 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
     body: '(function(){return "x".repeat(300000);})()' };
   res.bigResult = await codeOf(H.runPlugin(bigPkg, snap,
     { read: true }, hooks));
+  // 回读不可序列化同码（锁 [410]）：循环/
+  // BigInt 回 plugin_result_unserializable，
+  // 对象/数组/数字正常回读（负对照）。
+  const circPkg = { manifest: { id: 'x.circ',
+      name: 'circ', tools: [] },
+    body: '(function(){var o={};o.self=o;return o;})()' };
+  res.circResult = await codeOf(H.runPlugin(circPkg,
+    snap, { read: true }, hooks));
+  const bigIntPkg = { manifest: { id: 'x.bigint',
+      name: 'bigint', tools: [] },
+    body: '(function(){return 1n;})()' };
+  res.bigIntResult = await codeOf(H.runPlugin(
+    bigIntPkg, snap, { read: true }, hooks));
+  const arrPkg = { manifest: { id: 'x.arr',
+      name: 'arr', tools: [] },
+    body: '(function(){return [1,"a",true];})()' };
+  res.arrResult = (await H.runPlugin(arrPkg, snap,
+    { read: true }, hooks)).result;
   // 面板在位（商店/已安装/授权）
   const p = await (await fetch('./plugin-panel.js')).text();
   (0, eval)(p);
@@ -694,6 +712,86 @@ await page.click(enableBox);
 ui.runEnabledWhenOn = await page.$eval(
   '#mn-plugin-panel [data-run="' + batchM.id + '"]',
   (e) => !e.disabled);
+// 双视口格（W4 同构）：宽档主页语义双栏/
+  // 条目卡双列网格/详情整页/后台归栏/chrome
+  // sticky，窄档单列序不变。
+  const openZh = () => page.evaluate(() =>
+    window.MomentPluginPanel.openPanel({
+      snapshot: { memos: [] }, lang: 'zh-CN',
+      onLog: () => {}, onApply: async () => {},
+      onClose: () => {} }));
+  const colBoxes = () => page.evaluate(() => {
+    const box = (sel) => {
+      const e = document.querySelector(sel);
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width };
+    };
+    return {
+      left: box('#mn-plugin-panel [data-home-col=left]'),
+      right: box('#mn-plugin-panel [data-home-col=right]'),
+      chrome: getComputedStyle(document.querySelector(
+        '#mn-plugin-panel .mn-chrome')).position,
+    };
+  });
+  await page.setViewportSize({ width: 900, height: 700 });
+  await openZh();
+  const wideHome = await colBoxes();
+  ui.wideHomeCols = !!wideHome.left && !!wideHome.right
+    && wideHome.right.x > wideHome.left.x + 40
+    && Math.abs(wideHome.right.y - wideHome.left.y) < 4
+    && wideHome.chrome === 'sticky';
+  await page.click('#mn-plugin-panel [data-nav=plugins]');
+  await gotoPluginPage('installed');
+  ui.entryGridWide = await page.evaluate(() => {
+    const g = document.querySelector(
+      '#mn-plugin-panel [data-role=installed-grid]');
+    if (!g) return false;
+    const cols = getComputedStyle(g)
+      .gridTemplateColumns.split(' ').filter(Boolean);
+    const cards = g.querySelectorAll(':scope > .mn-card');
+    return cols.length === 2 && cards.length >= 2
+      && cards[1].getBoundingClientRect().x
+        > cards[0].getBoundingClientRect().x + 40;
+  });
+  await page.click('#mn-plugin-panel [data-detail]');
+  await new Promise((r) => setTimeout(r, 300));
+  ui.detailPage = await page.$(
+      '#mn-plugin-panel [data-role=detail-page]') !== null
+    && await page.$(
+      '#mn-plugin-panel [data-role=installed-grid]') === null;
+  await page.click('#mn-plugin-panel [data-act=close]');
+  await new Promise((r) => setTimeout(r, 300));
+  ui.detailBack = await page.$(
+    '#mn-plugin-panel [data-role=installed-grid]') !== null;
+  await openZh();
+  await page.click('#mn-plugin-panel [data-nav=advanced]');
+  ui.advancedCols = await page.evaluate(() => {
+    const l = document.querySelector(
+      '#mn-plugin-panel [data-advanced-col=left]');
+    const r = document.querySelector(
+      '#mn-plugin-panel [data-advanced-col=right]');
+    return !!l && !!r
+      && r.getBoundingClientRect().x
+        > l.getBoundingClientRect().x + 40;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openZh();
+  const narrowHome = await colBoxes();
+  ui.narrowHomeStack = !!narrowHome.left
+    && !!narrowHome.right
+    && narrowHome.right.y > narrowHome.left.y + 40
+    && Math.abs(narrowHome.right.x - narrowHome.left.x) < 4;
+  await page.click('#mn-plugin-panel [data-nav=plugins]');
+  await gotoPluginPage('installed');
+  ui.entryGridNarrow = await page.evaluate(() => {
+    const g = document.querySelector(
+      '#mn-plugin-panel [data-role=installed-grid]');
+    if (!g) return false;
+    return getComputedStyle(g).gridTemplateColumns
+      .split(' ').filter(Boolean).length === 1;
+  });
+  await page.setViewportSize({ width: 900, height: 700 });
 // 五语巡检：三入口文案齐、无 undefined 漏出
 ui.langs = {};
 for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
@@ -902,6 +1000,17 @@ ok('disable plugin blocks run, enable restores',
   ui.runDisabledWhenOff && ui.runEnabledWhenOn);
 ok('panel strings complete in five languages',
   Object.values(ui.langs).every(Boolean));
+ok('unserializable result code (circular/BigInt)',
+  out.circResult === 'plugin_result_unserializable'
+  && out.bigIntResult === 'plugin_result_unserializable'
+  && JSON.stringify(out.arrResult) === '[1,"a",true]');
+ok('dual viewport home semantic cols + chrome sticky',
+  ui.wideHomeCols && ui.narrowHomeStack);
+ok('entry grid dual viewport (wide 2col/narrow 1col)',
+  ui.entryGridWide && ui.entryGridNarrow);
+ok('detail page full view + back to list',
+  ui.detailPage && ui.detailBack);
+ok('background explicit cols wide', ui.advancedCols);
 ok('no page errors', errors.length === 0);
 console.log(JSON.stringify(out).slice(0, 600));
 console.log(JSON.stringify(ui).slice(0, 600));

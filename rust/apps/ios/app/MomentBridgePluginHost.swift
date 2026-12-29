@@ -400,9 +400,41 @@ final class PluginRunSession {
                     "plugin_script_error: " + err,
                     callCount)
         }
+        // 回读序列化单点（锁 [410]）：字符串认
+        // 原文、undefined/null 认空串、其余认
+        // JS JSON.stringify 形（对象/数组/数字/
+        // 布尔回读为 JSON 文本，远程 runPayload
+        // 解析回嵌；旧 toString 把对象压成
+        // [object Object] 不可回读整替）。循环
+        // 引用/BigInt 使 stringify 抛错、函数/
+        // symbol 回 undefined，均回
+        // plugin_result_unserializable 不冒充
+        // 成功；256KiB 上限照旧同码。
         var detail = ""
-        if let value, !value.isUndefined, !value.isNull {
-            detail = value.toString() ?? ""
+        if let value, !value.isUndefined,
+           !value.isNull {
+            if value.isString {
+                detail = value.toString() ?? ""
+            } else {
+                scriptError = nil
+                let json = context
+                    .objectForKeyedSubscript("JSON")?
+                    .invokeMethod("stringify",
+                                  withArguments: [value])
+                guard scriptError == nil,
+                      let json, json.isString,
+                      let text = json.toString()
+                else {
+                    DiagLog.shared.log(.warn,
+                        "PLUGIN result_unserializable "
+                        + "id=\(package.id) "
+                        + "src=plugin:\(package.id)")
+                    return (false,
+                            "plugin_result_unserializable",
+                            callCount)
+                }
+                detail = text
+            }
             // 返回值超限报错不静默截断报成功
             // （一期⑧，与 Web resultBytes 同码）。
             if detail.utf8.count

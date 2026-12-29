@@ -112,10 +112,10 @@ done_tally_gate() {
 }
 # tally 门名集单源（verify [280] 与注册表恒等锁）：无专属
 # 判读块、判读只认 DONE tally 的景。L1 十三景 + L2/NL
-# 八景；bridge 景旧 DONE code=ok 判读保留，tally 门兜底
+# 十一景；bridge 景旧 DONE code=ok 判读保留，tally 门兜底
 # 防零检查假绿（P>0 由 checks>0 与 passes=checks 保证，
 # 景侧 tally 计数谓词与 PASS 行同源）。
-SIM_TALLY_GATE_SCENES="atom-all audit-md-a audit-md-b audit-md-matrix audit-md-slashseq first-line-quote existing-mix bridge-uitest-md-dual-state bridge-uitest-md-dual-state-cycles bridge-uitest-hashtag-pill bridge-uitest-enter-split bridge-scenario-selection-crossline bridge-scenario-multiselect-export next-attach next-search-kb audit-md-mix imgtext-sheet-kb scheme-toggle-home scheme-toggle-settings scheme-toggle-subpage selfverify-editor-duoportrait"
+SIM_TALLY_GATE_SCENES="atom-all audit-md-a audit-md-b audit-md-matrix audit-md-slashseq first-line-quote existing-mix bridge-uitest-md-dual-state bridge-uitest-md-dual-state-cycles bridge-uitest-hashtag-pill bridge-uitest-enter-split bridge-scenario-selection-crossline bridge-scenario-multiselect-export next-attach next-search-kb audit-md-mix imgtext-sheet-kb atom-all-b audit-md-lift imgtext-sheet-kb-dark scheme-toggle-home scheme-toggle-settings scheme-toggle-subpage selfverify-editor-duoportrait"
 # L1 专属判读豁免名集：其余 L1 非 core 景逐项在 workflow
 # 有专属判读块（真触摸序列/像素/Diag 对账等强于 tally
 # 的判据，DONE 形态各异不认 tally 恒等）。L1 非 core

@@ -206,7 +206,7 @@ extension BridgePluginSectionView {
                 CompactTitle(text: Lang.t(
                     "bridge.plugin_detail_title"))
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, SubpageTier.sheetPadH)
             .padding(.top, 14).padding(.bottom, 10)
         }
     }
@@ -220,13 +220,13 @@ extension BridgePluginSectionView {
             // 透到玻璃返回/标题胶囊下；首卡
             // 顶距让位页眉高（14+46+14）。
             ZStack(alignment: .top) {
-                // 弹窗内双列（方案 A）：宽档左
-                // 头部·权限、右配置·高级·动作
-                // 栏，归栏认骨架 column 键、栏内
-                // 独立滚动；窄档单列序与内距/
-                // 顶距逐值不变。未知段键跳过并
-                // 留 Diag src=skeleton。
-                SheetDualColumn {
+                // 分档归栏：弹窗认 sheet 实际容器
+                // W/H，左头部·权限、右配置·高级
+                // 栏内独立滚动；动作段抽出滚动面
+                // 作粘性底栏（safeAreaInset），窄
+                // 档单列序不变。未知段键跳过并留
+                // Diag src=skeleton。
+                SheetDualColumn(containerTier: true) {
                     ForEach(BridgePluginSkeleton
                         .detailSections.filter {
                             $0.column == .left
@@ -235,13 +235,16 @@ extension BridgePluginSectionView {
                             section.key, target, data)
                     }
                 } right: {
-                    ForEach(BridgePluginSkeleton
-                        .detailSections.filter {
-                            $0.column == .right
-                        }) { section in
-                        detailSection(
-                            section.key, target, data)
-                    }
+                    detailActions(target, data,
+                                  part: .scroll)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    detailActions(target, data,
+                                  part: .bar)
+                        .padding(.horizontal, SubpageTier.sheetPadH)
+                        .padding(.top, 10)
+                        .padding(.bottom, 8)
+                        .background(T.bg.opacity(0.92))
                 }
                 detailChrome()
             }
@@ -662,18 +665,36 @@ extension BridgePluginSectionView {
     /// 动作段：子段序认骨架 actions 声明表
     /// 按模式迭代（三期）；容器/安全标记与
     /// 各子段显隐判定仍宿主，行为不变。
+    /// 动作段分面：scroll=配置·高级入右栏/
+    /// 单列滚动，bar=运行卸载/安装/确认入
+    /// 粘性底栏。骨架子段序不变、只分面过滤。
+    enum DetailActionPart { case scroll, bar }
+    func detailActionKeys(
+        _ mode: BridgePluginDetailMode,
+        _ part: DetailActionPart
+    ) -> [BridgePluginSkeletonSubsection] {
+        BridgePluginSkeleton
+            .actionSubsections(for: mode)
+            .filter { decl in
+                let bar = ["actionBar", "primary",
+                           "confirm"]
+                    .contains(decl.key)
+                return part == .bar ? bar : !bar
+            }
+    }
     @ViewBuilder
     func detailActions(
         _ target: DetailTarget,
-        _ data: DetailData) -> some View {
+        _ data: DetailData,
+        part: DetailActionPart = .scroll
+    ) -> some View {
         switch target {
         case .installed(let id):
             if let item = store.installed
                 .first(where: { $0.id == id }) {
                 VStack(alignment: .leading, spacing: 14) {
-                    ForEach(BridgePluginSkeleton
-                        .actionSubsections(
-                            for: .installed)) { decl in
+                    ForEach(detailActionKeys(
+                        .installed, part)) { decl in
                         detailInstalledAction(
                             decl.key, id, item, data)
                     }
@@ -685,16 +706,14 @@ extension BridgePluginSectionView {
         case .index(let id):
             if let entry = store.indexEntries
                 .first(where: { $0.id == id }) {
-                ForEach(BridgePluginSkeleton
-                    .actionSubsections(
-                        for: .store)) { decl in
+                ForEach(detailActionKeys(
+                    .store, part)) { decl in
                     detailStoreAction(decl.key, entry)
                 }
             }
         case .pending:
-            ForEach(BridgePluginSkeleton
-                .actionSubsections(
-                    for: .pending)) { decl in
+            ForEach(detailActionKeys(
+                .pending, part)) { decl in
                 detailPendingAction(decl.key, data)
             }
             // 安装确认不可驱动（一期⑦安全面）。

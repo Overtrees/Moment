@@ -146,9 +146,18 @@ def evaluate(args):
     for si, pat, exp in reg:
         label, partlist = srcs[si]
         lines = [ln for part in partlist for ln in part]
-        mode = exp[-1] if exp[-1] in 'FEI' else ''
+        mode = exp[-1] if exp[-1] in 'FEIW' else ''
         core = exp[:-1] if mode else exp
-        if mode == 'F':
+        if mode == 'W':
+            # 空白归一出现数（287 字面脆弱根治）：
+            # 模式与全文空白串（含换行/缩进）同折
+            # 单空格后数出现，排版折行不改判据；
+            # 计数认出现数非命中行（折行跨行同账）。
+            norm = lambda s: re.sub(r'\s+', ' ', s)
+            text = norm('\n'.join(lines))
+            occ = text.count(norm(pat))
+            hits = [1] * occ
+        elif mode == 'F':
             hits = [ln for ln in lines if pat in ln]
             occ = sum(ln.count(pat) for ln in lines)
         else:

@@ -93,7 +93,10 @@ struct CardEditSheets: ViewModifier {
 }
 
 struct BlockRow: View {
-    @ObservedObject var editor: EditorModel
+    // 287 W13：editor 不再观察——行壳失效只经
+    // RowSnap 等值差分（父级观察 editor 重演算
+    // 快照）；block 观察保留（本块发布直达）。
+    var editor: EditorModel
     @ObservedObject var block: BlockState
     // P-06 伴生（IL197 规矩）：本批 body 内新增
     // Lang.t 消费（待办钮无障碍标签），必持
@@ -138,6 +141,7 @@ struct BlockRow: View {
         // convert-to-sv 同系，滚动不改值，块
         // 顶表直认；旧 editorScroll 视口系随
         // 滚动陈旧、表靠 runIds 分系换算退役。
+        block.rowMeasured = true
         block.frameMinY = geo.frame(
             in: .named("editorContent")).minY
         block.frameMinX = geo.frame(

@@ -26,7 +26,8 @@ def pages_ok(src):
         "case .store:", "case .installed:",
         "case .developer:"))
 def gated(src):
-    i = src.find("if store.developerMode {")
+    i = src.find("private var developerToolsCard:")
+    i = src.find("if store.developerMode {", i)
     j = src.find("otherInstallGroup", i)
     return 0 <= i < j and \
         ".transition(" in src[j:j + 300]
@@ -104,11 +105,12 @@ checks = {
   "menu_both_headers":
       bs.count("pluginPageMenu") >= 3
       and "trailing: sub == .plugins" in bs
-      and "nav.wideSub == .plugins" in bs,
+      and "embeddedMenu: embedded" in bs
+      and "wideSub" not in bs,
   "other_card_gated": gated(pl),
   "other_gate_mutation_red": not gated(
-      pl.replace("if store.developerMode {",
-                 "if true {", 1)),
+      pl.replace("private var developerToolsCard:",
+                 "private var developerToolsCardX", 1)),
   "other_not_in_store_card":
       "otherInstallSection" not in pl
       and "showOtherInstall" not in pl,
@@ -161,7 +163,8 @@ checks = {
                     "var(--card-bg)"),
   "row_dividers_breathing":
       pl.count("pluginRowDivider()") >= 2
-      and "pluginRowDivider(inset: 16)" in pl
+      and "developerModeCard" in pl
+      and "developerToolsCard" in pl
       and "T.borderSoft" in pl
       and pl.count("pair.offset > 0") >= 2
       and "var(--border-color)" in panel
@@ -292,20 +295,22 @@ checks = {
       # 底透出底页）；调用详情恢复此前
       # 无呈现底，双列布局两面不动。
       ".presentationBackground(T.bg)" in bs
-      and "SheetDualColumn" in code(
+      and "LazyVGrid" in code(
+          "MomentBridgeScopeEditor.swift")
+      and "SheetDualColumn" not in code(
           "MomentBridgeScopeEditor.swift")
       and "presentationBackground" not in code(
           "MomentBridgeAdvanced.swift")
-      and "SheetDualColumn" in code(
+      and "SheetDualColumn" not in code(
           "MomentBridgeAdvanced.swift"),
   "scope_sheet_bg_mutation_red":
       ".presentationBackground(T.bg)" not in
       bs.replace(
           ".presentationBackground(T.bg)",
           "Color.clear", 1)
-      or "SheetDualColumn" not in code(
+      or "LazyVGrid" not in code(
           "MomentBridgeScopeEditor.swift").replace(
-          "SheetDualColumn", "SheetSingle"),
+          "LazyVGrid", "VStack"),
   "detail_ux_mutation_red":
       "detailChrome" not in code(
           "MomentBridgePluginDetail.swift").replace(
@@ -324,7 +329,9 @@ checks = {
           "MomentBridgePluginSkeleton.swift")
       and "struct SheetDualColumn" in code(
           "MomentSubpageLayout.swift")
-      and "bridgeTwoColumn" in code(
+      and "containerTier: true" in code(
+          "MomentBridgePluginDetail.swift")
+      and "ExtensionTier(" in code(
           "MomentSubpageLayout.swift")
       and "groupGutter" in code(
           "MomentSubpageLayout.swift")
@@ -334,8 +341,6 @@ checks = {
           "MomentBridgePluginDetail.swift")
       and "chromeTopPad + 4" in code(
           "MomentBridgePluginDetail.swift")
-      and "chromeTopPad + 4" in code(
-          "MomentBridgeScopeEditor.swift")
       and "mn-detail-cols" in panel
       and 'column: "right"' in panel
       and "landscape-chrome-top" in panel,
@@ -355,10 +360,12 @@ checks = {
       # 不自研双列（登记豁免）。
       all("SheetDualColumn" in code(f) for f in (
           "MomentBridgePluginDetail.swift",
-          "MomentBridgeScopeEditor.swift",
-          "MomentBridgeAdvanced.swift",
           "MomentExportPanel.swift",
           "MomentHomeMultiSelect.swift"))
+      and "SheetDualColumn" not in code(
+          "MomentBridgeScopeEditor.swift")
+      and "SheetDualColumn" not in code(
+          "MomentBridgeAdvanced.swift")
       and "cardGrid" in code(
           "MomentUserGuide.swift")
       and "ShareSheet" in code(

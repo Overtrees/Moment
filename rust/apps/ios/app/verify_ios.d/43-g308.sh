@@ -19,12 +19,17 @@ checks = {
   "guide_groups": all(
       f'"guide.g{i}_title"' in g for i in range(1, 4))
       and "SectionHeader(" in g,
-  "overview_dynamic": "overview_note_granted" in b
-      and "overview_note_ungranted" in b
-      and "ungrantedScopes" in b
-      and 'size: f16, weight: .regular' not in b,
-  "guide_tokens": "T.accent" in g
-      and "min(f16, 24)" in g
+  # 287 改判：总览注退役，权限认四格
+  # granted 派生+未配对 scopes_none 常驻。
+  "overview_dynamic": "permissionGrid" in b
+      and '"bridge.scopes_none"' in b
+      and "PermGrantCheck(granted: granted)" in b
+      and "overview_note" not in b,
+  # 指南图标认 iconToken 行槽+tone 本色，
+  # 旧 min(f16,24) 手抄尺寸退役。
+  "guide_tokens": "T.accentFg" in g
+      and ".iconToken(.row, color: entry.tone.color)" in g
+      and "min(f16, 24)" not in g
       and "f25" not in g,
 }
 import json, re
@@ -32,11 +37,11 @@ proto = open("MomentBridgeProtocol.swift").read()
 names = re.findall(r'^\s+"([a-z_]+)",$', proto, re.M)
 for code in ("zh-CN","zh-TW","en-US","ja-JP","ko-KR"):
     pack = json.load(open(
-        f"../../../web/lang/{code}.json"))
+        f"../../web/lang/{code}.json"))
     if any(f"tool.{n}" not in pack for n in names):
         checks[f"tool_labels_{code}"] = False
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
-)
+) || ord308="python-error"
 [ -z "$ord308" ] && ok "CC308 入口去重/指南分组在位" \
   || bad "CC308 缺项：$ord308"

@@ -597,8 +597,8 @@ fi
 # 单侧堆叠致右栏净宽少约27、线偏中线）：两栏内距各 half、等宽帧，面板栏界单点同步。
 WC=$(awk '/var wideColumns: some View/,/var twoPaneRow: some View/' "$EVIEWALL")
 if census @e WC "$WC" '.padding(.trailing, half)' PF '.padding(.leading, half)' PF \
-   '.padding(.leading, gap + 15)' AF 'alignLeading: true' P \
-   @f "$EVIEWALL" 'editorContentTrailingPad' P 'editorPanelColumnBounds' P; then
+   '.padding(.leading, gap + 15)' AF \
+   @f "$EVIEWALL" 'alignLeading: true' P 'editorContentTrailingPad' P 'editorPanelColumnBounds' P; then
   ok "T17-11 independent 等宽对称内距 + 菜单原点账同步"
 else
   bad "T17-11 independent 栏内距或面板栏界漂移"
@@ -968,7 +968,7 @@ fi
 ha_w18=$(( $(cntAF 'settingsContentFrame(.wide)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'settingsContentFrame(.terminal)' "$SETALL" "$DIAGVIEW" "$TOKENS") + $(cntAF 'func settingsContentFrame(' "$TOKENS") ))
 # 272批A/H改判：双栏谓词认实际容器 wide、子页壳 BridgeSubPage 第三面入账（三段各一）。
 # 2026-12-28 改判：双单分支框合并为切换组件外单点（两段各一：整页框+子页壳框）。
-ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'SubpageColumnSwitch(' 'private func subPage')
+ha_bset=$(partA eq "$BSET" 'settingsContentFrame(.wide)' 'if masterDetail, let route' '} else if extTier == .a {' '} else {' 'private struct BridgeSubPage')
 if census @+ "=$ha_w18" 'settingsContentFrame(' @f "$SETALL" @f "$DIAGVIEW" @f "$TOKENS" @. \
    && census @f "$TOKENS" 'func settingsContentFrame' =1 'SubpageContentFrame(column: column)' =1 @f "$BSET"  'settingsContentFrame(.wide)' "=$ha_bset" 'settingsContentFrame()' =0 'padding(.top, 126)' =0 @f "$IPAGE" 'padding(.top, 126)' =1 && [ "$ha_bset" -gt 1 ]; then
   ok "W18-8 设置族收敛子页令牌内容框（档位限宽单源，诊断/视窗页已入面）"
@@ -996,7 +996,7 @@ if census @f MomentSubpageLayout.swift 'winWidth >= 1000' P 'winWidth >= 600' P 
    && census @f MomentSettings.swift 'column?.cap(tier)' P 'settingsTwoColumn' P \
    @f MomentRecycleBin.swift 'recycleColumns > 1' P \
    @f MomentDiagView.swift 'settingsContentFrame(.terminal)' "=$ha_spb1t" \
-   'ChromeView(title: fileName' P 'diagTwoColumn' P \
+   'ChromeView(title: fileName' P 'ExtensionTier' P 'diagTwoColumn' =0 \
    '.scrollIndicators(.hidden' "=$ha_spb1s" \
    @f MomentSettingsBackup.swift 'backupTwoColumn' P \
    @f MomentBridgeSettings.swift 'containerW: pageContainerW' P 'bridgeTwoColumn' =0 \

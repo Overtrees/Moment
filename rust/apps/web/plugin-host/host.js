@@ -5297,6 +5297,25 @@
           const fn=new Function("moment","body",
             '"use strict";return eval(body);');
           let result=fn(moment,d.body);
+          // 回读序列化口径同 iOS（锁 [410]）：
+          // 字符串原文、undefined/null 空值、
+          // 其余须 JSON 可序列化；循环/BigInt/
+          // 函数回 plugin_result_unserializable
+          // 不冒充成功（结构化克隆会静默带过
+          // BigInt/函数须在此单点判）。
+          if(result!==undefined&&result!==null
+              &&typeof result!=="string"){
+            let text;
+            try{text=JSON.stringify(result);}
+            catch(_){text=undefined;}
+            if(text===undefined){
+              const e=new Error(
+                "plugin result is not "
+                +"JSON-serializable");
+              e.code="plugin_result_unserializable";
+              throw e;
+            }
+          }
           self.postMessage({ok:true,
             result:result===undefined?null:result});
         }catch(ex){
@@ -5593,8 +5612,19 @@
         hooks.log(pkg.manifest,
           "log rate limited dropped=" + logDropped);
       await pumpDone.catch(() => {});
-      if (!out.ok) throw err(out.code, out.message);
-      if (enc.encode(JSON.stringify(out.result)).length
+      if (!out.ok) {
+        if (out.code
+            === "plugin_result_unserializable"
+            && typeof hooks.log === "function")
+          hooks.log(pkg.manifest,
+            "result_unserializable id="
+            + pkg.manifest.id
+            + " src=plugin:" + pkg.manifest.id);
+        throw err(out.code, out.message);
+      }
+      if (enc.encode(typeof out.result==="string"
+            ? out.result
+            : JSON.stringify(out.result) || "").length
           > LIMITS.resultBytes)
         throw err("plugin_result_too_large");
       return { result: out.result, ops: dispatcher.ops,

@@ -26,20 +26,21 @@ enum PluginPage: String, CaseIterable {
     }
 }
 struct BridgePluginSectionView: View {
-    /// 所在面实际容器内容宽（272 批：右栏
-    /// 分栏宽单列、全宽 push 达阈值双列）。
+    /// 所在面实际容器 W/H（分档单源）：push
+    /// 整页宽 / D 右栏栏宽，内双列认栏宽判。
     var containerW: CGFloat
-    /// 当前专属页（页眉锤子菜单写、父级
-    /// 持有，窄屏子页眉/宽屏主眉共用）。
+    var containerH: CGFloat
+    /// D 右栏去页眉后锤子入内容顶行（父级
+    /// 传入同一菜单）；push 时 nil、锤子在
+    /// 子页自有页眉，不寄居扩展主眉。
+    var embeddedMenu: AnyView? = nil
     @Binding var page: PluginPage
-    /// 卡内可用宽（外层卡横垫 2×16）。
-    private var innerW: CGFloat {
-        max(0, containerW - 32)
+    private var extTier: ExtensionTier {
+        ExtensionTier(containerW: containerW,
+                      containerH: containerH)
     }
     private var dualColumn: Bool {
-        SubpageLayout.tier.twoColumn(
-            containerW: innerW,
-            gutter: SubpageTier.cardGutter)
+        extTier.featureTwoColumn
     }
     @ObservedObject var duo = DuoChrome.shared
     @ObservedObject var bridge =
@@ -106,6 +107,14 @@ struct BridgePluginSectionView: View {
         // 认容器宽：宽屏右栏/全宽 push 时组
         // 内行双列网格，空态不随形态跳变。
         VStack(alignment: .leading, spacing: 0) {
+            if let embeddedMenu {
+                HStack {
+                    Spacer()
+                    embeddedMenu
+                }
+                .padding(.top, 12)
+                .padding(.bottom, 4)
+            }
             if let notice = host.timeoutNotice {
                 timeoutBanner(notice)
                     .padding(.bottom, 12)
@@ -120,21 +129,7 @@ struct BridgePluginSectionView: View {
             Group {
                 switch page {
                 case .store:
-                    VStack(alignment: .leading,
-                           spacing: 0) {
-                        storeGroup
-                        // 其他安装独立卡（2026-
-                        // 12-28）：仅开发者模式
-                        // 显，高度+透明度过渡、
-                        // 下方平滑让位不硬跳。
-                        if store.developerMode {
-                            otherInstallGroup
-                                .transition(
-                                    .opacity.combined(
-                                        with: .move(
-                                            edge: .top)))
-                        }
-                    }
+                    storeGroup
                 case .installed:
                     installedGroup
                 case .developer:
@@ -215,16 +210,23 @@ struct BridgePluginSectionView: View {
     /// 在下；分组标签退役。
     private var storeGroup: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // 筛选置顶全宽，条目在其下双列网格
+            // （双列裸网格各卡独立、去外层嵌套
+            // 卡内距；单列条目入卡行式不变）。
             HStack(alignment: .center, spacing: 12) {
                 storeFilterCard
                 storeRefreshButton
             }
-            indexSection
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-                .frame(maxWidth: .infinity,
-                       alignment: .leading)
-                .glassCard(radius: Radius.panel)
+            if dualColumn {
+                indexSection
+            } else {
+                indexSection
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+                    .glassCard(radius: Radius.panel)
+            }
         }
     }
     /// 已安装卡组：组头计数/可更新 + 独立
@@ -280,12 +282,27 @@ struct BridgePluginSectionView: View {
         }
     }
 
-    /// 开发模式（自后台任务页开发者组迁入
-    /// 已安装分组下面）：开关/确认/未签名
-    /// 计数/警示注，写点 store.developerMode
-    /// 单源不变。
+    /// 开发者归栏：左模式（开关/未签名计数/
+    /// 警示注）、右工具（分享 + 其他安装，
+    /// 仅开发者模式显）；单列上下同序。
+    @ViewBuilder
     private var developerGroup: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        if dualColumn {
+            SubpageTwoColumn(
+                gutter: SubpageTier.groupGutter) {
+                developerModeCard
+            } right: {
+                developerToolsCard
+            }
+        } else {
+            VStack(alignment: .leading,
+                   spacing: 12) {
+                developerModeCard
+                developerToolsCard
+            }
+        }
+    }
+    private var developerModeCard: some View {
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading,
@@ -331,7 +348,23 @@ struct BridgePluginSectionView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
-                pluginRowDivider(inset: 16)
+                if store.developerMode {
+                    Text(Lang.t(
+                        "bridge.plugin_devmode_note"))
+                        .font(FontFactory.font(
+                            size: f12, weight: .regular))
+                        .foregroundStyle(T.warning)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 14)
+                        .frame(maxWidth: .infinity,
+                               alignment: .leading)
+                }
+            }
+            .glassCard(radius: Radius.panel)
+    }
+    private var developerToolsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading,
                            spacing: 4) {
@@ -366,19 +399,14 @@ struct BridgePluginSectionView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
-                if store.developerMode {
-                    Text(Lang.t(
-                        "bridge.plugin_devmode_note"))
-                        .font(FontFactory.font(
-                            size: f12, weight: .regular))
-                        .foregroundStyle(T.warning)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 14)
-                        .frame(maxWidth: .infinity,
-                               alignment: .leading)
-                }
             }
             .glassCard(radius: Radius.panel)
+            if store.developerMode {
+                otherInstallGroup
+                    .transition(
+                        .opacity.combined(
+                            with: .move(edge: .top)))
+            }
         }
     }
     // 工具用户话认 tool.<name> 五语键

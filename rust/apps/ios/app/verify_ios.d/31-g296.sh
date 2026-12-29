@@ -20,7 +20,12 @@ checks = {
       and "why=" in sr,
   "skip_initial_focus": "wantsInitialFocus" in sr
       and "emptyNewNote" in sr,
-  "restore_priority": "followTargetOffsetByKey.removeAll()" in sr,
+  # 287 改判（286 整替）：跟随目标账整删，
+  # 恢复优先认初始落焦守卫+本拍不触发 reveal。
+  "restore_priority": "followTargetOffsetByKey" not in sr
+      and "revealCaret(" not in sr
+      and "wantsInitialFocus" in sr
+      and "sv.contentOffset = CGPoint(" in sr,
   "hooks": "captureScrollAnchor()" in view
       and "restoreScrollAnchorIfNeeded()" in view,
   "diag_src": sr.count("src=editor-scroll") >= 3,

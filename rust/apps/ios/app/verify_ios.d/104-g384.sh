@@ -131,10 +131,10 @@ checks = {
       and ".headerRows" in detail
       and "row.labelKey" in detail
       and "row.valueSource" in detail
-      and detail.count(".actionSubsections(") >= 3
-      and "for: .installed" in detail
-      and "for: .store" in detail
-      and "for: .pending" in detail
+      and detail.count(".actionSubsections(for: mode)") == 1
+      and "detailActionKeys(\n                        .installed, part)" in detail
+      and "detailActionKeys(\n                    .store, part)" in detail
+      and "detailActionKeys(\n                .pending, part)" in detail
       and all('case "' + k + '":' in detail
               for k in ("header", "permissions",
                         "actions", "enableConfig",

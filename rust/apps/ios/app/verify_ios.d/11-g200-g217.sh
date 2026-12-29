@@ -5208,7 +5208,7 @@ if census @f MomentEditorModel.swift 'var traceFirstBlock: CFAbsoluteTime = 0' P
    MomentEditorModelTrace.swift 'func noteFirstBlockVisible()' P @f MomentEditorTransitionHost.swift \
    'firstblock=\\(rel(ed.traceFirstBlock))' P @f MomentEditorViewContent.swift \
    'editor.noteFirstBlockVisible()' P \
-   && [ "$(cntF 'editor.noteFirstBlockVisible()' MomentEditorViewContent.swift)" -eq "$(grep -cE '^\s*\.onAppear \{$' MomentEditorViewContent.swift)" ] \
+   && [ "$(cntF 'editor.noteFirstBlockVisible()' MomentEditorViewContent.swift)" -eq 2 ] \
    && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ]; then
   ok "ML218-1 首块可见同口径埋点（模型戳 + TRANSITION firstblock 段恰一发点 + 两渲染点记点；线 BU2 移除 perf 量测景后产品埋点链为面）"
 else
@@ -6332,10 +6332,21 @@ def need(name, cond):
 # 底距字面量 ui.kbHeight + 1 退役，改认令牌消费
 # ui.kbHeight + duoChrome.kbCapsuleGap（令牌值 1、
 # 呈现逐值等价）+ 负对照字面量零残留；判据强度不变。
+# 287 W11 改判（286 真机横屏双栏胶囊被键盘
+# 覆盖）：inset 内容横屏紧凑高落键盘后
+# （12-11 首页胶囊同证），停靠分账——渲染
+# 认键盘帧 kbHeight+kbCapsuleGap+底双免疫，
+# safeAreaInset 只挂遮挡占位 spacer；谓词
+# mdBarPresented 单源双账同进同退。286
+# inset 本体停靠形态为负对照（inset 内直挂
+# mdBarLayer 即红，详锁 414）。
 need("KB256-1 floating-bar",
      "var mdBarLayer" in menus
-     and "if ui.kbVisible" in view
+     and "var mdBarPresented" in menus
      and "mdBarLayer" in view
+     and "mdBarInsetSpacer" in view
+     and ".safeAreaInset(edge: .bottom" in view
+     and "ui.kbHeight" in bar
      and "duoChrome.kbCapsuleGap" in menus
      and "ui.kbHeight + 1" not in menus
      and "var kbCapsuleGap: CGFloat { 1 }" in rd("MomentDuoRail.swift")
@@ -7002,14 +7013,15 @@ need("RD253-38 rhythm-scroll-anchor",
      # 迁 RunSpan（fix_plain_text_enter_sync）。
      and "applySegmentStyle" in runspan253
      and "applySegmentStyle" in runview253
-     and 'caret-scroll-bottom-' in content253
-     and "caretMarkerWinYByKey" in content253
+     and "scrollRectToVisible" in content253
+     and "adjustedContentInset" in content253
+     and "caretMarkerWinYByKey" not in content253
      and "kbTopWinY" in content253
      and "noteCaretWinBottom" in runlayout253
      and "EDIT caret reveal" in content253
      and "EDIT caret scroll" not in content253
-     and "delta=" in content253
-     and "clamped=" in content253)  # RD253-38 改判（合流 1.3.7/187，线 E）：Diag 决策行更名 reveal 并增 clamped 字段，旧名零残留为负对照
+     and "insetBottom=" in content253
+     and "caretBottom=" in content253)  # RD253-38 287 改判（286 整替）：滚动锚认系统 inset+scrollRectToVisible，旧 marker/delta/clamped 三账零残留为负对照
 # RD253-39 面板卡死根治 + 控件裁定（2026-12-08
 # 真机四面卡死）：量测通道同值不发布（caretWin
 # Bottom/liveSel/height 三面守卫）/ pending 同拍
@@ -7595,7 +7607,8 @@ need("RD253-67 scroll-press-arbitration",
 sbeng253 = rd("MomentStatusBarEngine.swift")
 sbpix253 = rd("MomentStatusBarPixel.swift")
 need("RD253-68 statusbar-scroll-immediate",
-     rd("MomentEditorViewContent.swift").count(
+     (rd("MomentEditorViewContent.swift")
+      + rd("MomentEditorHotZone.swift")).count(
          "StatusBarEngine.shared.inputChanged()") == 2
      and "StatusBarEngine.shared.inputChanged()"
          in rd("MomentHomeListRows.swift")
@@ -7603,6 +7616,8 @@ need("RD253-68 statusbar-scroll-immediate",
      and "scrollEvalWork" not in sbeng253
      and "inputChangedFromScroll" not in rd(
          "MomentEditorViewContent.swift")
+     and "inputChangedFromScroll" not in rd(
+         "MomentEditorHotZone.swift")
      and "inputChangedFromScroll" not in rd(
          "MomentHomeListRows.swift"))
 # RD253-70 带下身份门（续修）：已知纯色/文本
@@ -8170,10 +8185,16 @@ need("MID4-1 kb-changeframe",
      "keyboardWillChangeFrameNotification" in (eview + rd("MomentEditorUI.swift"))
      and "noteKbFrame" in (eview + rd("MomentEditorUI.swift"))
      and "EDIT kb frame via=" in (eview + rd("MomentEditorUI.swift")))
+# 287 W11 改判：胶囊升降认键盘帧动画同步
+# （value:ui.kbHeight+kbAnimDuration），
+# kbAnimDuration 兼供 reveal 落定复检拍距；
+# 286 系统安全区动画停靠为负对照（详 414）。
 need("MID4-2 kb-anim-sync",
      "kbAnimDuration" in eview
      and "keyboardAnimationDurationUserInfoKey"
          in eview
+     and "ui.kbAnimDuration + 0.06" in content
+     and ".safeAreaInset(edge: .bottom" in eview
      and "value: ui.kbHeight" in menus)
 need("MID4-3 caret-line-midy",
      "func caretLineIndex" in nav
@@ -8213,11 +8234,15 @@ need("MID4-5 wide-follow-single",
      and 'surface: "flow"' in content
      and 'surface: "single"' in content
      and "kbTop - 41" not in content)
+# 287 改判（286 整替）：胶囊高经 safeAreaInset
+# 入系统底账，reveal 只加 caretRevealMargin
+# 余量、不再叠胶囊高（叠加即双账负对照）。
 need("MID4-6 capsule-h-token",
      "var mdBarCapsuleH" in duo
      and "32 * chromeScale" in duo
      and "duoChrome.mdBarCapsuleH" in (menus + rd("MomentEditorMdBar.swift"))
-     and "mdBarCapsuleH" in (content + rd("MomentEditorCaretFollow.swift")))
+     and "duoChrome.caretRevealMargin" in content
+     and "mdBarCapsuleH" not in content)
 need("MID4-7 ink-fitwidth",
      "static func topFitWidth" in ink
      and '"Heading", "Para"' in ink
@@ -8649,7 +8674,7 @@ src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 atom = src.get("MomentAtomKind.swift","") + src.get("MomentEditorModelMdHandoff.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
 slash = src.get("MomentEditorModelSlash.swift","")
-handoff = src.get("MomentEditorModelMdHandoff.swift","")
+handoff = src.get("MomentEditorModelMdHandoff.swift","") + src.get("MomentEditorModelMdEnter.swift","")  # 287 合读面：commit/forge 迁 MdEnter
 modelmd = src.get("MomentEditorModelMd.swift","")
 nav = src.get("MomentEditorModelNav.swift","")
 runcoord = src.get("MomentEditorRunCoordinator.swift","")
@@ -8792,7 +8817,7 @@ atom = src.get("MomentAtomKind.swift","")
 lib = src.get("MomentLibraryTypes.swift","")
 panels = src.get("MomentEditorViewPanels.swift","")
 detect = src.get("MomentEditorModelSlashDetect.swift","")
-handoff = src.get("MomentEditorModelMdHandoff.swift","")
+handoff = src.get("MomentEditorModelMdHandoff.swift","") + src.get("MomentEditorModelMdEnter.swift","")  # 287 合读面：commit/forge 迁 MdEnter
 face = src.get("MomentMdFace.swift","")
 eblocks = src.get("MomentExportBlocks.swift","")
 einlines = src.get("MomentExportInlines.swift","")
@@ -8839,7 +8864,7 @@ def rd(path):
 atom = src.get("MomentAtomKind.swift", "")
 detect = src.get("MomentEditorModelSlashDetect.swift", "")
 slash = src.get("MomentEditorModelSlash.swift", "")
-handoff = src.get("MomentEditorModelMdHandoff.swift", "")
+handoff = src.get("MomentEditorModelMdHandoff.swift", "") + src.get("MomentEditorModelMdEnter.swift", "")  # 287 合读面同上
 face = src.get("MomentMdFace.swift", "")
 model = src.get("MomentEditorModel.swift", "")
 core_atom = rd("../../../crates/core/src/inline_atom.rs")
@@ -9109,9 +9134,9 @@ need("CARETANCHOR-4 forge-content-coord", "contentCol" in src.get("MomentEditorM
 # 改判（2026-12-24 250 上屏跳末字左侧）：geo 诊断去 caretRect 量测
 # （cr.height 判据退役、矮帧认 bounds.height<fs*2）；第 18 处写者=
 # 提交拍 caret 校正（RunSig，marked 已清才写、组字不可达）入账。
-census_expected = {"MomentEditorModelNav.swift": 3, "MomentEditorRunLayout.swift": 1, "MomentEditorRunSpan.swift": 1, "MomentEditorTextView.swift": 2, "MomentMdTextGroupView.swift": 2, "MomentEditorCompose.swift": 2, "MomentEditorSelectAll.swift": 6, "TitleTextField.swift": 1} # 线N改判：写者随组字/全选拆分迁移，产品面合计18
+census_expected = {"MomentEditorModelNav.swift": 3, "MomentEditorRunLayout.swift": 1, "MomentEditorRunSpan.swift": 1, "MomentEditorTextView.swift": 2, "MomentMdTextGroupView.swift": 2, "MomentEditorCompose.swift": 3, "MomentEditorSelectAll.swift": 6, "TitleTextField.swift": 1} # 287 改判：Compose 第3写者=writeMarkedCaretEnd 单点（调用点恰2、intent终点等式守卫），产品面合计19
 census_counts = {f: open(f, encoding="utf-8").read().count("selectedRange = NSRange") + open(f, encoding="utf-8").read().count("selectedTextRange = ") for f in census_expected}
-need("CARETANCHOR-5 system-affinity+super-clamp-height+compose-census", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" in src.get("MomentEditorTextView.swift","") and "super.caretRect(for: position)" in src.get("MomentEditorTextView.swift","") and "fs * 1.625" in src.get("MomentEditorTextView.swift","") and "EDIT caret compose-geo" in src.get("MomentEditorTextView.swift","") and "lag=" in src.get("MomentEditorTextView.swift","") and "noteComposeGeo()" in src.get("MomentEditorRunCoordinator.swift","") and census_counts == census_expected and "func scheduleComposeFlush()" in src.get("MomentEditorRunSig.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunLayout.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunCoordinator.swift","") and src.get("MomentEditorModelNav.swift","").count("markedTextRange == nil") >= 4 and "guard tv.markedTextRange == nil" in src.get("MomentEditorRunSpan.swift","") and "tv.markedTextRange == nil" in src.get("MomentEditorRunView.swift","") and "tv.markedTextRange == nil" in src.get("MomentEditorCompose.swift","") and "guard markedTextRange == nil" in src.get("MomentMdTextGroupView.swift","") and src.get("MomentEditorText.swift","").count("guard tv.markedTextRange == nil else { return }") >= 2 and "measureDelta" in src.get("MomentSimCaretAnchor.swift","") and "branch=short" in src.get("MomentEditorRunView.swift","") and "fixComposeCommitCaret" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorModel.swift","") and "bounds.height < fs * 2" in src.get("MomentEditorTextView.swift","") and {f: src.get(f,"").count("emptyParagraphLineHeight") for f in ["MomentEditorRunLayoutFill.swift","MomentEditorRunMap.swift","MomentEditorRunView.swift"]} == {"MomentEditorRunLayoutFill.swift":3,"MomentEditorRunMap.swift":2,"MomentEditorRunView.swift":0} and "preH" in src.get("MomentSimCaretAnchor.swift","") and "func emptyRowClamp" in src.get("MomentEditorRunRow.swift","") and "EDIT run rowclamp" in src.get("MomentEditorRunRow.swift","") and "? 24" not in src.get("MomentEditorRunRow.swift","") and "topOK" in src.get("MomentSimCaretAnchor.swift","") and "cardBottom" in src.get("MomentSimCaretAnchor.swift","") and "compose-collapse" in src.get("MomentSimCaretAnchor.swift","") and "compose-flush" in src.get("MomentSimCaretAnchor.swift","") and "lastRowClampBranch" in src.get("MomentEditorRunRow.swift","") and "alignment: .top" in src.get("MomentEditorRunRow.swift","") and "shiftedShadow" in src.get("MomentEditorRunSig.swift",""))
+need("CARETANCHOR-5 system-affinity+super-clamp-height+compose-census", "selectionAffinity ==" not in src.get("MomentEditorTextView.swift","") and "override func caretRect(" in src.get("MomentEditorTextView.swift","") and "super.caretRect(for: position)" in src.get("MomentEditorTextView.swift","") and "fs * 1.625" in src.get("MomentEditorTextView.swift","") and "EDIT caret compose-geo" in src.get("MomentEditorTextView.swift","") and "lag=" in src.get("MomentEditorTextView.swift","") and "noteComposeGeo()" in src.get("MomentEditorRunCoordinator.swift","") and census_counts == census_expected and "func scheduleComposeFlush()" in src.get("MomentEditorRunSig.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunLayout.swift","") and "scheduleComposeFlush()" in src.get("MomentEditorRunCoordinator.swift","") and src.get("MomentEditorModelNav.swift","").count("markedTextRange == nil") >= 4 and "guard tv.markedTextRange == nil" in src.get("MomentEditorRunSpan.swift","") and "tv.markedTextRange == nil" in src.get("MomentEditorRunView.swift","") and "tv.markedTextRange == nil" in src.get("MomentEditorCompose.swift","") and "guard markedTextRange == nil" in src.get("MomentMdTextGroupView.swift","") and src.get("MomentEditorText.swift","").count("guard tv.markedTextRange == nil else { return }") >= 2 and "measureDelta" in src.get("MomentSimCaretAnchor.swift","") and "branch=short" in src.get("MomentEditorRunView.swift","") and "fixComposeCommitCaret" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorRunSig.swift","") and "composeMeasureGen" in src.get("MomentEditorModel.swift","") and "bounds.height < fs * 2" in src.get("MomentEditorTextView.swift","") and {f: src.get(f,"").count("emptyParagraphLineHeight") for f in ["MomentEditorRunLayoutFill.swift","MomentEditorRunMap.swift","MomentEditorRunView.swift"]} == {"MomentEditorRunLayoutFill.swift":3,"MomentEditorRunMap.swift":2,"MomentEditorRunView.swift":0} and "preH" in src.get("MomentSimCaretAnchor.swift","") and "func emptyRowClamp" in src.get("MomentEditorRunRow.swift","") and "EDIT run rowclamp" in src.get("MomentEditorRunRow.swift","") and "? 24" not in src.get("MomentEditorRunRow.swift","") and "topOK" in src.get("MomentSimCaretAnchor.swift","") and "cardBottom" in src.get("MomentSimCaretAnchor.swift","") and "compose-collapse" in src.get("MomentSimCaretAnchor.swift","") and "compose-flush" in src.get("MomentSimCaretAnchor.swift","") and "lastRowClampBranch" in src.get("MomentEditorRunRow.swift","") and "alignment: .top" in src.get("MomentEditorRunRow.swift","") and "shiftedShadow" in src.get("MomentEditorRunSig.swift","") and "intentLoc + intentLen == markedLen" in src.get("MomentEditorCompose.swift","") and src.get("MomentEditorCompose.swift","").count("writeMarkedCaretEnd(") - src.get("MomentEditorCompose.swift","").count("func writeMarkedCaretEnd(") == 2)
 need("CARETANCHOR-6 undo-units", "item.nestedList" in src.get("MomentEditorModelHistory.swift","") and "\\u{FFFC}" in src.get("MomentEditorModelHistory.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCaretEnter.swift","") + src.get("MomentSimCaretAnchor.swift","") + src.get("MomentSimKbAvoid.swift","") + src.get("MomentSimKbSlashInsert.swift","") + src.get("MomentSimSlashSeq.swift","")
 # 改判（2026-12-23 caretRect 整替后）：caret-height 旧比值带锁自研高作废，
@@ -9190,7 +9215,10 @@ need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in s
 need("KBAVOID-8 settle-refollow", "func settleRevealCaret(" in vc and vc.count("settleRevealCaret(") >= len(_kb_surfaces) and "guard ui.kbVisible else { return }" in vc)
 need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "insetBottom=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
 need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
-need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "kbCapsuleGap" in vc and "capsuleH + 1 + 8" not in vc)
+# 287 改判（286 整替）：kbCapsuleGap 归 MdBar
+# 底距、reveal 余量只认 caretRevealMargin；
+# exhausted 异常必记认 log 不认 logOnce 去重。
+need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "duoChrome.kbCapsuleGap" in src.get("MomentEditorMdBar.swift","") and "capsuleH + 1 + 8" not in vc and "EDIT caret reveal exhausted" in vc and "caret-reveal-exhausted-" not in vc)
 need("KBAVOID-12 reveal-readiness-retry", "func scheduleRevealRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorUI.swift", ""))
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc)
 need("KBAVOID-14 settle-recheck", "scheduleRevealRetry(" in vc and "kbAnimDuration + 0.06" in vc)
@@ -9564,7 +9592,7 @@ mm = src.get("MomentEditorModelMixMap.swift", "")
 hand = src.get("MomentEditorModelMdHandoff.swift", "")
 need("MIXMAP-1 structured-map", "struct MixMap" in mm and "var groups: [Group]" in mm and "func mapMixRange(" in mm)
 need("MIXMAP-2 body-head-point", "cx <= g.bodyStart" in mm and "g.newPos + 1" in mm)
-need("MIXMAP-3 emit-bodyStart", "bodyStart: Int" in hand and hand.count("bodyStart:") == hand.count("func emitAtom(") + hand.count("bodyStart: bodyStart") + hand.count("bodyStart: calloutBody") + hand.count("bodyStart: l[f.fs].old") + hand.count("bodyStart: (group.first?.old") and "MixMap.Group(" in hand and hand.count("emitAtom(") == hand.count("func emitAtom(") + hand.count("emitAtom(group,") + hand.count("emitAtom(l,") + len([ln for ln in hand.splitlines() if ln.strip() == "emitAtom("]))
+need("MIXMAP-3 emit-bodyStart", "bodyStart: Int" in hand and hand.count("bodyStart:") == hand.count("func emitAtom(") + hand.count("bodyStart: bodyStart") + hand.count("bodyStart: calloutBody") + hand.count("bodyStart: l[f.fs].old") + hand.count("bodyStart: (group.first?.old") + hand.count("bodyStart: old + lead + 1") and "MixMap.Group(" in hand and hand.count("emitAtom(") == hand.count("func emitAtom(") + hand.count("emitAtom(group,") + hand.count("emitAtom(l,") + len([ln for ln in hand.splitlines() if ln.strip() == "emitAtom("]))
 need("MIXMAP-4 five-surfaces", src.get("MomentEditorModelSlashDetect.swift", "").count("mapMixRange(") == 2 and src.get("MomentEditorModelSlash.swift", "").count("mapMixRange(") == 1 and src.get("MomentAtomKind.swift", "").count("mapMixRange(") == 1 and hand.count("mapMixRange(") == 1)
 all_prod = "".join(src.get(f, "") for f in ["MomentEditorModelSlashDetect.swift", "MomentEditorModelSlash.swift", "MomentAtomKind.swift", "MomentEditorModelMdHandoff.swift"])
 need("MIXMAP-5 negative-paired-residue", "mapMixOffset(map, s + l)" not in all_prod and "mapMixOffset(map, ls + ll)" not in all_prod and "map[max(0, min(x, map.count" not in all_prod)

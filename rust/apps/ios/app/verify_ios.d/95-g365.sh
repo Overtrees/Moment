@@ -111,7 +111,7 @@ checks = {
       and "SubpageTier" in root
       and "groupGutter" in root
       and "wide" in bridge
-      and "subContent(nav.wideSub)" in bridge
+      and "subContent(route," in bridge and "masterDetail" in bridge
       and "dualColumn" in plug
       and "settingsTwoColumn" in tsize
       and tsize.find("backgroundCard")

@@ -201,6 +201,30 @@ extension EditorView {
         let bandTop = topMargin
         let bandBottom = svWin.maxY - adj.bottom
             - duoChrome.caretRevealMargin
+        // 判别字段（287，只记行不改判带）：
+        // visible/reveal 两出口同带窗帧/调整
+        // inset/可见带/target 高/可滚上限/
+        // marked 末，一行分清带算错、滚不动
+        // （offset 已抵 maxOffset）与组字末
+        // 位未揭示三候选。
+        let maxOffset = max(-adj.top,
+            sv.contentSize.height + adj.bottom
+                - sv.bounds.height)
+        let markedEndOff = tv.markedTextRange.map {
+            tv.offset(
+                from: tv.beginningOfDocument,
+                to: $0.end)
+        } ?? -1
+        let revealDiag = " svWin="
+            + "\(Int(svWin.minY))"
+            + "..\(Int(svWin.maxY)) "
+            + "adjTop=\(Int(adj.top)) "
+            + "adjBottom=\(Int(adj.bottom)) "
+            + "band=\(Int(bandTop))"
+            + "..\(Int(bandBottom)) "
+            + "targetH=\(Int(target.height)) "
+            + "maxOffset=\(Int(maxOffset)) "
+            + "markedEnd=\(markedEndOff)"
         if caretWin.minY >= bandTop - 0.5,
            caretBottom <= bandBottom + 0.5 {
             DiagLog.shared.logOnce(
@@ -212,7 +236,7 @@ extension EditorView {
                 + "caretBottom=\(Int(caretBottom)) "
                 + "kbTop=\(Int(ui.kbTopWinY)) "
                 + "offset=\(Int(sv.contentOffset.y)) "
-                + "src=editor-caret")
+                + "src=editor-caret" + revealDiag)
             ui.followRetryLeftByKey[surface] = 0
             return
         }
@@ -228,7 +252,7 @@ extension EditorView {
             + "kbTop=\(Int(ui.kbTopWinY)) "
             + "offset=\(Int(sv.contentOffset.y)) "
             + "insetBottom=\(Int(adj.bottom)) "
-            + "src=editor-caret")
+            + "src=editor-caret" + revealDiag)
         ui.followScrollUntilByKey[surface] =
             CFAbsoluteTimeGetCurrent()
             + ui.kbAnimDuration + 0.25
@@ -270,10 +294,9 @@ extension EditorView {
             - 1
         guard (ui.followRetryLeftByKey[surface]
                 ?? 0) > 0 else {
-            DiagLog.shared.logOnce(
-                "caret-reveal-exhausted-\(surface)"
-                    + "-\(key)",
-                .warn,
+            // 异常必记（287）：耗尽是真异常，
+            // 不认 logOnce 去重吞行。
+            DiagLog.shared.log(.warn,
                 "EDIT caret reveal exhausted "
                 + "key=\(key) surface=\(surface) "
                 + "src=editor-caret")

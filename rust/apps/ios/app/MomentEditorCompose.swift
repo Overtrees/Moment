@@ -266,10 +266,25 @@ private func stripClampStyle(
     func fixMarkedCaretEnd(
         intent: NSRange, markedText: String?,
         src: String) {
-        guard let markedText, !markedText.isEmpty,
-              let mr = markedTextRange,
-              let sel = selectedTextRange
+        guard let markedText, !markedText.isEmpty
         else { return }
+        guard let mr = markedTextRange,
+              let sel = selectedTextRange
+        else {
+            // 异常必记不去重吞（287）：有组字
+            // 文本却无 marked/选区区间，校正
+            // 写者点恒记 warn 定责。
+            DiagLog.shared.log(.warn,
+                "EDIT caret marked-entry "
+                + "anomaly=1 reason="
+                + "\(markedTextRange == nil ? "no-marked-range" : "no-sel") "
+                + "intent=\(intent.location)"
+                + "+\(intent.length) "
+                + "markedTextLen="
+                + "\(markedText.utf16.count) "
+                + "via=\(src) src=editor-compose")
+            return
+        }
         let start = offset(
             from: beginningOfDocument, to: mr.start)
         let markedLen = offset(
@@ -278,6 +293,41 @@ private func stripClampStyle(
             from: beginningOfDocument, to: sel.start)
         let selLen = offset(from: sel.start,
                             to: sel.end)
+        // 入口判别行（287，只记行不改校正）：
+        // 286 超长组字 sel 恒 marked 末-1 而
+        // fix/skip 零行，intent 真值缺席无法
+        // 分判别拒写与事务后系统落定两候选。
+        // 入口恒记 intent/marked/sel 真值，
+        // logOnce 按 intentDelta/selLag 形分
+        // 桶（折叠/区间、marked 十位档）防刷
+        // 环；异常形（intent 越界/选区越
+        // marked 界）warn 直记不去重。
+        let intentDelta = intent.location
+            + intent.length - markedLen
+        let selLag = start + markedLen
+            - (selLoc + selLen)
+        let entryText = "EDIT caret marked-entry "
+            + "intent=\(intent.location)"
+            + "+\(intent.length) "
+            + "marked=\(start)+\(markedLen) "
+            + "sel=\(selLoc)+\(selLen) "
+            + "intentDelta=\(intentDelta) "
+            + "selLag=\(selLag) "
+            + "via=\(src) src=editor-compose"
+        if intentDelta > 0 || selLoc < start
+            || selLoc + selLen > start + markedLen {
+            DiagLog.shared.log(
+                .warn, entryText + " anomaly=1")
+        } else {
+            DiagLog.shared.logOnce(
+                "caret-marked-entry-\(src)"
+                + "-i\(max(-99, min(99, intentDelta)))"
+                + "+\(intent.length == 0 ? 0 : 1)"
+                + "-s\(max(-99, min(99, selLag)))"
+                + "+\(selLen == 0 ? 0 : 1)"
+                + "-m\(markedLen / 10)",
+                .info, entryText)
+        }
         guard let target = ComposeSession
             .markedCaretTarget(
                 intentLoc: intent.location,

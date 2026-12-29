@@ -83,14 +83,18 @@
   }
   // 列表项行解析：命中返回 {nextPrefix, body}（任务项
   // 的 nextPrefix 恒未勾选；有序项序号自增）；不合项
-  // 形（编辑中间态）返回 null。
+  // 形（编辑中间态）返回 null。标记后须空格/制表/行尾
+  // （core list_marker 口径 + 空项行尾认 drop，iOS
+  // mdListItem 逐式镜像）：--- 分隔线、-x、1.x 非项恒
+  // null 不续项；- / - 空项仍认、body 空走 drop-commit。
+  // 任务项后直连正文认 core task_split 例外。
   function mdItemOf(line) {
-    let m = line.match(/^\s*- \[[ xX]\]\s?(.*)$/);
+    let m = line.match(/^[ \t]*-[ \t]\[[ xX]\][ \t]?(.*)$/);
     if (m) return { nextPrefix: '- [ ] ', body: m[1] };
-    m = line.match(/^\s*-\s?(.*)$/);
-    if (m) return { nextPrefix: '- ', body: m[1] };
-    m = line.match(/^\s*(\d+)\.\s?(.*)$/);
-    if (m) return { nextPrefix: (parseInt(m[1], 10) + 1) + '. ', body: m[2] };
+    m = line.match(/^[ \t]*-(?:[ \t](.*))?$/);
+    if (m) return { nextPrefix: '- ', body: m[1] || '' };
+    m = line.match(/^[ \t]*(\d+)\.(?:[ \t](.*))?$/);
+    if (m) return { nextPrefix: (parseInt(m[1], 10) + 1) + '. ', body: m[2] || '' };
     return null;
   }
   function mdEnterRoute(el, shiftKey) {

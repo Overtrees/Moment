@@ -14,8 +14,8 @@ def lum(h):
     return 0.2126 * (v >> 16 & 255) + 0.7152 * (v >> 8 & 255) + 0.0722 * (v & 255)
 pl = open("MomentBridgePluginSettings.swift").read() + open("MomentBridgeExtUX.swift").read()
 home = open("MomentBridgeSettings.swift").read()
-ctrl = b[b.index("private var controlGroup"):
-         b.index("private var statusGroup")]
+ctrl = b[b.index("private var leftGroup"):
+         b.index("private func statusGroup")]
 body = b[b.index("    var body: some View"):]
 checks = {
   "main_no_plugin_group":
@@ -52,7 +52,7 @@ checks = {
       and '"\\n" + first' not in home
       and "bridge.queue_empty" in b,
   "wide_left_main_right_sub":
-      "subContent(nav.wideSub)" in body
+      "subContent(route," in body and "masterDetail" in body
       and "controlGroup" in body,
   "compact_push_direct":
       ".navigationDestination(item: Binding(" in b

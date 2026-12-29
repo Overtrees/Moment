@@ -11,6 +11,15 @@ import UIKit
 struct GuideAnchor: Identifiable { let id: String }
 
 struct BridgeStatusView: View {
+    /// 所在面实际容器 W/H（分档单源）：push
+    /// 整页 / D 右栏栏宽判内双列。
+    var containerW: CGFloat
+    var containerH: CGFloat
+    private var dualColumn: Bool {
+        ExtensionTier(containerW: containerW,
+                      containerH: containerH)
+            .featureTwoColumn
+    }
     final class AdvUI: ObservableObject {
         @Published var showQueueDetail = false
         @Published var failedOnly = false
@@ -54,11 +63,30 @@ struct BridgeStatusView: View {
         return ui.expanded ? base : Array(base.prefix(3))
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            statusGroup
-            automationGroup
-            notifyGroup
-            recordsGroup
+        // 分档归栏：左状态·自动化·通知、右
+        // 记录；A 单列同序。右栏内双列认栏宽。
+        Group {
+            if dualColumn {
+                SubpageTwoColumn(
+                    gutter: SubpageTier.groupGutter) {
+                    VStack(alignment: .leading,
+                           spacing: 0) {
+                        statusGroup
+                        automationGroup
+                        notifyGroup
+                    }
+                } right: {
+                    recordsGroup
+                }
+            } else {
+                VStack(alignment: .leading,
+                       spacing: 0) {
+                    statusGroup
+                    automationGroup
+                    notifyGroup
+                    recordsGroup
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onAppear { refreshNotifyState() }
@@ -260,7 +288,8 @@ struct BridgeStatusView: View {
     private var recordsGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(
-                text: Lang.t("bridge.adv_records"))
+                text: Lang.t("bridge.adv_records"),
+                topPad: dualColumn ? 12 : 24)
             VStack(spacing: 0) {
                 SetRow(
                     title: Lang.t("bridge.recent_calls"),
@@ -364,26 +393,17 @@ struct BridgeStatusView: View {
     }
     private func callDetail(
         _ call: BridgeCallRecord) -> some View {
-        // 弹窗内双列（方案 A 全弹窗扩围）：
-        // 宽档左工具·结果、右来源·耗时·
-        // 时间，标题胶囊居中顶认
-        // chromeTopPad+4 与底页同高；窄档
-        // 单列序/内距逐值不变。
-        ZStack(alignment: .top) {
-            SheetDualColumn(padH: 20, topPad: 20,
-                            bottomPad: 20) {
-                if !SheetDualColumn<EmptyView,
-                        EmptyView>.dual {
-                    Text(Lang.t(
-                        "bridge.adv_call_detail"))
-                        .font(FontFactory.font(
-                            size: f16, weight: .bold))
-                        .foregroundStyle(T.textMain)
-                }
+        // 调用详情恒单列（分档裁定：不劈栏，
+        // 不认整窗 tier）：标题 + 四行键值。
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(Lang.t("bridge.adv_call_detail"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
                 detailLine(Lang.t("tool." + call.tool),
                            BridgeCallLabel.result(
                                call.code))
-            } right: {
                 detailLine(BridgeCallLabel.source(
                                call.source),
                            "\(call.ms)ms")
@@ -391,14 +411,11 @@ struct BridgeStatusView: View {
                            store.developerMode
                                ? call.code : "")
             }
-            if SheetDualColumn<EmptyView,
-                    EmptyView>.dual {
-                CompactTitle(text: Lang.t(
-                    "bridge.adv_call_detail"))
-                    .padding(.top,
-                        DuoChrome.shared.chromeTopPad
-                            + 4)
-            }
+            .padding(.horizontal, SubpageTier.sheetPadH)
+            .padding(.top, 20)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

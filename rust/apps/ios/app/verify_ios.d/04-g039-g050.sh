@@ -503,8 +503,10 @@ fi
 # reloadContent 字典字面改 Marks.typingAttributes 派生单点（baseColor 入参同喂、
 # Marks 内 .foregroundColor: baseColor 在位），ETEXTALL 锚随机制改指派生消费点。
 # 硬编清理 A 路：认双构建器文件集派生（编辑 Marks/MD 渲染逐面在位）。
-ha_basecolor=$(partA eqf - 'baseColor: UIColor = T.textMainUI' MomentMarks.swift MomentMdViews.swift)
-if census @+ "=$ha_basecolor" 'baseColor: UIColor = T.textMainUI' @f "$SRC" @f "$MARKS" @f "$MDVIEWSALL" @. \
+# 287 W13 改判：Marks 缓存包装拆 attributed/attributedUncached 双默认色形参，
+# eqf 恰一改 gef 逐文件至少一 + SRC 零残留（登记文件集不变）。
+ha_basecolor=$(partA gef - 'baseColor: UIColor = T.textMainUI' MomentMarks.swift MomentMdViews.swift)
+if census @f "$SRC" 'baseColor: UIColor = T.textMainUI' =0 @f "$MARKS" 'baseColor: UIColor = T.textMainUI' P @f "$MDVIEWSALL" 'baseColor: UIColor = T.textMainUI' P \
    && census @f "$MARKS" '.foregroundColor: baseColor' P @f "$ETEXTALL" 'Marks.typingAttributes' P 'static func baseColorUI' P 'baseColor: baseColor'  P @f "$MDVIEWSALL" 'baseColor: T.textMainUI' P && [ "$ha_basecolor" -gt 1 ]; then
   ok "DM45-3 编辑/MD 两构建器显式基准色 + baseColorUI 单点"
 else

@@ -328,7 +328,13 @@ extension EditorModel {
     /// 双端同规）：任务项 → 次项恒未勾选；子
     /// 弹恒「- 」；有序序号自增、定界恒「.」。
     /// 标记后至多一个空白归骨架、余为正文。
-    /// 不合项形（续行等）回 nil。
+    /// 标记后须空格/制表/行尾（core
+    /// list_marker 口径 + 空项行尾认 drop）：
+    /// 「---」分隔线、「-x」「1.x」非项恒
+    /// nil，不续项吞骨架（forge-divider
+    /// 根治）；「-」/「- 」空项仍认、body 空
+    /// 走 drop。任务项后直连正文认 core
+    /// task_split 例外。不合项形回 nil。
     static func mdListItem(
         of line: String)
         -> (nextPrefix: String, body: String)? {
@@ -345,14 +351,17 @@ extension EditorModel {
             return String(b)
         }
         if rest.count >= 5, rest[0] == "-",
-           rest[1] == " ", rest[2] == "[",
+           rest[1] == " " || rest[1] == "\t",
+           rest[2] == "[",
            rest[4] == "]",
            rest[3] == " " || rest[3] == "x"
             || rest[3] == "X" {
             return ("- [ ] ",
                     body(Array(rest[5...])))
         }
-        if rest.first == "-" {
+        if rest.first == "-",
+           rest.count == 1 || rest[1] == " "
+            || rest[1] == "\t" {
             return ("- ", body(Array(rest[1...])))
         }
         var d = 0
@@ -360,6 +369,9 @@ extension EditorModel {
             d += 1
         }
         if d > 0, d < rest.count, rest[d] == ".",
+           d + 1 == rest.count
+            || rest[d + 1] == " "
+            || rest[d + 1] == "\t",
            let n = Int(String(rest[0..<d])) {
             return ("\(n + 1). ",
                     body(Array(rest[(d + 1)...])))

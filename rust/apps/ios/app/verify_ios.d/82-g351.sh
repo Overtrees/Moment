@@ -25,7 +25,7 @@ packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ["zh-CN", "zh-TW", "en-US",
               "ja-JP", "ko-KR"]}
-cg = bridge[bridge.index("private var controlGroup"):
+cg = bridge[bridge.index("private var leftGroup"):
             bridge.index("private var pageContainerW")]
 grid = bridge[bridge.index("private var permissionGrid"):
               bridge.index("private var pluginSection")]

@@ -27,7 +27,7 @@ checks = {
   "longpress_observe": "verdict=longpress-release" in tv
       and "verdict=system-select" in tv
       and "hold >= DragLift.pressDuration" in tv,
-  "hotzone_219": "minHeight: 220, maxHeight: .infinity"
+  "hotzone_219": "? 220 : nil"
       in strip("MomentEditorViewContent.swift") + strip("MomentEditorHotZone.swift"),
   "split_caret_diag": "caretIntent=0 src=editor-split"
       in strip("MomentEditorModelBlocks.swift"),

@@ -1,8 +1,8 @@
 // 编辑页 MD 悬浮条承载面（SZ216 体量拆分自
 // MomentEditorMenus.swift 迁出，纯搬移零行
-// 为变更）：mdBarLayer 胶囊 inset 内容、底
-// 距认 kbCapsuleGap 令牌（286 safeAreaInset
-// 停靠，extension
+// 为变更）：mdBarLayer 胶囊悬浮层、停靠认
+// 键盘帧 kbHeight+kbCapsuleGap、遮挡占位认
+// mdBarInsetSpacer（287 W11 整替，extension
 // EditorView）。
 import Foundation
 import SwiftUI
@@ -21,28 +21,64 @@ extension EditorView {
     /// 板未开 ∧ 原子面板未开（两面板在位时条
     /// 均让位，2026-12-28 双栏审计：原子面板
     /// 期胶囊与面板重叠）。
-    /// 停靠（286 整替）：contentArea 的
-    /// safeAreaInset(edge:.bottom) 内容，系统
-    /// 键盘安全区之上、胶囊底边距键盘顶
-    /// kbCapsuleGap（≤1 口径同前）；条件不
-    /// 满足时空内容高 0、inset 不占带。旧
-    /// kbHeight 底距 + 双免疫整删。
+    /// 呈现谓词单源（287 W11）：悬浮层与遮挡
+    /// 占位同认本谓词，两账恒同进同退；谓词
+    /// 无栏别项——双栏左右焦点切换同账，胶囊
+    /// 恒整页一份不入单栏。底位单占（线E
+    /// F1/F3）：面板会话（含链接表单）/查找
+    /// 栏在位时让位，标题期认输入带单谓词不
+    /// 呈现；正文焦点为斜杠功能面自有要求。
+    var mdBarPresented: Bool {
+        ui.kbVisible
+            && !editor.panelSessionActive
+            && !ui.showFind
+            && editor.inputBandActive(
+                kbVisible: ui.kbVisible,
+                titleFocused:
+                    ui.titleControl.focused)
+            && (editor.editingBlockId != nil
+                || editor.focusBlockId != nil)
+    }
+
+    /// 遮挡占位（287 W11）：contentArea 的
+    /// safeAreaInset(edge:.bottom) 内容只占带
+    /// 不渲染——胶囊高+间距入系统底账，滚动
+    /// adjustedContentInset 与 reveal 带界口
+    /// 径同 286 不变；呈现谓词不满足时高 0
+    /// 不占带。禁命中防挡胶囊点按（占位带与
+    /// 悬浮胶囊同位）。
+    var mdBarInsetSpacer: some View {
+        Color.clear
+            .frame(height: mdBarPresented
+                       ? duoChrome.mdBarCapsuleH
+                           + duoChrome.kbCapsuleGap
+                       : 0)
+            .frame(maxWidth: .infinity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// 停靠（287 W11 整替，286 真机横屏双栏
+    /// 胶囊被键盘覆盖仅露淡影定因）：286 把胶
+    /// 囊本体作 safeAreaInset 内容，横屏紧凑
+    /// 高下键盘安全区不收缩、inset 内容落键
+    /// 盘后——同形态 2026-12-11 首页搜索胶囊
+    /// 已模拟器实证并改认键盘帧（HomeHeader
+    /// 注），286 回潮该已证伪停靠。整替分账：
+    /// 渲染停靠认键盘帧事实（kbHeight = 键盘
+    /// 与窗重叠高、KeyboardFrameFact 单点，
+    /// 含主屏指示条区）+ kbCapsuleGap，层自
+    /// 身忽略底安全区防容器 inset 双计（同
+    /// 286 前与首页胶囊口径）；遮挡占位仍认
+    /// safeAreaInset（mdBarInsetSpacer）。胶
+    /// 囊底边恒距键盘顶 kbCapsuleGap（≤1），
+    /// 单列/双栏/左右焦点同账。
     var mdBarLayer: some View {
         Group {
-            // 底位单占（线E F1/F3）：面板会话
-            // （含链接表单）/查找栏在位时让位，
-            // 标题期认输入带单谓词不呈现；正文
-            // 焦点为斜杠功能面自有要求。
-            if ui.kbVisible,
-               !editor.panelSessionActive,
-               !ui.showFind,
-               editor.inputBandActive(
-                   kbVisible: ui.kbVisible,
-                   titleFocused:
-                       ui.titleControl.focused),
-               editor.editingBlockId != nil
-                || editor.focusBlockId != nil {
-                Group {
+            if mdBarPresented {
+                VStack(spacing: 0) {
+                    Spacer()
+                    Group {
                         if editor.liveSelHasRange {
                             // 选中态工具栏整体居中、固
                             // 定显示 4 个控件、其余横滑
@@ -173,19 +209,52 @@ extension EditorView {
                             }
                             .padding(.horizontal, 10)
                         }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity)
                 .padding(.bottom,
-                         duoChrome.kbCapsuleGap)
+                         ui.kbHeight
+                             + duoChrome.kbCapsuleGap)
             }
         }
-        // 升降同拍认系统安全区动画（286），不再
-        // 自研 kbHeight 动画同步。
+        // 底安全区双免疫（287 W11）：kbHeight
+        // 已含主屏指示条区，宿主 ZStack 再计容
+        // 器/键盘 bottom inset 即双计或沉键盘
+        // 后；只忽略底边，横向安全区保留（斜
+        // 杠钮右置 offset 认 trailing 安全区）。
+        .ignoresSafeArea(.all, edges: .bottom)
+        // 升降同拍（287 W11）：kbHeight 在
+        // WillShow/ChangeFrame 瞬时置终值，按
+        // 通知自带时长动画底距与键盘同拍落
+        // 定，升降过程间距恒 kbCapsuleGap。
+        .animation(.easeOut(
+            duration: ui.kbAnimDuration),
+            value: ui.kbHeight)
         // 输入带同拍（线E F3）：标题/面板/
         // 查找底位切换与坞/内容顶同 0.25。
         .animation(.easeInOut(duration: 0.25),
                    value: editor.panelSessionActive
                        || ui.showFind
                        || ui.titleControl.focused)
+        // 停靠决策行（287 W11，L1 编辑面）：
+        // 呈现翻转/帧高变记呈现位、键盘重叠
+        // 高、胶囊底距键盘顶间距与双栏位，一
+        // 行分清谓词未呈现/帧事实缺失/停靠算
+        // 错三候选（src=editor-mdbar）。
+        .onChange(of: mdBarPresented) { shown in
+            DiagLog.shared.logOnce(
+                "mdbar-dock-\(shown ? 1 : 0)"
+                    + "-\(Int(ui.kbHeight))"
+                    + "-\(ui.wide ? 1 : 0)",
+                .info,
+                "EDIT mdbar dock shown="
+                + "\(shown ? 1 : 0) "
+                + "kbH=\(Int(ui.kbHeight)) "
+                + "gap=\(Int(duoChrome.kbCapsuleGap)) "
+                + "wide=\(ui.wide ? 1 : 0) "
+                + "src=editor-mdbar")
+        }
     }
 }

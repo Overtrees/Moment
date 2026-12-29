@@ -867,6 +867,34 @@ for (const entry of index.plugins || []) {
     && capLimits.confirmMaxMs === 180000
     && capLimits.confirmMaxPerRun > 0
     && capLimits.logMaxPerRun > 0);
+  // 回读序列化口径（锁 [410]）：iOS execute
+  // 单点 isString 原文/其余 JSON.stringify、
+  // 不可序列化同码、runPayload parseAny 全
+  // 顶层；Web Worker 同码判。负对照：
+  // value.toString() 无条件回潮即红（只许
+  // isString 分支一处）。
+  const iosHost = read(
+    "rust/apps/ios/app/MomentBridgePluginHost.swift");
+  const iosExec = iosHost.split("func execute()")[1]
+    .split("private func injectMoment")[0];
+  const iosTools = read(
+    "rust/apps/ios/app/MomentBridgePluginTools.swift");
+  const iosProto = read(
+    "rust/apps/ios/app/MomentBridgeProtocol.swift");
+  const webHost = read(
+    "rust/apps/web/plugin-host/host.js");
+  check("回读序列化单点/不可序列化同码/parseAny",
+    iosExec.includes("value.isString")
+    && iosExec.includes('"stringify"')
+    && iosExec.includes(
+      "plugin_result_unserializable")
+    && iosExec.split("value.toString()").length === 2
+    && iosExec.indexOf("value.isString")
+      < iosExec.indexOf("value.toString()")
+    && iosTools.includes("parseAny(r.detail)")
+    && iosProto.includes(".allowFragments")
+    && webHost.includes(
+      "plugin_result_unserializable"));
   // 索引全字段对账：真条目全过，逐字段变异必
   // 点名（负对照覆盖 tools/icon/network/i18n）。
   const entry0 = index.plugins[0];
@@ -2639,6 +2667,28 @@ check("Web 宿主可直载且导出一期面",
         { ...layoutMan,
           tools: ["notes_list", "notes_create"] })
         .added.length === 1);
+  // indexEntry 携带清单：prev 旧条目兜底
+  // minHost/i18n/description 不丢，opts 明
+  // 示优先；无 prev 不 fabricate 宿主门。
+  const carryEntry = p3IndexEntry(layoutMan, {
+    url: "u", sha256: "s",
+    prev: { minHost: "1.1",
+      nameI18n: { "zh-CN": layoutMan.name },
+      descriptionI18n: { "zh-CN": "旧述" },
+      description: "旧述" } });
+  const bareEntry = p3IndexEntry(layoutMan,
+    { url: "u", sha256: "s" });
+  check("indexEntry prev 携带 minHost/i18n",
+    carryEntry.minHost === "1.1"
+    && carryEntry.nameI18n["zh-CN"]
+      === layoutMan.name
+    && carryEntry.descriptionI18n["zh-CN"] === "旧述"
+    && carryEntry.description === "旧述"
+    && bareEntry.minHost === undefined
+    && p3IndexEntry(layoutMan, { url: "u",
+        sha256: "s", minHost: "1.2",
+        prev: { minHost: "1.1" } }).minHost
+      === "1.2");
   check("configLayout text 空串谓词合法",
     !!signValidateLayout({ ...base, config,
       configLayout: { version: 1, sections: [

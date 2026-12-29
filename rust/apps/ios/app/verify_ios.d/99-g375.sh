@@ -11,6 +11,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 vc = code("MomentEditorViewContent.swift")
+hz = code("MomentEditorHotZone.swift")
 md = code("MomentEditorModel.swift") + code("MomentEditorScrollState.swift")
 sr = code("MomentEditorScrollRestore.swift")
 mn = code("MomentEditorMenus.swift")
@@ -35,14 +36,14 @@ checks = {
       and "bandTriggerProbe" not in vc.replace(
           "旧\n            // bandTriggerProbe", ""),
   "per_col_baseline": "baseYByCol" in md
-      and "s.colY[col]" in vc,
-  "max_recognized": "max(s.colY[0], s.colY[1])" in vc
+      and "s.colY[col]" in vc + hz,
+  "max_recognized": "max(s.colY[0], s.colY[1])" in vc + hz
       and compact(0, 200) and compact(200, 0)
       and not compact(0, 0) and not compact(20, 29),
   "max_mutation_red": not (compact(0, 200)
       == (0 > 30)),
-  "seed_baseline": "seedY[col + 1]" in vc
-      and "seedY[0]" in vc
+  "seed_baseline": "seedY[col + 1]" in vc + hz
+      and "seedY[0]" in vc + hz
       and seeded_v(-113, 200) - 200 == 0
       and seeded_v(-113, 0) == 0,
   "rotation_migration": "captureScrollAnchor()" in vc

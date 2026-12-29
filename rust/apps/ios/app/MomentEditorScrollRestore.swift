@@ -167,20 +167,50 @@ extension EditorView {
         }
     }
 
-    /// 块顶内容坐标表（线E F4 单系）：全部
-    /// 写者恒 editorContent 内容坐标（游程
-    /// convert-to-sv、单块/宿主行命名空间），
-    /// 本表直认 frameMinY，旧双系分系
-    /// 分系换算退役；capture/restore 同表。
+    /// 块顶内容坐标表（线E F4 单系 + 287 W13
+    /// Lazy 派生账）：已测行认实测 frameMinY
+    /// 锚定，未测行（窗口外未物化）以估高累
+    /// 进派生（RowEstimate.derivedTable 单
+    /// 点）；capture/restore 同表。起点提示 =
+    /// 静息顶距 + 探针 7pt（行顶坐标旧账）。
     func scrollContentTable(
         surface: String
     ) -> [(id: String, top: Double, h: Double)] {
-        scrollSlices(surface: surface)
-            .flatMap { $0 }
-            .map { b in
-                (id: b.id, top: Double(b.frameMinY),
-                 h: Double(b.height))
+        scrollSlices(surface: surface).flatMap {
+            slice in
+            let units = rowUnits(for: slice)
+            return RowEstimate.derivedTable(
+                units: units,
+                gaps: units.map {
+                    gapHeight(after: $0)
+                },
+                originHint: editorRestingTopPad + 7)
+        }
+    }
+
+    /// 锚块所在行单元键（scrollTo 物化锚）：
+    /// 游程成员锚认单元首成员键。
+    func scrollUnitKey(surface: String,
+                       blockId: String) -> String? {
+        for slice in scrollSlices(surface: surface) {
+            for unit in rowUnits(for: slice) {
+                switch unit {
+                case .run(let blocks)
+                    where blocks.contains(
+                        where: { $0.id == blockId }):
+                    return unit.key
+                case .listRun(let host)
+                    where host.id == blockId:
+                    return unit.key
+                case .single(let block)
+                    where block.id == blockId:
+                    return unit.key
+                default:
+                    continue
+                }
             }
+        }
+        return nil
     }
 
     /// 离开时写锚（onDisappear 单点）：逐面
@@ -261,9 +291,8 @@ extension EditorView {
 
     /// 进入恢复：首布局后有界重试（块帧/滚动面
     /// 注册就绪即恢复，渲染落定前完成）；新建/
-    /// 初始落焦不恢复。恢复写 offset 后清跟随
-    /// 目标，防 offset 守卫按旧目标抢回、光标
-    /// reveal 不在本拍触发（恢复优先）。形态
+    /// 初始落焦不恢复。光标 reveal 不在本拍
+    /// 触发（恢复优先）。形态
     /// 未同步（viewW=0）不抢先认单列面，重试
     /// 拍逐拍重解当前面（跨形态锚认映射）。
     func restoreScrollAnchorIfNeeded() {
@@ -278,7 +307,8 @@ extension EditorView {
 
     func attemptScrollRestore(
         _ anchors: [ScrollRestoreStore.Anchor],
-        left: Int) {
+        left: Int,
+        materialized: Set<String> = []) {
         guard left > 0 else {
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore giveup "
@@ -287,12 +317,14 @@ extension EditorView {
             return
         }
         func retry(
-            _ subset: [ScrollRestoreStore.Anchor]? = nil) {
+            _ subset: [ScrollRestoreStore.Anchor]? = nil,
+            _ mat: Set<String>? = nil) {
             DispatchQueue.main.asyncAfter(
                 deadline: .now() + 0.05) {
                 attemptScrollRestore(
                     subset ?? anchors,
-                    left: left - 1)
+                    left: left - 1,
+                    materialized: mat ?? materialized)
             }
         }
         guard ui.viewW > 0 else { retry(); return }
@@ -314,6 +346,7 @@ extension EditorView {
         // 一面缺失不拖整表。
         var pending: [ScrollRestoreStore.Anchor]
             = []
+        var matNext = materialized
         for anchor in live {
             guard let idx = editor.blocks.firstIndex(
                     where: { $0.id == anchor.blockId })
@@ -336,11 +369,36 @@ extension EditorView {
                 surface: surface)
             guard let row = table.first(where: {
                       $0.id == anchor.blockId }),
-                  row.h > 0,
-                  row.top != 0
-                      || table.first?.id
-                          == anchor.blockId
+                  row.h > 0
             else { pending.append(anchor); continue }
+            // 287 W13 二段落位：锚行未物化（Lazy
+            // 窗口外）先 scrollTo 物化、实测帧到
+            // 后再认派生表落位；重试将尽（left≤8）
+            // 回落派生估高落位不无界等。flow 全行
+            // 常驻恒已测、不入本支。
+            let anchorBlock = editor.blocks[idx]
+            let matKey = surface + "|"
+                + anchor.blockId
+            if !anchorBlock.rowMeasured,
+               left > 8,
+               let scrollTo = ui
+                   .scrollToUnitByKey[surface],
+               let unitKey = scrollUnitKey(
+                   surface: surface,
+                   blockId: anchor.blockId) {
+                if !materialized.contains(matKey) {
+                    scrollTo(unitKey)
+                    DiagLog.shared.log(.info,
+                        "EDIT scroll-restore "
+                        + "materialize surface="
+                        + "\(surface) block="
+                        + "\(anchor.blockId) "
+                        + "src=editor-scroll")
+                    matNext.insert(matKey)
+                }
+                pending.append(anchor)
+                continue
+            }
             plan.append((surface, anchor, sv, row))
         }
         for item in plan {
@@ -397,7 +455,7 @@ extension EditorView {
                 + "src=editor-scroll")
         }
         if !pending.isEmpty, left > 1 {
-            retry(pending)
+            retry(pending, matNext)
         } else if !pending.isEmpty {
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore giveup "

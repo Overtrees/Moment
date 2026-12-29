@@ -9,34 +9,41 @@ b = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + str
 pl = strip("MomentBridgePluginSettings.swift") + strip("MomentBridgeExtUX.swift")
 def idx(s, t):
     return s.find(t)
-order = [idx(b, f'"bridge.{k}"') for k in (
-    "group_connection", "group_pairing",
-    "group_permissions", "plugins_title",
-    "adv_status")]
+# 287 改判：分组标题退役，卡序认定义序
+# hero/安全/权限/插件入口/后台入口。
+order = [idx(b, k) for k in (
+    "private var heroCard",
+    "private var securityCard",
+    "private var permissionGrid",
+    "private var pluginSection",
+    "private var advancedSection")]
 # 272 批 H 线：确认流锚点随合并页改 pairPending
 pairing = b[idx(b, "func pairPending("):]
-perm = b[idx(b, "private var permissionSection"):]
+perm = b[idx(b, "private var permissionGrid"):idx(b, "private var pluginSection")]
 adv = b[idx(b, "private var statusGroup"):]
 checks = {
   "five_groups_ordered": all(i >= 0 for i in order)
       and order == sorted(order)
-      and b.count("SectionHeader(") >= 5,
-  "status_merged": '"bridge.link_status"' in b
-      and idx(b, '"bridge.link_status"')
-          < idx(b, '"bridge.group_pairing"')
+      and "SectionHeader(" not in strip(
+          "MomentBridgeSettings.swift")
+      and all(f'"bridge.{k}"' not in b for k in (
+          "group_connection", "group_pairing",
+          "group_permissions", "adv_status",
+          "link_status")),
+  "status_merged": "BridgeStatusSummary.text(bridge)" in b
+      and idx(b, "BridgeStatusSummary.text(bridge)")
+          < idx(b, "private var securityCard")
       and "stateReasonKey" in b[
-          :idx(b, '"bridge.group_pairing"')],
+          :idx(b, "private var securityCard")],
   "notify_in_advanced": '"bridge.notify"' in adv
       and idx(adv, '"bridge.notify"')
           < idx(adv, '"bridge.recent_calls"')
       and '"bridge.notify"' not in b[
           :idx(b, "private var statusGroup")],
-  "permission_split": "overviewNote" in perm
-      and "scopes_none" in perm
+  "permission_split": "scopes_none" in perm
+      and "permCell(" in perm
       and "overview_title" not in pairing
-          .split("private var permissionSection")[0]
-      and "scopes_none" not in pairing
-          .split("private var permissionSection")[0],
+      and "scopes_none" not in pairing,
   "plugin_title_single": b.count(
           '"bridge.plugins_title"') == 1
       and '"bridge.plugins_title"' not in pl,
@@ -62,14 +69,16 @@ import json
 for code in ("zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"):
     pack = json.load(open(
-        f"../../../web/lang/{code}.json"))
+        f"../../web/lang/{code}.json"))
     if any(f"bridge.{k}" not in pack for k in (
-            "group_connection", "group_pairing",
-            "group_permissions", "adv_status",
-            "link_status", "cap_view", "cap_edit",
+            "cap_view", "cap_edit",
             "cap_maintain", "pair_cap_view_note",
             "pair_cap_edit_note",
-            "pair_cap_maintain_note")):
+            "pair_cap_maintain_note")) or any(
+            f"bridge.{k}" in pack for k in (
+            "group_connection", "group_pairing",
+            "group_permissions", "adv_status",
+            "link_status")):
         checks[f"group_keys_{code}"] = False
     if any(f"bridge.{k}" in pack for k in (
             "scope_read", "scope_write", "scope_ops",
@@ -79,6 +88,6 @@ for code in ("zh-CN", "zh-TW", "en-US",
         checks[f"old_cap_keys_{code}"] = False
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
-)
+) || ord309="python-error"
 [ -z "$ord309" ] && ok "CC309 五组重组在位" \
   || bad "CC309 缺项：$ord309"

@@ -40,7 +40,9 @@ final class RunRowState: ObservableObject {
 }
 
 struct RunRow: View {
-    @ObservedObject var editor: EditorModel
+    // 287 W13：editor 不再观察，行壳失效只经
+    // RowSnap 等值差分（见 BlockRow 同注）。
+    var editor: EditorModel
     var blocks: [BlockState] = []
     var listHost: BlockState? = nil
     @Environment(\.accessibilityReduceMotion)
@@ -547,6 +549,7 @@ struct RunRow: View {
             host.height = geo.size.height
         }
         host.rowW = geo.size.width
+        host.rowMeasured = true
         // 内容坐标单系（线E F4，同 BlockRow）。
         host.frameMinY = geo.frame(
             in: .named("editorContent")).minY

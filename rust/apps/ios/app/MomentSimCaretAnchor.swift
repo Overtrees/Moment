@@ -343,16 +343,16 @@ extension AuditMdRunner {
                 let wdPass = wd(-1, 10, 0, 40)
                     && wd(0, 50, 0, 40)
                     && !wd(0, 10, 0, 40)
-                // 243 flush 子段锁（239 机制）：
-                // caret 降频（增长<6 不查、满 6
-                // 查、首查 due，负对照逐键查形
+                // flush 子段锁：caret 降频（287
+                // 阈值 2：增长<2 不查、满 2 查、
+                // 首查/缩短 due，负对照逐键查形
                 // 态必红）+折行增量 needed（冻
                 // 结/帧取大+步长，负对照全文量
                 // 测形态 needed 与步长无关必红）。
                 let due = ComposeSession.caretCheckDue
                 let fn = ComposeSession.foldNeeded
                 let flushPass = due(0, -1)
-                    && !due(5, 0) && due(6, 0)
+                    && !due(1, 0) && due(2, 0)
                     && due(3, 10)
                     && fn(100, 80, 24, 1) == 124
                     && fn(-1, 80, 24, 1) == 104
@@ -377,10 +377,19 @@ extension AuditMdRunner {
                     && foldFree == nil && wdPass
                     && flushPass && cachePass
                     && delegatePass
+                // 六合取逐项记行（287）：任一合取
+                // 假时日志可定责，不只记总判。
                 self.log("caret-anchor compose-freeze "
                     + "\(freezePass ? "PASS" : "FAIL") "
                     + "frozenH=\(Int(frozen?.height ?? -1)) "
-                    + "neg=\(foldFree == nil ? 1 : 0)")
+                    + "frozen=\(frozen?.height == tv.bounds.height ? 1 : 0) "
+                    + "foldFree=\(foldFree == nil ? 1 : 0) "
+                    + "wd=\(wdPass ? 1 : 0) "
+                    + "flush=\(flushPass ? 1 : 0) "
+                    + "cache=\(cachePass ? 1 : 0) "
+                    + "delegate=\(delegatePass ? 1 : 0) "
+                    + "neg=\(foldFree == nil ? 1 : 0) "
+                    + "src=sim-caret-anchor")
             }
             // 提交拍 caret 校正锁（250 真机候选
             // 上屏跳末字左侧）：上屏末位派生认存
@@ -637,18 +646,28 @@ extension AuditMdRunner {
                     && abs(tvTop - preTop) <= 1
                     && self.ed.editingBlockId
                         == "ca-empty"
+                // 八合取逐项记行（287）：fits/
+                // topOK/topNeg/frozen 等合取真值
+                // 与 caretY/preTop 量测同行定责。
                 self.log("caret-anchor compose-empty "
                     + "\(pass ? "PASS" : "FAIL") "
                     + "preH=\(Int(preH.rounded())) "
+                    + "preTop=\(Int(preTop.rounded())) "
                     + "tvH=\(Int(tv.bounds.height.rounded())) "
                     + "caretX=\(Int(cr.minX.rounded())) "
+                    + "caretY=\(Int(cr.minY.rounded())) "
                     + "caretH=\(Int(cr.height.rounded())) "
                     + "fs=\(Int(fs.rounded())) "
+                    + "fits=\(fits(cr) ? 1 : 0) "
                     + "neg=\(fits(degen) ? 0 : 1) "
+                    + "frozen=\(frozen ? 1 : 0) "
                     + "tvTop=\(Int(tvTop.rounded())) "
+                    + "topOK=\(topOK(tvTop) ? 1 : 0) "
+                    + "topNeg=\(!topOK(cardBottom - fs * 2) ? 1 : 0) "
                     + "cardBottom=\(Int(cardBottom.rounded())) "
                     + "diag=\(diagHit ? 1 : 0) "
-                    + "edit=\(self.ed.editingBlockId ?? "nil")")
+                    + "edit=\(self.ed.editingBlockId ?? "nil") "
+                    + "src=sim-caret-anchor")
                 self.snap("ca", "caret-anchor")
                 self.ceDump()
         }

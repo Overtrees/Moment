@@ -407,6 +407,79 @@ enum Marks {
     static let atomKey =
         NSAttributedString.Key("moment.atom")
 
+    /// 属性串内容键缓存（287 W13 滚动根治
+    /// ③）：键 = runs 全字段规范哈希（逐 run
+    /// 键序无关、_atom 节点递归入哈希，替代逐
+    /// run JSON 序列化）+ 基准字体（名/字号/
+    /// traits）+ 明暗 + 基准色分量 + 文宽 +
+    /// 语言码。任一呈现输入变即异键重建，失效
+    /// 正确性认键全集（verify [415] 负对照）。
+    /// mathTex run 旁路不缓存：公式就绪态
+    /// （pending→ready）不在键内，缓存会冻结
+    /// 占位原码。命中回拷贝串，调用方涂装不
+    /// 污染缓存本体。计数入滚动量测桶
+    /// attrHit/attrMiss（未起臂零增负同口径）。
+    private static let attrCache:
+        NSCache<NSString, NSAttributedString> = {
+        let c = NSCache<NSString,
+            NSAttributedString>()
+        c.countLimit = 256
+        c.totalCostLimit = 2_000_000
+        return c
+    }()
+
+    static func attrCacheKey(
+        runs: [[String: Any]], base: UIFont,
+        dark: Bool, baseColor: UIColor,
+        textWidth: CGFloat) -> String {
+        var h: UInt64 = 1469598103934665603
+        func mix(_ str: String) {
+            for u in str.utf8 {
+                h = (h ^ UInt64(u)) &* 1099511628211
+            }
+            h = (h ^ 0xff) &* 1099511628211
+        }
+        func mixValue(_ v: Any) {
+            switch v {
+            case let str as String:
+                mix("s:" + str)
+            case let num as NSNumber:
+                // Bool 与数值同走 NSNumber 串，
+                // 类型位以 objCType 区分防 true/1
+                // 撞键。
+                mix("n:\(String(cString: num.objCType))"
+                    + ":\(num.stringValue)")
+            case let dict as [String: Any]:
+                mix("d{")
+                for k in dict.keys.sorted() {
+                    mix(k)
+                    if let val = dict[k] {
+                        mixValue(val)
+                    }
+                }
+                mix("}")
+            case let arr as [Any]:
+                mix("a[")
+                for el in arr { mixValue(el) }
+                mix("]")
+            default:
+                mix("o:\(type(of: v))")
+            }
+        }
+        for r in runs { mixValue(r) }
+        var comps: [CGFloat] = [0, 0, 0, 0]
+        baseColor.getRed(&comps[0], green: &comps[1],
+                         blue: &comps[2],
+                         alpha: &comps[3])
+        return "\(h)|\(base.fontName)"
+            + "|\(base.pointSize)"
+            + "|\(base.fontDescriptor.symbolicTraits.rawValue)"
+            + "|\(dark ? 1 : 0)"
+            + "|\(comps.map { Int($0 * 4096) })"
+            + "|\(Int((textWidth * 2).rounded()))"
+            + "|\(LangStore.shared.code)"
+    }
+
     /// textWidth = 宿主文宽（0 未知）：同行
     /// 原子封顶 min(320,文宽−8)、行内公式超
     /// 宽等比缩放不裁，两面共用本通道。
@@ -415,6 +488,45 @@ enum Marks {
                            dark: Bool,
                            baseColor: UIColor = T.textMainUI,
                            textWidth: CGFloat = 0)
+        -> NSAttributedString {
+        let cacheable = !runs.contains {
+            $0["mathTex"] != nil
+        }
+        let key = cacheable
+            ? attrCacheKey(runs: runs, base: base,
+                           dark: dark,
+                           baseColor: baseColor,
+                           textWidth: textWidth)
+            : nil
+        if let key,
+           let hit = attrCache.object(
+               forKey: key as NSString) {
+            ScrollPerfBuckets.count("attrHit")
+            return NSAttributedString(
+                attributedString: hit)
+        }
+        if cacheable {
+            ScrollPerfBuckets.count("attrMiss")
+        }
+        let built = attributedUncached(
+            runs: runs, base: base, dark: dark,
+            baseColor: baseColor,
+            textWidth: textWidth)
+        if let key {
+            attrCache.setObject(
+                built, forKey: key as NSString,
+                cost: built.length)
+        }
+        return NSAttributedString(
+            attributedString: built)
+    }
+
+    private static func attributedUncached(
+        runs: [[String: Any]],
+        base: UIFont,
+        dark: Bool,
+        baseColor: UIColor = T.textMainUI,
+        textWidth: CGFloat = 0)
         -> NSAttributedString {
         let out = NSMutableAttributedString()
         var mathOrdinal = 0

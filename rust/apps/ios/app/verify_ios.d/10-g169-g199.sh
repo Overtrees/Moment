@@ -2195,14 +2195,16 @@ echo "[199] 图文卡种子占位文走键锁（fix_seed_placeholder_i18n，用�
 # 字面量零残留语义不变。
 WEBOPS=../../web/src/editor/ops.rs
 # 判据升级 python 精确计数普查（PD73 腾位）。
-SP199OUT=$(python3 - "$EMODELALL" "$WEBOPS" <<'PYEOF'
+SP199OUT=$(python3 - "$EMODELALL" "$WEBOPS" MomentEditorModelSlash.swift <<'PYEOF'
 import pathlib, sys
 em = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 ops = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
 spec = pathlib.Path(
     "../../../crates/core/src/slash_spec.rs"
 ).read_text(encoding="utf-8")
-ios = em[em.index('case "imgTextCard", "imageTextRow":'):]
+# 287 改判：EMODELALL 前段同名 case（高度估算）撞锚，段面改认斜杠执行册直读。
+slash = pathlib.Path(sys.argv[3]).read_text(encoding="utf-8")
+ios = slash[slash.index('case "imgTextCard", "imageTextRow":'):]
 ios = ios[:ios.index('case "musicCard":')]
 web = ops[ops.index('"imgTextCard" =>'):]
 web = web[:web.index('"musicCard" =>')]

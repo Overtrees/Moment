@@ -355,8 +355,22 @@ function cmdPublish(o) {
     fail("signature INVALID，不发布");
   const sha256 = createHash("sha256")
     .update(bytes).digest("hex");
+  // 旧条目先读：indexEntry 携带清单认 prev
+  // 兜底 minHost/i18n/description，整替不丢。
+  let prev = null, index = null, prevEntry = null;
+  if (o.prev) {
+    prev = parse(readFileSync(o.prev, "utf8"))
+      .manifest;
+  } else if (o.index && existsSync(o.index)) {
+    index = JSON.parse(
+      readFileSync(o.index, "utf8"));
+    prevEntry = (index.plugins || []).find(
+      (p) => p.id === manifest.id) || null;
+    prev = prevEntry;
+  }
   const entry = indexEntry(manifest, {
     description: o.description || "",
+    prev: prevEntry,
     url: o.url || ("https://raw.githubusercontent"
       + ".com/Overtrees/Moment/main/bridge/"
       + "plugins/examples/" + basename(file)),
@@ -364,16 +378,6 @@ function cmdPublish(o) {
   if (!entry.description)
     console.error("提示：--description 未给，"
       + "条目 description 为空，入册前须补。");
-  let prev = null, index = null;
-  if (o.prev) {
-    prev = parse(readFileSync(o.prev, "utf8"))
-      .manifest;
-  } else if (o.index && existsSync(o.index)) {
-    index = JSON.parse(
-      readFileSync(o.index, "utf8"));
-    prev = (index.plugins || []).find(
-      (p) => p.id === manifest.id) || null;
-  }
   const diff = permissionDiff(prev, manifest);
   console.log("index entry:");
   console.log(JSON.stringify(entry, null, 2));

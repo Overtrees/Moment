@@ -76,7 +76,8 @@ type need >/dev/null 2>&1 || need() {
 }
 need 'userScrollAtByKey' "MomentEditorUI.swift" '手动账按面分键'
 need 'followRetryWorkByKey\[surface\]' "MomentEditorCaretFollow.swift" '重试槽按面分键'
-need 'noteUserScrollGesture' "MomentEditorViewContent.swift" '逐栏手动记账'
+# 287 W13 血统：滚动回报段迁 HotZone 保体量锁，锚随迁。
+need 'noteUserScrollGesture' "MomentEditorHotZone.swift" '逐栏手动记账'
 need 'seg.range.location' "MomentEditorCaretFollow.swift" '段末 marked 派生'
 need 'refreshPanelAnchorAfterResize' "MomentEditorScrollRestore.swift" '面板锚滚动跟随'
 need 'col-tail' "MomentEditorModelMd.swift" '栏尾点按不跳栏'
@@ -89,7 +90,13 @@ need 'mn-kb-h' "../../web/src/editor/js/apply.js" 'Web 原子面板认键盘带'
 # 认 editorKbBottomPad、targetBottom 同认预留单
 # 源）；flow 分界编辑期冻结双端（连续输入折行
 # 不跨栏迁移）。负对照：任一回潮即红。
-need 'caretRevealReserve' "MomentDuoRail.swift" '揭示预留单源'
+# 287 死账删：caretRevealReserve 无消费方
+# （286 胶囊高入系统底账），回潮即红。
+if grep -q 'caretRevealReserve' MomentDuoRail.swift; then
+  bad "392 caretRevealReserve 死账回潮"
+else
+  ok "392 caretRevealReserve 死账零残留"
+fi
 need 'safeAreaInset' "MomentEditorView.swift" '键盘期底距认系统inset（286改判）'
 need 'caretRevealMargin' "MomentEditorCaretFollow.swift" 'targetBottom认余量（286改判）'
 need 'frozenFlowBoundaryActive' "MomentEditorModelDragExport.swift" 'iOS flow分界冻结'

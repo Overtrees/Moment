@@ -12,9 +12,13 @@
 // （分类 chips、其他安装卡仅开发模式显）、已安
 // 装管生命周期（运行/启停/卸载、更新执行只在已
 // 安装页）。后台任
-// 务子面队列/通知/最近调用单处执行。宽档（视口
-// ≥700，含手机横屏/平板/桌面/宽屏）主页双卡与
-// 插件双组、后台任务卡走双列，窄档单列序不变；
+// 务子面队列/通知/最近调用单处执行。宽档（容器
+// 内容宽≥432，视口派生≥472=432+双侧内距40，
+// 含手机横屏/平板/桌面/宽屏）主页语义双栏
+// （左连接+权限、右插件+后台）、商店/已安装
+// 条目卡双列网格、详情整页（view=detail）、
+// 后台显式归栏，窄档单列序不变；页眉 chrome
+// sticky 常驻；
 // 空态卡常驻不折叠。安装
 // 四入口共用同一校验链：sha256 对账→
 // Ed25519 验签→声明校验→用户确认（权限用户
@@ -653,7 +657,7 @@
     let storeEntries = null;
     let storeError = null;
     let busy = false;
-    let view = "home"; // home | plugins | advanced
+    let view = "home"; // home | plugins | advanced | detail
     // 插件专属页（2026-12-28）：页眉锤子
     // 菜单三选一，默认商店，只呈对应面。
     let pluginPage = "store";
@@ -713,10 +717,13 @@
               + out.migrated + " superseded="
               + out.superseded
               + " src=plugin-panel");
-            if (view === "plugins"
-                && document.getElementById(
-                  "mn-plugin-panel") === root)
-              renderInstalled();
+            if (document.getElementById(
+                  "mn-plugin-panel") === root) {
+              if (view === "plugins")
+                renderInstalled();
+              else if (view === "detail")
+                renderDetail();
+            }
           }
         })
         .catch(() => {});
@@ -773,7 +780,9 @@
         min-height:36px;font-weight:600}
       #mn-plugin-panel .mn-chrome{display:grid;
         grid-template-columns:46px 1fr 46px;align-items:center;
-        position:relative;margin-bottom:16px}
+        position:sticky;z-index:var(--z-sticky,2000);
+        top:calc(env(safe-area-inset-top,0px) + 14px);
+        margin-bottom:16px}
       #mn-plugin-panel .mn-chrome-btn{width:46px;height:46px;
         border-radius:50%;padding:0;display:flex;
         align-items:center;justify-content:center}
@@ -868,13 +877,31 @@
          不变（左栏后右栏 DOM 序同旧）。 */
       #mn-plugin-panel .mn-detail-cols{
         display:grid;gap:0;align-items:start}
+      /* 商店/已安装条目卡双列网格：宽档两列、
+         窄档单列，卡内行不再靠分割线分条。 */
+      #mn-plugin-panel .mn-entry-grid{
+        display:grid;gap:0;align-items:start}
+      #mn-plugin-panel .mn-entry-grid>.mn-card{
+        margin-bottom:12px}
       @container (min-width:432px){
         #mn-plugin-panel .mn-detail-cols{
           grid-template-columns:1fr 1fr;
+          column-gap:var(--subpage-gap,28px)}
+        #mn-plugin-panel .mn-entry-grid{
+          grid-template-columns:1fr 1fr;
           column-gap:var(--subpage-gap,28px)}}
+      /* 无容器查询降级：视口宽派生 472=
+         容器432+双侧内距40（旧700谓词退役），
+         与容器段同体。 */
       @supports not (container-type:inline-size){
-        @media (min-width:700px){
+        @media (min-width:472px){
           #mn-plugin-panel .mn-cols{
+            grid-template-columns:1fr 1fr;
+            column-gap:var(--subpage-gap,28px)}
+          #mn-plugin-panel .mn-detail-cols{
+            grid-template-columns:1fr 1fr;
+            column-gap:var(--subpage-gap,28px)}
+          #mn-plugin-panel .mn-entry-grid{
             grid-template-columns:1fr 1fr;
             column-gap:var(--subpage-gap,28px)}}}
       @media (orientation:landscape) and (max-height:560px)
@@ -2646,7 +2673,8 @@
         connectionEl.remove();
       titleEl.textContent = view === "plugins"
         ? t.plugins : view === "advanced"
-          ? t.runStatus : t.title;
+          ? t.runStatus : view === "detail"
+            ? t.detail : t.title;
       pageMenuBtn.style.display =
         view === "plugins" ? "" : "none";
       const spacer = root.querySelector(
@@ -2658,6 +2686,7 @@
       if (view !== "plugins") closePageMenu();
       if (view === "plugins") renderPlugins();
       else if (view === "advanced") renderAdvanced();
+      else if (view === "detail") renderDetail();
       else renderHome();
     }
     function backBtn() {
@@ -2749,7 +2778,9 @@
         // 连接槽不复述摘要行）；未注入连接文案时
         // 回落状态摘要卡（配对/吊销安全面标记在
         // 位、动作认 opts.relay），只留状态文本。
-        (connEl ? `<div data-role="connection-slot"></div>`
+        `<div class="mn-cols" data-role="home-cols">`
+        + `<div data-home-col="left">`
+        + (connEl ? `<div data-role="connection-slot"></div>`
         : card(`<div style="display:flex;align-items:center;
             gap:10px">
             <span style="width:10px;height:10px;border-radius:50%;
@@ -2830,12 +2861,14 @@
             + `</div>` + appPermLink(),
             capEnter ? `class="mn-cap-in"` : "",
             "padding:14px 16px") : "")
-        // 双卡双列（宽档）：插件卡（插件单入口；
-        // 天气只在插件详情配置，无静态假行/独立
-        // 天气页，无商店/已安装分入口）与后台
-        // 任务卡（后台任务+记录与诊断，均入运行
-        // 状态面；无自动化入口、高级改后台任务）。
-        + `<div class="mn-cols">`
+        // 语义双栏（宽档）：左连接+权限、右
+        // 插件卡（插件单入口；天气只在插件详情
+        // 配置，无静态假行/独立天气页，无商店/
+        // 已安装分入口）与后台任务卡（后台任务
+        // +记录与诊断，均入运行状态面；无自动
+        // 化入口、高级改后台任务）。窄档左后右
+        // DOM 序同旧单列序。
+        + `</div><div data-home-col="right">`
         + card(
           // 插件行只留可更新胶囊（2026-12-28）：
           // updates 认 refreshUpdates 真源（已装
@@ -2853,7 +2886,7 @@
               backgroundStatus(), "", "background")
           + homeRow("advanced", t.recordsDiag, "",
               "", "records", true))
-        + `</div>`;
+        + `</div></div>`;
       wireNav(bodyEl);
       if (connEl) {
         const slot = bodyEl.querySelector(
@@ -2939,7 +2972,8 @@
             if (!entry) return;
             const m = await updateFromEntry(entry);
             if (m) {
-              renderPlugins();
+              if (view === "detail") renderDetail();
+              else renderPlugins();
               showResult(t.updatedOk + " " + m.name
                 + " " + m.version);
             }
@@ -3018,10 +3052,12 @@
         justify-content:flex-end;align-items:center">
         <button data-act="check-updates">
           ${esc(t.checkUpdates)}</button></div>`;
-      // 已安装专属页卡片组（空态卡常驻）；
-      // 开发模式归开发者页。
-      colEl.innerHTML = card(headHtml + (ids.length
-        ? ids.map((id, idx) => {
+      // 已安装专属页条目卡双列网格（空态卡
+      // 常驻）；开发模式归开发者页。详情整页
+      // 化（view=detail），行内不再展开。
+      colEl.innerHTML = headHtml + (ids.length
+        ? `<div class="mn-entry-grid" data-role="installed-grid">`
+          + ids.map((id, idx) => {
           const rec = plugins[id];
           const m = rec.manifest;
           const up = updates[id];
@@ -3038,7 +3074,7 @@
                     up.version))}</span>`
             : "";
           const disp = rec.display;
-          return row(disp ? locName(disp) : m.name,
+          return card(row(disp ? locName(disp) : m.name,
             disp ? locDesc(disp) : "",
             `${m.version} · ${m.author} · `
               + (enabled ? t.enabled : t.disabled)
@@ -3055,15 +3091,21 @@
              <button data-remove="${esc(id)}"
                data-safety="moment.safety.install">
                ${esc(t.remove)}</button>`,
-            detailId === id
-              ? detailHtml(m, disp ? locDesc(disp) : "", id)
-              : "", { last: idx === ids.length - 1 });
-        }).join("")
-        : `<div data-role="installed-empty"
+            "", { last: true }));
+        }).join("") + `</div>`
+        : card(`<div data-role="installed-empty"
             style="padding:16px 0;opacity:.7">
             ${esc(t.installedEmpty)}</div>`));
-      colEl.querySelector("[data-act=check-updates]")
-        .onclick = () => guarded("check-updates", async () => {
+      wireInstalledControls(colEl, renderInstalled);
+    }
+    // 已安装控件接线单点：列表页与详情整页
+    // 共用（启停/更新/运行/卸载/授权/配置），
+    // 重渲染认调用方 rerender，不分叉两套。
+    function wireInstalledControls(scope, rerender) {
+      const colEl = scope;
+      const checkBtn = colEl.querySelector(
+        "[data-act=check-updates]");
+      if (checkBtn) checkBtn.onclick = () => guarded("check-updates", async () => {
           await loadStore(true);
           if (storeError) throw storeError;
           renderPlugins();
@@ -3088,14 +3130,13 @@
           if (id === WEATHER_PLUGIN_ID)
             notifyWeatherConfigChanged();
           if (el.checked) maybeAutoRun(id);
-          renderInstalled();
+          rerender();
         });
       colEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
-          detailId = detailId === el.dataset.detail
-            ? null : el.dataset.detail;
+          detailId = el.dataset.detail;
           autoLocatedFor = null;
-          renderInstalled();
+          view = "detail"; render();
         });
       colEl.querySelectorAll("[data-remove]")
         .forEach((el) => el.onclick = () => {
@@ -3118,8 +3159,13 @@
             + " cleared=" + cleared + " src=plugin-panel");
           if (id === WEATHER_PLUGIN_ID)
             notifyWeatherConfigChanged();
-          renderInstalled();
-          renderStore();
+          if (view === "detail") {
+            view = "plugins"; detailId = null;
+            render();
+          } else {
+            rerender();
+            renderStore();
+          }
         });
       colEl.querySelectorAll("[data-run]")
         .forEach((el) => el.onclick = () =>
@@ -3134,7 +3180,7 @@
           log("plugin command grant "
             + (el.checked ? "on" : "off")
             + " id=" + id + " src=plugin-panel");
-          renderInstalled();
+          rerender();
         });
       colEl.querySelectorAll("[data-trigger-grant]")
         .forEach((el) => el.onchange = () => {
@@ -3147,7 +3193,7 @@
           log("plugin trigger grant id=" + id
             + " on=" + (el.checked ? 1 : 0)
             + " src=plugin-panel");
-          renderInstalled();
+          rerender();
         });
       // AI 独立授权接线：逐 mode 勾选与日上
       // 限认 ai.js saveGrant 单点（指纹现算
@@ -3172,7 +3218,7 @@
             + " mode=" + mode
             + " on=" + (el.checked ? 1 : 0)
             + " src=plugin-panel");
-          renderInstalled();
+          rerender();
         });
       colEl.querySelectorAll("[data-ai-limit]")
         .forEach((el) => el.onchange = () => {
@@ -3191,7 +3237,7 @@
               ? limit : grant.dailyLimit });
           log("plugin ai daily_limit id=" + id
             + " src=plugin-panel");
-          renderInstalled();
+          rerender();
         });
       // net 第五维授权接线：总开关+逐条目认
       // net.js saveGrant 单点，写前裁剪到声明
@@ -3222,7 +3268,7 @@
           + " on=" + (next.net ? 1 : 0)
           + " entries=" + next.checked.size
           + " src=plugin-panel");
-        renderInstalled();
+        rerender();
       };
       colEl.querySelectorAll("[data-net-grant]")
         .forEach((el) => el.onchange = () => {
@@ -3255,7 +3301,7 @@
           log("plugin trigger policy id=" + id
             + " trigger=" + tid + " policy="
             + el.value + " src=plugin-panel");
-          renderInstalled();
+          rerender();
         });
       colEl.querySelectorAll("[data-trigger-run]")
         .forEach((el) => el.onclick = () =>
@@ -3264,7 +3310,7 @@
             if (!sched) return;
             await sched.runPending(
               el.dataset.triggerRun);
-            renderInstalled();
+            rerender();
           }));
       colEl.querySelectorAll(
         "[data-trigger-dismiss]")
@@ -3272,7 +3318,7 @@
           const sched = ensureTriggers();
           if (sched) sched.dismissPending(
             el.dataset.triggerDismiss);
-          renderInstalled();
+          rerender();
         });
       // 坐标定位填充：系统定位一次预填可手
       // 改、不自动保存。按钮显式点按填两格；
@@ -3560,8 +3606,87 @@
             // 配置保存立即生效：只读类自动
             // 重跑，副作用类不代跑。
             maybeAutoRun(id);
-            renderInstalled();
+            rerender();
           }));
+    }
+
+    // 详情整页（view=detail）：已安装/商店
+    // 未装同页形，头部卡（名/述/版本作者+
+    // 启停·更新或安装）+ detailHtml 段组；
+    // 返回认页眉圆钮回插件专属页。控件接线
+    // 认 wireInstalledControls 单点。
+    function renderDetail() {
+      const id = detailId;
+      const rec = id ? plugins[id] : null;
+      const entry = !rec && id
+        ? (storeEntries || []).find(
+            (p) => p.id === id) : null;
+      if (!rec && !entry) {
+        view = "plugins"; renderPlugins(); return;
+      }
+      const m = rec ? rec.manifest : {
+        id: entry.id, tools: entry.tools || [],
+        uiDrive: entry.uiDrive || [],
+        network: entry.network || [],
+        net: entry.net || [],
+        version: entry.version,
+        author: entry.author };
+      const disp = rec ? rec.display : entry;
+      const name = disp ? locName(disp) : m.name;
+      const desc = disp ? locDesc(disp) : "";
+      titleEl.textContent = name || t.detail;
+      const enabled = rec
+        && rec.enabled !== false;
+      const up = rec ? updates[id] : null;
+      const headActions = rec
+        ? `<label style="font-size:13px">
+             <input type="checkbox" data-enable="${esc(id)}"
+               ${enabled ? "checked" : ""}>
+             ${esc(enabled ? t.enabled : t.disabled)}</label>
+           ${up ? `<button data-update="${esc(id)}"
+             data-safety="moment.safety.install">
+             ${esc(t.update)}</button>` : ""}`
+        : `<button data-install="${esc(id)}"
+             data-safety="moment.safety.install">
+             ${esc(t.install)}</button>`;
+      bodyEl.innerHTML =
+        `<div class="mn-cap-in" data-role="detail-page">`
+        + card(`<div style="font-weight:700;
+            font-size:17px">${esc(name)}</div>`
+          + (desc ? `<div style="font-size:13px;
+              opacity:.75;margin-top:4px">
+              ${esc(desc)}</div>` : "")
+          + `<div style="font-size:12px;opacity:.6;
+              margin-top:4px">${esc(m.version || "")}
+              · ${esc(m.author || "")}</div>`
+          + `<div style="margin-top:10px;display:flex;
+              gap:8px;flex-wrap:wrap;
+              align-items:center">${headActions}</div>`)
+        + detailHtml(m, desc, rec ? id : null)
+        + `</div>`;
+      wireNav(bodyEl);
+      if (rec) {
+        wireInstalledControls(bodyEl, renderDetail);
+        wireUpdateButtons(bodyEl);
+      } else {
+        bodyEl.querySelectorAll("[data-install]")
+          .forEach((el) => el.onclick = () =>
+            guarded("store", async () => {
+              const source = await downloadSource(
+                new URL(entry.url));
+              const installed = await installChain(
+                source, { expectedSha: entry.sha256,
+                  entry, src: "store",
+                  sourceLabel: entry.url });
+              if (installed) {
+                pluginPage = "installed";
+                renderDetail();
+                showResult(t.installedOk + " "
+                  + installed.name + " "
+                  + installed.version);
+              }
+            }));
+      }
     }
     // moment.share 呈现钩子（275 合批接线，
     // 276 翻开）：开关认 LS_SHARE 现读默认开，
@@ -4060,12 +4185,15 @@
           ${note(lt("bridge.plugin_link_note", ""))}`)
           + `</div>`
         : "";
-      // 商店卡片组（空态/错误态卡常驻）。
+      // 商店条目卡双列网格（空态/错误态卡
+      // 常驻）；详情整页化行内不展开。
       listEl.innerHTML = filterCard
-        + card((storeError && !entries.length
-          ? `<div data-role="store-error" style="padding:12px 0">
-              ${esc(errText(storeError))}</div>`
-          : visible.length ? visible.map((p, idx) => {
+        + (storeError && !entries.length
+          ? card(`<div data-role="store-error" style="padding:12px 0">
+              ${esc(errText(storeError))}</div>`)
+          : visible.length
+            ? `<div class="mn-entry-grid" data-role="store-grid">`
+              + visible.map((p, idx) => {
             const inst = plugins[p.id];
             // 商店只显状态徽章（点按展开已安装组
             // 对应详情），更新执行只在已安装组。
@@ -4084,24 +4212,17 @@
                     decl.condition === "updatable"
                       ? t.updateAvailable
                       : t.detail))}</button>`;
-            const pseudo = { tools: p.tools || [],
-              uiDrive: p.uiDrive || [],
-              network: p.network || [],
-              net: p.net || [],
-              version: p.version, author: p.author };
-            return row(locName(p), locDesc(p),
+            return card(row(locName(p), locDesc(p),
               `${p.version} · ${p.author}`,
               btn + (inst ? "" :
                 `<button data-detail="${esc(p.id)}">
                 ${esc(t.detail)}</button>`),
-              detailId === p.id
-                ? detailHtml(pseudo, locDesc(p)) : "",
-              { last: idx === visible.length - 1 });
-          }).join("")
-          : `<div data-role="store-empty"
+              "", { last: true }));
+          }).join("") + `</div>`
+            : card(`<div data-role="store-empty"
               style="padding:16px 0;opacity:.7">
-              ${esc(t.storeEmpty)}</div>`)
-        ) + other;
+              ${esc(t.storeEmpty)}</div>`))
+        + other;
       const otherCard = listEl.querySelector(
         "[data-role=other-install-card]");
       if (otherCard) requestAnimationFrame(() => {
@@ -4130,15 +4251,16 @@
         });
       listEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
-          detailId = detailId === el.dataset.detail
-            ? null : el.dataset.detail;
-          renderStore();
+          detailId = el.dataset.detail;
+          autoLocatedFor = null;
+          view = "detail"; render();
         });
       listEl.querySelectorAll("[data-view-installed]")
         .forEach((el) => el.onclick = () => {
           detailId = el.dataset.viewInstalled;
+          autoLocatedFor = null;
           pluginPage = "installed";
-          renderPlugins();
+          view = "detail"; render();
         });
       listEl.querySelectorAll("[data-install]")
         .forEach((el) => el.onclick = () =>
@@ -4209,16 +4331,18 @@
             padding:8px 0">${esc(t.queueEmpty)}</div>`;
       const notifyPerm = typeof Notification !== "undefined"
         ? Notification.permission : "denied";
-      // 后台任务面（条10）：队列/通知/最近调用
-      // 卡宽档双列、窄档单列，空态卡常驻；无自
-      // 动化卡。
+      // 后台任务面（条10）：显式归栏左队列、
+      // 右通知+最近调用，宽档双列、窄档单列
+      // 序不变，空态卡常驻；无自动化卡。
       bodyEl.innerHTML = backBtn()
-        + `<div class="mn-cols">`
+        + `<div class="mn-cols" data-role="advanced-cols">`
+        + `<div data-advanced-col="left">`
         + card(head(t.queueTitle)
           + note(tf(t.advSummaryQueue, counts)
             + " · " + t.queueDone + " " + counts.done
             + " · " + t.queueExpired + " " + counts.expired)
           + queueDetail + note(t.queueNote))
+        + `</div><div data-advanced-col="right">`
         + card(head(t.notifyTitle) + note(t.notifyNote)
           + note(notifyPerm === "granted"
             ? t.notifyGranted
@@ -4239,7 +4363,7 @@
             </div>`).join("")
             : `<div data-role="calls-empty" style="opacity:.7;
                 padding:8px 0">${esc(t.callsEmpty)}</div>`))
-        + `</div>`;
+        + `</div></div>`;
       wireNav(bodyEl);
       const ask = bodyEl.querySelector("[data-act=notify-ask]");
       if (ask) ask.onclick = async () => {
@@ -4253,6 +4377,10 @@
     // 关闭+页内 ←返回 pill 退役。
     root.querySelector("[data-act=close]").onclick =
       () => {
+        if (view === "detail") {
+          view = "plugins"; detailId = null;
+          render(); return;
+        }
         if (view !== "home") {
           view = "home"; render(); return;
         }
@@ -4272,10 +4400,13 @@
       const runTick = async () => {
         try {
           await sched.tick();
-          if (view === "plugins"
-              && document.getElementById(
-                "mn-plugin-panel") === root)
-            renderInstalled();
+          if (document.getElementById(
+                "mn-plugin-panel") === root) {
+            if (view === "plugins")
+              renderInstalled();
+            else if (view === "detail")
+              renderDetail();
+          }
         } catch (e) {
           log("plugin trigger tick failed code="
             + ((e && e.code) || "failed")

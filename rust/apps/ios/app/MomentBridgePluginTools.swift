@@ -260,11 +260,12 @@ enum BridgePluginTools {
         if let ok = r.ok {
             d["ok"] = ok
             if ok {
-                // 脚本返回值 JSON 文本解析回嵌
-                // （非 JSON 认原文串），远程直
-                // 读报告不二次解码。
+                // 脚本返回值认任意顶层 JSON 解析
+                // 回嵌（对象/数组/数字/布尔，锁
+                // [410]；非 JSON 认原文串），远程
+                // 直读报告不二次解码。
                 if let obj = BridgeJSON
-                    .parseObject(r.detail) {
+                    .parseAny(r.detail) {
                     d["result"] = obj
                 } else if !r.detail.isEmpty {
                     d["result"] = r.detail

@@ -763,8 +763,8 @@ if census @e SETDEF "$SETDEF" 'SubpageContentFrame(column: column)' =1 \
    "$CHROME" 'padding(.top, duo.chromeTopPad)' =1 \
    && [ "$(grep -cE 'return 7( }|$)' MomentDuoRail.swift)" -eq $(( $(cntF 'height < 560 { return 7 }' MomentDuoRail.swift) + $(grep -cE '^[[:space:]]*return 7$' MomentDuoRail.swift) )) ] \
    && [ "$(cntF 'padding(.top, duo.chromeTopPad)' "$EHEADER")" -eq $(( $(awk '/private var railHeaderOverlay/,/private var headerOverlay/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') + $(awk '/private var headerOverlay/,/private var avatarButton/' "$EHEADER" | grep -cF 'padding(.top, duo.chromeTopPad)') )) ] \
-   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissionsView.swift MomentDiagView.swift MomentTokens.swift MomentGlass.swift | grep -vc 'func settingsContentFrame')" = 9 ]; then
-  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 9（天气页删 -1、2026-12-28 双单分支框合并 -3）/ 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
+   && [ "$(grep -h 'settingsContentFrame(' MomentApp.swift MomentSettings.swift MomentSettingsBackup.swift MomentUserGuide.swift MomentSettingsLanguage.swift MomentBridgeSettings.swift MomentPermissionsView.swift MomentDiagView.swift MomentTokens.swift MomentGlass.swift | grep -vc 'func settingsContentFrame')" = 11 ]; then
+  ok "SA78-1 顶距口径表（子页令牌单点 + 调用 11（287 分档桥页三分支+子页壳各一框、诊断整页+视窗各一）/ 图片页 126 三式 / 页头页眉 chromeTopPad 令牌基准 7）"
 else
   bad "SA78-1 顶距口径漂移"
 fi
@@ -790,7 +790,7 @@ SA78SHEETS=(showGalleryAddPicker showGalleryReplacePicker showBgImagePicker show
 # 满幅；选图 sheet 六面在 EVIEWALL 不变。
 ha_sa78=$((1 + $(grep -c 'NoteLockPrivacyShieldView()' "$SRC")))
 if census @f "$SRC" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "=$ha_sa78" 'NoteLockPrivacyShieldView()' P \
-   && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =1 @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1 \
+   && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =1W @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1 \
    && allIn "$EVIEWALL" "${SA78SHEETS[@]}" \
    && [ "$(grep -cE '^[[:space:]]*\.ignoresSafeArea\(\)[[:space:]]*$' "$EVIEWALL")" -eq "${#SA78SHEETS[@]}" ]; then
   ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + 键盘 1 / 开屏宿主裸 1 + container 1）"

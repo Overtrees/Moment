@@ -411,6 +411,15 @@ extension EditorModel {
                     "table-header",
                     "table-header-complete")
         }
+        // 完整分隔线骨架显式提交（forge-divider
+        // 根治）：---/***/___ 是完整骨架、回车
+        // 提交转渲染，恒在列表支前判——旧路
+        // mdListItem 过宽把 --- 认子弹项续
+        // 「- 」、分隔线永不提交。
+        if ["---", "***", "___"].contains(t) {
+            return (.commit, "commit",
+                    "divider-commit")
+        }
         if let item = Self.mdListItem(
             of: caretLine) {
             if item.body.trimmingCharacters(

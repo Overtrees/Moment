@@ -1,8 +1,5 @@
-// 诊断页：DiagView（设置卡 + 当天摘要 +
-// 历史归档）+ DiagLogPage（日志视窗页）。
-// 同一日志引擎，分类单源状态在主页
-// DiagUI.category，摘要与预览共消费；
-// 入口面认 initialCategory 种子。
+// 诊断页 DiagView + DiagLogPage；分类
+// 单源 DiagUI.category，入口种子 initialCategory。
 import Foundation
 import SwiftUI
 
@@ -14,6 +11,14 @@ struct DiagView: View {
     /// .ext，默认 .all；只种子主页分类单
     /// 源状态，摘要与预览随之，不双存。
     var initialCategory: DiagLogCategory = .all
+    /// 分档容器（2026-12-29）：整页 push 传
+    /// nil 认 terminal 可用宽，D 右栏传栏宽
+    /// + embedded 去自有页眉/嵌套内距；谓词
+    /// 认容器 W/H 走 ExtensionTier，禁直读
+    /// 整窗双列谓词。
+    var containerW: CGFloat? = nil
+    var containerH: CGFloat = 0
+    var embedded: Bool = false
     @EnvironmentObject private var langStore: LangStore
     // 呈现快照（fix_diag_page_perf）：快照存
     // DiagUI，init/onAppear 捕一次、页内结构
@@ -23,11 +28,31 @@ struct DiagView: View {
     @AppStorage("diagAutodel") private var autodel = false
 
     init(library: Library,
-         initialCategory: DiagLogCategory = .all) {
+         initialCategory: DiagLogCategory = .all,
+         containerW: CGFloat? = nil,
+         containerH: CGFloat = 0,
+         embedded: Bool = false) {
         self.library = library
         self.initialCategory = initialCategory
+        self.containerW = containerW
+        self.containerH = containerH
+        self.embedded = embedded
         _ui = StateObject(wrappedValue:
             DiagUI(category: initialCategory))
+    }
+    private var diagContainerW: CGFloat {
+        containerW ?? SubpageLayout.tier
+            .usableContentWidth(.terminal)
+    }
+    private var extTier: ExtensionTier {
+        ExtensionTier(
+            containerW: diagContainerW,
+            containerH: containerH > 0
+                ? containerH
+                : DuoChrome.shared.winSize.height)
+    }
+    private var diagDual: Bool {
+        extTier.featureTwoColumn
     }
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
@@ -101,14 +126,12 @@ struct DiagView: View {
     }
 
     private var storeActionsLayout: AnyLayout {
-        SubpageLayout.tier.diagTwoColumn
+        diagDual
             ? AnyLayout(VStackLayout(
                 alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 10))
     }
-    /// 分类单选（全部/应用/扩展/警告/错误）：
-    /// 五档纵列 inline 全形态同式，窄列与
-    /// 长译名不截断；写单源状态并记决策行。
+    /// 分类单选五档纵列。
     private var categoryPicker: some View {
         Picker(Lang.t("diag.category"),
                selection: Binding(
@@ -133,9 +156,7 @@ struct DiagView: View {
             + " src=diag-view")
     }
 
-    /// 摘要单分类行：分类名 + 数量 + 最近
-    /// 新增时戳（双端 diag.summary_detail
-    /// 同文案），无条目明示暂无新增。
+    /// 摘要单分类行。
     private func summaryLine(
         _ s: DiagCategorySummary) -> String {
         guard let last = s.latest else {
@@ -297,21 +318,11 @@ struct DiagView: View {
     /// 当天摘要卡，导出已并入设置卡。
     private var todayGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
-                    // 节前距账（S2）：Web = 设置卡
-                    // .backup-card margin-bottom 16 +
-                    // page-gap 12 + .diag-today-head
-                    // padding-top 4 = 32（卡底→标题
-                    // 文字）。批 E 只对了头自身 4、
-                    // 漏卡 margin 与 page-gap 两段。
+                    // 节前距 32 认 Web 同账。
                     SectionHeader(text: Lang.t("diag.today"),
                                   topPad: 32)
 
-                    // 今日日志摘要卡（2026-12-27
-                    // 四条）：认主页分类单源——全部
-                    // 显四分类数量分账 + 各分类最近
-                    // 新增，单分类只显该分类数量
-                    // （卡头）与最近新增；整卡进预
-                    // 览，预览同认此分类。
+                    // 今日摘要认主页分类单源。
                     Button {
                         ui.open(.today)
                     } label: {
@@ -372,8 +383,7 @@ struct DiagView: View {
         VStack(alignment: .leading, spacing: 0) {
                     SectionHeader(
                         text: Lang.t("diag.history"),
-                        topPad: SubpageLayout.tier
-                            .diagTwoColumn ? 4 : 24)
+                        topPad: diagDual ? 4 : 24)
                     if ui.archSnap.isEmpty {
                         SettingsEmptyCard(
                             icon: Icons.archivebox,
@@ -431,10 +441,7 @@ struct DiagView: View {
                                 .font(FontFactory.font(size: f13, weight: .regular))
                                 .foregroundStyle(T.textMain)
                         }
-                        // 数据自救三钮（G14+Spotlight
-                        // 探针）：窄列纵排（272 批双列
-                        // 右栏 VStack），单列横排不变；
-                        // 动作本体零改动。
+                        // 数据自救三钮：双列纵排。
                         storeActionsLayout {
                             Button(Lang.t("diag.clear_cache")) {
                                 UserDefaults.standard
@@ -472,10 +479,7 @@ struct DiagView: View {
                         }
                         .frame(minHeight: 44)
                         .padding(.top, 6)
-                        // 手动救援入口：危险动作下沉
-                        // 为紧凑行，后果说明只在确认
-                        // 面出现（confirmationDialog
-                        // 已带 rescue_consequence）。
+                        // 手动救援紧凑行。
                         Button {
                             ui.confirmRescue = true
                         } label: {
@@ -500,45 +504,51 @@ struct DiagView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// 归栏不变：左设置+当天、右历史+库
+    /// 状态；谓词认容器分档，整页/右栏同体。
+    private var pageContent: some View {
+        SubpageColumnSwitch(twoColumn: diagDual) {
+            SubpageTwoColumn(
+                gutter: SubpageTier.groupGutter) {
+                VStack(alignment: .leading,
+                       spacing: 0) {
+                    settingsGroup
+                    todayGroup
+                }
+            } right: {
+                VStack(alignment: .leading,
+                       spacing: 0) {
+                    historyGroup
+                    storeGroup
+                }
+            }
+        } single: {
+            VStack(alignment: .leading, spacing: 0) {
+                settingsGroup
+                todayGroup
+                historyGroup
+                storeGroup
+            }
+        }
+    }
+
     var body: some View {
-        ChromeView(title: Lang.t("diag.title"),
-                   onBack: { dismiss() },
-                   column: .terminal) {
-            ScrollView {
-                // 双栏（线 AI，用户 2026-12-19 实报
-                // 遗漏）：左设置卡+当天组、右历史+
-                // 库状态；单列分组顺序逐值不变。
-                // 谓词认 diagTwoColumn 单源，双栏/
-                // 切换认共享组件（中分隔线单一区
-                // 分、0.3s 过渡、槽距令牌）。
-                SubpageColumnSwitch(
-                    twoColumn: SubpageLayout.tier
-                        .diagTwoColumn) {
-                    SubpageTwoColumn(
-                        gutter: SubpageTier
-                            .groupGutter) {
-                        VStack(alignment: .leading,
-                               spacing: 0) {
-                            settingsGroup
-                            todayGroup
-                        }
-                    } right: {
-                        VStack(alignment: .leading,
-                               spacing: 0) {
-                            historyGroup
-                            storeGroup
-                        }
-                    }
-                } single: {
-                    VStack(alignment: .leading,
-                           spacing: 0) {
-                        settingsGroup
-                        todayGroup
-                        historyGroup
-                        storeGroup
+        Group {
+            if embedded {
+                // D 右栏：去自有页眉、去嵌套内容
+                // 框内距，栏宽判内双列。
+                pageContent
+                    .padding(.top, 12)
+            } else {
+                ChromeView(
+                    title: Lang.t("diag.title"),
+                    onBack: { dismiss() },
+                    column: .terminal) {
+                    ScrollView {
+                        pageContent
+                            .settingsContentFrame(.terminal)
                     }
                 }
-                .settingsContentFrame(.terminal)
             }
         }
         .settingsToast($ui.toast)
@@ -556,6 +566,13 @@ struct DiagView: View {
             Text(Lang.t("diag.rescue_consequence"))
         }
         .onAppear {
+            SubpageLayout.logDecision(
+                column: .terminal,
+                page: Lang.t("diag.title"),
+                containerW: diagContainerW,
+                src: embedded
+                    ? "diag-ext-right" : "diag-ext",
+                extTier: extTier)
             DiagLog.shared.loadIfNeeded()
             refreshSnap()
             #if MOMENT_SIM_SCREENSHOTS
@@ -565,9 +582,7 @@ struct DiagView: View {
                 ui.open(.today)
             }
             #endif
-            // 打开基线行（fix_diag_page_perf）：
-            // 快照捕获后记（不入本页快照）；桥侧
-            // 以本行时戳 + fmt 计数对账开页拼装量。
+            // 打开基线行（快照捕获后记）。
             DiagLog.shared.log(.trace,
                 "DIAGPERF open view=diag today="
                 + "\(ui.todaySnap.count) archives="
@@ -657,14 +672,15 @@ struct DiagView: View {
                     "facet": {
                         initialCategory.rawValue
                     },
+                    "extTier": { extTier.name },
+                    "embedded": {
+                        embedded ? "true" : "false"
+                    },
                 ])
         })
     }
 
-    /// 呈现快照刷新单点（fix_diag_page_perf）：
-    /// init 初值之外只许经此刷新——onAppear 与页
-    /// 内结构变更动作（自动删除）共消费，防多处
-    /// 手抄捕获口径漂移。
+    /// 呈现快照刷新单点。
     private func refreshSnap() {
         ui.todaySnap = DiagLog.shared.today
         ui.archSnap = DiagLog.shared.archives
@@ -731,9 +747,7 @@ struct DiagView: View {
         }
     }
 
-    /// 全量导出：归档旧→新在前、当天在后，逐段带戳
-    /// 头；导出结局记一行（该行入当天日志、不入本次
-    /// 文件，与 Web 导出记行同口径）。
+    /// 全量导出：归档旧→新 + 当天，结局记行。
     private func exportEverything() {
         guard let url = Self.buildExportFile(
             library: library, extraSections: [])
@@ -766,9 +780,7 @@ struct DiagView: View {
     }
 }
 
-// ── 日志视窗页（标题 = 文件名，右上导出全量
-// 未过滤行走系统分享；无筛选胶囊栏，分类
-// 统一认主页日志分类项直传值） ──────────
+// ── 日志视窗页 ──
 struct DiagLogPage: View {
     var stamp: String
     var entries: [DiagEntry]

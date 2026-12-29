@@ -117,11 +117,6 @@ extension EditorView {
         /// reveal 落定复检拍距认此值。缺省
         /// 0.25 = 系统键盘常用档。
         var kbAnimDuration: Double = 0.25
-        /// 键盘动画曲线（通知自带 rawValue）：
-        /// 推滚/停靠与键盘同曲线同拍（备忘录
-        /// 自然过渡口径），只认时长不认曲线时
-        /// easeOut 与系统曲线相位差即不协调感。
-        var kbAnimCurve: Int = 7
         /// 各滚动面 UIScrollView 弱注册（内容探针
         /// 沿 superview 链认领回写、非 Published）：
         /// revealCaret scrollRectToVisible 执行面
@@ -130,6 +125,14 @@ extension EditorView {
             weak var sv: UIScrollView?
         }
         var scrollViewByKey: [String: WeakScrollBox] = [:]
+        /// 滚动面 scrollTo 物化通道（287 W13
+        /// Lazy 窗口化）：各面 ScrollViewReader
+        /// 代理注册（行键 → scrollTo 顶锚），滚
+        /// 动恢复锚行未物化时先物化再实测落位；
+        /// 面卸载后闭包随注册表覆写、不弱引用
+        /// 代理本体（代理为值类型句柄）。
+        var scrollToUnitByKey:
+            [String: (String) -> Void] = [:]
         /// 用户手动滚动裁决账（按滚动面分键，2026-12-28 双栏审计：全局单账滚另一栏挡本栏跟随/作废目标、单槽重试切栏丢链，整组账面逐面分键）：最近手动滚动时刻
         /// 与当时键盘是否在位；跟随动画窗内几何
         /// 变化不记手动（followScrollUntil）。
@@ -200,12 +203,6 @@ extension EditorView {
                     .keyboardAnimationDurationUserInfoKey]
                 as? NSNumber, d.doubleValue > 0 {
                 kbAnimDuration = d.doubleValue
-            }
-            if let c = n.userInfo?[
-                UIResponder
-                    .keyboardAnimationCurveUserInfoKey]
-                as? NSNumber {
-                kbAnimCurve = c.intValue
             }
             let fact = KeyboardFrameFact.from(n)
             let visible = src != "hide"

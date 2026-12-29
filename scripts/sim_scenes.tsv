@@ -4,11 +4,11 @@
 # done_budget_s：量测 DONE 等待预算，须 ≥ SIM_DISPATCH_BUDGET（120s，idb 派发停滞实证上界 113s）。
 # level 纪律（verify [268] 锁）：L1 景 verdict 须 done（行为断言）；新景入册须带 level 与必要性依据（R51 先评估）。
 # 截图景（verdict=screenshot）= 证据图，不计覆盖、level 恒 NL（verify [280] 锁）；覆盖账只认 verdict=done 且判读在位的景，workflow 对截图景登记 EVIDENCE-ONLY 行。
-# tally 门口径（假覆盖根治）：无专属判读块的 done 景入 sim_ci_lib SIM_TALLY_GATE_SCENES（L1 十三 + L2/NL 八景），判读认 DONE tally 恒等（fails=0/checks>0/passes=checks）；其余 L1 非 core 景入 SIM_TALLY_EXEMPT_L1（workflow 专属判读块逐项登记）；L1 非 core 全集 = tally 内 L1 十三 ∪ 豁免集，两集不交（verify [280] 恒等锁）。注册表行须有景 dispatch，无实现孤儿行删除不留假覆盖。
+# tally 门口径（假覆盖根治）：无专属判读块的 done 景入 sim_ci_lib SIM_TALLY_GATE_SCENES（L1 十三 + L2/NL 十一景），判读认 DONE tally 恒等（fails=0/checks>0/passes=checks）；其余 L1 非 core 景入 SIM_TALLY_EXEMPT_L1（workflow 专属判读块逐项登记）；L1 非 core 全集 = tally 内 L1 十三 ∪ 豁免集，两集不交（verify [280] 恒等锁）。注册表行须有景 dispatch，无实现孤儿行删除不留假覆盖。
 # segment_budget_scenes: audit=40 core=16
-# 单步景数上限（线 C 可观测性，WORKFLOW §4.6）：scenes 两段并行 job 的注册表定义段景数上限——audit 段认全量回退轮 L1 审计集（level=L1 且 core=0 且非 matrix，现行 36），core 段认回退核心集（core=1 加 recycle 截图景，现行 11）；上限留小幅余量，超限静态门 [268] 腿六红，须先拆段或经裁定抬上限，不得静默涨步。定向 diff 集与 full_matrix 手动全集非注册表定义集，超限只在 summary 登记警告。
-home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py	-	done	L2
-editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentTokens	-	done	NL
+# 单步景数上限（线 C 可观测性，WORKFLOW §4.6）：scenes 两段并行 job 的注册表定义段景数上限——audit 段认全量回退轮 L1 审计集（level=L1 且 core=0 且非 matrix，现行 37），core 段认回退核心集（core=1 加 recycle 截图景，现行 11）；上限留小幅余量，超限静态门 [268] 腿六红，须先拆段或经裁定抬上限，不得静默涨步。定向 diff 集与 full_matrix 手动全集非注册表定义集，超限只在 summary 登记警告。
+home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBarRoot;scripts/launch_content_scan.py;rust/apps/ios/app/MomentMediaDecode	-	done	L2
+editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentMdFace	-	done	NL
 home-search-hit	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentSimScenes	-	done	NL
 sys27-spotlight	iphone	1	300	rust/apps/ios/app/MomentIOS27.swift;rust/apps/ios/app/MomentSpotlight.swift;rust/apps/ios/app/MomentSpotlightScene.swift;rust/apps/ios/app/MomentSimScenes	-	done	L1
 home-search-empty	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentSimScenes	-	done	NL
@@ -16,12 +16,12 @@ recycle	iphone	0	240	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentDuoRai
 scroll-short	iphone	1	120	rust/apps/ios/app/MomentHome	-	done	NL
 scroll-long	iphone	1	120	rust/apps/ios/app/MomentHome	-	done	NL
 statusbar-flip	iphone	1	120	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost	-	done	NL
-bg-color-hold	iphone	0	360	rust/apps/ios/app/MomentEditorBg;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorViewPanels;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentEditorModel;rust/apps/ios/app/MomentSimBgColorHold;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI	-	done	L1
+bg-color-hold	iphone	0	360	rust/apps/ios/app/MomentEditorBg;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorViewPanels;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentEditorModel;rust/apps/ios/app/MomentSimBgColorHold;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentMediaDecode	-	done	L1
 bg-pop-flush	iphone	0	360	rust/apps/ios/app/MomentEditorBg;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorViewPanels;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentEditorModel;rust/apps/ios/app/MomentSimBgPopFlush;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI	-	done	L1
 bg-popup-kb	iphone	0	360	rust/apps/ios/app/MomentEditorBg;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentSimKbCornerScenes	-	done	L2
-kb-corner2-weather	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;scripts/launch_content_scan.py;rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	line-ab:2026-12-25	done	NL
-kb-corner2-search-dark	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	line-ab:2026-12-25	done	NL
-kb-corner2-weather-dark	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	line-ab:2026-12-25	done	NL
+kb-corner2-weather	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;scripts/launch_content_scan.py;rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	line-ab:2027-01-05	done	NL
+kb-corner2-search-dark	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	line-ab:2027-01-05	done	NL
+kb-corner2-weather-dark	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	line-ab:2027-01-05	done	NL
 kb-corner2-search	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	-	done	NL
 kb-corner2-plain	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;scripts/launch_content_scan.py;rust/apps/ios/app/MomentSettingsWeather;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	-	done	NL
 kb-corner2-editor	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimKbCorner;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentMemoBackground;rust/apps/ios/app/MomentEditorBg	-	done	NL
@@ -38,7 +38,7 @@ kb-card-blank	iphone	0	360	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/i
 kb-slash-insert	iphone	0	360	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimKbSlashInsert;rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentMarks	-	done	L1
 caret-feel	iphone	0	300	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentMarks	-	done	NL
 enter-caret	iphone	0	300	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimCaretEnter;rust/apps/ios/app/MomentMarks	-	done	L1
-caret-anchor	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentSimCaretAnchor	-	done	L1
+caret-anchor	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentSimCaretAnchor;rust/apps/ios/app/MomentEditorCompose;rust/apps/ios/app/MomentEditorMdBar;rust/apps/ios/app/MomentDuoRail	-	done	L1
 caret-jump-head	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimCaretJump;rust/apps/ios/app/MomentMarks	-	done	L1
 formula-caret	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 linex-a	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimLineXA;rust/apps/ios/app/MomentEditorModel	-	done	L1
@@ -53,11 +53,11 @@ existing-block	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/
 sel-pingpong	iphone	0	300	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
 atom-input-overflow	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L2
 atom-panel	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorViewPanels;rust/apps/ios/app/MomentSimNext	-	done	NL
-callout-parity	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimCalloutParity	-	done	NL
+callout-parity	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimCalloutParity;rust/apps/ios/app/MomentMdFace	-	done	NL
 slash-head	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimSlashSeq	-	done	L1
 mix-head-bold	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimMixHeadBold	-	done	L1
-audit-md-a	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
-audit-md-b	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
+audit-md-a	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdFace	-	done	L1
+audit-md-b	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdFace	-	done	L1
 audit-md-mix	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	NL
 audit-md-matrix	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdWidthCappedLayout	-	done	L1
 audit-md-slashseq	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimSlashSeq	-	done	L1
@@ -78,22 +78,22 @@ empty-note	iphone	0	420	rust/apps/ios/app/MomentEditorModel;rust/apps/ios/app/Mo
 select-all-doc	iphone	0	240	rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorModel;rust/apps/ios/app/MomentSimUndoBlocks	-	done	L1
 undo-blocks	iphone	0	240	rust/apps/ios/app/MomentEditorModelHistory;rust/apps/ios/app/MomentSimUndoBlocks	-	done	L1
 selfverify-dark	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimSelfVerify;scripts/dark_scene_scan.py	-	done	NL
-selfverify-avatar	iphone	0	360	rust/apps/ios/app/MomentAvatar;rust/apps/ios/app/MomentSimSelfVerify	-	done	L2
+selfverify-avatar	iphone	0	360	rust/apps/ios/app/MomentAvatar;rust/apps/ios/app/MomentSimSelfVerify;rust/apps/ios/app/MomentMediaDecode	-	done	L2
 selfverify-export-fail	iphone	0	240	rust/apps/ios/app/MomentExportPdf;rust/apps/ios/app/MomentExport;rust/apps/ios/app/MomentSimSelfVerify	-	done	L2
 selfverify-editor-landscape	iphone	0	240	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimSelfVerify	-	done	NL
-bridge-export-probe	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentExport;rust/crates/moment-core/src/export;rust/apps/ios/app/MomentSimScenes;bridge/relay/worker.js	line-y:2027-01-05	done	L1
+bridge-export-probe	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentExport;rust/crates/moment-core/src/export;rust/apps/ios/app/MomentSimScenes;bridge/relay/worker.js;rust/apps/ios/app/MomentMdFace;rust/apps/ios/app/MomentMediaDecode	line-y:2027-01-05	done	L1
 bridge-uitest-md-dual-state	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	line-y:2027-01-05	done	L1
 bridge-uitest-md-dual-state-cycles	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	line-y:2027-01-05	done	L1
 bridge-uitest-hashtag-pill	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	line-y:2027-01-05	done	L1
 bridge-uitest-enter-split	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	line-y:2027-01-05	done	L1
 bridge-scenario-selection-crossline	iphone	0	600	rust/apps/ios/app/MomentBridge;rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	line-y:2027-01-05	done	L1
-matrix-duo	duo	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot	-	done	NL
-matrix-iphone	iphone	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot	-	done	NL
-matrix-ipad	ipad	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/Assets	-	done	NL
+matrix-duo	duo	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgePluginSettings;rust/apps/ios/app/MomentBridgeAdvanced;rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	done	NL
+matrix-iphone	iphone	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgePluginSettings;rust/apps/ios/app/MomentBridgeAdvanced;rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	done	NL
+matrix-ipad	ipad	0	600	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentHomeGrid;rust/apps/ios/app/MomentHomeListRows;rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/Assets;rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgePluginSettings;rust/apps/ios/app/MomentBridgeAdvanced;rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	done	NL
 next-search-kb	iphone	0	600	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentSimNext	-	done	NL
 next-caret	iphone	0	600	rust/apps/ios/app/MomentEditorCaretFollow;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentMarks	-	done	L1
 next-attach	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimNext	-	done	L2
-atom-all	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd	-	done	L1
+atom-all	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdFace	-	done	L1
 imgtext-sheet-kb	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimKbScenes	-	done	NL
 kb-paint-appearance	iphone	0	600	rust/apps/ios/app/MomentStatusBarRoot;rust/apps/ios/app/MomentSimKbScenes	-	done	NL
 selfverify-editor-duoportrait	duo	0	240	rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentSimSelfVerify	-	done	NL
@@ -107,6 +107,8 @@ subpage-backup-empty	iphone	0	240	rust/apps/ios/app/MomentSettingsBackup;rust/ap
 subpage-diag	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
 subpage-bridge	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
 subpage-bridge-status	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgeAdvanced	-	screenshot	NL
+subpage-bridge-plugins	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgePluginSettings;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
+subpage-bridge-diag	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
 subpage-diaglog	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSettings	-	screenshot	NL
 subpage-language	iphone	0	240	rust/apps/ios/app/MomentSettingsLanguage;rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
 subpage-language-dark	iphone	0	240	rust/apps/ios/app/MomentSettingsLanguage;rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
@@ -143,3 +145,12 @@ scheme-toggle-home	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app
 scheme-toggle-settings	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings	-	done	NL
 scheme-toggle-subpage	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettingsAdvanced	-	done	NL
 scroll-restore-wide	ipad	0	300	rust/apps/ios/app/MomentEditorScrollRestore;rust/apps/ios/app/MomentEditorViewContent;rust/apps/ios/app/MomentSimSettle;rust/apps/ios/app/MomentSimScenes	-	done	L2
+atom-all-b	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdFace	-	done	NL
+audit-md-lift	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	NL
+caret-blank	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
+empty-code	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentMdFace;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
+empty-code-edit	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentMdFace;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
+headings	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
+imgtext-sheet-kb-dark	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimKbScenes	-	done	NL
+substitutes	iphone	0	240	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
+table-heading	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentMdFace;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL

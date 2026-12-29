@@ -5,7 +5,10 @@ import SwiftUI
 import UIKit
 /// MD 源段落的预览面：整块点按回源码编辑。
 struct MdPreviewView: View {
-    @ObservedObject var editor: EditorModel
+    // 287 W13：editor 不再观察，预览行失效经
+    // RowSnap（text 哈希/editing/focus）差分；
+    // 公式就绪由承载 Coordinator 直订 store 承接。
+    var editor: EditorModel
     var block: BlockState
     // P-06 伴生（IL197 规矩）：本批 body 内新增
     // Lang.t 消费（无障碍自定义动作名），必持

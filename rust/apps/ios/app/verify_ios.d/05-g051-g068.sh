@@ -714,7 +714,7 @@ PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETALL")
 # PFSEG_DIA 沿革：拆分 B4 后 DiagView 迁MomentDiagView.swift，取段改指 $DIAGVIEW。
 PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
 # 硬编清理 A 路：认双栏/单列分支派生。
-ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'SubpageColumnSwitch(' 'private func subPage')  # 272批A/H改判同 W18-8；2026-12-28 双单框合并单点锚随机制
+ha_bsetframe=$(partA eq MomentBridgeSettings.swift 'settingsContentFrame(' 'if masterDetail, let route' '} else if extTier == .a {' '} else {' 'private struct BridgeSubPage')  # 272批A/H改判同 W18-8；2026-12-28 双单框合并单点锚随机制
 if census @e PFSEG_SET "$PFSEG_SET" 'settingsContentFrame(' P @e PFSEG_BAK "$PFSEG_BAK" \
    'settingsContentFrame(' P @e PFSEG_GES "$PFSEG_GES" 'settingsContentFrame(' P @e PFSEG_LAN "$PFSEG_LAN" 'settingsContentFrame(' P @e PFSEG_DIA "$PFSEG_DIA" \
    'settingsContentFrame(' P @f "$BSET" 'settingsContentFrame(' "=$ha_bsetframe" @f MomentPermissionsView.swift 'settingsContentFrame(' =1 && [ "$ha_bsetframe" -gt 1 ]; then
@@ -731,8 +731,8 @@ if [ "$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 126)' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 0 ] \
    && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 0 ] \
-   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 6 ]; then # 线N登记：插件详情页眉横距同档+1
-  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=6：编辑标题胶囊/背景底表/多选导出题+锁定提示+行/插件详情页眉，线N登记）"
+   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 5 ]; then # 287登记：弹窗横距入 SubpageTier.sheetPadH 单源，详情页眉手抄退役
+  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81手抄=0 · 720框=0 · 横20=5：编辑标题胶囊/背景底表/多选导出题+锁定提示+行，弹窗认 sheetPadH 令牌）"
 else
   bad "PF61-2 内容框普查漂移（定义=$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)/$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l) 顶126=$(grep -h 'padding(.top, 126)' ./*.swift | wc -l) 顶81=$(grep -h 'padding(.top, 81)' ./*.swift | wc -l) 720框=$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l) 横20=$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)）"
 fi

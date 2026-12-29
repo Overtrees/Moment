@@ -105,10 +105,15 @@ def check(overrides=None):
              f"sideload key {key} in installed row")
         need(key in sideload,
              f"sideload key {key} missing in store segment")
-    need(body.count("otherInstallGroup") == 1
-         and "otherInstallGroup" in store_page
-         and "if store.developerMode" in store_page,
-         "sideload not store-page developer gated")
+    # 287 改判：侧载迁开发者页工具栏，
+    # 商店/已安装零引用、开发者模式门控。
+    tools = section(plug, "private var developerToolsCard",
+                    "    // 工具用户话", fails)
+    need(body.count("otherInstallGroup") == 0
+         and "otherInstallGroup" not in store_page
+         and "otherInstallGroup" in tools
+         and "if store.developerMode" in tools,
+         "sideload not developer-page gated")
     need("otherInstallGroup" not in installed_page,
          "sideload referenced from installed page")
 

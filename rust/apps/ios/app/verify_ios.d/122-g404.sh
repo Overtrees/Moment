@@ -39,7 +39,7 @@ def audit(texts):
     sr = texts.get("MomentEditorScrollRestore.swift", "")
     if "[ScrollRestoreStore.Anchor]? = nil" not in sr:
         bad.append("retry-sig")
-    if "retry()" not in sr or "retry(pending)" not in sr:
+    if "retry()" not in sr or "retry(pending," not in sr:
         bad.append("retry-callers")
     return bad
 texts = {p: code(p) for p in

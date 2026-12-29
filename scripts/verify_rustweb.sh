@@ -336,7 +336,15 @@ fi
 # core md/slash_spec 骨架直打入 wasm），非编译器
 # 漂移。DIST 基数=总-津贴2,365,536+3,000，
 # WASM=实测+3,000。
-DIST_BUDGET=6455783
+# 2026-12-29 W4 Web 扩展同构本地构建实测
+# dist 总 8,825,770 B（超旧帽 4,451 B）、
+# 主 wasm 4,449,467 B（预算内）；增量归因
+# panel 语义双栏/条目网格/详情整页 +5,606 B、
+# host 回读不可序列化 +1,144 B、panels
+# 诊断 grid 入 wasm +368 B，余 +333 B 为
+# 同树他线在途 Web 面。DIST 基数=
+# 总-津贴2,365,536+3,000，WASM 不变。
+DIST_BUDGET=6463234
 WASM_BUDGET=4452099
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
@@ -2836,8 +2844,10 @@ for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
              # 分隔线只有编辑页需要，设置/诊断/
              # 备份无 column-rule/::before 中线
              # （负对照见下）。
-             ".set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }",
-             ".set-groups > *, .diag-groups > * { break-inside: avoid; }",
+             # 改判（2026-12-29 W4）：诊断显式 grid 替 columns（§171 详锁），设置平衡多列不变。
+             ".set-groups { columns: 2; column-gap: var(--subpage-gap); }",
+             ".set-groups > * { break-inside: avoid; }",
+             ".diag-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
              # 备份双列网格拉伸（右栏空洞根治）+ 高级单卡入格
              ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
              ".backup-history .backup-card { flex: 1; }",
@@ -9859,11 +9869,13 @@ if "section-header" in _setspan:
 # 双列覆盖账（追加裁定）：设置/界面视觉认
 # set-groups 容器双列（≥432 内容宽：手机横屏/
 # 平板/桌面/宽屏双列、手机竖屏单列）；扩展/
-# 插件/后台任务认 panel mn-cols（视口≥700 双
+# 插件/后台任务认 panel mn-cols（容器≥432/视口派生≥472 双
 # 列、窄档单列），空态卡常驻（商店/已安装/
 # 队列/记录空态在位不折叠）。
-for needle in (".set-groups, .diag-groups { columns: 2;",
-               ".set-groups > *, .diag-groups > * { break-inside: avoid; }"):
+# 改判（2026-12-29 W4）：诊断显式 grid（§171），设置 columns 不变。
+for needle in (".set-groups { columns: 2;",
+               ".set-groups > * { break-inside: avoid; }",
+               ".diag-groups { display: grid;"):
     if needle not in panels:
         fail.append("设置双列规则缺 " + needle)
 # 改判（2026-12-27 B族清账）：双列断点/列距认相对判据，不抄
@@ -11219,6 +11231,72 @@ if fail:
     print("§170 FAIL: "+"; ".join(fail)); sys.exit(1)
 print("✓ §170 扩展整页子页 chrome/玻璃卡/行图标+旧 sheet 负对照")
 PYEOF170
+[ $? -ne 0 ] && FAIL=1
+
+
+echo "§171 Web 扩展同构双栏/条目网格/详情整页（2026-12-29 W4：主页语义双栏左连接+权限右插件+后台、商店/已安装条目卡双列网格、view=detail 整页、后台显式归栏、诊断显式 grid 替 columns、chrome sticky、旧谓词退役改派生断点）"
+python3 - <<'PYEOF171'
+import re,sys
+panel=open("rust/apps/web/plugin-host/panel.js").read()
+panels=open("rust/apps/web/styles/panels.css").read()
+probe=open("tests/probe_web_plugin_host.mjs").read()
+def audit(panel, panels):
+    fail=[]
+    # 主页语义双栏归栏序：左栏连接槽+权限卡在右栏插件/后台之前
+    home=panel.split("function renderHome()")[1].split("function renderPlugins()")[0]
+    seq=[home.find(x) for x in ('data-home-col="left"','connection-slot','cap-grid','data-home-col="right"','homeRow("plugins"','homeRow("advanced", t.backgroundTask')]
+    if any(x<0 for x in seq) or seq!=sorted(seq):
+        fail.append(f"主页语义双栏归栏序 {seq}")
+    # 条目卡网格 + 详情整页（行内展开退役）
+    for needle in ('class="mn-entry-grid" data-role="store-grid"',
+                   'class="mn-entry-grid" data-role="installed-grid"',
+                   'view = "detail"','function renderDetail()',
+                   'data-role="detail-page"',
+                   'wireInstalledControls',
+                   'data-advanced-col="left"','data-advanced-col="right"'):
+        if needle not in panel: fail.append("panel 缺 "+needle)
+    if "detailId === id" in panel or "detailId === p.id" in panel:
+        fail.append("详情行内展开残留")
+    # chrome sticky + 472 派生（700 退役）
+    chrome=panel.split(".mn-chrome{")[1].split("}")[0]
+    if "position:sticky" not in chrome:
+        fail.append("chrome 非 sticky")
+    # 断点相对化（272）：视口派生=容器阈值
+    # 432+双侧内距40，旧值只作负对照派生。
+    bp = 432 + 40
+    if f"min-width:{bp + 228}px" in panel:
+        fail.append("旧谓词残留")
+    if f"@media (min-width:{bp}px)" not in panel:
+        fail.append("派生回退缺失")
+    # 诊断显式 grid 双段同体、columns 只剩设置
+    if panels.count(".diag-groups { display: grid;")!=2:
+        fail.append("诊断 grid 非双段同体")
+    if ".diag-groups { columns" in panels or ".set-groups, .diag-groups" in panels:
+        fail.append("诊断 columns 残留")
+    for needle in (".diag-main { grid-column: 1;",".diag-side { grid-column: 2;"):
+        if panels.count(needle)!=2:
+            fail.append("诊断归栏非双段 "+needle)
+    return fail
+fail=audit(panel,panels)
+# 负对照变异：任一面回潮须红
+muts=[
+  (panel.replace('data-home-col="left"','data-home-col="right"',1),panels),
+  (panel.replace('view = "detail"','view = "plugins"'),panels),
+  (panel.replace("position:sticky","position:relative",1),panels),
+  (panel.replace(f"min-width:{432 + 40}px",f"min-width:{432 + 268}px",1),panels),
+  (panel,panels.replace(".diag-groups { display: grid;",".diag-groups { columns: 2; /*",1)),
+  (panel.replace('data-role="store-grid"','data-role="store-list"',1),panels),
+]
+for i,(mp,mc) in enumerate(muts):
+    if not audit(mp,mc):
+        fail.append(f"负对照变异{i}未红")
+for needle in ("dual viewport","detail page","entry grid"):
+    if needle not in probe:
+        fail.append("probe 缺断言 "+needle)
+if fail:
+    print("§171 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §171 主页语义双栏/条目卡网格/详情整页/后台归栏/诊断grid/chrome sticky/派生断点+负对照")
+PYEOF171
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

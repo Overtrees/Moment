@@ -6,6 +6,12 @@ import SwiftUI
 import UIKit
 
 /// 解析树单块渲染（递归：Quote/Callout/List 子块）。
+/// 287 W13 登记排期：块级面栅格化（审计根治
+/// 序③，静态表/公式/代码/引用/callout 走行
+/// 内原子同栅格缓存）本轮不硬上——交互面
+/// （待办勾选/公式点按/cell 帧账）与玻璃面
+/// 语义需先分面，待 Lazy 窗口+等值短路真机
+/// 三会话 p95 账后按残差构成再排。
 struct MdBlockView: View {
     var raw: Any
     var block: BlockState
@@ -124,15 +130,30 @@ struct MdBlockView: View {
             if name == "Divider" {
                 // 渐变线（同编辑块 #55；上下距在预览
                 // spacing 之外以 padding 近似）。
-                LinearGradient(
-                    colors: [.clear, T.borderSoft, .clear],
-                    startPoint: .leading, endPoint: .trailing)
-                    .frame(height: 1)
-                    .padding(.vertical, 6)
+                ScrollPerfBuckets.measure(
+                    "mdBody-Divider") {
+                    LinearGradient(
+                        colors: [.clear, T.borderSoft,
+                                 .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing)
+                        .frame(height: 1)
+                        .padding(.vertical, 6)
+                }
             }
         } else if let d = raw as? [String: Any],
                   let k = d.keys.first, let v = d[k] {
-            content(kind: k, v: v)
+            // 块面 body 构造入帧桶（287 W9）：表/
+            // 公式/代码/引用/callout 等块级面逐
+            // kind 分桶 mdBody-<kind>，滚动会话内
+            // body 重演次数与构造耗时可读——重演
+            // 频繁指向 SwiftUI 差分面、近零而长帧
+            // 残差高指向 CA 合成面。量的是视图树
+            // 构造、非布局/绘制，如实分账不冒充。
+            // 未起臂 measure 直通、零计时税。
+            ScrollPerfBuckets.measure("mdBody-\(k)") {
+                content(kind: k, v: v)
+            }
         }
     }
 

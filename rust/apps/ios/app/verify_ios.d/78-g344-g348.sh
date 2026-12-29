@@ -295,12 +295,12 @@ checks = {
       and bridge.index("permission_adjust")
           < bridge.index("LazyVGrid")
       and bridge[bridge.index(
-              "private var controlGroup"):
+              "private var leftGroup"):
               bridge.index(
               "private var pageContainerW")
               ].index("if bridge.isPaired")
           < bridge[bridge.index(
-              "private var controlGroup"):
+              "private var leftGroup"):
               bridge.index(
               "private var pageContainerW")
               ].index("permissionGrid")

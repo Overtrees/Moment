@@ -34,6 +34,11 @@ final class BlockState: ObservableObject, Identifiable {
     /// F4 单系，滚动恢复块顶表直认；非 Published——滚动每帧变化不触发重演算，
     /// 面板打开时读当前值）。
     var frameMinY: CGFloat = 0
+    /// 行已物化实测旗（287 W13 Lazy 窗口化）：
+    /// 行盒量测写点置位、恒不复位（height/帧
+    /// 账随块存活）；未测行滚动恢复认估高派生
+    /// 表，不拿默认 height/零帧冒充实测。
+    var rowMeasured = false
     /// 行实测宽（非 Published；拾起双轴缩放的宽度基
     /// 准，与 height 同路由 GeometryReader 回报）。
     var rowW: CGFloat = 0

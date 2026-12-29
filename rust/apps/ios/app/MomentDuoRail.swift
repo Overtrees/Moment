@@ -578,15 +578,6 @@ final class DuoChrome: ObservableObject {
         return dual ? 24 : 40
     }
 
-    /// 光标揭示底预留单源：胶囊高+间距+余量
-    /// （kb 景 gap 量测消费；286 起胶囊高经
-    /// safeAreaInset 入系统底账，内容底距不
-    /// 再扩容补短缺）。
-    var caretRevealReserve: CGFloat {
-        mdBarCapsuleH + kbCapsuleGap
-            + caretRevealMargin
-    }
-
     /// 双栏分隔线纵向内收单点（持平档）：
     /// 手机横屏线顶 = 内容顶（与首行持平）、
     /// 线底距屏 = 底距 32，只在正文区呈现；

@@ -274,6 +274,7 @@ extension RunCoordinator {
                 b.height = box.height
             }
             b.rowW = tv.bounds.width
+            b.rowMeasured = true
             if let sv {
                 let f = tv.convert(rect, to: sv)
                 b.frameMinX = f.minX

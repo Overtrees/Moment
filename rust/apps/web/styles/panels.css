@@ -573,7 +573,7 @@
 /* 子页双列（2026-12-26 S+M C 线整替）：容器
    查询认 .page-content 内容盒宽，双族同认
    --subpage-col-min 202（iOS 同源）封顶双
-   列——表单族（设置/诊断平衡多列、备份双列网格）槽距 --subpage-gap 28、
+   列——表单族（设置平衡多列、诊断/备份显式双列网格）槽距 --subpage-gap 28、
    触发 ≥2×202+28=432；独立卡族（手势/
    语言/指南）槽距 --subpage-card-gap
    20、触发 ≥2×202+20=424，固定双轨
@@ -592,14 +592,21 @@
     /* 双列分隔线只有编辑页需要（2026-12-28
        定版）：设置/诊断/备份去线，栏界靠槽
        距与卡面区分。 */
-    .set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
-    .set-groups > *, .diag-groups > * { break-inside: avoid; }
+    .set-groups { columns: 2; column-gap: var(--subpage-gap); }
+    .set-groups > * { break-inside: avoid; }
+    /* 诊断显式 grid 替平衡多列（2026-12-29）：
+       diag-main 左栏、diag-side 右栏归栏写死，
+       不认 columns 流排漂移。 */
+    .diag-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }
+    .diag-main { grid-column: 1; min-width: 0; }
+    .diag-side { grid-column: 2; min-width: 0; }
     /* 线 CW：备份两语义组由平衡多列整替为双列网格
        拉伸——多列流下右栏历史卡短、右下大面积空
        白（1920/1024 实测）；网格双列等高拉伸，历
        史卡 flex 填满右栏高，空态文案居中，空洞
-       收进卡内成空态面。设置/诊断多组页平衡多列
-       已最优（多组按高平衡），不随本整替。 */
+       收进卡内成空态面。设置多组页平衡多列
+       已最优（多组按高平衡）；诊断 2026-12-29
+       改显式 grid 归栏（main 左/side 右）。 */
     .backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }
     .backup-history { display: flex; flex-direction: column; }
     .backup-history .backup-card { flex: 1; }
@@ -643,8 +650,11 @@
    体锁）。 */
 @supports not (container-type: inline-size) {
     @media (min-width: 472px) {
-        .set-groups, .diag-groups { columns: 2; column-gap: var(--subpage-gap); }
-        .set-groups > *, .diag-groups > * { break-inside: avoid; }
+        .set-groups { columns: 2; column-gap: var(--subpage-gap); }
+        .set-groups > * { break-inside: avoid; }
+        .diag-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }
+        .diag-main { grid-column: 1; min-width: 0; }
+        .diag-side { grid-column: 2; min-width: 0; }
         .backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }
         .backup-history { display: flex; flex-direction: column; }
         .backup-history .backup-card { flex: 1; }

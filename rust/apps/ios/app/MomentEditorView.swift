@@ -42,6 +42,9 @@ struct EditorView: View {
     // 随 LangStore 变更重演算，与其余页面同口径。
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
+    // 明暗入 RowSnap（287 W13）：外观翻转整树
+    // 重演算、行快照 dark 差分驱动行壳重绘。
+    @Environment(\.colorScheme) var colorScheme
     // M30：减弱动态效果时浮层进出场降级瞬时。
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
@@ -466,15 +469,20 @@ struct EditorView: View {
         // 时计数，普通打开零开销（guard 即返回）。
         editor.noteBodyPass()
         return ZStack(alignment: .top) {
-            // 286 整替：系统键盘安全区在位，胶囊
-            // 经 safeAreaInset 停靠键盘上方、内容
+            // 286 整替：系统键盘安全区在位、内容
             // 可见带由系统 inset 派生；自研三账
             // （顶距回收/kbPad/followCaret）整删，
             // reveal 只认 scrollRectToVisible。
+            // 287 W11 分账：safeAreaInset 只挂遮
+            // 挡占位（mdBarInsetSpacer，胶囊高入
+            // 底账），胶囊本体悬浮层认键盘帧停
+            // 靠（mdBarLayer 下挂）——inset 内容
+            // 横屏紧凑高落键盘后（286 真机双栏
+            // 仅露淡影、12-11 首页胶囊同证）。
             contentArea
                 .safeAreaInset(edge: .bottom,
                                spacing: 0) {
-                    mdBarLayer
+                    mdBarInsetSpacer
                 }
                 .onTapGesture {
                     // 卡编辑态点外退出（惰性区域路）：
@@ -500,6 +508,13 @@ struct EditorView: View {
             if editor.panelSessionActive {
                 slashLayer
             }
+            // MD 胶囊悬浮层（287 W11）：整页一
+            // 份挂 ZStack、认键盘帧停靠键盘上
+            // 方，呈现谓词 mdBarPresented 单源
+            // （面板/查找期让位、双栏左右焦点
+            // 同账）；遮挡占位在 contentArea
+            // safeAreaInset 同谓词占带。
+            mdBarLayer
             findBar
             // 外接键盘 Cmd+F 开查找（轻量版）。
             Button("") { ui.showFind = true }

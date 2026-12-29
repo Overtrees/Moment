@@ -259,6 +259,17 @@ enum BridgeJSON {
         return obj
     }
 
+    /// 任意顶层 JSON（对象/数组/字符串/数字/
+    /// 布尔/null）：插件回读 detail 认此口径
+    /// 回嵌（锁 [410]），非 JSON 回 nil 由
+    /// 调用方认原文串。
+    static func parseAny(_ text: String) -> Any? {
+        guard let data = text.data(using: .utf8)
+        else { return nil }
+        return try? JSONSerialization.jsonObject(
+            with: data, options: [.allowFragments])
+    }
+
     static func stringify(_ obj: Any) -> String? {
         guard let data = try? JSONSerialization
             .data(withJSONObject: obj) else { return nil }

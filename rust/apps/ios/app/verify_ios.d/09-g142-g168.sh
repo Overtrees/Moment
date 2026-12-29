@@ -2320,7 +2320,7 @@ fi
 # 不许第二处出血）；合成构造单点在位且正文面的键盘安全区口径原句在位（前景布局未被整体单点——
 # 判据本体（构造恰一 + 前景口径不动）
 if census @f "$IMGVALL" '.ignoresSafeArea()' =0 @f "$TRANS" 'MemoBackgroundLayerView(' =1 \
-   'bgView.frame = view.bounds' P @f "$EVIEWALL" '.ignoresSafeArea(.keyboard, edges: .bottom)' P; then
+   'bgView.frame = view.bounds' P @f "$EVIEWALL" '.ignoresSafeArea(.keyboard, edges: .bottom)' PW; then
   ok "BG168-2 满幅单点不散 + 前景安全区口径原样（构造单点/键盘口径在位）"
 else
   bad "BG168-2 出血散布或前景口径漂移"

@@ -6,7 +6,7 @@
 
 | 项 | 现行状态 |
 |---|---|
-| iOS 现行包 | 2.2.0/286（已交付，真机终判未报） |
+| iOS 现行包 | 2.2.0/287（源码 build；已交付包 286，287 出包中，真机终判未报） |
 | Web 生产戳 | `bdaf337e16` |
 | L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
@@ -97,7 +97,7 @@ iOS 第三、四章）；入口：构建
 ## 当前状态（2026-12-29）
 
 
-- **iOS**：现行包 2.2.0/286（已交付，真机终判未报；构建头 `c70c8a6f` ios-simulator L1 判定 failure 未过、静态 15 红待处置，不记已过）（宿主缺口补齐 65 件、编辑页 census 真缺口清零、附件句柄 iOS 注入、组字半拟真+plugins_run、左滑三钮、统一机制分叉根治、CI 静态清账）；判定与包账见 `docs/reports/v2.2.md`。官方插件索引 42 件全官方、示例退役，准备态边界认 `bridge/plugins/OFFICIAL.md`。宿主二三期真源认 `docs/HOST-API-UPGRADE.md`，分端未落地如实标注。交付口径见 `docs/WORKFLOW.md` 3.8。
+- **iOS**：现行包 2.2.0/287（源码 build，已交付包 286；真机终判未报；286 构建头 `c70c8a6f` ios-simulator L1 判定 failure 两景判红+静态 15 红登记 `docs/GATES.md`，`cdfa6672` success 不销账，不记已过）（287 内容账：扩展容器分档 A/B/C/D 双端、分隔线骨架 forge 提交、插件回读序列化整替+输入态自检 1.1.1 新钥重签、胶囊停靠分账、fx 领标实宽、组字判别行、滚动量测补齐——滚动根治待 W13 定稿留位）；287 交付前不得记已发布，判定与包账交付时回填 `docs/reports/v2.2.md`。官方插件索引 42 件全官方、示例退役，准备态边界认 `bridge/plugins/OFFICIAL.md`。宿主二三期真源认 `docs/HOST-API-UPGRADE.md`，分端未落地如实标注。交付口径见 `docs/WORKFLOW.md` 3.8。
 - **Web**：生产戳 `bdaf337e16`（2026-12-29 部署：G2 面整批同步至头 `cdfa6672` Web 面，含宿主 65 件 Web 面、plugin-host/relay、五语新键、core md/slash_spec 骨架直打；verify_rustweb ALL PASS 517 ✓、§68 锁随 `#tag` 改判、体积预算按 §8 公式重定），部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/GATES.md` 5.3，云端浏览器+app 内置浏览器双路端测待主线实跑未验。
 - **天气根治口径（2026-12-28）**：天气为官方插件、插件页单一入口，独立天气页与扩展页独立行退役；坐标/单位/密钥（secret）归天气插件配置，首页天气卡认插件配置、未配置走内置来源。插件联网文案如实分档：有 net 声明为单独授权逐次确认，仅 legacy network 为未声明联网权限。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。

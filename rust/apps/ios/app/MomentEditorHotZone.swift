@@ -1,4 +1,5 @@
-// 编辑热区与滚动面探针（SZ216 拆分自 MomentEditorViewContent，纯搬移）。
+// 编辑热区与滚动面探针（SZ216 拆分自 MomentEditorViewContent，纯搬移；
+// 287 W13 滚动回报段自 ViewContent 迁入保体量锁，纯搬移）。
 import Foundation
 import SwiftUI
 import UIKit
@@ -15,18 +16,25 @@ extension EditorView {
     /// VoiceOver 焦点），故 accessibilityHidden 收口；等价
     /// 功能由块本体既有面承担（BlockRow/MdPreviewView 的
     /// below 落点 + 「编辑」自定义动作），见 AX218-4。
+    /// 行间热区高单源（呈现与派生顶表共读，
+    /// 287 W13）：空段/标题后 0、余 6。
+    func gapHeight(after unit: RunFormation.Unit)
+        -> CGFloat {
+        unit.lastBlock.map({
+            ($0.type == "paragraph"
+                && $0.text.isEmpty)
+                || editor.mdKind(for: $0)
+                    == "heading"
+        }) == true ? 0 : 6
+    }
+
     @ViewBuilder
     func gapHotZone(after unit: RunFormation.Unit)
         -> some View {
         Color.clear
             // 空段行本身即行间留白，其后不再叠
             // 6pt 热区（标题间双份留白根因之一）。
-            .frame(height: unit.lastBlock.map({
-                ($0.type == "paragraph"
-                    && $0.text.isEmpty)
-                    || editor.mdKind(for: $0)
-                        == "heading"
-            }) == true ? 0 : 6)
+            .frame(height: gapHeight(after: unit))
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
             .onTapGesture {
@@ -56,10 +64,20 @@ extension EditorView {
     /// focusBelowMd 栏界截断承接、空栏在栏界位
     /// 新建（focusNewParagraph），不回退全文末
     /// 块跳栏；单列/flow 空切片回退口径不变。
-    func focusHotZone(range: Range<Int>)
+    /// explicitH 非 nil = Lazy 窗口面显式高
+    /// （287 W13：弹性子视图在 LazyVStack 内
+    /// 高度不可判，整页落焦账改由调用方按估
+    /// 高派生显式给值，≥220 下限同旧口径）；
+    /// nil = flow 弹性旧形。
+    func focusHotZone(range: Range<Int>,
+                      explicitH: CGFloat? = nil)
         -> some View {
         Color.clear
-            .frame(minHeight: 220, maxHeight: .infinity)
+            .frame(height: explicitH)
+            .frame(minHeight: explicitH == nil
+                   ? 220 : nil,
+                   maxHeight: explicitH == nil
+                   ? .infinity : nil)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
@@ -91,6 +109,166 @@ extension EditorView {
                 }
                 editor.focusBelowMd(anchor)
             }
+    }
+
+    /// 写入独立 scrollState，发布只失效页眉子树。
+    func updateScrollY(_ y: CGFloat,
+                       column: Int? = nil) {
+        let s = editor.scrollState
+        let mode = ui.wide
+            ? (editor.twoPaneIndependent ? 2 : 1) : 0
+        if s.baseMode != mode {
+            s.baseMode = mode
+            s.baseY = nil
+            s.baseYByCol = [nil, nil]
+            s.colY = [0, 0]
+            s.lastRawByCol = [.nan, .nan]
+            // 旧形态恢复残种清（同形态种子是
+            // 本形态恢复先于首探针落的，保留）。
+            if s.seedMode != mode {
+                s.seedY = [nil, nil, nil]
+            }
+        }
+        // 逐栏账（independent）：基线按栏捕获
+        // （恢复种子加回），页眉量认两栏最大。
+        if mode == 2, let col = column,
+           col == 0 || col == 1 {
+            if s.baseYByCol[col] == nil {
+                s.baseYByCol[col] = y
+                    + (s.seedY[col + 1] ?? 0)
+                s.seedY[col + 1] = nil
+                DiagLog.shared.log(.trace,
+                    "SCROLL base mode=2 col=\(col) "
+                    + "y=\(Int(y))")
+            }
+            let moved = s.lastRawByCol[col].isNaN
+                || abs(y - s.lastRawByCol[col]) > 0.5
+            s.lastRawByCol[col] = y
+            s.colY[col] = max(0,
+                (s.baseYByCol[col] ?? y) - y)
+            let v = max(s.colY[0], s.colY[1])
+            if v > s.maxScrollY { s.maxScrollY = v }
+            if moved {
+                noteUserScrollGesture(
+                    surface: "col\(col)")
+            }
+            if abs(v - s.scrollY) > 0.5 {
+                s.scrollY = v
+                ScrollFrameMeter.shared.noteActivity(
+                    source: "editor-scroll") {
+                    [weak editor] in
+                    Self.scrollPerfContext(editor)
+                }
+            }
+            // 带下内容随任一栏滚动变：最大值未
+            // 变时另一栏动也要重估（旧 bandTrigger
+            // 职责并入本探针，不再双挂）。
+            if moved {
+                StatusBarEngine.shared.inputChanged()
+            }
+            return
+        }
+        if s.baseY == nil {
+            if mode != 2 && y == 0 { return }
+            s.baseY = y + (s.seedY[0] ?? 0)
+            s.seedY[0] = nil
+            DiagLog.shared.log(.trace,
+                "SCROLL base mode=\(mode) y=\(Int(y))")
+        }
+        let v = max(0, (s.baseY ?? y) - y)
+        // SCROLL 轨迹（诊断）：探针原始值变化 ≥24pt
+        // 且距上行 ≥0.3s 才记一行——一次滚动尝试的完
+        // 整轨迹（起点/行程/是否回弹）据此定案。
+        if s.traceY.isNaN
+            || (abs(y - s.traceY) >= 24
+                && Date().timeIntervalSince(s.traceAt) >= 0.3) {
+            s.traceY = y
+            s.traceAt = Date()
+            DiagLog.shared.log(.trace,
+                "SCROLL y=\(Int(y)) base=\(Int(s.baseY ?? -1)) "
+                + "v=\(Int(v))")
+        }
+        if v > s.maxScrollY { s.maxScrollY = v }
+        if abs(v - s.scrollY) > 0.5 {
+            // 手动滚动记账（fix_ios_kb_caret_
+            // visibility）：跟随动画窗外的位置变化
+            // 认用户滚动，键盘帧变跟随据此不抢回；
+            // 窗内变化是跟随自身执行、不记。
+            // 手势分类（fix_ios_kb_avoid_tail 场
+            // 景二）：系统光标揭示滚动/布局调整同
+            // 样改 offset，旧口径一律记手动、守卫
+            // 误挡键盘路补推；只认真实拖拽手势期
+            // （拖拽/追踪/惯性）的位置变化为手动。
+            noteUserScrollGesture(
+                surface: mode == 1 ? "flow" : "single")
+            s.scrollY = v
+            // 滚动帧量测起臂（fix_editor_
+            // scrollperf，L1 编辑面判别）：与状态
+            // 栏重估同点喂，sbEval/sbSample 桶现
+            // 成接线，汇总行 info 导出可见；
+            // 形态账起臂快照一次、逐帧零算。
+            ScrollFrameMeter.shared.noteActivity(
+                source: "editor-scroll") { [weak editor] in
+                Self.scrollPerfContext(editor)
+            }
+            // 状态栏带下内容随滚动变（单列/flow
+            // 探针覆盖形态）：同点送引擎重估，答
+            // 案跟带下实景（fix_statusbar_band_
+            // content）。
+            StatusBarEngine.shared.inputChanged()
+        }
+    }
+
+    /// 滚动偏移探针（页眉紧凑态口径）：1pt 哨兵 +
+    /// onGeometryChange 直读坐标。旧路（0 高视图挂
+    /// 背景 GeometryReader 发 preference）在真机恒
+    /// 报 0——0.9.9/0.9.13 两版日志合证：base 永不
+    /// 捕获、轨迹全灭、maxY 恒定——观测链整体换代。
+    var scrollProbe: some View {
+        scrollProbe(column: nil)
+    }
+
+    /// 逐栏探针（independent 左 0/右 1）：两栏
+    /// 各挂一份，基线分账、页眉认最大值；带区
+    /// 触发职责并入 updateScrollY 逐栏支，旧
+    /// bandTriggerProbe 退役（2026-12-28）。
+    /// 287 W13：Lazy 面（单列/independent）探
+    /// 针挂栈背景层顶锚——背景不随懒行回收，
+    /// 滚动回报不断；恒定偏移由基线捕获吸收。
+    /// flow 仍首子哨兵旧形。
+    func scrollProbe(column: Int?) -> some View {
+        Color.clear
+            .frame(height: 1)
+            .onGeometryChange(for: CGFloat.self) { geo in
+                geo.frame(in: .named("editorScroll")).minY
+            } action: { y in
+                updateScrollY(y, column: column)
+            }
+    }
+
+    /// 手动滚动记账单点（单列/flow/逐栏共用）：
+    /// 只认真实拖拽手势期（拖拽/追踪/惯性）的
+    /// 位置变化，跟随动画窗内不记。
+    func noteUserScrollGesture(surface: String) {
+        // 按面分键（双栏审计）：只认本面滚动
+        // 视图手势，滚另一栏不挡本栏跟随；
+        // 面板开着手动滚本栏同步刷新面板锚。
+        let sv = ui.scrollViewByKey[surface]?.sv
+        let userGesture = sv?.isDragging == true
+            || sv?.isTracking == true
+            || sv?.isDecelerating == true
+        if userGesture,
+           CFAbsoluteTimeGetCurrent()
+            > (ui.followScrollUntilByKey[surface]
+                ?? 0) {
+            ui.userScrollAtByKey[surface] =
+                CFAbsoluteTimeGetCurrent()
+            ui.kbVisibleAtUserScrollByKey[surface]
+                = ui.kbVisible
+            if editor.panelSessionActive {
+                editor.refreshPanelAnchorAfterResize()
+            }
+        }
     }
 }
 

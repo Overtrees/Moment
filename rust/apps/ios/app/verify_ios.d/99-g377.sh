@@ -11,6 +11,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 vc = code("MomentEditorViewContent.swift")
+hz = code("MomentEditorHotZone.swift")
 duo = code("MomentDuoRail.swift")
 men = code("MomentEditorMenus.swift")
 runmap = code("MomentEditorRunMap.swift")
@@ -67,8 +68,11 @@ checks = {
       and "editorContentPad(insets.trailing)" in duo
       and "max(7, Self.phoneRailCenterFromTrailing" in duo
       and "+ 23 + 12 - inset) : 16" in duo
-      and vc.count("duoChrome.editorContentLeadingPad") - 3 == 0
-      and vc.count("duoChrome.editorContentTrailingPad") - 3 == 0
+      # 287 改判：面板锚消费入列，左右令牌
+      # 消费恒等配对（单侧增删即红），不锁绝对数。
+      and vc.count("duoChrome.editorContentLeadingPad")
+          == vc.count("duoChrome.editorContentTrailingPad")
+      and vc.count("duoChrome.editorContentLeadingPad") >= 3
       and ".padding(.leading, 16)" not in vc,
   "edge_70_clearance_12":
       lead - 11 == 0 and trail - 11 == 0 and edge - 70 == 0
@@ -110,10 +114,14 @@ checks = {
       ind.count("ScrollView {") == 2
       and "scrollProbe(column: 0)" in ind
       and "scrollProbe(column: 1)" in ind
-      and 'scrollWinByKey["col0"]' in ind
-      and 'scrollWinByKey["col1"]' in ind
-      and "s.colY[col]" in vc
-      and "max(s.colY[0], s.colY[1])" in vc,
+      # 287 改判（286 整替）：逐栏注册认
+      # EditorScrollSurfaceProbe 分面，旧
+      # scrollWinByKey 窗位账负对照零残留。
+      and 'surface: "col0"' in ind
+      and 'surface: "col1"' in ind
+      and "scrollWinByKey" not in vc
+      and "s.colY[col]" in vc + hz
+      and "max(s.colY[0], s.colY[1])" in vc + hz,
   "mode_reachable_852_flow_single":
       "&& editor.twoPaneIndependent)" in vc
       and "duoChrome.twoPaneVisibleNow(size)" in vc

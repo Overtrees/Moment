@@ -1,7 +1,7 @@
 /* moment-plugin
-{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.1.0","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"LVyvqcKXFUsh4ITpusBFQKrjmA6NqRPqo0+MbQhv3kM=","signature":"EYjmOl7FxSSpUtWwwjqAJvKNRYMfL5Nr97Yvk+CBBfegmJLL69A99upag/k5RyjcixeL7RTBNIOrNdc5NFmdDA==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
+{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.1.1","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"Fb1gcgv0/Kk/TtDbNRChqPiCe9seUvC5P0UJugZ1wVQ=","signature":"g6+Xh7kNMKd5bh7wIKfcNNXmzIvAhyFiumfArxv03xpNr2qOCWC0CxVf9FQNt/z1wr2L5tD1v3iXSTJwmsodDA==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
 */
-// 官方诊断插件：输入态自检 1.1.0。半拟真
+// 官方诊断插件：输入态自检 1.1.1。半拟真
 // 组字模拟（宿主 API 1.1 / 282 宿主）：
 // moment.ui.compose 驱动 setMarkedText
 // 逐字 marked 增长→折行→候选上屏，每拍
@@ -430,7 +430,10 @@
   moment.log("input-selftest " + passed
     + " pass " + failed + " fail "
     + skipped + " skip semiReal=1");
-  return {
+  // 回读认 JSON 文本（1.1.1）：旧宿主
+  // toString 对象不可回读，新宿主字符串
+  // 原文同形，runPayload 解析回嵌。
+  return JSON.stringify({
     healthy: failed === 0,
     semiReal: true,
     disclaimer: "半拟真：程序化 setMarkedText"
@@ -447,5 +450,5 @@
     total: cases.length, cases: cases,
     diagEvidence: evidence,
     manualChecklist: manual, cleanup: cleanup
-  };
+  });
 })()

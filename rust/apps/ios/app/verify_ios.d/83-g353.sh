@@ -10,7 +10,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 bridge = code("MomentBridgeSettings.swift")
-cg = bridge[bridge.index("private var controlGroup"):]
+cg = bridge[bridge.index("private var leftGroup"):]
 cg = cg[:cg.index("private var pageContainerW")]
 order = [cg.index(x) for x in (
     "heroCard", "securityCard",

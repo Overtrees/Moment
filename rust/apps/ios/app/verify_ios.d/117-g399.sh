@@ -134,12 +134,18 @@ checks = {
       and "replaceDocWithBlocks" not in allswift
       and "func collapseNonFocusSelections" in sel
       and "collapseNonFocusSelections" in nav,
-  "f10_chain_by_key":
-      "followChainSeqByKey" in ui
-      and "followChainSeqByKey[surface" in follow
-      and "var followChainSeq:" not in ui
-      and "fallback=marker-miss" in follow
-      and "reason=scroll-unregistered" in follow,
+  # 287 改判（286 整替）：跟随链账认五账分键
+  # （滚动面/手动时刻/手动时键盘/跟随窗/重试），
+  # 旧链序号/marker 回落负对照零残留。
+  "f10_follow_by_key":
+      all(k + "ByKey" in ui and k + "ByKey[surface" in follow
+          for k in ("scrollView", "userScrollAt",
+                    "kbVisibleAtUserScroll",
+                    "followScrollUntil", "followRetryWork"))
+      and "followRetryLeftByKey[surface" in follow
+      and "followChainSeq" not in ui + follow
+      and "fallback=marker-miss" not in follow
+      and "reason=scroll-unregistered" not in follow,
   "f11_anchor_relative":
       "func notePanelAnchor" in scroll
       and "func panelAnchorWindowRect" in scroll
@@ -167,8 +173,8 @@ checks = {
               "refreshPanelAnchorAfterResize")[1]
           + "asyncAfter"),
   "mutation_chain_global_red":
-      "followChainSeqByKey" not in ui.replace(
-          "followChainSeqByKey", "followChainSeq"),
+      "scrollViewByKey" not in ui.replace(
+          "scrollViewByKey", "scrollView"),
 }
 for k, v in checks.items():
     print(k + "=" + ("1" if v else "0"))

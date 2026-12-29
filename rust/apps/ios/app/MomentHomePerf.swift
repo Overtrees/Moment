@@ -23,19 +23,45 @@ import UIKit
 // 器/系统），如实标 unattributed、不许拿桶外推定罪。
 
 /// 工作分桶单点：measure 包一段工作、add 记一段已量
-/// 好的耗时。无会话在臂时仅维护极小计数、开销可忽略。
+/// 好的耗时、count 只记次数（缓存命中等零耗时事件）。
+/// 无会话在臂时 measure 直通 body、零时间读（287
+/// W9：原子面 draw/measure 与 MdBlockView body 都是
+/// 逐帧热路，未起臂不许为量测付计时税；桶本就只在
+/// 会话内入账，门控前后账面恒等）。
 enum ScrollPerfBuckets {
+    static var isArmed: Bool {
+        ScrollFrameMeter.shared.isArmed
+    }
+
     static func add(_ name: String, seconds: Double) {
         ScrollFrameMeter.shared.addBucket(
             name, seconds: seconds)
     }
 
+    static func count(_ name: String) {
+        ScrollFrameMeter.shared.addCount(name)
+    }
+
     static func measure<T>(_ name: String,
                            _ body: () -> T) -> T {
+        guard isArmed else { return body() }
         let t0 = CFAbsoluteTimeGetCurrent()
         let result = body()
         add(name, seconds: CFAbsoluteTimeGetCurrent() - t0)
         return result
+    }
+
+    /// 分段计时戳（单函数内 measure/draw 两段分桶
+    /// 用）：未起臂回 nil、addStamp 空转，全程零
+    /// 时间读；起臂才读表入桶。
+    static func stamp() -> CFTimeInterval? {
+        isArmed ? CFAbsoluteTimeGetCurrent() : nil
+    }
+
+    static func addStamp(_ name: String,
+                         since t0: CFTimeInterval?) {
+        guard let t0 else { return }
+        add(name, seconds: CFAbsoluteTimeGetCurrent() - t0)
     }
 }
 
@@ -87,11 +113,17 @@ final class ScrollFrameMeter: NSObject {
     private var longWorkTotal = 0.0
     private var longCount = 0
     private var lastSnapshot = Snapshot()
-    /// 会话上下文真值供给（编辑页滚动判别
-    /// fix_editor_scrollperf）：起臂时存闭包、
-    /// 收口时取一次（字符数/块数），逐帧零计算；
-    /// 弱捕获供给方，供给方已释放则记空。
-    private var contextProvider: (() -> String)?
+    /// 会话上下文快照（编辑页滚动判别
+    /// fix_editor_scrollperf）：起臂时求值一次存
+    /// 串（字符/块/原子计数与形态标记），逐帧零
+    /// 计算。287 W9 改起臂快照：旧形态存闭包收
+    /// 口求值，用户滚完即退出编辑页则弱捕获已释
+    /// 放、会话行丢形态账（286 阳台篇会话无从
+    /// 辨认即此）；滚动期不编辑，起臂值即会话形
+    /// 态真值。
+    private var contextSnapshot = ""
+
+    var isArmed: Bool { active }
 
     private override init() { super.init() }
 
@@ -108,18 +140,28 @@ final class ScrollFrameMeter: NSObject {
         frameBuckets[name, default: 0] += ms
     }
 
+    /// 纯计数入账（atomHit 缓存命中）：只涨
+    /// count、不进帧桶毫秒账，长帧构成不被零耗
+    /// 时事件污染；会话汇总 buckets 行可读 n。
+    func addCount(_ name: String) {
+        guard active else { return }
+        var s = sessionBuckets[name] ?? BucketStat()
+        s.count += 1
+        sessionBuckets[name] = s
+    }
+
     // MARK: - 会话生命周期
 
     /// 滚动活动心跳（首页 noteHomeScrolled / 编辑页
     /// updateScrollY 两单点喂）：无会话则起臂，有会话
     /// 则续命。开销 = 一次时间读 + 比较。context 仅
-    /// 起臂拍存下、收口取一次，不逐帧求值。
+    /// 起臂求值一次存快照，不逐帧求值。
     func noteActivity(source: String,
                       context: (() -> String)? = nil) {
         let now = CFAbsoluteTimeGetCurrent()
         lastActivity = now
         if !active {
-            contextProvider = context
+            contextSnapshot = context?() ?? ""
             begin(source: source)
         }
     }
@@ -179,7 +221,26 @@ final class ScrollFrameMeter: NSObject {
             let perFrame = s.frames > 0
                 ? (sbEval?.totalMs ?? 0)
                     / Double(s.frames) : 0
-            let ctx = contextProvider?() ?? ""
+            let ctx = contextSnapshot
+            // 原子面分桶显式字段（287 W9，锁决策
+            // = 原子密集篇长帧残差中原子绘制/测量/
+            // 块面 body 重演各占多少）：桶缺席也记
+            // 0，零值可读不靠 buckets 行缺席推断。
+            // atomMeasure/atomDraw = 行内原子面文
+            // 本测量/栅格绘制（缓存未命中才有），
+            // atomHitN = 缓存命中数，mdBody = 块级
+            // MD 面（表/公式/代码/引用/callout 等）
+            // SwiftUI body 构造合计（逐 kind 明细
+            // 在 buckets 行 mdBody-<kind>）。
+            let atomMeasure = s.buckets["atomMeasure"]
+            let atomDraw = s.buckets["atomDraw"]
+            let atomHit = s.buckets["atomHit"]
+            let mdBody = s.buckets.filter {
+                $0.key.hasPrefix("mdBody-")
+            }.values.reduce(
+                (ms: 0.0, n: 0)) {
+                ($0.ms + $1.totalMs, $0.n + $1.count)
+            }
             DiagLog.shared.log(.info,
                 "SCROLLPERF session src=\(source) "
                 + "frames=\(s.frames) gt16=\(s.gt16) "
@@ -200,6 +261,15 @@ final class ScrollFrameMeter: NSObject {
                 + "\(fmtMs(longWorkTotal)) "
                 + "longResidMs="
                 + "\(fmtMs(max(0, longMsTotal - longWorkTotal))) "
+                + "atomMeasureMs="
+                + "\(fmtMs(atomMeasure?.totalMs ?? 0)) "
+                + "atomMeasureN=\(atomMeasure?.count ?? 0) "
+                + "atomDrawMs="
+                + "\(fmtMs(atomDraw?.totalMs ?? 0)) "
+                + "atomDrawN=\(atomDraw?.count ?? 0) "
+                + "atomHitN=\(atomHit?.count ?? 0) "
+                + "mdBodyMs=\(fmtMs(mdBody.ms)) "
+                + "mdBodyN=\(mdBody.n) "
                 + (ctx.isEmpty ? "" : ctx + " ")
                 + "buckets \(bucketSummary(s.buckets))")
         } else {
@@ -212,7 +282,7 @@ final class ScrollFrameMeter: NSObject {
                 + "peakWork=\(fmtMs(s.peakWorkMs)) "
                 + "buckets \(bucketSummary(s.buckets))")
         }
-        contextProvider = nil
+        contextSnapshot = ""
     }
 
     @objc private func tick(_ l: CADisplayLink) {
@@ -242,8 +312,15 @@ final class ScrollFrameMeter: NSObject {
             }
             let resid = max(0, dtMs - sum)
             parts.append("unattributed=\(fmtMs(resid))")
-            DiagLog.shared.log(.trace,
+            // 长帧构成行分面（287 W9）：带 src，
+            // 编辑面升 info 导出可见（trace 导出不
+            // 可见，逐帧 atomMeasure/atomDraw/
+            // mdBody-* 与残差构成须随导出读到）；
+            // 每会话上限 20 行不变，首页维持 trace。
+            DiagLog.shared.log(
+                source == "editor-scroll" ? .info : .trace,
                 "SCROLLPERF frame ms=\(fmtMs(dtMs)) "
+                + "src=\(source) "
                 + parts.joined(separator: " "))
         }
         frameBuckets.removeAll()

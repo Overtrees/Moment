@@ -1581,8 +1581,8 @@ else
 fi
 # J1-2 热区整页化：固定 220 高旧形零残留、弹性热区 + 三形态 minHeight 占位账在位（线N改判：占位账认editorTopPadNow/editorBottomPad令牌派生，硬编195/179退役）。
 if census @f "$SRC" 'frame(height: 220)' A @f "$EVIEWALL" 'frame(height: 220)' A \
-   'minHeight: 220, maxHeight: .infinity' P '- editorTopPadNow' P 'editorBottomPad(dual: false)' P \
-   'let colMinH = max(0, ui.viewH' P 'editorBottomPad(dual: true)' P 'minH: max(0, colMinH - 7)' =2 \
+   '? 220 : nil' P 'explicitH: CGFloat? = nil' P '- editorTopPadNow' P 'editorBottomPad(dual: false)' P \
+   'let colMinH = max(0, ui.viewH' P 'editorBottomPad(dual: true)' P 'minContentH: max(0, colMinH - 7)' =2 \
    'EDIT canvas focus ->' P; then
   ok "J1-2 整页落焦（弹性热区 + 三形态占位账）"
 else

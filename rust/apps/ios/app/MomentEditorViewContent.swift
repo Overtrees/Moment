@@ -50,9 +50,14 @@ extension EditorView {
             // 旧形 VStack(spacing: 6) 的间隙属容器、无命中面，
             // 点块间空白无任何响应（原生端「这块基本无效」
             // 的根因之一）。
-            VStack(alignment: .leading, spacing: 0) {
-                scrollProbe
-                    .padding(.bottom, 6)
+            // 287 W13 窗口化整替：VStack 全行常驻
+            // → LazyVStack 只物化可见±预取行（原
+            // 子面 CA 提交/差分残差根治序①）。探
+            // 针移背景层（懒回收不吞滚动回报）、
+            // 首行前 7pt（探针 1+6）并入顶距、热
+            // 区显式高认估高派生账，行顶坐标与旧
+            // 形逐点同账。
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rowUnits(for: editor.blocks)
                         .enumerated()), id: \.element.key) {
                     _, unit in
@@ -91,10 +96,27 @@ extension EditorView {
                             editor.retryAttachImport(job)
                         })
                 }
-                focusHotZone(
-                    range: 0..<editor.blocks.count)
+                focusHotZone(range: 0..<editor.blocks.count,
+                    explicitH: hotZoneH(
+                        units: rowUnits(
+                            for: editor.blocks),
+                        minContentH: max(0, ui.viewH
+                            - editorTopPadNow
+                            - duoChrome
+                                .editorBottomPad(
+                                    dual: false)
+                            + 4) - 7))
                 backlinksSection
                     .padding(.top, 6)
+            }
+            .background(alignment: .top) {
+                scrollProbe(column: nil)
+            }
+            .onAppear {
+                ui.scrollToUnitByKey["single"] = {
+                    key in
+                    proxy.scrollTo(key, anchor: .top)
+                }
             }
             // 自检驱动注册（U4a）：滚动面锚点挂单
             // 列内容——宿主视图沿 superview 链即达
@@ -131,12 +153,12 @@ extension EditorView {
             .frame(minHeight: max(0, ui.viewH
                 - editorTopPadNow
                 - duoChrome.editorBottomPad(dual: false)
-                + 4),
+                - 3),
                    alignment: .top)
             .padding(.leading, duoChrome.editorContentLeadingPad)
             .padding(.trailing,
                      duoChrome.editorContentTrailingPad)
-            .padding(.top, editorTopPadNow)
+            .padding(.top, editorTopPadNow + 7)
             .padding(.bottom,
                 duoChrome.editorBottomPad(dual: false))
             // 块顶表单系（线E F4）：内容根坐标
@@ -257,22 +279,60 @@ extension EditorView {
         return nil
     }
 
+    /// Lazy 面热区显式高派生（287 W13）：整
+    /// 页落焦账 minContentH 扣行估高/gap/导入
+    /// 占位/反向链接估高，余量归热区，下限
+    /// 220 与旧弹性口径同值。内容超视口时恒
+    /// 220；短篇行全物化实测后估高即实高、
+    /// 账面收敛。
+    func hotZoneH(units: [RunFormation.Unit],
+                  minContentH: CGFloat,
+                  tail: Bool = true) -> CGFloat {
+        var used: CGFloat = 0
+        for unit in units {
+            used += RowEstimate.unitHeight(unit)
+                + gapHeight(after: unit)
+        }
+        if tail {
+            used += CGFloat(
+                editor.pendingImports.count) * 56
+        }
+        if tail, !ui.backlinks.isEmpty {
+            used += 66 + CGFloat(ui.backlinks.count)
+                * 44
+        }
+        return max(220, minContentH - used)
+    }
+
     @ViewBuilder
     func rowView(_ unit: RunFormation.Unit)
         -> some View {
         // 全选单一真源=系统选区样式（用户
         // 2026-12-22 定性）：虚拟覆盖轨退役，
         // 各宿主原生全选绘制、手柄可拖。
-        Group {
-            switch unit {
-            case .run(let blocks):
-                RunRow(editor: editor, blocks: blocks)
-            case .listRun(let host):
-                RunRow(editor: editor, listHost: host)
-            case .single(let block):
-                BlockRow(editor: editor, block: block)
+        // 287 W13 等值短路：行壳认 RowSnap 值
+        // 差分，未变行跳过 body（帧/背景等外层
+        // 修饰仍由父级同拍更新）。
+        EquatableRow(
+            snap: RowSnap.make(
+                unit: unit, editor: editor,
+                findTargetKey: ui.findTargetKey,
+                dark: colorScheme == .dark)) {
+            Group {
+                switch unit {
+                case .run(let blocks):
+                    RunRow(editor: editor,
+                           blocks: blocks)
+                case .listRun(let host):
+                    RunRow(editor: editor,
+                           listHost: host)
+                case .single(let block):
+                    BlockRow(editor: editor,
+                             block: block)
+                }
             }
         }
+        .equatable()
     }
 
     // ── 编辑页共享段（单列/双栏共用） ──────────────
@@ -281,183 +341,61 @@ extension EditorView {
     /// independent）切换即作废重捕，防跨形态污染；
     /// 守卫二：单列/flow 下探针真实静止值远大于 0，
     /// 首帧的偏好默认值 0 不作数、防竞态锁错基线。
-    /// 写入独立 scrollState，发布只失效页眉子树。
-    func updateScrollY(_ y: CGFloat,
-                       column: Int? = nil) {
-        let s = editor.scrollState
-        let mode = ui.wide
-            ? (editor.twoPaneIndependent ? 2 : 1) : 0
-        if s.baseMode != mode {
-            s.baseMode = mode
-            s.baseY = nil
-            s.baseYByCol = [nil, nil]
-            s.colY = [0, 0]
-            s.lastRawByCol = [.nan, .nan]
-            // 旧形态恢复残种清（同形态种子是
-            // 本形态恢复先于首探针落的，保留）。
-            if s.seedMode != mode {
-                s.seedY = [nil, nil, nil]
-            }
+    /// 滚动会话形态账单点（287 W9）：起臂时求
+    /// 值一次（ScrollFrameMeter 快照存串），逐
+    /// 帧零算。chars/blocks/cards 沿旧口径；
+    /// atoms = 行内原子面数（isInlineAtom 真面
+    /// 口径）、faceBlocks = 块级面块数（引用/
+    /// callout/代码/公式/表格/分隔线）、
+    /// atomBlocks = 含原子或块面的块数（去重）、
+    /// images = 图块数。atomDense 标记定义 =
+    /// atomBlocks 占半数以上且无图无卡——286
+    /// 阳台篇（23 块原子密集无图）形态在会话行
+    /// 一眼可辨、与纯文本篇对照分账，不靠事后
+    /// 猜篇。双栏/单列两起臂点共用本单点防漂移。
+    static func scrollPerfContext(
+        _ editor: EditorModel?) -> String {
+        guard let editor else { return "" }
+        let blocks = editor.blocks
+        let chars = blocks.reduce(0) {
+            $0 + EditorModel.plainText(of: $1).count
         }
-        // 逐栏账（independent）：基线按栏捕获
-        // （恢复种子加回），页眉量认两栏最大。
-        if mode == 2, let col = column,
-           col == 0 || col == 1 {
-            if s.baseYByCol[col] == nil {
-                s.baseYByCol[col] = y
-                    + (s.seedY[col + 1] ?? 0)
-                s.seedY[col + 1] = nil
-                DiagLog.shared.log(.trace,
-                    "SCROLL base mode=2 col=\(col) "
-                    + "y=\(Int(y))")
-            }
-            let moved = s.lastRawByCol[col].isNaN
-                || abs(y - s.lastRawByCol[col]) > 0.5
-            s.lastRawByCol[col] = y
-            s.colY[col] = max(0,
-                (s.baseYByCol[col] ?? y) - y)
-            let v = max(s.colY[0], s.colY[1])
-            if v > s.maxScrollY { s.maxScrollY = v }
-            if moved {
-                noteUserScrollGesture(
-                    surface: "col\(col)")
-            }
-            if abs(v - s.scrollY) > 0.5 {
-                s.scrollY = v
-                ScrollFrameMeter.shared.noteActivity(
-                    source: "editor-scroll") {
-                    [weak editor] in
-                    guard let editor else { return "" }
-                    let chars = editor.blocks.reduce(0) {
-                        $0 + EditorModel.plainText(
-                            of: $1).count
-                    }
-                    let cards = editor.blocks.filter {
-                        $0.type.contains("Card")
-                            || $0.type == "image"
-                            || $0.type == "gallery"
-                    }.count
-                    return "chars=\(chars) "
-                        + "blocks=\(editor.blocks.count) "
-                        + "cards=\(cards)"
-                }
-            }
-            // 带下内容随任一栏滚动变：最大值未
-            // 变时另一栏动也要重估（旧 bandTrigger
-            // 职责并入本探针，不再双挂）。
-            if moved {
-                StatusBarEngine.shared.inputChanged()
-            }
-            return
+        let cards = blocks.filter {
+            $0.type.contains("Card")
+                || $0.type == "image"
+                || $0.type == "gallery"
+        }.count
+        let images = blocks.filter {
+            $0.type == "image"
+                || $0.type == "gallery"
+                || $0.type == "imgTextCard"
+        }.count
+        let faceTypes: Set<String> = [
+            "quote", "callout", "codeBlock",
+            "mathBlock", "table", "divider",
+        ]
+        var atoms = 0
+        var faceBlocks = 0
+        var atomBlocks = 0
+        for b in blocks {
+            let n = b.runs.filter { r in
+                (r["_atom"] as? [String: Any]).map {
+                    BlockState.isInlineAtom($0)
+                } ?? false
+            }.count
+            atoms += n
+            let isFace = faceTypes.contains(b.type)
+            if isFace { faceBlocks += 1 }
+            if n > 0 || isFace { atomBlocks += 1 }
         }
-        if s.baseY == nil {
-            if mode != 2 && y == 0 { return }
-            s.baseY = y + (s.seedY[0] ?? 0)
-            s.seedY[0] = nil
-            DiagLog.shared.log(.trace,
-                "SCROLL base mode=\(mode) y=\(Int(y))")
-        }
-        let v = max(0, (s.baseY ?? y) - y)
-        // SCROLL 轨迹（诊断）：探针原始值变化 ≥24pt
-        // 且距上行 ≥0.3s 才记一行——一次滚动尝试的完
-        // 整轨迹（起点/行程/是否回弹）据此定案。
-        if s.traceY.isNaN
-            || (abs(y - s.traceY) >= 24
-                && Date().timeIntervalSince(s.traceAt) >= 0.3) {
-            s.traceY = y
-            s.traceAt = Date()
-            DiagLog.shared.log(.trace,
-                "SCROLL y=\(Int(y)) base=\(Int(s.baseY ?? -1)) "
-                + "v=\(Int(v))")
-        }
-        if v > s.maxScrollY { s.maxScrollY = v }
-        if abs(v - s.scrollY) > 0.5 {
-            // 手动滚动记账（fix_ios_kb_caret_
-            // visibility）：跟随动画窗外的位置变化
-            // 认用户滚动，键盘帧变跟随据此不抢回；
-            // 窗内变化是跟随自身执行、不记。
-            // 手势分类（fix_ios_kb_avoid_tail 场
-            // 景二）：系统光标揭示滚动/布局调整同
-            // 样改 offset，旧口径一律记手动、守卫
-            // 误挡键盘路补推；只认真实拖拽手势期
-            // （拖拽/追踪/惯性）的位置变化为手动。
-            noteUserScrollGesture(
-                surface: mode == 1 ? "flow" : "single")
-            s.scrollY = v
-            // 滚动帧量测起臂（fix_editor_
-            // scrollperf，L1 编辑面判别）：与状态
-            // 栏重估同点喂，sbEval/sbSample 桶现
-            // 成接线，汇总行 info 导出可见；
-            // chars/blocks 收口取一次、逐帧零算。
-            ScrollFrameMeter.shared.noteActivity(
-                source: "editor-scroll") { [weak editor] in
-                guard let editor else { return "" }
-                let chars = editor.blocks.reduce(0) {
-                    $0 + EditorModel.plainText(of: $1).count
-                }
-                let cards = editor.blocks.filter {
-                    $0.type.contains("Card")
-                        || $0.type == "image"
-                        || $0.type == "gallery"
-                }.count
-                return "chars=\(chars) "
-                    + "blocks=\(editor.blocks.count) "
-                    + "cards=\(cards)"
-            }
-            // 状态栏带下内容随滚动变（单列/flow
-            // 探针覆盖形态）：同点送引擎重估，答
-            // 案跟带下实景（fix_statusbar_band_
-            // content）。
-            StatusBarEngine.shared.inputChanged()
-        }
-    }
-
-    /// 滚动偏移探针（页眉紧凑态口径）：1pt 哨兵 +
-    /// onGeometryChange 直读坐标。旧路（0 高视图挂
-    /// 背景 GeometryReader 发 preference）在真机恒
-    /// 报 0——0.9.9/0.9.13 两版日志合证：base 永不
-    /// 捕获、轨迹全灭、maxY 恒定——观测链整体换代。
-    var scrollProbe: some View {
-        scrollProbe(column: nil)
-    }
-
-    /// 逐栏探针（independent 左 0/右 1）：两栏
-    /// 各挂一份，基线分账、页眉认最大值；带区
-    /// 触发职责并入 updateScrollY 逐栏支，旧
-    /// bandTriggerProbe 退役（2026-12-28）。
-    func scrollProbe(column: Int?) -> some View {
-        Color.clear
-            .frame(height: 1)
-            .onGeometryChange(for: CGFloat.self) { geo in
-                geo.frame(in: .named("editorScroll")).minY
-            } action: { y in
-                updateScrollY(y, column: column)
-            }
-    }
-
-    /// 手动滚动记账单点（单列/flow/逐栏共用）：
-    /// 只认真实拖拽手势期（拖拽/追踪/惯性）的
-    /// 位置变化，跟随动画窗内不记。
-    func noteUserScrollGesture(surface: String) {
-        // 按面分键（双栏审计）：只认本面滚动
-        // 视图手势，滚另一栏不挡本栏跟随；
-        // 面板开着手动滚本栏同步刷新面板锚。
-        let sv = ui.scrollViewByKey[surface]?.sv
-        let userGesture = sv?.isDragging == true
-            || sv?.isTracking == true
-            || sv?.isDecelerating == true
-        if userGesture,
-           CFAbsoluteTimeGetCurrent()
-            > (ui.followScrollUntilByKey[surface]
-                ?? 0) {
-            ui.userScrollAtByKey[surface] =
-                CFAbsoluteTimeGetCurrent()
-            ui.kbVisibleAtUserScrollByKey[surface]
-                = ui.kbVisible
-            if editor.panelSessionActive {
-                editor.refreshPanelAnchorAfterResize()
-            }
-        }
+        let dense = !blocks.isEmpty
+            && atomBlocks * 2 >= blocks.count
+            && images == 0 && cards == 0
+        return "chars=\(chars) blocks=\(blocks.count) "
+            + "cards=\(cards) images=\(images) "
+            + "atoms=\(atoms) faceBlocks=\(faceBlocks) "
+            + "atomBlocks=\(atomBlocks) "
+            + "atomDense=\(dense ? 1 : 0)"
     }
 
     /// 反向链接区（Web .wiki-backlinks 口径）：宽
@@ -511,17 +449,20 @@ extension EditorView {
         }
     }
 
-    /// 一栏块列（双栏渲染单元）：栏尾恒挂本栏落焦热
-    /// 区（解析本栏末文本块）；反向链接只挂文档末栏
-    /// （showBacklinks）。minH > 0 时栏内容撑满栏高
-    /// （independent 栏内独立滚动的整页落焦账）。
+    /// 一栏行集（双栏渲染单元，287 W13 拆分）：
+    /// 栏尾恒挂本栏落焦热区；反向链接只挂文档
+    /// 末栏。hotH 非 nil = independent Lazy 面
+    /// 显式热区高，nil = flow 弹性旧形。容器由
+    /// 调用方定（flow VStack / independent
+    /// LazyVStack 直挂栏 ScrollView 窗口化；
+    /// flow 栏嵌 HStack 内懒栈尺寸未证、保留
+    /// VStack 登记排期，等值短路同享）。
     @ViewBuilder
-    func blockColumn(_ range: Range<Int>,
-                             minH: CGFloat = 0,
-                             showBacklinks: Bool = false,
-                             alignLeading: Bool = false)
+    func columnRows(_ range: Range<Int>,
+                    showBacklinks: Bool = false,
+                    alignLeading: Bool = false,
+                    hotH: CGFloat? = nil)
         -> some View {
-        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rowUnits(
                 for: Array(editor.blocks[range]))
                     .enumerated()), id: \.element.key) {
@@ -565,13 +506,18 @@ extension EditorView {
                         })
                 }
             }
-            focusHotZone(range: range)
+            focusHotZone(range: range,
+                         explicitH: hotH)
             if showBacklinks {
                 backlinksSection
                     .padding(.top, 6)
             }
-        }
-        .frame(minHeight: minH, alignment: .top)
+    }
+
+    /// 栏环境注入单点（媒体限高+wiki 点按，
+    /// flow/independent 两容器共用防漂移）。
+    func columnEnv<V: View>(_ v: V) -> some View {
+        v
         // 媒体限高注入（谓词 DuoChrome 单点，
         // 两栏同注、顶对齐/页眉令牌不动）。
         .environment(\.dualNarrowMediaCap,
@@ -593,6 +539,46 @@ extension EditorView {
                     "WIKI nav '\(target)' miss src=editor-nav")
             }
         }
+    }
+
+    /// flow 栏容器（VStack 旧形，见 columnRows
+    /// 登记注）。
+    @ViewBuilder
+    func blockColumn(_ range: Range<Int>,
+                     minH: CGFloat = 0,
+                     showBacklinks: Bool = false,
+                     alignLeading: Bool = false)
+        -> some View {
+        columnEnv(
+            VStack(alignment: .leading, spacing: 0) {
+                columnRows(range,
+                           showBacklinks: showBacklinks,
+                           alignLeading: alignLeading)
+            }
+            .frame(minHeight: minH, alignment: .top))
+    }
+
+    /// independent 栏容器（287 W13）：LazyVStack
+    /// 直挂栏 ScrollView 只物化可见行；热区显
+    /// 式高认整页落焦账 minContentH 派生。
+    @ViewBuilder
+    func lazyBlockColumn(_ range: Range<Int>,
+                         minContentH: CGFloat,
+                         showBacklinks: Bool = false)
+        -> some View {
+        columnEnv(
+            LazyVStack(alignment: .leading,
+                       spacing: 0) {
+                columnRows(
+                    range,
+                    showBacklinks: showBacklinks,
+                    alignLeading: true,
+                    hotH: hotZoneH(
+                        units: rowUnits(for: Array(
+                            editor.blocks[range])),
+                        minContentH: minContentH,
+                        tail: showBacklinks))
+            })
     }
 
     /// 宽屏判定同步（Web 媒体查询口径）：进入宽屏且为
@@ -697,18 +683,28 @@ extension EditorView {
             HStack(alignment: .top, spacing: 0) {
                 ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
+                    // 287 W13：栏 LazyVStack 直挂
+                    // 窗口化，探针移背景、探针 7pt
+                    // 并入顶距（行顶账不变）。
+                    lazyBlockColumn(
+                        0..<b,
+                        minContentH: max(0, colMinH - 7),
+                        showBacklinks: b >= n)
+                    .frame(minHeight: max(0, colMinH - 7),
+                           alignment: .top)
+                    .background(alignment: .top) {
                         scrollProbe(column: 0)
-                        // 左栏外层多探针 1 + 间距 6，
-                        // minH 相应扣 7 保账平。
-                        blockColumn(0..<b,
-                                    minH: max(0, colMinH - 7),
-                                    showBacklinks: b >= n,
-                                    alignLeading: true)
+                    }
+                    .onAppear {
+                        ui.scrollToUnitByKey["col0"] = {
+                            key in
+                            proxy.scrollTo(key,
+                                           anchor: .top)
+                        }
                     }
                     .padding(.trailing, half)
                     .padding(.top,
-                             editorTopPadNow)
+                             editorTopPadNow + 7)
                     .padding(.bottom,
                         duoChrome.editorBottomPad(dual: true))
                     .coordinateSpace(
@@ -760,20 +756,27 @@ extension EditorView {
                              duoChrome.dividerBottomInset)
                 ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading,
-                           spacing: 6) {
+                    // 右栏同左栏 Lazy/探针账，
+                    // 两栏首块顶对齐不变。
+                    lazyBlockColumn(
+                        b..<n,
+                        minContentH: max(0, colMinH - 7),
+                        showBacklinks: b < n)
+                    .frame(minHeight: max(0, colMinH - 7),
+                           alignment: .top)
+                    .background(alignment: .top) {
                         scrollProbe(column: 1)
-                        // 右栏同左栏探针账：多探针
-                        // 1 + 间距 6，minH 扣 7 保平，
-                        // 两栏首块顶对齐不变。
-                        blockColumn(b..<n,
-                                    minH: max(0, colMinH - 7),
-                                    showBacklinks: b < n,
-                                    alignLeading: true)
+                    }
+                    .onAppear {
+                        ui.scrollToUnitByKey["col1"] = {
+                            key in
+                            proxy.scrollTo(key,
+                                           anchor: .top)
+                        }
                     }
                         .padding(.leading, half)
                         .padding(.top,
-                                 editorTopPadNow)
+                                 editorTopPadNow + 7)
                         .padding(.bottom,
                             duoChrome.editorBottomPad(dual: true))
                         .coordinateSpace(
@@ -865,6 +868,12 @@ extension EditorView {
                 }
                 .background(EditorScrollSurfaceProbe(
                     surface: "flow", ui: ui))
+                .onAppear {
+                    ui.scrollToUnitByKey["flow"] = {
+                        key in
+                        proxy.scrollTo(key, anchor: .top)
+                    }
+                }
                 .frame(maxWidth: 1440)
             }
             // flow 分隔线浮层（线E F5）：与

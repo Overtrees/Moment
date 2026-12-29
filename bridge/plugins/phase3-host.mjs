@@ -429,9 +429,15 @@ export function aiGateDecision(ctx, args) {
 // config 镜像；凭据槽指向 secret 仍由
 // manifest 侧全核）。configLayout 只排
 // 呈现结构、不扩权限，不进 permissionDiff
-// （改排版不触发重勾授权）。
+// （改排版不触发重勾授权）。索引专属字段
+// （minHost/nameI18n/descriptionI18n，
+// manifest 本体不承载）认携带清单：opts
+// 明示优先、manifest 次之、opts.prev 旧
+// 条目兜底携带——publish 整替旧条目时不
+// 丢宿主门与五语展示（2026-12-29 修）。
 export function indexEntry(manifest, opts) {
   const o = opts || {};
+  const prev = o.prev || {};
   validateConfig(manifest.config);
   validateConfigLayout(manifest);
   validatePhase3(manifest);
@@ -440,7 +446,8 @@ export function indexEntry(manifest, opts) {
     version: manifest.version,
     apiVersion: manifest.apiVersion,
     author: manifest.author,
-    description: o.description || "",
+    description: o.description
+      || prev.description || "",
     tools: [...(manifest.tools || [])],
     publicKey: manifest.publicKey || "",
     url: o.url || "",
@@ -449,9 +456,13 @@ export function indexEntry(manifest, opts) {
   for (const f of ["icon", "uiDrive", "network",
       "net", "config", "configLayout", "share",
       "contributes", "triggers", "ai",
-      "nameI18n", "descriptionI18n"]) {
+      "minHost", "nameI18n",
+      "descriptionI18n"]) {
     const v = o[f] !== undefined ? o[f]
-      : manifest[f];
+      : manifest[f] !== undefined ? manifest[f]
+      : ["minHost", "nameI18n",
+          "descriptionI18n"].includes(f)
+        ? prev[f] : undefined;
     if (v !== undefined
         && !(Array.isArray(v) && !v.length))
       entry[f] = structuredClone(v);
