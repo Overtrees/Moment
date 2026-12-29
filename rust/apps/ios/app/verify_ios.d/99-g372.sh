@@ -132,7 +132,9 @@ checks = {
       # 提亮退役）：iOS 内容档合成圆面、
       # 筛选卡 glassCard 同源；Web glass-
       # content 令牌+滤镜，实色/无滤镜回潮红。
-      "GlassCompositeFace(shape: Circle())"
+      "GlassCompositeFace("  # 2026-12-29 波0去玻璃改判：刷新控件圆面分类 control 豁免
+          in fl[fl.find("storeRefreshButton"):]
+      and "face: .control"
           in fl[fl.find("storeRefreshButton"):]
       and "T.cardBg" not in fl[fl.find(
           "storeRefreshButton"):]
@@ -151,10 +153,14 @@ checks = {
           panel.find("refresh-store"):
           panel.find("refresh-store") + 700],
   "refresh_glass_mutation_red":
-      "GlassCompositeFace(shape: Circle())"
+      "GlassCompositeFace("  # 2026-12-29 波0去玻璃改判：刷新控件圆面分类 control 豁免
+          in fl[fl.find("storeRefreshButton"):]
+      and "face: .control"
           not in fl[fl.find(
               "storeRefreshButton"):].replace(
-              "GlassCompositeFace(shape: Circle())",
+              "GlassCompositeFace("  # 2026-12-29 波0去玻璃改判：刷新控件圆面分类 control 豁免
+          in fl[fl.find("storeRefreshButton"):]
+      and "face: .control",
               "Circle().fill(T.cardBg)")
       and "var(--glass-content-bg)" not in panel[
           panel.find("refresh-store"):

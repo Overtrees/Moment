@@ -2195,7 +2195,7 @@ if "pendingSelectionLength = seed.count" not in seg:
     problems.append("seed not selected")
 if "$文字$" in model:
     problems.append("stale $ placeholder residue")
-face = open("MomentMdFace.swift", encoding="utf-8").read()
+face = open("MomentMdFaceTokens.swift", encoding="utf-8").read()  # 2026-12-29 SZ216拆分改判
 _lad = re.search(
     r"mdFaceHeadingSize\(level: Int\)\s*-> CGFloat \{([^}]*)\}",
     face)

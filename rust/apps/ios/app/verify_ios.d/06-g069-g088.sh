@@ -1099,12 +1099,15 @@ fi
 # GlassFace + 启动 Diag 决策行；负对照：旧 .regular 静置形清零。
 # 2026-12-23 收敛：GlassCompositeFace 系统支恒不可达整替删除，系统玻璃
 # 只认 GlassCard 控件直挂一支，shape.fill(Color.clear) 玻璃形清零（AF）。
+# 改判（2026-12-29 波0去玻璃 §13）：面分类 content/control 单点入 GlassCard，
+# 开关开 content 支实色整替（solidContent 门控系统玻璃支不可达）、control/
+# 导航两态不变，GLASS 决策行带 contentGlass=off/on；关态本锁判据逐字不变。
 if census @e GCSEG "$GCSEG" 'GlassFace.usesSystemGlass(control: control)' PF \
    'content.glassEffect(' PF '.regular.interactive(),' PF \
    'systemGlass: systemGlass' PF 'var systemGlass: Bool = true' PF \
    'shape.fill(Color.clear)' AF 'if control, #available' PF \
    '.regular,' AF \
-   && census @f "$TOKENS" 'enum GlassFace' PF 'GLASS branch=' PF 'reduceTransparency=' PF; then
+   && census @f "$TOKENS" 'enum GlassFace' PF 'GLASS branch=' PF 'reduceTransparency=' PF 'contentGlass=' PF 'enum GlassFaceKind' PF 'let solidContent = ContentGlassGate.off' PF; then
   ok "GL80-5 系统玻璃显形（仅控件直挂+内容面parity合成 + 去描边 + Diag）"
 else
   bad "GL80-5 系统玻璃显形漂移"
@@ -1658,7 +1661,9 @@ if "Radius.cardL) : Radius.cardS" in src:
     problems.append("handwritten radius ternary residue")
 if "if let r = liftFaceRadius { return r }" not in src:
     problems.append("face radius does not reuse lift table")
-if ("?? Radius.lift(face: faceRadius))" not in tok
+# 改判（2026-12-29 波0去玻璃）：LiftFrame 分类 control 豁免，body 形随 face 参数改判、几何派生不变。
+if ("?? Radius.lift(face: faceRadius)," not in tok
+        or "face: .control" not in tok
         or "var insets: EdgeInsets?" not in tok):
     problems.append("LiftFrame body drifted")
 if "func isCardEditing(_ id: String) -> Bool" not in src:

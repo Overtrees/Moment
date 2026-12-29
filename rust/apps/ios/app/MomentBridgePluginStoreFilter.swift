@@ -116,7 +116,10 @@ extension BridgePluginSectionView {
                     value: store.indexLoading)
                 .frame(width: 50, height: 50)
                 .background {
-                    GlassCompositeFace(shape: Circle())
+                    // 刷新控件圆面分类 control：
+                    // 去玻璃开关不覆盖，两态不变。
+                    GlassCompositeFace(
+                        shape: Circle(), face: .control)
                 }
                 .overlay {
                     Circle().strokeBorder(

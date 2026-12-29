@@ -784,7 +784,8 @@ struct BlockRow: View {
                     .padding([.leading, .trailing], 8)
                     .padding(.vertical, 3)
                     .glassControl(
-                        radius: T.mdFaceChipRadius)
+                        radius: T.mdFaceChipRadius,
+                        face: .content)
                     .padding(8)
             }
         }

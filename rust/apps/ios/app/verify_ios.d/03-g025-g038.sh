@@ -1606,7 +1606,7 @@ fi
 # 退役，只余列表提示展开/提示收起逐钮在位）。
 ha_ctrls=$(partA eq MomentHomeGrid.swift 'glassControl(radius: Radius.controlS)' 'if let hint = expandHint {' 'if let collapse = collapseHint {')
 if census @f "$HOMEALL" 'glassControl(radius: Radius.controlS)' "=${ha_ctrls}F" && [ "$ha_ctrls" -gt 1 ] \
-   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill)' "$RBV") ))" = 18 ]; then
+   && [ "$(( $(grep -cF 'glassControl(radius: Radius.pill' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill' "$HHDR") + $(grep -cF 'glassControl(radius: Radius.pill' "$RBV") ))" = 18 ]; then
   ok "R31-3 glassControl 令牌计数锚（pill 18：272批回收瘦条开关 pill +1 / controlS 列表钮面集）"
 else
   bad "R31-3 glassControl 令牌计数漂移"

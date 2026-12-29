@@ -24,11 +24,65 @@ extension View {
     }
 }
 
+/// 内容层去玻璃开关（波0，方案 §13，用户
+/// 2026-12-29 裁定内容层先去玻璃、实测无关
+/// 加回；导航层玻璃保留）：单键默认关=现行
+/// 逐字不变；开则内容分类面改实色（GlassCard
+/// content 支/MD 面令牌预合成），导航/浮层
+/// 两态不变。桥 toggle 白名单置键，不挂
+/// @AppStorage 观察、不热切换，退篇重进
+/// （新渲染）生效。
+enum ContentGlassGate {
+    static let key = "moment.contentGlassOff"
+    static var off: Bool {
+        // 导出 Raw 钉住域内恒关（产品终态，
+        // 不随开关）：线程域作用域、同步
+        // 导出链内生效，不污染编辑面渲染。
+        if Thread.current.threadDictionary[
+            "moment.contentGlassRawPin"] as? Bool
+            == true {
+            return false
+        }
+        return UserDefaults.standard.bool(forKey: key)
+    }
+    static func set(_ v: Bool) {
+        UserDefaults.standard.set(v, forKey: key)
+    }
+    /// 导出钉住域进/出（配对 defer 调用）：
+    /// 返回入域前状态供恢复，嵌套安全。
+    static func beginRawPin() -> Bool {
+        let prev = Thread.current.threadDictionary[
+            "moment.contentGlassRawPin"] as? Bool
+            ?? false
+        Thread.current.threadDictionary[
+            "moment.contentGlassRawPin"] = true
+        return prev
+    }
+    static func endRawPin(_ prev: Bool) {
+        Thread.current.threadDictionary[
+            "moment.contentGlassRawPin"] = prev
+    }
+}
+
+/// 面分类单点（波0 §13）：content=正文/面板
+/// 内容承载面（去玻璃开关覆盖），control=
+/// 导航/浮层/控件面（两态不变）。分类与旧
+/// 渲染档（control/systemGlass）分开：关态
+/// 渲染认旧档逐字不变，开态只认分类分叉，
+/// 消费方不逐点加谓词。LiftFrame 拾起框
+/// 归 control 豁免（不入去玻璃范围）。
+enum GlassFaceKind {
+    case content
+    case control
+}
+
 /// 玻璃面单点：仅控件面 26+ 系统玻璃直挂内容
 /// （interactive，用户 2026-12-10 纠正：首页内容
 /// 卡面不得上系统玻璃）；内容面恒 parity 合成栈
 /// （Material+罩层透出 16%，GL80 锁）。旧系统
-/// 控件面同走合成栈。
+/// 控件面同走合成栈。去玻璃开且分类 content
+/// 时整替实色填充（RT 实色档同源，圆角/描边/
+/// 裁切不变，无 Material/glassEffect 可达）。
 struct GlassCard: ViewModifier {
     var radius: CGFloat = Radius.cardL
     var control: Bool = false
@@ -36,6 +90,7 @@ struct GlassCard: ViewModifier {
     // 不上系统玻璃（卡片标签 chip，用户 2026-12-10
     // 纠正恢复原样式、与卡面同口径）。
     var systemGlass: Bool = true
+    var face: GlassFaceKind = .content
     // 外观失效依赖（2026-12-22 深浅滞后根治）：读 colorScheme/降低
     // 透明度，深浅或 RT 变更即失效重绘，不靠滚动单元复用刷新。
     @Environment(\.colorScheme) private var colorScheme
@@ -43,10 +98,17 @@ struct GlassCard: ViewModifier {
     private var reduceTransparency
     func body(content: Content) -> some View {
         let _ = colorScheme
+        // 去玻璃分叉单点：开且 content 分类走
+        // 实色支（下方合成面 solid 档），系统
+        // 玻璃支不可达；关或 control 分类现行
+        // 逐字不变。
+        let solidContent = ContentGlassGate.off
+            && face == .content
         // 控件直挂不裁切：旧 background Color.clear
         // 层 + clipShape 裁掉镜面边/折射读作白丸
         // （fix_ios_glass2）；内容面不进此支。
-        if #available(iOS 26.0, *), systemGlass,
+        if !solidContent, #available(iOS 26.0, *),
+           systemGlass,
            GlassFace.usesSystemGlass(control: control) {
             // pill 用 Capsule 本体（999 圆角形路径
             // 越界）；其余连续圆角。
@@ -61,14 +123,17 @@ struct GlassCard: ViewModifier {
         } else {
         // 回退玻璃档：控件面旧系统低罩层+镜面边+
         // 投影显形；内容/标签恒 parity 合成。
+        // 去玻璃实色支不挂镜面边/投影（同 RT）。
         let fallbackGlass = control && systemGlass
+            && !solidContent
         content
             .background {
                 GlassCompositeFace(
                     shape: RoundedRectangle(
                         cornerRadius: radius),
                     control: control,
-                    systemGlass: systemGlass)
+                    systemGlass: systemGlass,
+                    face: face)
             }
             .overlay {
                 // RT 实色面不挂镜面边/投影（玻璃显形
@@ -114,7 +179,10 @@ enum GlassFace {
             + (system ? "system" : "composite")
             + " reason=" + reason
             + " os=\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
-            + " reduceTransparency=\(reduce ? 1 : 0) src=design-glass")
+            + " reduceTransparency=\(reduce ? 1 : 0)"
+            + " contentGlass="
+            + (ContentGlassGate.off ? "off" : "on")
+            + " src=design-glass")
     }
 }
 
@@ -129,12 +197,22 @@ struct GlassCompositeFace<S: Shape>: View {
     let shape: S
     var control: Bool = false
     var systemGlass: Bool = true
+    /// 面分类（波0 §13）：缺省 content（首页
+    /// 封面占位等内容面直消费同账）；导航/
+    /// 控件直消费点显式 control 豁免。
+    var face: GlassFaceKind = .content
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency)
     private var reduceTransparency
     var body: some View {
         let _ = colorScheme
-        if reduceTransparency {
+        // 去玻璃实色支与 RT 整替同面：不透明
+        // dyn 令牌填充（内容面 contentBg、
+        // 控件档 glassControlSolid），无
+        // Material 采样。
+        if reduceTransparency
+            || (ContentGlassGate.off
+                && face == .content) {
             // RT 整替（2026-12-22 真机：降低透明度开时深浅切换卡面
             // 滞后、滚动才正常）：Material 变不透明系统面后其背景层
             // trait 变更不失效、沿用旧外观捕获色；面改不透明 dyn
@@ -245,8 +323,12 @@ struct LiftFrame: View {
             bottom: Radius.liftInset,
             trailing: Radius.liftInset)
         Color.clear
+            // 拾起框不入去玻璃范围（波0 §13
+            // 裁定）：分类 control 豁免，两态
+            // 恒现行玻璃框。
             .glassCard(radius: radiusOverride
-                ?? Radius.lift(face: faceRadius))
+                ?? Radius.lift(face: faceRadius),
+                face: .control)
             .shadow(color: .black.opacity(0.16), radius: 14, y: 6) // 任务34 升起投影
             .padding(EdgeInsets(
                 top: -ins.top, leading: -ins.leading,
@@ -425,11 +507,23 @@ extension View {
     func contentCard(radius: CGFloat = Radius.cardL) -> some View {
         modifier(ContentCard(radius: radius))
     }
-    func glassCard(radius: CGFloat = Radius.cardL) -> some View {
-        modifier(GlassCard(radius: radius))
+    /// 内容/面板面（分类缺省 content，去玻璃
+    /// 开关覆盖）；豁免面显式 face: .control
+    /// （LiftFrame 拾起框）。
+    func glassCard(radius: CGFloat = Radius.cardL,
+                   face: GlassFaceKind = .content)
+        -> some View {
+        modifier(GlassCard(radius: radius, face: face))
     }
-    func glassControl(radius: CGFloat) -> some View {
-        modifier(GlassCard(radius: radius, control: true))
+    /// 控件面（分类缺省 control，导航层两态
+    /// 不变）；内容层 chip 误归 control 的
+    /// A 类面显式 face: .content 改归内容
+    /// （关态渲染档不变、开态实色）。
+    func glassControl(radius: CGFloat,
+                      face: GlassFaceKind = .control)
+        -> some View {
+        modifier(GlassCard(radius: radius,
+                           control: true, face: face))
     }
     /// 圆形小标玻璃面（2026-12-28 用户定版）：
     /// 26+ 系统 glassEffect 圆面替自绘实心圆，
@@ -439,9 +533,12 @@ extension View {
     }
     /// 卡片标签 chip 面：parity 合成（control 罩层
     /// +描边），不上系统玻璃（用户 2026-12-10）。
+    /// 分类 content（内容层 chip）：去玻璃开
+    /// 同支实色覆盖，关态逐字不变。
     func glassTag(radius: CGFloat) -> some View {
         modifier(GlassCard(radius: radius, control: true,
-                           systemGlass: false))
+                           systemGlass: false,
+                           face: .content))
     }
     func selectionTint(_ selected: Bool,
                        radius: CGFloat) -> some View {

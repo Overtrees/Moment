@@ -678,7 +678,7 @@ expect = {
     {"editor-mix", "callout-parity", "audit-md-a",
      "audit-md-b", "atom-all", "bridge-export-probe",
      "atom-all-b", "empty-code", "empty-code-edit",
-     "table-heading"},
+     "table-heading", "scroll-restore-wide"},  # 2026-12-29 波0去玻璃改判：Glass/MdFaceTokens 消费面登记入 scroll-restore-wide
   "rust/apps/ios/app/MomentMediaDecode.swift":
     {"home", "bg-color-hold", "selfverify-avatar",
      "bridge-export-probe"},

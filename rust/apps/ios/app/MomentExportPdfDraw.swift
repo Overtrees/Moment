@@ -129,6 +129,11 @@ enum PdfDrawEngine {
                        merged: Bool,
                        prefetched: [String: UIImage],
                        fileName: String) -> URL? {
+        // 导出恒认产品终态（波0 §13 不随
+        // 去玻璃开关）：钉住域覆盖 Marks/
+        // 原子栅格/主题全链同步渲染。
+        let pin = ContentGlassGate.beginRawPin()
+        defer { ContentGlassGate.endRawPin(pin) }
         // 失败支受控注入（diag-gap S1）：与自然失败
         // 共用记行出口。
         if PdfFailInject.takeDraw() {

@@ -504,6 +504,7 @@ struct MusicPillView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassControl(radius: Radius.pill)
+        .glassControl(radius: Radius.pill,
+                      face: .content)
     }
 }

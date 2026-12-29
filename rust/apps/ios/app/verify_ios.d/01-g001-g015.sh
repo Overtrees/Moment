@@ -1611,7 +1611,8 @@ else
 fi
 # J1-5 高亮 ==：MdRender push highlight 键 +Marks mdFaceHighlightUI 渲染（任务39 浅30/深35）。沿革：拆分
 # B5 后 Marks 迁MomentMarks.swift，渲染腿改指 $MARKS。
-if census @f "$MDVIEWSALL" '"highlight": true' P @f "$MARKS" 'mdFaceHighlightUI' P @f MomentMdFace.swift \
+# 2026-12-29 SZ216拆分改判：令牌迁 MomentMdFaceTokens 分册。
+if census @f "$MDVIEWSALL" '"highlight": true' P @f "$MARKS" 'mdFaceHighlightUI' P @f MomentMdFaceTokens.swift \
    'dynA(0xFFCC00, 0.30, 0xFFCC00, 0.35)' P; then
   ok "J1-5 == 高亮渲染（fill-highlight 底、不加粗 2026-12-08 改判）"
 else

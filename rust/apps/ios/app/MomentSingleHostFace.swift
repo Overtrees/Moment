@@ -108,7 +108,8 @@ enum SingleHostFace {
         let img = canvas(size, dark: dark) { _ in
             rounded(CGRect(origin: .zero, size: size),
                     fill: depth > 0
-                        ? nestedBgUI : T.mdFaceBgUI,
+                        ? T.mdFaceBgNestedUI
+                        : T.mdFaceBgUI,
                     stroke: T.mdFaceBorderUI)
             let mark = NSAttributedString(
                 string: "\u{201C}",
@@ -128,19 +129,6 @@ enum SingleHostFace {
                 height: m.height))
         }
         return Render(image: img, size: size)
-    }
-
-    /// 嵌套引用面底 UIColor（T.mdFaceBgNested
-    /// 只有 Color 面，值逐字镜像：白 0.92 /
-    /// 202024 0.92）。
-    private static var nestedBgUI: UIColor {
-        UIColor { tc in
-            tc.userInterfaceStyle == .dark
-                ? UIColor(rgb: 0x202024)
-                    .withAlphaComponent(0.92)
-                : UIColor(rgb: 0xFFFFFF)
-                    .withAlphaComponent(0.92)
-        }
     }
 
     // ── Callout ───────────────────────────

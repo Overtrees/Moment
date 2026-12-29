@@ -6511,10 +6511,10 @@ need("EX257-4 callout-title",
      and ".callout-title{font-weight:700;"
          "font-size:var(--font-callout-title);"
          "color:var(--text-main)" in styles)
-# EX257-5 引用面：--quote-bg 正绑 mdFaceBgUI（任务39 玻璃面）
+# EX257-5 引用面：--quote-bg 正绑 mdFaceBgRawUI（任务39 玻璃面；2026-12-29 波0去玻璃改判：导出恒认 Raw 产品终态不随开关）
 # （旧误绑 quoteTextUI 零残留）+ CSS 消费。
 need("EX257-5 quote-bg",
-     '("--quote-bg", css(T.mdFaceBgUI))' in styles
+     '("--quote-bg", css(T.mdFaceBgRawUI))' in styles
      and '("--quote-bg", css(T.quoteTextUI))'
          not in styles
      and "background:var(--md-face-bg)" in styles)
@@ -7935,7 +7935,7 @@ MD39OUT=$(python3 - <<'PYEOF'
 import pathlib, glob
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
-face = rd("MomentMdFace.swift")
+face = rd("MomentMdFace.swift") + rd("MomentMdFaceTokens.swift")  # 2026-12-29 SZ216拆分改判 + rd("MomentMdFaceTokens.swift")  # 2026-12-29 SZ216拆分改判：令牌族迁 Tokens 分册
 md = rd("MomentMdBlockViews.swift")
 decor = rd("MomentEditorRunDecor.swift")
 styles = rd("MomentExportStyles.swift")
@@ -7984,7 +7984,7 @@ MD40OUT=$(python3 - <<'PYEOF'
 import pathlib, re
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
-face = rd("MomentMdFace.swift")
+face = rd("MomentMdFace.swift") + rd("MomentMdFaceTokens.swift")  # 2026-12-29 SZ216拆分改判
 math = rd("MomentMathViews.swift")
 decor = rd("MomentEditorRunDecor.swift")
 runmap = rd("MomentEditorRunMap.swift")
@@ -8040,7 +8040,7 @@ def rd(n):
 runmap = rd("MomentEditorRunMap.swift")
 layout = rd("MomentEditorRunLayout.swift")
 decor = rd("MomentEditorRunDecor.swift")
-face = rd("MomentMdFace.swift")
+face = rd("MomentMdFace.swift") + rd("MomentMdFaceTokens.swift")  # 2026-12-29 SZ216拆分改判
 problems = []
 def need(name, cond):
     if not cond:
@@ -9346,11 +9346,11 @@ src = {p: open(p, encoding="utf-8").read() for p in glob.glob("Moment*.swift")}
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-face = src.get("MomentMdFace.swift", "")
+face = src.get("MomentMdFace.swift", "") + src.get("MomentMdFaceTokens.swift", "")  # 2026-12-29 SZ216拆分改判
 need("CALLOUTPARITY-1 tokens", all(k in face for k in ["mdFaceCalloutChipInline", "mdFaceCalloutGlyphInline", "mdFaceCalloutTitleInline", "mdFaceCalloutChipBgUI", "mdFaceInlineFaceRadius", "mdFaceInlinePadH", "mdFaceInlinePadV"]))
 need("CALLOUTPARITY-2 chip-glass", "T.mdFaceCalloutChipBgUI.setFill()" in face and "drawLinearGradient" in face and "withAlphaComponent(0.18)" in face and "withAlphaComponent(0.10)" in face)
 need("CALLOUTPARITY-3 radius-pad", "T.mdFaceInlineFaceRadius" in face and "static let padH: CGFloat = T.mdFaceInlinePadH" in face and "static let padV: CGFloat = T.mdFaceInlinePadV" in face)
-need("CALLOUTPARITY-4 block-same-source", "T.mdFaceCalloutChipBgUI" in src.get("MomentEditorRunLayout.swift","") and "T.mdFaceCalloutGlyph" in src.get("MomentEditorRunLayout.swift","") and "glassControl(radius: chip / 2)" in face)
+need("CALLOUTPARITY-4 block-same-source", "T.mdFaceCalloutChipBgUI" in src.get("MomentEditorRunLayout.swift","") and "T.mdFaceCalloutGlyph" in src.get("MomentEditorRunLayout.swift","") and "glassControl(radius: chip / 2," in face and "face: .content" in face)  # 2026-12-29 波0去玻璃改判：callout chip 改归 content 分类
 need("CALLOUTPARITY-5 export-chip", "mn-atom-chip" in src.get("MomentExportStyles.swift","") and "mn-atom-chip" in src.get("MomentExportInlines.swift","") and "--radius-md-inline-face" in src.get("MomentExportStyles.swift",""))
 scenes = src.get("MomentSimScenes.swift","") + src.get("MomentSimAuditMd.swift","") + src.get("MomentSimCalloutParity.swift","")
 need("CALLOUTPARITY-6 sim-scene", '"callout-parity"' in scenes and "func planCalloutParity()" in scenes and scenes.count("callout-parity ") >= 6)

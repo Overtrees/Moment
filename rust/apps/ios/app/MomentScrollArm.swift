@@ -754,6 +754,10 @@ final class ScrollArmMeasure: NSObject {
             + "appearMd=\(appearMd) "
             + "entryBlockMs=\(entryBlockMs) "
             + "churnGate=\(gate) "
+            // 内容层去玻璃态入会话行（波0
+            // §13）：无此字段 A/B 日志不可判读。
+            + "contentGlass="
+            + (ContentGlassGate.off ? "off " : "on ")
             + singleHostFields(range: range)
             + "src=scroll-arm")
     }

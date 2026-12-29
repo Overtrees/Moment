@@ -98,7 +98,11 @@ enum SingleHostCompile {
         dark: Bool) -> String {
         var s = "\(editor.item.id)|"
             + "\(Int(textWidth.rounded()))|"
-            + "\(dark ? 1 : 0)"
+            + "\(dark ? 1 : 0)|"
+            // 去玻璃开关态入签名：面栅格两态
+            // 不同，防 A/B 串图（波0 §13）。
+            + (ContentGlassGate.off
+                ? "contentGlassOff" : "contentGlassOn")
         for b in editor.blocks {
             s += ";\(b.id)|\(b.type)"
                 + "|\(b.text.hashValue)"

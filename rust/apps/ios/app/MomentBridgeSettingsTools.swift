@@ -95,7 +95,10 @@ enum BridgeSettingsTools {
     /// 判别面，默认关）+
     /// moment.singleHostMeasure（单宿主
     /// ABBA 量帧，与 scrollArmMeasure 同
-    /// 置，默认关）。各键认现行真
+    /// 置，默认关）+
+    /// moment.contentGlassOff（波0 内容层
+    /// 去玻璃，默认关=现行玻璃，退篇重进
+    /// 生效不热切换）。各键认现行真
     /// 源写点，不另起偏好键。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
@@ -108,6 +111,7 @@ enum BridgeSettingsTools {
         "moment.scrollPositionProto",
         "moment.singleHostProto",
         "moment.singleHostMeasure",
+        "moment.contentGlassOff",
     ]
 
     static func setToggle(
@@ -134,7 +138,8 @@ enum BridgeSettingsTools {
                 + "moment.scrollMeasure2x2, "
                 + "moment.scrollPositionProto, "
                 + "moment.singleHostProto, "
-                + "moment.singleHostMeasure)"))
+                + "moment.singleHostMeasure, "
+                + "moment.contentGlassOff)"))
         }
         switch key {
         case "diagAutodel":
@@ -230,6 +235,14 @@ enum BridgeSettingsTools {
                 "SINGLEHOST measure toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
+        case "moment.contentGlassOff":
+            // 波0 内容层去玻璃认 ContentGlass
+            // Gate.key 单源（Bool），置键记
+            // GLASS 决策行 contentGlass=off/on
+            // （并入 GlassFace.logDecision
+            // 现行行同式），退篇重进生效。
+            ContentGlassGate.set(value)
+            GlassFace.logDecision()
         default: // diagTrace
             // 认 DiagLog.setTraceEnabled 单点
             // （内存缓存+偏好+决策行同收口）。
