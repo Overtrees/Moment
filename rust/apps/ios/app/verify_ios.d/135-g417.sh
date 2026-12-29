@@ -13,7 +13,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 cf = code("MomentEditorCaretFollow.swift")
-kb = code("MomentSimKbReveal.swift")
+kb = code("MomentSimKbSlashInsert.swift")
 tsv = open("../../../../scripts/sim_scenes.tsv").read()
 line_h = 26
 
@@ -38,8 +38,9 @@ def lands():
     # 横屏双栏格（290 日志）：svWin
     # -84..393 bounds477 bandTop98
     # kbTop209 胶囊33 真带98..176
-    at, ab = inset_account(-84, 393, 98, 209, 33)
-    if (-84 + at, 393 - ab) != (98, 176):
+    band_top, below = 98, 176
+    at, ab = inset_account(-84, 393, band_top, 209, 33)
+    if (-84 + at, 393 - ab) != (band_top, below):
         return False
     bh = 477
     # 点上部行 caretBottom57 offset639：
@@ -47,36 +48,37 @@ def lands():
     caret_top_c = 639 + 31 + 84
     off = min_scroll(639, bh, at, ab,
                      caret_top_c, line_h * 3)
-    if 31 - (off - 639) != 98:
+    if 31 - (off - 639) != band_top:
         return False
     # 点下部行 caretBottom190 offset572：
     # 底对齐落光标底=带底-2行
     caret_top_c = 572 + 164 + 84
     off = min_scroll(572, bh, at, ab,
                      caret_top_c, line_h * 3)
-    if 190 - (off - 572) != 176 - line_h * 2:
+    if 190 - (off - 572) != below - line_h * 2:
         return False
     # 带内行 caretBottom124：系统不滚
     caret_top_c = 572 + 98 + 84
     if min_scroll(572, bh, at, ab,
-                  caret_top_c, line_h * 3) != 572:
+                  caret_top_c, line_h * 3) - 572 != 0:
         return False
     # 组字折行 caretBottom150（下扩越带
     # 底）：上推一行高量级落124
     caret_top_c = 572 + 124 + 84
     off = min_scroll(572, bh, at, ab,
                      caret_top_c, line_h * 3)
-    if 150 - (off - 572) != 176 - line_h * 2:
+    if 150 - (off - 572) != below - line_h * 2:
         return False
     # 竖屏格：svWin0..852 bandTop167
     # kbTop478 胶囊33 真带167..445
-    at, ab = inset_account(0, 852, 167, 478, 33)
-    if (at, 852 - ab) != (167, 445):
+    band_top, below = 167, 445
+    at, ab = inset_account(0, 852, band_top, 478, 33)
+    if (at, 852 - ab) != (band_top, below):
         return False
     caret_top_c = 1000 + 74
     off = min_scroll(1000, 852, at, ab,
                      caret_top_c, line_h * 3)
-    return 74 - (off - 1000) == 167
+    return 74 - (off - 1000) == band_top
 
 def old_patch_lands():
     # 负对照：旧顶缺口扩张+旧 adj 账，

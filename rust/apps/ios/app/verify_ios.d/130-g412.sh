@@ -56,19 +56,17 @@ def audit(cp, cf):
     rev = cf.split("func revealCaret(")[1].split(
         "func settleRevealCaret")[0]
     for need in ("svWin=", "adjTop=", "adjBottom=",
-                 "band=", "targetH=", "maxOffset=",
-                 "markedEnd=", "src=editor-caret"):
+                 "band=", "targetH=", "below=",
+                 "offsetjump", "src=editor-caret"):
         if need not in rev:
             bad.append("reveal-field:" + need)
-    # visible 与揭示两出口同带判别字段。
-    if rev.count("+ revealDiag)") != 2:
+    # 290 系统整替：单出口决策行，带认
+    # inset 单账双边、target 只向下扩。
+    if "EDIT caret reveal key=" not in rev:
         bad.append("reveal-diag-exits")
-    # 判带逻辑锚（288 改判：静默须含下方 2 行；
-    # 288 审计容差 0.5→2，带内恰容 3 行零
-    # 容差致落点微差重试耗尽，锚随更新）。
-    if "caretWin.minY >= bandTop - 2" not in rev \
-            or "caretBottom + belowNeed" not in rev \
-            or "<= belowBottom + 2" not in rev \
+    if "contentInset.top +=" not in rev \
+            or "contentInset.bottom +=" not in rev \
+            or "belowNeed" not in rev \
             or "sv.scrollRectToVisible(" not in rev:
         bad.append("reveal-band-moved")
     return bad
@@ -82,8 +80,9 @@ muts = [
                 "src=editor-x"), cf),
     (cp.replace("DiagLog.shared.log(\n                .warn, entryText",
                 "DiagLog.shared.logOnce(\"x\", .warn, entryText", 1), cf),
-    (cp, cf.replace("maxOffset=", "maxOff=", 1)),
-    (cp, cf.replace("+ revealDiag)", ")", 1)),
+    (cp, cf.replace("adjBottom=", "adjBot=", 1)),
+    (cp, cf.replace("contentInset.top +=",
+                    "contentInset.top -=", 1)),
     (cp.replace("intentLoc + intentLen == markedLen",
                 "true", 1), cf),
 ]

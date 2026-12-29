@@ -7020,7 +7020,7 @@ need("RD253-38 rhythm-scroll-anchor",
      and "noteCaretWinBottom" in runlayout253
      and "EDIT caret reveal" in content253
      and "EDIT caret scroll" not in content253
-     and "insetBottom=" in content253
+     and "adjBottom=" in content253
      and "caretBottom=" in content253)  # RD253-38 287 改判（286 整替）：滚动锚认系统 inset+scrollRectToVisible，旧 marker/delta/clamped 三账零残留为负对照
 # RD253-39 面板卡死根治 + 控件裁定（2026-12-08
 # 真机四面卡死）：量测通道同值不发布（caretWin
@@ -8185,15 +8185,13 @@ need("MID4-1 kb-changeframe",
      "keyboardWillChangeFrameNotification" in (eview + rd("MomentEditorUI.swift"))
      and "noteKbFrame" in (eview + rd("MomentEditorUI.swift"))
      and "EDIT kb frame via=" in (eview + rd("MomentEditorUI.swift")))
-# 287 W11 改判：胶囊升降认键盘帧动画同步
-# （value:ui.kbHeight+kbAnimDuration），
-# kbAnimDuration 兼供 reveal 落定复检拍距；
-# 286 系统安全区动画停靠为负对照（详 414）。
+# 290 系统整替改判：胶囊升降认键盘帧动画
+# 同步，reveal 落定复检拍删、系统动画承接。
 need("MID4-2 kb-anim-sync",
      "kbAnimDuration" in eview
      and "keyboardAnimationDurationUserInfoKey"
          in eview
-     and "ui.kbAnimDuration + 0.06" in content
+     and "followScrollUntilByKey" in content
      and ".safeAreaInset(edge: .bottom" in eview
      and "value: ui.kbHeight" in menus)
 need("MID4-3 caret-line-midy",
