@@ -84,12 +84,15 @@ enum BridgeSettingsTools {
     /// 开关注册表（白名单）：diagAutodel +
     /// recycleAutopurge（回收到期自动清理，
     /// 默认开）+ diagTrace（Diag trace 档，
-    /// 默认关）。三键各认现行真源写点，不另
-    /// 起偏好键。
+    /// 默认关）+ moment.scrollArmMeasure
+    /// （滚动三臂量帧触发，默认关，294 入
+    /// 册供桥置键真机量帧）。各键认现行真
+    /// 源写点，不另起偏好键。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
         "recycleAutopurge",
         "diagTrace",
+        "moment.scrollArmMeasure",
     ]
 
     static func setToggle(
@@ -109,7 +112,8 @@ enum BridgeSettingsTools {
             return .failure(.invalidParams(
                 "toggle not in bridge registry: \(key) "
                 + "(registry: diagAutodel, "
-                + "recycleAutopurge, diagTrace)"))
+                + "recycleAutopurge, diagTrace, "
+                + "moment.scrollArmMeasure)"))
         }
         switch key {
         case "diagAutodel":
@@ -127,6 +131,17 @@ enum BridgeSettingsTools {
                 value, forKey: "recycleAutopurge")
             DiagLog.shared.log(.info,
                 "RECYCLE autopurge toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.scrollArmMeasure":
+            // 量帧触发键认 ScrollArmGate
+            // measureKey 单源（Bool），开篇
+            // maybeStart 现读、跑完自清。
+            UserDefaults.standard.set(
+                value,
+                forKey: ScrollArmGate.measureKey)
+            DiagLog.shared.log(.info,
+                "SCROLLARM measure toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         default: // diagTrace

@@ -121,6 +121,16 @@ checks = {
       and "setTraceEnabled" in settings
       and all(k in web for k in
           ["recycleAutopurge", "diagTrace"]),
+  # 294 量帧触发键入册：白名单含
+  # moment.scrollArmMeasure 且显式
+  # case 写 ScrollArmGate.measureKey，
+  # 不落 default diagTrace 分支
+  # （负对照：删 case 即红）。
+  "settings_measure_key":
+      '"moment.scrollArmMeasure"' in settings
+      and 'case "moment.scrollArmMeasure":'
+          in settings
+      and "ScrollArmGate.measureKey" in settings,
   "export_multi":
       "exportNotesMulti" in batch
       and "mergedMarkdown" in batch

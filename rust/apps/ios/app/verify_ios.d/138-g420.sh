@@ -95,10 +95,14 @@ checks = [
     and "gt8pct=" in arm
     and "cold=" in arm
     and "src=scroll-arm" in arm,
-    # 量帧触发默认关 + 跑完清键臂回 0
+    # 量帧触发默认关 + 跑完清键臂回 0；
+    # cycles 缺省 3（ABBA×3=18 会话/
+    # 每臂 6，294 定版；负对照缺省 1
+    # 即 6 会话样本不足）
     '"moment.scrollArmMeasure"' in arm
     and "maybeStart(" in prev
-    and "ScrollArmGate.set(.current)" in arm,
+    and "ScrollArmGate.set(.current)" in arm
+    and "cyclesRaw ?? 3" in arm,
     # 会话 context 带 scrollArm 分账字段
     '"scrollArm=\\(ScrollArmGate.current.rawValue)"'
         in vctx,

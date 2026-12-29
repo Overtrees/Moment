@@ -107,6 +107,26 @@ def fold_offsets_monotonic():
     return mono and not all(
         b >= a for a, b in zip(jitter, jitter[1:]))
 
+def animator_lifecycle_safe():
+    # UIKit 状态机模型：active --stop(false)-->
+    # stopped --finish--> inactive；释放
+    # stopped animator 抛异常（293 双崩）。
+    # 现行序：stop+finish 后释放安全；
+    # 负对照旧序：只 stop 后释放必崩。
+    def run(seq):
+        state = "active"
+        for op in seq:
+            if op == "stop" and state == "active":
+                state = "stopped"
+            elif op == "finish" \
+                    and state == "stopped":
+                state = "inactive"
+            elif op == "release":
+                return state != "stopped"
+        return True
+    return run(["stop", "finish", "release"]) \
+        and not run(["stop", "release"])
+
 checks = [
     lands() and not old_patch_lands(),
     # 系统单账单点：双边差额入 contentInset
@@ -140,12 +160,29 @@ checks = [
     and "editorTopPadNow + 8" in cf,
     # 292 抖动根治：触发合并+自有动画
     # 单写者+手滚守卫，animated:true
-    # 逐拍重启回潮即红；offset 单调模型
+    # 逐拍重启回潮即红；offset 单调模型。
+    # 293 闪退根治：animator 状态机必须
+    # 收口——stop(false) 进 stopped 态，
+    # 释放前必 finish(.current) 回
+    # inactive；只 stop 不 finish 即旧
+    # 必崩调用序（负对照模型），任一
+    # stopAnimation(false) 无配对
+    # finishAnimation 即红。
     fold_offsets_monotonic()
+    and animator_lifecycle_safe()
     and "revealPendingByKey" in cf
     and "revealAnimatorByKey" in cf
     and "UIViewPropertyAnimator" in cf
-    and "stopAnimation(false)" in cf
+    and "retireRevealAnimator" in cf
+    and "retireRevealAnimator" in ui
+    and "stopAnimation(false)" in ui
+    and "finishAnimation(at: .current)" in ui
+    and ui.count("stopAnimation(false)")
+        <= ui.count("finishAnimation(at:")
+    and "stopAnimation" not in cf
+    and "addCompletion" in cf
+    and "revealAnimatorDestByKey" in cf
+    and "anim-interrupt" in cf
     and "animated: false" in cf
     and "animated: true" not in cf
     and "isDragging" in cf

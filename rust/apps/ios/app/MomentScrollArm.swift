@@ -227,8 +227,13 @@ final class ScrollArmMeasure: NSObject {
         running = true
         self.host = host
         self.seedKind = seedKind
-        let cycles = max(1, UserDefaults.standard
-            .integer(forKey: ScrollArmGate.cyclesKey))
+        // cycles 缺省 3（294：ABBA×3=18
+        // 会话/每臂 6 会话，冷热分账样本
+        // 量）；显式置键仍认置值、下限 1。
+        let cyclesRaw = UserDefaults.standard
+            .object(forKey: ScrollArmGate.cyclesKey)
+            as? Int
+        let cycles = max(1, cyclesRaw ?? 3)
         queue = Array(repeating: ScrollArmGate.abba,
                       count: cycles).flatMap { $0 }
         seenArms = []

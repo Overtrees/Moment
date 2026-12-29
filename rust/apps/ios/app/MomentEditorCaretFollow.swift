@@ -328,16 +328,62 @@ extension EditorView {
         // 即换行上推抖动；停旧动画停在当前
         // 位置，线性短动画包 animated:false
         // 续滚，逐折行 offset 单调跟随。
+        // 状态机收口（293 真机闪退根治）：
+        // stopAnimation(false) 只进 stopped
+        // 态，必须 finishAnimation(at:
+        // .current) 回 inactive 后才可释放；
+        // 293 只 stop 不 finish、新 animator
+        // 入账替换旧引用即释放 stopped
+        // animator，UIKit 抛异常闪退（竖屏
+        // 点击定位崩实证，横屏双栏崩同窗
+        // 条件归因）。收口认 EditorUI
+        // retire 单点，.current 把呈现值写
+        // 回模型，停在当前位置续滚不变。
+        // 同目标在飞不重启：settle 补揭示
+        // 落动画窗内且目标未变时保留在飞
+        // 动画，防重启 churn 与抖动回潮。
         if let old = ui.revealAnimatorByKey[surface],
-           old.state == .active {
-            old.stopAnimation(false)
+           old.state == .active,
+           let dest =
+               ui.revealAnimatorDestByKey[surface],
+           abs(dest - predicted) <= 0.5 {
+            return
         }
+        if let old = ui.revealAnimatorByKey[surface],
+           old.state != .inactive {
+            DiagLog.shared.logOnce(
+                "caret-reveal-anim-interrupt-"
+                    + "\(surface)-"
+                    + "\(Int(old.fractionComplete * 10))",
+                .info,
+                "EDIT caret reveal anim-interrupt "
+                + "surface=\(surface) "
+                + "state=\(old.state.rawValue) "
+                + "frac="
+                + "\(Int(old.fractionComplete * 100)) "
+                + "src=editor-caret")
+        }
+        ui.retireRevealAnimator(surface: surface)
         let animator = UIViewPropertyAnimator(
             duration: 0.12, curve: .linear) {
             sv.scrollRectToVisible(
                 target, animated: false)
         }
         ui.revealAnimatorByKey[surface] = animator
+        ui.revealAnimatorDestByKey[surface] =
+            predicted
+        // 完成自清理：自然完成回 inactive
+        // 后按 identity 撤账，不常驻字典；
+        // 弱捕获防环、所有者销毁容忍判空。
+        animator.addCompletion { [weak ui] _ in
+            guard let ui,
+                  ui.revealAnimatorByKey[surface]
+                      === animator
+            else { return }
+            ui.revealAnimatorByKey[surface] = nil
+            ui.revealAnimatorDestByKey[surface] =
+                nil
+        }
         animator.startAnimation()
     }
 
