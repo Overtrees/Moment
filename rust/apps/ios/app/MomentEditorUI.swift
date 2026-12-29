@@ -145,6 +145,15 @@ extension EditorView {
         /// 不累积（增量认 desired-adj 差）。
         var revealInsetDeltaByKey: [String: CGFloat] = [:]
         var followScrollUntilByKey: [String: TimeInterval] = [:]
+        /// reveal 预言 offset 账（按面分键，
+        /// 2026-12-29 290 横屏崩落分责）：本
+        /// 线 scrollRectToVisible 后 offset 应
+        /// 落点+时刻；下拍实测偏离且非用户手
+        /// 势即外部写者（tv 私有揭示/SwiftUI
+        /// 锚定/系统钳位）改写，决策行点名。
+        var revealExpectByKey:
+            [String: (offset: CGFloat,
+                      at: TimeInterval)] = [:]
         /// reveal 几何就绪重试账（fix_ios_kb_
         /// avoid_tail 场景二）：新建行落焦时光标
         /// 几何（段帧/矩形）可能未就绪，跟随以有

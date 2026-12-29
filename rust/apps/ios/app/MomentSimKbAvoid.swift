@@ -915,6 +915,55 @@ extension AuditMdRunner {
             }
         }
         step(1.2) { self.kbRevealMeasure("typing") }
+        // 上部行真点（290 真机 16:50 缺格补
+        // 齐）：定位后带上（页眉下、bandTop
+        // 上）任一行真点，揭示须把该行拉回
+        // 带内且下方 2 行入带；旧景只点下部
+        // 行，顶账未入系统可见面恒不滚假绿。
+        var upperBid = ""
+        step(0.6) {
+            var best: (bid: String, x: CGFloat,
+                       y: CGFloat)?
+            for b in self.ed.blocks {
+                guard let tv = self.ed
+                        .tvForBlock(b.id),
+                      tv.window != nil,
+                      let rc = tv.delegate
+                        as? RunCoordinator,
+                      let f = rc
+                        .segmentFrames[b.id]
+                else { continue }
+                let win = tv.convert(f, to: nil)
+                if win.midY >= 45, win.midY <= 90,
+                   win.minX >= 0 {
+                    best = (b.id, win.minX + 40,
+                            win.midY)
+                    break
+                }
+            }
+            if let best {
+                upperBid = best.bid
+                self.log("kbreveal upper"
+                    + " x=\(Int(best.x))"
+                    + " y=\(Int(best.y))"
+                    + " bid=\(best.bid)")
+            } else {
+                self.log("kbreveal upper-missing FAIL")
+            }
+            self.flushAuditLines()
+        }
+        stepWait(60, {
+            !upperBid.isEmpty
+                && (self.ed.editingBlockId == upperBid
+                    || self.ed.focusBlockId
+                        == upperBid)
+        }) { ok in
+            self.log("kbreveal uppertapped"
+                + " ok=\(ok ? 1 : 0)"
+                + " bid=\(upperBid)")
+            self.flushAuditLines()
+        }
+        step(1.5) { self.kbRevealMeasure("upper") }
     }
 
     func flushAuditLines() {

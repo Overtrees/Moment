@@ -198,15 +198,12 @@ extension EditorView {
         // 亦认小 inset 不滚——点击/组字折行
         // 上推双失效。真可见带底认键盘帧事实
         // 单源 kbTopWinY 扣胶囊带（呈现谓词
-        // 同账），与系统带取小；target 底扩张
-        // 补系统账缺口（missingBottom）+定位
-        // 行下方 2 行（用户裁定：点定位后下
-        // 方至少 2 行恒在可视区，免手动滚动
-        // 点下一行；组字折行同账跟随），顶扩
-        // 张只补页眉坞缺口不整段扩张（旧顶扩
-        // 张令 target 高超横屏可见带、对齐边
-        // 不可控）。文档尾滚不够由系统钳位，
-        // 带内判定认抵 maxOffset 豁免。
+        // 同账），与系统带取小；底账差额补
+        // contentInset 入系统账，target 整高
+        // 锚定真带（见下锚定账）保定位行下
+        // 方 2 行恒在可视区（用户裁定，组字
+        // 折行同账跟随）。文档头/尾滚不够由
+        // 系统钳位，带内判定认抵限豁免。
         var target = tv.convert(rect, to: sv)
         let caretWin = tv.convert(rect, to: nil)
         let caretBottom = caretWin.maxY
@@ -368,18 +365,22 @@ extension EditorView {
         let bandBottom = belowBottom
             - duoChrome.caretRevealMargin
         let lineH = max(rect.height, 1)
-        let belowNeed = lineH * 2
+        // 下方 2 行认带高物理上限：标题等高
+        // 行 lineH+2 行超带高时封顶带内余量，
+        // 否则带内判定永假、锚顶/锚底逐拍
+        // 振荡至重试耗尽。
+        let belowNeed = min(lineH * 2, max(
+            0, belowBottom - bandTop - lineH))
         let missingBottom = insetDelta
-        // 顶扩张封顶：target 高不得超 inset
-        // 可视高，否则 scrollRectToVisible
-        // 对齐边不可控（横屏旧 targetH=132
-        // ≈带高 131、滚后 offset 仅 15→18，
-        // caret 231 仍在键盘内）。
+        // 系统可见高（scrollRectToVisible 认
+        // bounds 内缩 adjustedContentInset 的
+        // 最小滚动面，官方语义：rect 已在该
+        // 面内即不滚）。
         let visH = sv.bounds.height
             - adj.top - adj.bottom
         // 组字认 marked 全域∪光标并集顶
         // （外查 d）：marked 跨行时首行不被
-        // 最小滚动推出顶，封顶同 visH 账。
+        // 最小滚动推出顶。
         var markedTopExpand: CGFloat = 0
         if let mr = tv.markedTextRange {
             let mWin = tv.convert(
@@ -389,26 +390,41 @@ extension EditorView {
                     0, caretWin.minY - mWin.minY)
             }
         }
-        // 顶扩张只认实际缺口（288 真机审计
-        // 2026-12-29）：旧式恒扩页眉全缺口
-        // bandTop-(svWin.minY+adj.top)=159，
-        // 与光标位置无关，targetH=237 恰等
-        // visH、scrollRectToVisible 对齐边
-        // 不可控，落点过冲 caretBottom=90
-        // 且带内恰容 3 行零容差致重试耗尽。
-        // 光标/marked 顶已在带内不扩，target
-        // 高=行高+下方 2 行，系统最小滚动
-        // 一次落定位行底=真可见底-2 行。
-        let topNeed = max(0, bandTop
-            - (caretWin.minY - markedTopExpand))
-        let missingTop = min(topNeed,
-            max(0, visH - lineH - belowNeed))
-        let expandedTop = max(
-            target.origin.y - missingTop,
-            -adj.top)
-        target.size.height += target.origin.y
-            - expandedTop + belowNeed
-        target.origin.y = expandedTop
+        // 真带整高锚定（290 真机 16:50 根
+        // 治，整替顶扩张账）：系统可见窗系
+        // -84..176（高 260）与真带 98..176
+        // （高 78）顶差 gapTop=182——底账经
+        // inset 补账已平、顶账从未入账。旧
+        // 顶扩张只扩带内缺口（caretBottom57
+        // 扩 67、target 窗系 -36..109 全落系
+        // 统可见内），最小滚动恒不滚，点上
+        // 部行定位失效、offset 连拍不变
+        // （639/639、620×4 实证）；288「只
+        // 认实际缺口」改判即此病源，恒扩全
+        // 缺口的旧式方向对、错在与位置无关
+        // 恒扩。现 target 高恒认系统可见高
+        // -1（避等高对齐边歧义），按光标在
+        // 带哪侧选锚：带上锚顶（target 顶=
+        // 有效光标顶-gapTop，顶对齐落光标顶
+        // =bandTop、底恰 belowBottom），带
+        // 内/带下锚底（target 底=光标底+下
+        // 方 2 行，底对齐落定位行底=真可见
+        // 底-2 行）。marked 跨带高超带时锚
+        // 底（首行推出顶为已裁定接受格）。
+        let sysTopWin = svWin.minY + adj.top
+        let gapTop = max(0, bandTop - sysTopWin)
+        let effCaretTop = caretWin.minY
+            - markedTopExpand
+        let anchorTop = effCaretTop < bandTop - 2
+            && caretBottom + belowNeed
+                <= belowBottom + 2
+        target.size.height = max(
+            lineH + belowNeed, visH - 1)
+        target.origin.y = anchorTop
+            ? target.origin.y - markedTopExpand
+                - gapTop
+            : target.origin.y + lineH + belowNeed
+                - target.height
         target.size.width = max(target.width, 1)
         // 判别字段（287，只记行不改判带）：
         // visible/reveal 两出口同带窗帧/调整
@@ -437,6 +453,9 @@ extension EditorView {
             + "missB=\(Int(missingBottom)) "
             + "targetY=\(Int(target.origin.y)) "
             + "expY=\(Int(expectedTargetY)) "
+            + "sysTop=\(Int(sysTopWin)) "
+            + "gapTop=\(Int(gapTop)) "
+            + "anchor=\(anchorTop ? "top" : "bottom") "
             + "markedEnd=\(markedEndOff)"
         // 带内静默认定位行+下方 2 行全入带；
         // atLimit 豁免收窄（290 基调审计）：
@@ -451,13 +470,44 @@ extension EditorView {
             sv.contentSize.height
             - caretContentBottom
             > belowNeed + 2
-        if caretWin.minY >= bandTop - 2,
-           caretBottom + belowNeed
-               <= belowBottom + 2
-               || (caretBottom
-                   <= bandBottom + 2
-                   && atLimit
-                   && !hasBelowRows) {
+        // offset 外部写者分责（L1 决策行）：
+        // 上拍预言落点与本拍实测偏离 >4、
+        // 动画窗已过且非用户手势滚动，即
+        // offset 被本线外写者改写（290 崩落
+        // 639→17/620→27 拍间无 reveal 行，
+        // 写者不在本线；下轮日志一行分责）。
+        if let exp = ui.revealExpectByKey[surface],
+           abs(sv.contentOffset.y - exp.offset) > 4,
+           CFAbsoluteTimeGetCurrent()
+               > (ui.followScrollUntilByKey[surface]
+                   ?? 0),
+           (ui.userScrollAtByKey[surface] ?? 0)
+               <= exp.at {
+            DiagLog.shared.logOnce(
+                "caret-reveal-jump-\(surface)"
+                    + "-\(Int(exp.offset))",
+                .info,
+                "EDIT caret reveal offsetjump "
+                + "key=\(key) surface=\(surface) "
+                + "expect=\(Int(exp.offset)) "
+                + "offset=\(Int(sv.contentOffset.y)) "
+                + "src=editor-caret")
+        }
+        // 顶限豁免与底限对称：文首光标在带
+        // 上但 offset 已抵最小、滚无可滚，
+        // 下方 2 行入带即静默（页眉悬浮接
+        // 受格），不重试耗尽。
+        let atTopLimit = sv.contentOffset.y
+            <= -adj.top + 0.5
+        let inBand = caretWin.minY >= bandTop - 2
+            && caretBottom + belowNeed
+                <= belowBottom + 2
+        if inBand
+            || (caretBottom <= bandBottom + 2
+                && atLimit && !hasBelowRows)
+            || (atTopLimit
+                && caretBottom + belowNeed
+                    <= belowBottom + 2) {
             DiagLog.shared.logOnce(
                 "caret-reveal-visible-\(surface)"
                     + "-\(key)-\(Int(caretBottom / 8))",
@@ -469,6 +519,9 @@ extension EditorView {
                 + "offset=\(Int(sv.contentOffset.y)) "
                 + "src=editor-caret" + revealDiag)
             ui.followRetryLeftByKey[surface] = 0
+            ui.revealExpectByKey[surface] = (
+                offset: sv.contentOffset.y,
+                at: CFAbsoluteTimeGetCurrent())
             return
         }
         DiagLog.shared.logOnce(
@@ -487,6 +540,17 @@ extension EditorView {
         ui.followScrollUntilByKey[surface] =
             CFAbsoluteTimeGetCurrent()
             + ui.kbAnimDuration + 0.25
+        // 预言落点入账（分责账）：锚顶对齐
+        // 系统可见顶、锚底对齐系统可见底，
+        // 钳位认 offset 合法域。
+        let predicted = anchorTop
+            ? target.origin.y - adj.top
+            : target.maxY - sv.bounds.height
+                + adj.bottom
+        ui.revealExpectByKey[surface] = (
+            offset: min(max(predicted, -adj.top),
+                        maxOffset),
+            at: CFAbsoluteTimeGetCurrent())
         sv.scrollRectToVisible(
             target, animated: true)
         // 落定复检：键盘 inset 动画落定后重

@@ -33,6 +33,59 @@ def below_bottom(sv_max_y, adj_bottom, kb_top,
 sv_max, adj_b, kb_top, cap = 393, 155, 209, 33
 bb, sys_b = below_bottom(sv_max, adj_b, kb_top, cap)
 line_h = 26
+
+def min_scroll(offset, bounds_h, adj_top,
+               adj_bottom, t_top, t_h):
+    vis_top = offset + adj_top
+    vis_bottom = offset + bounds_h - adj_bottom
+    if t_top >= vis_top \
+            and t_top + t_h <= vis_bottom:
+        return offset
+    if t_top < vis_top:
+        return t_top - adj_top
+    return t_top + t_h - bounds_h + adj_bottom
+
+def anchor_lands():
+    # 横屏双栏格（290 日志）：bounds477
+    # adjTop0 adjBottom217 sysTop-84
+    # bandTop98 belowBottom176 行高26
+    bh, at, ab = 477, 0, 217
+    vis_h = bh - at - ab
+    gap = 98 - (-84)
+    # 点上部行 caretBottom57 offset639：
+    # 锚顶落 caretTop=98/caretBottom124
+    caret_top_c = 639 + 31 + 84
+    off = min_scroll(639, bh, at, ab,
+                     caret_top_c - gap, vis_h - 1)
+    if 31 - (off - 639) != 98:
+        return False
+    # 点下部行 caretBottom190 offset572：
+    # 锚底落 caretBottom124（下方2行入带）
+    caret_bot_c = 572 + 190 + 84
+    t_top = caret_bot_c + 52 - (vis_h - 1)
+    off = min_scroll(572, bh, at, ab,
+                     t_top, vis_h - 1)
+    if 190 - (off - 572) != 124:
+        return False
+    # 竖屏格：bounds852 adjTop59
+    # adjBottom407 sysTop59 bandTop167
+    bh, at, ab = 852, 59, 407
+    vis_h = bh - at - ab
+    gap = 167 - 59
+    caret_top_c = 1000 + 74
+    off = min_scroll(1000, bh, at, ab,
+                     caret_top_c - gap, vis_h - 1)
+    return 74 - (off - 1000) == 167
+
+def old_gap_lands():
+    # 旧缺口扩张同格：target 窗系
+    # -36..109 全落系统可见 -84..176，
+    # 最小滚动不滚、caretTop 停 31 不入带
+    caret_top_c = 639 + 31 + 84
+    off = min_scroll(639, 477, 0, 217,
+                     caret_top_c - 67, 26 + 52 + 67)
+    return 31 - (off - 639) >= 96
+
 checks = [
     bb == kb_top - cap
     and 216 + line_h * 2 > bb and 224 > kb_top,
@@ -63,16 +116,28 @@ checks = [
     # 旧形态零残留：带界不再只认 adj.bottom
     "let bandBottom = svWin.maxY - adj.bottom"
     not in cf,
-    # 288 真机审计：顶扩张只认实际缺口
-    # （旧恒扩 159 致 targetH=237=visH
-    # 对齐不可控+过冲），重试预算只认
-    # 重试拍（新鲜触发重置不误报耗尽）
-    "let topNeed = max(0, bandTop" in cf
-    and "bandTop - (svWin.minY + adj.top)"
-        not in cf
+    # 290 真机 16:50 改判（血统：288「顶
+    # 扩张只认实际缺口」为病源——系统可
+    # 见窗系 -84..176 与真带 98..176 顶
+    # 差 182 未入账，缺口扩张 target 全落
+    # 系统可见内、最小滚动恒不滚，点上部
+    # 行失效）：target 整高锚定真带，带
+    # 上锚顶/带下锚底。行为模型模拟系统
+    # 最小滚动（rect 在可见面内不滚、越
+    # 顶对齐顶、越底对齐底），认落点不
+    # 认源码形态；旧缺口扩张同模型负对照
+    # 恒不滚。重试预算只认重试拍不变。
+    "anchorTop" in cf
+    and "gapTop" in cf
+    and "visH - 1" in cf
+    and "offsetjump" in cf
+    and "atTopLimit" in cf
+    and "let topNeed" not in cf
+    and "missingTop" not in cf
     and "isRetry: Bool = false" in cf
     and "isRetry: true" in cf
-    and line_h * 3 < 454 - 217,
+    and anchor_lands()
+    and not old_gap_lands(),
     # 289 真机双栏点击大幅推拉：坐标单源
     # 守卫（target 内容系 vs 窗系期望偏差
     # >2/tv 不在本 sv 不揭示）+kb 路动画期
