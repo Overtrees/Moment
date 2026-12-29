@@ -178,7 +178,12 @@ struct MdPreviewView: View {
                 ScrollArmMeasure.shared.maybeStart(
                     host: host,
                     seedKind: Library.seedKind(
-                        for: editor.item.id))
+                        for: editor.item.id),
+                    matRows: { [weak editor] in
+                        editor?.blocks.filter(
+                            \.rowMeasured).count ?? 0
+                    },
+                    blocks: editor.blocks.count)
             }
         }
         // 公式面帧到达重入墨迹账（面帧与子块帧

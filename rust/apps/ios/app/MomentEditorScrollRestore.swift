@@ -10,6 +10,20 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// 恢复整关判别臂（294 用户裁定同包量
+/// 帧）：moment.scrollRestoreOff 默认关、
+/// 零生产行为；开则 capture/restore 两
+/// 入口零触达，共享测量群（rowMeasured/
+/// derivedTable/行高 snap）明留不动，
+/// 判别位置记忆引入面与滚动卡顿因果。
+/// 桥 toggle 白名单同批入册置键。
+enum ScrollRestoreGate {
+    static let offKey = "moment.scrollRestoreOff"
+    static var off: Bool {
+        UserDefaults.standard.bool(forKey: offKey)
+    }
+}
+
 enum ScrollRestoreStore {
     private static let key = "scrollRestoreAnchors"
     struct Anchor {
@@ -228,6 +242,14 @@ extension EditorView {
     @discardableResult
     func captureScrollAnchor()
         -> [ScrollRestoreStore.Anchor] {
+        if ScrollRestoreGate.off {
+            DiagLog.shared.logOnce(
+                "scroll-restore-off-capture",
+                .info,
+                "EDIT scroll-restore off "
+                + "entry=capture src=editor-scroll")
+            return []
+        }
         let topPad = Double(editorRestingTopPad)
         let surfaces = ScrollRestoreStore.surfaces(
             wide: ui.wide,
@@ -309,6 +331,14 @@ extension EditorView {
         _ anchors: [ScrollRestoreStore.Anchor],
         left: Int,
         materialized: Set<String> = []) {
+        if ScrollRestoreGate.off {
+            DiagLog.shared.logOnce(
+                "scroll-restore-off-restore",
+                .info,
+                "EDIT scroll-restore off "
+                + "entry=restore src=editor-scroll")
+            return
+        }
         guard left > 0 else {
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore giveup "

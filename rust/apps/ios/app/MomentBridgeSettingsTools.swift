@@ -86,13 +86,18 @@ enum BridgeSettingsTools {
     /// 默认开）+ diagTrace（Diag trace 档，
     /// 默认关）+ moment.scrollArmMeasure
     /// （滚动三臂量帧触发，默认关，294 入
-    /// 册供桥置键真机量帧）。各键认现行真
+    /// 册供桥置键真机量帧）+
+    /// moment.scrollRestoreOff（恢复整关
+    /// 判别臂，默认关）。各键认现行真
     /// 源写点，不另起偏好键。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
         "recycleAutopurge",
         "diagTrace",
         "moment.scrollArmMeasure",
+        "moment.scrollRestoreOff",
+        "moment.scrollLazyOff",
+        "moment.scrollMeasure2x2",
     ]
 
     static func setToggle(
@@ -113,7 +118,10 @@ enum BridgeSettingsTools {
                 "toggle not in bridge registry: \(key) "
                 + "(registry: diagAutodel, "
                 + "recycleAutopurge, diagTrace, "
-                + "moment.scrollArmMeasure)"))
+                + "moment.scrollArmMeasure, "
+                + "moment.scrollRestoreOff, "
+                + "moment.scrollLazyOff, "
+                + "moment.scrollMeasure2x2)"))
         }
         switch key {
         case "diagAutodel":
@@ -142,6 +150,43 @@ enum BridgeSettingsTools {
                 forKey: ScrollArmGate.measureKey)
             DiagLog.shared.log(.info,
                 "SCROLLARM measure toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.scrollRestoreOff":
+            // 恢复整关判别臂认 ScrollRestore
+            // Gate.offKey 单源（Bool），
+            // capture/restore 入口现读。
+            UserDefaults.standard.set(
+                value,
+                forKey: ScrollRestoreGate.offKey)
+            DiagLog.shared.log(.info,
+                "SCROLLARM restoreOff toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.scrollLazyOff":
+            // 窗口化整关判别臂认 ScrollLazy
+            // Gate.offKey 单源（Bool），
+            // @AppStorage 观察切容器。
+            ScrollLazyGate.set(value)
+            DiagLog.shared.log(.info,
+                "SCROLLARM lazyOff toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.scrollMeasure2x2":
+            // 阶段一 2×2 判别模式键（Bool），
+            // 与 scrollArmMeasure 同置开启，
+            // 驱动跑满 24 会话自清。
+            UserDefaults.standard.set(
+                value,
+                forKey: ScrollArmGate.mode2x2Key)
+            if value {
+                UserDefaults.standard.set(
+                    0,
+                    forKey: ScrollArmGate
+                        .condIndexKey)
+            }
+            DiagLog.shared.log(.info,
+                "SCROLLARM mode2x2 toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         default: // diagTrace

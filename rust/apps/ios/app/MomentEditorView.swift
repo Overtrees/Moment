@@ -22,6 +22,14 @@ struct EditorView: View {
     /// UIKit push 后改走此确定性出口。
     var onClose: (() -> Void)? = nil
     @StateObject var ui = EditorUI()
+    /// 窗口化整关判别臂（294）：默认关=
+    /// LazyVStack 现行逐字不变；开则单列/
+    /// independent 回 VStack 全常驻判
+    /// 287 churn 增量，flow 本就全常驻
+    /// 不动。桥 toggle 置键、@AppStorage
+    /// 观察使切臂整树重建。
+    @AppStorage(ScrollLazyGate.offKey)
+    var scrollLazyOff = false
     // 字体代次观察（fix_dynamic_type_follow）：系
     // 统类别变更时整树重演算，驱动 BlockTextView
     // 的 epoch 重刷与各 dynFont 量测重算——编辑器

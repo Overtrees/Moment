@@ -8,6 +8,22 @@ import UIKit
 import UniformTypeIdentifiers
 
 extension EditorView {
+    /// 行栈容器单点（294 窗口化整关臂）：
+    /// 默认 LazyVStack 窗口化现行；整关
+    /// 开回 VStack 全常驻，内容/间距/
+    /// 对齐逐字同形、只换容器物化语义。
+    @ViewBuilder
+    func rowStack<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if scrollLazyOff {
+            VStack(alignment: .leading,
+                   spacing: 0) { content() }
+        } else {
+            LazyVStack(alignment: .leading,
+                       spacing: 0) { content() }
+        }
+    }
     /// 输入带谓词单点（286 整替后只供胶囊
     /// 呈现分流：正文焦点才呈胶囊、标题不
     /// 入；顶距回收/坞隐藏几何消费整删）。
@@ -57,7 +73,7 @@ extension EditorView {
             // 首行前 7pt（探针 1+6）并入顶距、热
             // 区显式高认估高派生账，行顶坐标与旧
             // 形逐点同账。
-            LazyVStack(alignment: .leading, spacing: 0) {
+            rowStack {
                 ForEach(Array(rowUnits(for: editor.blocks)
                         .enumerated()), id: \.element.key) {
                     _, unit in
@@ -420,7 +436,9 @@ extension EditorView {
             + "mdPreview=\(mdPreview) "
             + "singleLine=\(singleLine) "
             + "atomDense=\(dense ? 1 : 0) "
-            + "scrollArm=\(ScrollArmGate.current.rawValue)"
+            + "scrollArm=\(ScrollArmGate.current.rawValue) "
+            + "restoreOff=\(ScrollRestoreGate.off ? 1 : 0) "
+            + "lazyOff=\(ScrollLazyGate.off ? 1 : 0)"
     }
 
     /// 反向链接区（Web .wiki-backlinks 口径）：宽
@@ -592,8 +610,7 @@ extension EditorView {
                          showBacklinks: Bool = false)
         -> some View {
         columnEnv(
-            LazyVStack(alignment: .leading,
-                       spacing: 0) {
+            rowStack {
                 columnRows(
                     range,
                     showBacklinks: showBacklinks,

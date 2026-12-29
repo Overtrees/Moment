@@ -59,6 +59,38 @@ enum ScrollArmGate {
         .current, .snapshot, .c1lite,
         .c1lite, .snapshot, .current,
     ]
+    /// 阶段一 2×2 判别模式键（294）：开
+    /// 则臂0 固定、条件回文序逐会话退篇
+    /// 重进（驱动会话末置下一条件键，
+    /// 用户退篇重进配合）；关认三臂 ABBA。
+    static let mode2x2Key =
+        "moment.scrollMeasure2x2"
+    static let condIndexKey =
+        "moment.scrollMeasureCondIdx"
+    /// 条件表：A 现行/B 恢复整关/C 窗口
+    /// 化整关/D 双关（报告字母定义）。
+    static let condSeq: [(String, Bool, Bool)] = [
+        ("A", false, false), ("B", true, false),
+        ("D", true, true), ("C", false, true),
+        ("C", false, true), ("D", true, true),
+        ("B", true, false), ("A", false, false),
+    ]
+    static let condSessions = 24
+}
+
+/// 窗口化整关判别臂（294）：默认关=
+/// LazyVStack 现行；开回 VStack 全常
+/// 驻判 287 churn 增量（改善≠根源、
+/// 不改善=churn 证伪为主因且 Lazy 净
+/// 保护）。桥 toggle 白名单入册置键。
+enum ScrollLazyGate {
+    static let offKey = "moment.scrollLazyOff"
+    static var off: Bool {
+        UserDefaults.standard.bool(forKey: offKey)
+    }
+    static func set(_ v: Bool) {
+        UserDefaults.standard.set(v, forKey: offKey)
+    }
 }
 
 /// C1-lite 编译面：资格判据与属性串构建
@@ -219,7 +251,22 @@ final class ScrollArmMeasure: NSObject {
     static let speed: CGFloat = 600
     static let minFrames = 600
 
-    func maybeStart(host: UIView, seedKind: String) {
+    private var matRowsFn: () -> Int = { 0 }
+    private var blocksN = 0
+    private var mode2x2 = false
+    private var condIdx = 0
+    private var condName = "-"
+    private var matRows0 = 0
+    private var appearBlk0 = 0
+    private var appearMd0 = 0
+    private var startY = 0
+    private var flips = 0
+    private var entryBlockMs = 0
+    private var settleStart = 0.0
+
+    func maybeStart(host: UIView, seedKind: String,
+                    matRows: @escaping () -> Int,
+                    blocks: Int) {
         guard !running,
               UserDefaults.standard.bool(
                   forKey: ScrollArmGate.measureKey)
@@ -227,44 +274,102 @@ final class ScrollArmMeasure: NSObject {
         running = true
         self.host = host
         self.seedKind = seedKind
-        // cycles 缺省 3（294：ABBA×3=18
-        // 会话/每臂 6 会话，冷热分账样本
-        // 量）；显式置键仍认置值、下限 1。
-        let cyclesRaw = UserDefaults.standard
-            .object(forKey: ScrollArmGate.cyclesKey)
-            as? Int
-        let cycles = max(1, cyclesRaw ?? 3)
-        queue = Array(repeating: ScrollArmGate.abba,
-                      count: cycles).flatMap { $0 }
+        matRowsFn = matRows
+        blocksN = blocks
+        mode2x2 = UserDefaults.standard.bool(
+            forKey: ScrollArmGate.mode2x2Key)
+        if mode2x2 {
+            // 阶段一：臂0 固定，条件键已由
+            // 篇外/上会话末置好（首会话 A
+            // 双关默认），本会话只跑一轮，
+            // 末置下一条件待退篇重进。
+            ScrollArmGate.set(.current)
+            condIdx = UserDefaults.standard.integer(
+                forKey: ScrollArmGate.condIndexKey)
+            guard condIdx
+                < ScrollArmGate.condSessions
+            else { finishAll(); return }
+            condName = ScrollArmGate
+                .condSeq[condIdx % 8].0
+            queue = [.current]
+            DiagLog.shared.log(.info,
+                "SCROLLARM begin2x2 seedKind="
+                + "\(seedKind) cond=\(condName) "
+                + "idx=\(condIdx) "
+                + "restoreOff="
+                + "\(ScrollRestoreGate.off ? 1 : 0) "
+                + "lazyOff="
+                + "\(ScrollLazyGate.off ? 1 : 0) "
+                + "src=scroll-arm")
+        } else {
+            // cycles 缺省 3（294：ABBA×3=18
+            // 会话/每臂 6 会话，冷热分账样本
+            // 量）；显式置键仍认置值、下限 1。
+            let cyclesRaw = UserDefaults.standard
+                .object(forKey: ScrollArmGate.cyclesKey)
+                as? Int
+            let cycles = max(1, cyclesRaw ?? 3)
+            queue = Array(
+                repeating: ScrollArmGate.abba,
+                count: cycles).flatMap { $0 }
+            DiagLog.shared.log(.info,
+                "SCROLLARM begin seedKind="
+                + "\(seedKind) "
+                + "sessions=\(queue.count) "
+                + "src=scroll-arm")
+        }
         seenArms = []
-        DiagLog.shared.log(.info,
-            "SCROLLARM begin seedKind=\(seedKind) "
-            + "sessions=\(queue.count) "
-            + "src=scroll-arm")
         nextSession()
+    }
+
+    private func finishAll() {
+        ScrollArmGate.set(.current)
+        UserDefaults.standard.set(
+            false, forKey: ScrollArmGate.measureKey)
+        UserDefaults.standard.set(
+            false, forKey: ScrollArmGate.mode2x2Key)
+        UserDefaults.standard.set(
+            0, forKey: ScrollArmGate.condIndexKey)
+        UserDefaults.standard.set(
+            false, forKey: ScrollRestoreGate.offKey)
+        ScrollLazyGate.set(false)
+        running = false
+        DiagLog.shared.log(.info,
+            "SCROLLARM done seedKind=\(seedKind) "
+            + "src=scroll-arm")
     }
 
     private func nextSession() {
         guard !queue.isEmpty else {
-            ScrollArmGate.set(.current)
-            UserDefaults.standard.set(
-                false, forKey: ScrollArmGate.measureKey)
-            running = false
-            DiagLog.shared.log(.info,
-                "SCROLLARM done seedKind=\(seedKind) "
-                + "src=scroll-arm")
+            finishAll()
             return
         }
         let arm = queue.removeFirst()
         ScrollArmGate.set(arm)
         dts = []
         dir = 1
+        flips = 0
         lastTs = 0
-        // 切臂后等布局落定再起滚（冷会话
-        // 含首物化，cold 标记分账不混读）。
+        // 落定：2×2 认 1.8s（恢复重试窗
+        // 1.5s 外+余量），三臂认 0.6s；
+        // 实际延迟超落定量=进入阻塞成本
+        // （resident 臂同报防成本搬移）。
+        let settle = mode2x2 ? 1.8 : 0.6
+        settleStart = CFAbsoluteTimeGetCurrent()
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.6) { [weak self] in
+            deadline: .now() + settle) { [weak self] in
             guard let self else { return }
+            entryBlockMs = max(0, Int(
+                (CFAbsoluteTimeGetCurrent()
+                    - settleStart - settle) * 1000))
+            matRows0 = matRowsFn()
+            appearBlk0 = ScrollPerfBuckets
+                .cumulative("blockRowAppear")
+            appearMd0 = ScrollPerfBuckets
+                .cumulative("mdPreviewAppear")
+            if let sv = HostScroll.view(from: host) {
+                startY = Int(sv.contentOffset.y)
+            }
             let l = CADisplayLink(
                 target: self,
                 selector: #selector(self.tick(_:)))
@@ -288,20 +393,54 @@ final class ScrollArmMeasure: NSObject {
             + sv.adjustedContentInset.bottom)
         var y = sv.contentOffset.y
             + dir * Self.speed * CGFloat(dt)
-        if y >= hi { y = hi; dir = -1 }
-        if y <= lo { y = lo; dir = 1 }
+        if y >= hi { y = hi; dir = -1; flips += 1 }
+        if y <= lo { y = lo; dir = 1; flips += 1 }
         sv.setContentOffset(
             CGPoint(x: sv.contentOffset.x, y: y),
             animated: false)
         if dts.count >= Self.minFrames {
             link?.invalidate()
             link = nil
-            report(range: hi - lo)
-            nextSession()
+            report(range: hi - lo,
+                   viewH: sv.bounds.height)
+            if mode2x2 {
+                advanceCond(sv: sv, hi: hi)
+            } else {
+                nextSession()
+            }
         }
     }
 
-    private func report(range: CGFloat) {
+    /// 2×2 会话末：回位到底标准化锚位
+    /// （退篇 capture 认底锚、深锚同篇
+    /// 同位），置下一条件双键+索引，
+    /// 待用户退篇重进跑下一会话；24
+    /// 会话满清键收口。
+    private func advanceCond(sv: UIScrollView,
+                             hi: CGFloat) {
+        sv.setContentOffset(
+            CGPoint(x: sv.contentOffset.x, y: hi),
+            animated: false)
+        let next = condIdx + 1
+        if next >= ScrollArmGate.condSessions {
+            finishAll()
+            return
+        }
+        let c = ScrollArmGate.condSeq[next % 8]
+        UserDefaults.standard.set(
+            c.1, forKey: ScrollRestoreGate.offKey)
+        ScrollLazyGate.set(c.2)
+        UserDefaults.standard.set(
+            next, forKey: ScrollArmGate.condIndexKey)
+        running = false
+        DiagLog.shared.log(.info,
+            "SCROLLARM next2x2 cond=\(c.0) "
+            + "idx=\(next) action=exit-reenter "
+            + "src=scroll-arm")
+    }
+
+    private func report(range: CGFloat,
+                        viewH: CGFloat) {
         let sorted = dts.sorted()
         let p95 = sorted.isEmpty ? 0
             : sorted[min(sorted.count - 1,
@@ -309,12 +448,29 @@ final class ScrollArmMeasure: NSObject {
                              * 0.95))]
         let gt33 = dts.filter { $0 > 33 }.count
         let gt83 = dts.filter { $0 > 8.3 }.count
-        let cold = !seenArms.contains(
-            currentArm.rawValue)
+        let cold = mode2x2
+            ? condIdx < 4
+            : !seenArms.contains(currentArm.rawValue)
         seenArms.insert(currentArm.rawValue)
+        let appearBlk = ScrollPerfBuckets
+            .cumulative("blockRowAppear") - appearBlk0
+        let appearMd = ScrollPerfBuckets
+            .cumulative("mdPreviewAppear") - appearMd0
+        // churn 可判门（A/B 窗口化在位会话
+        // 验）：range 够、appear 合计够、
+        // 起滚未全物化；门不过 lazy 判读
+        // 记未测不记无效。C/D resident
+        // 全物化为预期，门记 na。
+        let lazy = ScrollLazyGate.off
+        let gate = lazy ? "na"
+            : (range >= 0.8 * viewH
+               && appearBlk + appearMd >= blocksN
+               && matRows0 < blocksN)
+                ? "pass" : "fail-unmeasured"
         DiagLog.shared.log(.info,
             "SCROLLARM session arm="
             + "\(currentArm.rawValue) "
+            + "cond=\(mode2x2 ? condName : "-") "
             + "seedKind=\(seedKind) "
             + "cold=\(cold ? 1 : 0) "
             + "frames=\(dts.count) "
@@ -323,6 +479,18 @@ final class ScrollArmMeasure: NSObject {
             + "gt8pct="
             + "\(dts.isEmpty ? 0 : gt83 * 100 / dts.count) "
             + "range=\(Int(range)) "
+            + "viewH=\(Int(viewH)) "
+            + "startY=\(startY) flips=\(flips) "
+            + "restoreOff="
+            + "\(ScrollRestoreGate.off ? 1 : 0) "
+            + "lazyOff=\(lazy ? 1 : 0) "
+            + "matRows0=\(matRows0) "
+            + "matRows1=\(matRowsFn()) "
+            + "blocks=\(blocksN) "
+            + "appearBlk=\(appearBlk) "
+            + "appearMd=\(appearMd) "
+            + "entryBlockMs=\(entryBlockMs) "
+            + "churnGate=\(gate) "
             + "src=scroll-arm")
     }
 }

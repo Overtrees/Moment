@@ -56,6 +56,14 @@ enum ScrollPerfBuckets {
         ScrollFrameMeter.shared.addCumulative(name)
     }
 
+    /// 常开计数快照（量帧中介变量
+    /// appearBlk/appearMd 会话增量认
+    /// 起止快照差）。
+    static func cumulative(_ name: String) -> Int {
+        ScrollFrameMeter.shared
+            .cumulativeValue(name)
+    }
+
     static func measure<T>(_ name: String,
                            _ body: () -> T) -> T {
         guard isArmed else { return body() }
@@ -192,6 +200,12 @@ final class ScrollFrameMeter: NSObject {
         lock.lock()
         cumulative[name, default: 0] += 1
         lock.unlock()
+    }
+
+    func cumulativeValue(_ name: String) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return cumulative[name] ?? 0
     }
 
     private func counterDelta(_ name: String) -> Int {

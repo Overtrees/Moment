@@ -15,6 +15,9 @@ def code(p):
 arm = code("MomentScrollArm.swift")
 prev = code("MomentMdPreviewView.swift")
 vctx = code("MomentEditorViewContent.swift")
+restore = code("MomentEditorScrollRestore.swift")
+eview = code("MomentEditorView.swift")
+settings = code("MomentBridgeSettingsTools.swift")
 
 # ── 行为模型：臂解析 ──
 # 镜像 ScrollArmGate.current：0/1/2 直认，
@@ -63,6 +66,17 @@ proto_ok = all(abba.count(a) == 2 for a in (0, 1, 2)) \
     and abba == abba[::-1]
 proto_neg = [0, 1, 2, 0, 1, 2] != abba
 
+def cond_seq_ok():
+    seq = ["A", "B", "D", "C",
+           "C", "D", "B", "A"]
+    return seq == seq[::-1] \
+        and all(seq.count(c) == 2
+                for c in "ABCD") \
+        and '"A", false, false' in arm \
+        and '"B", true, false' in arm \
+        and '"C", false, true' in arm \
+        and '"D", true, true' in arm
+
 checks = [
     # 开关默认关：键单源 + @AppStorage
     # 默认 0 + 非法回落现行
@@ -104,8 +118,50 @@ checks = [
     and "ScrollArmGate.set(.current)" in arm
     and "cyclesRaw ?? 3" in arm,
     # 会话 context 带 scrollArm 分账字段
-    '"scrollArm=\\(ScrollArmGate.current.rawValue)"'
+    '"scrollArm=\\(ScrollArmGate.current.rawValue)'
         in vctx,
+    # 恢复整关判别臂（294）：开关默认关
+    # （bool 未设=false 逐字现行）、开则
+    # capture/restore 两入口零触达、
+    # 桥白名单显式 case、context 带
+    # restoreOff 分账（负对照：任一入口
+    # 缺 guard 即红）
+    '"moment.scrollRestoreOff"' in restore
+    and restore.count("ScrollRestoreGate.off") >= 2
+    and "entry=capture" in restore
+    and "entry=restore" in restore
+    and 'case "moment.scrollRestoreOff":'
+        in settings
+    and "ScrollRestoreGate.offKey" in settings
+    and "restoreOff=" in vctx,
+    # 窗口化整关臂（294）：默认关认
+    # LazyVStack、开回 VStack 全常驻，
+    # 单列+independent 两面认 rowStack
+    # 单点、flow 不动；桥显式 case
+    # （负对照：任一面直挂 LazyVStack
+    # 绕过开关即红）
+    '"moment.scrollLazyOff"' in arm
+    and "@AppStorage(ScrollLazyGate.offKey)"
+        in eview
+    and "func rowStack" in vctx
+    and vctx.count("rowStack {") >= 2
+    and "LazyVStack(" in vctx
+    and 'case "moment.scrollLazyOff":'
+        in settings
+    and "lazyOff=" in vctx,
+    # 阶段一 2×2：回文序条件表+24 会话
+    # +中介字段全带+churn 门（负对照：
+    # 序非回文/中介缺字段即红）
+    cond_seq_ok()
+    and "condSessions = 24" in arm
+    and all(f in arm for f in (
+        "matRows0=", "matRows1=",
+        "appearBlk=", "appearMd=",
+        "startY=", "viewH=", "flips=",
+        "entryBlockMs=", "churnGate=",
+        "fail-unmeasured", "exit-reenter"))
+    and 'case "moment.scrollMeasure2x2":'
+        in settings,
     arm_ok and arm_neg and c1_ok and c1_neg
     and proto_ok and proto_neg,
 ]

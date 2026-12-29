@@ -18,9 +18,15 @@ def audit(t):
     bad = []
     vc, hz, ss, mk, sr = (t["vc"], t["hz"],
         t["ss"], t["mk"], t["sr"])
-    # ① Lazy 窗口化三面
-    if "LazyVStack(alignment: .leading, spacing: 0) {" \
-            not in vc:
+    # ① Lazy 窗口化三面（294 改判：单列/
+    # independent 认 rowStack 单点，默认
+    # 关 Lazy 分支、整关臂开才 VStack；
+    # 锁默认窗口化行为不锁直挂形态）
+    if "func rowStack" not in vc \
+            or "if scrollLazyOff {" not in vc \
+            or "LazyVStack(alignment: .leading," \
+                not in vc \
+            or vc.count("rowStack {") < 2:
         bad.append("single-not-lazy")
     if vc.count("lazyBlockColumn(") < 3:
         bad.append("independent-not-lazy")
@@ -141,8 +147,7 @@ texts = {
 }
 problems = audit(texts)
 muts = [
-    ("vc", "LazyVStack(alignment: .leading, spacing: 0) {",
-     "VStack(alignment: .leading, spacing: 0) {"),
+    ("vc", "if scrollLazyOff {", "if true {"),
     ("vc", ".background(alignment: .top)",
      ".background(alignment: .bottom)"),
     ("vc", "editorTopPadNow + 7", "editorTopPadNow"),
