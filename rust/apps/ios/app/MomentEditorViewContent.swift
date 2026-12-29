@@ -24,9 +24,8 @@ extension EditorView {
                        spacing: 0) { content() }.protoTargetLayout(scrollPositionProto)
         }
     }
-    /// 输入带谓词单点（286 整替后只供胶囊
-    /// 呈现分流：正文焦点才呈胶囊、标题不
-    /// 入；顶距回收/坞隐藏几何消费整删）。
+    /// 输入带谓词单点（286 整替后只供胶囊呈现分流：正文焦点才呈胶囊、
+    /// 标题不入；顶距回收/坞隐藏几何消费整删）。
     var inputBandActive: Bool {
         duoChrome.editorDockLandscapeCompact
             && editor.inputBandActive(
@@ -56,6 +55,11 @@ extension EditorView {
         if ui.wide {
             wideColumns
                 .transition(.identity)
+        } else if singleHostEligible {
+            // 波0 单宿主判别原型（默认关）：
+            // 资格三重+整篇编译无回退才入，
+            // 余整篇回退下方现行面逐字不变。
+            singleHostArea
         } else {
         ScrollViewReader { proxy in
         ProtoScrollSurface(box: ui.scrollPosBox("single"), enabled: scrollPositionProto, onWriteback: { protoNoteWriteback(surface: "single", id: $0) }) {
@@ -206,11 +210,9 @@ extension EditorView {
         .transition(.identity)
         }
         }
-        // 双栏↔单列切换：分支恒 identity 不
-        // 交叉淡入（旋转半黑过渡根治，见
-        // EditorUI.wideSwitchAnimated）；布局/
-        // 顶距只在同尺寸手动开/关时动画插值，
-        // 旋转翻转认系统旋转过渡同拍落定。
+        // 双栏↔单列切换：分支恒 identity 不交叉淡入（旋转半黑过渡根治，见
+        // EditorUI.wideSwitchAnimated）；布局/顶距只在同尺寸手动开/关时动画
+        // 插值，旋转翻转认系统旋转过渡同拍落定。
         .animation(ui.wideSwitchAnimated
             ? .easeInOut(duration: 0.3) : nil,
                    value: ui.wide)

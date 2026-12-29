@@ -90,7 +90,12 @@ enum BridgeSettingsTools {
     /// moment.scrollRestoreOff（恢复整关
     /// 判别臂，默认关）+
     /// moment.scrollPositionProto（波0
-    /// 落位原型，默认关）。各键认现行真
+    /// 落位原型，默认关）+
+    /// moment.singleHostProto（波0 单宿主
+    /// 判别面，默认关）+
+    /// moment.singleHostMeasure（单宿主
+    /// ABBA 量帧，与 scrollArmMeasure 同
+    /// 置，默认关）。各键认现行真
     /// 源写点，不另起偏好键。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
@@ -101,6 +106,8 @@ enum BridgeSettingsTools {
         "moment.scrollLazyOff",
         "moment.scrollMeasure2x2",
         "moment.scrollPositionProto",
+        "moment.singleHostProto",
+        "moment.singleHostMeasure",
     ]
 
     static func setToggle(
@@ -125,7 +132,9 @@ enum BridgeSettingsTools {
                 + "moment.scrollRestoreOff, "
                 + "moment.scrollLazyOff, "
                 + "moment.scrollMeasure2x2, "
-                + "moment.scrollPositionProto)"))
+                + "moment.scrollPositionProto, "
+                + "moment.singleHostProto, "
+                + "moment.singleHostMeasure)"))
         }
         switch key {
         case "diagAutodel":
@@ -200,6 +209,25 @@ enum BridgeSettingsTools {
             ScrollPositionProtoGate.set(value)
             DiagLog.shared.log(.info,
                 "SCROLLARM scrollPositionProto toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.singleHostProto":
+            // 波0 单宿主判别面认 SingleHost
+            // Gate.protoKey 单源（Bool），
+            // @AppStorage 观察切面。
+            SingleHostGate.setProto(value)
+            DiagLog.shared.log(.info,
+                "SINGLEHOST proto toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.singleHostMeasure":
+            // 单宿主 ABBA 量帧认 SingleHost
+            // Gate.measureKey 单源（Bool），
+            // 与 scrollArmMeasure 同置驱动，
+            // 跑完/abort 驱动强制关 proto 键。
+            SingleHostGate.setMeasure(value)
+            DiagLog.shared.log(.info,
+                "SINGLEHOST measure toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         default: // diagTrace
