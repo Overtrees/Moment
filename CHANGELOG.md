@@ -62,6 +62,10 @@
 
 只留现行生产戳与近两戳终局；更早逐戳迭代账见 `docs/reports/v1.4.md`「CHANGELOG 迭代账迁入」节。
 
+### 2026-12-29 · Web 生产戳 bdaf337e16
+
+- 自 `7fdfc62e69`（头 `b18a0c21`）以来 G2 面整批上线，构建源头 `cdfa6672`（宿主缺口补齐 65 件 Web 面、plugin-host/relay-client、五语新键、core md/slash_spec 骨架直打 26 项、统一机制与左滑三钮 Web 面）。verify_rustweb 首跑 504 ✓ 仅 3 红：§68 锁守旧 `shortcut: "#"` 随 b11a1c9f 产品改判 `"#tag"` 注血统（负对照变异回旧字面恰红）、dist 8,818,319 B 超旧帽 37,028 B 与 wasm 4,449,099 B 超旧预算 2,242 B 按 §8 公式重定（`DIST_BUDGET=6455783`、`WASM_BUDGET=4452099`，增量归因 G2 面），复跑 ALL PASS（517 ✓）；§51 cargo 不在 PATH 为环境假红，补 PATH 后绿。归档 `~/workspace/moment-releases/bdaf337e16`，staging br11 预压缩+天气双 key 仓外注入后部署 production、staging 已销毁；verify_live deploy 档 46/46 PASS（probe_idb_split 首跑红、串行复跑 FLAKY-PASS）、字节核对 files ok=38 bad=0、天气双 key 核值 True，LIVE == ARCHIVE `bdaf337e16`。未验：云端浏览器+app 内置浏览器双路生产端测待主线实跑；iOS 286 已交付、真机终判未报、L1 判定 failure 未过不记已过。
+
 ### 2026-12-28 · Web 生产戳 7fdfc62e69
 
 - 自 `b49efacaa8`（头 `2eb3e04e`，verify_live L1 红 probe_slash_anchor 未销账）以来 Web 面整批上线，构建源头 `b18a0c21`（c0d8e043 probe_slash K5b/§114/§151/§39 静态红根治、扩展页整页子页、双栏 Safari 满高栏、统一机制分叉 ec91bbad/6decbd2c Web 面、左滑三钮 0ca9ed42、F12 宽 ≥600 入双栏、lang 五语构建期去空白压缩省 23,690 B）。verify_rustweb ALL PASS（511 ✓，§38 普查登记随线I下调）、dist 8,775,078 B / wasm 4,445,749 B 预算内；verify_live deploy 档 46/46 PASS、字节核对 files ok=38 bad=0、天气双 key 核值 True，LIVE == ARCHIVE `7fdfc62e69`。PW 设备模拟（本地归档 dist，非真机 Safari）600/640/669/767 竖屏+Duo 展开竖/iPad 分屏/桌面窄窗六档编辑双栏成立、面板不溢栏、首页网格三列无横溢。未验：云端浏览器+app 内置浏览器双路生产端测待主线实跑。
@@ -69,10 +73,6 @@
 ### 2026-12-28 · Web 生产戳 b38e0726e4
 
 - 自 `ec6b1cf6d9` 以来 main 合入的 Web 面整批上线，构建源 2.2.0 build278 头 `9bd52bf8`（宿主二三期与配置/net/share、设置扩展融合、笔记锁定、天气根治、横屏边距呼吸、插件详情配置重构等）。verify_rustweb 首跑 438 ✓、dist 体积 8,748,732 B 超预算 8,745,798 B 一红，预算基数按实测重定（`DIST_BUDGET=6386196`，随 `596409fa` 入仓）后复跑 ALL PASS；§51 cargo 不在 PATH 为环境假红，补 PATH 后绿。verify_live deploy 档 46/46 PASS（无重试）、字节核对 files ok=38 bad=0、天气双 key 核值 True，LIVE == ARCHIVE `b38e0726e4`。main 已推进 build279，源码领先生产戳待下次部署同步。
-
-### 2026-12-27 · Web 生产戳 ec6b1cf6d9
-
-- Web 磨砂玻璃根治单支上线：WebKit 前缀版 backdrop-filter 对 var() 静默失效且别名后置覆盖标准版，构建期展开 -webkit- 字面量前置+标准 var() 后置（build.rs/build.sh 双展开令牌单源），内联三面同治、减少透明前缀全局关断。verify_rustweb ALL PASS（435 ✓）、probe_glass_frost 20/20（浅/深计算样式 blur+样式表无 -webkit var() 残留+像素列方差 frost 8.69/7.04 vs 透字负对照 25.06/20.41）；verify_live 字节核对 files ok=30 bad=0、天气双 key 核值 True。main 源码领先生产戳（宿主 API 一期+磨砂合入 `2ad76559`），整批部署待后续支合入后同步。未验：内置浏览器 WebKit 磨砂终判。
 
 ## iOS 原生版终局
 

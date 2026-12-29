@@ -328,8 +328,16 @@ fi
 # （build.sh 解析回读逐键全等一比一门禁，省 23,690 B）
 # 后 dist 总 8,778,291 B，DIST 基数随结构性下降同式
 # 下调；WASM 无等价压缩项，按功能增量实测+3,000 改判。
-DIST_BUDGET=6415755
-WASM_BUDGET=4446857
+# 2026-12-29 G2 面整批同步部署（头 cdfa6672，戳
+# bdaf337e16）本地构建实测 dist 总 8,818,319 B
+# （超旧帽 37,028 B）、主 wasm 4,449,099 B（超旧
+# 预算 2,242 B）；增量归因 G2 宿主 65 件 Web 面
+# （plugin-host/host.js、relay-client、五语新键、
+# core md/slash_spec 骨架直打入 wasm），非编译器
+# 漂移。DIST 基数=总-津贴2,365,536+3,000，
+# WASM=实测+3,000。
+DIST_BUDGET=6455783
+WASM_BUDGET=4452099
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -5289,7 +5297,9 @@ else:
                 "image gallery").split()
     if acts != REG_ACTS or body.count("SlashSpec {") != len(REG_ACTS):
         bad("SLASH_SPECS act 序集 %s != 登记集（26 项）" % acts)
-    entry = 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#", group: 0, kw: "tag hashtag 标签 #", py: "bq"'
+    # 血统：b11a1c9f 骨架直打改 shortcut 真实源码形
+    # "#"→"#tag"（slash_spec.rs:96），锁随产品改判。
+    entry = 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag", title_key: "slash.hashtag", sub_key: "slash.hashtag_sub", shortcut: "#tag", group: 0, kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
         bad("SLASH_SPECS hashtag 条目缺失或字段漂移")
     elif not (body.index('act: "highlight"') < body.index('act: "hashtag"') < body.index('act: "codeBlock"')):
