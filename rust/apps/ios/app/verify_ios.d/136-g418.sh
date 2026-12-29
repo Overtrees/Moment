@@ -19,6 +19,7 @@ runr = code("MomentEditorRunRow.swift")
 root = code("MomentStatusBarRoot.swift")
 pref = code("MomentMediaPrefetch.swift")
 ctx = code("MomentEditorViewContent.swift")
+mdprev = code("MomentMdPreviewView.swift")
 
 # 行为模型：同值 height 写发布次数
 def publishes(guarded, values):
@@ -59,6 +60,16 @@ checks = [
     all(f in ctx for f in (
         "note=", "seed=", "mdPreview=",
         "singleLine=", 'hasPrefix("demo_")')),
+    # MD 预览/BlockRow 物化桶（289 续）：
+    # 会话行显式字段+双写者点 body 入桶，
+    # 缺席即红（种子行物化不可读回潮）
+    all(f in perf for f in (
+        "mdPreviewMatMs=", "mdPreviewMatN=",
+        "blockRowMatMs=", "blockRowMatN=",
+        's.buckets["mdPreviewMat"]',
+        's.buckets["blockRowMat"]'))
+    and '"mdPreviewMat"' in mdprev
+    and '"blockRowMat"' in block,
 ]
 bad = [i for i, c in enumerate(checks) if not c]
 print("CC418 FAIL " + ",".join(map(str, bad))

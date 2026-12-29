@@ -49,8 +49,18 @@ struct MdPreviewView: View {
     }
 
     var body: some View {
+        // MD 预览行物化判别桶（289 续）：body
+        // 求值全程（mdBlocks 解析+子块视图构
+        // 造）入桶，种子单行 md 块主形态与正
+        // 常长文分桶判读（会话行 seed 字段认
+        // 篇）；未起臂 stamp 为 nil 零税。
+        let matStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "mdPreviewMat", since: matStamp)
+        }
         let raws = editor.mdBlocks(for: block)
-        VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 6) {
             if raws.isEmpty {
                 // 解析为空（如全文是未被引用的定义行）：
                 // 原文兜底呈现，避免空白块被误认内容

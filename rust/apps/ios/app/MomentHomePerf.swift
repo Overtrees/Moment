@@ -254,6 +254,15 @@ final class ScrollFrameMeter: NSObject {
             let kbClear = s.buckets["kbClear"]
             let geoDispatch = s.buckets["geoDispatch"]
             let imgDisk = s.buckets["imgDiskPrepare"]
+            // MD 预览/BlockRow 物化桶（289 续，
+            // 锁决策 = 种子单行 md 块行物化占
+            // 残差多少）：blockRowMat ⊃
+            // mdPreviewMat 嵌套包含认差值，会话
+            // 行 seed 字段认篇分桶。
+            let mdPreviewMat =
+                s.buckets["mdPreviewMat"]
+            let blockRowMat =
+                s.buckets["blockRowMat"]
             DiagLog.shared.log(.info,
                 "SCROLLPERF session src=\(source) "
                 + "frames=\(s.frames) gt16=\(s.gt16) "
@@ -303,6 +312,14 @@ final class ScrollFrameMeter: NSObject {
                 + "imgDiskMs="
                 + "\(fmtMs(imgDisk?.totalMs ?? 0)) "
                 + "imgDiskN=\(imgDisk?.count ?? 0) "
+                + "mdPreviewMatMs="
+                + "\(fmtMs(mdPreviewMat?.totalMs ?? 0)) "
+                + "mdPreviewMatN="
+                + "\(mdPreviewMat?.count ?? 0) "
+                + "blockRowMatMs="
+                + "\(fmtMs(blockRowMat?.totalMs ?? 0)) "
+                + "blockRowMatN="
+                + "\(blockRowMat?.count ?? 0) "
                 + (ctx.isEmpty ? "" : ctx + " ")
                 + "buckets \(bucketSummary(s.buckets))")
         } else {

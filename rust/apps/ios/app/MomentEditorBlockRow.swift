@@ -182,7 +182,16 @@ struct BlockRow: View {
         // UIContextMenuInteraction 自带行级长按识别、
         // 与拾起同抢一个触点，是第二轮根治清零的行级
         // 竞争消费者之一，不再回潮（verify [14] 锁）。
-        rowMain
+        // BlockRow 物化判别桶（289 续）：行壳
+        // body 求值全程入桶（含 MD 预览子面，
+        // 与 mdPreviewMat 嵌套包含、判读认差
+        // 值）；未起臂 stamp 为 nil 零税。
+        let matStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "blockRowMat", since: matStamp)
+        }
+        return rowMain
             // 自检驱动注册（U3）：块行面——动作即
             // DragPressAnchor 四回调的同一组方法
             // （dragPickup/dragMove/dragDrop/
