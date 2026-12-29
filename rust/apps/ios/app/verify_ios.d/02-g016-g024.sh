@@ -1210,7 +1210,8 @@ def seg(start, end):
 mb = seg("struct MdBlockView", "struct MdCalloutView")
 fn = mb[mb.find('case "Footnotes":'):] if 'case "Footnotes":' in mb else ""
 for token in ['item["ref_ids"]', 'Text("\u21a9")', "buttonStyle(.plain)",
-              "scrollToRef", "setDefFrame", "onGeometryChange"]:
+              "scrollToRef", "setDefHost",
+              "WindowFrameProbe"]:
     if token not in fn:
         miss.append("footback:" + token)
 

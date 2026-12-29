@@ -44,11 +44,15 @@ checks = {
       "minInterval: TimeInterval = 0.04" in px,
   # MD 量测通道不发布（逐帧 globalOrigin 写不
   # 触发 body 重演算）
+  # 改判血统（2026-12-29 A 案）：globalOrigin
+  # 逐帧回调整删，宿主弱引用点按时 convert，
+  # 量测不发布口径不变且更严
   "md_measure_unpublished":
       "@Published var globalOrigin" not in md
       and "@Published var frames" not in md
       and "@Published var boxH" not in md
-      and "var globalOrigin: CGPoint" in md,
+      and "weak var hostView: UIView?" in md
+      and "frame(in: .global).origin" not in md,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

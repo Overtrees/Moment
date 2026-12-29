@@ -42,8 +42,13 @@ checks = {
           in br
       and "block.winMinY = y" not in br
       and "block.frameMinY = y" not in br,
+  # 改判血统（2026-12-29 A 案）：位置回调
+  # 整替 onGeometryChange 门关变换恒 0，
+  # if 门计数随之减少，锁改认门控变换在位
+  # + 开门刷新，逐帧 onChange 回潮即红
   "runrow_gated":
-      rr.count("if editor.rowGeometryLive") >= 2
+      "editor.rowGeometryLive\n                        ? g.frame" in rr
+      and "onChange(of: geo.frame(" not in rr
       and "refreshMemberWinFrames" in rr
       and "tv.convert(" in rr,
   "menus_epoch":

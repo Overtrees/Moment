@@ -804,7 +804,10 @@ echo "[180] 行内公式呈现末环根治（fix_math_display_link：0.9.88 真�
 # 单点（attributedText 赋值点恰二 =makeUIView 首设 + swap，updateUIView 无自
 if census @f "$MDVIEWSALL" 'func attach(to tv' P '\$version' P 'via: "store"' P 'static func swap' =1 \
    'func makeUIView(' P 'static func swap(_ tv: UITextView,' P \
-   && [ "$(cntF 'tv.attributedText = attr' "$MDVIEWSALL")" -eq $(( $(cntF 'func makeUIView(' "$MDVIEWSALL") + $(cntF 'static func swap(_ tv: UITextView,' "$MDVIEWSALL") )) ]; then
+   && [ "$(cntF 'tv.attributedText = attr' "$MDVIEWSALL")" -eq $(( $(cntF 'func makeUIView(' "$MDVIEWSALL") - $(cntF 'struct WindowFrameProbe' "$MDVIEWSALL") + $(cntF 'static func swap(_ tv: UITextView,' "$MDVIEWSALL") )) ]; then
+# 改判血统（2026-12-29 A 案）：WindowFrameProbe
+# 宿主探针 makeUIView 非文本承载首设，公式
+# 扣除探针数，承载赋值点恰二口径不变。
   ok "MD180-1 承载直达交付（Coordinator 直订 + swap 单点）"
 else
   bad "MD180-1 直达交付漂移（swap=$(grep -c 'static func swap' "$MDVIEWSALL") assign=$(grep -c 'tv.attributedText = attr' "$MDVIEWSALL"))"
