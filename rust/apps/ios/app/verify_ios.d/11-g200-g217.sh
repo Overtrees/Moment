@@ -8226,7 +8226,7 @@ need("MID4-5 wide-follow-single",
      and all('surface: "%s"' % s in content
              for s in _surfaces)
      and "func settleRevealCaret(" in content
-     and "func scheduleRevealRetry(" in content
+     and "scheduleRevealRetry" not in content
      and content.count("onChange(of: kbFollowSig)")
      == len(_surfaces)
      and 'surface: "col0"' in content
@@ -8234,16 +8234,13 @@ need("MID4-5 wide-follow-single",
      and 'surface: "flow"' in content
      and 'surface: "single"' in content
      and "kbTop - 41" not in content)
-# 288 改判（横屏上推根治）：竖屏胶囊高经
-# safeAreaInset 入系统底账不叠加；横屏紧凑高
-# 键盘安全区不收缩、系统账缺键盘重叠，带界
-# 认键盘帧时胶囊带只在该分支计一次（单点
-# capsuleBand），系统账分支叠胶囊即双账负对照。
+# 290 系统整替改判：胶囊带单点计入 inset
+# 单账底边，余量令牌退役零残留。
 need("MID4-6 capsule-h-token",
      "var mdBarCapsuleH" in duo
      and "32 * chromeScale" in duo
      and "duoChrome.mdBarCapsuleH" in (menus + rd("MomentEditorMdBar.swift"))
-     and "duoChrome.caretRevealMargin" in content
+     and "caretRevealMargin" not in content
      and content.count("mdBarCapsuleH") == 1
      and "let capsuleBand = mdBarPresented" in content)
 need("MID4-7 ink-fitwidth",
@@ -9216,17 +9213,16 @@ need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and
 scenes = src.get("MomentSimScenes.swift", "") + src.get("MomentSimCaretEnter.swift", "") + src.get("MomentSimKbAvoid.swift", "") + src.get("MomentSimKbSlashInsert.swift", "") + src.get("MomentSimSlashSeq.swift", "")
 need("KBAVOID-7 sim-scene", '"kb-avoid"' in scenes and "func planKbAvoid()" in scenes and scenes.count("kbavoid ") >= 4)
 need("KBAVOID-8 settle-refollow", "func settleRevealCaret(" in vc and vc.count("settleRevealCaret(") >= len(_kb_surfaces) and "guard ui.kbVisible else { return }" in vc)
-need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "insetBottom=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
+need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=" in vc and "adjBottom=" in vc and "band=" in vc and "logOnce(" in vc and "EDIT caret scroll key=" not in vc)
 need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
-# 287 改判（286 整替）：kbCapsuleGap 归 MdBar
-# 底距、reveal 余量只认 caretRevealMargin；
-# exhausted 异常必记认 log 不认 logOnce 去重。
-need("KBAVOID-11 margin-token", "caretRevealMargin" in vc and "duoChrome.kbCapsuleGap" in src.get("MomentEditorMdBar.swift","") and "capsuleH + 1 + 8" not in vc and "EDIT caret reveal exhausted" in vc and "caret-reveal-exhausted-" not in vc)
-need("KBAVOID-12 reveal-readiness-retry", "func scheduleRevealRetry(" in vc and "segmentFrames[bid]" in vc and "followRetryLeft" in src.get("MomentEditorUI.swift", ""))
+# 290 系统整替改判：inset 单账双边、target
+# 只向下扩、重试/exhausted/守卫拒绝整删。
+need("KBAVOID-11 inset-single-account", "revealInsetByKey" in vc and "contentInset.top +=" in vc and "contentInset.bottom +=" in vc and "caretRevealMargin" not in vc and "exhausted" not in vc)
+need("KBAVOID-12 no-retry", "scheduleRevealRetry" not in vc and "followRetry" not in vc and "segmentFrames[bid]" in vc)
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc)
-need("KBAVOID-14 settle-recheck", "scheduleRevealRetry(" in vc and "kbAnimDuration + 0.06" in vc)
+need("KBAVOID-14 settle-trigger", "func settleRevealCaret(" in vc and "reason: .keyboard" in vc)
 need("KBAVOID-15 card-blank-scene", '"kb-card-blank"' in scenes and "func planKbCardBlank()" in scenes and scenes.count("kbcardblank ") >= 5 and "clampconsist" in scenes and "blank-stable" in scenes and "caretseg" in scenes)
-need("KBAVOID-16..21 system-inset-single-source", "var kbPad" not in src.get("MomentEditorUI.swift","") and "restoreFollowOffsetIfReset" not in vc and "followTransient" not in src.get("MomentEditorUI.swift","") and "segmentFirstLineCenters[bid]" in vc and vc.count("src=editor-caret") >= 4)
+need("KBAVOID-16..21 system-inset-single-source", "var kbPad" not in src.get("MomentEditorUI.swift","") and "restoreFollowOffsetIfReset" not in vc and "followTransient" not in src.get("MomentEditorUI.swift","") and "caretPlausible" not in vc and "anchorTop" not in vc and vc.count("src=editor-caret") >= 4)
 print("KBAVOID FAIL: " + "; ".join(problems) if problems else "KBAVOID OK")
 PYEOF
 )

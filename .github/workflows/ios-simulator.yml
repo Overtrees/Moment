@@ -1503,14 +1503,16 @@ jobs:
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
                 sleep 3
                 bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
-                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbreveal upper " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
-                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                TX=$(grep -a -m 1 "kbreveal upper " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
-                TY=$(grep -a -m 1 "kbreveal upper " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
-                echo "idb tap upper $TX $TY"
-                idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap upper ok" || echo "idb tap upper FAILED"
-                sleep 3
-                bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-upper.png" || true
+                for TAG in upper mid lower leftupper leftlower; do
+                  for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbreveal $TAG " "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                  cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
+                  TX=$(grep -a -m 1 "kbreveal $TAG " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                  TY=$(grep -a -m 1 "kbreveal $TAG " "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                  echo "idb tap $TAG $TX $TY"
+                  idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap $TAG ok" || echo "idb tap $TAG FAILED"
+                  sleep 3
+                  bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-$TAG.png" || true
+                done
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-slash-insert)
                 # 落焦走 becomeFirstResponder（真点空段坐标三跑不稳实证），workflow 只等景 DONE

@@ -138,12 +138,14 @@ extension EditorView {
         /// 变化不记手动（followScrollUntil）。
         var userScrollAtByKey: [String: TimeInterval] = [:]
         var kbVisibleAtUserScrollByKey: [String: Bool] = [:]
-        /// reveal 补账已入 contentInset.bottom
-        /// 的差额（按面分键，2026-12-29 横屏
-        /// 上推根治）：adjusted 少算键盘遮挡
-        /// 时补 delta 入系统账、键盘收起撤账，
-        /// 不累积（增量认 desired-adj 差）。
-        var revealInsetDeltaByKey: [String: CGFloat] = [:]
+        /// reveal 已入 contentInset 的顶/底
+        /// 差额（按面分键，2026-12-29 系统单
+        /// 账）：期望 adjusted 使系统可见面
+        /// =真带，差额入账、键盘收起撤账，
+        /// 不累积（增量认期望-adj 差）。
+        var revealInsetByKey:
+            [String: (top: CGFloat,
+                      bottom: CGFloat)] = [:]
         var followScrollUntilByKey: [String: TimeInterval] = [:]
         /// reveal 预言 offset 账（按面分键，
         /// 2026-12-29 290 横屏崩落分责）：本
@@ -154,12 +156,6 @@ extension EditorView {
         var revealExpectByKey:
             [String: (offset: CGFloat,
                       at: TimeInterval)] = [:]
-        /// reveal 几何就绪重试账（fix_ios_kb_
-        /// avoid_tail 场景二）：新建行落焦时光标
-        /// 几何（段帧/矩形）可能未就绪，跟随以有
-        /// 界重试等就绪再裁决，单飞取消旧账。
-        var followRetryWorkByKey: [String: DispatchWorkItem] = [:]
-        var followRetryLeftByKey: [String: Int] = [:]
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {

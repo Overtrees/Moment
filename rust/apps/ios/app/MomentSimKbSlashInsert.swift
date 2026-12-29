@@ -172,7 +172,7 @@ extension AuditMdRunner {
         let duo = DuoChrome.shared
         let revealGap = duo.mdBarCapsuleH
             + duo.kbCapsuleGap
-            + duo.caretRevealMargin
+            + 8
         let visible = kbTop > 0 && rowBottom > 0
             && rowBottom <= kbTop - revealGap + 2
         self.log("kbslashinsert \(tag)-visible "

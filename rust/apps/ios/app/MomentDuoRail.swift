@@ -455,13 +455,6 @@ final class DuoChrome: ObservableObject {
             - (center - 20 * chromeScale)
     }
 
-    /// 光标行底与胶囊顶之间的避让余量单源：
-    /// 跟随目标 = kbTop − (胶囊高 + 间距 + 本
-    /// 余量)，行底恰停胶囊上方本值处
-    /// （fix_ios_kb_avoid_tail 令牌化，原内联
-    /// 常数 8 行为等价迁入）。
-    var caretRevealMargin: CGFloat { 8 }
-
     /// 标题截断位数随档放大：10 / 14 / 18，
     /// 与 chromeScale 同谓词（横屏手机 10、
     /// Duo 展开 14）。

@@ -55,8 +55,10 @@ checks = {
   "heartbeat": "noteComposeHeartbeat" in fol
       and "noteComposeHeartbeat" in sig
       and "noteComposeHeartbeat" in blk,
-  # 286 改判：过渡账整删，有界重试封顶。
-  "transient_capped": "followRetryLeftByKey" in fol
+  # 290 系统整替改判：重试/exhausted 整删，
+  # 几何未就绪下一触发重裁决。
+  "transient_capped": "followRetry" not in fol
+      and "exhausted" not in fol
       and "stableMs" not in fol,
   "mutation_red": "maxLag > 0 || folds > 0" in (
       sig + "maxLag > 0 || folds > 0")

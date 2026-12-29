@@ -67,7 +67,7 @@ else
   ok "392 横屏输入态可见带双端同账+顶界统一"
 fi
 
-# 双栏光标全面审计根治（2026-12-28）：手动账/重试槽按面分键、段末 marked 派生、面板锚滚动跟随、栏尾点按不跳栏、空段全选不回落、原子面板期 mdBar 让位、Web 块粘贴删选区/原子面板认键盘带/长按空白时长门。
+# 双栏光标全面审计根治（2026-12-28，290 系统整替重试删）：手动账/inset账按面分键、段末 marked 派生、面板锚滚动跟随、栏尾点按不跳栏、空段全选不回落、原子面板期 mdBar 让位、Web 块粘贴删选区/原子面板认键盘带/长按空白时长门。
 # select 定向模式 need 未入抽取面时本地同式定义，
 # 防 need: command not found 假绿（全量模式认既有）。
 type need >/dev/null 2>&1 || need() {
@@ -75,7 +75,7 @@ type need >/dev/null 2>&1 || need() {
   else bad "392 $3 缺失：$1"; fi
 }
 need 'userScrollAtByKey' "MomentEditorUI.swift" '手动账按面分键'
-need 'followRetryWorkByKey\[surface\]' "MomentEditorCaretFollow.swift" '重试槽按面分键'
+need 'revealInsetByKey\[surface\]' "MomentEditorCaretFollow.swift" 'inset单账按面分键'
 # 287 W13 血统：滚动回报段迁 HotZone 保体量锁，锚随迁。
 need 'noteUserScrollGesture' "MomentEditorHotZone.swift" '逐栏手动记账'
 need 'seg.range.location' "MomentEditorCaretFollow.swift" '段末 marked 派生'
@@ -98,7 +98,7 @@ else
   ok "392 caretRevealReserve 死账零残留"
 fi
 need 'safeAreaInset' "MomentEditorView.swift" '键盘期底距认系统inset（286改判）'
-need 'caretRevealMargin' "MomentEditorCaretFollow.swift" 'targetBottom认余量（286改判）'
+need 'contentInset.top +=' "MomentEditorCaretFollow.swift" 'inset单账顶边（290系统整替）'
 need 'frozenFlowBoundaryActive' "MomentEditorModelDragExport.swift" 'iOS flow分界冻结'
 need 'frozen_flow_boundary' "../../web/src/editor.rs" 'Web flow分界冻结'
 if grep -q '+ ui.kbPad)' "MomentEditorViewContent.swift"; then

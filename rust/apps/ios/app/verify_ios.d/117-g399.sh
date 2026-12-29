@@ -134,15 +134,15 @@ checks = {
       and "replaceDocWithBlocks" not in allswift
       and "func collapseNonFocusSelections" in sel
       and "collapseNonFocusSelections" in nav,
-  # 287 改判（286 整替）：跟随链账认五账分键
-  # （滚动面/手动时刻/手动时键盘/跟随窗/重试），
-  # 旧链序号/marker 回落负对照零残留。
+  # 290 系统整替改判：跟随链账认四账分键
+  # （滚动面/手动时刻/手动时键盘/跟随窗）
+  # +inset 单账，重试账整删零残留。
   "f10_follow_by_key":
       all(k + "ByKey" in ui and k + "ByKey[surface" in follow
           for k in ("scrollView", "userScrollAt",
                     "kbVisibleAtUserScroll",
-                    "followScrollUntil", "followRetryWork"))
-      and "followRetryLeftByKey[surface" in follow
+                    "followScrollUntil", "revealInset"))
+      and "followRetry" not in ui + follow
       and "followChainSeq" not in ui + follow
       and "fallback=marker-miss" not in follow
       and "reason=scroll-unregistered" not in follow,
