@@ -105,6 +105,13 @@ enum KbBackdropChain {
     static func clear(
         window: UIWindow,
         trait: UITraitCollection) {
+        // 键盘链清理判别桶（289）：全窗 DFS
+        // 属性写在布局点逐拍触发，入桶判读。
+        let kbStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "kbClear", since: kbStamp)
+        }
         let surface = findSurface(window)
         if let surface {
             var a: UIView? = surface.superview

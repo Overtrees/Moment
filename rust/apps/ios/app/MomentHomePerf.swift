@@ -241,6 +241,19 @@ final class ScrollFrameMeter: NSObject {
                 (ms: 0.0, n: 0)) {
                 ($0.ms + $1.totalMs, $0.n + $1.count)
             }
+            // residual 判别桶显式字段（289，锁
+            // 决策 = 288 真机长帧残差中行物化/
+            // 重载/布局/键盘链清理/几何派发/图
+            // 盘准备各占多少）：桶缺席记 0，零
+            // 值可读。嵌套桶（rowMaterialize ⊃
+            // runReload ⊃ ensureLayout）为包含
+            // 关系，判读认差值不认求和。
+            let rowMat = s.buckets["rowMaterialize"]
+            let runReload = s.buckets["runReload"]
+            let ensureLayout = s.buckets["ensureLayout"]
+            let kbClear = s.buckets["kbClear"]
+            let geoDispatch = s.buckets["geoDispatch"]
+            let imgDisk = s.buckets["imgDiskPrepare"]
             DiagLog.shared.log(.info,
                 "SCROLLPERF session src=\(source) "
                 + "frames=\(s.frames) gt16=\(s.gt16) "
@@ -270,6 +283,26 @@ final class ScrollFrameMeter: NSObject {
                 + "atomHitN=\(atomHit?.count ?? 0) "
                 + "mdBodyMs=\(fmtMs(mdBody.ms)) "
                 + "mdBodyN=\(mdBody.n) "
+                + "rowMatMs="
+                + "\(fmtMs(rowMat?.totalMs ?? 0)) "
+                + "rowMatN=\(rowMat?.count ?? 0) "
+                + "runReloadMs="
+                + "\(fmtMs(runReload?.totalMs ?? 0)) "
+                + "runReloadN=\(runReload?.count ?? 0) "
+                + "ensureLayoutMs="
+                + "\(fmtMs(ensureLayout?.totalMs ?? 0)) "
+                + "ensureLayoutN="
+                + "\(ensureLayout?.count ?? 0) "
+                + "kbClearMs="
+                + "\(fmtMs(kbClear?.totalMs ?? 0)) "
+                + "kbClearN=\(kbClear?.count ?? 0) "
+                + "geoDispatchMs="
+                + "\(fmtMs(geoDispatch?.totalMs ?? 0)) "
+                + "geoDispatchN="
+                + "\(geoDispatch?.count ?? 0) "
+                + "imgDiskMs="
+                + "\(fmtMs(imgDisk?.totalMs ?? 0)) "
+                + "imgDiskN=\(imgDisk?.count ?? 0) "
                 + (ctx.isEmpty ? "" : ctx + " ")
                 + "buckets \(bucketSummary(s.buckets))")
         } else {

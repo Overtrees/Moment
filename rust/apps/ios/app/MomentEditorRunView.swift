@@ -38,6 +38,13 @@ struct RunTextView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextView {
+        // 行物化判别桶（289）：建场全程入桶，
+        // 与 runReload/ensureLayout 嵌套包含。
+        let matStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "rowMaterialize", since: matStamp)
+        }
         let tv = EditorTextView()
         let coord = context.coordinator
         coord.tvRef = tv
@@ -153,7 +160,11 @@ struct RunTextView: UIViewRepresentable {
             sigKey = sig
             if context.coordinator.sizeLayoutSig != sig {
                 context.coordinator.sizeLayoutSig = sig
-                lm.ensureLayout(for: lm.documentRange)
+                ScrollPerfBuckets.measure(
+                    "ensureLayout") {
+                    lm.ensureLayout(
+                        for: lm.documentRange)
+                }
             }
             // 问高回存值（234 补移植）：签名命中
             // 零量测。
@@ -245,6 +256,11 @@ struct RunTextView: UIViewRepresentable {
     /// 样式/字体、归前段段落）→ RunMap 整表重
     /// 建 + 装饰上下文刷新。
     func reloadRun(_ tv: UITextView) {
+        let reloadStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "runReload", since: reloadStamp)
+        }
         let coord = tv.delegate as? RunCoordinator
         let members = memberBlocks
         // 游程首段文档上行账（胶囊首插盖上行根

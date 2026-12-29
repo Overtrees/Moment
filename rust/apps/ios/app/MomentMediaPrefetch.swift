@@ -258,17 +258,25 @@ extension MediaDecode {
         // 值（池/驻留/派生盘三落点同守）。
         guard generationIsCurrent(token, for: key)
         else { return }
-        let cost = Int(img.size.width
-            * img.size.height
-            * img.scale * img.scale * 4)
+        // SVG 光栅产物 preparing 同账（289）：
+        // 与原始/磁盘路同 preparingForDisplay。
+        let prepared = ScrollPerfBuckets.measure(
+            "imgDiskPrepare") {
+            img.images == nil
+                ? img.preparingForDisplay() ?? img
+                : img
+        }
+        let cost = Int(prepared.size.width
+            * prepared.size.height
+            * prepared.scale * prepared.scale * 4)
         let ck = cacheKey(key,
                           maxPixel: maxPixel)
         // 池路由影子（laneCache 单点）：回存入
         // 本 lane 所属池。
         let cache = laneCache(lane: lane)
-        cache.setObject(img, forKey: ck,
+        cache.setObject(prepared, forKey: ck,
                         cost: cost)
-        notePinned(cacheKey: ck, image: img,
+        notePinned(cacheKey: ck, image: prepared,
                    cost: cost)
         // SVG 光栅产物同享派生落盘（fix_
         // editor_image_face_refactor）：光栅
@@ -316,11 +324,21 @@ extension MediaDecode {
         else { return nil }
         guard generationIsCurrent(token, for: key)
         else { return nil }
+        // 首帧光栅前移同账（289）：磁盘派生路
+        // 与原始解码路同 preparingForDisplay，
+        // 纹理上传不落上屏帧残差；入判别桶。
+        let prepared = ScrollPerfBuckets.measure(
+            "imgDiskPrepare") {
+            got.image.images == nil
+                ? got.image.preparingForDisplay()
+                    ?? got.image
+                : got.image
+        }
         let ms = Int((CFAbsoluteTimeGetCurrent()
             - t0) * 1000)
-        let cost = Int(got.image.size.width
-            * got.image.size.height
-            * got.image.scale * got.image.scale
+        let cost = Int(prepared.size.width
+            * prepared.size.height
+            * prepared.scale * prepared.scale
             * 4)
         let ck = cacheKey(key,
                           maxPixel: maxPixel)
@@ -328,15 +346,15 @@ extension MediaDecode {
         // 回填入本 lane 所属池。
         let cache = laneCache(lane: lane)
         cache.setObject(
-            got.image,
+            prepared,
             forKey: ck,
             cost: cost)
-        notePinned(cacheKey: ck, image: got.image,
+        notePinned(cacheKey: ck, image: prepared,
                    cost: cost)
         DiagLog.shared.log(.trace,
             "IMG disk hit \(key.diagTag) "
             + "ms=\(ms)")
-        return (got.image, got.bytes, ms)
+        return (prepared, got.bytes, ms)
     }
 
 }

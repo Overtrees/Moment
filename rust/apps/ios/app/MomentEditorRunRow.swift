@@ -540,6 +540,11 @@ struct RunRow: View {
 
     private func feedHostMetrics(
         _ host: BlockState, geo: GeometryProxy) {
+        let geoStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "geoDispatch", since: geoStamp)
+        }
         // 同值不发布：本面由帧位 onChange 每滚动
         // 帧触发，height 是 @Published——同值写
         // 亦发射、连带观察者重演算（fix_ios_

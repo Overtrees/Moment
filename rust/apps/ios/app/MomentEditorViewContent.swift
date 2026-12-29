@@ -391,10 +391,28 @@ extension EditorView {
         let dense = !blocks.isEmpty
             && atomBlocks * 2 >= blocks.count
             && images == 0 && cards == 0
-        return "chars=\(chars) blocks=\(blocks.count) "
+        // 篇形态识别（289 用户更正：种子小篇
+        // 顿、正常长文顺，旧上下文无篇标识致
+        // 种子会话不可辨）：note/seed 认篇，
+        // mdPreview=MD 预览面块数（种子单行
+        // md 块主形态）、singleLine=短单行块
+        // 数，与正常长段落篇分桶判读。
+        let mdPreview = blocks.filter {
+            editor.mdBranch(for: $0) == "preview"
+        }.count
+        let singleLine = blocks.filter {
+            let t = EditorModel.plainText(of: $0)
+            return !t.contains("\n") && t.count <= 60
+        }.count
+        let seed = editor.item.id.hasPrefix("demo_")
+        return "note=\(editor.item.id) "
+            + "seed=\(seed ? 1 : 0) "
+            + "chars=\(chars) blocks=\(blocks.count) "
             + "cards=\(cards) images=\(images) "
             + "atoms=\(atoms) faceBlocks=\(faceBlocks) "
             + "atomBlocks=\(atomBlocks) "
+            + "mdPreview=\(mdPreview) "
+            + "singleLine=\(singleLine) "
             + "atomDense=\(dense ? 1 : 0)"
     }
 

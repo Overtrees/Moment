@@ -54,7 +54,9 @@ extension RunCoordinator {
         }
         laidOutSig = sig
         layoutMeasureCount &+= 1
-        lm.ensureLayout(for: lm.documentRange)
+        ScrollPerfBuckets.measure("ensureLayout") {
+            lm.ensureLayout(for: lm.documentRange)
+        }
         computeSegmentFrames(tv)
         computeSegmentBoxes(tv)
         layoutFaceLayers(tv)

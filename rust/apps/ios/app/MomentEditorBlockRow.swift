@@ -137,6 +137,13 @@ struct BlockRow: View {
     /// 尺寸类恒随布局在行盒背景回报。
     private func writeRowPosition(
         _ geo: GeometryProxy) {
+        // 几何派发判别桶（289）：逐帧 frame
+        // onChange 汇入本写者点，入桶判读。
+        let geoStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "geoDispatch", since: geoStamp)
+        }
         // 内容坐标单系（线E F4）：与游程成员
         // convert-to-sv 同系，滚动不改值，块
         // 顶表直认；旧 editorScroll 视口系随
@@ -737,7 +744,13 @@ struct BlockRow: View {
             // 报，开门拍刷新、开门期随帧跟随。
             Color.clear
                 .onAppear {
-                    block.height = geo.size.height
+                    // 同值不发布（289 对齐 RunRow
+                    // feedHostMetrics 守卫）：height
+                    // 是 @Published，同值写亦发射
+                    // 致本行 body 双演。
+                    if block.height != geo.size.height {
+                        block.height = geo.size.height
+                    }
                     block.rowW = geo.size.width
                     writeRowPosition(geo)
                     // 卡面通道（U2）：行级面尺寸/半径
@@ -749,7 +762,9 @@ struct BlockRow: View {
                     }
                 }
                 .onChange(of: geo.size.height) { h in
-                    block.height = h
+                    if block.height != h {
+                        block.height = h
+                    }
                     if liftFaceRadius != nil {
                         block.faceH = h
                     }
