@@ -145,7 +145,7 @@ bridge-scenario-multiselect-export	iphone	0	600	rust/apps/ios/app/MomentSimScene
 scheme-toggle-home	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeGrid	-	done	NL
 scheme-toggle-settings	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings	-	done	NL
 scheme-toggle-subpage	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettingsAdvanced	-	done	NL
-scroll-restore-wide	ipad	0	300	rust/apps/ios/app/MomentEditorScrollRestore;rust/apps/ios/app/MomentEditorViewContent;rust/apps/ios/app/MomentSimSettle;rust/apps/ios/app/MomentSimScenes	-	done	L2
+scroll-restore-wide	ipad	0	300	rust/apps/ios/app/MomentEditorScrollRestore;rust/apps/ios/app/MomentEditorViewContent;rust/apps/ios/app/MomentSimSettle;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentScrollArm	-	done	L2
 atom-all-b	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdFace	-	done	NL
 audit-md-lift	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	NL
 caret-blank	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
