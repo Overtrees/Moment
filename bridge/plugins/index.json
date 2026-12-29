@@ -1508,10 +1508,10 @@
     {
       "id": "app.moment.official.input-selftest",
       "name": "输入态自检",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "一键半拟真自检输入与光标：模拟组字逐字增长、折行与候选上屏，核对光标位置；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+      "description": "一键半拟真自检输入与光标：模拟组字逐字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
       "tools": [
         "app_state",
         "notes_create",
@@ -1524,9 +1524,9 @@
         "notes_soft_delete",
         "diag_stream_snapshot"
       ],
-      "publicKey": "Fb1gcgv0/Kk/TtDbNRChqPiCe9seUvC5P0UJugZ1wVQ=",
+      "publicKey": "k4bmc7OTgknwq3j+4DqySSwOwH7jFyxnQbXgQP3KCow=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/input-selftest.mplugin",
-      "sha256": "615885df6e1338a8072b25e57f43bf8b85003c4df8e01d4465ad59da392a9c69",
+      "sha256": "a3fc0b7057dcb669fd15b0eda4cec6408ef10192931c6e876197866184a9fc65",
       "icon": {
         "symbol": "cursorarrow.rays",
         "tint": "diag"
@@ -1543,14 +1543,14 @@
         "ko-KR": "입력 상태 자가 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "一键半拟真自检输入与光标：模拟组字逐字增长、折行与候选上屏，核对光标位置；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
-        "zh-TW": "一鍵半擬真自檢輸入與游標：模擬組字逐字增長、折行與候選上屏，核對游標位置；不等價真輸入法，真機手打仍列手工清單。舊版 App 跳過組字項、其餘照跑。",
-        "en-US": "One-tap semi-real input and caret self-test: simulates composing growth, line folding and candidate commits, checking caret position. Not equivalent to a real IME; on-device typing stays on the manual checklist. Older app versions skip compose cases.",
-        "ja-JP": "入力とカーソルのワンタップ半擬似自己診断：変換の逐字成長・折り返し・候補確定をシミュレーションし、カーソル位置を確認します。実 IME と等価ではなく、実機入力は手動チェックリストに残ります。旧版アプリでは変換項目をスキップします。",
-        "ko-KR": "입력 및 커서 원탭 반실사 자가 점검: 조합 성장·줄바꿈·후보 확정을 시뮬레이션해 커서 위치를 확인합니다. 실제 IME와 동등하지 않으며 실기기 입력은 수동 체크리스트에 남습니다. 구 버전 앱에서는 조합 항목을 건너뜁니다。"
+        "zh-CN": "一键半拟真自检输入与光标：模拟组字逐字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+        "zh-TW": "一鍵半擬真自檢輸入與游標：模擬組字逐字增長、超長組字多折行、換行上推不抖、定位下方留行與快速連選上屏，逐格核對游標位置；不等價真輸入法，真機手打仍列手工清單。舊版 App 跳過組字項、其餘照跑。",
+        "en-US": "One-tap semi-real input and caret self-test: simulates composing growth, extra-long multi-fold composing, jitter-free line-fold push-up, two-line reveal reserve and rapid candidate commits, checking caret position per case. Not equivalent to a real IME; on-device typing stays on the manual checklist. Older app versions skip compose cases.",
+        "ja-JP": "入力とカーソルのワンタップ半擬似自己診断：変換の逐字成長・超長変換の多段折り返し・折り返し押し上げの安定性・位置決め下2行確保・高速候補確定をシミュレーションし、項目ごとにカーソル位置を確認します。実 IME と等価ではなく、実機入力は手動チェックリストに残ります。旧版アプリでは変換項目をスキップします。",
+        "ko-KR": "입력 및 커서 원탭 반실사 자가 점검: 조합 성장·초장문 다단 줄바꿈·줄바꿈 밀어올림 안정성·위치 지정 아래 2줄 확보·빠른 후보 확정을 시뮬레이션해 항목별로 커서 위치를 확인합니다. 실제 IME와 동등하지 않으며 실기기 입력은 수동 체크리스트에 남습니다. 구 버전 앱에서는 조합 항목을 건너뜁니다。"
       }
     }
   ],
-  "updatedAt": "2026-12-29T01:52:00+00:00",
+  "updatedAt": "2026-12-29T13:34:35+00:00",
   "version": 1
 }

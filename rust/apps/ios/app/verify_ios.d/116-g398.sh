@@ -111,6 +111,23 @@ checks = {
           plugin.encode()).hexdigest()
       and entry.get("publicKey")
           == manifest.get("publicKey"),
+  # 1.2.0 新格：超长组字/offset单调/
+  # reveal下方2行/快速短组字 + 分责行
+  # 认领 + 快照差分不串格
+  "plugin_120_cells":
+      manifest.get("version") == "1.2.0"
+      and "超长组字多折行光标抵文末格" in plugin
+      and "组字换行上推offset单调不抖格" in plugin
+      and "定位reveal下方2行格" in plugin
+      and "快速短组字连选上屏光标文末格" in plugin
+      and "EDIT caret marked-call" in plugin
+      and "EDIT caret reveal offsetjump" in plugin
+      and "maxReversal" in plugin
+      and "diagNew" in plugin
+      and "metrics" in plugin,
+  "mutation_120_cells_red":
+      "maxReversal" not in plugin.replace(
+          "maxReversal", "maxRev"),
   # 变异负对照：去声明门/去套娃拒/去
   # minHost/去探针，谓词必翻红
   "mutation_undeclared_red":

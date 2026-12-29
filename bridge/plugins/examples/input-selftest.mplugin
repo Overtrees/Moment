@@ -1,14 +1,20 @@
 /* moment-plugin
-{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.1.1","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"Fb1gcgv0/Kk/TtDbNRChqPiCe9seUvC5P0UJugZ1wVQ=","signature":"g6+Xh7kNMKd5bh7wIKfcNNXmzIvAhyFiumfArxv03xpNr2qOCWC0CxVf9FQNt/z1wr2L5tD1v3iXSTJwmsodDA==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
+{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.2.0","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"k4bmc7OTgknwq3j+4DqySSwOwH7jFyxnQbXgQP3KCow=","signature":"RWXJYrM7nibSfMA57SNJBqvBqudIkph9/b2kiaJQvlMwRJkW16IsbT+lb2Zz48Ka17kG45p9o7T71sPT6ilSAQ==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
 */
-// 官方诊断插件：输入态自检 1.1.1。半拟真
+// 官方诊断插件：输入态自检 1.2.0。半拟真
 // 组字模拟（宿主 API 1.1 / 282 宿主）：
 // moment.ui.compose 驱动 setMarkedText
 // 逐字 marked 增长→折行→候选上屏，每拍
 // 断言 sel 数值/lag/caretRect 与 commit-
-// reassert/drop 决策行。半拟真边界：程序
-// 化注入无真键盘候选时序，不等价真 IME，
-// 真机手打格不销、仍列手工清单。
+// reassert/drop 决策行。1.2.0 新增四格
+// 覆盖 291-293 缺陷面：超长组字多折行
+// 光标抵文末、组字换行上推 offset 单调
+// 不抖（reveal/offsetjump/marked-call
+// 分责行）、定位 reveal 下方 2 行、快速
+// 短组字连选上屏光标文末；逐格回判据值。
+// 半拟真边界：程序化注入无真键盘候选时
+// 序，不等价真 IME，真机手打格不销、仍
+// 列手工清单。
 // 独立发布口径：签名入 index 随 main 即
 // 发布不等 app 包；声明只用旧值域 input
 // （组字注入与直插同第四层门），旧宿主
@@ -20,13 +26,31 @@
   function run(name, fn) {
     try {
       var detail = fn();
-      cases.push({ name: name, status: "pass",
-        pass: true, detail: detail || "" });
+      var metrics = null;
+      if (detail && typeof detail === "object") {
+        metrics = detail.metrics || null;
+        detail = detail.detail || "";
+      }
+      var c = { name: name, status: "pass",
+        pass: true, detail: detail || "" };
+      if (metrics) c.metrics = metrics;
+      cases.push(c);
     } catch (e) {
+      if (e && e.skipCase) {
+        cases.push({ name: name,
+          status: "skip", pass: false,
+          detail: String(e.message || e) });
+        return;
+      }
       cases.push({ name: name, status: "fail",
         pass: false,
         detail: String(e && e.message || e) });
     }
+  }
+  function skipCase(why) {
+    var e = new Error(why);
+    e.skipCase = true;
+    throw e;
   }
   function skip(name, why) {
     cases.push({ name: name, status: "skip",
@@ -131,6 +155,54 @@
     return hit.length
       ? hit[hit.length - 1].text : "";
   }
+  // reveal 决策行解析（1.2.0）：offset/
+  // caretBottom/kbTop/below/targetH 判据
+  // 值逐格回读；offsetjump/marked-call
+  // 分责行计数同窗。
+  function fieldNum(text, key) {
+    var m = text.match(new RegExp(
+      "(?:^| )" + key + "=(-?\\d+)"));
+    return m ? parseInt(m[1], 10) : null;
+  }
+  // 快照差分：同刻 ts 与同秒串格都不靠
+  // 时钟，认 before/after 多重集差为新行。
+  function diagNew(before, after) {
+    var counts = {};
+    before.forEach(function (e) {
+      var k = e.text || "";
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    return after.filter(function (e) {
+      var k = e.text || "";
+      if (counts[k] > 0) {
+        counts[k]--;
+        return false;
+      }
+      return true;
+    });
+  }
+  function diagCountIn(entries, needle) {
+    return entries.filter(function (e) {
+      return (e.text || "").indexOf(needle) >= 0;
+    }).length;
+  }
+  function revealRows(entries) {
+    return entries.filter(function (e) {
+      return (e.text || "").indexOf(
+          "EDIT caret reveal key=") >= 0;
+    }).map(function (e) {
+      return {
+        offset: fieldNum(e.text, "offset"),
+        caretBottom: fieldNum(e.text,
+          "caretBottom"),
+        kbTop: fieldNum(e.text, "kbTop"),
+        below: fieldNum(e.text, "below"),
+        targetH: fieldNum(e.text, "targetH")
+      };
+    }).filter(function (r) {
+      return r.offset !== null;
+    });
+  }
   // ── 组字格地基 ──
   function focusEnd(idx) {
     moment.call("editor_focus_block", {
@@ -208,7 +280,11 @@
     "块面格 引用",
     "块面格 callout",
     "块面格 代码",
-    "当前形态组字格"
+    "当前形态组字格",
+    "超长组字多折行光标抵文末格",
+    "组字换行上推offset单调不抖格",
+    "定位reveal下方2行格",
+    "快速短组字连选上屏光标文末格"
   ];
   if (!composeAvailable) {
     composeCases.forEach(function (n) {
@@ -354,6 +430,182 @@
         + " caretX=" + pb.caretX
         + " caretY=" + pb.caretY;
     });
+    // ── 1.2.0 新格（291-293 缺陷面）──
+    // 超长组字：marked 逐段增长至 720 字
+    // 多折行，每拍 sel 恒抵 marked 文末、
+    // lag=0，marked-call 写者点行在场，
+    // 提交后光标抵文末（292 超长组字光
+    // 标不在文末面）。
+    run(composeCases[8], function () {
+      focusEnd(8);
+      var before = diagEntries();
+      var word = "", steps = [];
+      while (word.length < 720) {
+        word += "chaochangzuziguangbiaowenmo";
+        steps.push({ marked: word });
+      }
+      var r = composeRetry(steps);
+      var beats = assertBeats(r, null);
+      var marked = beats.filter(function (b) {
+        return b.kind === "marked";
+      });
+      var lastM = marked[marked.length - 1];
+      assert(lastM.sel === lastM.markedEnd,
+        "超长末拍 sel=" + lastM.sel
+        + " markedEnd=" + lastM.markedEnd);
+      assert(r.foldRows >= 3,
+        "foldRows=" + r.foldRows + " < 3");
+      var mc = diagCountIn(
+        diagNew(before, diagEntries()),
+        "EDIT caret marked-call");
+      assert(mc >= 1,
+        "marked-call 写者点行零行");
+      var commit = composeRetry(
+        [{ commit: "末" }]);
+      var cb = assertBeats(commit, null);
+      var last = cb[cb.length - 1];
+      assert(last.selLen === 0
+        && last.caretH > 0,
+        "超长提交 sel/caret 异常");
+      return { detail: "len=" + word.length
+        + " foldRows=" + r.foldRows
+        + " maxLag=" + r.maxLag
+        + " markedCallLines=" + mc
+        + " commitSel=" + last.sel,
+        metrics: { markedLen: word.length,
+          foldRows: r.foldRows,
+          maxLag: r.maxLag,
+          markedCallLines: mc,
+          commitSel: last.sel } };
+    });
+    // 组字换行上推：reveal offset 序列单
+    // 调不回跳（292 抖动面 offset 反复
+    // ±108），offsetjump 分责行零行；键
+    // 盘未起/reveal 行不足明示跳过不假跑。
+    run(composeCases[9], function () {
+      focusEnd(8);
+      var before = diagEntries();
+      var word = "", steps = [];
+      while (word.length < 360) {
+        word += "huanxingshangtuibudou";
+        steps.push({ marked: word });
+      }
+      var r = composeRetry(steps);
+      assertBeats(r, null);
+      composeRetry([{ commit: "推" }]);
+      var fresh = diagNew(before,
+        diagEntries());
+      var rows = revealRows(fresh);
+      if (rows.length < 2)
+        skipCase("reveal 行 " + rows.length
+          + " < 2（键盘未起或旧宿主无"
+          + " reveal 决策行），跳过不假跑");
+      var maxReversal = 0;
+      for (var i = 1; i < rows.length; i++) {
+        maxReversal = Math.max(maxReversal,
+          rows[i - 1].offset - rows[i].offset);
+      }
+      var jumps = diagCountIn(fresh,
+        "EDIT caret reveal offsetjump");
+      assert(maxReversal <= 4,
+        "offset 回跳 " + maxReversal
+        + "pt > 4（上推抖动）seq="
+        + rows.map(function (x) {
+            return x.offset; }).join(","));
+      assert(jumps === 0,
+        "offsetjump 分责行 " + jumps
+        + " 行（外部写者改 offset）");
+      return { detail: "revealRows="
+        + rows.length + " maxReversal="
+        + maxReversal + " offsetjump=0"
+        + " foldRows=" + r.foldRows,
+        metrics: { revealRows: rows.length,
+          maxReversal: maxReversal,
+          offsetjumpLines: jumps,
+          foldRows: r.foldRows,
+          offsets: rows.map(function (x) {
+            return x.offset; }) } };
+    });
+    // 定位 reveal 下方 2 行：落焦后 reveal
+    // 落位 below 认 2 行预留、caretBottom
+    // 不越键盘顶（横屏点击定位面；落焦为
+    // 半拟真近似，真点按入手工清单）。
+    run(composeCases[10], function () {
+      var before = diagEntries();
+      focusEnd(7);
+      moment.call("editor_get_state",
+        { memoId: memoId });
+      focusEnd(8);
+      moment.call("editor_get_state",
+        { memoId: memoId });
+      var fresh = diagNew(before,
+        diagEntries());
+      var rows = revealRows(fresh);
+      if (!rows.length)
+        skipCase("无 reveal 决策行（键盘未"
+          + "起或旧宿主），跳过不假跑");
+      var last = rows[rows.length - 1];
+      assert(last.below !== null
+        && last.below >= 40,
+        "below=" + last.below
+        + " < 40（下方 2 行预留不足）");
+      assert(last.targetH !== null
+        && last.targetH >= last.below + 20,
+        "targetH=" + last.targetH
+        + " below=" + last.below);
+      if (last.kbTop !== null
+          && last.caretBottom !== null)
+        assert(last.caretBottom
+          <= last.kbTop + 2,
+          "caretBottom=" + last.caretBottom
+          + " 越 kbTop=" + last.kbTop);
+      return { detail: "below=" + last.below
+        + " targetH=" + last.targetH
+        + " caretBottom=" + last.caretBottom
+        + " kbTop=" + last.kbTop
+        + " offset=" + last.offset,
+        metrics: last };
+    });
+    // 快速短组字连选：六轮短拼音+上屏背
+    // 靠背，每轮提交 sel 逐字抵文末、
+    // selLen=0（快速短组字光标左停面）。
+    run(composeCases[11], function () {
+      focusEnd(3);
+      var words = [["ni", "你"], ["hao", "好"],
+        ["kuai", "快"], ["su", "速"],
+        ["shang", "上"], ["ping", "屏"]];
+      var steps = [];
+      words.forEach(function (w) {
+        steps = steps.concat(markedSteps(w[0]));
+        steps.push({ commit: w[1] });
+      });
+      var r = composeRetry(steps);
+      var beats = assertBeats(r, null);
+      var commits = beats.filter(function (b) {
+        return b.kind === "commit";
+      });
+      assert(commits.length === words.length,
+        "提交拍 " + commits.length
+        + " != " + words.length);
+      for (var i = 1; i < commits.length; i++)
+        assert(commits[i].sel
+          === commits[i - 1].sel + 1,
+          "第" + i + "轮提交 sel="
+          + commits[i].sel + " 前轮="
+          + commits[i - 1].sel);
+      commits.forEach(function (b, i) {
+        assert(b.selLen === 0 && b.caretH > 0,
+          "第" + i + "轮 selLen/caret 异常");
+      });
+      return { detail: "rounds="
+        + commits.length + " finalSel="
+        + commits[commits.length - 1].sel
+        + " maxLag=" + r.maxLag,
+        metrics: { rounds: commits.length,
+          finalSel:
+            commits[commits.length - 1].sel,
+          maxLag: r.maxLag } };
+    });
   }
   var docHash = null;
   run("notes_get docHash", function () {
@@ -395,7 +647,11 @@
    "commit-reassert-drop", "commit-skip",
    "tap-place", "caret-menu", "system-select",
    "select-all", "sel-write",
-   "longpress-release", "UIDRIVE compose"
+   "longpress-release", "UIDRIVE compose",
+   "EDIT caret marked-call",
+   "EDIT caret reveal key=",
+   "EDIT caret reveal offsetjump",
+   "EDIT caret reveal anim-interrupt"
   ].forEach(function (k) {
     evidence[k] = diagText.split(k).length - 1;
   });
@@ -407,6 +663,8 @@
     "全选：卡下文本全选只覆盖焦点区不越卡面（查 select-all scope）",
     "双击选词/三击选段/折叠光标菜单无删除项",
     "横屏另一形态（单列/双栏未跑面）左右栏各打字：可见带约五行、组字行不被顶切",
+    "真点按定位：横竖屏点任意行，下方至少 2 行在可视区、上推只动一次不抖",
+    "真机手打：超长拼音组字多折行，光标始终在文末、换行上推不抖",
     "文末空白点按新建段落焦"
   ];
   var passed = cases.filter(function (c) {
@@ -435,6 +693,7 @@
   // 原文同形，runPayload 解析回嵌。
   return JSON.stringify({
     healthy: failed === 0,
+    version: "1.2.0",
     semiReal: true,
     disclaimer: "半拟真：程序化 setMarkedText"
       + " 注入无真键盘候选时序，不等价真"
