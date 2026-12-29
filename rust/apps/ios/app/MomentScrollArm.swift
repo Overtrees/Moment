@@ -239,6 +239,19 @@ final class ScrollArmMeasure: NSObject {
     static let shared = ScrollArmMeasure()
     private var link: CADisplayLink?
     private weak var host: UIView?
+    /// 会话期捕获的滚动面（294 量帧驱动
+    /// 缺陷根治）：旧形逐帧认弱引用行宿主
+    /// 沿 superview 链找滚动面，落定窗内
+    /// 恢复落位滚动回收触发行后宿主即死，
+    /// tick 恒空转、running 不清、begin 后
+    /// 无下文（21:45 真机实证）。滚动面
+    /// 本体随编辑页存活，会话起捕获后认
+    /// 它滚，行回收不再断链；面消失（退
+    /// 篇）走 abort 有界收口不卡死。
+    private weak var scrollView: UIScrollView?
+    private var svWaitFrames = 0
+    private var scrollStarted = false
+    private var skipBgFrames = 0
     private var seedKind = "other"
     private var queue: [ScrollArm] = []
     private var seenArms: Set<Int> = []
@@ -273,6 +286,9 @@ final class ScrollArmMeasure: NSObject {
         else { return }
         running = true
         self.host = host
+        // 宿主在位当拍捕获滚动面（行未回收
+        // 前），落定后只认捕获面。
+        scrollView = HostScroll.view(from: host)
         self.seedKind = seedKind
         matRowsFn = matRows
         blocksN = blocks
@@ -333,6 +349,7 @@ final class ScrollArmMeasure: NSObject {
         UserDefaults.standard.set(
             false, forKey: ScrollRestoreGate.offKey)
         ScrollLazyGate.set(false)
+        scrollView = nil
         running = false
         DiagLog.shared.log(.info,
             "SCROLLARM done seedKind=\(seedKind) "
@@ -367,9 +384,24 @@ final class ScrollArmMeasure: NSObject {
                 .cumulative("blockRowAppear")
             appearMd0 = ScrollPerfBuckets
                 .cumulative("mdPreviewAppear")
-            if let sv = HostScroll.view(from: host) {
+            if scrollView == nil {
+                scrollView =
+                    HostScroll.view(from: host)
+            }
+            if let sv = scrollView {
                 startY = Int(sv.contentOffset.y)
             }
+            svWaitFrames = 0
+            scrollStarted = false
+            skipBgFrames = 0
+            DiagLog.shared.log(.info,
+                "SCROLLARM settle cond="
+                + "\(mode2x2 ? condName : "-") "
+                + "idx=\(condIdx) "
+                + "svFound=\(scrollView != nil ? 1 : 0) "
+                + "hostAlive=\(host != nil ? 1 : 0) "
+                + "entryBlockMs=\(entryBlockMs) "
+                + "src=scroll-arm")
             let l = CADisplayLink(
                 target: self,
                 selector: #selector(self.tick(_:)))
@@ -380,17 +412,66 @@ final class ScrollArmMeasure: NSObject {
     }
     private var currentArm: ScrollArm = .current
 
+    /// 有界 abort：清 link 与 running、
+    /// 保留触发键与 condIdx，退篇重进可
+    /// 重试本会话；原因记行分责（无滚动
+    /// 面/面消失/无可滚范围），不静默卡死。
+    private func abort(reason: String) {
+        link?.invalidate()
+        link = nil
+        running = false
+        DiagLog.shared.log(.info,
+            "SCROLLARM abort cond="
+            + "\(mode2x2 ? condName : "-") "
+            + "idx=\(condIdx) frames=\(dts.count) "
+            + "reason=\(reason) src=scroll-arm")
+    }
+
     @objc private func tick(_ l: CADisplayLink) {
         defer { lastTs = l.timestamp }
-        guard lastTs > 0,
-              let sv = HostScroll.view(from: host)
-        else { return }
+        guard lastTs > 0 else { return }
+        if scrollView == nil {
+            scrollView = HostScroll.view(from: host)
+        }
+        guard let sv = scrollView,
+              sv.window != nil else {
+            // 滚动面未捕获/已消失：有界等待
+            // 约 3s（180 帧）后 abort，不空转。
+            svWaitFrames += 1
+            if svWaitFrames > 180 {
+                abort(reason: scrollStarted
+                    ? "sv-gone" : "no-scroll-view")
+            }
+            return
+        }
         let dt = l.timestamp - lastTs
-        dts.append(dt * 1000)
+        // 后台返回的长间隔不入帧账不跳滚
+        // （display link 后台暂停、回前台
+        // 首拍 dt 为后台时长，入账污染 p95）。
+        if dt > 0.1 {
+            skipBgFrames += 1
+            return
+        }
         let lo = -sv.adjustedContentInset.top
         let hi = max(lo, sv.contentSize.height
             - sv.bounds.height
             + sv.adjustedContentInset.bottom)
+        if !scrollStarted {
+            scrollStarted = true
+            DiagLog.shared.log(.info,
+                "SCROLLARM scroll-start cond="
+                + "\(mode2x2 ? condName : "-") "
+                + "idx=\(condIdx) "
+                + "startY=\(Int(sv.contentOffset.y)) "
+                + "range=\(Int(hi - lo)) "
+                + "viewH=\(Int(sv.bounds.height)) "
+                + "src=scroll-arm")
+            if hi - lo < 10 {
+                abort(reason: "no-range")
+                return
+            }
+        }
+        dts.append(dt * 1000)
         var y = sv.contentOffset.y
             + dir * Self.speed * CGFloat(dt)
         if y >= hi { y = hi; dir = -1; flips += 1 }
@@ -403,6 +484,12 @@ final class ScrollArmMeasure: NSObject {
             link = nil
             report(range: hi - lo,
                    viewH: sv.bounds.height)
+            DiagLog.shared.log(.info,
+                "SCROLLARM session-done cond="
+                + "\(mode2x2 ? condName : "-") "
+                + "idx=\(condIdx) frames=\(dts.count) "
+                + "skipBg=\(skipBgFrames) "
+                + "src=scroll-arm")
             if mode2x2 {
                 advanceCond(sv: sv, hi: hi)
             } else {
@@ -432,6 +519,7 @@ final class ScrollArmMeasure: NSObject {
         ScrollLazyGate.set(c.2)
         UserDefaults.standard.set(
             next, forKey: ScrollArmGate.condIndexKey)
+        scrollView = nil
         running = false
         DiagLog.shared.log(.info,
             "SCROLLARM next2x2 cond=\(c.0) "

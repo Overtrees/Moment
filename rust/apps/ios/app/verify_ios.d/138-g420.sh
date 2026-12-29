@@ -162,6 +162,27 @@ checks = [
         "fail-unmeasured", "exit-reenter"))
     and 'case "moment.scrollMeasure2x2":'
         in settings,
+    # 驱动断链根治（294 真机 begin 后无
+    # 下文）：会话起捕获滚动面、tick 认
+    # 捕获面不认弱行宿主、阶段行齐
+    # （settle/scroll-start/session-done/
+    # abort）、abort 有界清 running 保
+    # condIdx 可重试、后台长 dt 不入账
+    # （负对照：逐帧认 host 链旧形即红）
+    "scrollView = HostScroll.view(from: host)"
+        in arm
+    and "guard let sv = scrollView" in arm
+    and "let sv = HostScroll.view(from: host)"
+        not in arm
+    and all(f in arm for f in (
+        "SCROLLARM settle cond=",
+        "SCROLLARM scroll-start cond=",
+        "SCROLLARM session-done cond=",
+        "SCROLLARM abort cond=",
+        "no-scroll-view", "sv-gone",
+        "no-range", "skipBg="))
+    and "svWaitFrames > 180" in arm
+    and "dt > 0.1" in arm,
     arm_ok and arm_neg and c1_ok and c1_neg
     and proto_ok and proto_neg,
 ]
