@@ -316,6 +316,21 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             height: super.intrinsicContentSize.height)
     }
     override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+        // 写者点入口行（292：marked-entry
+        // 今日零行无法分校正未触发与日志被
+        // 吞）：super 前恒记 intent/marked
+        // 长真值，logOnce 按十位档分桶防刷
+        // 环；零行即 override 未被 IME 调用。
+        DiagLog.shared.logOnce(
+            "caret-marked-call-\((markedText?.utf16.count ?? -1) / 10)"
+                + "-\(selectedRange.location + selectedRange.length)",
+            .info,
+            "EDIT caret marked-call "
+            + "intent=\(selectedRange.location)"
+            + "+\(selectedRange.length) "
+            + "markedTextLen="
+            + "\(markedText?.utf16.count ?? -1) "
+            + "src=editor-caret")
         let t0 = CFAbsoluteTimeGetCurrent()
         stripMarkedClampStyle(markedText,
                                phase: "typing")

@@ -339,11 +339,18 @@ extension AuditMdRunner {
                     let marked = String(
                         repeating: "heng ping zu zi ",
                         count: reps)
+                    // 音节区间 intent 形（292 真
+                    // 机超长组字光标不在文末面）：
+                    // intent 终点抵 marked 末而
+                    // 选区为末音节区间，校正后
+                    // sel 须折叠抵 marked 末。
                     tv.setMarkedText(
                         marked,
                         selectedRange: NSRange(
-                            location: marked.count,
-                            length: 0))
+                            location: max(
+                                0, marked.count - 4),
+                            length: min(
+                                4, marked.count)))
                 } else {
                     self.log("kbreveal \(tag)-notv FAIL")
                 }
@@ -484,6 +491,36 @@ extension AuditMdRunner {
         self.log("kbreveal \(tag)-noovershoot "
             + "\(noOvershoot ? "PASS" : "FAIL")"
             + " rowTop=\(Int(rowTop))")
+        // 组字光标文末量测（292）：marked
+        // 在途时 sel 折叠抵 marked 末且
+        // caret 底不越 tv 帧底（冻结帧裁切
+        // 面）；offset 逐档记行供单调判读
+        // （逐折行上推 offset 不回退）。
+        if let tv = self.ed.tvForBlock(bid),
+           let mr = tv.markedTextRange {
+            let mEnd = tv.offset(
+                from: tv.beginningOfDocument,
+                to: mr.end)
+            let selEnd = tv.selectedRange.location
+                + tv.selectedRange.length
+            let caret = tv.caretRect(for: mr.end)
+            let endOK = tv.selectedRange.length == 0
+                && selEnd == mEnd
+                && caret.maxY
+                    <= tv.bounds.height + 2
+            self.log("kbreveal \(tag)-compose-end "
+                + "\(endOK ? "PASS" : "FAIL")"
+                + " selEnd=\(selEnd) markedEnd=\(mEnd)"
+                + " caretBottomInTv="
+                + "\(Int(caret.maxY))"
+                + " tvH=\(Int(tv.bounds.height))")
+        }
+        if let sv = EditorView.EditorUI.simCurrent?
+            .scrollViewByKey.values
+            .compactMap(\.sv).first {
+            self.log("kbreveal \(tag)-offset "
+                + "offset=\(Int(sv.contentOffset.y))")
+        }
         self.snap("kbreveal", tag)
     }
 }

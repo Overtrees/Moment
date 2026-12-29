@@ -13,6 +13,9 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 cf = code("MomentEditorCaretFollow.swift")
+cp = code("MomentEditorCompose.swift")
+tv = code("MomentEditorTextView.swift")
+ui = code("MomentEditorUI.swift")
 kb = code("MomentSimKbSlashInsert.swift")
 tsv = open("../../../../scripts/sim_scenes.tsv").read()
 line_h = 26
@@ -88,6 +91,22 @@ def old_patch_lands():
                      caret_top_c - 67, line_h * 3 + 67)
     return 31 - (off - 639) >= 96
 
+def fold_offsets_monotonic():
+    # 逐折行 predicted 单调：caret 内容顶
+    # 逐折 +33，底对齐 offset 逐折不回退；
+    # 负对照旧逐触发动画中途采样 predicted
+    # 翻向（caretBottom 87↔238 震荡形）
+    offs = []
+    for fold in range(6):
+        caret_top_c = 8000 + fold * 33
+        offs.append(min_scroll(
+            offs[-1] if offs else 7900,
+            852, 167, 407, caret_top_c, line_h * 3))
+    mono = all(b >= a for a, b in zip(offs, offs[1:]))
+    jitter = [8267, 8150, 8258, 8178]
+    return mono and not all(
+        b >= a for a, b in zip(jitter, jitter[1:]))
+
 checks = [
     lands() and not old_patch_lands(),
     # 系统单账单点：双边差额入 contentInset
@@ -119,6 +138,25 @@ checks = [
     "offsetjump" in cf
     and "followScrollUntilByKey[surface]" in cf
     and "editorTopPadNow + 8" in cf,
+    # 292 抖动根治：触发合并+自有动画
+    # 单写者+手滚守卫，animated:true
+    # 逐拍重启回潮即红；offset 单调模型
+    fold_offsets_monotonic()
+    and "revealPendingByKey" in cf
+    and "revealAnimatorByKey" in cf
+    and "UIViewPropertyAnimator" in cf
+    and "stopAnimation(false)" in cf
+    and "animated: false" in cf
+    and "animated: true" not in cf
+    and "isDragging" in cf
+    and "revealAnimatorByKey" in ui,
+    # 292 光标文末：组字校正零通知对/零
+    # 全文档 ensure（提交拍面保留）、
+    # 写者点入口行在位、景音节 intent+
+    # compose-end 量测在位
+    "marked-call" in tv
+    and "compose-end" in kb
+    and cp.count("selectionWillChange") == 1,
     # 景登记：L1 横屏景+下方2行量测在位
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb

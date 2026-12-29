@@ -34,8 +34,7 @@ def fn_span(s, marker):
                 return (i, k + 1)
     return (i, len(s))
 ENSURE = "lm.ensureLayout(for: lm.documentRange)"
-LAYOUT_FNS = ("func writeMarkedCaretEnd",
-              "func reassertComposeCaret")
+LAYOUT_FNS = ("func reassertComposeCaret",)
 def audit(t):
     bad = []
     rl = t.get("MomentEditorRunLayout.swift", "")
@@ -68,6 +67,19 @@ def audit(t):
             bad.append("reassert-no-layout:" + fn)
         elif si < 0 or ei > si:
             bad.append("layout-after-selwrite:" + fn)
+    # 292 改判（血统：287 两函数同认
+    # ensure）：组字期 writeMarkedCaretEnd
+    # 零 ensure/零 selection 通知对（逐键
+    # 全文档重排+IME 重断言音节选区盖回
+    # 末位校正），提交拍 reassert 保留
+    # ensure 在选区写前（上审计）。
+    span = fn_span(cp, "func writeMarkedCaretEnd")
+    if span is None:
+        bad.append("write-fn-missing")
+    else:
+        sl = cp[span[0]:span[1]]
+        if ENSURE in sl or "selectionWillChange" in sl:
+            bad.append("marked-write-rewrite")
     se = t.get("MomentEditorSlashEstimate.swift", "")
     if "min(360, viewW - 24," not in se:
         bad.append("panel-width-formula")
@@ -126,6 +138,10 @@ for fn in LAYOUT_FNS:
                  mut_in_fn(fn, "delete")))
     muts.append(("move-ensure:" + fn,
                  mut_in_fn(fn, "move")))
+muts.append(("marked-ensure-back", mut_replace(
+    "MomentEditorCompose.swift",
+    "selectedTextRange = range\n    }",
+    ENSURE + "\n        selectedTextRange = range\n    }")))
 for label, mut in muts:
     if mut is not None and not audit(mut):
         problems.append("mutant-not-red:" + label)

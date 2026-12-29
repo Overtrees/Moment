@@ -395,19 +395,21 @@ private func stripClampStyle(
         }
     }
     private func writeMarkedCaretEnd(_ target: Int) {
-        if let tv = self as? UITextView,
-           let lm = tv.textLayoutManager {
-            lm.ensureLayout(for: lm.documentRange)
-        }
+        // 组字期零回写/零通知对（292 外查候
+        // 选全并入）：全文档 ensureLayout 逐
+        // 键强制重排与系统选区落位抢主线
+        // 程，selectionWill/DidChange 通知
+        // 对使 IME 按音节选区重断言盖回末
+        // 位校正；只写选区单值，caret 帧认
+        // 系统选区变更重算（提交拍重断言面
+        // 保留 ensure+通知对、marked 已清）。
         guard let pos = position(
                 from: beginningOfDocument,
                 offset: target),
               let range = textRange(
                 from: pos, to: pos)
         else { return }
-        inputDelegate?.selectionWillChange(self)
         selectedTextRange = range
-        inputDelegate?.selectionDidChange(self)
     }
     /// 提交拍 caret 真往返重断言单点（正文/
     /// 标题/字段同体，2148c517 机制）：成对

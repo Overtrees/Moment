@@ -57,6 +57,32 @@ extension EditorView {
                      scope: Range<Int>?,
                      reason: CaretRevealReason
                         = .caret) {
+        // 触发合并（292 上推抖动面）：caret/
+        // kb/settle 三路同拍只异步裁决一次，
+        // 认最新几何与最强理由（caret 恒揭
+        // 示压过 kb 手动守卫）；逐触发同步裁
+        // 决采样动画中途 offset，predicted
+        // 逐拍翻向、动画逐拍重启即抖动源。
+        let prev = ui.revealPendingByKey[surface]
+        ui.revealPendingByKey[surface] = (
+            scope: scope ?? prev?.scope,
+            caret: reason == .caret
+                || (prev?.caret ?? false))
+        guard prev == nil else { return }
+        DispatchQueue.main.async { [self] in
+            guard let job = ui.revealPendingByKey
+                .removeValue(forKey: surface)
+            else { return }
+            revealCaretNow(
+                surface: surface, scope: job.scope,
+                reason: job.caret
+                    ? .caret : .keyboard)
+        }
+    }
+
+    private func revealCaretNow(
+        surface: String, scope: Range<Int>?,
+        reason: CaretRevealReason) {
         guard let bid = editor.editingBlockId
                 ?? editor.focusBlockId,
               let idx = editor.blocks.firstIndex(
@@ -288,11 +314,31 @@ extension EditorView {
         // 本就不滚，门只省无谓调用。
         guard abs(predicted - sv.contentOffset.y)
                 > 0.5 else { return }
+        // 手滚守卫（外查候选）：拖拽/惯性中
+        // 不启动画上推与手指竞争 offset，
+        // 待滚目标由下一触发自然重裁决。
+        guard !sv.isDragging,
+              !sv.isDecelerating else { return }
         ui.followScrollUntilByKey[surface] =
             CFAbsoluteTimeGetCurrent()
             + ui.kbAnimDuration + 0.25
-        sv.scrollRectToVisible(
-            target, animated: true)
+        // 自有动画单写者（292 外查同构案
+        // 例）：animated:true 逐拍重启系统
+        // 动画不可取消、多个动画竞争 offset
+        // 即换行上推抖动；停旧动画停在当前
+        // 位置，线性短动画包 animated:false
+        // 续滚，逐折行 offset 单调跟随。
+        if let old = ui.revealAnimatorByKey[surface],
+           old.state == .active {
+            old.stopAnimation(false)
+        }
+        let animator = UIViewPropertyAnimator(
+            duration: 0.12, curve: .linear) {
+            sv.scrollRectToVisible(
+                target, animated: false)
+        }
+        ui.revealAnimatorByKey[surface] = animator
+        animator.startAnimation()
     }
 
     /// 内容几何落定补揭示（底距/图卡定高/
