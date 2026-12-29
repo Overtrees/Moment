@@ -1,12 +1,18 @@
 /* moment-plugin
-{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.2.0","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"k4bmc7OTgknwq3j+4DqySSwOwH7jFyxnQbXgQP3KCow=","signature":"RWXJYrM7nibSfMA57SNJBqvBqudIkph9/b2kiaJQvlMwRJkW16IsbT+lb2Zz48Ka17kG45p9o7T71sPT6ilSAQ==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
+{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.2.1","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","notes_list","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_update_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"gEyPOUjRZFIs4z8K4bsptpb0Ke0G5a/dhe+ztKvGEdU=","signature":"YpVQydfPp0EHsL0H+sQzp9eM7p4Jx5LQeCkQ/Sg/J7ApzXmo1PXoOSAE1yz/DlNSgN9t4QkBlF4ItR22w38BBw==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
 */
-// 官方诊断插件：输入态自检 1.2.0。半拟真
+// 官方诊断插件：输入态自检 1.2.1。半拟真
 // 组字模拟（宿主 API 1.1 / 282 宿主）：
 // moment.ui.compose 驱动 setMarkedText
 // 逐字 marked 增长→折行→候选上屏，每拍
 // 断言 sel 数值/lag/caretRect 与 commit-
-// reassert/drop 决策行。1.2.0 新增四格
+// reassert/drop 决策行。1.2.1 超时根治：
+// 宿主执行 deadline 5s（confirm 等待顺
+// 延），1.2.0 首跑前 24 格耗满、新四格
+// 未跑到——落焦抽样、长串分段增长、
+// diag 快照瘦身、预算守卫保新格与清理
+// 余量、逐格 ms 入账；夹具完整句、收
+// 尾移席恢复原文或软删不残留。1.2.0 四格
 // 覆盖 291-293 缺陷面：超长组字多折行
 // 光标抵文末、组字换行上推 offset 单调
 // 不抖（reveal/offsetjump/marked-call
@@ -23,7 +29,37 @@
 // 其余格照跑。index minHost=1.1 标门。
 (function () {
   var cases = [];
-  function run(name, fn) {
+  // 预算守卫（1.2.1）：宿主 deadline 5s，
+  // confirm 等待顺延不计。非优先格软预
+  // 算 2.6s 后跳过保新四格余量，优先格
+  // 硬预算 4.2s 后跳过保清理（confirm+
+  // 移席+软删/恢复）余量 ≥30% 目标认
+  // 软预算内跑完全格。
+  var runT0 = Date.now();
+  var pausedMs = 0;
+  var softBudgetMs = 2600;
+  var hardBudgetMs = 4200;
+  function elapsedMs() {
+    return Date.now() - runT0 - pausedMs;
+  }
+  var priorityCases = [
+    "超长组字多折行光标抵文末格",
+    "组字换行上推offset单调不抖格",
+    "定位reveal下方2行格",
+    "快速短组字连选上屏光标文末格"];
+  function run(name, fn, priority) {
+    var limit = (priority
+      || priorityCases.indexOf(name) >= 0)
+      ? hardBudgetMs : softBudgetMs;
+    if (elapsedMs() > limit) {
+      cases.push({ name: name,
+        status: "skip", pass: false, ms: 0,
+        detail: "预算守卫跳过 elapsed="
+          + elapsedMs() + "ms limit="
+          + limit + "ms（保新格/清理余量）" });
+      return;
+    }
+    var caseT0 = Date.now();
     try {
       var detail = fn();
       var metrics = null;
@@ -32,18 +68,23 @@
         detail = detail.detail || "";
       }
       var c = { name: name, status: "pass",
-        pass: true, detail: detail || "" };
-      if (metrics) c.metrics = metrics;
+        pass: true, detail: detail || "",
+        ms: Date.now() - caseT0 };
+      if (metrics) {
+        metrics.ms = c.ms;
+        c.metrics = metrics;
+      }
       cases.push(c);
     } catch (e) {
+      var ms = Date.now() - caseT0;
       if (e && e.skipCase) {
         cases.push({ name: name,
-          status: "skip", pass: false,
+          status: "skip", pass: false, ms: ms,
           detail: String(e.message || e) });
         return;
       }
       cases.push({ name: name, status: "fail",
-        pass: false,
+        pass: false, ms: ms,
         detail: String(e && e.message || e) });
     }
   }
@@ -75,23 +116,39 @@
       + "282（hostApi 1.1）后组字格才跑"
     : "平台 " + platform
       + " 无组字模拟面，组字格跳过";
+  // 夹具完整句（1.2.1）：卡面形态可判读，
+  // 组字提交后缀与原句连读成句；收尾恢
+  // 复原文（restoreFixture）不留碎片。
+  // 窄宽收宽是 app 既定 fit-content 设
+  // 计，夹具短文本曾放大窄宽观感。
+  var FIXTURE = [
+    { type: "heading",
+      text: "输入态自检（半拟真，跑完自动清理）" },
+    { type: "paragraph",
+      text: "短拼音组字落点段，候选上屏应为" },
+    { type: "paragraph",
+      text: "长串折行组字落点段，提交字应为" },
+    { type: "paragraph",
+      text: "快速连选落点段，连续上屏应为" },
+    { type: "quote",
+      text: "引用面完整句：组字上屏应为" },
+    { type: "callout",
+      text: "注意面完整句：组字上屏应为" },
+    { type: "codeBlock",
+      text: "let caretFace = " },
+    { type: "paragraph",
+      text: "卡下文本完整句：全选只认焦点区，不越上方卡面。" },
+    { type: "paragraph",
+      text: "超长组字落点段，提交字应为" }
+  ];
   var app = moment.call("app_state", {});
   var stamp = new Date().toISOString();
   var made = moment.call("notes_create", {
     title: "输入态自检 " + stamp.slice(0, 16),
     idempotencyKey: "input-selftest:" + stamp,
-    blocks: [
-      { type: "heading", text: "输入态自检" },
-      { type: "paragraph", text: "" },
-      { type: "paragraph", text: "" },
-      { type: "paragraph", text: "" },
-      { type: "quote", text: "引用面：" },
-      { type: "callout", text: "卡面：" },
-      { type: "codeBlock", text: "let x = " },
-      { type: "paragraph",
-        text: "卡下文本，全选认焦点区" },
-      { type: "paragraph", text: "" }
-    ]
+    blocks: FIXTURE.map(function (b) {
+      return { type: b.type, text: b.text };
+    })
   });
   var memoId = made.targetId || made.id
     || made.memoId;
@@ -117,28 +174,36 @@
     var b = blocks[idx];
     return b && (b.id || b.blockId || b);
   }
-  blocks.forEach(function (b, idx) {
-    ["start", "end"].forEach(function (caret) {
-      run("落焦 块" + idx + " " + caret,
-        function () {
-          moment.call("editor_focus_block", {
-            memoId: memoId, blockId: bid(idx),
-            caret: caret });
-          var s = moment.call("editor_get_state",
-            { memoId: memoId });
-          var focused = s.focusedBlockId
-            || s.focusBlockId || s.focused;
-          assert(!focused || focused === bid(idx),
-            "聚焦块 " + focused
-            + " != " + bid(idx));
-          return caret;
-        });
-    });
+  // 落焦抽样（1.2.1）：9 块×双 caret 18
+  // 格是超时构成大头之一；按块型抽样保
+  // 覆盖面（标题/段落/引用/注意/代码/
+  // 卡下/尾段，start 与 end 两 caret 均
+  // 有样本），其余块落焦由组字格
+  // focusEnd 隐式覆盖。
+  [[0, "start"], [1, "end"], [2, "start"],
+   [4, "end"], [5, "end"], [6, "end"],
+   [7, "start"], [8, "end"]
+  ].forEach(function (pair) {
+    var idx = pair[0], caret = pair[1];
+    run("落焦抽样 块" + idx + " " + caret,
+      function () {
+        moment.call("editor_focus_block", {
+          memoId: memoId, blockId: bid(idx),
+          caret: caret });
+        var s = moment.call("editor_get_state",
+          { memoId: memoId });
+        var focused = s.focusedBlockId
+          || s.focusBlockId || s.focused;
+        assert(!focused || focused === bid(idx),
+          "聚焦块 " + focused
+          + " != " + bid(idx));
+        return caret;
+      });
   });
   // ── diag 决策行增量（ts 水位）──
   function diagEntries() {
     var snap = moment.call(
-      "diag_stream_snapshot", { limit: 200 });
+      "diag_stream_snapshot", { limit: 80 });
     return snap.entries || [];
   }
   function diagCount(entries, sinceTs, needle) {
@@ -209,10 +274,14 @@
       memoId: memoId, blockId: bid(idx),
       caret: "end" });
   }
-  function markedSteps(word) {
+  // 分段增长（1.2.1）：chunk>1 时每步增
+  // 长多字，拍数降至判别足够量（逐拍
+  // sel/lag 断言不变）；短串仍逐字。
+  function markedSteps(word, chunk) {
     var steps = [], cur = "";
-    for (var i = 0; i < word.length; i++) {
-      cur += word[i];
+    var step = chunk || 1;
+    for (var i = 0; i < word.length; i += step) {
+      cur = word.slice(0, i + step);
       steps.push({ marked: cur });
     }
     return steps;
@@ -220,9 +289,9 @@
   function composeRetry(steps) {
     // 落焦认领异步：无第一响应者时以
     // editor_get_state 让主队列转一拍重试，
-    // 上限 8 次不忙等。
+    // 上限 4 次不忙等。
     var lastErr = null;
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 4; i++) {
       try {
         return moment.ui.compose(steps);
       } catch (e) {
@@ -324,7 +393,7 @@
       var word = "";
       while (word.length < 240)
         word += "nidingdingni";
-      var steps = markedSteps(word);
+      var steps = markedSteps(word, 8);
       var r = composeRetry(steps);
       longResult = r;
       var beats = assertBeats(r, null);
@@ -393,15 +462,17 @@
         + " sel=" + last.sel;
     });
     // 块面格：引用/callout/代码同账
-    [[4, "引用"], [5, "callout"], [6, "代码"]]
+    [[4, "引用", "mian", "面"],
+     [5, "callout", "mian", "面"],
+     [6, "代码", "zhen", "true"]]
       .forEach(function (pair, i) {
         run(composeCases[4 + i], function () {
           focusEnd(pair[0]);
           var t0 = Date.now() / 1000;
-          var steps = markedSteps("mian");
-          steps.push({ commit: "面" });
+          var steps = markedSteps(pair[2]);
+          steps.push({ commit: pair[3] });
           var r = composeRetry(steps);
-          assertBeats(r, 1);
+          assertBeats(r, pair[3].length);
           var entries = diagEntries();
           var re = diagCount(entries, t0,
             "commit-reassert phase=")
@@ -441,7 +512,11 @@
       var before = diagEntries();
       var word = "", steps = [];
       while (word.length < 720) {
-        word += "chaochangzuziguangbiaowenmo";
+        // 每步 +81 字（9 步抵 729）：拍数
+        // 判别足够，布局成本随步数降。
+        word += "chaochangzuziguangbiaowenmo"
+          + "chaochangzuziguangbiaowenmo"
+          + "chaochangzuziguangbiaowenmo";
         steps.push({ marked: word });
       }
       var r = composeRetry(steps);
@@ -487,12 +562,27 @@
       var before = diagEntries();
       var word = "", steps = [];
       while (word.length < 360) {
-        word += "huanxingshangtuibudou";
+        // 每步 +63 字（6 步抵 378）。
+        word += "huanxingshangtuibudou"
+          + "huanxingshangtuibudou"
+          + "huanxingshangtuibudou";
         steps.push({ marked: word });
       }
-      var r = composeRetry(steps);
-      assertBeats(r, null);
+      // 分三段调用、段间 get_state 让主队
+      // 列转拍，reveal 合并裁决逐段落行
+      // （单调用同步跑完 reveal 只落末行，
+      // offset 序列无从判单调）。
+      var r = null;
+      for (var seg = 0; seg < 3; seg++) {
+        r = composeRetry(
+          steps.slice(seg * 2, seg * 2 + 2));
+        assertBeats(r, null);
+        moment.call("editor_get_state",
+          { memoId: memoId });
+      }
       composeRetry([{ commit: "推" }]);
+      moment.call("editor_get_state",
+        { memoId: memoId });
       var fresh = diagNew(before,
         diagEntries());
       var rows = revealRows(fresh);
@@ -616,18 +706,6 @@
     assert(docHash, "无 docHash");
     return "ok";
   });
-  run("editor_insert_block 斜杠插入近似",
-    function () {
-      var r = moment.call("editor_insert_block", {
-        memoId: memoId, expectedDocHash: docHash,
-        idempotencyKey:
-          "input-selftest:ins:" + stamp,
-        block: { type: "paragraph",
-          text: "插入段：斜杠全项插入后渲染近似" }
-      });
-      docHash = r.docHash || docHash;
-      return "inserted";
-    });
   run("editor_save_now 落盘对账", function () {
     var r = moment.call("editor_save_now",
       { memoId: memoId });
@@ -667,24 +745,127 @@
     "真机手打：超长拼音组字多折行，光标始终在文末、换行上推不抖",
     "文末空白点按新建段落焦"
   ];
-  var passed = cases.filter(function (c) {
-    return c.status === "pass"; }).length;
-  var failed = cases.filter(function (c) {
-    return c.status === "fail"; }).length;
-  var skipped = cases.filter(function (c) {
-    return c.status === "skip"; }).length;
-  var cleanup = "kept";
-  if (moment.confirm("输入态自检",
-      "半拟真自检完成 " + passed + " 通过 / "
-      + failed + " 失败 / " + skipped
-      + " 跳过。软删测试篇？取消则保留供"
-      + "手工复测。")) {
-    try {
-      moment.call("notes_soft_delete",
-        { memoId: memoId });
-      cleanup = "soft_deleted";
-    } catch (e) { cleanup = "delete_failed"; }
+  function tally() {
+    return {
+      passed: cases.filter(function (c) {
+        return c.status === "pass"; }).length,
+      failed: cases.filter(function (c) {
+        return c.status === "fail"; }).length,
+      skipped: cases.filter(function (c) {
+        return c.status === "skip"; }).length
+    };
   }
+  var pre = tally();
+  // 清理整替（1.2.1）：旧软删只传 memoId
+  // 且测试篇在席，guardedMemo 必拒
+  // （缺 idempotencyKey/expectedDocHash
+  // + seatedConflict），残留必现。现行：
+  // confirm 先裁删/留（等待顺延 deadline
+  // 且预算钟扣除），移席到既有他篇后
+  // 认 guarded 形软删；保留则移席逐块
+  // 恢复夹具原文+斜杠插入近似格，再回
+  // 席测试篇。无他篇可移席明示不假清。
+  var confirmT0 = Date.now();
+  var wantDelete = moment.confirm("输入态自检",
+    "半拟真自检完成 " + pre.passed + " 通过 / "
+    + pre.failed + " 失败 / " + pre.skipped
+    + " 跳过。软删测试篇？取消则恢复夹具"
+    + "原文保留供手工复测。");
+  pausedMs += Date.now() - confirmT0;
+  var cleanup = wantDelete
+    ? "delete_failed" : "kept";
+  var cleanupDetail = "";
+  function seatMoveAway() {
+    var list = moment.call("notes_list",
+      { limit: 20 });
+    var items = list.items || [];
+    for (var i = 0; i < items.length; i++) {
+      var id = items[i].id
+        || items[i].memoId;
+      if (id && id !== memoId) {
+        moment.call("editor_open",
+          { memoId: id });
+        return id;
+      }
+    }
+    return null;
+  }
+  function freshHash() {
+    var got = moment.call("notes_get",
+      { memoId: memoId });
+    return got.docHash
+      || (got.item && got.item.docHash);
+  }
+  try {
+    var movedTo = seatMoveAway();
+    if (!movedTo) {
+      cleanupDetail = "无既有他篇可移席，"
+        + "在席守卫下不假清";
+      cleanup = wantDelete
+        ? "delete_failed_seated" : "kept_seated";
+    } else if (wantDelete) {
+      moment.call("notes_soft_delete", {
+        memoId: memoId,
+        expectedDocHash: freshHash(),
+        idempotencyKey:
+          "input-selftest:del:" + stamp
+      });
+      cleanup = "soft_deleted";
+      cleanupDetail = "移席 " + movedTo
+        + " 后软删";
+    } else {
+      run("夹具原文恢复", function () {
+        if (!composeAvailable)
+          return "降级未组字，原文未动";
+        var hash = freshHash();
+        var restored = 0;
+        [1, 2, 3, 4, 5, 6, 8].forEach(
+          function (idx) {
+            var r = moment.call(
+              "editor_update_block", {
+                memoId: memoId,
+                blockId: bid(idx),
+                text: FIXTURE[idx].text,
+                expectedDocHash: hash,
+                idempotencyKey:
+                  "input-selftest:restore:"
+                  + stamp + ":" + idx
+              });
+            hash = r.docHash || hash;
+            restored++;
+          });
+        docHash = hash;
+        return "restored=" + restored;
+      }, true);
+      run("editor_insert_block 斜杠插入近似",
+        function () {
+          var r = moment.call(
+            "editor_insert_block", {
+              memoId: memoId,
+              expectedDocHash: docHash
+                || freshHash(),
+              idempotencyKey:
+                "input-selftest:ins:" + stamp,
+              block: { type: "paragraph",
+                text: "插入段完整句：斜杠插入后渲染应为完整段落。" }
+            });
+          docHash = r.docHash || docHash;
+          return "inserted";
+        }, true);
+      moment.call("editor_open",
+        { memoId: memoId });
+      cleanup = "kept_restored";
+      cleanupDetail = "移席恢复原文后回席";
+    }
+  } catch (e) {
+    cleanupDetail = String(
+      e && e.message || e);
+    if (wantDelete)
+      cleanup = "delete_failed";
+  }
+  var passed = tally().passed;
+  var failed = tally().failed;
+  var skipped = tally().skipped;
   moment.log("input-selftest " + passed
     + " pass " + failed + " fail "
     + skipped + " skip semiReal=1");
@@ -693,7 +874,11 @@
   // 原文同形，runPayload 解析回嵌。
   return JSON.stringify({
     healthy: failed === 0,
-    version: "1.2.0",
+    version: "1.2.1",
+    elapsedMs: elapsedMs(),
+    deadlineMs: 5000,
+    softBudgetMs: softBudgetMs,
+    hardBudgetMs: hardBudgetMs,
     semiReal: true,
     disclaimer: "半拟真：程序化 setMarkedText"
       + " 注入无真键盘候选时序，不等价真"
@@ -708,6 +893,7 @@
     failed: failed, skipped: skipped,
     total: cases.length, cases: cases,
     diagEvidence: evidence,
-    manualChecklist: manual, cleanup: cleanup
+    manualChecklist: manual, cleanup: cleanup,
+    cleanupDetail: cleanupDetail
   });
 })()

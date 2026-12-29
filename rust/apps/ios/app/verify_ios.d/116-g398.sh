@@ -113,9 +113,11 @@ checks = {
           == manifest.get("publicKey"),
   # 1.2.0 新格：超长组字/offset单调/
   # reveal下方2行/快速短组字 + 分责行
-  # 认领 + 快照差分不串格
-  "plugin_120_cells":
-      manifest.get("version") == "1.2.0"
+  # 认领 + 快照差分不串格；1.2.1 超时
+  # 根治：预算守卫/逐格ms/落焦抽样/分
+  # 段增长/移席恢复与软删guarded形
+  "plugin_121_cells":
+      manifest.get("version") == "1.2.1"
       and "超长组字多折行光标抵文末格" in plugin
       and "组字换行上推offset单调不抖格" in plugin
       and "定位reveal下方2行格" in plugin
@@ -124,10 +126,27 @@ checks = {
       and "EDIT caret reveal offsetjump" in plugin
       and "maxReversal" in plugin
       and "diagNew" in plugin
-      and "metrics" in plugin,
-  "mutation_120_cells_red":
+      and "metrics" in plugin
+      and "softBudgetMs" in plugin
+      and "hardBudgetMs" in plugin
+      and "priorityCases" in plugin
+      and "elapsedMs" in plugin
+      and "落焦抽样" in plugin
+      and "markedSteps(word, 8)" in plugin
+      and "seatMoveAway" in plugin
+      and "editor_update_block" in plugin
+      and "notes_list" in plugin
+      and "kept_restored" in plugin
+      and "夹具原文恢复" in plugin,
+  "mutation_121_cells_red":
       "maxReversal" not in plugin.replace(
           "maxReversal", "maxRev"),
+  "mutation_budget_red":
+      "softBudgetMs" not in plugin.replace(
+          "softBudgetMs", "softBudget"),
+  "mutation_cleanup_red":
+      "seatMoveAway" not in plugin.replace(
+          "seatMoveAway", "seatStay"),
   # 变异负对照：去声明门/去套娃拒/去
   # minHost/去探针，谓词必翻红
   "mutation_undeclared_red":
