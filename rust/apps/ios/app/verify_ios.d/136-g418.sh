@@ -58,9 +58,13 @@ checks = [
     pref.count('"imgDiskPrepare"') >= 2
     and pref.count("preparingForDisplay()") >= 2,
     # 篇形态识别字段：种子会话可辨
+    # （A 案 seedKind 认种子 id 集真源，
+    # demo_ 前缀粗判回潮即红）
     all(f in ctx for f in (
-        "note=", "seed=", "mdPreview=",
-        "singleLine=", 'hasPrefix("demo_")')),
+        "note=", "seed=", "seedKind=",
+        "mdPreview=", "singleLine=",
+        "Library.seedKind"))
+    and 'hasPrefix("demo_")' not in ctx,
     # MD 预览/BlockRow 物化桶（289 续）：
     # 会话行显式字段+双写者点 body 入桶，
     # 缺席即红（种子行物化不可读回潮）
@@ -74,8 +78,28 @@ checks = [
     # 290 物化点入桶：onAppear 计数在位，
     # 只挂 body 求值（289 seed 桶恒 0）
     # 回潮即红
-    and 'ScrollPerfBuckets.count(' in mdprev
+    and 'countAlways(' in mdprev
     and '.onAppear' in mdprev,
+    # A 案判别闭环：会话键切分+起臂行+
+    # 常开计数增量字段，旧单会话合并/
+    # armed 桶恒零形态回潮即红
+    all(f in perf for f in (
+        "sessionKey", "SCROLLPERF arm",
+        "mdPreviewAppearN=", "blockRowAppearN=",
+        "geoCbN=", "addCumulative"))
+    and "key: editor.item.id" in code(
+        "MomentEditorHotZone.swift"),
+    # A 案删几何回调群：MdPreview 无
+    # global 逐帧回调、窗原点认宿主
+    # convert；BlockRow/RunRow 位置回调
+    # 门关变换恒 0 不派发
+    "frame(in: .global).origin" not in mdprev
+    and "WindowFrameProbe" in mdprev
+    and "mdPreviewHostView" in code(
+        "MomentLibraryTypes.swift")
+    and "editor.rowGeometryLive\n                        ? g.frame" in block
+    and "onChange(of: geo.frame(" not in block
+    and "onChange(of: geo.frame(" not in runr,
 ]
 bad = [i for i, c in enumerate(checks) if not c]
 print("CC418 FAIL " + ",".join(map(str, bad))

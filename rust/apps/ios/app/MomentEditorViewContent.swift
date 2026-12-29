@@ -404,9 +404,11 @@ extension EditorView {
             let t = EditorModel.plainText(of: $0)
             return !t.contains("\n") && t.count <= 60
         }.count
-        let seed = editor.item.id.hasPrefix("demo_")
+        let kind = Library.seedKind(
+            for: editor.item.id)
         return "note=\(editor.item.id) "
-            + "seed=\(seed ? 1 : 0) "
+            + "seed=\(kind == "other" ? 0 : 1) "
+            + "seedKind=\(kind) "
             + "chars=\(chars) blocks=\(blocks.count) "
             + "cards=\(cards) images=\(images) "
             + "atoms=\(atoms) faceBlocks=\(faceBlocks) "

@@ -693,15 +693,16 @@ struct MdBlockView: View {
                         // 跨栏唯一（双栏 independent 两
                         // 滚动面同名坐标系不冲突）；随
                         // 几何变化更新，条目拆除即注销。
-                        .onGeometryChange(for: CGRect.self) {
-                            $0.frame(in: .global)
-                        } action: { f in
-                            if let id = item["id"] as? String,
-                               !id.isEmpty {
+                        // A 案删逐帧几何回调：宿主
+                        // 弱引用登记，滚到定义时现
+                        // convert 窗坐标。
+                        .background(WindowFrameProbe { v in
+                            if let id = item["id"]
+                                as? String, !id.isEmpty {
                                 MdAnchorRegistry.shared
-                                    .setDefFrame(id, f)
+                                    .setDefHost(id, v)
                             }
-                        }
+                        })
                         .onDisappear {
                             if let id = item["id"] as? String,
                                !id.isEmpty {

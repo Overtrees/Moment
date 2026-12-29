@@ -42,6 +42,16 @@ enum ScrollPerfBuckets {
         ScrollFrameMeter.shared.addCount(name)
     }
 
+    /// 常开累计计数（A 案判别闭环）：物化/
+    /// 几何回调发生在起臂前（开篇全物化）时
+    /// armed 桶恒零、判别面与顿挫面错位
+    /// （290 真机 mdPreviewMat 恒 0 定因）。
+    /// 常开计数只做整数自增，会话行导出
+    /// 起臂至收口增量，开篇已物化行亦入账。
+    static func countAlways(_ name: String) {
+        ScrollFrameMeter.shared.addCumulative(name)
+    }
+
     static func measure<T>(_ name: String,
                            _ body: () -> T) -> T {
         guard isArmed else { return body() }
@@ -122,10 +132,43 @@ final class ScrollFrameMeter: NSObject {
     /// 辨认即此）；滚动期不编辑，起臂值即会话形
     /// 态真值。
     private var contextSnapshot = ""
+    /// 会话键（A 案判别闭环）：来源+篇 id。
+    /// 旧形态全局单会话不切分，跨篇/跨面
+    /// 1.2s 内续滚并入上一会话（seed 会话
+    /// 被 seed=0 行吞、或并入首页 trace 行
+    /// 整行不可见，2026-12-29 真机 seed=1
+    /// 零行机制定因）。键变即先收口落行
+    /// 再起新会话，两行分账。
+    private var sessionKey = ""
+    private var sessionSeq = 0
+    /// 常开累计计数与起臂基线（增量导出）。
+    private var cumulative: [String: Int] = [:]
+    private var counterBaseline: [String: Int] = [:]
 
     var isArmed: Bool { active }
 
-    private override init() { super.init() }
+    private override init() {
+        super.init()
+        // 切后台主动收口落行：旧形态只认
+        // tick 静默，滚完即切后台 CADisplayLink
+        // 停 tick、会话无行无持久化（吞行路）。
+        NotificationCenter.default.addObserver(
+            forName: UIApplication
+                .didEnterBackgroundNotification,
+            object: nil, queue: .main) { [weak self] _ in
+            guard let self, !self.forced else { return }
+            self.finish()
+        }
+    }
+
+    func addCumulative(_ name: String) {
+        cumulative[name, default: 0] += 1
+    }
+
+    private func counterDelta(_ name: String) -> Int {
+        (cumulative[name] ?? 0)
+            - (counterBaseline[name] ?? 0)
+    }
 
     // MARK: - 分桶入账（任意线程可调，内部串行化到主线程语义面）
 
@@ -157,12 +200,32 @@ final class ScrollFrameMeter: NSObject {
     /// 则续命。开销 = 一次时间读 + 比较。context 仅
     /// 起臂求值一次存快照，不逐帧求值。
     func noteActivity(source: String,
+                      key: String = "",
                       context: (() -> String)? = nil) {
         let now = CFAbsoluteTimeGetCurrent()
         lastActivity = now
+        if active, !forced,
+           source != self.source || key != sessionKey {
+            finish()
+        }
         if !active {
             contextSnapshot = context?() ?? ""
-            begin(source: source)
+            begin(source: source, key: key)
+            // 起臂判别行（A 案）：有 arm 无
+            // session 即吞行断点可读，不靠
+            // 「0 条」猜；seq 与收口行同号对账。
+            if source == "editor-scroll" {
+                DiagLog.shared.log(.info,
+                    "SCROLLPERF arm seq=\(sessionSeq) "
+                    + "src=\(source) "
+                    + contextSnapshot)
+                if contextSnapshot.isEmpty {
+                    DiagLog.shared.log(.warn,
+                        "SCROLLPERF arm ctx-empty "
+                        + "seq=\(sessionSeq) "
+                        + "src=editor-scroll")
+                }
+            }
         }
     }
 
@@ -183,9 +246,13 @@ final class ScrollFrameMeter: NSObject {
         active ? makeSnapshot() : lastSnapshot
     }
 
-    private func begin(source: String) {
+    private func begin(source: String,
+                       key: String = "") {
         active = true
         self.source = source
+        sessionKey = key
+        sessionSeq += 1
+        counterBaseline = cumulative
         frameDts.removeAll()
         sessionBuckets.removeAll()
         frameBuckets.removeAll()
@@ -263,8 +330,17 @@ final class ScrollFrameMeter: NSObject {
                 s.buckets["mdPreviewMat"]
             let blockRowMat =
                 s.buckets["blockRowMat"]
+            // 常开计数增量（A 案）：物化入窗与
+            // 几何回调入口计数不认起臂时序，
+            // 种子开篇全物化亦可读；geoCb 为
+            // 回调入口次数、geoDispatch 为门后
+            // 写者耗时，两账分开不互冒。
+            let geoCb = counterDelta("geoCbMdSub")
+                + counterDelta("geoCbMdBox")
+                + counterDelta("geoCbBlockFrame")
             DiagLog.shared.log(.info,
-                "SCROLLPERF session src=\(source) "
+                "SCROLLPERF session seq=\(sessionSeq) "
+                + "src=\(source) "
                 + "frames=\(s.frames) gt16=\(s.gt16) "
                 + "gt33=\(s.gt33) "
                 + "max=\(fmtMs(s.maxMs)) "
@@ -320,6 +396,17 @@ final class ScrollFrameMeter: NSObject {
                 + "\(fmtMs(blockRowMat?.totalMs ?? 0)) "
                 + "blockRowMatN="
                 + "\(blockRowMat?.count ?? 0) "
+                + "mdPreviewAppearN="
+                + "\(counterDelta("mdPreviewAppear")) "
+                + "blockRowAppearN="
+                + "\(counterDelta("blockRowAppear")) "
+                + "geoCbN=\(geoCb) "
+                + "geoCbMdSubN="
+                + "\(counterDelta("geoCbMdSub")) "
+                + "geoCbMdBoxN="
+                + "\(counterDelta("geoCbMdBox")) "
+                + "geoCbBlockFrameN="
+                + "\(counterDelta("geoCbBlockFrame")) "
                 + (ctx.isEmpty ? "" : ctx + " ")
                 + "buckets \(bucketSummary(s.buckets))")
         } else {

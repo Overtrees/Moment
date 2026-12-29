@@ -155,7 +155,8 @@ extension EditorView {
             if abs(v - s.scrollY) > 0.5 {
                 s.scrollY = v
                 ScrollFrameMeter.shared.noteActivity(
-                    source: "editor-scroll") {
+                    source: "editor-scroll",
+                    key: editor.item.id) {
                     [weak editor] in
                     Self.scrollPerfContext(editor)
                 }
@@ -208,7 +209,8 @@ extension EditorView {
             // 成接线，汇总行 info 导出可见；
             // 形态账起臂快照一次、逐帧零算。
             ScrollFrameMeter.shared.noteActivity(
-                source: "editor-scroll") { [weak editor] in
+                source: "editor-scroll",
+                key: editor.item.id) { [weak editor] in
                 Self.scrollPerfContext(editor)
             }
             // 状态栏带下内容随滚动变（单列/flow

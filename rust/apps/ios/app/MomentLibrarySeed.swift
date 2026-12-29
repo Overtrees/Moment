@@ -134,6 +134,20 @@ extension Library {
         "demo_book", "demo_music",
     ]
 
+    /// 种子形态判定单源（A 案判别闭环）：
+    /// 认种子 id 集真源，不认 demo_ 前缀
+    /// 粗判（guide 假阴性、复制换 id 假阴
+    /// 性均由此消除判读歧义，行内直读
+    /// mix/studio）。mix/studio id 常量在
+    /// 本文件后段，同 extension 可见。
+    static func seedKind(for id: String) -> String {
+        if id == mixSeedId { return "mix" }
+        if id == studioSeedId { return "studio" }
+        if demoSeedIds.contains(id) { return "demo" }
+        if baseSeedIds.contains(id) { return "guide" }
+        return "other"
+    }
+
     /// 原版示例 5 条（2026-11-29 用户指示补齐）：原生
     /// 种子集此前只有 guide/welcome 两篇（阶段 2 首版
     /// 欢迎集，welcome 已于 2026-12-02 退出种子集），

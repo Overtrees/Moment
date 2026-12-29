@@ -104,7 +104,16 @@ final class BlockState: ObservableObject, Identifiable {
     /// （代码面 SwiftUI Text 无 UIKit 承载可
     /// 寻）。量测面、非 Published。
     var mdPreviewSubFrames: [Int: CGRect] = [:]
-    var mdPreviewGlobalOrigin: CGPoint = .zero
+    /// 预览盒宿主视图（弱引用，A 案删几何
+    /// 回调群）：窗原点点按/景读时现 convert，
+    /// 不再 onGeometryChange 逐帧回写。
+    weak var mdPreviewHostView: UIView?
+    var mdPreviewGlobalOrigin: CGPoint {
+        guard let v = mdPreviewHostView else {
+            return .zero
+        }
+        return v.convert(CGPoint.zero, to: nil)
+    }
     @Published var nodeVersion = 0
     /// 图文块「编辑」信号（长按菜单 → ImgTextBlockView 开
     /// 全文编辑面板）。

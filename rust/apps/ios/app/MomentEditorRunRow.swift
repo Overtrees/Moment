@@ -493,14 +493,14 @@ struct RunRow: View {
                 .onChange(of: geo.size.width) { _ in
                     feedHostMetrics(host, geo: geo)
                 }
-                .onChange(of: geo.frame(
-                    in: .named("editorScroll")).minY) { _ in
-                    if editor.rowGeometryLive {
-                        feedHostMetrics(host, geo: geo)
-                    }
-                }
-                .onChange(of: geo.frame(
-                    in: .global).minY) { _ in
+                .onGeometryChange(
+                    for: CGFloat.self) { g in
+                    editor.rowGeometryLive
+                        ? g.frame(in: .named(
+                            "editorScroll")).minY
+                            + g.frame(in: .global).minY
+                        : 0
+                } action: { _ in
                     if editor.rowGeometryLive {
                         feedHostMetrics(host, geo: geo)
                     }

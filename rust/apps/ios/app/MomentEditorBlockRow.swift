@@ -451,8 +451,16 @@ struct BlockRow: View {
                                 block.faceH = geo.size.height
                                 block.faceRadius = -1
                             }
-                            .onChange(of: geo.frame(
-                                in: .named("editorScroll")).minY) { _ in
+                            // A 案：门关时变换恒 0、
+                            // action 不派发（旧 onChange
+                            // 逐滚动帧触发再查门）。
+                            .onGeometryChange(
+                                for: CGFloat.self) { g in
+                                editor.rowGeometryLive
+                                    ? g.frame(in: .named(
+                                        "editorScroll")).minY
+                                    : 0
+                            } action: { _ in
                                 if editor.rowGeometryLive {
                                     writeFacePosition(geo)
                                 }
@@ -502,8 +510,16 @@ struct BlockRow: View {
                                 block.faceH = geo.size.height
                                 block.faceRadius = -1
                             }
-                            .onChange(of: geo.frame(
-                                in: .named("editorScroll")).minY) { _ in
+                            // A 案：门关时变换恒 0、
+                            // action 不派发（旧 onChange
+                            // 逐滚动帧触发再查门）。
+                            .onGeometryChange(
+                                for: CGFloat.self) { g in
+                                editor.rowGeometryLive
+                                    ? g.frame(in: .named(
+                                        "editorScroll")).minY
+                                    : 0
+                            } action: { _ in
                                 if editor.rowGeometryLive {
                                     writeFacePosition(geo)
                                 }
@@ -753,6 +769,8 @@ struct BlockRow: View {
             // 报，开门拍刷新、开门期随帧跟随。
             Color.clear
                 .onAppear {
+                    ScrollPerfBuckets.countAlways(
+                        "blockRowAppear")
                     // 同值不发布（289 对齐 RunRow
                     // feedHostMetrics 守卫）：height
                     // 是 @Published，同值写亦发射
@@ -784,14 +802,18 @@ struct BlockRow: View {
                         block.faceW = w
                     }
                 }
-                .onChange(of: geo.frame(
-                    in: .named("editorScroll")).minY) { _ in
-                    if editor.rowGeometryLive {
-                        writeRowPosition(geo)
-                    }
-                }
-                .onChange(of: geo.frame(
-                    in: .global).minY) { _ in
+                // A 案：门关变换恒 0 不派发；
+                // geoCb 只计门开期真派发。
+                .onGeometryChange(
+                    for: CGFloat.self) { g in
+                    editor.rowGeometryLive
+                        ? g.frame(in: .named(
+                            "editorScroll")).minY
+                            + g.frame(in: .global).minY
+                        : 0
+                } action: { _ in
+                    ScrollPerfBuckets.countAlways(
+                        "geoCbBlockFrame")
                     if editor.rowGeometryLive {
                         writeRowPosition(geo)
                     }

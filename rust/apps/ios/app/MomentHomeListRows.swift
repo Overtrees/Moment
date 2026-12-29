@@ -14,7 +14,7 @@ extension ListView {
         // 真手指与程序化驱动同经此点，量测会话来源
         // 由场景强制会话覆盖标 drive、平时恒 finger。
         ScrollFrameMeter.shared.noteActivity(
-            source: "finger")
+            source: "finger", key: "home")
         // publish 桶：距顶量发布本身的主线程占用
         // （@Published 发射 + 页眉子树重演的同步段）。
         ScrollPerfBuckets.measure("publish") {

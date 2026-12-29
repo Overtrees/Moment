@@ -43,9 +43,10 @@ struct MdPreviewView: View {
         var frames: [Int: CGRect] = [:]
         /// 整盒高（含内边距），点按过半判据的分母。
         var boxH: CGFloat = 0
-        /// 预览盒窗坐标原点（线 X 项5）：手势本地
-        /// 点转窗点供承载委托命中。
-        var globalOrigin: CGPoint = .zero
+        /// 预览盒宿主视图（弱引用）：窗原点
+        /// 点按时现 convert（A 案删逐帧几何
+        /// 回调，滚动不再逐帧写模型）。
+        weak var hostView: UIView?
     }
 
     var body: some View {
@@ -92,6 +93,8 @@ struct MdPreviewView: View {
                         proxy.frame(in: .named(
                             "mdPreview"))
                     } action: { frame in
+                        ScrollPerfBuckets
+                            .countAlways("geoCbMdSub")
                         if frameStore.frames[idx]
                             != frame {
                             frameStore.frames[idx] =
@@ -123,19 +126,18 @@ struct MdPreviewView: View {
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { h in
+            ScrollPerfBuckets.countAlways("geoCbMdBox")
             if frameStore.boxH != h {
                 frameStore.boxH = h
             }
         }
-        .onGeometryChange(for: CGPoint.self) { proxy in
-            proxy.frame(in: .global).origin
-        } action: { o in
-            if frameStore.globalOrigin != o {
-                frameStore.globalOrigin = o
-                block.mdPreviewGlobalOrigin = o
-            }
-        }
         .coordinateSpace(name: "mdPreview")
+        // 宿主视图登记（A 案）：窗原点认点按
+        // 时 convert，不挂逐帧几何回调。
+        .background(WindowFrameProbe { v in
+            frameStore.hostView = v
+            block.mdPreviewHostView = v
+        })
         // 物化点入桶（290 种子判别补件）：
         // 289 真机 seed=1 会话 mdPreviewMat
         // =0/N=0——body 求值桶在会话起臂后
@@ -144,8 +146,8 @@ struct MdPreviewView: View {
         // 是物化点，计数入同桶（耗时仍认
         // body 段，N 认入窗行数）。
         .onAppear {
-            ScrollPerfBuckets.count(
-                "mdPreviewMat")
+            ScrollPerfBuckets.countAlways(
+                "mdPreviewAppear")
         }
         // 公式面帧到达重入墨迹账（面帧与子块帧
         // 到达序不定，noteInk 缺席暂缓）。
@@ -191,13 +193,32 @@ struct MdPreviewView: View {
                     block, raws: raws,
                     location: value.location,
                     frames: frameStore.frames,
-                    windowPoint: CGPoint(
-                        x: frameStore.globalOrigin.x
-                            + value.location.x,
-                        y: frameStore.globalOrigin.y
-                            + value.location.y))
+                    windowPoint: frameStore.hostView?
+                        .convert(value.location,
+                                 to: nil)
+                        ?? value.location)
             }
         })
     }
 }
 
+
+/// 窗坐标宿主探针（A 案删几何回调群）：
+/// 只登记宿主 UIView 弱引用，窗坐标在点按/
+/// 景读时现 convert；无逐帧回调、无模型写。
+struct WindowFrameProbe: UIViewRepresentable {
+    var onRegister: (UIView) -> Void
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.isUserInteractionEnabled = false
+        v.backgroundColor = .clear
+        DispatchQueue.main.async { onRegister(v) }
+        return v
+    }
+    func updateUIView(_ uiView: UIView,
+                      context: Context) {
+        DispatchQueue.main.async {
+            onRegister(uiView)
+        }
+    }
+}

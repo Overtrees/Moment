@@ -325,8 +325,14 @@ final class MdAnchorRegistry {
         weak var tv: UITextView?
         var blockId: String?
     }
-    /// 定义 id（fn-x）→ window 坐标矩形。
-    private var defFrames: [String: CGRect] = [:]
+    /// 定义 id（fn-x）→ 定义宿主视图（弱
+    /// 引用，A 案删逐帧几何回调，滚到时
+    /// 现 convert 窗坐标）。
+    private final class WeakView {
+        weak var view: UIView?
+        init(_ v: UIView) { view = v }
+    }
+    private var defHosts: [String: WeakView] = [:]
     /// ref id（fn-x-ref-1）→ 活承载。
     private var hosts: [String: Host] = [:]
     /// ref id → 定义 id（同串属性反查缓存）。
@@ -335,11 +341,11 @@ final class MdAnchorRegistry {
     private var owned: [ObjectIdentifier: [String]] = [:]
     /// 脚注定义 li 几何登记（MdBlockView 的 Footnotes
     /// 支每次几何变化调用；window 坐标跨栏唯一）。
-    func setDefFrame(_ id: String, _ frame: CGRect) {
-        defFrames[id] = frame
+    func setDefHost(_ id: String, _ view: UIView) {
+        defHosts[id] = WeakView(view)
     }
     func clearDefFrame(_ id: String) {
-        defFrames.removeValue(forKey: id)
+        defHosts.removeValue(forKey: id)
     }
 
     func isBound(_ tv: UITextView) -> Bool {
@@ -397,8 +403,11 @@ final class MdAnchorRegistry {
         guard let host = hosts[refId],
               let tv = host.tv else { return }
         if let def = refDef[refId],
-           let f = defFrames[def] {
-            HostScroll.reveal(windowRect: f, from: tv)
+           let v = defHosts[def]?.view {
+            HostScroll.reveal(
+                windowRect: v.convert(v.bounds,
+                                      to: nil),
+                from: tv)
             return
         }
         HostScroll.reveal(
