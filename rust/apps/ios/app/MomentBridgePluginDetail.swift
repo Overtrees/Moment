@@ -212,17 +212,6 @@ extension BridgePluginSectionView {
         case .index: return .store
         case .pending: return .pending }
     }
-    /// 某栏滚动段单点：认骨架模式归栏，
-    /// actions 段分面渲染不入滚动栏。
-    func detailColumnSections(
-        _ column: BridgePluginSkeletonSection.Column,
-        _ target: DetailTarget
-    ) -> [BridgePluginSkeletonSection] {
-        BridgePluginSkeleton.detailSections.filter {
-            $0.key != "actions"
-                && $0.column(for: detailMode(target)) == column
-        }
-    }
     @ViewBuilder
     func detailSheet(
         _ target: DetailTarget) -> some View {
@@ -241,11 +230,15 @@ extension BridgePluginSectionView {
                 // 列序不变，未知段留 Diag。
                 VStack(spacing: 0) {
                 SheetDualColumn(containerTier: true) {
-                    ForEach(detailColumnSections(.left, target)) {
+                    ForEach(BridgePluginSkeleton
+                        .detailColumnSections(
+                            .left, mode: detailMode(target))) {
                         detailSection($0.key, target, data)
                     }
                 } right: {
-                    ForEach(detailColumnSections(.right, target)) {
+                    ForEach(BridgePluginSkeleton
+                        .detailColumnSections(
+                            .right, mode: detailMode(target))) {
                         detailSection($0.key, target, data)
                     }
                     detailActions(target, data, part: .scroll)

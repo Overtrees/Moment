@@ -276,6 +276,21 @@ enum BridgePluginSkeleton {
             .subsectionsByMode[mode] ?? []
     }
 
+    /// 某栏滚动段单点（2026-12-29 横屏双
+    /// 列根治）：认模式归栏过滤，actions
+    /// 段分面渲染（底栏/右栏动作）不入滚
+    /// 动栏。归栏逻辑归骨架单源，详情面
+    /// 只认左右栏调用渲染。
+    static func detailColumnSections(
+        _ column: BridgePluginSkeletonSection.Column,
+        mode: BridgePluginDetailMode
+    ) -> [BridgePluginSkeletonSection] {
+        detailSections.filter {
+            $0.key != "actions"
+                && $0.column(for: mode) == column
+        }
+    }
+
     /// advanced 子段表（已装子段单源派生）。
     static var advancedSubsections:
         [BridgePluginSkeletonSubsection] {

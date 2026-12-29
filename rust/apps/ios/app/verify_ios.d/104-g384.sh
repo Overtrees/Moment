@@ -125,9 +125,12 @@ checks = {
       skel.replace('key: "note"', 'key: "TMP"')
           .replace('key: "target"', 'key: "note"')
           .replace('key: "TMP"', 'key: "target"')),
+  # 2026-12-29 改判：归栏过滤收骨架单点
+  # detailColumnSections，详情认该单点
+  # 迭代（原直读 detailSections 血统）。
   "detail_render_iterates":
       "ForEach(BridgePluginSkeleton" in detail
-      and ".detailSections" in detail
+      and ".detailColumnSections(" in detail
       and ".headerRows" in detail
       and "row.labelKey" in detail
       and "row.valueSource" in detail

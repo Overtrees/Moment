@@ -38,6 +38,16 @@ def bar_ok(src):
             and "LandscapeContentEdge" in seg
             and ".padding(.horizontal" not in seg)
 
+def renders_ok(dt, sk):
+    return ("static func detailColumnSections(" in sk
+            and '$0.key != "actions"' in sk
+            and "$0.column(for: mode) == column" in sk
+            and ".detailColumnSections(" in dt
+            and ".left, mode: detailMode(target)" in dt
+            and ".right, mode: detailMode(target)" in dt
+            and "part: .scroll" in dt
+            and "part: .bar" in dt)
+
 checks = {
   # 归栏单源：骨架 columnByMode 声明+
   # column(for:) 解析，商店/待装权限右栏。
@@ -57,16 +67,17 @@ checks = {
           ["header"], ["permissions"])
       and columns("installed")[1] == [
           "enableConfig", "advanced"],
-  # 详情渲染认模式归栏：左右栏同走
-  # column(for:) 过滤、actions 段不入
-  # 滚动栏（底栏/右栏分面不变）。
+  # 详情渲染认模式归栏：归栏过滤单点在
+  # 骨架（column(for:) 认模式、actions
+  # 段不入滚动栏），详情左右栏同认该单
+  # 点调用（底栏/右栏分面不变）；右栏调
+  # 用变异回左栏须红（负对照）。
   "detail_renders_by_mode":
-      "func detailColumnSections(" in dt
-      and "column(for: detailMode(target))" in dt
-      and dt.count("detailColumnSections(") == 3
-      and '$0.key != "actions"' in dt
-      and "part: .scroll" in dt
-      and "part: .bar" in dt,
+      renders_ok(dt, sk),
+  "column_call_mutation_red":
+      not renders_ok(dt.replace(
+          ".detailColumnSections(\n                            .right",
+          ".detailColumnSections(\n                            .left"), sk),
   # 底栏同账：入布局列占位零覆盖、横距
   # 认缘距式与双列内容同源（禁写死 20）。
   "bar_in_layout_same_edge":
@@ -87,7 +98,7 @@ checks = {
       and tsv.count(
           "MomentBridgePluginSkeleton") >= 3,
   "size": all(
-      len(open(f).read().split("\n")) <= 1001
+      len(open(f).read().split("\n")) <= 1000
       for f in ("MomentBridgePluginDetail.swift",
                 "MomentBridgePluginSkeleton.swift")),
 }
