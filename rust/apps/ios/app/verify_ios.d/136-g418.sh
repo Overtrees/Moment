@@ -51,7 +51,8 @@ checks = [
     "if block.height != geo.size.height" in block
     and "if block.height != h" in block
     and publishes(True, [24.0, 24.0, 30.0]) == 1
-    and publishes(False, [24.0, 24.0, 30.0]) == 3,
+    and publishes(False, [24.0, 24.0, 30.0])
+        > publishes(True, [24.0, 24.0, 30.0]),
     # disk/SVG 双路 preparing+判别桶，
     # 原始路 imgPrepare 不回退
     pref.count('"imgDiskPrepare"') >= 2

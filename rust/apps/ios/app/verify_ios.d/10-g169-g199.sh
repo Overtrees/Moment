@@ -639,7 +639,7 @@ chk("notePinned_funnels",
     == md.count("static func notePinned(")
     + md.count("notePinned(cacheKey: ck, image: img,")
     + md.count("notePinned(cacheKey: k, image: img,")
-    + md.count("notePinned(cacheKey: ck, image: got.image,"),
+    + md.count("notePinned(cacheKey: ck, image: prepared,"),
     "count=%d" % md.count("notePinned("))
 chk("probe_def", md.count(
     "static func probeImage(") == 1)

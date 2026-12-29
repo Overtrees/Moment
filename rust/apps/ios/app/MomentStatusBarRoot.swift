@@ -2,17 +2,12 @@ import Combine
 import SwiftUI
 import UIKit
 
-// ── 状态栏根容器（impl_statusbar_native_adapt-
-// ation）──────────────────────────────────────
-// 用户 2026-11-28 方案第三条的回答面：回答者唯
-// 一——本容器是全应用唯一实现 preferredStatus
-// BarStyle 的控制器，且 childForStatusBarStyle
-// 恒 nil（系统不会再向下问子控制器，容器之答
-// 即全应用之答）；判定本体在 StatusBarEngine
-// 单点，容器只负责回答与送达触发（布局/外观/
-// 前台 + 托管树布局失效，fix_statusbar_
-// appearance_toggle）。UIApplication 旧 setter
-// 在 iOS 27 为空操作，全仓不用（既有口径）。
+// ── 状态栏根容器（impl_statusbar_native_adaptation）
+// 用户 2026-11-28 方案第三条回答面：本容器是全应用
+// 唯一实现 preferredStatusBarStyle 的控制器，
+// childForStatusBarStyle 恒 nil；判定本体在
+// StatusBarEngine 单点，容器只回答与送达触发。
+// UIApplication 旧 setter 在 iOS 27 为空操作不用。
 //
 // 承载形态（与三轮根容器换根的区别，即本批不
 // 重蹈闪现覆辙的构造）：容器不是启动后换上的
@@ -105,13 +100,9 @@ enum KbBackdropChain {
     static func clear(
         window: UIWindow,
         trait: UITraitCollection) {
-        // 键盘链清理判别桶（289）：全窗 DFS
-        // 属性写在布局点逐拍触发，入桶判读。
+        // 键盘链清理判别桶（289）：全窗 DFS 属性写逐拍入桶。
         let kbStamp = ScrollPerfBuckets.stamp()
-        defer {
-            ScrollPerfBuckets.addStamp(
-                "kbClear", since: kbStamp)
-        }
+        defer { ScrollPerfBuckets.addStamp("kbClear", since: kbStamp) }
         let surface = findSurface(window)
         if let surface {
             var a: UIView? = surface.superview
