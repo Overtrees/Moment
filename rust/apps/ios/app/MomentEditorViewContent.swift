@@ -18,10 +18,10 @@ extension EditorView {
     ) -> some View {
         if scrollLazyOff {
             VStack(alignment: .leading,
-                   spacing: 0) { content() }
+                   spacing: 0) { content() }.protoTargetLayout(scrollPositionProto)
         } else {
             LazyVStack(alignment: .leading,
-                       spacing: 0) { content() }
+                       spacing: 0) { content() }.protoTargetLayout(scrollPositionProto)
         }
     }
     /// 输入带谓词单点（286 整替后只供胶囊
@@ -58,7 +58,7 @@ extension EditorView {
                 .transition(.identity)
         } else {
         ScrollViewReader { proxy in
-        ScrollView {
+        ProtoScrollSurface(box: ui.scrollPosBox("single"), enabled: scrollPositionProto, onWriteback: { protoNoteWriteback(surface: "single", id: $0) }) {
             // 行间空白由 gapHotZone 显式承载（spacing 0 +
             // 行尾 6pt 热区）：视觉总高与原 spacing 6 逐点
             // 相等，但 6pt 带成为可点面——点它落下一行行首
@@ -82,8 +82,7 @@ extension EditorView {
                         // 预览交接与尾随行物化同帧落
                         // 定，不继承键盘动画淡入
                         // （fix_ios_h3_flash）。
-                        .transition(.identity)
-                        .id(unit.key)
+                        .transition(.identity).id(unit.key)
                         .background(
                             ui.findTargetKey == unit.key
                             ? T.accent.opacity(0.18)
@@ -121,7 +120,7 @@ extension EditorView {
                             - duoChrome
                                 .editorBottomPad(
                                     dual: false)
-                            + 4) - 7))
+                            + 4) - 7), tailSurface: "single")
                 backlinksSection
                     .padding(.top, 6)
             }
@@ -142,6 +141,7 @@ extension EditorView {
             .onChange(of: ui.findTargetKey) { key in
                 if let key,
                    let unitKey = findUnitKey(key) {
+                    protoExternalScroll(surface: "single", reason: "find")
                     withAnimation {
                         proxy.scrollTo(unitKey,
                                        anchor: .center)
@@ -194,11 +194,11 @@ extension EditorView {
         .scrollDismissesKeyboard(.interactively)
         .editorIndicatorMargin(duoChrome)
         .onChange(of: caretScrollSig) { _ in
-            revealCaret(surface: "single",
+            protoExternalScroll(surface: "single", reason: "reveal"); revealCaret(surface: "single",
                         scope: nil)
         }
         .onChange(of: kbFollowSig) { _ in
-            revealCaret(surface: "single",
+            protoExternalScroll(surface: "single", reason: "reveal"); revealCaret(surface: "single",
                         scope: nil,
                         reason: .keyboard)
         }
@@ -488,7 +488,7 @@ extension EditorView {
                 }
             }
             .padding(.top, 24)
-            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: 720, alignment: .leading).protoId(scrollPositionProto, "backlinks")
         }
     }
 
@@ -504,7 +504,8 @@ extension EditorView {
     func columnRows(_ range: Range<Int>,
                     showBacklinks: Bool = false,
                     alignLeading: Bool = false,
-                    hotH: CGFloat? = nil)
+                    hotH: CGFloat? = nil,
+                    surface: String = "flow")
         -> some View {
             ForEach(Array(rowUnits(
                 for: Array(editor.blocks[range]))
@@ -516,7 +517,7 @@ extension EditorView {
                 // 判据收口 RunFormation.Unit.textual-
                 // Clamp（游程恒文本、列表不钳）。
                 rowView(unit)
-                    .transition(.identity)
+                    .transition(.identity).id(unit.key)
                     // 首块可见量测记点（与单列路同点，
                     // 量测口径统一批）。
                     .onAppear {
@@ -550,7 +551,8 @@ extension EditorView {
                 }
             }
             focusHotZone(range: range,
-                         explicitH: hotH)
+                         explicitH: hotH,
+                         tailSurface: surface == "flow" ? nil : surface)
             if showBacklinks {
                 backlinksSection
                     .padding(.top, 6)
@@ -597,7 +599,7 @@ extension EditorView {
                 columnRows(range,
                            showBacklinks: showBacklinks,
                            alignLeading: alignLeading)
-            }
+            }.protoTargetLayout(scrollPositionProto)
             .frame(minHeight: minH, alignment: .top))
     }
 
@@ -607,7 +609,8 @@ extension EditorView {
     @ViewBuilder
     func lazyBlockColumn(_ range: Range<Int>,
                          minContentH: CGFloat,
-                         showBacklinks: Bool = false)
+                         showBacklinks: Bool = false,
+                         surface: String = "col0")
         -> some View {
         columnEnv(
             rowStack {
@@ -619,7 +622,8 @@ extension EditorView {
                         units: rowUnits(for: Array(
                             editor.blocks[range])),
                         minContentH: minContentH,
-                        tail: showBacklinks))
+                        tail: showBacklinks),
+                    surface: surface)
             })
     }
 
@@ -679,7 +683,7 @@ extension EditorView {
             }
             if w { editor.captureAnchorIfNeeded() }
             if !anchors.isEmpty {
-                attemptScrollRestore(anchors, left: 30)
+                if scrollPositionProto { ui.protoPendingAnchors = anchors } else { attemptScrollRestore(anchors, left: 30) }
             }
         }
         // 尺寸真变（旋转含宽屏→宽屏）：斜杠/
@@ -690,6 +694,7 @@ extension EditorView {
             || abs(size.height - oldH) > 1 {
             editor.refreshPanelAnchorAfterResize()
         }
+        consumeProtoPending(src: "syncWide")
     }
 
     /// 双栏呈现（Web 口径）：恒两物理栏；flow 整页滚动
@@ -724,14 +729,15 @@ extension EditorView {
                 - duoChrome.editorBottomPad(dual: true))
             HStack(alignment: .top, spacing: 0) {
                 ScrollViewReader { proxy in
-                ScrollView {
+                ProtoScrollSurface(box: ui.scrollPosBox("col0"), enabled: scrollPositionProto, onWriteback: { protoNoteWriteback(surface: "col0", id: $0) }) {
                     // 287 W13：栏 LazyVStack 直挂
                     // 窗口化，探针移背景、探针 7pt
                     // 并入顶距（行顶账不变）。
                     lazyBlockColumn(
                         0..<b,
                         minContentH: max(0, colMinH - 7),
-                        showBacklinks: b >= n)
+                        showBacklinks: b >= n,
+                        surface: "col0")
                     .frame(minHeight: max(0, colMinH - 7),
                            alignment: .top)
                     .background(alignment: .top) {
@@ -766,11 +772,11 @@ extension EditorView {
                 .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: caretScrollSig) { _ in
-                    revealCaret(surface: "col0",
+                    protoExternalScroll(surface: "col0", reason: "reveal"); revealCaret(surface: "col0",
                                 scope: 0..<b)
                 }
                 .onChange(of: kbFollowSig) { _ in
-                    revealCaret(surface: "col0",
+                    protoExternalScroll(surface: "col0", reason: "reveal"); revealCaret(surface: "col0",
                                 scope: 0..<b,
                                 reason: .keyboard)
                 }
@@ -797,13 +803,14 @@ extension EditorView {
                     .padding(.bottom,
                              duoChrome.dividerBottomInset)
                 ScrollViewReader { proxy in
-                ScrollView {
+                ProtoScrollSurface(box: ui.scrollPosBox("col1"), enabled: scrollPositionProto, onWriteback: { protoNoteWriteback(surface: "col1", id: $0) }) {
                     // 右栏同左栏 Lazy/探针账，
                     // 两栏首块顶对齐不变。
                     lazyBlockColumn(
                         b..<n,
                         minContentH: max(0, colMinH - 7),
-                        showBacklinks: b < n)
+                        showBacklinks: b < n,
+                        surface: "col1")
                     .frame(minHeight: max(0, colMinH - 7),
                            alignment: .top)
                     .background(alignment: .top) {
@@ -842,11 +849,11 @@ extension EditorView {
                 .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: caretScrollSig) { _ in
-                    revealCaret(surface: "col1",
+                    protoExternalScroll(surface: "col1", reason: "reveal"); revealCaret(surface: "col1",
                                 scope: b..<n)
                 }
                 .onChange(of: kbFollowSig) { _ in
-                    revealCaret(surface: "col1",
+                    protoExternalScroll(surface: "col1", reason: "reveal"); revealCaret(surface: "col1",
                                 scope: b..<n,
                                 reason: .keyboard)
                 }
@@ -864,7 +871,7 @@ extension EditorView {
             .frame(maxWidth: 1440)
         } else {
             ScrollViewReader { proxy in
-            ScrollView {
+            ProtoScrollSurface(box: ui.scrollPosBox("flow"), enabled: scrollPositionProto, onWriteback: { protoNoteWriteback(surface: "flow", id: $0) }) {
                 VStack(alignment: .leading, spacing: 6) {
                     scrollProbe
                     // flow 落焦热区只留栏内一处
@@ -884,7 +891,8 @@ extension EditorView {
                                    alignment: .leading)
                     }
                     backlinksSection
-                }
+                    if scrollPositionProto { Color.clear.frame(height: 1).id("tail:flow") }
+                }.protoTargetLayout(scrollPositionProto)
                 // 整页落焦占位账（flow）：内容高至
                 // 少 viewH − 顶距 − 底距 + 4（旧账
                 // 上 155 + 下 24 → viewH − 179 同式
@@ -940,11 +948,11 @@ duoChrome.dividerTopInset)
             .scrollDismissesKeyboard(.interactively)
             .editorIndicatorMargin(duoChrome)
             .onChange(of: caretScrollSig) { _ in
-                revealCaret(surface: "flow",
+                protoExternalScroll(surface: "flow", reason: "reveal"); revealCaret(surface: "flow",
                             scope: nil)
             }
             .onChange(of: kbFollowSig) { _ in
-                revealCaret(surface: "flow",
+                protoExternalScroll(surface: "flow", reason: "reveal"); revealCaret(surface: "flow",
                             scope: nil,
                             reason: .keyboard)
             }

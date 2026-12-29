@@ -31,6 +31,21 @@ extension EditorView {
     @ViewBuilder
     func gapHotZone(after unit: RunFormation.Unit)
         -> some View {
+        // 波0 原型 gap 哨兵 id gap:<unitKey>：
+        // scrollTargetLayout 枚举含热区，
+        // 写回映射前块 frac>1 不当锚块；
+        // 原型关不挂 id、现行逐字不变。
+        if scrollPositionProto {
+            gapHotZoneBase(after: unit)
+                .id("gap:\(unit.key)")
+        } else {
+            gapHotZoneBase(after: unit)
+        }
+    }
+
+    func gapHotZoneBase(
+        after unit: RunFormation.Unit)
+        -> some View {
         Color.clear
             // 空段行本身即行间留白，其后不再叠
             // 6pt 热区（标题间双份留白根因之一）。
@@ -69,8 +84,28 @@ extension EditorView {
     /// 高度不可判，整页落焦账改由调用方按估
     /// 高派生显式给值，≥220 下限同旧口径）；
     /// nil = flow 弹性旧形。
+    @ViewBuilder
     func focusHotZone(range: Range<Int>,
-                      explicitH: CGFloat? = nil)
+                      explicitH: CGFloat? = nil,
+                      tailSurface: String? = nil)
+        -> some View {
+        // 波0 原型文末哨兵 id tail:<surface>
+        // （flow 栏内热区不挂、整页尾哨兵
+        // 在 ViewContent 外层栈，防双 id）；
+        // 原型关不挂、现行逐字不变。
+        if scrollPositionProto,
+           let tailSurface {
+            focusHotZoneBase(range: range,
+                             explicitH: explicitH)
+                .id("tail:\(tailSurface)")
+        } else {
+            focusHotZoneBase(range: range,
+                             explicitH: explicitH)
+        }
+    }
+
+    func focusHotZoneBase(range: Range<Int>,
+                          explicitH: CGFloat? = nil)
         -> some View {
         Color.clear
             .frame(height: explicitH)

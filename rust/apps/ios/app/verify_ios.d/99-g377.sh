@@ -15,6 +15,7 @@ hz = code("MomentEditorHotZone.swift")
 duo = code("MomentDuoRail.swift")
 men = code("MomentEditorMenus.swift")
 runmap = code("MomentEditorRunMap.swift")
+restore377 = code("MomentEditorScrollRestore.swift")
 # independent 段（双栏面）与 flow 段切分
 i = vc.find("if editor.twoPaneIndependent {")
 j = vc.find("} else {", i)
@@ -108,10 +109,14 @@ checks = {
       ind.count(".frame(width: 1)") == 1
       and "Rectangle().fill(T.borderSoft)" in ind
       and ".border(" not in ind,
-  # 滚动独立：两栏各一 ScrollView/探针/
+  # 滚动独立：两栏各一滚动面/探针/
   # 坐标系回报，逐栏基线分账（colY 双槽）。
+  # 波0 改判：滚动面认 ProtoScrollSurface
+  # 小容器（内含 ScrollView、开关关裸形
+  # 现行），旧直挂 ScrollView 计数退役。
   "dual_scroll_independent":
-      ind.count("ScrollView {") == 2
+      ind.count("ProtoScrollSurface(") == 2
+      and "ScrollView {" in restore377
       and "scrollProbe(column: 0)" in ind
       and "scrollProbe(column: 1)" in ind
       # 287 改判（286 整替）：逐栏注册认

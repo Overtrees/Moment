@@ -88,7 +88,9 @@ enum BridgeSettingsTools {
     /// （滚动三臂量帧触发，默认关，294 入
     /// 册供桥置键真机量帧）+
     /// moment.scrollRestoreOff（恢复整关
-    /// 判别臂，默认关）。各键认现行真
+    /// 判别臂，默认关）+
+    /// moment.scrollPositionProto（波0
+    /// 落位原型，默认关）。各键认现行真
     /// 源写点，不另起偏好键。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
@@ -98,6 +100,7 @@ enum BridgeSettingsTools {
         "moment.scrollRestoreOff",
         "moment.scrollLazyOff",
         "moment.scrollMeasure2x2",
+        "moment.scrollPositionProto",
     ]
 
     static func setToggle(
@@ -121,7 +124,8 @@ enum BridgeSettingsTools {
                 + "moment.scrollArmMeasure, "
                 + "moment.scrollRestoreOff, "
                 + "moment.scrollLazyOff, "
-                + "moment.scrollMeasure2x2)"))
+                + "moment.scrollMeasure2x2, "
+                + "moment.scrollPositionProto)"))
         }
         switch key {
         case "diagAutodel":
@@ -187,6 +191,15 @@ enum BridgeSettingsTools {
             }
             DiagLog.shared.log(.info,
                 "SCROLLARM mode2x2 toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.scrollPositionProto":
+            // 波0 落位原型认 ScrollPosition
+            // ProtoGate.key 单源（Bool），
+            // @AppStorage 观察切容器。
+            ScrollPositionProtoGate.set(value)
+            DiagLog.shared.log(.info,
+                "SCROLLARM scrollPositionProto toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         default: // diagTrace

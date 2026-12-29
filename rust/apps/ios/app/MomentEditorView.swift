@@ -30,6 +30,13 @@ struct EditorView: View {
     /// 观察使切臂整树重建。
     @AppStorage(ScrollLazyGate.offKey)
     var scrollLazyOff = false
+    /// 波0 scrollPosition 落位原型：
+    /// 默认关=现行落位逐字不变；开则
+    /// 四面小容器挂系统 scrollPosition
+    /// +行栈 scrollTargetLayout，桥
+    /// toggle 置键、观察切容器。
+    @AppStorage(ScrollPositionProtoGate.key)
+    var scrollPositionProto = false
     // 字体代次观察（fix_dynamic_type_follow）：系
     // 统类别变更时整树重演算，驱动 BlockTextView
     // 的 epoch 重刷与各 dynFont 量测重算——编辑器
