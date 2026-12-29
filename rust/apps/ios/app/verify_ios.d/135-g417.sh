@@ -51,13 +51,14 @@ def anchor_lands():
     # bandTop98 belowBottom176 行高26
     bh, at, ab = 477, 0, 217
     vis_h = bh - at - ab
-    gap = 98 - (-84)
+    band_top, below = 98, 176
+    gap = band_top - (-84)
     # 点上部行 caretBottom57 offset639：
     # 锚顶落 caretTop=98/caretBottom124
     caret_top_c = 639 + 31 + 84
     off = min_scroll(639, bh, at, ab,
                      caret_top_c - gap, vis_h - 1)
-    if 31 - (off - 639) != 98:
+    if 31 - (off - 639) != band_top:
         return False
     # 点下部行 caretBottom190 offset572：
     # 锚底落 caretBottom124（下方2行入带）
@@ -65,17 +66,18 @@ def anchor_lands():
     t_top = caret_bot_c + 52 - (vis_h - 1)
     off = min_scroll(572, bh, at, ab,
                      t_top, vis_h - 1)
-    if 190 - (off - 572) != 124:
+    if 190 - (off - 572) != below - line_h * 2:
         return False
     # 竖屏格：bounds852 adjTop59
     # adjBottom407 sysTop59 bandTop167
     bh, at, ab = 852, 59, 407
     vis_h = bh - at - ab
-    gap = 167 - 59
+    band_top = 167
+    gap = band_top - 59
     caret_top_c = 1000 + 74
     off = min_scroll(1000, bh, at, ab,
                      caret_top_c - gap, vis_h - 1)
-    return 74 - (off - 1000) == 167
+    return 74 - (off - 1000) == band_top
 
 def old_gap_lands():
     # 旧缺口扩张同格：target 窗系
