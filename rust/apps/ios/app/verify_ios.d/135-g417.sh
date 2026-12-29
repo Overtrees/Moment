@@ -73,6 +73,16 @@ checks = [
     and "isRetry: Bool = false" in cf
     and "isRetry: true" in cf
     and line_h * 3 < 454 - 217,
+    # 289 真机双栏点击大幅推拉：坐标单源
+    # 守卫（target 内容系 vs 窗系期望偏差
+    # >2/tv 不在本 sv 不揭示）+kb 路动画期
+    # 合并（settle 几何触发不逐拍重滚）
+    "expectedTargetY" in cf
+    and "tv.isDescendant(of: sv)" in cf
+    and "caret reveal stale" in cf
+    and "followScrollUntilByKey[surface]" in cf
+    and abs((816 + 39 - (-62)) - 917) <= 2
+    and abs(198 - 917) > 2,
     # 景登记：L1 横屏景+下方2行量测在位
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb

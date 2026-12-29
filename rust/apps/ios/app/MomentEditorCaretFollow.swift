@@ -211,6 +211,60 @@ extension EditorView {
         let caretWin = tv.convert(rect, to: nil)
         let caretBottom = caretWin.maxY
         let svWin = sv.convert(sv.bounds, to: nil)
+        // 坐标单源守卫（289 真机 15:26–
+        // 15:27 横屏双栏点击大幅推拉）：异常
+        // 拍 caretBottom 650/846/811/798/
+        // 564 远超窗高 393、offset 崩落
+        // 816→198/791→69/561→47 后再滚回，
+        // target 内容系与窗系两路量测不一致
+        // （tv 注册表被跨栏 run 另一实例覆盖/
+        // Lazy 行帧未落定）时 scrollRectTo
+        // Visible 按错位 target 大幅滚。两路
+        // 期望 target.y=offset+caretWin.minY
+        // -svWin.minY，偏差>2 或 tv 不在本
+        // sv 层级即量测未落定，有界重试不
+        // 揭示，绝不按异常矩形滚。
+        let expectedTargetY = sv.contentOffset.y
+            + caretWin.minY - svWin.minY
+        if !tv.isDescendant(of: sv)
+            || abs(target.origin.y
+                   - expectedTargetY) > 2 {
+            DiagLog.shared.logOnce(
+                "caret-reveal-stale-\(surface)-\(key)",
+                .info,
+                "EDIT caret reveal stale "
+                + "key=\(key) surface=\(surface) "
+                + "caretBottom=\(Int(caretBottom)) "
+                + "targetY=\(Int(target.origin.y)) "
+                + "expY=\(Int(expectedTargetY)) "
+                + "inSv=\(tv.isDescendant(of: sv) ? 1 : 0) "
+                + "offset=\(Int(sv.contentOffset.y)) "
+                + "src=editor-caret")
+            scheduleRevealRetry(
+                surface: surface, scope: scope,
+                reason: reason, key: key,
+                isRetry: isRetry)
+            return
+        }
+        // 动画期合并（同拍账）：settle 几何
+        // 变化触发（reason=kb）在 reveal 滚动
+        // 动画中反复重滚，动画逐拍重启致
+        // offset 蠕动后跳变（952→945→937→
+        // 907→889→681→817）、光标近顶时
+        // 顶扩张逐拍重扩下拉。kb 路动画期内
+        // 只排一拍落定复检；caret 路（点按/
+        // 打字）恒抢占即时揭示。
+        if reason == .keyboard, !isRetry,
+           CFAbsoluteTimeGetCurrent()
+               < (ui.followScrollUntilByKey[surface]
+                   ?? 0) {
+            scheduleRevealRetry(
+                surface: surface, scope: scope,
+                reason: reason, key: key,
+                delay: ui.kbAnimDuration + 0.06,
+                isRetry: true)
+            return
+        }
         let bandTop = editorTopPadNow + 8
         let capsuleBand = mdBarPresented
             ? duoChrome.mdBarCapsuleH
@@ -353,6 +407,8 @@ extension EditorView {
             + "maxOffset=\(Int(maxOffset)) "
             + "below=\(Int(belowNeed)) "
             + "missB=\(Int(missingBottom)) "
+            + "targetY=\(Int(target.origin.y)) "
+            + "expY=\(Int(expectedTargetY)) "
             + "markedEnd=\(markedEndOff)"
         // 带内静默认定位行+下方 2 行全入带；
         // 已抵可滚上限（文档尾）滚不够豁免，
