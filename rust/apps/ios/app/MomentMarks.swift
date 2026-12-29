@@ -467,10 +467,11 @@ enum Marks {
             }
         }
         for r in runs { mixValue(r) }
-        var comps: [CGFloat] = [0, 0, 0, 0]
-        baseColor.getRed(&comps[0], green: &comps[1],
-                         blue: &comps[2],
-                         alpha: &comps[3])
+        var cr: CGFloat = 0, cg: CGFloat = 0
+        var cb: CGFloat = 0, ca: CGFloat = 0
+        baseColor.getRed(&cr, green: &cg,
+                         blue: &cb, alpha: &ca)
+        let comps = [cr, cg, cb, ca]
         return "\(h)|\(base.fontName)"
             + "|\(base.pointSize)"
             + "|\(base.fontDescriptor.symbolicTraits.rawValue)"
