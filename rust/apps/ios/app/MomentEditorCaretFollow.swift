@@ -226,7 +226,23 @@ extension EditorView {
         // 揭示，绝不按异常矩形滚。
         let expectedTargetY = sv.contentOffset.y
             + caretWin.minY - svWin.minY
+        // 窗系合理性守卫（290 新缺陷 16:00
+        // 双栏点上部行大幅上推无回调）：注册
+        // 表只认 blockId、双栏同 run 块两实
+        // 例互覆，错位 tv 两路量测自洽绕过
+        // 偏差守卫，caretBottom 量到 752/
+        // 2009/2093（窗高 393）按错位矩形
+        // 大幅滚、选区被重置。点按/打字/kb
+        // 落定触发时光标恒在可视面邻域，窗
+        // 系超出 sv 窗帧一屏即量测错位，有
+        // 界重试等正确实例入册不揭示。
+        let caretPlausible =
+            caretWin.maxY >= svWin.minY
+                - sv.bounds.height
+            && caretWin.minY <= svWin.maxY
+                + sv.bounds.height
         if !tv.isDescendant(of: sv)
+            || !caretPlausible
             || abs(target.origin.y
                    - expectedTargetY) > 2 {
             DiagLog.shared.logOnce(

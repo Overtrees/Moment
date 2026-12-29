@@ -88,7 +88,13 @@ checks = [
     # 即红）；bandTop 恒页眉底+8 不压页眉
     "hasBelowRows" in cf
     and "&& !hasBelowRows" in cf
-    and "editorTopPadNow + 8" in cf,
+    and "editorTopPadNow + 8" in cf
+    # 290 双栏点上部行大幅上推：窗系合理
+    # 性守卫（caretBottom 2009 错位矩形
+    # 不揭示回潮即红）
+    and "caretPlausible" in cf
+    and "svWin.maxY" in cf
+    and 2009 > 393 + 454,
     # 景登记：L1 横屏景+下方2行量测在位
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb
