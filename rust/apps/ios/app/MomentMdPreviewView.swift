@@ -14,6 +14,14 @@ struct MdPreviewView: View {
     // Lang.t 消费（无障碍自定义动作名），必持
     // LangStore 观察防语言切换冻结。
     @EnvironmentObject private var langStore: LangStore
+    // 三臂判别原型开关（MomentScrollArm）：
+    // 默认 0 现行，臂1 活层栅格/臂2 C1-lite
+    // 文本型单承载；量帧触发在 onAppear。
+    @AppStorage(ScrollArmGate.key)
+    private var armRaw = 0
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.wikiTap) private var wikiTap
+    @Environment(\.openURL) private var openURL
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .callout)
     private var f16: CGFloat = 16
@@ -61,7 +69,14 @@ struct MdPreviewView: View {
                 "mdPreviewMat", since: matStamp)
         }
         let raws = editor.mdBlocks(for: block)
-        return VStack(alignment: .leading, spacing: 6) {
+        let arm = ScrollArm(rawValue: armRaw)
+            ?? .current
+        return Group {
+          if arm == .c1lite,
+             MdC1Lite.eligible(raws: raws) {
+            c1View(raws: raws)
+          } else {
+        VStack(alignment: .leading, spacing: 6) {
             if raws.isEmpty {
                 // 解析为空（如全文是未被引用的定义行）：
                 // 原文兜底呈现，避免空白块被误认内容
@@ -114,6 +129,8 @@ struct MdPreviewView: View {
                     }
             }
         }
+          }
+        }
         // 空骨架预览（空标题/待办/列表）最小命中
         // 高 44，非空预览几何不变。
         .frame(maxWidth: .infinity,
@@ -134,10 +151,17 @@ struct MdPreviewView: View {
         .coordinateSpace(name: "mdPreview")
         // 宿主视图登记（A 案）：窗原点认点按
         // 时 convert，不挂逐帧几何回调。
-        .background(WindowFrameProbe { v in
-            frameStore.hostView = v
-            block.mdPreviewHostView = v
-        })
+        .background {
+            WindowFrameProbe { v in
+                frameStore.hostView = v
+                block.mdPreviewHostView = v
+            }
+            // 臂1 B3 活层栅格（判别原型，
+            // 默认关）：压平宿主层合成量上界。
+            if arm == .snapshot {
+                MdRasterizeProbe()
+            }
+        }
         // 物化点入桶（290 种子判别补件）：
         // 289 真机 seed=1 会话 mdPreviewMat
         // =0/N=0——body 求值桶在会话起臂后
@@ -148,6 +172,14 @@ struct MdPreviewView: View {
         .onAppear {
             ScrollPerfBuckets.countAlways(
                 "mdPreviewAppear")
+            // 三臂量帧触发（默认关）：宿主
+            // 在位才起驱动，单实例守卫防重入。
+            if let host = frameStore.hostView {
+                ScrollArmMeasure.shared.maybeStart(
+                    host: host,
+                    seedKind: Library.seedKind(
+                        for: editor.item.id))
+            }
         }
         // 公式面帧到达重入墨迹账（面帧与子块帧
         // 到达序不定，noteInk 缺席暂缓）。
@@ -202,6 +234,56 @@ struct MdPreviewView: View {
     }
 }
 
+
+extension MdPreviewView {
+    /// 臂2 C1-lite 单承载：文本型子块编译
+    /// 单串入一个只读 UITextView（行模型/
+    /// 双栏不动）。链接/行内公式点按与
+    /// MdSegsView 同路；字符点按映射暂缺
+    /// （合并串偏移不对齐分组 segs，整盒
+    /// 点按回编辑仍由预览手势承接）。
+    @ViewBuilder
+    func c1View(raws: [Any]) -> some View {
+        let segs = MdC1Lite.allSegs(raws: raws)
+        let taps = MdSegsView.inlineMathRanges(segs)
+        MdTextGroupView(
+            attr: MdC1Lite.attr(
+                raws: raws, block: block,
+                dark: colorScheme == .dark),
+            interactive: MdRender.hasInteractive(segs),
+            displayBlockId: block.id,
+            mathRebuild: MdRender.hasInlineMath(segs)
+                ? { w in
+                    MdC1Lite.attr(
+                        raws: raws, block: block,
+                        dark: colorScheme == .dark,
+                        textWidth: w)
+                }
+                : nil,
+            onOpenURL: { url in
+                if url.scheme == "wiki" {
+                    let t = String(
+                        url.absoluteString.dropFirst(5))
+                        .removingPercentEncoding ?? ""
+                    wikiTap?(t)
+                    return .handled
+                }
+                return .handled
+            },
+            onMathTap: !taps.isEmpty
+                ? { n in
+                    guard n < taps.count else { return }
+                    let t = taps[n]
+                    editor.beginMdEdit(
+                        block, mathStart: t.start,
+                        openLen: t.openLen, tex: t.tex)
+                }
+                : nil,
+            selectionEditor: editor)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+    }
+}
 
 /// 窗坐标宿主探针（A 案删几何回调群）：
 /// 只登记宿主 UIView 弱引用，窗坐标在点按/

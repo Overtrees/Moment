@@ -1,0 +1,323 @@
+// MomentScrollArm.swift：滚动三臂判别原型
+// （2026-12-29 用户敲定并行开线；292 真机
+// studio p95=131ms、残差 99%，A 案删派发
+// 证非大头）。三臂同构建开关、默认关
+// （arm=0 现行行为逐字不变，锁 [420] 负
+// 对照）：
+//  臂0 现行逐块 SwiftUI 子树；
+//  臂1 B3 活层栅格：预览盒宿主层
+//      shouldRasterize 压平合成，量压平
+//      收益上界（判别原型；选区/无障碍/
+//      横滚在栅格层下退化，明标不作产品
+//      路；B 整行位图栅格已判死——行内
+//      UITextView 入 ImageRenderer 变占
+//      位图）；
+//  臂2 C1-lite：文本型 MD 块（Heading/
+//      Para）块内编译属性串入单个只读
+//      UITextView，行模型/双栏不动，非文
+//      本型（表/公式/代码/列表/引用/
+//      callout/脚注/分隔/图/display 公式）
+//      分型回退现行。字符点按映射在臂2
+//      暂缺（合并串偏移与分组 segs 不对
+//      齐），整盒点按回编辑仍在。
+// 量帧协议：程序化等速往返滚 ≥600 帧/
+// 会话、ABBA 序（0,1,2,2,1,0 为一轮）
+// 冷热分开（每臂首会话 cold=1）、mix+
+// studio 分开跑，判据 p95≤16.7 且
+// gt33≈0，gt8.3 占比同报。触发认
+// UserDefaults moment.scrollArmMeasure=1
+// （桥/设置开关待 294 裁定），会话行
+// SCROLLARM 带 src=scroll-arm。模拟器
+// 量帧不冒充真机达标。
+import Foundation
+import SwiftUI
+import UIKit
+
+enum ScrollArm: Int {
+    case current = 0
+    case snapshot = 1
+    case c1lite = 2
+}
+
+enum ScrollArmGate {
+    static let key = "moment.scrollArm"
+    static let measureKey = "moment.scrollArmMeasure"
+    static let cyclesKey = "moment.scrollArmCycles"
+    /// 默认 0 = 现行；非法值回落现行，
+    /// 原型开关永不改变默认生产行为。
+    static var current: ScrollArm {
+        ScrollArm(rawValue: UserDefaults.standard
+            .integer(forKey: key)) ?? .current
+    }
+    static func set(_ arm: ScrollArm) {
+        UserDefaults.standard.set(arm.rawValue,
+                                  forKey: key)
+    }
+    /// ABBA 一轮序（臂序与会话数单源，
+    /// 锁 [420] 行为模型镜像本表）。
+    static let abba: [ScrollArm] = [
+        .current, .snapshot, .c1lite,
+        .c1lite, .snapshot, .current,
+    ]
+}
+
+/// C1-lite 编译面：资格判据与属性串构建
+/// 单点。资格 = 非空且顶层子块全为
+/// Heading/Para 且段内无 Image/display
+/// 公式（行内公式附件可入串，不退格）。
+enum MdC1Lite {
+    static func kind(of raw: Any) -> String? {
+        guard let d = raw as? [String: Any]
+        else { return nil }
+        return d.keys.first
+    }
+    static func eligible(raws: [Any]) -> Bool {
+        guard !raws.isEmpty else { return false }
+        for raw in raws {
+            guard let k = kind(of: raw),
+                  k == "Heading" || k == "Para",
+                  let d = raw as? [String: Any],
+                  let lv = d[k] as? [String: Any]
+            else { return false }
+            for s in lv["segs"] as? [Any] ?? [] {
+                guard let sd = s as? [String: Any],
+                      let sk = sd.keys.first
+                else { continue }
+                if sk == "Image" { return false }
+                if sk == "Math",
+                   ((sd["Math"] as? [String: Any])?[
+                       "display"] as? Bool) == true {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+    /// 全段 segs 拼接（行内公式序号与
+    /// inlineMathRanges 同序的输入面）。
+    static func allSegs(raws: [Any]) -> [Any] {
+        raws.flatMap { raw -> [Any] in
+            guard let k = kind(of: raw),
+                  let d = raw as? [String: Any],
+                  let lv = d[k] as? [String: Any]
+            else { return [] }
+            return lv["segs"] as? [Any] ?? []
+        }
+    }
+    /// 块内单串：逐子块 MdRender.attributed
+    /// （标题字阶/段落基字与现行同源），
+    /// 子块间以换行+段前距复刻现行 VStack
+    /// spacing 6 与标题额外顶距（11/8/6/5/3
+    /// 与 headingExtraTop 同值）。
+    static func attr(raws: [Any], block: BlockState,
+                     dark: Bool,
+                     textWidth: CGFloat = 0)
+        -> NSAttributedString {
+        let out = NSMutableAttributedString()
+        for (idx, raw) in raws.enumerated() {
+            guard let k = kind(of: raw),
+                  let d = raw as? [String: Any],
+                  let lv = d[k] as? [String: Any]
+            else { continue }
+            let segs = lv["segs"] as? [Any] ?? []
+            let base: UIFont
+            var extraTop: CGFloat = 0
+            if k == "Heading" {
+                let level = lv["level"] as? Int ?? 2
+                let style: UIFont.TextStyle =
+                    level <= 1 ? .title1
+                    : level == 2 ? .title2
+                    : level == 3 ? .title3
+                    : level == 4 ? .headline
+                    : level == 5 ? .subheadline
+                    : .footnote
+                base = Marks.dynFont(
+                    size: T.mdFaceHeadingSize(
+                        level: level),
+                    weight: .bold, style: style)
+                if idx > 0 {
+                    extraTop = level <= 1 ? 11
+                        : level == 2 ? 8
+                        : level == 3 ? 6
+                        : level == 4 ? 5 : 3
+                }
+            } else {
+                base = Marks.dynFont(size: 16)
+            }
+            if idx > 0 {
+                let ps = NSMutableParagraphStyle()
+                ps.paragraphSpacingBefore =
+                    6 + extraTop
+                out.append(NSAttributedString(
+                    string: "\n",
+                    attributes: [
+                        .font: base,
+                        .paragraphStyle: ps,
+                    ]))
+            }
+            out.append(MdRender.attributed(
+                segs, base: base, block: block,
+                dark: dark, textWidth: textWidth))
+        }
+        return out
+    }
+}
+
+/// 臂1 B3 活层栅格探针：挂预览盒背景，
+/// 把宿主层 shouldRasterize 打开压平合成
+/// （活视图仍在、只压合成面，量上界）。
+/// 拆除即关，开关切回臂0 不留残留。
+/// 宿主层范围以日志行 bounds 对账（层若
+/// 误盖整页，bounds 远大于行高即判读
+/// 作废、不冒充行级压平）。
+struct MdRasterizeProbe: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView()
+        v.isUserInteractionEnabled = false
+        v.backgroundColor = .clear
+        return v
+    }
+    func updateUIView(_ uiView: UIView,
+                      context: Context) {
+        DispatchQueue.main.async {
+            guard let host = uiView.superview
+            else { return }
+            host.layer.shouldRasterize = true
+            host.layer.rasterizationScale =
+                UIScreen.main.scale
+            DiagLog.shared.logOnce(
+                "scrollarm-raster-host", .info,
+                "SCROLLARM raster host="
+                + "\(type(of: host)) bounds="
+                + "\(Int(host.bounds.width))x"
+                + "\(Int(host.bounds.height)) "
+                + "src=scroll-arm")
+        }
+    }
+    static func dismantleUIView(
+        _ uiView: UIView, coordinator: ()) {
+        uiView.superview?.layer
+            .shouldRasterize = false
+    }
+}
+
+/// 量帧驱动：等速往返滚 + 帧时收集。
+/// 单实例守卫，跑完清触发键、臂回 0。
+final class ScrollArmMeasure: NSObject {
+    static let shared = ScrollArmMeasure()
+    private var link: CADisplayLink?
+    private weak var host: UIView?
+    private var seedKind = "other"
+    private var queue: [ScrollArm] = []
+    private var seenArms: Set<Int> = []
+    private var dts: [Double] = []
+    private var lastTs: CFTimeInterval = 0
+    private var dir: CGFloat = 1
+    private var running = false
+    /// 等速 600pt/s、每会话 ≥600 帧
+    /// （协议单源，锁 [420] 镜像）。
+    static let speed: CGFloat = 600
+    static let minFrames = 600
+
+    func maybeStart(host: UIView, seedKind: String) {
+        guard !running,
+              UserDefaults.standard.bool(
+                  forKey: ScrollArmGate.measureKey)
+        else { return }
+        running = true
+        self.host = host
+        self.seedKind = seedKind
+        let cycles = max(1, UserDefaults.standard
+            .integer(forKey: ScrollArmGate.cyclesKey))
+        queue = Array(repeating: ScrollArmGate.abba,
+                      count: cycles).flatMap { $0 }
+        seenArms = []
+        DiagLog.shared.log(.info,
+            "SCROLLARM begin seedKind=\(seedKind) "
+            + "sessions=\(queue.count) "
+            + "src=scroll-arm")
+        nextSession()
+    }
+
+    private func nextSession() {
+        guard !queue.isEmpty else {
+            ScrollArmGate.set(.current)
+            UserDefaults.standard.set(
+                false, forKey: ScrollArmGate.measureKey)
+            running = false
+            DiagLog.shared.log(.info,
+                "SCROLLARM done seedKind=\(seedKind) "
+                + "src=scroll-arm")
+            return
+        }
+        let arm = queue.removeFirst()
+        ScrollArmGate.set(arm)
+        dts = []
+        dir = 1
+        lastTs = 0
+        // 切臂后等布局落定再起滚（冷会话
+        // 含首物化，cold 标记分账不混读）。
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.6) { [weak self] in
+            guard let self else { return }
+            let l = CADisplayLink(
+                target: self,
+                selector: #selector(self.tick(_:)))
+            l.add(to: .main, forMode: .common)
+            self.link = l
+            self.currentArm = arm
+        }
+    }
+    private var currentArm: ScrollArm = .current
+
+    @objc private func tick(_ l: CADisplayLink) {
+        defer { lastTs = l.timestamp }
+        guard lastTs > 0,
+              let sv = HostScroll.view(from: host)
+        else { return }
+        let dt = l.timestamp - lastTs
+        dts.append(dt * 1000)
+        let lo = -sv.adjustedContentInset.top
+        let hi = max(lo, sv.contentSize.height
+            - sv.bounds.height
+            + sv.adjustedContentInset.bottom)
+        var y = sv.contentOffset.y
+            + dir * Self.speed * CGFloat(dt)
+        if y >= hi { y = hi; dir = -1 }
+        if y <= lo { y = lo; dir = 1 }
+        sv.setContentOffset(
+            CGPoint(x: sv.contentOffset.x, y: y),
+            animated: false)
+        if dts.count >= Self.minFrames {
+            link?.invalidate()
+            link = nil
+            report(range: hi - lo)
+            nextSession()
+        }
+    }
+
+    private func report(range: CGFloat) {
+        let sorted = dts.sorted()
+        let p95 = sorted.isEmpty ? 0
+            : sorted[min(sorted.count - 1,
+                         Int(Double(sorted.count)
+                             * 0.95))]
+        let gt33 = dts.filter { $0 > 33 }.count
+        let gt83 = dts.filter { $0 > 8.3 }.count
+        let cold = !seenArms.contains(
+            currentArm.rawValue)
+        seenArms.insert(currentArm.rawValue)
+        DiagLog.shared.log(.info,
+            "SCROLLARM session arm="
+            + "\(currentArm.rawValue) "
+            + "seedKind=\(seedKind) "
+            + "cold=\(cold ? 1 : 0) "
+            + "frames=\(dts.count) "
+            + "p95=\(String(format: "%.1f", p95)) "
+            + "gt33=\(gt33) "
+            + "gt8pct="
+            + "\(dts.isEmpty ? 0 : gt83 * 100 / dts.count) "
+            + "range=\(Int(range)) "
+            + "src=scroll-arm")
+    }
+}

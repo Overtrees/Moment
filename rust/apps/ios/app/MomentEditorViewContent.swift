@@ -419,7 +419,8 @@ extension EditorView {
             + "atomBlocks=\(atomBlocks) "
             + "mdPreview=\(mdPreview) "
             + "singleLine=\(singleLine) "
-            + "atomDense=\(dense ? 1 : 0)"
+            + "atomDense=\(dense ? 1 : 0) "
+            + "scrollArm=\(ScrollArmGate.current.rawValue)"
     }
 
     /// 反向链接区（Web .wiki-backlinks 口径）：宽
