@@ -495,7 +495,9 @@ struct RunRow: View {
         // RowGeometryFeed 与 BlockRow 同路。
         .modifier(RowGeometryFeed(
             editor: editor, block: host,
-            radius: 0, geoCb: "geoCbRunFrame"))
+            radius: 0, geoCb: "geoCbRunFrame",
+            transformSize: "geoTransform-runSize",
+            transformPos: "geoTransform-runPos"))
     }
 
     /// 成员窗帧现取（几何门开门拍）：段盒经活

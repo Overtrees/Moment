@@ -105,8 +105,11 @@ struct MdPreviewView: View {
                     .onGeometryChange(
                         for: CGRect.self
                     ) { proxy in
-                        proxy.frame(in: .named(
-                            "mdPreview"))
+                        ScrollPerfBuckets.geoTransform(
+                            "geoTransform-mdSub") {
+                            proxy.frame(in: .named(
+                                "mdPreview"))
+                        }
                     } action: { frame in
                         ScrollPerfBuckets
                             .countAlways("geoCbMdSub")
@@ -141,7 +144,10 @@ struct MdPreviewView: View {
         // 整盒高（含内边距）：过半判据的分母，与下方
         // gesture 同一坐标系（.local 于本 contentShape）。
         .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
+            ScrollPerfBuckets.geoTransform(
+                "geoTransform-mdBox") {
+                proxy.size.height
+            }
         } action: { h in
             ScrollPerfBuckets.countAlways("geoCbMdBox")
             if frameStore.boxH != h {

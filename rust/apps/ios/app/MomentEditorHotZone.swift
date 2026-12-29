@@ -277,7 +277,10 @@ extension EditorView {
         Color.clear
             .frame(height: 1)
             .onGeometryChange(for: CGFloat.self) { geo in
-                geo.frame(in: .named("editorScroll")).minY
+                ScrollPerfBuckets.geoTransform(
+                    "geoTransform-hotZone") {
+                    geo.frame(in: .named("editorScroll")).minY
+                }
             } action: { y in
                 updateScrollY(y, column: column)
             }

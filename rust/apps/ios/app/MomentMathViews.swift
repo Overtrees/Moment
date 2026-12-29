@@ -100,7 +100,10 @@ struct MdMathView: View {
             // MdPreviewView 定义（本面唯一宿主面）。
             .onGeometryChange(for: CGRect.self) {
                 geo in
-                geo.frame(in: .named("mdPreview"))
+                ScrollPerfBuckets.geoTransform(
+                    "geoTransform-mathFace") {
+                    geo.frame(in: .named("mdPreview"))
+                }
             } action: { frame in
                 guard let block,
                       frame.width > 0 else { return }

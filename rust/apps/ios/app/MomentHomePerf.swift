@@ -20,6 +20,15 @@ import UIKit
 // 分桶口径：帧桶只计主线程同步工作（各工作项在自身
 // 执行点入桶）；后台 preparing 桶（imgPrepare/
 // imgDiskPrepare）走独立 bgMs 会话账、不入帧桶。
+// geoTransform-<src> 桶（波0 §11 补桶）：onGeometry-
+// Change 的 transform 闭包求值（值未变不派发 action
+// 时 geoCb/geoDispatch 恒零、求值频率与耗时原为盲
+// 区），滚动内容面乘法观察者全入（行尺寸/位置、面
+// 尺寸/位置、MD 子块帧/盒高、公式面帧、表格 cell
+// 帧、热区探针、settle 高）；面板/菜单/导出/设置等
+// 单例面不入（非滚动乘法项、入账只污染会话）。顶层
+// 桶入 longWork（原在残差内，补桶即残差分账）；只
+// 记账不写状态、返回值逐值不变，零派发变化。
 // 帧构成求和只计顶层桶（嵌套父表见 nestedParents，
 // 嵌套桶只作差值判读），帧行/会话行统一 >0.05ms
 // 过滤；间隔减顶层桶和 = 未归因残差（SwiftUI 差分/
@@ -70,6 +79,26 @@ enum ScrollPerfBuckets {
         let t0 = CFAbsoluteTimeGetCurrent()
         let result = body()
         add(name, seconds: CFAbsoluteTimeGetCurrent() - t0)
+        return result
+    }
+
+    /// transform 侧求值入桶（波0 §11）：与
+    /// measure 同门控（未起臂直通 body、零时
+    /// 间读），差异只在计数保真——求值体极
+    /// 小、耗时可落时钟分辨率下，零耗时亦计
+    /// 次（countZero），N 即观察者回调次数真
+    /// 值不被零耗时吞。bucket 认调用点字面量
+    /// geoTransform-<src>（逐求值零串拼接）；
+    /// body 只读几何回值，记账不写任何状态。
+    static func geoTransform<T>(
+        _ bucket: String, _ body: () -> T) -> T {
+        guard isArmed else { return body() }
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let result = body()
+        ScrollFrameMeter.shared.addBucket(
+            bucket,
+            seconds: CFAbsoluteTimeGetCurrent() - t0,
+            countZero: true)
         return result
     }
 
@@ -236,8 +265,9 @@ final class ScrollFrameMeter: NSObject {
 
     // MARK: - 分桶入账（任意线程可调，内部串行化到主线程语义面）
 
-    func addBucket(_ name: String, seconds: Double) {
-        guard seconds > 0 else { return }
+    func addBucket(_ name: String, seconds: Double,
+                   countZero: Bool = false) {
+        guard seconds > 0 || countZero else { return }
         let ms = seconds * 1000
         lock.lock()
         defer { lock.unlock() }
@@ -419,6 +449,31 @@ final class ScrollFrameMeter: NSObject {
                 + counterDelta("geoCbBlockFrame")
                 + counterDelta("geoCbRunFrame")
                 + counterDelta("geoCbFace")
+            // transform 侧汇总（波0 §11，锁决策 =
+            // 几何观察者求值占长帧多少、几何收敛
+            // 删账收益量级）：geoTransform-<src>
+            // 子桶求和（逐 src 明细在 buckets 行），
+            // 缺席记 0；PerFrame = 每帧求值次数、
+            // MsPerFrame = 每帧求值耗时、MaxMs =
+            // 单次求值峰值。判读认长帧行 geoTrans-
+            // form 字段占该帧 ms 比例（会话总量含
+            // 非长帧，不拿 geoTransformMs/longMs
+            // 直除）；记账税（锁+字典）在桶外残
+            // 差，桶值是求值耗时下界。
+            let geoTransform = s.buckets.filter {
+                $0.key.hasPrefix("geoTransform-")
+            }.values.reduce(
+                (ms: 0.0, n: 0, maxMs: 0.0)) {
+                ($0.ms + $1.totalMs,
+                 $0.n + $1.count,
+                 max($0.maxMs, $1.maxMs))
+            }
+            let geoTransformPerFrame = s.frames > 0
+                ? Double(geoTransform.n)
+                    / Double(s.frames) : 0
+            let geoTransformMsPerFrame = s.frames > 0
+                ? geoTransform.ms / Double(s.frames)
+                : 0
             DiagLog.shared.log(.info,
                 "SCROLLPERF session seq=\(sessionSeq) "
                 + "src=\(source) "
@@ -502,6 +557,15 @@ final class ScrollFrameMeter: NSObject {
                 + "\(counterDelta("geoCbRunFrame")) "
                 + "geoCbFaceN="
                 + "\(counterDelta("geoCbFace")) "
+                + "geoTransformMs="
+                + "\(fmtMsFine(geoTransform.ms)) "
+                + "geoTransformN=\(geoTransform.n) "
+                + "geoTransformPerFrame="
+                + "\(fmtMs(geoTransformPerFrame)) "
+                + "geoTransformMsPerFrame="
+                + "\(fmtMsFine(geoTransformMsPerFrame)) "
+                + "geoTransformMaxMs="
+                + "\(fmtMsFine(geoTransform.maxMs)) "
                 + (ctx.isEmpty ? "" : ctx + " ")
                 + "buckets \(bucketSummary(s.buckets))")
         } else {
@@ -554,6 +618,15 @@ final class ScrollFrameMeter: NSObject {
             where v > 0.05 {
                 parts.append("\(k)=\(fmtMs(v))")
             }
+            // 本帧 transform 求值总量（波0 §11）：
+            // 子桶逐 src 各 <0.05 时被上行过滤，
+            // 总量恒列（细粒度），长帧占比 =
+            // geoTransform/ms 直读。
+            let geoTransformMs = frame.filter {
+                $0.key.hasPrefix("geoTransform-")
+            }.values.reduce(0, +)
+            parts.append(
+                "geoTransform=\(fmtMsFine(geoTransformMs))")
             parts.append("topWork=\(fmtMs(topMs))")
             parts.append("matN=\(matN)")
             let resid = max(0, dtMs - topMs)
@@ -606,6 +679,14 @@ final class ScrollFrameMeter: NSObject {
 
     private func fmtMs(_ v: Double) -> String {
         String(format: "%.1f", v)
+    }
+
+    /// 细粒度毫秒（geoTransform 字段专用）：
+    /// 单次求值/每帧量在 µs–0.1ms 级，%.1f
+    /// 会把量级判读所需的 0.01 与 0.4 同记
+    /// 0.0/0.4 丢分辨；既有字段格式不变。
+    private func fmtMsFine(_ v: Double) -> String {
+        String(format: "%.3f", v)
     }
 }
 

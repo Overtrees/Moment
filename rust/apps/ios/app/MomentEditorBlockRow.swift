@@ -122,32 +122,43 @@ struct RowPosSnap: Equatable {
 /// noteGeometryRefreshed 替代旧 onChange
 /// (rowGeometryLive) 刷新，逐帧不调。
 /// geoCb 只计门开期派发（门关增量恒 0）。
+/// transform 两路求值入 geoTransform-<src>
+/// 桶（波0 §11）：值未变不派发时求值仍计
+/// 次耗时，只记账、快照值逐值不变。
 struct RowGeometryFeed: ViewModifier {
     var editor: EditorModel
     var block: BlockState
     var radius: CGFloat?
     var geoCb: String
+    var transformSize: String
+    var transformPos: String
 
     func body(content: Content) -> some View {
         content
             .onGeometryChange(
                 for: RowSizeSnap.self) { g in
-                RowSizeSnap(size: g.size,
-                            radius: radius)
+                ScrollPerfBuckets.geoTransform(
+                    transformSize) {
+                    RowSizeSnap(size: g.size,
+                                radius: radius)
+                }
             } action: { snap in
                 writeSize(snap)
             }
             .onGeometryChange(
                 for: RowPosSnap.self) { g in
-                RowPosSnap(
-                    contentMin: g.frame(
-                        in: .named("editorContent"))
-                        .origin,
-                    winMin: editor.rowGeometryLive
-                        || !block.rowMeasured
-                        ? g.frame(
-                            in: .global).origin
-                        : nil)
+                ScrollPerfBuckets.geoTransform(
+                    transformPos) {
+                    RowPosSnap(
+                        contentMin: g.frame(
+                            in: .named("editorContent"))
+                            .origin,
+                        winMin: editor.rowGeometryLive
+                            || !block.rowMeasured
+                            ? g.frame(
+                                in: .global).origin
+                            : nil)
+                }
             } action: { snap in
                 writePosition(snap)
             }
@@ -220,8 +231,11 @@ struct RowFaceGeometryFeed: ViewModifier {
         content
             .onGeometryChange(
                 for: RowSizeSnap.self) { g in
-                RowSizeSnap(size: g.size,
-                            radius: -1)
+                ScrollPerfBuckets.geoTransform(
+                    "geoTransform-faceSize") {
+                    RowSizeSnap(size: g.size,
+                                radius: -1)
+                }
             } action: { snap in
                 block.faceW = snap.size.width
                 block.faceH = snap.size.height
@@ -229,11 +243,14 @@ struct RowFaceGeometryFeed: ViewModifier {
             }
             .onGeometryChange(
                 for: RowPosSnap.self) { g in
-                RowPosSnap(
-                    contentMin: g.frame(
-                        in: .named("editorContent"))
-                        .origin,
-                    winMin: nil)
+                ScrollPerfBuckets.geoTransform(
+                    "geoTransform-facePos") {
+                    RowPosSnap(
+                        contentMin: g.frame(
+                            in: .named("editorContent"))
+                            .origin,
+                        winMin: nil)
+                }
             } action: { snap in
                 ScrollPerfBuckets.countAlways(
                     "geoCbFace")
@@ -823,7 +840,9 @@ struct BlockRow: View {
         .modifier(RowGeometryFeed(
             editor: editor, block: block,
             radius: liftFaceRadius,
-            geoCb: "geoCbBlockFrame"))
+            geoCb: "geoCbBlockFrame",
+            transformSize: "geoTransform-blockSize",
+            transformPos: "geoTransform-blockPos"))
         .background(DragPressAnchor(
             blockId: block.id,
             enabled: dragAllowed,

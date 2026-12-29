@@ -824,7 +824,11 @@ struct MdTableCellView: View {
             // cell 帧入账（mdPreview 坐标系，同公式
             // 面帧先例）：块级点按按 cell 帧定 cell。
             .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .named("mdPreview"))
+                proxy in
+                ScrollPerfBuckets.geoTransform(
+                    "geoTransform-tableCell") {
+                    proxy.frame(in: .named("mdPreview"))
+                }
             } action: { f in
                 if editor != nil, cellOrdinal >= 0,
                    f.width > 0 {

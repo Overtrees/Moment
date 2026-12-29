@@ -187,7 +187,7 @@ extension EditorView {
             // 恢复表不再靠 runIds 分系换算。
             .coordinateSpace(name: "editorContent")
             .onGeometryChange(for: CGFloat.self) {
-                geo in geo.size.height
+                geo in ScrollPerfBuckets.geoTransform("geoTransform-settle") { geo.size.height }
             } action: { _ in
                 settleRevealCaret(
                     surface: "single",
@@ -760,7 +760,7 @@ extension EditorView {
                     .coordinateSpace(
                         name: "editorContent")
                     .onGeometryChange(for: CGFloat.self) {
-                        geo in geo.size.height
+                        geo in ScrollPerfBuckets.geoTransform("geoTransform-settle") { geo.size.height }
                     } action: { _ in
                         settleRevealCaret(
                             surface: "col0",
@@ -834,7 +834,7 @@ extension EditorView {
                             name: "editorContent")
                         .onGeometryChange(
                             for: CGFloat.self) {
-                            geo in geo.size.height
+                            geo in ScrollPerfBuckets.geoTransform("geoTransform-settle") { geo.size.height }
                         } action: { _ in
                             settleRevealCaret(
                                 surface: "col1",
@@ -912,7 +912,7 @@ extension EditorView {
                     duoChrome.editorBottomPad(dual: true))
                 .coordinateSpace(name: "editorContent")
                 .onGeometryChange(for: CGFloat.self) {
-                    geo in geo.size.height
+                    geo in ScrollPerfBuckets.geoTransform("geoTransform-settle") { geo.size.height }
                 } action: { _ in
                     settleRevealCaret(
                         surface: "flow",

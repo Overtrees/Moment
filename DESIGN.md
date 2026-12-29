@@ -100,6 +100,17 @@
   分流不绕、落点矩阵逐格 route 行；只持焦落 tv 命中
   则结论波3 后重判不硬删。锁 [425]，真机三格
   （快速短/超长/双栏左右栏）待判别包登记不销账。
+  **transform 侧补桶**（2026-12-29 波0 §11，几何收敛
+  删账前证量级）：onGeometryChange transform 求值入
+  `geoTransform-<src>` 顶层桶（滚动内容面乘法观察者
+  12 子桶：行/面尺寸与位置、MD 子块帧/盒高、公式面
+  帧、表格 cell、热区探针、settle 高；单例面不入），
+  未起臂直通零时间读、只记账零派发变化；会话行扩
+  geoTransformMs/N/PerFrame/MsPerFrame/MaxMs、长帧行
+  扩 geoTransform 本帧总量，判读认长帧占比（会话总量
+  不与 longMs 直除），占比可忽略则删账不预支帧收益、
+  显著则按子桶 src 定收敛优先序。锁 [426]，真机量帧
+  待判别包登记不销账。
 - **全局字重两档随系统**（2026-11-29 定）：只留正常（Regular）
   与粗体（Bold）两档，自定梯度（650、semibold、medium 等）退役；
   原生经 FontFactory/FontHub 单点按系统 legibility 派生，不写死粗体
