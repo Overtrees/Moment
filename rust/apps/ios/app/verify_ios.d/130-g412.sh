@@ -63,9 +63,11 @@ def audit(cp, cf):
     # visible 与揭示两出口同带判别字段。
     if rev.count("+ revealDiag)") != 2:
         bad.append("reveal-diag-exits")
-    # 判带逻辑未动锚。
+    # 判带逻辑锚（288 改判：静默须含下方 2 行，
+    # 旧 caretBottom<=bandBottom 锚随机制整替更新）。
     if "caretWin.minY >= bandTop - 0.5" not in rev \
-            or "caretBottom <= bandBottom + 0.5" not in rev \
+            or "caretBottom + belowNeed" not in rev \
+            or "<= belowBottom + 0.5" not in rev \
             or "sv.scrollRectToVisible(" not in rev:
         bad.append("reveal-band-moved")
     return bad

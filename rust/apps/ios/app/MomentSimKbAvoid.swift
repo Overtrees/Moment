@@ -162,6 +162,13 @@ extension AuditMdRunner {
             + duo.caretRevealMargin
         let visible = kbTop > 0 && rowBottom > 0
             && rowBottom <= kbTop - revealGap + 2
+        // 下方 2 行判据（2026-12-29 用户裁定）：
+        // 定位行底到键盘顶须容胶囊带+2 行高，
+        // 免手动滚动点下一行；行高认光标矩形。
+        let caretH = max(rowBottom - rowTop, 1)
+        let below2 = kbTop > 0 && rowBottom > 0
+            && kbTop - rowBottom >= duo.mdBarCapsuleH
+                + duo.kbCapsuleGap + caretH * 2 - 2
         let noOvershoot = rowTop
             >= duo.editorTopPad + 8 - 2
         self.log("kbavoid \(tag)-visible "
@@ -169,6 +176,10 @@ extension AuditMdRunner {
             + " rowBottom=\(Int(rowBottom))"
             + " kbTop=\(Int(kbTop))"
             + " gap=\(Int(kbTop - rowBottom))")
+        self.log("kbavoid \(tag)-below2 "
+            + "\(below2 ? "PASS" : "FAIL")"
+            + " gap=\(Int(kbTop - rowBottom))"
+            + " need=\(Int(duo.mdBarCapsuleH + duo.kbCapsuleGap + caretH * 2))")
         self.log("kbavoid \(tag)-noovershoot "
             + "\(noOvershoot ? "PASS" : "FAIL")"
             + " rowTop=\(Int(rowTop))")
@@ -254,13 +265,7 @@ extension AuditMdRunner {
                 + " x=\(Int(win.minX + 40))"
                 + " y=\(Int(win.midY))"
                 + " rowBottom=\(Int(win.maxY))")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? self.lines.joined(separator: "\n")
-                .write(to: dir.appendingPathComponent(
-                    "audit-md-\(self.scene).txt"),
-                    atomically: true, encoding: .utf8)
+            self.flushAuditLines()
         }
         stepWait(120, {
             KbAvoidProbe.kbTop > 0
@@ -320,13 +325,7 @@ extension AuditMdRunner {
                 + " id=\(midId)"
                 + " x=\(Int(win.minX + 40))"
                 + " y=\(Int(win.midY))")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? self.lines.joined(separator: "\n")
-                .write(to: dir.appendingPathComponent(
-                    "audit-md-\(self.scene).txt"),
-                    atomically: true, encoding: .utf8)
+            self.flushAuditLines()
         }
         stepWait(120, {
             self.ed.editingBlockId == KbAvoidTailMid.id
@@ -425,13 +424,7 @@ extension AuditMdRunner {
                 + " y=\(Int(y))"
                 + " segBottom=\(Int(win.maxY))"
                 + " kbTop=\(Int(kbT))")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? self.lines.joined(separator: "\n")
-                .write(to: dir.appendingPathComponent(
-                    "audit-md-\(self.scene).txt"),
-                    atomically: true, encoding: .utf8)
+            self.flushAuditLines()
         }
         stepWait(120, {
             self.ed.blocks.count
@@ -623,13 +616,7 @@ extension AuditMdRunner {
                 + " x=\(Int(win.minX + 60))"
                 + " y=\(Int(win.midY))"
                 + " rowBottom=\(Int(win.maxY))")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? self.lines.joined(separator: "\n")
-                .write(to: dir.appendingPathComponent(
-                    "audit-md-\(self.scene).txt"),
-                    atomically: true, encoding: .utf8)
+            self.flushAuditLines()
         }
         stepWait(120, {
             KbAvoidProbe.kbTop > 0
@@ -686,13 +673,7 @@ extension AuditMdRunner {
                 + " x=\(Int(win.minX + 60))"
                 + " y=\(Int(y))"
                 + " cardBottom=\(Int(win.maxY))")
-            let dir = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask)[0]
-            try? self.lines.joined(separator: "\n")
-                .write(to: dir.appendingPathComponent(
-                    "audit-md-\(self.scene).txt"),
-                    atomically: true, encoding: .utf8)
+            self.flushAuditLines()
         }
         stepWait(120, {
             self.ed.blocks.count
@@ -838,5 +819,159 @@ enum KbCardBlankState {
     static var s1Bottom: CGFloat = -1
 }
 
+extension AuditMdRunner {
+    /// 横屏上推 L1 景（2026-12-29 真机视频
+    /// 证伪 287）：景内旋横屏，种子同
+    /// kb-avoid，workflow 真点升键盘，量测
+    /// 光标行底 vs 键盘顶（胶囊带+下方 2
+    /// 行）与不过滚，回车续行复量。半拟真：
+    /// 真点+程序化打字，不冒充真组字。
+    func planKbRevealLandscape() {
+        KbAvoidProbe.token = NotificationCenter
+            .default.addObserver(
+                forName: UIResponder
+                    .keyboardWillChangeFrameNotification,
+                object: nil, queue: .main) { n in
+                if let f = n.userInfo?[UIResponder
+                    .keyboardFrameEndUserInfoKey]
+                    as? CGRect {
+                    let winH = UIApplication.shared
+                        .connectedScenes
+                        .compactMap { $0 as? UIWindowScene }
+                        .flatMap(\.windows)
+                        .first(where: \.isKeyWindow)?
+                        .bounds.height ?? 0
+                    KbAvoidProbe.kbTop =
+                        f.minY < winH - 1 ? f.minY : 0
+                }
+            }
+        step(0.9) {
+            if let ws = UIApplication.shared
+                .connectedScenes.compactMap({
+                    $0 as? UIWindowScene
+                }).first {
+                ws.requestGeometryUpdate(
+                    .iOS(interfaceOrientations:
+                            .landscapeRight)) { _ in }
+            }
+            var blocks: [BlockState] = (0..<13).map {
+                self.para("kbr-fill-\($0)",
+                    "填充段落第\($0)行，用于把目标行压到屏幕下半部。")
+            }
+            blocks.append(self.para("kbr-target",
+                "横屏最下行目标文字点我编辑"))
+            blocks += (0..<10).map {
+                self.para("kbr-tail-\($0)",
+                    "下方长尾段落第\($0)行，模拟大图占位的可滚域。")
+            }
+            self.ed.blocks = blocks
+            self.ed.editingBlockId = nil
+            self.ed.focusBlockId = nil
+        }
+        stepWait(10, {
+            (self.ed.tvForBlock("kbr-target")?
+                .window?.bounds.width ?? 0)
+                > (self.ed.tvForBlock("kbr-target")?
+                    .window?.bounds.height ?? 1)
+                && self.ed.tvForBlock("kbr-target")?
+                    .window != nil
+        }) { ok in
+            guard ok,
+                  let tv = self.ed
+                      .tvForBlock("kbr-target"),
+                  let rc = tv.delegate
+                      as? RunCoordinator,
+                  let f = rc.segmentFrames["kbr-target"]
+            else {
+                self.log("kbreveal target tv=nil FAIL")
+                return
+            }
+            let win = tv.convert(f, to: nil)
+            self.log("kbreveal target"
+                + " x=\(Int(win.minX + 40))"
+                + " y=\(Int(win.midY))"
+                + " rowBottom=\(Int(win.maxY))"
+                + " win=\(Int(tv.window?.bounds.width ?? 0))"
+                + "x\(Int(tv.window?.bounds.height ?? 0))")
+            self.flushAuditLines()
+        }
+        stepWait(120, {
+            KbAvoidProbe.kbTop > 0
+                && (self.ed.editingBlockId
+                    == "kbr-target"
+                    || self.ed.focusBlockId
+                        == "kbr-target")
+        }) { ok in
+            self.log("kbreveal tapped ok=\(ok ? 1 : 0)"
+                + " kbTop=\(Int(KbAvoidProbe.kbTop))"
+                + " editing=\(self.ed.editingBlockId ?? "nil")")
+            self.flushAuditLines()
+        }
+        step(1.5) { self.kbRevealMeasure("tap") }
+        step(0.6) {
+            if let b = self.ed.blocks.first(
+                where: { $0.id == "kbr-target" }) {
+                self.type("\n横屏续行打字", into: b)
+            }
+        }
+        step(1.2) { self.kbRevealMeasure("typing") }
+    }
+
+    func flushAuditLines() {
+        let dir = FileManager.default.urls(
+            for: .documentDirectory,
+            in: .userDomainMask)[0]
+        try? self.lines.joined(separator: "\n")
+            .write(to: dir.appendingPathComponent(
+                "audit-md-\(self.scene).txt"),
+                atomically: true, encoding: .utf8)
+    }
+    func kbRevealMeasure(_ tag: String) {
+        let bid = self.ed.editingBlockId
+            ?? self.ed.focusBlockId ?? "kbr-target"
+        var rowTop: CGFloat = -1
+        var rowBottom: CGFloat = -1
+        if let tv = self.ed.tvForBlock(bid),
+           tv.window != nil {
+            let end = tv.markedTextRange?.end
+                ?? tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: tv.selectedRange.location
+                        + tv.selectedRange.length)
+            if let end {
+                let r = tv.convert(
+                    tv.caretRect(for: end), to: nil)
+                rowTop = r.minY
+                rowBottom = r.maxY
+            }
+        }
+        let kbTop = KbAvoidProbe.kbTop
+        let duo = DuoChrome.shared
+        let revealGap = duo.mdBarCapsuleH
+            + duo.kbCapsuleGap
+            + duo.caretRevealMargin
+        let caretH = max(rowBottom - rowTop, 1)
+        let visible = kbTop > 0 && rowBottom > 0
+            && rowBottom <= kbTop - revealGap + 2
+        let below2 = kbTop > 0 && rowBottom > 0
+            && kbTop - rowBottom >= duo.mdBarCapsuleH
+                + duo.kbCapsuleGap + caretH * 2 - 2
+        let noOvershoot = rowTop
+            >= duo.editorTopPad + 8 - 2
+        self.log("kbreveal \(tag)-visible "
+            + "\(visible ? "PASS" : "FAIL")"
+            + " rowBottom=\(Int(rowBottom))"
+            + " kbTop=\(Int(kbTop))"
+            + " gap=\(Int(kbTop - rowBottom))")
+        self.log("kbreveal \(tag)-below2 "
+            + "\(below2 ? "PASS" : "FAIL")"
+            + " gap=\(Int(kbTop - rowBottom))"
+            + " need=\(Int(duo.mdBarCapsuleH + duo.kbCapsuleGap + caretH * 2))")
+        self.log("kbreveal \(tag)-noovershoot "
+            + "\(noOvershoot ? "PASS" : "FAIL")"
+            + " rowTop=\(Int(rowTop))")
+        self.snap("kbreveal", tag)
+    }
+}
 
 #endif

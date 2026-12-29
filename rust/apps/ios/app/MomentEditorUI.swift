@@ -138,6 +138,12 @@ extension EditorView {
         /// 变化不记手动（followScrollUntil）。
         var userScrollAtByKey: [String: TimeInterval] = [:]
         var kbVisibleAtUserScrollByKey: [String: Bool] = [:]
+        /// reveal 补账已入 contentInset.bottom
+        /// 的差额（按面分键，2026-12-29 横屏
+        /// 上推根治）：adjusted 少算键盘遮挡
+        /// 时补 delta 入系统账、键盘收起撤账，
+        /// 不累积（增量认 desired-adj 差）。
+        var revealInsetDeltaByKey: [String: CGFloat] = [:]
         var followScrollUntilByKey: [String: TimeInterval] = [:]
         /// reveal 几何就绪重试账（fix_ios_kb_
         /// avoid_tail 场景二）：新建行落焦时光标

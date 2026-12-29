@@ -122,7 +122,7 @@ SIM_TALLY_GATE_SCENES="atom-all audit-md-a audit-md-b audit-md-matrix audit-md-s
 # 全集 = tally 名集内 L1 十三 ∪ 本豁免集，两集不交，
 # verify [280] 恒等锁；新 L1 非 core 景未登记任一集时
 # workflow 通用门默认走 tally 判读、恒等锁先红促登记。
-SIM_TALLY_EXEMPT_L1="bg-color-hold bg-pop-flush kb-slash-insert enter-caret caret-anchor caret-jump-head formula-caret linex-a linex-b linex-c1 linex-c2 atom-tap-real mark-tap-real wrap-tap-real md-mark-preview existing-block sel-pingpong slash-head mix-head-bold empty-note select-all-doc undo-blocks bridge-export-probe next-caret"
+SIM_TALLY_EXEMPT_L1="kb-reveal-landscape bg-color-hold bg-pop-flush kb-slash-insert enter-caret caret-anchor caret-jump-head formula-caret linex-a linex-b linex-c1 linex-c2 atom-tap-real mark-tap-real wrap-tap-real md-mark-preview existing-block sel-pingpong slash-head mix-head-bold empty-note select-all-doc undo-blocks bridge-export-probe next-caret"
 
 bounded() { local t=$1; shift; echo "+ bounded ${t}s $*"; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; echo "rc=$rc"; return $rc; }
 T0=${T0:-$(date +%s)}

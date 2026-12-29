@@ -8234,15 +8234,18 @@ need("MID4-5 wide-follow-single",
      and 'surface: "flow"' in content
      and 'surface: "single"' in content
      and "kbTop - 41" not in content)
-# 287 改判（286 整替）：胶囊高经 safeAreaInset
-# 入系统底账，reveal 只加 caretRevealMargin
-# 余量、不再叠胶囊高（叠加即双账负对照）。
+# 288 改判（横屏上推根治）：竖屏胶囊高经
+# safeAreaInset 入系统底账不叠加；横屏紧凑高
+# 键盘安全区不收缩、系统账缺键盘重叠，带界
+# 认键盘帧时胶囊带只在该分支计一次（单点
+# capsuleBand），系统账分支叠胶囊即双账负对照。
 need("MID4-6 capsule-h-token",
      "var mdBarCapsuleH" in duo
      and "32 * chromeScale" in duo
      and "duoChrome.mdBarCapsuleH" in (menus + rd("MomentEditorMdBar.swift"))
      and "duoChrome.caretRevealMargin" in content
-     and "mdBarCapsuleH" not in content)
+     and content.count("mdBarCapsuleH") == 1
+     and "let capsuleBand = mdBarPresented" in content)
 need("MID4-7 ink-fitwidth",
      "static func topFitWidth" in ink
      and '"Heading", "Para"' in ink

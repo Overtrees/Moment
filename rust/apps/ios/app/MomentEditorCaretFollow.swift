@@ -37,9 +37,9 @@ extension EditorView {
     enum CaretRevealReason { case caret, keyboard }
 
     /// 光标揭示单点（单列/flow/双栏共用）：
-    /// 遮挡账全认系统——键盘安全区收缩视口、
-    /// 胶囊 safeAreaInset 扩底 inset，
-    /// adjustedContentInset 即真值；执行只调
+    /// 遮挡账认键盘帧事实+胶囊带（横屏键盘
+    /// 安全区不收缩、adj.bottom 不含键盘重
+    /// 叠，2026-12-29 整替）；执行只调
     /// scrollRectToVisible（系统钳位/最小滚
     /// 动/动画），不自算 delta、不直写
     /// contentOffset。触发时机：键盘升起后
@@ -108,9 +108,15 @@ extension EditorView {
         // 光标矩形现取 tv 真值；段帧未就绪不
         // 裁决（空段独占游程段帧缺失曾令揭示
         // 永不执行），有界重试等就绪。
+        // 认位单源（2026-12-29 横屏上推根治）：
+        // 组字期认 marked 末位、无 marked 认选
+        // 区末——选区 lag 1–2 字时末位已折行、
+        // 选区位仍上行，旧认选区末判带内静默
+        // 致组字行沉键盘后（审计第 5 项）。
         guard let tv = editor.tvForBlock(bid),
               tv.window != nil,
-              let pos = tv.position(
+              let pos = tv.markedTextRange?.end
+                ?? tv.position(
                   from: tv.beginningOfDocument,
                   offset: tv.selectedRange.location
                       + tv.selectedRange.length)
@@ -179,28 +185,118 @@ extension EditorView {
         }
         ui.followRetryWorkByKey[surface]?.cancel()
         ui.followRetryWorkByKey[surface] = nil
-        // 内容坐标矩形 + 揭示余量：顶界认页眉
-        // 坞下线 editorTopPadNow+8（旧 targetTop
-        // 同口径，reveal 不钻坞下；顶扩张钳内容
-        // 顶防不可达矩形重试），底余量认
-        // caretRevealMargin（胶囊本体高已入
-        // safeAreaInset 底账）。
-        let adj = sv.adjustedContentInset
+        // 遮挡单账（2026-12-29 横屏上推根治，
+        // 审计第 1/2/3 项整替）：横屏紧凑高下
+        // 键盘安全区不收缩（286 胶囊落键盘后
+        // 实证），adjustedContentInset.bottom
+        // 不含键盘重叠，旧带界算到键盘后判
+        // visible 静默、scrollRectToVisible
+        // 亦认小 inset 不滚——点击/组字折行
+        // 上推双失效。真可见带底认键盘帧事实
+        // 单源 kbTopWinY 扣胶囊带（呈现谓词
+        // 同账），与系统带取小；target 底扩张
+        // 补系统账缺口（missingBottom）+定位
+        // 行下方 2 行（用户裁定：点定位后下
+        // 方至少 2 行恒在可视区，免手动滚动
+        // 点下一行；组字折行同账跟随），顶扩
+        // 张只补页眉坞缺口不整段扩张（旧顶扩
+        // 张令 target 高超横屏可见带、对齐边
+        // 不可控）。文档尾滚不够由系统钳位，
+        // 带内判定认抵 maxOffset 豁免。
         var target = tv.convert(rect, to: sv)
-        let topMargin = editorTopPadNow + 8
-        let expandedTop = max(
-            target.origin.y - topMargin, -adj.top)
-        target.size.height += target.origin.y
-            - expandedTop
-            + duoChrome.caretRevealMargin
-        target.origin.y = expandedTop
-        target.size.width = max(target.width, 1)
         let caretWin = tv.convert(rect, to: nil)
         let caretBottom = caretWin.maxY
         let svWin = sv.convert(sv.bounds, to: nil)
-        let bandTop = topMargin
-        let bandBottom = svWin.maxY - adj.bottom
+        let bandTop = editorTopPadNow + 8
+        let capsuleBand = mdBarPresented
+            ? duoChrome.mdBarCapsuleH
+                + duoChrome.kbCapsuleGap : 0
+        // 不变量补账（外查 2026-12-29 修正）：
+        // UIKit safeArea 不含键盘，adjusted 里
+        // 键盘高是 SwiftUI keyboard region 翻
+        // 译结果，官方只保证与 safe area 一
+        // 致、不保证与键盘帧一致——横屏实测
+        // adjBottom=155 少算（应 217）。校验
+        // svWin.maxY-adj.bottom ≤ kbTop-胶囊
+        // 带，不过则差额补进 contentInset
+        // .bottom 入系统账（竖屏 delta=0 自
+        // 动无-op，共享几何非横屏分支）；同
+        // 时扩 maxOffset 给文末下方 2 行跑道。
+        // 键盘收起撤账。增量认差不累积，
+        // SwiftUI 重置 inset 后下拍自动重补。
+        var adj = sv.adjustedContentInset
+        var insetDelta: CGFloat = 0
+        if ui.kbVisible, ui.kbTopWinY > 0 {
+            let desired = svWin.maxY
+                - (ui.kbTopWinY - capsuleBand)
+            insetDelta = max(0, desired - adj.bottom)
+            if insetDelta > 0.5 {
+                sv.contentInset.bottom += insetDelta
+                ui.revealInsetDeltaByKey[surface] =
+                    (ui.revealInsetDeltaByKey[surface]
+                        ?? 0) + insetDelta
+                adj = sv.adjustedContentInset
+            }
+        } else if let applied =
+                ui.revealInsetDeltaByKey[surface],
+                applied > 0 {
+            sv.contentInset.bottom = max(
+                0, sv.contentInset.bottom - applied)
+            ui.revealInsetDeltaByKey[surface] = 0
+            adj = sv.adjustedContentInset
+        }
+        let sysBandBottom = svWin.maxY
+            - adj.bottom
+        let kbBandBottom = ui.kbVisible
+                && ui.kbTopWinY > 0
+            ? ui.kbTopWinY - capsuleBand
+            : sysBandBottom
+        // belowBottom=真可见底（胶囊上缘），
+        // 不扣余量：横屏带高 98..176=78 恰容
+        // 定位行+下方 2 行（3×26），余量再扣
+        // 即物理不可达（桥账 2026-12-29 复核：
+        // 横屏 adjBottom 封顶 155、键盘重叠
+        // 184 少算 29，旧 bandBottom=230 入
+        // 键盘 21，caretBottom 216/224 仍判
+        // visible；竖屏 adjBottom=407=374+33
+        // 账平、bandBottom=kbTop-41 故成立）。
+        let belowBottom = min(sysBandBottom,
+                              kbBandBottom)
+        let bandBottom = belowBottom
             - duoChrome.caretRevealMargin
+        let lineH = max(rect.height, 1)
+        let belowNeed = lineH * 2
+        let missingBottom = insetDelta
+        // 顶扩张封顶：target 高不得超 inset
+        // 可视高，否则 scrollRectToVisible
+        // 对齐边不可控（横屏旧 targetH=132
+        // ≈带高 131、滚后 offset 仅 15→18，
+        // caret 231 仍在键盘内）。
+        let visH = sv.bounds.height
+            - adj.top - adj.bottom
+        // 组字认 marked 全域∪光标并集顶
+        // （外查 d）：marked 跨行时首行不被
+        // 最小滚动推出顶，封顶同 visH 账。
+        var markedTopExpand: CGFloat = 0
+        if let mr = tv.markedTextRange {
+            let mWin = tv.convert(
+                tv.firstRect(for: mr), to: nil)
+            if mWin.minY.isFinite, mWin.height > 0 {
+                markedTopExpand = max(
+                    0, caretWin.minY - mWin.minY)
+            }
+        }
+        let missingTop = min(max(
+            bandTop - (svWin.minY + adj.top),
+            markedTopExpand),
+            max(0, visH - lineH - belowNeed))
+        let expandedTop = max(
+            target.origin.y - missingTop,
+            -adj.top)
+        target.size.height += target.origin.y
+            - expandedTop + belowNeed
+        target.origin.y = expandedTop
+        target.size.width = max(target.width, 1)
         // 判别字段（287，只记行不改判带）：
         // visible/reveal 两出口同带窗帧/调整
         // inset/可见带/target 高/可滚上限/
@@ -224,9 +320,20 @@ extension EditorView {
             + "..\(Int(bandBottom)) "
             + "targetH=\(Int(target.height)) "
             + "maxOffset=\(Int(maxOffset)) "
+            + "below=\(Int(belowNeed)) "
+            + "missB=\(Int(missingBottom)) "
             + "markedEnd=\(markedEndOff)"
+        // 带内静默认定位行+下方 2 行全入带；
+        // 已抵可滚上限（文档尾）滚不够豁免，
+        // 不反复触发无效揭示。
+        let atLimit = sv.contentOffset.y
+            >= maxOffset - 0.5
         if caretWin.minY >= bandTop - 0.5,
-           caretBottom <= bandBottom + 0.5 {
+           caretBottom + belowNeed
+               <= belowBottom + 0.5
+               || (caretBottom
+                   <= bandBottom + 0.5
+                   && atLimit) {
             DiagLog.shared.logOnce(
                 "caret-reveal-visible-\(surface)"
                     + "-\(key)-\(Int(caretBottom / 8))",
