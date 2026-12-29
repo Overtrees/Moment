@@ -95,11 +95,18 @@ checks = [
     and "contentInset.bottom +=" in cf
     and "revealInsetByKey" in cf
     and "scrollRectToVisible" in cf,
-    # target 只向下扩：marked 并集+belowNeed
+    # target 分源单账：光标行+belowNeed，
+    # marked 全域矩形回潮即红（291 超长
+    # 组字留行过大/offset 震荡）
     "markedTextRange?.end" in cf
-    and "firstRect(for: mr)" in cf
     and "belowNeed" in cf
-    and "union" in cf,
+    and "firstRect" not in cf
+    and ".union(" not in cf,
+    # 文末钳内容界+幂等门+settle 合并
+    # （291 文末多轮点按卡死面）
+    "contentSize.height" in cf
+    and "settlePendingByKey" in cf
+    and "DispatchQueue.main.async" in cf,
     # 补丁层零残留（任一回潮红）
     all(x not in cf for x in (
         "anchorTop", "gapTop", "topNeed",

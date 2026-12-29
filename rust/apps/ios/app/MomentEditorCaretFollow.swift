@@ -7,8 +7,8 @@
 // 画。isScrollEnabled=false 文本视图嵌
 // 外层 ScrollView 系统不自动揭示光标
 // （外查已证），自研只剩认光标矩形一
-// 件事：marked∪光标并集向下扩 2 行作
-// target。band 账/target 扩张/坐标守
+// 件事：光标行向下扩 2 行作 target
+// （marked 全域不入账，见下）。band 账/target 扩张/坐标守
 // 卫拒绝/重试耗尽/atLimit 豁免/动画合
 // 并等补丁层全删（清单见 v2.2 账）。
 import Foundation
@@ -45,8 +45,8 @@ extension EditorView {
     /// 机制，形态差只认几何）：键盘在位时
     /// 把真带（页眉坞底..键盘顶-胶囊带）
     /// 写进 contentInset 单账，系统可见面
-    /// 与真带重合；target=marked∪光标并
-    /// 集向下扩 2 行，scrollRectToVisible
+    /// 与真带重合；target=光标行向下扩
+    /// 2 行，scrollRectToVisible
     /// 最小滚动一次落位：带上点按顶对齐
     /// 光标顶=带顶，带下/组字折行底对齐
     /// 光标底+2 行=带底，带内系统不滚。
@@ -194,21 +194,24 @@ extension EditorView {
             - adj.top - adj.bottom
         guard visH > 0 else { return }
         let lineH = max(rect.height, 1)
-        let belowNeed = min(lineH * 2,
-                            max(0, visH - lineH))
-        // target 只向下扩 2 行：marked 并集
-        // 超系统可见高时只认光标行（marked
-        // 首行推出顶为已裁定接受格）。
+        // target 分源单账（2026-12-29 291
+        // 真机两缺陷同根）：点击与组字同认
+        // 光标行+下方 2 行，marked 全域矩形
+        // 不入 target——整高入账时系统最小
+        // 滚动按整高对齐，超长组字光标被推
+        // 高、留行过大且 offset 往返震荡
+        // （18:26 targetH 87→254、offset
+        // 9596↔9704）；marked 首行推出顶为
+        // 已裁定接受格。文末下方无行时扩幅
+        // 钳内容界，不扩出 contentSize 触发
+        // 超界滚动尝试（文末点按卡死面）。
         var target = tv.convert(rect, to: sv)
-        if let mr = tv.markedTextRange {
-            let mRect = tv.convert(
-                tv.firstRect(for: mr), to: sv)
-            if mRect.height > 0, mRect.minY.isFinite {
-                let union = target.union(mRect)
-                if union.height + belowNeed <= visH {
-                    target = union
-                }
-            }
+        var belowNeed = min(lineH * 2,
+                            max(0, visH - lineH))
+        if sv.contentSize.height > 0 {
+            belowNeed = min(belowNeed, max(
+                0, sv.contentSize.height
+                    - target.maxY))
         }
         target.size.height = min(
             visH, target.height + belowNeed)
@@ -276,6 +279,15 @@ extension EditorView {
             offset: min(max(predicted, -adj.top),
                         maxOffset),
             at: CFAbsoluteTimeGetCurrent())
+        // 幂等门：预言落点即现 offset 时不
+        // 发滚动——target 在带内/文末已钳
+        // 位时 scrollRectToVisible 仍重启
+        // 动画，几何落定触发逐拍重发与
+        // Lazy 物化互触发不收敛（文末多轮
+        // 点按卡死面）。系统最小滚动语义
+        // 本就不滚，门只省无谓调用。
+        guard abs(predicted - sv.contentOffset.y)
+                > 0.5 else { return }
         ui.followScrollUntilByKey[surface] =
             CFAbsoluteTimeGetCurrent()
             + ui.kbAnimDuration + 0.25
@@ -289,7 +301,19 @@ extension EditorView {
     func settleRevealCaret(surface: String,
                            scope: Range<Int>?) {
         guard ui.kbVisible else { return }
-        revealCaret(surface: surface,
-                    scope: scope, reason: .keyboard)
+        // 移出布局拍 + 同面合并：几何回调在
+        // 布局期内同步写 inset/发滚动会与
+        // SwiftUI 重布局互触发；异步一拍后
+        // 以最新几何裁决一次即收敛。
+        guard !ui.settlePendingByKey
+            .contains(surface) else { return }
+        ui.settlePendingByKey.insert(surface)
+        DispatchQueue.main.async { [self] in
+            ui.settlePendingByKey.remove(surface)
+            guard ui.kbVisible else { return }
+            revealCaret(surface: surface,
+                        scope: scope,
+                        reason: .keyboard)
+        }
     }
 }

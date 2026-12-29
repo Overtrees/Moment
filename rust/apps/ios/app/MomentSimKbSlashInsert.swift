@@ -350,6 +350,85 @@ extension AuditMdRunner {
             }
             step(1.2) { self.kbRevealMeasure(tag) }
         }
+        // 文末行/空白行真点多轮（291 卡死
+        // 面）：点最后一行→点文末空白新建
+        // 空段→再点空白，逐轮量测不卡死、
+        // 光标带内；坐标认实测段帧。
+        for round in 0..<2 {
+            var tailBid = ""
+            step(0.6) {
+                tailBid = ""
+                if let last = self.ed.blocks.last,
+                   let tv = self.ed.tvForBlock(last.id),
+                   tv.window != nil,
+                   let rc = tv.delegate
+                       as? RunCoordinator,
+                   let f = rc.segmentFrames[last.id] {
+                    let win = tv.convert(f, to: nil)
+                    tailBid = last.id
+                    self.log("kbreveal tail\(round)"
+                        + " x=\\(Int(win.minX + 40))"
+                        + " y=\\(Int(win.midY))"
+                        + " bid=\\(last.id)")
+                } else {
+                    self.log("kbreveal tail\(round)"
+                        + "-missing FAIL")
+                }
+                self.flushAuditLines()
+            }
+            stepWait(120, { !tailBid.isEmpty
+                && (self.ed.editingBlockId == tailBid
+                    || self.ed.focusBlockId == tailBid)
+            }) { ok in
+                self.log("kbreveal tail\(round)tapped"
+                    + " ok=\\(ok ? 1 : 0)")
+                self.flushAuditLines()
+            }
+            step(1.2) {
+                self.kbRevealMeasure("tail\(round)")
+            }
+            var beforeCount = 0
+            step(0.6) {
+                beforeCount = self.ed.blocks.count
+                if let last = self.ed.blocks.last,
+                   let tv = self.ed.tvForBlock(last.id),
+                   tv.window != nil,
+                   let rc = tv.delegate
+                       as? RunCoordinator,
+                   let f = rc.segmentFrames[last.id] {
+                    let win = tv.convert(f, to: nil)
+                    let kbTop = KbAvoidProbe.kbTop
+                    let y = min(win.maxY + 40,
+                                kbTop > 0
+                                    ? kbTop - 16
+                                    : win.maxY + 40)
+                    self.log("kbreveal blank\(round)"
+                        + " x=\\(Int(win.minX + 40))"
+                        + " y=\\(Int(y))")
+                } else {
+                    self.log("kbreveal blank\(round)"
+                        + "-missing FAIL")
+                }
+                self.flushAuditLines()
+            }
+            stepWait(120, {
+                self.ed.blocks.count > beforeCount
+                    || (self.ed.blocks.last?.text
+                            .isEmpty == true
+                        && (self.ed.editingBlockId
+                                == self.ed.blocks.last?.id
+                            || self.ed.focusBlockId
+                                == self.ed.blocks.last?.id))
+            }) { ok in
+                self.log("kbreveal blank\(round)tapped"
+                    + " ok=\\(ok ? 1 : 0)"
+                    + " blocks=\\(self.ed.blocks.count)")
+                self.flushAuditLines()
+            }
+            step(1.2) {
+                self.kbRevealMeasure("blank\(round)")
+            }
+        }
     }
 
     func flushAuditLines() {

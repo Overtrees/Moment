@@ -147,6 +147,13 @@ extension EditorView {
             [String: (top: CGFloat,
                       bottom: CGFloat)] = [:]
         var followScrollUntilByKey: [String: TimeInterval] = [:]
+        /// settle 揭示合并账（按面）：几何落
+        /// 定触发移出布局拍异步合并，防
+        /// onGeometryChange 布局期内写
+        /// contentInset/发滚动与 SwiftUI
+        /// 重布局互触发不收敛（291 文末
+        /// 多轮点按卡死面）。
+        var settlePendingByKey: Set<String> = []
         /// reveal 预言 offset 账（按面分键，
         /// 2026-12-29 290 横屏崩落分责）：本
         /// 线 scrollRectToVisible 后 offset 应
