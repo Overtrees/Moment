@@ -344,6 +344,7 @@ extension AuditMdRunner {
                 self.snap("atom-overflow", kind)
             }
         }
+        planTailFaceOverflow()
     }
 }
 

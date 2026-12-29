@@ -95,15 +95,17 @@ checks = {
           < pl.index("otherInstallGroup",
                        pl.index("developerToolsCard"))
       and "ExtensionTier(containerW: containerW" in pl,
-  # 详情弹窗认 sheet 容器、动作底栏入布
-  # 局列占位（416 改判：safeAreaInset 浮
-  # 层压内容退役）；权限调整 2x2+置底不
+  # 详情弹窗认 sheet 容器、动作底栏认
+  # safeAreaInset 悬浮（421 改判：布局列
+  # 占位+实底硬裁卡面平角退役，认系统滚
+  # 动边缘）；权限调整 2x2+置底不
   # 劈栏；调用单列。
   "sheet_container":
       "SheetDualColumn(containerTier: true)" in dt
       and "GeometryReader { geo in" in lay
       and "containerTier: Bool = false" in lay
-      and "VStack(spacing: 0)" in dt
+      and ".safeAreaInset(edge: .bottom)" in dt
+      and "T.bg.opacity(0.92)" not in dt
       and "part: .bar" in dt and "part: .scroll" in dt
       and "LazyVGrid" in scope
       and "safeAreaInset(edge: .bottom)" in scope

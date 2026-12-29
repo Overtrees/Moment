@@ -292,16 +292,27 @@ extension RunCoordinator {
                 mark?.removeFromSuperlayer()
             }
             CATransaction.commit()
+            // 面底越界量入决策行（R53 写者点）：
+            // overflow = 面底 − tv 界高，正常恒
+            // ≈ −inset.bottom；>0 即面底被行裁切
+            // （294 callout 平角），一行分责量高
+            // 账 vs 面层几何。L2 呈现面留痕。
+            let overflow = rect.maxY
+                - tv.bounds.height
             let logSig = "\(b.id)|\(face.kind)|"
                 + "\(Int(rect.width))x"
-                + "\(Int(rect.height))"
+                + "\(Int(rect.height))|"
+                + "\(Int(overflow.rounded()))"
             if faceLogSig != logSig {
                 faceLogSig = logSig
                 DiagLog.shared.log(.info,
                     "EDIT run face kind=\(face.kind) "
                     + "w=\(Int(rect.width)) "
                     + "h=\(Int(rect.height)) "
-                    + "segH=\(Int(frame.height))")
+                    + "segH=\(Int(frame.height)) "
+                    + "overflow="
+                    + "\(Int(overflow.rounded())) "
+                    + "src=editor-run")
             }
         }
         for (id, layer) in faceLayers

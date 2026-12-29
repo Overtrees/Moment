@@ -2,10 +2,11 @@
 # 横屏双列根治（2026-12-29 真机照片）：
 # 商店/待装动作全入底栏致右栏滚动面空置、
 # 内容只占左半；底栏横距写死与内容缘距
-# 不同账、浮层压权限行。归栏认模式内容、
-# 底栏入布局列占位+缘距同账。负对照：
-# 权限恒左/底栏浮层/横距写死任一回潮红。
-echo "[416] 插件详情横屏双列分布+底栏同账（负对照：右栏空置/浮层压内容回潮即红）"
+# 不同账。归栏认模式内容、底栏缘距同账；
+# 底栏形态 421 改判 safeAreaInset 悬浮
+# （占位+实底硬裁权限卡平角，294 真机）。
+# 负对照：权限恒左/占位实底/横距写死红。
+echo "[416] 插件详情横屏双列分布+底栏同账（负对照：右栏空置/占位实底回潮即红）"
 ord416=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -31,8 +32,8 @@ def columns(mode):
 def bar_ok(src):
     seg = src.split("func detailSheet")[1] \
         .split("func detailSection")[0]
-    return ("safeAreaInset" not in seg
-            and "VStack(spacing: 0)" in seg
+    return (".safeAreaInset(edge: .bottom)" in seg
+            and "T.bg.opacity(0.92)" not in seg
             and seg.index("SheetDualColumn")
                 < seg.index("part: .bar")
             and "LandscapeContentEdge" in seg
@@ -78,16 +79,16 @@ checks = {
       not renders_ok(dt.replace(
           ".detailColumnSections(\n                            .right",
           ".detailColumnSections(\n                            .left"), sk),
-  # 底栏同账：入布局列占位零覆盖、横距
-  # 认缘距式与双列内容同源（禁写死 20）。
+  # 底栏同账：safeAreaInset 悬浮无实底、
+  # 横距认缘距式与双列内容同源（禁写死）。
   "bar_in_layout_same_edge":
       bar_ok(dt)
       and "leadingPad(" in lay
       and "trailingPad(" in lay,
   "bar_mutation_red":
       not bar_ok(dt.replace(
-          "VStack(spacing: 0)",
-          ".safeAreaInset(edge: .bottom) {"))
+          ".safeAreaInset(edge: .bottom) {",
+          "VStack(spacing: 0) {"))
       and not bar_ok(dt.replace(
           "LandscapeContentEdge",
           "SubpageTier.sheetPadH //")),

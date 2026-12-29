@@ -189,9 +189,26 @@ struct RunTextView: UIViewRepresentable {
         // 增长系统量测随行高。异常矮高必记行
         // （R53 写者点+输入真值，键含状态桶防
         // 去重吞异常拍）。
+        // 末段面底内距入高（294 真机 callout
+        // 底角平角根治）：面底内距只经末段
+        // paragraphSpacing 承载，末段段后距无
+        // 后续段落不入 TextKit 内容高（与首段
+        // spacingBefore 被吞同族，首段已认
+        // inset.top 补偿）；面层底 = 段帧底 +
+        // padV，tv 高不补即面底越界 padV −
+        // inset.bottom（callout 10pt），被
+        // RunRow .clipped() 切成平角、正文贴
+        // 底。回高补末段 bottomPad 使 tv 高与
+        // 段盒 Σ 账（末盒底 = 段帧底 +
+        // bottomPad + inset.bottom）恒等，面底
+        // 落界内余 inset.bottom；补量在冻结/
+        // 缓存写侧之前同账，末段无面 bottomPad
+        // =0 零变化。
         let h = tv.sizeThatFits(CGSize(
             width: w,
             height: .greatestFiniteMagnitude)).height
+            + (memberBlocks.last.map(
+                RunStyle.bottomPad) ?? 0)
         // 冻结写侧宽守卫（283）：探宽/nil 提议
         // 量测不写冻结账，只栏宽（≈bounds 宽）
         // 量测播种，防异宽高污染帧高跳变。

@@ -377,5 +377,88 @@ extension AuditMdRunner {
                 self.snap("existingmix-\(bid)", "final") }
         }
     }
+    /// 游程末段面底入界三格（见
+    /// planAtomInputOverflow 尾调用）。
+    func planTailFaceOverflow() {
+        // 游程末段面底入界（294 真机 callout
+        // 底角平角）：面段落游程末段（下接
+        // codeBlock 断游程，照片同构）时面底
+        // 内距只经 paragraphSpacing 承载、末
+        // 段段后距不入 tv 高，面底越界被行
+        // 裁切。断言认面底入界（overflow ≤
+        // −1，正常余 inset.bottom）与面底距
+        // 段帧底 = bottomPad 令牌派生，不硬
+        // 编高；callout 居中对照同断言（段后
+        // 距计入 tv 高，旧形态亦绿——判别认
+        // 位置不认型别）。
+        let tailCases: [(String, BlockState,
+                         BlockState)] = [
+            ("callout-tail",
+             BlockState(node: [
+                 "id": "am-target",
+                 "type": "callout",
+                 "calloutType": "info",
+                 "children": [["text": "卡面："]]]),
+             BlockState(node: [
+                 "id": "am-code",
+                 "type": "codeBlock",
+                 "children": [["text": "let x = "]]])),
+            ("quote-tail",
+             BlockState(node: [
+                 "id": "am-target",
+                 "type": "quote",
+                 "children": [["text": "引用面："]]]),
+             BlockState(node: [
+                 "id": "am-code",
+                 "type": "codeBlock",
+                 "children": [["text": "let x = "]]])),
+            ("callout-mid",
+             BlockState(node: [
+                 "id": "am-target",
+                 "type": "callout",
+                 "calloutType": "info",
+                 "children": [["text": "卡面："]]]),
+             para("am-below", "卡下文本")),
+        ]
+        for (kind, faceBlock, below) in tailCases {
+            step(0.9) {
+                self.ed.blocks = [
+                    self.para("am-anchor", "anchor above"),
+                    faceBlock, below]
+                self.ed.editingBlockId = nil
+                self.ed.focusBlockId = nil
+            }
+            step(0.9) {
+                let b = self.target()
+                var pass = false
+                var detail = "notv"
+                if let tv = self.ed.tvForBlock(b.id),
+                   let rc = tv.delegate
+                       as? RunCoordinator,
+                   let seg = rc.segmentFrames[b.id],
+                   let face = rc.faceLayers[b.id] {
+                    let overflow = face.frame.maxY
+                        - tv.bounds.height
+                    let pad = RunStyle.bottomPad(b)
+                    pass = overflow <= -1
+                        && abs(face.frame.maxY
+                               - seg.maxY - pad) <= 1
+                    detail = "overflow="
+                        + "\(self.fmt(overflow))"
+                        + " pad=\(self.fmt(pad))"
+                        + " faceMaxY="
+                        + "\(self.fmt(face.frame.maxY))"
+                        + " tvH="
+                        + "\(self.fmt(tv.bounds.height))"
+                }
+                self.log("atom-overflow \(kind) "
+                    + "\(pass ? "PASS" : "FAIL") "
+                    + detail)
+                self.measure(
+                    "atom-overflow \(kind)", b)
+                self.snap("atom-overflow", kind)
+            }
+        }
+    }
 }
 #endif

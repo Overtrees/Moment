@@ -225,10 +225,16 @@ extension BridgePluginSectionView {
                 // 横屏根治）：已装左头部·权限、右
                 // 配置·高级；商店/待装动作全入底
                 // 栏，权限入右栏双列分布，禁右栏
-                // 空置。底栏入布局列占位零覆盖、
-                // 横距认缘距式与内容同账；窄档单
-                // 列序不变，未知段留 Diag。
-                VStack(spacing: 0) {
+                // 空置。底栏认系统 safeAreaInset
+                // 悬浮（与页眉浮层同口径，294 真
+                // 机权限卡底平角实心栏根治）：旧
+                // 布局列占位 + 实底背景使滚动视
+                // 口底硬裁卡面、底角成平角且整
+                // 栏实心；inset 形内容滚入栏下、
+                // 系统滚动边缘效应软化，末卡认
+                // inset 账可滚至栏上完整显形。
+                // 横距认缘距式与内容同账；窄档
+                // 单列序不变，未知段留 Diag。
                 SheetDualColumn(containerTier: true) {
                     ForEach(BridgePluginSkeleton
                         .detailColumnSections(
@@ -243,14 +249,14 @@ extension BridgePluginSectionView {
                     }
                     detailActions(target, data, part: .scroll)
                 }
-                detailActions(target, data, part: .bar)
+                .safeAreaInset(edge: .bottom) {
+                    detailActions(target, data, part: .bar)
                         .padding(.leading, LandscapeContentEdge
                             .leadingPad(fallback: SubpageTier.sheetPadH))
                         .padding(.trailing, LandscapeContentEdge
                             .trailingPad(fallback: SubpageTier.sheetPadH))
                         .padding(.top, 10)
                         .padding(.bottom, 8)
-                        .background(T.bg.opacity(0.92))
                 }
                 detailChrome()
             }
