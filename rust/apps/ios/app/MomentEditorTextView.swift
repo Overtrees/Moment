@@ -1,10 +1,5 @@
-// 编辑器文本视图（自 MomentEditorText.swift 拆出，
-// fix_editor_body_tap_focus 体量锁 [216] 治理：
-// EditorTextView（UITextView 子类：粘贴分流/按键
-// 转发/选区活动端推定/点按落焦入口）独立成册，
-// 与 BlockTextView（UIViewRepresentable）分工；
-// 纯搬移零行为变更，ETEXTALL 合读面拼接序随之
-// 改为本文件在先（旧单文件声明序）。
+// 编辑器文本视图：EditorTextView（粘贴分流/
+// 按键转发/选区/点按）与 BlockTextView 分工。
 import Foundation
 import SwiftUI
 import UIKit
@@ -271,6 +266,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             from: beginningOfDocument, to: mr.end)
         let lag = mEnd - selectedRange.location
         compose.noteLag(lag)
+        ComposeProtoLedger.noteLag(lag)
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
         // 231：常态拍（lag=0 且帧高足两行）零
@@ -330,8 +326,17 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + "+\(selectedRange.length) "
             + "markedTextLen="
             + "\(markedText?.utf16.count ?? -1) "
+            + "proto=\(ComposeZeroWriteGate.mode) "
             + "src=editor-caret")
         let t0 = CFAbsoluteTimeGetCurrent()
+        // 零写首 marked 拍冻结帧高（关清账）。
+        if ComposeZeroWriteGate.mode > 0,
+           markedText?.isEmpty == false,
+           compose.markedLen == 0 {
+            compose.frozenH = bounds.height
+            compose.frozenW = bounds.width
+            compose.foldMarkedLen = 0; compose.folds = 0
+        }
         stripMarkedClampStyle(markedText,
                                phase: "typing")
         super.setMarkedText(markedText, selectedRange: selectedRange)
@@ -466,19 +471,15 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         return engineUndo
     }
     private let engineUndo = EngineUndoManager()
-    // 三指编辑手势单主（fix_undo_view_sync_
-    // step7）：系统编辑手势（三指滑/捏合/三指
-    // 点按）在本应用层级从未投递达漏斗——
-    // 0.9.76 真机全天路线行零命中（定因见报
-    // 告）。文本面关系统面：三指滑改由编辑器
-    // 滚动视图级 UndoSwipeEngine 单主投递
-    // （MomentDrag.swift），防同一手势双投；
-    // 捏合复制/粘贴与三指点按菜单随系统面同
-    // 关（复制/粘贴与编辑菜单仍有长按选区菜
-    // 单面；摇一摇与菜单撤销项走 undoManager
-    // 解析、不经本面、不受影响）。
+    // 三指单主：默认关=系统面 .none、自研
+    // UndoSwipe/Bar 投递（旧账系统零投递）；
+    // 波0 原型开=.default 系统投递且 attach
+    // 点不绑自研两引擎，整树重建旧识别器退
+    // 场，双投结构性不可能（方案 §4）。
     override var editingInteractionConfiguration:
-        UIEditingInteractionConfiguration { .none }
+        UIEditingInteractionConfiguration {
+        SystemUndoGestureGate.on ? .default : .none
+    }
     /// 含原子选区写剪贴板单点（复制/剪切共
     /// 用）：结构化载荷 + 展开纯文本双写（I5，
     /// ClipboardInlines.write）——粘回本应用恢

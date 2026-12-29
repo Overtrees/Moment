@@ -368,8 +368,9 @@ if "final class UndoSwipeEngine" not in drag:
 if eng.count("numberOfTouchesRequired = 3") != 2 \
         or ".left" not in eng or ".right" not in eng:
     problems.append("UR125-4 swipe recognizers drift")
-if "EDIT undo route system-gesture" not in eng \
-        or "EDIT redo route system-gesture" not in eng \
+# 波0 改判注血统：route 分责 undo-swipe-engine（425 守同字面回潮）
+if "EDIT undo route=undo-swipe-engine" not in eng \
+        or "EDIT redo route=undo-swipe-engine" not in eng \
         or "EDIT gesture swipe armed" not in eng:
     problems.append("UR125-4 swipe route/arm lines missing")
 if "maximumNumberOfTouches = 1" not in eng:
@@ -390,7 +391,7 @@ if eview.count("DragPressAnchor(") != 1 \
 # 单处 + 转发面保留：摇一摇/菜单面不误伤）。
 if etext.count(
         "override var editingInteractionConfiguration") != 1 \
-        or ".none }" not in seg(
+        or "SystemUndoGestureGate.on ? .default : .none" not in seg(
             etext,
             "override var editingInteractionConfiguration",
             "override func paste"):

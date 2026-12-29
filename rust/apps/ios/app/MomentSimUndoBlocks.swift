@@ -61,6 +61,20 @@ final class UndoBlocksRunner {
     }
 
     func run() {
+        // 波0 三指系统投递景：开关开正文面
+        // .default、关 .none（自研单主）；
+        // route 分责认静态锁 425。负对照：
+        // 开态仍 .none 即系统投递未接通。
+        let protoTV = EditorTextView()
+        SystemUndoGestureGate.set(true)
+        check("system-undo-proto-on",
+              protoTV.editingInteractionConfiguration
+                == .default)
+        SystemUndoGestureGate.set(false)
+        check("system-undo-proto-off",
+              protoTV.editingInteractionConfiguration
+                == .none
+              && !SystemUndoGestureGate.on)
         // 1 附件块插入 undo/redo
         ed.addAttachmentBlock(fileId: "f1",
                               name: "a.txt", size: 3)

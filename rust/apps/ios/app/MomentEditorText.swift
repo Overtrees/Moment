@@ -18,18 +18,40 @@ import UIKit
 /// 的系统撤销动作一概不存——存之即成第二轨（系
 /// 统动作回放会与模型栈对同一步各撤一次），本
 /// 管理器只投递、不记账，撤销账仍只在模型栈。
+/// 波0 三指系统投递原型（方案 §4）：Bool
+/// 默认关=现行自研 UndoSwipe/Bar 单主；
+/// 开=正文面 editingInteraction=.default
+/// 系统投递、attach 点不绑自研两引擎、
+/// @AppStorage 整树重建旧识别器退场。
+/// 只动正文面；ComposeField/Draft/Md
+/// Carrier 第二轨登记、标题不动。
+enum SystemUndoGestureGate {
+    static let key = "moment.systemUndoGestureProto"
+    static var on: Bool {
+        UserDefaults.standard.bool(forKey: key)
+    }
+    static func set(_ v: Bool) {
+        UserDefaults.standard.set(v, forKey: key)
+        DiagLog.shared.log(.info,
+            "EDIT undo-proto toggle on=\(v ? 1 : 0) "
+            + "src=bridge-settings")
+    }
+}
+
 final class EngineUndoManager: UndoManager {
     weak var engine: EditorModel?
 
     override func undo() {
         DiagLog.shared.log(.info,
-            "EDIT undo route system-gesture")
+            "EDIT undo route=engine-undo-manager "
+            + "src=editor-undo")
         engine?.undo()
     }
 
     override func redo() {
         DiagLog.shared.log(.info,
-            "EDIT redo route system-gesture")
+            "EDIT redo route=engine-undo-manager "
+            + "src=editor-undo")
         engine?.redo()
     }
 
@@ -172,6 +194,21 @@ struct BlockTextView: UIViewRepresentable {
                       context: Context) -> CGSize? {
         let capW = RunLayoutSig.proposalWidth(
             proposal.width, boundsW: tv.bounds.width)
+        // 波0 零写：组字期恒回冻结高，零
+        // caretRect 行顶量测/ensureLayout/
+        // sizeThatFits 真量（档2 涨高认 flush
+        // 算术更新冻结高）。
+        if tv.markedTextRange != nil,
+           ComposeZeroWriteGate.mode > 0,
+           let etv = tv as? EditorTextView {
+            if etv.compose.frozenH <= 0 {
+                etv.compose.frozenH = tv.bounds.height
+                etv.compose.frozenW = capW
+            }
+            ComposeProtoLedger.blocked("measure")
+            return CGSize(width: capW,
+                          height: etv.compose.frozenH)
+        }
         // 代码块编辑面随文本自适配封顶（任务24，
         // 与预览面 WidthCappedLayout 同口径、交接
         // 零跳变）：宽 = min(最长行宽, 提议宽)，

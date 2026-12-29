@@ -20,6 +20,14 @@ extension EditorModel {
     /// 过 noteCaret 时心跳盖光标事件戳，
     /// revealCaret 据真矩形裁决、在带内静默。
     func noteComposeHeartbeat() {
+        // 波0 零写：组字期心跳停（不写
+        // caretEventAt 发布），提交拍恢复；
+        // 代价按纯系统揭示口径记（下扩
+        // 2 行 target 妥协退役不留账）。
+        if ComposeZeroWriteGate.mode > 0 {
+            ComposeProtoLedger.blocked("publish")
+            return
+        }
         let now = CFAbsoluteTimeGetCurrent()
         guard ComposeSession.heartbeatDue(
             now: now, lastEventAt: caretEventAt)
@@ -132,6 +140,23 @@ extension EditorView {
                 "EDIT caret reveal skip surface="
                 + "\(surface) reason=no-sv "
                 + "key=\(key) src=editor-caret")
+            return
+        }
+        // 波0 零写：组字期 reveal 停（零
+        // caretRect 量测/零滚动发布），
+        // 提交拍 marked 清后自然恢复。
+        if ComposeZeroWriteGate.mode > 0,
+           tv.markedTextRange != nil {
+            ComposeProtoLedger.blocked("publish")
+            DiagLog.shared.logOnce(
+                "caret-reveal-proto-\(surface)",
+                .info,
+                "EDIT caret reveal skip "
+                + "surface=\(surface) "
+                + "reason=compose-proto "
+                + "proto="
+                + "\(ComposeZeroWriteGate.mode) "
+                + "src=editor-caret")
             return
         }
         var rect = tv.caretRect(for: pos)

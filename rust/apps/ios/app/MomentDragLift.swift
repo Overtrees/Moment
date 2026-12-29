@@ -341,12 +341,14 @@ final class UndoSwipeEngine: NSObject,
         guard let ed = editor else { return }
         if r === swipeUndo {
             DiagLog.shared.log(.info,
-                "EDIT undo route system-gesture")
+                "EDIT undo route=undo-swipe-engine "
+                + "src=editor-undo")
             ed.undo()
             promptFlash(source: .flashUndo, editor: ed)
         } else if r === swipeRedo {
             DiagLog.shared.log(.info,
-                "EDIT redo route system-gesture")
+                "EDIT redo route=undo-swipe-engine "
+                + "src=editor-undo")
             ed.redo()
             promptFlash(source: .flashRedo, editor: ed)
         }

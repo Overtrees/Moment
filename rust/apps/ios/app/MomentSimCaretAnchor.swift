@@ -465,6 +465,43 @@ extension AuditMdRunner {
             self.log("caret-anchor compose-commit "
                 + "\(commitPass ? "PASS" : "FAIL") "
                 + "neg=\(!lf(7665, 0, 7369, 7665) ? 1 : 0)")
+            // 波0 零写原型景：档1 fix 不写选区
+            // （lag 形选区置位后 fix 恒拦）、
+            // 档2 算术折行认容量+foldNeeded、
+            // 关档清账。负对照：fix 回潮写选区
+            // 至 marked 末即红。
+            ComposeZeroWriteGate.set(1)
+            let mEnd = tv.markedTextRange.map {
+                tv.offset(from: tv.beginningOfDocument,
+                          to: $0.end) } ?? -1
+            let mLen = tv.markedTextRange.map {
+                tv.offset(from: $0.start,
+                          to: $0.end) } ?? 0
+            if mEnd > 2 {
+                tv.selectedRange = NSRange(
+                    location: mEnd - 2, length: 0)
+                tv.fixMarkedCaretEnd(
+                    intent: NSRange(
+                        location: mLen, length: 0),
+                    markedText: "po",
+                    src: "sim-caret-anchor")
+            }
+            let fixBlocked = mEnd <= 2
+                || tv.selectedRange.location
+                    == mEnd - 2
+            ComposeZeroWriteGate.set(2)
+            let arith = ComposeSession.foldNeeded(
+                frozenH: 100, frameH: 80,
+                step: 24, lines: 2) == 148
+            ComposeZeroWriteGate.set(0)
+            let protoPass = fixBlocked && arith
+                && ComposeZeroWriteGate.mode == 0
+            self.log("caret-anchor compose-proto "
+                + "\(protoPass ? "PASS" : "FAIL") "
+                + "fixBlocked=\(fixBlocked ? 1 : 0) "
+                + "arith=\(arith ? 1 : 0) "
+                + "neg=\(fixBlocked ? 1 : 0) "
+                + "src=sim-caret-anchor")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(
                 .extraExtraExtraLarge)

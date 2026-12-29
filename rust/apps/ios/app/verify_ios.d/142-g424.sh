@@ -111,7 +111,7 @@ checks = [
     and '"moment.contentGlassOff",' in settings
     and 'case "moment.contentGlassOff":'
         in settings
-    and "moment.contentGlassOff)\"" in settings
+    and "moment.contentGlassOff, " in settings  # 波0 425 双键续入改判
     and "ContentGlassGate.set(value)" in settings
     and "GlassFace.logDecision()" in settings
     and '" contentGlass="' in glass

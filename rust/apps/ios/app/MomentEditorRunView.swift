@@ -135,6 +135,20 @@ struct RunTextView: UIViewRepresentable {
                       context: Context) -> CGSize? {
         let w = RunLayoutSig.proposalWidth(
             proposal.width, boundsW: tv.bounds.width)
+        // 波0 零写：组字期恒回冻结高零量测
+        // （档1 全冻；档2 flush 算术涨高后
+        // 本面只读冻结高）。
+        if tv.markedTextRange != nil,
+           ComposeZeroWriteGate.mode > 0,
+           let etv = tv as? EditorTextView {
+            if etv.compose.frozenH <= 0 {
+                etv.compose.frozenH = tv.bounds.height
+                etv.compose.frozenW = w
+            }
+            ComposeProtoLedger.blocked("measure")
+            return CGSize(width: w,
+                          height: etv.compose.frozenH)
+        }
         // 组字量测冻结（232 成本账）：textGen 逐
         // 键 bump 使签名恒 miss，SwiftUI 布局轮
         // 逐键问高即逐键 ensureLayout(全文)+全文

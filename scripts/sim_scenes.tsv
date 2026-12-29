@@ -77,7 +77,7 @@ launch-underlay-top	iphone	0	600	rust/apps/ios/app/MomentApp.swift;rust/apps/ios
 watchdog-fg	iphone	0	360	rust/apps/ios/app/MomentLibrary;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSimWatchdog	-	done	L2
 empty-note	iphone	0	420	rust/apps/ios/app/MomentEditorModel;rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentSimEmptyNote	-	done	L1
 select-all-doc	iphone	0	240	rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentEditorModel;rust/apps/ios/app/MomentSimUndoBlocks	-	done	L1
-undo-blocks	iphone	0	240	rust/apps/ios/app/MomentEditorModelHistory;rust/apps/ios/app/MomentSimUndoBlocks	-	done	L1
+undo-blocks	iphone	0	240	rust/apps/ios/app/MomentEditorModelHistory;rust/apps/ios/app/MomentSimUndoBlocks;rust/apps/ios/app/MomentEditorText;rust/apps/ios/app/MomentEditorTextView;rust/apps/ios/app/MomentDragLift;rust/apps/ios/app/MomentDrag	-	done	L1
 selfverify-dark	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimSelfVerify;scripts/dark_scene_scan.py	-	done	NL
 selfverify-avatar	iphone	0	360	rust/apps/ios/app/MomentAvatar;rust/apps/ios/app/MomentSimSelfVerify;rust/apps/ios/app/MomentMediaDecode	-	done	L2
 selfverify-export-fail	iphone	0	240	rust/apps/ios/app/MomentExportPdf;rust/apps/ios/app/MomentExport;rust/apps/ios/app/MomentSimSelfVerify	-	done	L2

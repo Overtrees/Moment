@@ -80,6 +80,26 @@
   一轮，Δ>噪声带且 gt33 同向两篇同向保留去玻璃，
   Δ 落噪声带登记加回编辑面。锁 [424]，GL80 改判注
   血统；真机终判登记不销账。
+  **组字零写+三指系统投递原型**（2026-12-29 波0 §2/§4）：
+  `moment.composeZeroWriteProto` Int 两档默认 0=现行，
+  1=全冻（首 marked 拍冻结帧高、组字期 strip/fix/量测/
+  心跳 reveal 全停、提交 reassert 保留），2=算术折行
+  （容量算术+foldNeeded 估高、零 caretRect/trueH 真量）；
+  决策行 marked-call/entry 带 proto/fix=blocked、提交汇总
+  compose-proto round/keys/markedMax/lagMax/blocked。
+  下扩 2 行 target 妥协退役、纯系统揭示口径记代价。
+  `moment.systemUndoGestureProto` Bool 默认关=自研单主，
+  开=正文面系统 `.default` 投递且 attach 不绑自研
+  UndoSwipe/Bar、整树重建旧识别器退场；route 分责
+  engine-undo-manager/undo-swipe-engine。只动正文面，
+  ComposeField/ComposeDraftView/MdCarrierTextView 第二轨
+  清单登记、标题 undoManager nil 不动、指南文案原型期
+  不动。判据预登记：一次三指左滑恰一步 route 恰一行认
+  engine、右滑重做、三指 tap 系统条目视自研 bar 零行、
+  canUndo 置灰、组字期不崩、捏合复制认 copy 覆写粘贴
+  分流不绕、落点矩阵逐格 route 行；只持焦落 tv 命中
+  则结论波3 后重判不硬删。锁 [425]，真机三格
+  （快速短/超长/双栏左右栏）待判别包登记不销账。
 - **全局字重两档随系统**（2026-11-29 定）：只留正常（Regular）
   与粗体（Bold）两档，自定梯度（650、semibold、medium 等）退役；
   原生经 FontFactory/FontHub 单点按系统 legibility 派生，不写死粗体

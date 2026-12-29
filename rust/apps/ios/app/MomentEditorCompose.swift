@@ -12,6 +12,71 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// 波0 组字零写原型（方案 §2）：Int 两档
+/// 默认 0=现行；1=全冻（首 marked 拍冻结
+/// 帧高、组字期零存储/选区写、零量测、零
+/// 发布）；2=算术折行（零量测同档1、容量
+/// 算术+foldNeeded 估高）。桥白名单置键，
+/// 关清账本/冻结高（首拍重播种）；提交
+/// reassert 保留、runMap.shift 不入账。
+enum ComposeZeroWriteGate {
+    static let key = "moment.composeZeroWriteProto"
+    static var mode: Int {
+        min(2, max(0, UserDefaults.standard
+            .integer(forKey: key)))
+    }
+    static func set(_ v: Int) {
+        let m = min(2, max(0, v)); UserDefaults.standard.set(m, forKey: key)
+        if m == 0 { ComposeProtoLedger.clear() }
+        DiagLog.shared.log(.info,
+            "EDIT compose-proto toggle "
+            + "proto=\(m) src=bridge-settings")
+    }
+}
+/// 零写判别账本：逐轮 keys/markedMax/
+/// lagMax+被拦计数，提交拍汇总
+/// compose-proto 后清零；proto=0 零触达。
+enum ComposeProtoLedger {
+    private(set) static var round = 0
+    private static var keys = 0, markedMax = 0, lagMax = 0
+    private static var bStrip = 0, bFix = 0, bMeasure = 0, bPublish = 0
+    static func clear() {
+        keys = 0; markedMax = 0; lagMax = 0
+        bStrip = 0; bFix = 0
+        bMeasure = 0; bPublish = 0
+    }
+    static func noteKey(markedLen: Int, lag: Int) {
+        guard ComposeZeroWriteGate.mode > 0 else { return }
+        keys += 1; markedMax = max(markedMax, markedLen)
+        if lag > 0 { lagMax = max(lagMax, lag) }
+    }
+    static func noteLag(_ lag: Int) {
+        if ComposeZeroWriteGate.mode > 0, lag > 0 { lagMax = max(lagMax, lag) }
+    }
+    static func blocked(_ kind: String) {
+        guard ComposeZeroWriteGate.mode > 0 else { return }
+        switch kind {
+        case "strip": bStrip += 1
+        case "fix": bFix += 1
+        case "measure": bMeasure += 1
+        default: bPublish += 1
+        }
+    }
+    static func noteCommit() {
+        guard ComposeZeroWriteGate.mode > 0, keys > 0 else { return }
+        round += 1
+        DiagLog.shared.log(.info,
+            "EDIT compose-proto round=\(round) "
+            + "proto=\(ComposeZeroWriteGate.mode) "
+            + "keys=\(keys) markedMax=\(markedMax) "
+            + "lagMax=\(lagMax) "
+            + "blocked={strip:\(bStrip),fix:\(bFix),"
+            + "measure:\(bMeasure),"
+            + "publish:\(bPublish)} "
+            + "src=editor-compose")
+        clear()
+    }
+}
 struct ComposeSession {
     // marked 末态（提交拍上屏末位派生账）。
     var markedStart = 0
@@ -216,6 +281,46 @@ private func stripClampStyle(
         guard let tv = self as? UITextView else {
             return
         }
+        // 波0 零写档：两相只记 would-strip
+        // 不写存储/typingAttributes。判别
+        // 只读现样式认钳制在位（零写）。
+        if ComposeZeroWriteGate.mode > 0 {
+            var would = false
+            if phase == "typing" {
+                would = markedText?.isEmpty == false
+                    && stripClampStyle(
+                        tv.typingAttributes[
+                            .paragraphStyle]
+                            as? NSParagraphStyle) != nil
+            } else if let mr = markedTextRange {
+                let s = offset(
+                    from: beginningOfDocument,
+                    to: mr.start)
+                let l = offset(from: mr.start,
+                               to: mr.end)
+                if l > 0,
+                   s + l <= tv.textStorage.length {
+                    would = stripClampStyle(
+                        tv.textStorage.attribute(
+                            .paragraphStyle, at: s,
+                            effectiveRange: nil)
+                            as? NSParagraphStyle) != nil
+                }
+            }
+            if would {
+                ComposeProtoLedger.blocked("strip")
+                DiagLog.shared.logOnce(
+                    "compose-proto-strip-\(phase)",
+                    .info,
+                    "EDIT compose clamp-strip "
+                    + "would-strip=1 via=\(phase) "
+                    + "proto="
+                    + "\(ComposeZeroWriteGate.mode) "
+                    + "fix=blocked "
+                    + "src=editor-compose")
+            }
+            return
+        }
         if phase == "typing" {
             guard let markedText,
                   !markedText.isEmpty,
@@ -282,6 +387,9 @@ private func stripClampStyle(
                 + "+\(intent.length) "
                 + "markedTextLen="
                 + "\(markedText.utf16.count) "
+                + "proto="
+                + "\(ComposeZeroWriteGate.mode) "
+                + "fix=blocked "
                 + "via=\(src) src=editor-compose")
             return
         }
@@ -313,7 +421,14 @@ private func stripClampStyle(
             + "sel=\(selLoc)+\(selLen) "
             + "intentDelta=\(intentDelta) "
             + "selLag=\(selLag) "
+            + "proto=\(ComposeZeroWriteGate.mode) "
+            + (ComposeZeroWriteGate.mode > 0
+                ? "fix=blocked " : "")
             + "via=\(src) src=editor-compose"
+        // 零写账本逐键记（四宿主同点）：
+        // keys/markedMax/lagMax 认本入口真值。
+        ComposeProtoLedger.noteKey(
+            markedLen: markedLen, lag: selLag)
         if intentDelta > 0 || selLoc < start
             || selLoc + selLen > start + markedLen {
             DiagLog.shared.log(
@@ -351,6 +466,12 @@ private func stripClampStyle(
                     + "sel=\(selLoc)+\(selLen) "
                     + "src=\(src)")
             }
+            return
+        }
+        // 波0 零写档：只记 entry 不写选区
+        // （含落定相 defer 复断言同停）。
+        if ComposeZeroWriteGate.mode > 0 {
+            ComposeProtoLedger.blocked("fix")
             return
         }
         writeMarkedCaretEnd(target)
@@ -477,6 +598,8 @@ extension UITextField {
         guard session.markedLen > 0 else {
             return false
         }
+        ComposeProtoLedger.noteCommit()
+        session.frozenH = -1
         let start = session.markedStart
         let markedLen = session.markedLen
         let maxLag = session.maxLag
@@ -670,6 +793,15 @@ struct ComposeTextField: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize,
                       uiView f: UITextField,
                       context: Context) -> CGSize? {
+        // 零写档组字期恒回冻结高零量测。
+        if f.markedTextRange != nil,
+           ComposeZeroWriteGate.mode > 0,
+           context.coordinator.session.frozenH > 0,
+           let w = proposal.width {
+            ComposeProtoLedger.blocked("measure")
+            return CGSize(width: w, height:
+                context.coordinator.session.frozenH)
+        }
         let w = proposal.width
             ?? f.sizeThatFits(CGSize(
                 width: CGFloat.greatestFiniteMagnitude,
@@ -679,6 +811,9 @@ struct ComposeTextField: UIViewRepresentable {
             width: w,
             height: CGFloat
                 .greatestFiniteMagnitude)).height
+        if f.markedTextRange != nil {
+            context.coordinator.session.frozenH = h
+        }
         return CGSize(width: w, height: h)
     }
     final class Coordinator: NSObject,
@@ -814,6 +949,8 @@ struct ComposeTextEditor: UIViewRepresentable {
             guard session.markedLen > 0 else {
                 return
             }
+            ComposeProtoLedger.noteCommit()
+            session.frozenH = -1
             let start = session.markedStart
             let end = session.takeCommitEnd(
                 storageLen: tv.textStorage.length)

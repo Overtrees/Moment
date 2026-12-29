@@ -39,7 +39,10 @@ extension AuditMdRunner {
                 .window != nil
         }) { ok in
             self.log("compose-real ready "
-                + "tv=\(ok ? 1 : 0)")
+                + "tv=\(ok ? 1 : 0) "
+                + "proto="
+                + "\(ComposeZeroWriteGate.mode) "
+                + "src=sim-compose-real")
             self.ed.tvForBlock("cr-target")?
                 .becomeFirstResponder()
             self.composeRealPoll(
@@ -122,7 +125,9 @@ extension AuditMdRunner {
             for e in today[state.diagSeen...]
             where e.text.contains("commit-fix")
                 || e.text.contains("commit-reassert")
-                || e.text.contains("commit-skip") {
+                || e.text.contains("commit-skip")
+                || e.text.contains("compose-proto round=")
+                || e.text.contains("marked-entry") {
                 log("compose-real diag " + e.text)
                 composeRealWrite()
             }

@@ -765,10 +765,14 @@ extension RunCoordinator {
         // 图发现点、在席编辑器同体绑定，引擎
         // 单实例幂等（与锚点路并存不双投：识
         // 别器恒一对、bind 同体无副作用）。
-        UndoSwipeEngine.engine(for: sv)
-            .bind(editor: ed)
-        UndoGestureBar.bar(for: sv)
-            .bind(editor: ed)
+        // 波0 系统投递开则不绑自研两引擎
+        // （与锚点 attach 同门、系统单主）。
+        if !SystemUndoGestureGate.on {
+            UndoSwipeEngine.engine(for: sv)
+                .bind(editor: ed)
+            UndoGestureBar.bar(for: sv)
+                .bind(editor: ed)
+        }
         gestureEnginesArmed = true
         let engine = DragPressEngine.engine(for: sv)
         let current = Set(members.map { $0.id })

@@ -64,6 +64,16 @@ struct EditorView: View {
     // 语言观察（AUD-C-04）：编辑器整树（含斜杠面板）
     // 随 LangStore 变更重演算，与其余页面同口径。
     @EnvironmentObject private var langStore: LangStore
+    /// 波0 三指系统投递原型：默认关=自研
+    /// 单主；开=系统 .default+不绑自研两
+    /// 引擎，观察翻转整树重建（.id）使旧
+    /// 识别器退场、双投结构性不可能。
+    @AppStorage(SystemUndoGestureGate.key)
+    var systemUndoGestureProto = false
+    /// 波0 组字零写档位观察（翻档重演算，
+    /// 关档冻结高账首拍重播种清零）。
+    @AppStorage(ComposeZeroWriteGate.key)
+    var composeZeroWriteProto = 0
     @Environment(\.dismiss) private var dismiss
     // 明暗入 RowSnap（287 W13）：外观翻转整树
     // 重演算、行快照 dark 差分驱动行壳重绘。
@@ -273,6 +283,10 @@ struct EditorView: View {
                                 ? 0.12 : 0.16))))
             }
         }
+        // 原型翻转整树重建：旧三指识别器随
+        // 旧滚动视图退场，组字冻结账重播种。
+        .id("proto-\(systemUndoGestureProto ? 1 : 0)"
+            + "-\(composeZeroWriteProto)")
         // 自动验证等 push 落定（批一）：onAppear
         // 在转场窗内不即弹——已落定呈现（图片
         // 页返回/关联替换后）settleTick>0 按

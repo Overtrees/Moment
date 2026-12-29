@@ -122,7 +122,7 @@ checks = [
     # （2026-12-29 波0去玻璃）：尾随键改为
     # contentGlassOff。
     and "moment.scrollPositionProto, " in settings
-    and "moment.contentGlassOff)\"" in settings,
+    and "moment.contentGlassOff, " in settings,  # 波0 425 双键续入改判
     # 入口决策行 logOnce 带 src 与开关值
     "scroll-pos-proto-" in restore
     and "on=\\(on ? 1 : 0)" in restore

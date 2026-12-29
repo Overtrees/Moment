@@ -625,16 +625,15 @@ struct DragPressAnchor: UIViewRepresentable {
                 scrollView = sv
                 engine = DragPressEngine.engine(for: sv)
             }
-            // 三指撤销引擎同点绑定（fix_undo_view_
-            // sync_step7）：与按压引擎共用祖先滚动
-            // 视图发现点，在席编辑器随行注册保鲜。
-            UndoSwipeEngine.engine(for: sv)
-                .bind(editor: anchor.editor)
-            // 三指提示条同点绑定（fix_undo_system_
-            // ui_feedback）：呈现面与投递面共用同
-            // 一发现点/同一在席编辑器，不另起绑定。
-            UndoGestureBar.bar(for: sv)
-                .bind(editor: anchor.editor)
+            // 三指两引擎同点绑定；波0 系统投递
+            // 原型开则不绑（系统单主、双投结构
+            // 性不可能，整树重建旧识别器退场）。
+            if !SystemUndoGestureGate.on {
+                UndoSwipeEngine.engine(for: sv)
+                    .bind(editor: anchor.editor)
+                UndoGestureBar.bar(for: sv)
+                    .bind(editor: anchor.editor)
+            }
             blockId = anchor.blockId
             engine?.register(id: anchor.blockId,
                 row: DragPressEngine.Row(

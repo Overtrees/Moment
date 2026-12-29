@@ -451,6 +451,16 @@ struct TitleTextField: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize,
                       uiView f: UITextField,
                       context: Context) -> CGSize? {
+        // 波0 零写：标题组字期恒回冻结高
+        // 零量测（fix 同点已拦选区写）。
+        if f.markedTextRange != nil,
+           ComposeZeroWriteGate.mode > 0,
+           context.coordinator.compose.frozenH > 0,
+           let w = proposal.width {
+            ComposeProtoLedger.blocked("measure")
+            return CGSize(width: w, height:
+                context.coordinator.compose.frozenH)
+        }
         let w = proposal.width
             ?? f.sizeThatFits(CGSize(
                 width: CGFloat.greatestFiniteMagnitude,
@@ -460,6 +470,9 @@ struct TitleTextField: UIViewRepresentable {
             width: w,
             height: CGFloat
                 .greatestFiniteMagnitude)).height
+        if f.markedTextRange != nil {
+            context.coordinator.compose.frozenH = h
+        }
         return CGSize(width: w, height: h)
     }
 

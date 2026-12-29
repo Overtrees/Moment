@@ -97,9 +97,12 @@ enum BridgeSettingsTools {
     /// ABBA 量帧，与 scrollArmMeasure 同
     /// 置，默认关）+
     /// moment.contentGlassOff（波0 内容层
-    /// 去玻璃，默认关=现行玻璃，退篇重进
-    /// 生效不热切换）。各键认现行真
-    /// 源写点，不另起偏好键。
+    /// 去玻璃，默认关）+
+    /// moment.composeZeroWriteProto（波0
+    /// 组字零写 Int 两档，默认 0=现行）+
+    /// moment.systemUndoGestureProto（波0
+    /// 三指系统投递，默认关）。各键认现行
+    /// 真源写点，不另起偏好键。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
         "recycleAutopurge",
@@ -112,15 +115,36 @@ enum BridgeSettingsTools {
         "moment.singleHostProto",
         "moment.singleHostMeasure",
         "moment.contentGlassOff",
+        "moment.composeZeroWriteProto",
+        "moment.systemUndoGestureProto",
     ]
 
     static func setToggle(
         _ args: [String: Any]
     ) -> Result<[String: Any], BridgeToolError> {
-        guard let key = args["key"] as? String,
-              let value = args["value"] as? Bool else {
+        guard let key = args["key"] as? String
+        else {
             return .failure(.invalidParams(
                 "key and value(bool) required"))
+        }
+        // 组字零写认 Int 两档（0/1/2），
+        // 余键认 Bool；类型不符同错误串。
+        let intValue = (args["value"]
+            as? NSNumber)?.intValue
+        guard let value = args["value"] as? Bool
+                ?? (key
+                    == "moment.composeZeroWriteProto"
+                    ? intValue.map { $0 != 0 }
+                    : nil) else {
+            return .failure(.invalidParams(
+                "key and value(bool) required"))
+        }
+        if key == "moment.composeZeroWriteProto",
+           intValue == nil
+            || !(0...2).contains(intValue ?? -1) {
+            return .failure(.invalidParams(
+                "moment.composeZeroWriteProto "
+                + "value(int 0...2) required"))
         }
         guard let idem = args["idempotencyKey"]
                 as? String, !idem.isEmpty else {
@@ -139,7 +163,9 @@ enum BridgeSettingsTools {
                 + "moment.scrollPositionProto, "
                 + "moment.singleHostProto, "
                 + "moment.singleHostMeasure, "
-                + "moment.contentGlassOff)"))
+                + "moment.contentGlassOff, "
+                + "moment.composeZeroWriteProto, "
+                + "moment.systemUndoGestureProto)"))
         }
         switch key {
         case "diagAutodel":
@@ -243,6 +269,12 @@ enum BridgeSettingsTools {
             // 现行行同式），退篇重进生效。
             ContentGlassGate.set(value)
             GlassFace.logDecision()
+        case "moment.composeZeroWriteProto":
+            // Int 两档认 ComposeZeroWriteGate
+            // 单源，关档清账本/冻结高账。
+            ComposeZeroWriteGate.set(intValue ?? 0)
+        case "moment.systemUndoGestureProto":
+            SystemUndoGestureGate.set(value)
         default: // diagTrace
             // 认 DiagLog.setTraceEnabled 单点
             // （内存缓存+偏好+决策行同收口）。
@@ -258,7 +290,10 @@ enum BridgeSettingsTools {
         }
         return .success([
             "key": key,
-            "value": current,
+            "value": key
+                == "moment.composeZeroWriteProto"
+                ? ComposeZeroWriteGate.mode as Any
+                : current as Any,
         ])
     }
 
