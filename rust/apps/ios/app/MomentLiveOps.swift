@@ -200,7 +200,9 @@ final class MomentLiveOps {
             return id
         } catch {
             DiagLog.shared.log(.warn,
-                "OPS live skip reason=request-failed src=liveops")
+                "OPS live skip reason=request-failed "
+                + "err=\(String(describing: error).prefix(80)) "
+                + "src=liveops")
             return nil
         }
         #endif

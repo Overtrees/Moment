@@ -63,6 +63,16 @@ checks = [
     # 旧形态零残留：带界不再只认 adj.bottom
     "let bandBottom = svWin.maxY - adj.bottom"
     not in cf,
+    # 288 真机审计：顶扩张只认实际缺口
+    # （旧恒扩 159 致 targetH=237=visH
+    # 对齐不可控+过冲），重试预算只认
+    # 重试拍（新鲜触发重置不误报耗尽）
+    "let topNeed = max(0, bandTop" in cf
+    and "bandTop - (svWin.minY + adj.top)"
+        not in cf
+    and "isRetry: Bool = false" in cf
+    and "isRetry: true" in cf
+    and line_h * 3 < 454 - 217,
     # 景登记：L1 横屏景+下方2行量测在位
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb

@@ -51,7 +51,8 @@ extension EditorView {
     func revealCaret(surface: String,
                      scope: Range<Int>?,
                      reason: CaretRevealReason
-                        = .caret) {
+                        = .caret,
+                     isRetry: Bool = false) {
         guard let bid = editor.editingBlockId
                 ?? editor.focusBlockId,
               let idx = editor.blocks.firstIndex(
@@ -102,7 +103,8 @@ extension EditorView {
                 + "key=\(key) src=editor-caret")
             scheduleRevealRetry(
                 surface: surface, scope: scope,
-                reason: reason, key: key)
+                reason: reason, key: key,
+                isRetry: isRetry)
             return
         }
         // 光标矩形现取 tv 真值；段帧未就绪不
@@ -123,7 +125,8 @@ extension EditorView {
         else {
             scheduleRevealRetry(
                 surface: surface, scope: scope,
-                reason: reason, key: key)
+                reason: reason, key: key,
+                isRetry: isRetry)
             return
         }
         let segReady: Bool
@@ -180,7 +183,8 @@ extension EditorView {
         else {
             scheduleRevealRetry(
                 surface: surface, scope: scope,
-                reason: reason, key: key)
+                reason: reason, key: key,
+                isRetry: isRetry)
             return
         }
         ui.followRetryWorkByKey[surface]?.cancel()
@@ -211,6 +215,23 @@ extension EditorView {
         let capsuleBand = mdBarPresented
             ? duoChrome.mdBarCapsuleH
                 + duoChrome.kbCapsuleGap : 0
+        // 旋转过渡退化带守卫（288 真机审计
+        // 14:00:46）：窗已竖屏 852 而 kbTop
+        // 仍横屏旧值 209，带高 167..168 退
+        // 化，旧账补 delta 87 令 adjBottom
+        // 冲 676、重试耗尽、落定 offset 跳
+        // 242 大幅推拉。带高不足一行即几何
+        // 未落定，有界重试等帧落定，不补账
+        // 不揭示。正常格带高横 78/竖 278。
+        if ui.kbVisible, ui.kbTopWinY > 0,
+           ui.kbTopWinY - capsuleBand - bandTop
+               < rect.height {
+            scheduleRevealRetry(
+                surface: surface, scope: scope,
+                reason: reason, key: key,
+                isRetry: isRetry)
+            return
+        }
         // 不变量补账（外查 2026-12-29 修正）：
         // UIKit safeArea 不含键盘，adjusted 里
         // 键盘高是 SwiftUI keyboard region 翻
@@ -286,9 +307,19 @@ extension EditorView {
                     0, caretWin.minY - mWin.minY)
             }
         }
-        let missingTop = min(max(
-            bandTop - (svWin.minY + adj.top),
-            markedTopExpand),
+        // 顶扩张只认实际缺口（288 真机审计
+        // 2026-12-29）：旧式恒扩页眉全缺口
+        // bandTop-(svWin.minY+adj.top)=159，
+        // 与光标位置无关，targetH=237 恰等
+        // visH、scrollRectToVisible 对齐边
+        // 不可控，落点过冲 caretBottom=90
+        // 且带内恰容 3 行零容差致重试耗尽。
+        // 光标/marked 顶已在带内不扩，target
+        // 高=行高+下方 2 行，系统最小滚动
+        // 一次落定位行底=真可见底-2 行。
+        let topNeed = max(0, bandTop
+            - (caretWin.minY - markedTopExpand))
+        let missingTop = min(topNeed,
             max(0, visH - lineH - belowNeed))
         let expandedTop = max(
             target.origin.y - missingTop,
@@ -328,11 +359,11 @@ extension EditorView {
         // 不反复触发无效揭示。
         let atLimit = sv.contentOffset.y
             >= maxOffset - 0.5
-        if caretWin.minY >= bandTop - 0.5,
+        if caretWin.minY >= bandTop - 2,
            caretBottom + belowNeed
-               <= belowBottom + 0.5
+               <= belowBottom + 2
                || (caretBottom
-                   <= bandBottom + 0.5
+                   <= bandBottom + 2
                    && atLimit) {
             DiagLog.shared.logOnce(
                 "caret-reveal-visible-\(surface)"
@@ -371,7 +402,8 @@ extension EditorView {
         scheduleRevealRetry(
             surface: surface, scope: scope,
             reason: reason, key: key,
-            delay: ui.kbAnimDuration + 0.06)
+            delay: ui.kbAnimDuration + 0.06,
+            isRetry: isRetry)
     }
 
     /// 内容几何落定补揭示（底距/图卡定高/块
@@ -389,16 +421,27 @@ extension EditorView {
     func scheduleRevealRetry(
         surface: String, scope: Range<Int>?,
         reason: CaretRevealReason, key: String,
-        delay: TimeInterval = 0.05) {
+        delay: TimeInterval = 0.05,
+        isRetry: Bool = false) {
         guard ui.followRetryWorkByKey[surface]
                 == nil else { return }
-        if (ui.followRetryLeftByKey[surface] ?? 0)
-            <= 0 {
+        // 预算只认重试拍（288 真机审计）：
+        // 旧账新鲜触发（连点/连打）也扣预算，
+        // 20 次触发即误报 exhausted（col1
+        // 同秒 6 行）；新鲜触发重置预算，
+        // 只有无新触发的重试链耗尽才记终局。
+        if isRetry {
+            if (ui.followRetryLeftByKey[surface]
+                ?? 0) <= 0 {
+                ui.followRetryLeftByKey[surface]
+                    = 20
+            }
+            ui.followRetryLeftByKey[surface] =
+                (ui.followRetryLeftByKey[surface]
+                    ?? 0) - 1
+        } else {
             ui.followRetryLeftByKey[surface] = 20
         }
-        ui.followRetryLeftByKey[surface] =
-            (ui.followRetryLeftByKey[surface] ?? 0)
-            - 1
         guard (ui.followRetryLeftByKey[surface]
                 ?? 0) > 0 else {
             // 异常必记（287）：耗尽是真异常，
@@ -417,7 +460,8 @@ extension EditorView {
                 return
             }
             revealCaret(surface: surface,
-                        scope: scope, reason: reason)
+                        scope: scope, reason: reason,
+                        isRetry: true)
         }
         ui.followRetryWorkByKey[surface] = work
         DispatchQueue.main.asyncAfter(
