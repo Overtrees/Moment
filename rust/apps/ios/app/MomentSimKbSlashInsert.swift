@@ -408,6 +408,5 @@ extension AuditMdRunner {
         self.snap("kbreveal", tag)
     }
 }
-}
 
 #endif

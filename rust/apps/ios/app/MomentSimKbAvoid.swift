@@ -819,12 +819,4 @@ enum KbCardBlankState {
     static var s1Bottom: CGFloat = -1
 }
 
-extension AuditMdRunner {
-    /// 横屏上推 L1 景（2026-12-29 真机视频
-    /// 证伪 287）：景内旋横屏，种子同
-    /// kb-avoid，workflow 真点升键盘，量测
-    /// 光标行底 vs 键盘顶（胶囊带+下方 2
-    /// 行）与不过滚，回车续行复量。半拟真：
-    /// 真点+程序化打字，不冒充真组字。}
-
 #endif
