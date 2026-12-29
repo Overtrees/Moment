@@ -47,6 +47,14 @@ struct BridgePluginSkeletonSection: Identifiable {
     }
     let key: String
     let column: Column
+    /// 模式别归栏（2026-12-29 横屏详情根
+    /// 治）：归栏认该模式滚动面实际内容——
+    /// 商店/待装动作全入粘性底栏、右栏滚动
+    /// 面为空，权限段改入右栏与头部双列分
+    /// 布；已装右栏有配置·高级，权限留左。
+    /// 无别归的模式认 column 本值。
+    let columnByMode:
+        [BridgePluginDetailMode: Column]
     let subsectionsByMode:
         [BridgePluginDetailMode:
             [BridgePluginSkeletonSubsection]]
@@ -55,13 +63,22 @@ struct BridgePluginSkeletonSection: Identifiable {
     init(
         key: String,
         column: Column = .left,
+        columnByMode:
+            [BridgePluginDetailMode: Column] = [:],
         subsectionsByMode:
             [BridgePluginDetailMode:
                 [BridgePluginSkeletonSubsection]] = [:]
     ) {
         self.key = key
         self.column = column
+        self.columnByMode = columnByMode
         self.subsectionsByMode = subsectionsByMode
+    }
+
+    func column(
+        for mode: BridgePluginDetailMode
+    ) -> Column {
+        columnByMode[mode] ?? column
     }
 }
 
@@ -141,7 +158,11 @@ enum BridgePluginSkeleton {
     static let detailSections:
         [BridgePluginSkeletonSection] = [
         .init(key: "header"),
-        .init(key: "permissions"),
+        .init(key: "permissions",
+              columnByMode: [
+                .store: .right,
+                .pending: .right,
+              ]),
         .init(key: "actions", column: .right,
               subsectionsByMode: [
             .installed: [

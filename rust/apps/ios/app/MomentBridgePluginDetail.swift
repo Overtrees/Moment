@@ -1,9 +1,6 @@
-// ── 插件详情面（自 MomentBridgeExtUX 拆出
-// 守单文件上限；2026-12-28 详情 UX 定版：
-// 胶囊页眉/头部整合卡/权限行式/启用配置
-// 合并/主钮浅蓝/高级收一卡，借 Loon 详细
-// 卡行式键值+授权图标行+脚注，不照搬等
-// 宽字体/长 URL/分组标签）。
+// ── 插件详情面（2026-12-28 UX 定版：胶囊
+// 页眉/头部整合卡/权限行式/启用配置合并/
+// 主钮浅蓝/高级收一卡）。
 import SwiftUI
 
 // 插件详情 sheet：与列表同源图标/分类色。
@@ -27,9 +24,8 @@ extension BridgePluginSectionView {
                 signed: m.isSigned,
                 iconSymbol: m.iconSymbol,
                 iconTint: m.iconTint)
-            // 已装详情不显配置摘要行：配置表单
-            // 本身即呈现，摘要与表单标签重复；
-            // configLabels 只供安装确认（pending）。
+            // 已装不显配置摘要（表单即呈现，
+            // configLabels 只供安装确认）。
         case .index(let id):
             guard let e = store.indexEntries
                 .first(where: { $0.id == id })
@@ -137,8 +133,7 @@ extension BridgePluginSectionView {
         _ title: String, enabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
-        // 主钮浅蓝认开关令牌（与开关同色，
-        // 退役饱和 accent，2026-12-28 定版）。
+        // 主钮浅蓝认开关令牌（2026-12-28 定版）。
         Button(action: action) {
             Text(title)
                 .font(FontFactory.font(
@@ -153,8 +148,7 @@ extension BridgePluginSectionView {
         .opacity(enabled ? 1 : 0.45)
     }
     /// 详情页眉：玻璃圆返回+胶囊标题居中，
-    /// 无 X 关闭钮（2026-12-28 用户裁定，
-    /// 返回即关闭）。
+    /// 无 X 关闭钮（返回即关闭）。
     @ViewBuilder
     func detailChrome() -> some View {
         if SubpageLayout.headerAlign == .rail {
@@ -210,46 +204,64 @@ extension BridgePluginSectionView {
             .padding(.top, 14).padding(.bottom, 10)
         }
     }
+    /// 详情模式单点（骨架归栏/子段表同认）。
+    func detailMode(_ target: DetailTarget)
+        -> BridgePluginDetailMode {
+        switch target {
+        case .installed: return .installed
+        case .index: return .store
+        case .pending: return .pending }
+    }
+    /// 某栏滚动段单点：认骨架模式归栏，
+    /// actions 段分面渲染不入滚动栏。
+    func detailColumnSections(
+        _ column: BridgePluginSkeletonSection.Column,
+        _ target: DetailTarget
+    ) -> [BridgePluginSkeletonSection] {
+        BridgePluginSkeleton.detailSections.filter {
+            $0.key != "actions"
+                && $0.column(for: detailMode(target)) == column
+        }
+    }
     @ViewBuilder
     func detailSheet(
         _ target: DetailTarget) -> some View {
         if let data = detailData(target) {
-            // 页眉浮层叠滚动面（2026-12-28
-            // 用户真机实心栏根治）：页眉不再
-            // 占 VStack 固定栏，内容满高滚动
-            // 透到玻璃返回/标题胶囊下；首卡
-            // 顶距让位页眉高（14+46+14）。
+            // 页眉浮层叠滚动面：内容满高滚动
+            // 透到玻璃返回/标题胶囊下，首卡顶
+            // 距让位页眉高（14+46+14）。
             ZStack(alignment: .top) {
-                // 分档归栏：弹窗认 sheet 实际容器
-                // W/H，左头部·权限、右配置·高级
-                // 栏内独立滚动；动作段抽出滚动面
-                // 作粘性底栏（safeAreaInset），窄
-                // 档单列序不变。未知段键跳过并留
-                // Diag src=skeleton。
+                // 分档归栏认模式滚动面内容（骨架
+                // column(for:) 单源，2026-12-29
+                // 横屏根治）：已装左头部·权限、右
+                // 配置·高级；商店/待装动作全入底
+                // 栏，权限入右栏双列分布，禁右栏
+                // 空置。底栏入布局列占位零覆盖、
+                // 横距认缘距式与内容同账；窄档单
+                // 列序不变，未知段留 Diag。
+                VStack(spacing: 0) {
                 SheetDualColumn(containerTier: true) {
-                    ForEach(BridgePluginSkeleton
-                        .detailSections.filter {
-                            $0.column == .left
-                        }) { section in
-                        detailSection(
-                            section.key, target, data)
+                    ForEach(detailColumnSections(.left, target)) {
+                        detailSection($0.key, target, data)
                     }
                 } right: {
-                    detailActions(target, data,
-                                  part: .scroll)
+                    ForEach(detailColumnSections(.right, target)) {
+                        detailSection($0.key, target, data)
+                    }
+                    detailActions(target, data, part: .scroll)
                 }
-                .safeAreaInset(edge: .bottom) {
-                    detailActions(target, data,
-                                  part: .bar)
-                        .padding(.horizontal, SubpageTier.sheetPadH)
+                detailActions(target, data, part: .bar)
+                        .padding(.leading, LandscapeContentEdge
+                            .leadingPad(fallback: SubpageTier.sheetPadH))
+                        .padding(.trailing, LandscapeContentEdge
+                            .trailingPad(fallback: SubpageTier.sheetPadH))
                         .padding(.top, 10)
                         .padding(.bottom, 8)
                         .background(T.bg.opacity(0.92))
                 }
                 detailChrome()
             }
-            // 底认呈现层浮层玻璃单源，内容层
-            // 不另落实底（见 PluginSettings）。
+            // 底认呈现层单源，内容层不另落实底。
         }
     }
     /// 骨架段渲染分发（显隐仍宿主各段自判；
