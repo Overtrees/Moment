@@ -151,7 +151,13 @@ struct EquatableRow<Content: View>: View,
     init(snap: RowSnap,
          @ViewBuilder content: () -> Content) {
         self.snap = snap
+        // 行内容构造判别桶（扩桶）：内容闭包
+        // 构造耗时，与 rowSnap 同嵌父 body、
+        // 不入顶层求和（判读认显式字段）。
+        let ctorStamp = ScrollPerfBuckets.stamp()
         self.content = content()
+        ScrollPerfBuckets.addStamp(
+            "rowContentCtor", since: ctorStamp)
     }
     static func == (a: EquatableRow,
                     b: EquatableRow) -> Bool {

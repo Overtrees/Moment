@@ -1672,9 +1672,12 @@ echo "[68] 自检覆盖 U2/U3/U5（矩阵 plan_selftest_coverage.md §6.1/§6.2/
 # U68-1 U2 地基：BlockState face 通道五字段 +三处回报点（行槽同值 / image 子视图 −1 /gallery 子视图
 # −1）。沿革：拆分 B12 后五字段定义随 BlockState
 # 硬编清理 A 路：下限认子视图回报面集派生。
-ha_faceradius=$(partA ge MomentEditorBlockRow.swift 'block.faceRadius = -1' 'ImageBlockView(block: block,' '} else if block.type == "gallery" {')
+# 改判血统（2026-12-29）：image/gallery 分支面 GeometryReader 整替
+# RowFaceGeometryFeed 单写点（半径哨兵 −1 入尺寸快照），两分支各挂
+# 一次；锁认修饰器挂载数 ≥2 + 写点在位（详锁 [419]）。
+ha_faceradius=$(grep -c 'RowFaceGeometryFeed(' MomentEditorBlockRow.swift)
 if census @f "$LIBALL" 'var faceMinX' P 'var faceRadius: CGFloat = -2' P @f "$EVIEWALL" \
-   'block.faceMinX = block.frameMinX' P 'block.faceRadius = -1' ">=$ha_faceradius" && [ "$ha_faceradius" -gt 1 ]; then
+   'block.faceMinX = block.frameMinX' P 'block.faceRadius = -1' P && [ "$ha_faceradius" -ge 2 ]; then
   ok "U68-1 face 通道（字段 + 行槽/图/gallery 三回报点）"
 else
   bad "U68-1 face 通道缺件"
@@ -1726,14 +1729,14 @@ if census @f "$UITESTALL" 'name: "home_search_cycle"' P 'name: "home_surface_rou
 else
   bad "U68-7 U5 场景注册缺件"
 fi
-# U68-8 行盒高单点口径（fix_drag_pickup_quote_face 定案）：BlockState.height 全仓恰两写、同出
-# BlockRow 行盒 GeometryReader（onAppear的 geo.size.height + onChange 的 h），无
-# 硬编清理 A 路：认双写分解派生（onAppear/onChange 逐写在位）。
-ha_blockh=$(( $(cntAF 'block.height = geo.size.height' "$EVIEWALL") + $(cntAE 'block\.height = h$' "$EVIEWALL") ))
-if census @f "$EVIEWALL" 'block.height =' "=$ha_blockh" 'block.height = geo.size.height' P 'block.height = h }' A @f \
+# U68-8 行盒高单点口径（fix_drag_pickup_quote_face 定案）：BlockState.height 行盒恰一写。
+# 改判血统（2026-12-29）：旧 GeometryReader onAppear/onChange 双写整替
+# 尺寸路快照单写点（RowGeometryFeed.writeSize，同值守卫），宿主行同路。
+ha_blockh=$(cntAF 'block.height = snap.size.height' "$EVIEWALL")
+if census @f "$EVIEWALL" 'block.height =' "=$ha_blockh" 'block.height = snap.size.height' P 'block.height = h }' A @f \
    "$LIBALL" 'var contentH: CGFloat = 0' P @f "$ETEXTALL" 'async { block.contentH = h }' P @f "$SRC" \
-   'block.height = h }' A @f "$UITESTALL" '- block.height) <= 0.5' P && [ "$ha_blockh" -gt 1 ]; then
-  ok "U68-8 height 行盒单点（两写同源/contentH 分流/景对读口径）"
+   'block.height = h }' A @f "$UITESTALL" '- block.height) <= 0.5' P && [ "$ha_blockh" -eq 1 ]; then
+  ok "U68-8 height 行盒单点（尺寸路一写/contentH 分流/景对读口径）"
 else
   bad "U68-8 height 双喂回潮或行盒单点漂移"
 fi

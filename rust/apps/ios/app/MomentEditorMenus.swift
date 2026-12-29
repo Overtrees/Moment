@@ -20,7 +20,7 @@ extension EditorView {
             // frameMinY 已统一内容坐标，不再充
             // 视口链坐标）；未回报回落 160。
             let top = blk.map {
-                $0.rowW > 0
+                $0.rowMeasured
                     ? $0.winMinY
                         - duoChrome.insets.top
                     : 160
@@ -259,10 +259,11 @@ extension EditorView {
                 .first { $0.id == anchorId }
             let top: CGFloat = {
                 guard let b = blk else { return 160 }
-                // 未回报判据与行宽同点：rowW==0；
+                // 未回报判据认 rowMeasured（窗帧
+                // 有效哨兵，rowW 不再兼任）；
                 // frameMinY 已统一内容坐标（线E
                 // F4），不再充视口回退。
-                if b.rowW > 0 { return b.winMinY }
+                if b.rowMeasured { return b.winMinY }
                 return 160
             }()
             let bh = blk?.height ?? 24

@@ -79,7 +79,8 @@ extension EditorModel {
 
     /// 跨栏几何快照捕获（P-08）：independent 拾
     /// 起瞬间冻结各行窗口帧。任一行帧未回报
-    /// （rowW/height 为 0）即整快照放弃并记行
+    /// （!rowMeasured 或 rowW/height 为 0）即
+    /// 整快照放弃并记行
     /// ——落点回退 dy 累加路 + 栏内钳制，行为
     /// 不劣于旧口径（决策记行，红线第 9 条）。
     /// 指针原点：引擎拾起点优先；驱动面无点时
@@ -98,7 +99,8 @@ extension EditorModel {
         var rects: [DragTargetRect] = []
         rects.reserveCapacity(blocks.count)
         for b in blocks {
-            guard b.rowW > 0, b.height > 0 else {
+            guard b.rowMeasured, b.rowW > 0,
+                  b.height > 0 else {
                 DiagLog.shared.log(.warn,
                     "DRAG geom missing id=\(b.id) "
                     + "fallback=dy src=editor-drag")

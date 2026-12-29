@@ -37,7 +37,8 @@ checks = [
         "ensureLayoutMs=", "kbClearMs=",
         "geoDispatchMs=", "imgDiskMs=",
         's.buckets["rowMaterialize"]',
-        's.buckets["imgDiskPrepare"]')),
+        # 改判血统：imgDisk 改 bg 独立账读点
+        'bg["imgDiskPrepare"]')),
     # 写者点入桶：建场/重载/布局/清链/几何
     '"rowMaterialize"' in runv
     and '"runReload"' in runv
@@ -45,11 +46,16 @@ checks = [
     and '"ensureLayout"' in runl
     and '"kbClear"' in root
     and '"geoDispatch"' in block
-    and '"geoDispatch"' in runr,
-    # height 同值守卫双写点，旧无条件形态
-    # 零残留（onAppear/onChange 均守卫）
-    "if block.height != geo.size.height" in block
-    and "if block.height != h" in block
+    # 改判血统（2026-12-29）：RunRow 宿主
+    # 几何写者整替共享 RowGeometryFeed，
+    # geoDispatch 单写点在 block 文件、
+    # runr 认挂载（详锁 [419]）
+    and "RowGeometryFeed(" in runr,
+    # height 同值守卫（改判血统 2026-12-29：
+    # 尺寸路快照单写点整替 onAppear/onChange
+    # 双写点，守卫认 snap 形、旧 geo 形零残留）
+    "if block.height != snap.size.height" in block
+    and "block.height = geo.size.height" not in block
     and publishes(True, [24.0, 24.0, 30.0]) == 1
     and publishes(False, [24.0, 24.0, 30.0])
         > publishes(True, [24.0, 24.0, 30.0]),
@@ -91,13 +97,17 @@ checks = [
         "MomentEditorHotZone.swift"),
     # A 案删几何回调群：MdPreview 无
     # global 逐帧回调、窗原点认宿主
-    # convert；BlockRow/RunRow 位置回调
-    # 门关变换恒 0 不派发
+    # convert；BlockRow/RunRow 位置路
+    # 门关非首帧 winMin nil 不查 global
+    # （改判血统 2026-12-29 两路快照整替
+    # 门关变换恒 0，详锁 [419]）
     "frame(in: .global).origin" not in mdprev
     and "WindowFrameProbe" in mdprev
     and "mdPreviewHostView" in code(
         "MomentLibraryTypes.swift")
-    and "editor.rowGeometryLive\n                        ? g.frame" in block
+    and "winMin: editor.rowGeometryLive" in block
+    and "GeometryReader {" not in block
+    and "GeometryReader {" not in runr
     and "onChange(of: geo.frame(" not in block
     and "onChange(of: geo.frame(" not in runr,
 ]

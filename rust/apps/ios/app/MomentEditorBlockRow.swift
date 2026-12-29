@@ -92,6 +92,157 @@ struct CardEditSheets: ViewModifier {
     }
 }
 
+/// 行几何尺寸快照（滚动低风险批）：尺寸与面
+/// 半径同入 Equatable——面型切换（半径变、
+/// 尺寸不变）亦派发，根治旧 onAppear 单写
+/// 半径的陈旧值。radius nil = 面在子视图
+/// （image/gallery，行盒不写 face 尺寸/半径，
+/// 与分支面写者互斥）；−1 = 分支面哨兵。
+struct RowSizeSnap: Equatable {
+    var size: CGSize
+    var radius: CGFloat?
+}
+
+/// 行几何位置快照：contentMin 恒查（内容系
+/// 滚动不变、恒定不派发）；winMin 仅几何门
+/// 开或首帧（!rowMeasured）查 global，门关
+/// 非首帧为 nil、不查 global 零逐帧税。
+struct RowPosSnap: Equatable {
+    var contentMin: CGPoint
+    var winMin: CGPoint?
+}
+
+/// 行盒几何回报单点（BlockRow 行盒/RunRow
+/// 列表宿主共用，整替背景 GeometryReader
+/// 节点）：尺寸路恒随布局写 height（同值
+/// 守卫）/rowW/face 尺寸/faceRadius；位置
+/// 路三态——首帧写 content+win 并置
+/// rowMeasured、门开全写、门关非首帧不写。
+/// 开门拍（winMin nil→非 nil）调
+/// noteGeometryRefreshed 替代旧 onChange
+/// (rowGeometryLive) 刷新，逐帧不调。
+/// geoCb 只计门开期派发（门关增量恒 0）。
+struct RowGeometryFeed: ViewModifier {
+    var editor: EditorModel
+    var block: BlockState
+    var radius: CGFloat?
+    var geoCb: String
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(
+                for: RowSizeSnap.self) { g in
+                RowSizeSnap(size: g.size,
+                            radius: radius)
+            } action: { snap in
+                writeSize(snap)
+            }
+            .onGeometryChange(
+                for: RowPosSnap.self) { g in
+                RowPosSnap(
+                    contentMin: g.frame(
+                        in: .named("editorContent"))
+                        .origin,
+                    winMin: editor.rowGeometryLive
+                        || !block.rowMeasured
+                        ? g.frame(
+                            in: .global).origin
+                        : nil)
+            } action: { snap in
+                writePosition(snap)
+            }
+    }
+
+    private func writeSize(_ snap: RowSizeSnap) {
+        // 同值不发布：height 是 @Published，
+        // 同值写亦发射致本行 body 双演。
+        if block.height != snap.size.height {
+            block.height = snap.size.height
+        }
+        block.rowW = snap.size.width
+        if let r = snap.radius {
+            block.faceW = snap.size.width
+            block.faceH = snap.size.height
+            block.faceRadius = r
+        }
+    }
+
+    private func writePosition(
+        _ snap: RowPosSnap) {
+        let first = !block.rowMeasured
+        guard first || snap.winMin != nil else {
+            block.geoWinLive = false
+            return
+        }
+        // 几何派发判别桶（289）：门后写者
+        // 点入桶，门关不写不入桶。
+        let geoStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "geoDispatch", since: geoStamp)
+        }
+        let live = editor.rowGeometryLive
+        if live {
+            ScrollPerfBuckets.countAlways(geoCb)
+        }
+        let opening = live && snap.winMin != nil
+            && !block.geoWinLive
+        // 内容坐标单系（线E F4）：滚动不改
+        // 值，块顶表直认。
+        block.frameMinX = snap.contentMin.x
+        block.frameMinY = snap.contentMin.y
+        if let win = snap.winMin {
+            block.winMinX = win.x
+            block.winMinY = win.y
+        }
+        block.rowMeasured = true
+        block.geoWinLive = live
+            && snap.winMin != nil
+        if radius != nil {
+            block.faceMinX = block.frameMinX
+            block.faceMinY = block.frameMinY
+        }
+        if opening {
+            editor.noteGeometryRefreshed(
+                id: block.id)
+        }
+    }
+}
+
+/// 分支面几何回报（image/gallery 面）：尺寸
+/// 路写 face 尺寸 + 半径哨兵 −1；位置路只
+/// 认 contentMin 可去门控——内容系滚动恒
+/// 定不派发，布局移位才派发写 faceMin。
+struct RowFaceGeometryFeed: ViewModifier {
+    var block: BlockState
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(
+                for: RowSizeSnap.self) { g in
+                RowSizeSnap(size: g.size,
+                            radius: -1)
+            } action: { snap in
+                block.faceW = snap.size.width
+                block.faceH = snap.size.height
+                block.faceRadius = -1
+            }
+            .onGeometryChange(
+                for: RowPosSnap.self) { g in
+                RowPosSnap(
+                    contentMin: g.frame(
+                        in: .named("editorContent"))
+                        .origin,
+                    winMin: nil)
+            } action: { snap in
+                ScrollPerfBuckets.countAlways(
+                    "geoCbFace")
+                block.faceMinX = snap.contentMin.x
+                block.faceMinY = snap.contentMin.y
+            }
+    }
+}
+
 struct BlockRow: View {
     // 287 W13：editor 不再观察——行壳失效只经
     // RowSnap 等值差分（父级观察 editor 重演算
@@ -129,46 +280,6 @@ struct BlockRow: View {
     /// 末位（与旧短路序一致、缓存副作用同位）。
     private var mdBranch: String {
         editor.mdBranch(for: block)
-    }
-
-    /// 行位置量测单点（滚动优化 A）：frameMin/
-    /// winMin/faceMin 仅几何门开期与开门拍刷新
-    /// 写（editor.rowGeometryLive），平时零回报；
-    /// 尺寸类恒随布局在行盒背景回报。
-    private func writeRowPosition(
-        _ geo: GeometryProxy) {
-        // 几何派发判别桶（289）：逐帧 frame
-        // onChange 汇入本写者点，入桶判读。
-        let geoStamp = ScrollPerfBuckets.stamp()
-        defer {
-            ScrollPerfBuckets.addStamp(
-                "geoDispatch", since: geoStamp)
-        }
-        // 内容坐标单系（线E F4）：与游程成员
-        // convert-to-sv 同系，滚动不改值，块
-        // 顶表直认；旧 editorScroll 视口系随
-        // 滚动陈旧、表靠 runIds 分系换算退役。
-        block.rowMeasured = true
-        block.frameMinY = geo.frame(
-            in: .named("editorContent")).minY
-        block.frameMinX = geo.frame(
-            in: .named("editorContent")).minX
-        block.winMinX = geo.frame(
-            in: .global).minX
-        block.winMinY = geo.frame(
-            in: .global).minY
-        if liftFaceRadius != nil {
-            block.faceMinX = block.frameMinX
-            block.faceMinY = block.frameMinY
-        }
-    }
-    /// 子视图面（image/gallery）位置单点，同门。
-    private func writeFacePosition(
-        _ geo: GeometryProxy) {
-        let f = geo.frame(
-            in: .named("editorContent"))
-        block.faceMinX = f.minX
-        block.faceMinY = f.minY
     }
 
     // 行面口径（Web editor.css）：常态无底无框；引用 =
@@ -364,6 +475,13 @@ struct BlockRow: View {
                         "EDIT md branch \(block.id) \(b)")
                 }
             }
+            // 物化计数（计数口径不漂移）：旧挂
+            // 行盒背景 GeometryReader onAppear，
+            // 整替后移行 onAppear 同计数点。
+            .onAppear {
+                ScrollPerfBuckets.countAlways(
+                    "blockRowAppear")
+            }
     }
 
     private var rowMain: some View {
@@ -438,46 +556,14 @@ struct BlockRow: View {
                     // （卡槽 = 行盒全宽——旧 36 对称
                     // 内缩已退役，2026-11-28 卡内几
                     // 何改判、与 gallery 同批，见
-                    // MediaGeom 登记），由本分支面
-                    // GeometryReader 回报四值；半径
+                    // MediaGeom 登记），由分支面
+                    // 两路回报四值；半径
                     // 在子视图 LiftFrame 调用点、行
                     // 级无单值——faceRadius 恒记
                     // −1（面在子视图哨兵）。
-                    .background(GeometryReader { geo in
-                        Color.clear
-                            .onAppear {
-                                writeFacePosition(geo)
-                                block.faceW = geo.size.width
-                                block.faceH = geo.size.height
-                                block.faceRadius = -1
-                            }
-                            // A 案：门关时变换恒 0、
-                            // action 不派发（旧 onChange
-                            // 逐滚动帧触发再查门）。
-                            .onGeometryChange(
-                                for: CGFloat.self) { g in
-                                editor.rowGeometryLive
-                                    ? g.frame(in: .named(
-                                        "editorScroll")).minY
-                                    : 0
-                            } action: { _ in
-                                if editor.rowGeometryLive {
-                                    writeFacePosition(geo)
-                                }
-                            }
-                            .onChange(of: editor.rowGeometryLive) {
-                                live in
-                                if live {
-                                    writeFacePosition(geo)
-                                }
-                            }
-                            .onChange(of: geo.size.width) { w in
-                                block.faceW = w
-                            }
-                            .onChange(of: geo.size.height) { h in
-                                block.faceH = h
-                            }
-                    })
+                    .modifier(
+                        RowFaceGeometryFeed(
+                            block: block))
                     // 图面点按不在行级：已收口
                     // ImageBlockView 面根 image-
                     // FaceHit 单点（fix_image_area_
@@ -502,41 +588,9 @@ struct BlockRow: View {
                     // image 分支口径（格网槽 = 行盒
                     // 全宽、半径在子视图、faceRadius
                     // = −1）。
-                    .background(GeometryReader { geo in
-                        Color.clear
-                            .onAppear {
-                                writeFacePosition(geo)
-                                block.faceW = geo.size.width
-                                block.faceH = geo.size.height
-                                block.faceRadius = -1
-                            }
-                            // A 案：门关时变换恒 0、
-                            // action 不派发（旧 onChange
-                            // 逐滚动帧触发再查门）。
-                            .onGeometryChange(
-                                for: CGFloat.self) { g in
-                                editor.rowGeometryLive
-                                    ? g.frame(in: .named(
-                                        "editorScroll")).minY
-                                    : 0
-                            } action: { _ in
-                                if editor.rowGeometryLive {
-                                    writeFacePosition(geo)
-                                }
-                            }
-                            .onChange(of: editor.rowGeometryLive) {
-                                live in
-                                if live {
-                                    writeFacePosition(geo)
-                                }
-                            }
-                            .onChange(of: geo.size.width) { w in
-                                block.faceW = w
-                            }
-                            .onChange(of: geo.size.height) { h in
-                                block.faceH = h
-                            }
-                    })
+                    .modifier(
+                        RowFaceGeometryFeed(
+                            block: block))
             } else if block.type == "musicCard",
                       block.cardFace == .inputPill {
                 MusicPillView(editor: editor, block: block)
@@ -762,71 +816,13 @@ struct BlockRow: View {
                     .allowsHitTesting(false)
             }
         }
-        .background(GeometryReader { geo in
-            // 行盒量测：尺寸恒随布局回报（height
-            // 单点口径见 BlockState 字段注）；位置
-            // 类入几何门（滚动优化 A）——平时零回
-            // 报，开门拍刷新、开门期随帧跟随。
-            Color.clear
-                .onAppear {
-                    ScrollPerfBuckets.countAlways(
-                        "blockRowAppear")
-                    // 同值不发布（289 对齐 RunRow
-                    // feedHostMetrics 守卫）：height
-                    // 是 @Published，同值写亦发射
-                    // 致本行 body 双演。
-                    if block.height != geo.size.height {
-                        block.height = geo.size.height
-                    }
-                    block.rowW = geo.size.width
-                    writeRowPosition(geo)
-                    // 卡面通道（U2）：行级面尺寸/半径
-                    // 同点回报；子视图面由分支面回报。
-                    if let r = liftFaceRadius {
-                        block.faceW = geo.size.width
-                        block.faceH = geo.size.height
-                        block.faceRadius = r
-                    }
-                }
-                .onChange(of: geo.size.height) { h in
-                    if block.height != h {
-                        block.height = h
-                    }
-                    if liftFaceRadius != nil {
-                        block.faceH = h
-                    }
-                }
-                .onChange(of: geo.size.width) { w in
-                    block.rowW = w
-                    if liftFaceRadius != nil {
-                        block.faceW = w
-                    }
-                }
-                // A 案：门关变换恒 0 不派发；
-                // geoCb 只计门开期真派发。
-                .onGeometryChange(
-                    for: CGFloat.self) { g in
-                    editor.rowGeometryLive
-                        ? g.frame(in: .named(
-                            "editorScroll")).minY
-                            + g.frame(in: .global).minY
-                        : 0
-                } action: { _ in
-                    ScrollPerfBuckets.countAlways(
-                        "geoCbBlockFrame")
-                    if editor.rowGeometryLive {
-                        writeRowPosition(geo)
-                    }
-                }
-                .onChange(of: editor.rowGeometryLive) {
-                    live in
-                    if live {
-                        writeRowPosition(geo)
-                        editor.noteGeometryRefreshed(
-                            id: block.id)
-                    }
-                }
-        })
+        // 行盒量测两路直挂行视图（整替背景
+        // GeometryReader 节点）：尺寸恒随布局、
+        // 位置入门，写者单点 RowGeometryFeed。
+        .modifier(RowGeometryFeed(
+            editor: editor, block: block,
+            radius: liftFaceRadius,
+            geoCb: "geoCbBlockFrame"))
         .background(DragPressAnchor(
             blockId: block.id,
             enabled: dragAllowed,

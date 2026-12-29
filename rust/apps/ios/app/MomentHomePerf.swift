@@ -17,10 +17,14 @@ import UIKit
 //  3. HomePerfMemory——内存驻留量测（phys_footprint），
 //     供规模档场景读数。
 //
-// 分桶口径：桶只计主线程同步工作（各工作项在自身执行
-// 点入桶）；帧构成 = 相邻 vsync 间隔内各桶累计，间隔
-// 减桶和 = 未归因残差（SwiftUI 差分/CA 提交/渲染服务
-// 器/系统），如实标 unattributed、不许拿桶外推定罪。
+// 分桶口径：帧桶只计主线程同步工作（各工作项在自身
+// 执行点入桶）；后台 preparing 桶（imgPrepare/
+// imgDiskPrepare）走独立 bgMs 会话账、不入帧桶。
+// 帧构成求和只计顶层桶（嵌套父表见 nestedParents，
+// 嵌套桶只作差值判读），帧行/会话行统一 >0.05ms
+// 过滤；间隔减顶层桶和 = 未归因残差（SwiftUI 差分/
+// CA 提交/渲染服务器/系统 + 被过滤小桶 + 嵌套父体
+// 外工作），如实标 unattributed、不许拿桶外推定罪。
 
 /// 工作分桶单点：measure 包一段工作、add 记一段已量
 /// 好的耗时、count 只记次数（缓存命中等零耗时事件）。
@@ -79,8 +83,7 @@ enum ScrollPerfBuckets {
 /// 计数与构成、最长帧、主线程单次占用峰值）。会话由
 /// 滚动活动自动起臂（真手指与程序化驱动同路），静默
 /// 1.2s 自动收口并记一行会话汇总；长帧（>25ms）逐帧
-/// 记构成行（每会话上限 20 行，防灌 Diag 环）。场景可
-/// 经 beginForcedSession/endForcedSession 同步取快照。
+/// 记构成行（每会话上限 20 行，防灌 Diag 环）。
 /// 继承 NSObject：CADisplayLink 以 target/selector
 /// 回调，非 ObjC 对象不可作 target。
 final class ScrollFrameMeter: NSObject {
@@ -106,11 +109,32 @@ final class ScrollFrameMeter: NSObject {
     private var lastTick: CFTimeInterval = 0
     private var lastActivity: CFTimeInterval = 0
     private var active = false
-    private var forced = false
     private var source = "finger"
     private var frameDts: [Double] = []
     private var sessionBuckets: [String: BucketStat] = [:]
     private var frameBuckets: [String: Double] = [:]
+    /// 后台桶独立会话账（bgMs）：不入
+    /// frameBuckets/顶层求和，后台线程入账
+    /// 经 lock 串行化（旧形态后台直写字典
+    /// 与主线程 tick/finish 竞态）。
+    private var bgBuckets: [String: BucketStat] = [:]
+    private let lock = NSLock()
+    /// 嵌套父表：子桶耗时已含于父桶（或父
+    /// body 未入桶），顶层求和排除子桶防
+    /// 双计；判读认父子差值/显式字段。
+    static let nestedParents: [String: String] = [
+        "mdPreviewMat": "blockRowMat",
+        "runReload": "rowMaterialize",
+        "ensureLayout": "rowMaterialize",
+        "rowSnap": "(parent body)",
+        "rowContentCtor": "(parent body)",
+    ]
+    static let bgBucketNames: Set<String> = [
+        "imgPrepare", "imgDiskPrepare",
+    ]
+    /// 本帧物化计数基线（matN）：tick 间
+    /// blockRowAppear+mdPreviewAppear 增量。
+    private var lastAppearTotal = 0
     private var longLines = 0
     /// 长帧归因累计（>25ms 帧）：帧时总和与
     /// 桶内主线程工作总和，差 = 未归因残差
@@ -122,7 +146,6 @@ final class ScrollFrameMeter: NSObject {
     private var longMsTotal = 0.0
     private var longWorkTotal = 0.0
     private var longCount = 0
-    private var lastSnapshot = Snapshot()
     /// 会话上下文快照（编辑页滚动判别
     /// fix_editor_scrollperf）：起臂时求值一次存
     /// 串（字符/块/原子计数与形态标记），逐帧零
@@ -145,7 +168,11 @@ final class ScrollFrameMeter: NSObject {
     private var cumulative: [String: Int] = [:]
     private var counterBaseline: [String: Int] = [:]
 
-    var isArmed: Bool { active }
+    var isArmed: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return active
+    }
 
     private override init() {
         super.init()
@@ -156,25 +183,59 @@ final class ScrollFrameMeter: NSObject {
             forName: UIApplication
                 .didEnterBackgroundNotification,
             object: nil, queue: .main) { [weak self] _ in
-            guard let self, !self.forced else { return }
+            guard let self else { return }
             self.finish()
         }
     }
 
     func addCumulative(_ name: String) {
+        lock.lock()
         cumulative[name, default: 0] += 1
+        lock.unlock()
     }
 
     private func counterDelta(_ name: String) -> Int {
-        (cumulative[name] ?? 0)
+        lock.lock()
+        defer { lock.unlock() }
+        return (cumulative[name] ?? 0)
             - (counterBaseline[name] ?? 0)
+    }
+
+    private func appearTotal() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return (cumulative["blockRowAppear"] ?? 0)
+            + (cumulative["mdPreviewAppear"] ?? 0)
+    }
+
+    /// 顶层桶求和（>0.05 过滤与帧行同口径）：
+    /// 嵌套子桶与后台桶不入和。
+    static func topLevelMs(
+        _ buckets: [String: Double]) -> Double {
+        buckets.reduce(0) { acc, kv in
+            kv.value > 0.05
+                && nestedParents[kv.key] == nil
+                && !bgBucketNames.contains(kv.key)
+                ? acc + kv.value : acc
+        }
     }
 
     // MARK: - 分桶入账（任意线程可调，内部串行化到主线程语义面）
 
     func addBucket(_ name: String, seconds: Double) {
-        guard active, seconds > 0 else { return }
+        guard seconds > 0 else { return }
         let ms = seconds * 1000
+        lock.lock()
+        defer { lock.unlock() }
+        guard active else { return }
+        if Self.bgBucketNames.contains(name) {
+            var b = bgBuckets[name] ?? BucketStat()
+            b.totalMs += ms
+            b.count += 1
+            b.maxMs = max(b.maxMs, ms)
+            bgBuckets[name] = b
+            return
+        }
         var s = sessionBuckets[name] ?? BucketStat()
         s.totalMs += ms
         s.count += 1
@@ -187,6 +248,8 @@ final class ScrollFrameMeter: NSObject {
     /// count、不进帧桶毫秒账，长帧构成不被零耗
     /// 时事件污染；会话汇总 buckets 行可读 n。
     func addCount(_ name: String) {
+        lock.lock()
+        defer { lock.unlock() }
         guard active else { return }
         var s = sessionBuckets[name] ?? BucketStat()
         s.count += 1
@@ -204,7 +267,7 @@ final class ScrollFrameMeter: NSObject {
                       context: (() -> String)? = nil) {
         let now = CFAbsoluteTimeGetCurrent()
         lastActivity = now
-        if active, !forced,
+        if active,
            source != self.source || key != sessionKey {
             finish()
         }
@@ -229,33 +292,22 @@ final class ScrollFrameMeter: NSObject {
         }
     }
 
-    /// 场景强制会话：起臂并锁定来源，end 时同步回快照。
-    func beginForcedSession(source: String) {
-        forced = true
-        begin(source: source)
-    }
-
-    func endForcedSession() -> Snapshot {
-        forced = false
-        finish()
-        return lastSnapshot
-    }
-
-    /// 场景读最近一窗快照（自动会话进行中亦可读）。
-    func snapshot() -> Snapshot {
-        active ? makeSnapshot() : lastSnapshot
-    }
-
     private func begin(source: String,
                        key: String = "") {
-        active = true
         self.source = source
         sessionKey = key
         sessionSeq += 1
+        lock.lock()
+        active = true
         counterBaseline = cumulative
-        frameDts.removeAll()
+        lastAppearTotal =
+            (cumulative["blockRowAppear"] ?? 0)
+            + (cumulative["mdPreviewAppear"] ?? 0)
         sessionBuckets.removeAll()
         frameBuckets.removeAll()
+        bgBuckets.removeAll()
+        lock.unlock()
+        frameDts.removeAll()
         longLines = 0
         longMsTotal = 0
         longWorkTotal = 0
@@ -269,11 +321,15 @@ final class ScrollFrameMeter: NSObject {
 
     private func finish() {
         guard active else { return }
+        lock.lock()
         active = false
+        lock.unlock()
         link?.invalidate()
         link = nil
-        lastSnapshot = makeSnapshot()
-        let s = lastSnapshot
+        let s = makeSnapshot()
+        lock.lock()
+        let bg = bgBuckets
+        lock.unlock()
         // 编辑页滚动判别（fix_editor_scrollperf，
         // L1 编辑面）：汇总行升 info 导出可见，
         // 锁的决策 = 状态栏评估/采样是否占滚动
@@ -320,7 +376,7 @@ final class ScrollFrameMeter: NSObject {
             let ensureLayout = s.buckets["ensureLayout"]
             let kbClear = s.buckets["kbClear"]
             let geoDispatch = s.buckets["geoDispatch"]
-            let imgDisk = s.buckets["imgDiskPrepare"]
+            let imgDisk = bg["imgDiskPrepare"]
             // MD 预览/BlockRow 物化桶（289 续，
             // 锁决策 = 种子单行 md 块行物化占
             // 残差多少）：blockRowMat ⊃
@@ -330,6 +386,15 @@ final class ScrollFrameMeter: NSObject {
                 s.buckets["mdPreviewMat"]
             let blockRowMat =
                 s.buckets["blockRowMat"]
+            // 扩桶显式字段（缺席记 0）：rowSnap/
+            // runRowMat 判行壳差分与游程行物化
+            // 占残差多少；bgMs 为后台 preparing
+            // 独立账（不入帧桶/顶层求和）。
+            let rowSnap = s.buckets["rowSnap"]
+            let runRowMat = s.buckets["runRowMat"]
+            let bgMs = bg.values.reduce(0) {
+                $0 + $1.totalMs
+            }
             // 常开计数增量（A 案）：物化入窗与
             // 几何回调入口计数不认起臂时序，
             // 种子开篇全物化亦可读；geoCb 为
@@ -338,6 +403,8 @@ final class ScrollFrameMeter: NSObject {
             let geoCb = counterDelta("geoCbMdSub")
                 + counterDelta("geoCbMdBox")
                 + counterDelta("geoCbBlockFrame")
+                + counterDelta("geoCbRunFrame")
+                + counterDelta("geoCbFace")
             DiagLog.shared.log(.info,
                 "SCROLLPERF session seq=\(sessionSeq) "
                 + "src=\(source) "
@@ -359,6 +426,8 @@ final class ScrollFrameMeter: NSObject {
                 + "\(fmtMs(longWorkTotal)) "
                 + "longResidMs="
                 + "\(fmtMs(max(0, longMsTotal - longWorkTotal))) "
+                + "longResidNote=topOnly-gt0.05"
+                + "-nestedExcluded-bgExcluded "
                 + "atomMeasureMs="
                 + "\(fmtMs(atomMeasure?.totalMs ?? 0)) "
                 + "atomMeasureN=\(atomMeasure?.count ?? 0) "
@@ -396,6 +465,14 @@ final class ScrollFrameMeter: NSObject {
                 + "\(fmtMs(blockRowMat?.totalMs ?? 0)) "
                 + "blockRowMatN="
                 + "\(blockRowMat?.count ?? 0) "
+                + "rowSnapMs="
+                + "\(fmtMs(rowSnap?.totalMs ?? 0)) "
+                + "rowSnapN=\(rowSnap?.count ?? 0) "
+                + "runRowMatMs="
+                + "\(fmtMs(runRowMat?.totalMs ?? 0)) "
+                + "runRowMatN="
+                + "\(runRowMat?.count ?? 0) "
+                + "bgMs=\(fmtMs(bgMs)) "
                 + "mdPreviewAppearN="
                 + "\(counterDelta("mdPreviewAppear")) "
                 + "blockRowAppearN="
@@ -407,6 +484,10 @@ final class ScrollFrameMeter: NSObject {
                 + "\(counterDelta("geoCbMdBox")) "
                 + "geoCbBlockFrameN="
                 + "\(counterDelta("geoCbBlockFrame")) "
+                + "geoCbRunFrameN="
+                + "\(counterDelta("geoCbRunFrame")) "
+                + "geoCbFaceN="
+                + "\(counterDelta("geoCbFace")) "
                 + (ctx.isEmpty ? "" : ctx + " ")
                 + "buckets \(bucketSummary(s.buckets))")
         } else {
@@ -431,39 +512,51 @@ final class ScrollFrameMeter: NSObject {
         if frameDts.count > 6000 {
             frameDts.removeFirst(1000)
         }
+        lock.lock()
+        let frame = frameBuckets
+        frameBuckets.removeAll()
+        lock.unlock()
+        let appearNow = appearTotal()
+        let matN = appearNow - lastAppearTotal
+        lastAppearTotal = appearNow
+        // 求和只计顶层桶（嵌套父表排除子桶、
+        // 后台桶不入帧桶），>0.05 过滤与帧
+        // 行同口径；残差含被过滤小桶与父体
+        // 外工作（longResidNote 明示）。
+        let topMs = Self.topLevelMs(frame)
         if dtMs > 25 {
             longCount += 1
             longMsTotal += dtMs
-            longWorkTotal += frameBuckets.values
-                .reduce(0, +)
+            longWorkTotal += topMs
         }
-        // 长帧构成行：本帧间隔内各桶累计 + 残差。
+        // 长帧构成行：各桶（嵌套子桶同列作
+        // 差值判读）+ 顶层和 + 残差 + matN
+        // （本帧行物化入窗数）。
         if dtMs > 25, longLines < 20 {
             longLines += 1
             var parts: [String] = []
-            var sum = 0.0
-            for (k, v) in frameBuckets.sorted(
-                by: { $0.value > $1.value }) where v > 0.05 {
+            for (k, v) in frame.sorted(
+                by: { $0.value > $1.value })
+            where v > 0.05 {
                 parts.append("\(k)=\(fmtMs(v))")
-                sum += v
             }
-            let resid = max(0, dtMs - sum)
-            parts.append("unattributed=\(fmtMs(resid))")
+            parts.append("topWork=\(fmtMs(topMs))")
+            parts.append("matN=\(matN)")
+            let resid = max(0, dtMs - topMs)
+            parts.append(
+                "unattributed=\(fmtMs(resid))")
             // 长帧构成行分面（287 W9）：带 src，
-            // 编辑面升 info 导出可见（trace 导出不
-            // 可见，逐帧 atomMeasure/atomDraw/
-            // mdBody-* 与残差构成须随导出读到）；
-            // 每会话上限 20 行不变，首页维持 trace。
+            // 编辑面升 info 导出可见；每会话上
+            // 限 20 行不变，首页维持 trace。
             DiagLog.shared.log(
                 source == "editor-scroll" ? .info : .trace,
                 "SCROLLPERF frame ms=\(fmtMs(dtMs)) "
                 + "src=\(source) "
                 + parts.joined(separator: " "))
         }
-        frameBuckets.removeAll()
-        // 静默收口（强制会话不自动收，等场景 end）。
-        if !forced,
-           CFAbsoluteTimeGetCurrent() - lastActivity > 1.2 {
+        // 静默收口。
+        if CFAbsoluteTimeGetCurrent()
+            - lastActivity > 1.2 {
             finish()
         }
     }
@@ -480,8 +573,10 @@ final class ScrollFrameMeter: NSObject {
                           Int(Double(sorted.count) * 0.95))
             s.p95Ms = sorted[idx]
         }
+        lock.lock()
         s.buckets = sessionBuckets
-        s.peakWorkMs = sessionBuckets.values
+        lock.unlock()
+        s.peakWorkMs = s.buckets.values
             .map(\.maxMs).max() ?? 0
         return s
     }

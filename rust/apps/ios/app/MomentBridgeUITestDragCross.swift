@@ -65,6 +65,7 @@ enum UITestScenarioDragCrossColumn {
         for (i, blk) in ed.blocks.enumerated() {
             blk.height = 50
             blk.rowW = 280
+            blk.rowMeasured = true
             if i < boundary {
                 blk.winMinX = 16
                 blk.winMinY = ly

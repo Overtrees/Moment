@@ -36,18 +36,25 @@ checks = {
       and "pressingId != nil" in de
       and "cardMenuBlockId != nil" in de
       and "panelSessionActive" in de,
+  # 改判血统（2026-12-29 滚动低风险批）：
+  # 行面 GeometryReader 整替两路
+  # onGeometryChange（尺寸/位置快照），
+  # 门控在位置路变换（门关非首帧 winMin
+  # nil 不查 global）+ 开门拍 geoWinLive
+  # 判据替代 onChange(rowGeometryLive)；
+  # GR 节点/onChange(geo 回潮即红（详锁
+  # [419]）。旧 A 案门关变换恒 0 形态退役。
   "blockrow_gated":
-      br.count("if editor.rowGeometryLive") >= 3
-      and "onChange(of: editor.rowGeometryLive)"
-          in br
+      "struct RowGeometryFeed" in br
+      and "GeometryReader {" not in br
+      and "onChange(of: geo" not in br
+      and "editor.rowGeometryLive" in br
+      and "block.geoWinLive" in br
       and "block.winMinY = y" not in br
       and "block.frameMinY = y" not in br,
-  # 改判血统（2026-12-29 A 案）：位置回调
-  # 整替 onGeometryChange 门关变换恒 0，
-  # if 门计数随之减少，锁改认门控变换在位
-  # + 开门刷新，逐帧 onChange 回潮即红
   "runrow_gated":
-      "editor.rowGeometryLive\n                        ? g.frame" in rr
+      "RowGeometryFeed(" in rr
+      and "GeometryReader {" not in rr
       and "onChange(of: geo.frame(" not in rr
       and "refreshMemberWinFrames" in rr
       and "tv.convert(" in rr,

@@ -729,11 +729,12 @@ else
   bad "SK178 会话驻留层机制锁漂移（见上 SK178 行）"
 fi
 echo "[179] 首页滚动性能线（fix_home_scroll_perf，用户 2026-11-30 19:47 全面排查令 + 19:50 纠偏 + 19:51 规模扩围 + 19:54 原生≥Web 立标：量测先行——帧量测器 + 帧内工作分桶（顿帧当窗归因，采样只作线索不作结论）；结构根治三件——距顶量拆独立对象 + 页眉抽子视图（订阅粒度收敛、ListView body 退出滚动关键路径）、liveMemo 索引化（每行 O(N) 线性扫→O(1)）、卡面派生有界缓存（封面探针/摘要/标签/时间戳按内容键命中）；状态栏面只装量测不改行为（翻转判定与时机逐字不动、效果锁定只许等价更优）；规模量测景 home_scroll_perf（13/100/1000 三档 + 定距驱动 + flip 序列 A/B 账）；构建基数随两新文件 62→64 全册改判（计数锁 30 处 + 遍数文 37 处，DT46-6 集合对账派生自动跟随、FontHub 名集增 HomeFloatingHeader）；组号沿革：本线在 0.9.87 基线编 [175]，与 0.9.88 已发的 BA175/MR176/LA177 撞号，0.9.89 组版定号顺延 [179]（SP179），判据与锁值逐字不动）"
-# SP179-1 帧量测器在位：类（NSObject，CADisplay-Link target 前提）+ 会话/长帧两行式 +
-# 强制会话双口（场景取数面）。
+# SP179-1 帧量测器在位：类（NSObject，CADisplay-Link target 前提）+ 会话/长帧两行式。
+# 改判血统（2026-12-29 红线三）：beginForcedSession/endForcedSession/snapshot
+# 核实全仓零调用方（场景取数面从未接线）整删，锁改认其零残留、回潮即红。
 if census @f "$HPERF" 'final class ScrollFrameMeter: NSObject' P '"SCROLLPERF session src=' P \
-   '"SCROLLPERF frame ms=' P 'func beginForcedSession' P 'func endForcedSession' P; then
-  ok "SP179-1 帧量测器在位（会话汇总 + 长帧构成 + 强制会话取数）"
+   '"SCROLLPERF frame ms=' P 'func beginForcedSession' =0 'func endForcedSession' =0; then
+  ok "SP179-1 帧量测器在位（会话汇总 + 长帧构成，强制会话孤儿已删）"
 else
   bad "SP179-1 帧量测器漂移"
 fi

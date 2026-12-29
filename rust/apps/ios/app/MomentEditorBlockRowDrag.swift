@@ -522,7 +522,8 @@ extension EditorModel {
                              y: o.y + box.top)
             size = CGSize(width: tv.bounds.width,
                           height: box.height)
-        } else if block.rowW > 0 {
+        } else if block.rowMeasured,
+                  block.rowW > 0 {
             origin = CGPoint(x: block.winMinX,
                              y: block.winMinY)
             size = CGSize(

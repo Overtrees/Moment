@@ -314,10 +314,14 @@ extension EditorView {
         // 差分，未变行跳过 body（帧/背景等外层
         // 修饰仍由父级同拍更新）。
         EquatableRow(
-            snap: RowSnap.make(
-                unit: unit, editor: editor,
-                findTargetKey: ui.findTargetKey,
-                dark: colorScheme == .dark)) {
+            snap: ScrollPerfBuckets.measure(
+                "rowSnap") {
+                RowSnap.make(
+                    unit: unit, editor: editor,
+                    findTargetKey:
+                        ui.findTargetKey,
+                    dark: colorScheme == .dark)
+            }) {
             Group {
                 switch unit {
                 case .run(let blocks):

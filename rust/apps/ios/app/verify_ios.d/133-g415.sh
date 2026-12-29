@@ -73,8 +73,11 @@ def audit(t):
             bad.append("row-observes-editor:" + name)
     if "@ObservedObject var block" not in t["br"]:
         bad.append("blockrow-block-obs-lost")
+    # 改判血统（2026-12-29）：RunRow 宿主置位
+    # 点整替共享 RowGeometryFeed（br 文件单
+    # 写点），rr 认挂载、rl 游程成员置位不变。
     if t["br"].count("rowMeasured = true") < 1 \
-            or t["rr"].count("rowMeasured = true") < 1 \
+            or "RowGeometryFeed(" not in t["rr"] \
             or t["rl"].count("rowMeasured = true") < 1:
         bad.append("rowmeasured-setpoint-missing")
     # ③ 属性串缓存键全集

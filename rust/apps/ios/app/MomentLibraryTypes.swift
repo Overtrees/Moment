@@ -12,7 +12,7 @@ final class BlockState: ObservableObject, Identifiable {
     @Published var text: String
     @Published var checked: Bool
     /// 行盒高（单点口径，fix_drag_pickup_quote_face
-    /// 定案）：BlockRow 行盒 GeometryReader 全块型
+    /// 定案）：BlockRow 行盒 onGeometryChange 全块型
     /// 无条件喂入——含行竖向 padding 与块内非文
     /// 构件（标题顶距/提示标题行）的整槽高。全仓
     /// 消费方同此口径：拖拽 pitch 累加（commitDrag/
@@ -39,8 +39,14 @@ final class BlockState: ObservableObject, Identifiable {
     /// 账随块存活）；未测行滚动恢复认估高派生
     /// 表，不拿默认 height/零帧冒充实测。
     var rowMeasured = false
+    /// 窗帧活回报旗（滚动低风险批）：位置路
+    /// winMin 非 nil 派发且几何门开时置位、
+    /// 门关派发清位；nil→非 nil 开门拍据此
+    /// 判（替代 onChange(rowGeometryLive)
+    /// 刷新拍，逐帧不重复 bump 代次）。
+    var geoWinLive = false
     /// 行实测宽（非 Published；拾起双轴缩放的宽度基
-    /// 准，与 height 同路由 GeometryReader 回报）。
+    /// 准，与 height 同路由 onGeometryChange 回报）。
     var rowW: CGFloat = 0
     /// 块左缘在 editorContent 内容坐标中的位置
     /// （independent 右栏为该栏自身空间坐标）。
@@ -48,20 +54,24 @@ final class BlockState: ObservableObject, Identifiable {
     /// 块左缘/顶在窗口（.global）坐标中的位置（跨栏
     /// 拖拽几何面，P-08）：editorScroll 空间只左栏
     /// 有祖先、两栏不可比，跨栏落点判定须全行同一
-    /// 坐标系；由 BlockRow 行盒 GeometryReader 与
-    /// frameMinX 同点以 frame(in: .global) 回报。
+    /// 坐标系；由 BlockRow 行盒位置路与
+    /// frameMinX 同点以 frame(in: .global) 回报
+    /// （几何门开期/首帧，门关不查 global）。
     /// 非 Published（量测面不触发重演算，同口径）。
-    /// 未回报判据：rowW == 0（帧未到，与行宽同点
-    /// 回报、同步到达）。
+    /// 未回报判据：!rowMeasured（首帧位置路
+    /// 同点置位；rowW 只认行宽、不再兼任窗帧
+    /// 有效哨兵——尺寸路与位置路分派发后两值
+    /// 到达序不定，旧哨兵会误认陈旧 winMin）。
     var winMinX: CGFloat = 0
     var winMinY: CGFloat = 0
     /// 卡面量测通道（U2 地基，矩阵 §6.1）：卡面在
     /// editorContent 内容坐标中的帧（minX/minY/W/H）与
     /// 面半径派生回读。回报分工：行级面块型（面 ≡
-    /// 行槽）由 BlockRow 行盒 GeometryReader 与
-    /// frameMinX 同点回报；image/gallery 的面在行
-    /// 内分支（内缩后卡槽）由分支面 GeometryReader
-    /// 回报。非 Published（量测面不触发重演算，与
+    /// 行槽）由 BlockRow 行盒两路与 frameMinX
+    /// 同点回报（半径入尺寸快照、面型切换随
+    /// 变）；image/gallery 的面在行内分支
+    /// （内缩后卡槽）由分支面两路回报。
+    /// 非 Published（量测面不触发重演算，与
     /// frameMinX 同口径）。未回报判据：faceW == 0
     /// （帧未到）；faceRadius 哨兵：−2 = 未回报、
     /// −1 = 面在子视图（image/gallery，半径在子视

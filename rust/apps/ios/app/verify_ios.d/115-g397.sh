@@ -112,10 +112,14 @@ checks = {
       and restore_target == 861
       and "band=" in sr
       and "src=editor-scroll" in sr,
+  # 改判血统（2026-12-29）：RunRow 宿主坐标
+  # 回报整替共享 RowGeometryFeed（editor-
+  # Content 单系写者在 blockrow 文件），
+  # runrow 认挂载（详锁 [419]）。
   "f4_single_coord_table":
       "editorContent" in content
       and 'named("editorContent")' in blockrow
-      and 'named("editorContent")' in runrow
+      and "RowGeometryFeed(" in runrow
       and "runIds" not in sr
       and "frameMinY + offsetY" not in sr,
   "f4_per_surface_capture":

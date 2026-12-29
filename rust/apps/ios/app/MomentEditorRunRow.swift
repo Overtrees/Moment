@@ -5,8 +5,9 @@
 //   · 列表游程：按嵌套切分逐片 RunTextView +
 //     嵌套子 RunRow 递归（与 ListBlockView 的
 //     递归/缩进/项间隙逐值同构），宿主块的顶
-//     层量测（height/帧）由本行 GeometryReader
-//     喂（宿主是顶层拖拽账的单位）；
+//     层量测（height/帧）由行盒两路
+//     RowGeometryFeed 喂（宿主是顶层拖拽账
+//     的单位）；
 //   · 拾起呈现：被拖成员 = 段快照浮层（跟手、
 //     LiftFrame 同心规格、原位以页面底覆盖保
 //     段高）；他行拖拽时整行按 dragShift 同账
@@ -62,7 +63,15 @@ struct RunRow: View {
     }
 
     var body: some View {
-        Group {
+        // RunRow 物化判别桶（扩桶）：行壳
+        // body 求值全程入桶，与 blockRowMat
+        // 同口径；未起臂 stamp 为 nil 零税。
+        let matStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "runRowMat", since: matStamp)
+        }
+        return Group {
             if let host = listHost {
                 listBody(host)
             } else {
@@ -480,40 +489,13 @@ struct RunRow: View {
                 }
             }
         }
-        .background(GeometryReader { geo in
-            // 宿主行盒量测（BlockRow 的 Geometry-
-            // Reader 回报同口径、对象换宿主块）。
-            Color.clear
-                .onAppear {
-                    feedHostMetrics(host, geo: geo)
-                }
-                .onChange(of: geo.size.height) { _ in
-                    feedHostMetrics(host, geo: geo)
-                }
-                .onChange(of: geo.size.width) { _ in
-                    feedHostMetrics(host, geo: geo)
-                }
-                .onGeometryChange(
-                    for: CGFloat.self) { g in
-                    editor.rowGeometryLive
-                        ? g.frame(in: .named(
-                            "editorScroll")).minY
-                            + g.frame(in: .global).minY
-                        : 0
-                } action: { _ in
-                    if editor.rowGeometryLive {
-                        feedHostMetrics(host, geo: geo)
-                    }
-                }
-                .onChange(of: editor.rowGeometryLive) {
-                    live in
-                    if live {
-                        feedHostMetrics(host, geo: geo)
-                        editor.noteGeometryRefreshed(
-                            id: host.id)
-                    }
-                }
-        })
+        // 宿主行盒量测两路直挂（整替背景
+        // GeometryReader）：面即宿主行盒
+        // （半径 0 无面哨兵），写者单点
+        // RowGeometryFeed 与 BlockRow 同路。
+        .modifier(RowGeometryFeed(
+            editor: editor, block: host,
+            radius: 0, geoCb: "geoCbRunFrame"))
     }
 
     /// 成员窗帧现取（几何门开门拍）：段盒经活
@@ -536,37 +518,6 @@ struct RunRow: View {
             m.winMinY = w.minY
             editor.noteGeometryRefreshed(id: m.id)
         }
-    }
-
-    private func feedHostMetrics(
-        _ host: BlockState, geo: GeometryProxy) {
-        let geoStamp = ScrollPerfBuckets.stamp()
-        defer {
-            ScrollPerfBuckets.addStamp(
-                "geoDispatch", since: geoStamp)
-        }
-        // 同值不发布：本面由帧位 onChange 每滚动
-        // 帧触发，height 是 @Published——同值写
-        // 亦发射、连带观察者重演算（fix_ios_
-        // scroll_jank_press_state）。其余量测字段
-        // 非 Published，照常刷新。
-        if host.height != geo.size.height {
-            host.height = geo.size.height
-        }
-        host.rowW = geo.size.width
-        host.rowMeasured = true
-        // 内容坐标单系（线E F4，同 BlockRow）。
-        host.frameMinY = geo.frame(
-            in: .named("editorContent")).minY
-        host.frameMinX = geo.frame(
-            in: .named("editorContent")).minX
-        host.winMinX = geo.frame(in: .global).minX
-        host.winMinY = geo.frame(in: .global).minY
-        host.faceMinX = host.frameMinX
-        host.faceMinY = host.frameMinY
-        host.faceW = geo.size.width
-        host.faceH = geo.size.height
-        host.faceRadius = 0
     }
 
     /// 列表切分（嵌套断游程）：切片规则经

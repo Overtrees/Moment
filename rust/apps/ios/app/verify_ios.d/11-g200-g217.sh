@@ -3274,9 +3274,11 @@ if census @f MomentDrag.swift 'var onPickup: (CGPoint, CFAbsoluteTime) -> Void' 
 else
   bad "XC218-3 引擎投递面漂移"
 fi
-# XC218-4 窗口帧通道：BlockState 两字段 +行盒 GeometryReader 同点回报（.global）。
+# XC218-4 窗口帧通道：BlockState 两字段 + 行盒位置路同点回报（.global）。
+# 改判血统（2026-12-29）：行盒 GeometryReader 整替 RowPosSnap 两路，
+# winMin 写点认 snap 形、global 查询在位置路变换（详锁 [419]）。
 if census @f MomentLibraryTypes.swift 'var winMinX: CGFloat = 0' P 'var winMinY: CGFloat = 0' P @f \
-   "$EVIEWALL" 'block.winMinX = geo.frame(' P 'block.winMinY = geo.frame(' P; then
+   "$EVIEWALL" 'block.winMinX = win.x' P 'block.winMinY = win.y' P; then
   ok "XC218-4 窗口帧字段 + 行盒同点回报"
 else
   bad "XC218-4 窗口帧通道缺件"
@@ -7639,12 +7641,15 @@ need("RD253-70 statusbar-band-gate",
      and "minDwell: TimeInterval = 0.120" in sbeng253
      and "fade: TimeInterval = 0.160" in sbeng253
      and "statusbar-flip" in rd("MomentSimScenes.swift"))
-# RD253-69 列表宿主高同值不发布：帧位 onChange
-# 每滚动帧触发 feedHostMetrics，@Published
-# height 同值写抑制。
+# RD253-69 列表宿主高同值不发布：宿主行盒
+# 两路 RowGeometryFeed 尺寸路单写点，
+# @Published height 同值写抑制（改判血统
+# 2026-12-29：feedHostMetrics 整替两路）。
 need("RD253-69 host-height-same-value-no-publish",
-     "if host.height != geo.size.height" in rd(
-         "MomentEditorRunRow.swift"))
+     "radius: 0, geoCb:" in rd(
+         "MomentEditorRunRow.swift")
+     and "if block.height != snap.size.height"
+         in rd("MomentEditorBlockRow.swift"))
 # RD253-71 按压会话孤儿根治（fix_ios_first_
 # line_enter_jitter）：新触点认领前终局旧会话
 # （已 arm 必 pressEnd）、arm 延迟任务只在识
