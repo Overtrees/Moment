@@ -9555,6 +9555,22 @@ for needle in ('homeRow("plugins", t.plugins',
                "mn-cols"):
     if needle not in panel:
         fail.append("panel 缺 " + needle)
+# 跨链导航写者面（2026-12-30 诊断入口弹回
+# 设置根页根治）：同步事件闭包单点 nav.go
+# （同 onclick 写者面）；document::eval 异步
+# 任务写信号同步重渲染 panic 回潮即红。
+_main = Path("rust/apps/web/src/main.rs").read_text(encoding="utf-8")
+_seg = _main.partition("moment-open-permissions")[2].split(
+    "let mut expanded")[0]
+if "Closure::wrap" not in _seg \
+        or "in_scope(scope" not in _seg \
+        or "let cur = *page.peek();" not in _seg \
+        or "match *page.peek()" in _seg \
+        or "add_event_listener_with_callback" not in _seg \
+        or _seg.count("nav.go(target)") != 1 \
+        or "eval.recv" in _seg \
+        or "crosslink_req" in _seg:
+    fail.append("跨链非同步闭包单点导航")
 _pages = panel.split("const PLUGIN_PAGES")[1].split("];")[0]
 if not (_pages.find('"store"') < _pages.find('"installed"')
         < _pages.find('"developer"')):

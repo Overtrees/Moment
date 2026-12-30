@@ -3309,29 +3309,38 @@ fn App() -> Element {
     };
     // 扩展面板反向互链直达宿主页（面板 JS 派
     // moment-open-permissions / moment-open-diag
-    // 事件，监听单点同 weather 配置变更形态）：
-    // 应用权限与记录与诊断（DiagView，同 iOS
-    // 扩展主页 .diag）只在设置族页面响应，其余
-    // 页面事件弃置记行不误跳；后台任务保留面
-    // 板运行状态面不经此链。
+    // 事件）：应用权限与记录与诊断（DiagView，
+    // 同 iOS 扩展主页 .diag）只在设置族页面响
+    // 应，其余页面事件弃置记行不误跳；后台任
+    // 务保留面板运行状态面不经此链。监听认同
+    // 步事件闭包单点（同 onclick 写者面）：经
+    // document::eval 异步任务写 page/请求信号
+    // 触发同步重渲染 panic（wasm unreachable，
+    // 点击弹回设置根页，2026-12-30 实测两路
+    // 均复现），异步 eval 监听整替退役。
     use_hook(move || {
-        spawn(async move {
-            let mut eval = document::eval(
-                "for (const n of ['moment-open-permissions',\
-                 'moment-open-diag'])\
-                 window.addEventListener(n,\
-                 () => dioxus.send(n))",
-            );
-            loop {
-                let Ok(event) = eval.recv::<String>().await else {
-                    break;
-                };
-                let target = if event == "moment-open-diag" {
-                    "diag"
-                } else {
-                    "permissions"
-                };
-                match *page.peek() {
+        let Some(w) = web_sys::window() else {
+            return;
+        };
+        // 闭包回调不在 Dioxus 运行时内：捕获
+        // runtime+App scope，回调 in_scope 进入
+        // （同 onclick 写者上下文），否则信号写
+        // 触发重渲染 panic。
+        let runtime = dioxus::dioxus_core::Runtime::current();
+        let scope = runtime.current_scope_id();
+        for (event, target) in [
+            ("moment-open-permissions", "permissions"),
+            ("moment-open-diag", "diag"),
+        ] {
+            let runtime = runtime.clone();
+            let cb = wasm_bindgen::closure::Closure::wrap(Box::new(
+                move |_: web_sys::Event| {
+                    // 先绑定释放 peek 借用再导航：
+                    // match 直认 peek 时借用贯穿
+                    // 分支，nav.go 写 page 必撞
+                    // AlreadyBorrowed panic。
+                    let cur = *page.peek();
+                    runtime.in_scope(scope, || match cur {
                     "settings" => nav.go(target),
                     cur if cur == target => {}
                     other => diag::log(
@@ -3340,9 +3349,16 @@ fn App() -> Element {
                             "open-{target} ignored page={other} src=plugin-panel"
                         ),
                     ),
-                }
-            }
-        })
+                    })
+                },
+            )
+                as Box<dyn FnMut(web_sys::Event)>);
+            let _ = w.add_event_listener_with_callback(
+                event,
+                cb.as_ref().unchecked_ref(),
+            );
+            cb.forget();
+        }
     });
     // 折叠展开的子组集合（键 "{label}-img" / "{label}-txt"，原版口径）
     let mut expanded = use_signal(HashSet::<String>::new);
