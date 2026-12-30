@@ -1482,23 +1482,25 @@
       return `<svg viewBox="0 0 24 24" width="34" height="34"`
         + ` fill="none" aria-hidden="true">${paths}</svg>`;
     };
-    // 授权圆勾（与 iOS PermGrantCheck 同几何
-    // 同色）：已授绿描边淡绿底绿勾，未授灰
-    // 空心圆灰勾无颜色贴合禁止态。
+    // 授权徽章（与 iOS PermGrantCheck 同几何
+    // 同色，2026-12-30 B 实心小徽章）：已授
+    // 20px 实心绿圆+白勾，未授灰空心圆灰勾。
     const capCheck = (granted) => {
-      const c = granted
-        ? "var(--color-success,var(--icon-safe))"
-        : "var(--text-secondary,#888)";
-      return `<svg viewBox="0 0 24 24" width="24" height="24"`
+      const green =
+        "var(--color-success,var(--icon-safe))";
+      const grey = "var(--text-secondary,#888)";
+      return `<svg viewBox="0 0 24 24" width="20" height="20"`
         + ` fill="none" aria-hidden="true" style="flex:none">`
-        + `<circle cx="12" cy="12" r="10.5"`
-        + ` fill="${granted
-          ? "color-mix(in srgb, var(--icon-safe) 12%, transparent)"
-          : "none"}" stroke="${c}"`
-        + ` stroke-opacity="${granted ? 1 : 0.85}"`
-        + ` stroke-width="1.5"/>`
-        + `<path d="M7 12.5 10.5 16 17 8.5" stroke="${c}"`
-        + ` stroke-width="2.2" stroke-linecap="round"`
+        + (granted
+          ? `<circle cx="12" cy="12" r="12"`
+            + ` fill="${green}"/>`
+          : `<circle cx="12" cy="12" r="11.1"`
+            + ` fill="none" stroke="${grey}"`
+            + ` stroke-opacity="0.85"`
+            + ` stroke-width="1.8"/>`)
+        + `<path d="M7 12.5 10.5 16 17 8.5"`
+        + ` stroke="${granted ? "#fff" : grey}"`
+        + ` stroke-width="2.6" stroke-linecap="round"`
         + ` stroke-linejoin="round"/></svg>`;
     };
     // 除外小标（与 iOS PermExclusionBadge 同

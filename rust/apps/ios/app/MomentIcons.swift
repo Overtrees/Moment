@@ -681,23 +681,24 @@ enum PermExclusionKind {
     case lock, shield, none
 }
 
-/// 授权圆勾：已授绿描边淡绿底绿勾
-/// （T.success），未授灰空心圆灰勾无颜色
-/// 贴合禁止态。Web capCheck 同几何同色。
+/// 授权徽章（2026-12-30 用户选 B 实心
+/// 小徽章）：已授 20pt 实心绿圆+白勾
+/// （T.success/T.onAccent），从属 28pt
+/// 主图标不抢焦点；未授灰空心圆灰勾。
+/// Web capCheck 同几何同色。
 struct PermGrantCheck: View {
     let granted: Bool
     var body: some View {
         ZStack {
             Circle()
                 .fill(granted
-                    ? T.success.opacity(
-                        T.capsuleTintOpacity)
-                    : Color.clear)
-            Circle()
-                .stroke(granted
-                    ? T.success
-                    : T.textSecondary.opacity(0.85),
+                    ? T.success : Color.clear)
+            if !granted {
+                Circle()
+                    .strokeBorder(
+                        T.textSecondary.opacity(0.85),
                         lineWidth: 1.5)
+            }
             Canvas { ctx, size in
                 let k = size.width / 24
                 var path = Path()
@@ -710,16 +711,16 @@ struct PermGrantCheck: View {
                 ctx.stroke(
                     path,
                     with: .color(granted
-                        ? T.success
+                        ? T.onAccent
                         : T.textSecondary),
                     style: StrokeStyle(
-                        lineWidth: 2.2 * k,
+                        lineWidth: 2.6 * k,
                         lineCap: .round,
                         lineJoin: .round))
             }
-            .frame(width: 24, height: 24)
+            .frame(width: 20, height: 20)
         }
-        .frame(width: 24, height: 24)
+        .frame(width: 20, height: 20)
         .accessibilityHidden(true)
     }
 }
