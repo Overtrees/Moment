@@ -59,6 +59,14 @@ extension BridgeDispatcher {
         "plugins_manage",
         "backup_snapshots_list",
     ]
+    /// 直达界面操控四件（2026-12-30 裁定
+    /// A）：须配对 ui 层（第四层独立勾选，
+    /// 默认不授）；横幅/安全面门在引擎与
+    /// BridgeUIDriveTools。安全模式不收。
+    static let uiDriveScopeTools: Set<String> = [
+        "ui_drive_tap", "ui_drive_scroll",
+        "ui_drive_input", "ui_drive_compose",
+    ]
     /// 诊断回读两件（一期⑥）：含隐私面归
     /// ops 层（安全模式救援豁免）；不入
     /// opsScopeTools 四方对账集，本地门与

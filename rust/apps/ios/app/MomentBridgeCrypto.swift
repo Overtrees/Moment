@@ -231,6 +231,11 @@ enum BridgeToolDeclaration {
     static let hostOnlyTools: Set<String> = [
         "plugins_list", "plugin_config_get",
         "plugins_run", "plugins_manage",
+        // 直达界面操控四件同宿主专属：插件
+        // 走 moment.ui 逐项声明门，不经直达
+        // 工具绕声明（2026-12-30 裁定 A）。
+        "ui_drive_tap", "ui_drive_scroll",
+        "ui_drive_input", "ui_drive_compose",
     ]
 
     /// 某 scope 集下可调工具集（与分发器能力门

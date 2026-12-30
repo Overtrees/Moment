@@ -214,6 +214,15 @@ enum BridgeProto {
         "plugins_manage",
         "notes_update_meta",
         "backup_snapshots_list",
+        // 直达界面操控四件（2026-12-30 用户
+        // 裁定 A）：认配对 ui 层+横幅+安全面
+        // 同门，宿主专属插件不可声明。清单
+        // 合计 69 件，中继 TOOLS 同批，
+        // manifestHash 随之更新。
+        "ui_drive_tap",
+        "ui_drive_scroll",
+        "ui_drive_input",
+        "ui_drive_compose",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

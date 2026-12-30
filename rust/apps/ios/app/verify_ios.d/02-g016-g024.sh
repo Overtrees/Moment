@@ -485,9 +485,10 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-# 65 件清单哈希（2026-12-28 线N按 65 件同式复算，待装机桥自办实读复核，同历批改法）。
-want_hash=("a3853504a2fc53e007f71f204b4b26586"
-"f264494252baa284e0516dffa9e67e6")
+# 69 件清单哈希（2026-12-30 直达 ui_drive
+# 四件入册同式复算，待装机桥自办实读复核）。
+want_hash=("e66b65912aaae32389de1d0abcd3ec07"
+"092c745bfd37b1aaa6e32a7dd457da33")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"

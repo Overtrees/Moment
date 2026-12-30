@@ -805,6 +805,26 @@ const TOOLS = [
     description: "快照列表（需 ops 维护层，只读）：回 {snapshots:[{id,snapshotId,atMs,reason,memoCount,bytes,libraryHash,restorable}],count,restorableCount,retention:{maxCount:10,maxAgeDays:7}}，新→旧序；zip 缺失条目 restorable=false（恢复回 snapshot_not_found）。与 backup_restore_snapshot 闭环；备份 zip 导出/导入不开放（全库外发/覆盖须 UI 手势）。",
     inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
   },
+  {
+    name: "ui_drive_tap",
+    description: "直达界面点按（需配对 ui 第四层勾选+运行时横幅+安全面免疫，宿主专属插件不可声明）：{x,y} 窗口坐标点按，命中 UIControl/无障碍按钮；安全面/alert 呈现回 ui_drive_safety_surface，无目标回 ui_drive_no_target，用户横幅停止后回 ui_drive_stopped；可选 _e2e 加密帧。",
+    inputSchema: { type: "object", properties: { x: { type: "number" }, y: { type: "number" }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["x", "y"], additionalProperties: false },
+  },
+  {
+    name: "ui_drive_scroll",
+    description: "直达界面滚动（需 ui 层+横幅+安全面同门）：{dx?,dy?} 窗口中心命中链最近滚动面偏移钳制；回码同 ui_drive_tap；可选 _e2e 加密帧。",
+    inputSchema: { type: "object", properties: { dx: { type: "number" }, dy: { type: "number" }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
+  },
+  {
+    name: "ui_drive_input",
+    description: "直达界面输入（需 ui 层+横幅+安全面同门）：{text} 插入第一响应者文本输入；无第一响应者回 ui_drive_no_target；可选 _e2e 加密帧。",
+    inputSchema: { type: "object", properties: { text: { type: "string", maxLength: 10000 }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["text"], additionalProperties: false },
+  },
+  {
+    name: "ui_drive_compose",
+    description: "直达组字模拟半拟真（需 ui 层+横幅+安全面同门）：{steps:[{marked|commit|unmark|probe}]} 对第一响应者 UITextView 驱动 setMarkedText 序列，逐拍回 sel/marked/lag/caret；半拟真不等价真 IME；可选 _e2e 加密帧。",
+    inputSchema: { type: "object", properties: { steps: { type: "array", maxItems: 800, items: { type: "object" } }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, required: ["steps"], additionalProperties: false },
+  },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
 const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot", "plugins_run", "plugins_manage", "backup_snapshots_list"]);
@@ -819,6 +839,10 @@ const WRITE_SCOPE_TOOLS = new Set([
 const UITEST_SCOPE_TOOLS = new Set([
   "uitest_list_surfaces", "uitest_run", "uitest_get_result", "uitest_measure",
 ]);
+const UI_SCOPE_TOOLS = new Set([
+  "ui_drive_tap", "ui_drive_scroll",
+  "ui_drive_input", "ui_drive_compose",
+]);
 const RELAY_TOOLS = new Set(["ops_get_sources", "events_poll", "queue_list", "queue_result"]);
 // 工具所需 scope 单点判定（观察登记处置）：
 // tools/call 受理门与 tools/list 可见性共用此
@@ -831,6 +855,7 @@ function requiredScope(name) {
     return "ops";
   }
   if (WRITE_SCOPE_TOOLS.has(name)) return "write";
+  if (UI_SCOPE_TOOLS.has(name)) return "ui";
   return null;
 }
 // 阶段五事件形态校验：subscriptionId 非空有界

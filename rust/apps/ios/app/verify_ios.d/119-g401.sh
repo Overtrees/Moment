@@ -44,10 +44,10 @@ for lang in ["zh-CN", "zh-TW", "en-US",
 new_tools = ["plugins_manage",
     "notes_update_meta", "backup_snapshots_list"]
 checks = {
-  "tool_count_65":
+  "tool_count_69":
       len(re.findall(r'"[a-z0-9_]+",',
           proto.split("toolNames: [String] = [")[1]
-          .split("]")[0])) == 65
+          .split("]")[0])) == 69
       and all(f'"{t}"' in proto for t in new_tools)
       and all(f'name: "{t}"' in relay
               for t in new_tools)

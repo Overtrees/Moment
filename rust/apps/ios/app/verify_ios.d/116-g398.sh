@@ -80,11 +80,11 @@ checks = {
       and "remote_run" in ptools
       and 'case "plugins_run"' in tools,
   # 工具数同账：iOS 清单 65 件
-  "tool_count_65":
+  "tool_count_69":
       proto.count('"plugins_') >= 2
       and len(re.findall(r'"[a-z0-9_]+",',
           proto.split("toolNames: [String] = [")[1]
-          .split("]")[0])) == 65,
+          .split("]")[0])) == 69,
   # minHost 门：hostApi 1.1 双端、index
   # 条目标门、manifest apiVersion 同账、
   # 声明只用旧值域（旧宿主可装）

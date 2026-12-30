@@ -33,9 +33,10 @@
 （commit 以 insertText 替换 marked），每拍回读 sel/marked 区间/lag/
 caretRect/帧高。半拟真边界：程序化注入无真键盘候选时序，不等价真
 IME，真机手打格不销（插件报告与指南明示）。旧宿主无此动作，插件须先
-探 `typeof moment.ui.compose` 降级跳过、不假跑。宿主 API 面，不进 MCP
-工具清单（远程 AI 链接不可直接驱动界面；驱动只经已安装插件，声明+签名+
-安装确认在前）。每动作过四门：deadline、配额（与 moment.call 共用 200）、
+探 `typeof moment.ui.compose` 降级跳过、不假跑。宿主 API 面；2026-12-30 用户裁定 A 增直达 MCP 工具
+ui_drive_tap/scroll/input/compose 四件入清单（69 件，中继同批），认配对
+ui 层+单次横幅会话+引擎安全面同门，宿主专属插件不可声明（插件仍走
+moment.ui 逐项声明门）。每动作过四门：deadline、配额（与 moment.call 共用 200）、
 声明能力、配对 `ui` scope、停止标志、安全面。
 
 合成方式（诚实边界）：点按认命中链 UIControl 动作与无障碍激活，不伪造

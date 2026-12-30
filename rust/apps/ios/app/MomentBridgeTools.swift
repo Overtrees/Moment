@@ -194,6 +194,7 @@ final class BridgeDispatcher {
            !Self.opsScopeTools.contains(name),
            !Self.diagOpsTools.contains(name),
            !Self.uiTestScopeTools.contains(name),
+           !Self.uiDriveScopeTools.contains(name),
            !Self.bridgeTestTools.contains(name),
            !coordinator.scopes.contains("read") {
             fail(BridgeToolError(
@@ -220,6 +221,13 @@ final class BridgeDispatcher {
             fail(BridgeToolError(
                 code: "scope_denied",
                 message: "\(name) requires ops scope"))
+            return
+        }
+        if Self.uiDriveScopeTools.contains(name),
+           !coordinator.scopes.contains("ui") {
+            fail(BridgeToolError(
+                code: "scope_denied",
+                message: "\(name) requires ui scope"))
             return
         }
         // 诊断回读核 ops（一期⑥，救援豁免）。
@@ -930,6 +938,18 @@ final class BridgeDispatcher {
             }
         case "backup_snapshots_list":
             ok(BridgeBackupTools.snapshotsList())
+        case "ui_drive_tap", "ui_drive_scroll",
+             "ui_drive_input", "ui_drive_compose":
+            // ui 层门在分发器能力门
+            // （uiDriveScopeTools 集）；横幅
+            // 会话+安全面在 BridgeUIDriveTools。
+            BridgeUIDriveTools.handle(
+                name: name, args: args) { result in
+                switch result {
+                case .success(let p): ok(p)
+                case .failure(let e): fail(e)
+                }
+            }
         default:
             fail(BridgeToolError(
                 code: "unknown_tool",
