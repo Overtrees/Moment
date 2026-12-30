@@ -19,6 +19,10 @@
 
 只留现行生产戳与近两戳终局；更早逐戳迭代账见 `docs/reports/v1.4.md`「CHANGELOG 迭代账迁入」节。
 
+### 2026-12-30 · Web 生产戳 b9e3e70695
+
+- Script error 真机定因（872c4fb8）：注错对照实证唯跨源脚本抛错呈「Script error.」脱敏形，生产包脚本清单逐件同源、零跨源脚本，本体为外部注入脚本异常非 app 代码；错误钩按三字段判别（文案+filename 空+error 缺席）只入 Diag 决策行带 class/src、不投用户面 toast，其余错误照常，单测负对照。扩展入口分阶段决策行（scripts loaded/bootstrap dispatch）供真机重开定位，本地未复现重开。手机横屏双栏流式预览：隐藏独立滚动开关、未编辑 flow 双栏、点按切单列编辑、退出回流式（pane_presentation 单源+单测+§153 锁负对照），Large 不变。归档 `~/workspace/moment-releases/b9e3e70695`，staging br11+天气双 key 注入部署 production（347b4c69）；verify_live --no-l1 字节面 files ok=38 bad=0、双 key True、LIVE == ARCHIVE。未验：云端+内置双路生产端测、真机 Diag 对账、verify_live L1 子集 AL-4 三红登记未定性（与本 diff 无关面）。
+
 ### 2026-12-30 · Web 生产戳 8429766115
 
 - 诊断/权限跨链弹回设置根页根治（863eca1e）：match 持有 page.peek 借用期间 nav.go 写同信号撞 AlreadyBorrowed panic，先绑定释放借用，监听整替同步事件闭包+in_scope，锁 §152 负对照，verify_rustweb ALL PASS，本地真点击链诊断/权限双入口进页实证。归档 `~/workspace/moment-releases/8429766115`，staging br11+天气双 key 注入部署 production（6e78f8cf）；verify_live 字节面 files ok=38 bad=0、sw 戳一致、双 key True，LIVE == ARCHIVE。未验：云端+内置双路生产端测待主线实跑（本机浏览器生产域隧道不通）。
