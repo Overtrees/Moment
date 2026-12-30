@@ -54,11 +54,6 @@ struct EditorView: View {
     /// 编译回退整篇回现行（开关隔离可回退）。
     @AppStorage(SingleHostEditorGate.key)
     var singleHostEditor = false
-    /// 单宿主异步编译缓存发布观察：编译就
-    /// 绪 bump 版本驱动资格判翻面（body
-    /// 内零同步编译）。
-    @ObservedObject var singleHostCompileStore =
-        SingleHostEditorCompile.Store.shared
     // 字体代次观察（fix_dynamic_type_follow）：系
     // 统类别变更时整树重演算，驱动 BlockTextView
     // 的 epoch 重刷与各 dynFont 量测重算——编辑器

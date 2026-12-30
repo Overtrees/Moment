@@ -156,6 +156,5 @@ imgtext-sheet-kb-dark	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/
 substitutes	iphone	0	240	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
 table-heading	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentMdFace;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
 wave0-proto	iphone	0	600	rust/apps/ios/app/MomentSimWatchdog;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSingleHostProto;rust/apps/ios/app/MomentSingleHostCompile;rust/apps/ios/app/MomentEditorScrollRestore;rust/apps/ios/app/MomentGlass;rust/apps/ios/app/MomentEditorCompose;rust/apps/ios/app/MomentEditorText;rust/apps/ios/app/MomentScrollArm;rust/apps/ios/app/MomentHomePerf	-	done	L2
-single-host-editor	iphone	0	240	rust/apps/ios/app/MomentSingleHostEditor;rust/apps/ios/app/MomentSingleHostCompile;rust/apps/ios/app/MomentSingleHostFace	-	screenshot	NL
 md-single-host-dark	iphone	0	240	rust/apps/ios/app/MomentMdPreviewView;rust/apps/ios/app/MomentSingleHostFace	-	screenshot	NL
 md-single-host-light	iphone	0	240	rust/apps/ios/app/MomentMdPreviewView;rust/apps/ios/app/MomentSingleHostFace	-	screenshot	NL

@@ -67,74 +67,6 @@ enum SingleHostEditorCompile {
     private static var cache: [String: Result] = [:]
     private static var cacheOrder: [String] = []
     static private(set) var rebuilds = 0
-    private static var pending: Set<String> = []
-    private static var lastGood: [String: String] = [:]
-
-    /// 异步缓存发布面：body 只读缓存，编译
-    /// 在下一主队列拍执行后 bump 版本翻面。
-    final class Store: ObservableObject {
-        static let shared = Store()
-        @Published var version = 0
-    }
-
-    private static func slotKey(
-        editor: EditorModel, slice: Range<Int>,
-        textWidth: CGFloat, dark: Bool) -> String {
-        "\(editor.item.id)|\(slice.lowerBound)"
-            + "-\(slice.upperBound)"
-            + "|\(Int(textWidth.rounded()))"
-            + "|\(dark ? 1 : 0)"
-    }
-
-    /// body 资格判读：命中缓存认结果；未命
-    /// 中排异步编译并回上份好结果在位与否
-    /// （编辑期不翻回现行面），无上份回现行。
-    @MainActor static func eligibleCached(
-        editor: EditorModel, slice: Range<Int>,
-        textWidth: CGFloat, dark: Bool) -> Bool {
-        let sig = signature(
-            editor: editor, slice: slice,
-            textWidth: textWidth, dark: dark)
-        if let hit = cache[sig] {
-            return hit.fallback == nil
-        }
-        request(editor: editor, slice: slice,
-                textWidth: textWidth, dark: dark,
-                sig: sig)
-        let slot = slotKey(
-            editor: editor, slice: slice,
-            textWidth: textWidth, dark: dark)
-        return lastGood[slot] != nil
-    }
-
-    @MainActor static func cachedResult(
-        editor: EditorModel, slice: Range<Int>,
-        textWidth: CGFloat, dark: Bool)
-        -> Result? {
-        let sig = signature(
-            editor: editor, slice: slice,
-            textWidth: textWidth, dark: dark)
-        if let hit = cache[sig] { return hit }
-        request(editor: editor, slice: slice,
-                textWidth: textWidth, dark: dark,
-                sig: sig)
-        return nil
-    }
-
-    @MainActor private static func request(
-        editor: EditorModel, slice: Range<Int>,
-        textWidth: CGFloat, dark: Bool,
-        sig: String) {
-        guard !pending.contains(sig) else { return }
-        pending.insert(sig)
-        DispatchQueue.main.async {
-            pending.remove(sig)
-            _ = compile(editor: editor, slice: slice,
-                        textWidth: textWidth,
-                        dark: dark)
-            Store.shared.version += 1
-        }
-    }
 
     /// 编译签名单点：切片块集（id/型/文哈
     /// 希/勾选/nodeVersion）+ 编辑激活块 +
@@ -170,12 +102,6 @@ enum SingleHostEditorCompile {
             textWidth: textWidth, dark: dark,
             sig: sig)
         cache[sig] = result
-        if result.fallback == nil {
-            lastGood[slotKey(
-                editor: editor, slice: slice,
-                textWidth: textWidth,
-                dark: dark)] = sig
-        }
         cacheOrder.append(sig)
         while cacheOrder.count > 4 {
             cache.removeValue(
@@ -238,8 +164,7 @@ enum SingleHostEditorCompile {
                 case .face:
                     seg = try faceSegment(
                         editor: editor, block: block,
-                        textWidth: textWidth,
-                        dark: dark)
+                        textWidth: textWidth)
                     faceN += 1
                 }
                 if i > 0 {
@@ -305,202 +230,65 @@ enum SingleHostEditorCompile {
         return built.attr
     }
 
-    /// 面段白名单：纯绘制/属性串可编译型
-    /// 才入单宿主；卡块/图/视频/附件/嵌入/
-    /// 未知型整篇回退现行（资格白名单未覆
-    /// 盖回退，不呈半面、不栅格活视图）。
-    static let faceWhitelist: Set<String> = [
-        "paragraph", "quote", "callout",
-        "codeBlock", "todo", "bulleted-list",
-        "numbered-list", "divider",
-    ]
-
-    /// 面段纯编译：MD 预览认原型纯编译单点
-    /// （属性串+纯绘制附件）；引用/callout/
-    /// 代码/分隔认 SingleHostFace 纯绘制；
-    /// 待办/列表认标记附件+属性串。禁活
-    /// SwiftUI 视图栅格（黄占位判死机制）。
+    /// 面段：现行 SwiftUI 面栅格附件。MD 预
+    /// 览认 MdPreviewView、余认 BlockRow
+    /// （卡块/列表/待办/引用等行面单源，
+    /// 观感与现行逐面同源）；语言环境显式
+    /// 注入（离屏渲染无祖先环境）。栅格失
+    /// 败/高异常整篇回退，不呈半面。
     @MainActor private static func faceSegment(
         editor: EditorModel, block: BlockState,
-        textWidth: CGFloat, dark: Bool) throws
+        textWidth: CGFloat) throws
         -> NSAttributedString {
-        guard faceWhitelist.contains(block.type)
-        else {
+        let isMdPreview = block.type == "paragraph"
+            && editor.mdBranch(for: block)
+                == "preview"
+        let image: UIImage?
+        if isMdPreview {
+            image = raster(
+                MdPreviewView(
+                    editor: editor, block: block),
+                width: textWidth)
+        } else {
+            image = raster(
+                BlockRow(editor: editor, block: block),
+                width: textWidth)
+        }
+        guard let image,
+              image.size.height > 0,
+              image.size.height < 20000 else {
             throw Fallback(
-                reason: "face-whitelist:\(block.type)")
+                reason: "face-raster:\(block.type)")
         }
-        if block.type == "paragraph" {
-            guard let seg = SingleHostCompile
-                .pureSegment(
-                    editor: editor, block: block,
-                    textWidth: textWidth,
-                    dark: dark)
-            else {
-                throw Fallback(
-                    reason: "face-pure:paragraph")
-            }
-            return seg
-        }
-        let inner = Marks.attributed(
-            runs: block.runs,
-            base: Marks.baseFont(for: block),
-            dark: dark, textWidth: textWidth)
-        switch block.type {
-        case "quote":
-            return attachmentSegment(
-                SingleHostFace.quote(
-                    inner: inner, depth: 0,
-                    textWidth: textWidth,
-                    dark: dark))
-        case "callout":
-            return attachmentSegment(
-                SingleHostFace.callout(
-                    style: block.calloutVariant,
-                    title: block.calloutTitle,
-                    inner: inner,
-                    textWidth: textWidth,
-                    dark: dark))
-        case "codeBlock":
-            guard SingleHostFace.codeNaturalWidth(
-                code: block.text,
-                lang: block.codeLang)
-                <= textWidth else {
-                throw Fallback(reason: "code-wide")
-            }
-            return attachmentSegment(
-                SingleHostFace.code(
-                    code: block.text,
-                    lang: block.codeLang,
-                    textWidth: textWidth,
-                    dark: dark))
-        case "divider":
-            return attachmentSegment(
-                SingleHostFace.divider(
-                    textWidth: textWidth,
-                    dark: dark))
-        case "todo":
-            return todoSegment(
-                block, inner: inner, dark: dark)
-        case "bulleted-list", "numbered-list":
-            return try listSegment(
-                block, textWidth: textWidth,
-                dark: dark)
-        default:
-            throw Fallback(
-                reason: "face-whitelist:\(block.type)")
-        }
-    }
-
-    private static func attachmentSegment(
-        _ render: SingleHostFace.Render)
-        -> NSAttributedString {
         let att = NSTextAttachment()
-        att.image = render.image
+        att.image = image
         att.bounds = CGRect(
             x: 0, y: 0,
-            width: render.size.width,
-            height: render.size.height)
+            width: min(image.size.width, textWidth),
+            height: image.size.height)
         let ps = NSMutableParagraphStyle()
-        ps.minimumLineHeight = render.size.height
-        ps.maximumLineHeight = render.size.height
+        ps.minimumLineHeight = image.size.height
+        ps.maximumLineHeight = image.size.height
         let seg = NSMutableAttributedString(
             attachment: att)
         seg.addAttributes(
             [.paragraphStyle: ps,
              .font: Marks.dynFont(size: 16)],
-            range: NSRange(location: 0,
-                           length: seg.length))
+            range: NSRange(
+                location: 0, length: seg.length))
         return seg
     }
 
-    private static func todoSegment(
-        _ block: BlockState,
-        inner: NSAttributedString, dark: Bool)
-        -> NSAttributedString {
-        let marker = SingleHostFace.todoMarker(
-            checked: block.checked, dark: dark)
-        let att = NSTextAttachment()
-        att.image = marker.image
-        let base = Marks.baseFont(for: block)
-        att.bounds = CGRect(
-            x: 0, y: -base.descender,
-            width: marker.size.width,
-            height: marker.size.height)
-        let seg = NSMutableAttributedString(
-            attachment: att)
-        seg.append(NSAttributedString(
-            string: "\t",
-            attributes: [.font: base]))
-        let start = seg.length
-        seg.append(inner)
-        if block.checked {
-            InlineDerive.applyDoneStyle(
-                seg, done: true,
-                range: NSRange(
-                    location: start,
-                    length: seg.length - start))
-        }
-        let ps = NSMutableParagraphStyle()
-        ps.headIndent = TodoGeom.textStart
-        ps.tabStops = [NSTextTab(
-            textAlignment: .left,
-            location: TodoGeom.textStart)]
-        seg.addAttribute(
-            .paragraphStyle, value: ps,
-            range: NSRange(location: 0,
-                           length: seg.length))
-        return seg
-    }
-
-    private static func listSegment(
-        _ block: BlockState, textWidth: CGFloat,
-        dark: Bool) throws -> NSAttributedString {
-        guard block.nestedList == nil,
-              block.itemStates.allSatisfy({
-                  $0.nestedList == nil
-              }) else {
-            throw Fallback(reason: "list-nested")
-        }
-        let ordered = block.type == "numbered-list"
-        let out = NSMutableAttributedString()
-        let items = block.itemStates.isEmpty
-            ? [block] : block.itemStates
-        for (i, item) in items.enumerated() {
-            if i > 0 {
-                out.append(NSAttributedString(
-                    string: "\n",
-                    attributes: [
-                        .font: Marks.dynFont(size: 16),
-                    ]))
-            }
-            let base = Marks.baseFont(for: item)
-            let seg = NSMutableAttributedString(
-                string: ordered ? "\(i + 1)." : "•",
-                attributes: [
-                    .font: base,
-                    .foregroundColor: T.textMainUI,
-                ])
-            seg.append(NSAttributedString(
-                string: "\t",
-                attributes: [.font: base]))
-            seg.append(Marks.attributed(
-                runs: item.runs, base: base,
-                dark: dark, textWidth: textWidth))
-            let ps = NSMutableParagraphStyle()
-            let start = (ordered ? 1.4 : 1.2)
-                * base.pointSize
-            ps.headIndent = start
-            ps.tabStops = [NSTextTab(
-                textAlignment: .left,
-                location: start)]
-            if i > 0 { ps.paragraphSpacingBefore = 2 }
-            seg.addAttribute(
-                .paragraphStyle, value: ps,
-                range: NSRange(
-                    location: 0, length: seg.length))
-            out.append(seg)
-        }
-        return out
+    @MainActor private static func raster<V: View>(
+        _ view: V, width: CGFloat) -> UIImage? {
+        let renderer = ImageRenderer(
+            content: view
+                .environmentObject(LangStore.shared)
+                .frame(width: width))
+        renderer.proposedSize = ProposedViewSize(
+            width: width, height: nil)
+        renderer.scale = UIScreen.main.scale
+        return renderer.uiImage
     }
 
     /// 段前距 6 写进本段首段样式（首段 0，

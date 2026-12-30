@@ -110,16 +110,6 @@ extension ListView {
                 case "selfverify-editor-duoportrait": openSelfVerifyEditorDuoPortraitScene()
                 case "scroll-restore-wide": openScrollRestoreWideScene()
                 case "wave0-proto": openWave0ProtoScene()
-                case "single-host-editor":
-                    // A 线开态截图景：正式单宿主
-                    // 开键开种子篇，判面段纯编译
-                    // 无黄占位/无闪退。截图=证据图
-                    // 不计覆盖，level 恒 NL（[280]
-                    // 假覆盖门；原 L2 登记改判，
-                    // 行为面认 [430] 锁与 done 景）。
-                    SingleHostEditorGate.set(true)
-                    openReadmeStudioScene(
-                        id: "demo_studio")
                 case "md-single-host-dark",
                      "md-single-host-light":
                     // B 线开态深浅同景：MD 预览
