@@ -871,8 +871,16 @@ enum MdSingleHost {
                         ? "\(start + idx)." : "•", attributes: [
                         .font: base, .foregroundColor: T.textMainUI, ]))
             }
-            seg.attr.append(NSAttributedString( string: "\t",
-                attributes: [.font: base]))
+            // 待办标记附件宽恒 = textStart，
+            // 后随 tab 跳过文起点把正文挤到
+            // 下行/吞没（300 真机深浅两图；
+            // 2cc 同修另两面漏本面），只非任
+            // 务加 tab。
+            if checked == nil {
+                seg.attr.append(NSAttributedString(
+                    string: "\t",
+                    attributes: [.font: base]))
+            }
             let body = try nativeSegs( item["segs"] as? [Any] ?? [],
                 base: base, routable: routable, ctx: ctx)
             let bodyStart = seg.attr.length

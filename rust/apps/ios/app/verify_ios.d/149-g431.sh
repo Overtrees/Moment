@@ -71,8 +71,24 @@ tap_ok = shift([(5, [(0, 5)]),
 tap_neg = shift([(5, [(0, 5)]),
                  (3, [(0, 1)])]) != [(0, 5), (5, 1)]
 
+# ── 行为模型：待办标记后 tab ──
+# 标记附件宽恒 = textStart，后随 tab
+# 跳过文起点把正文挤下行/吞没（300
+# 真机深浅两图，2cc 漏本面）；只非
+# 任务项加 tab。负对照：无条件 tab
+# 旧形态必异。
+def tab_after(checked):
+    return checked is None
+tab_ok = (tab_after(True) is False
+          and tab_after(False) is False
+          and tab_after(None) is True)
+tab_neg = any(True != tab_after(c)
+              for c in (True, False, None))
+
 checks = [
     fb_ok and fb_neg and tap_ok and tap_neg,
+    tab_ok and tab_neg
+    and "if checked == nil {" in prev,
     # 开关默认关：键单源 + @AppStorage
     # 默认 false + 量帧臂优先于本开关
     '"moment.mdSingleHost"' in prev
