@@ -154,10 +154,16 @@ extension EditorModel {
             // 「QQ音乐分享」+空封面）不是真元信息：
             // 判 error 走重试面，不再 ready 永挂无封面
             // 无歌名（2026-12-30 QQ 元信息排查）。
+            let failTitles: Set<String> = [
+                "QQ音乐分享", "小红书", "未命名页面",
+                "抖音视频", "Bilibili视频", "微信公众号",
+            ]
             let genericFail = meta.map {
-                ($0["title"] as? String) == "QQ音乐分享"
-                    && (($0["cover"] as? String) ?? "")
-                        .isEmpty
+                let t = ($0["title"] as? String) ?? ""
+                return t.hasPrefix("rednote (小红书)")
+                    || (failTitles.contains(t)
+                        && (($0["cover"] as? String) ?? "")
+                            .isEmpty)
             } ?? false
             if let meta, !genericFail,
                let t = meta["title"] as? String,

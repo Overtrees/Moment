@@ -42,7 +42,7 @@ async function handleMeta(request, env) {
     return json({ error: "missing url" }, 400);
   }
 
-  var cacheKey = "meta:v14:" + target;
+  var cacheKey = "meta:v15:" + target;
 
   var cacheStore = typeof self !== 'undefined' && self.LINK_CACHE ? self.LINK_CACHE : (typeof LINK_CACHE !== 'undefined' ? LINK_CACHE : (env && env.LINK_CACHE));
   if (cacheStore) {
@@ -75,8 +75,6 @@ async function handleMeta(request, env) {
       var host = getHostname(currentUrl);
       var platform = getPlatform(host);
 
-      var og = await parseOG(currentUrl);
-
       var resultData;
 
       if (platform) {
@@ -84,6 +82,9 @@ async function handleMeta(request, env) {
       } else {
         resultData = await parseGenericEnhanced(currentUrl);
       }
+
+      var og = (!resultData.title || !resultData.cover)
+        ? await parseOG(currentUrl) : {};
 
       if (!resultData.title) {
         resultData = {
@@ -104,11 +105,12 @@ async function handleMeta(request, env) {
     }
 
     if (cacheStore) {
+      var failTitles = ["QQ音乐分享", "微博正文", "未命名页面",
+        "小红书", "抖音视频", "Bilibili视频", "微信公众号",
+        "微信公众号文章", "微信文章 (需验证)"];
       var genericFail =
-        !result.cover &&
-        (result.title === "QQ音乐分享" ||
-         result.title === "微博正文" ||
-         result.title === "未命名页面");
+        result.title.indexOf("rednote (小红书)") === 0 ||
+        (!result.cover && failTitles.indexOf(result.title) !== -1);
       var ttl = genericFail ? 60 : 3600;
 
       await cacheStore.put(
@@ -146,6 +148,8 @@ var PLATFORM_MAP = [
   { host: "vxbilibili.com", source: "哔哩哔哩", type: "video", parser: parseBilibili },
   { host: "xiaohongshu.com", source: "小红书", type: "post", parser: parseXHS },
   { host: "xhslink.com", source: "小红书", type: "post", parser: parseXHS },
+  { host: "xhslink.cn", source: "小红书", type: "post", parser: parseXHS },
+  { host: "rednote.com", source: "小红书", type: "post", parser: parseXHS },
   { host: "mp.weixin.qq.com", source: "微信公众号", type: "post", parser: parseWechat },
   { host: "douyin.com", source: "抖音", type: "video", parser: parseDouyin }
 ];
@@ -372,15 +376,16 @@ async function resolveShortLink_Default(url, max) {
   var current = url;
 
   for (var i = 0; i < (max || 5); i++) {
+    if (/\/(discovery\/item|explore)\//.test(current)) break;
     try {
-      var res = await fetch(current, {
+      var res = await fetchT(current, {
         method: "GET",
         redirect: "manual",
         headers: {
           "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
           "Referer": "https://y.qq.com/"
         }
-      });
+      }, 6000);
 
       var loc = res.headers.get("location");
       if (loc) {
@@ -641,17 +646,46 @@ async function parseBilibili(originalUrl) {
 }
 
 async function parseXHS(url) {
-  var uaList = ["mobile", "basic", "twitterbot"];
-  for (var u = 0; u < uaList.length; u++) {
+  var ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+  var candidates = [url];
+  try {
+    var u = new URL(url);
+    if (u.hostname.indexOf("xiaohongshu") !== -1) {
+      candidates.push("https://www.rednote.com" + u.pathname + u.search);
+    }
+    var idm = u.pathname.match(/\/(?:discovery\/item|explore)\/([0-9a-fA-F]{24})/);
+    if (idm) {
+      candidates.push("https://www.xiaohongshu.com/explore/" + idm[1] + u.search);
+    }
+  } catch (e) {}
+  // CF 出口移动 UA 撞登录墙（300011）时，爬虫 UA 常拿到 OG 面
+  var attempts = [];
+  for (var a = 0; a < candidates.length; a++) attempts.push([candidates[a], ua]);
+  attempts.push([candidates[0], "Twitterbot/1.0"]);
+  attempts.push([candidates[0], "facebookexternalhit/1.1"]);
+  var seen = {};
+  for (var c = 0; c < attempts.length; c++) {
+    var key = attempts[c][0] + "|" + attempts[c][1];
+    if (seen[key]) continue;
+    seen[key] = 1;
     try {
-      var res = await fetch(url, { headers: { "user-agent": uaList[u] === "mobile" ? "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)" : (uaList[u] === "twitterbot" ? "Twitterbot/1.0" : "Mozilla/5.0"), "referer": "https://www.xiaohongshu.com/explore" } });
+      var res = await fetchT(attempts[c][0], {
+        headers: { "user-agent": attempts[c][1], "referer": "https://www.xiaohongshu.com/explore" }
+      }, 7000);
       var html = await res.text();
+      if (html.indexOf("website-login") !== -1 ||
+          html.indexOf("error_code=300011") !== -1) continue;
       var match = html.match(/window\.__INITIAL_STATE__\s*=\s*(\{.*?\})<\/script>/);
       if (match) { var js = safeJSON(match[1]); if (js) { var d = extractState(js); if (d.title) return d; } }
       match = html.match(/window\.__GLOBAL__\s*=\s*(\{.*?\})<\/script>/);
       if (match) { var js2 = safeJSON(match[1]); if (js2) { var d2 = extractGlobal(js2); if (d2.title) return d2; } }
+      var ogTitle = (getMeta(html, "og:title") || "").replace(/\s*-\s*(rednote|小红书).*$/i, "").trim();
+      if (ogTitle && ogTitle.indexOf("global lifestyle") === -1) {
+        var nick = html.match(/"nickname":"([^"]+)"/);
+        return { title: ogTitle, subtitle: (nick && nick[1]) || "小红书", cover: getMeta(html, "og:image") || "" };
+      }
       var tm = html.match(/<title>(.*?)<\/title>/i);
-      if (tm) { var t = cleanText(tm[1]); if (t && t.indexOf("小红书") === -1) return { title: t, subtitle: "小红书", cover: "" }; }
+      if (tm) { var t = cleanText(tm[1]).replace(/\s*-\s*(rednote|小红书).*$/i, "").trim(); if (t && t.indexOf("小红书") === -1 && t.indexOf("global lifestyle") === -1) return { title: t, subtitle: "小红书", cover: getMeta(html, "og:image") || "" }; }
     } catch (e) {}
   }
   return { title: "", subtitle: "小红书", cover: "" };
@@ -770,6 +804,17 @@ async function handleImage(request) {
 }
 
 // ================= 通用工具函数 =================
+async function fetchT(url, opts, ms) {
+  var ctl = new AbortController();
+  var timer = setTimeout(function() { ctl.abort(); }, ms || 8000);
+  try {
+    var o = {}; var ks = Object.keys(opts || {});
+    for (var i = 0; i < ks.length; i++) o[ks[i]] = opts[ks[i]];
+    o.signal = ctl.signal;
+    return await fetch(url, o);
+  } finally { clearTimeout(timer); }
+}
+
 async function smartFetch(url, opts) {
   if (opts === undefined) opts = {};
   var ua = opts.ua || "basic";
@@ -779,7 +824,7 @@ async function smartFetch(url, opts) {
   var headers = { "user-agent": uaMap[ua] || ua };
   var keys = Object.keys(extraHeaders);
   for (var i = 0; i < keys.length; i++) { headers[keys[i]] = extraHeaders[keys[i]]; }
-  var res = await fetch(url, { headers: headers });
+  var res = await fetchT(url, { headers: headers }, opts.timeoutMs || 8000);
   var buf = await res.arrayBuffer();
   // 优先从响应头 Content-Type 提取 charset，比 hardcode 更可靠
   var ct = (res.headers.get("content-type") || "").toLowerCase();
@@ -845,7 +890,7 @@ function empty() { return { title: "", subtitle: "", cover: "" }; }
 
 async function parseOG(url) {
   try {
-    var html = await smartFetch(url);
+    var html = await smartFetch(url, { timeoutMs: 6000 });
     return { title: getMeta(html, "og:title") || getTitle(html), subtitle: getMeta(html, "og:description"), cover: getMeta(html, "og:image") };
   } catch (e) { return {}; }
 }
