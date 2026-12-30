@@ -45,6 +45,12 @@ checks = {
       and "if !subtitle.is_empty()" in blocks
       and "行高塌陷不留空行" in read(
           "../../../../docs/CARD-LAYOUT.md"),
+  "nosubtitle_spacing_both_ends":
+      "subtitleText.isEmpty ? 7 : 4" in card
+      and ".center : .top" in card
+      and "lkc-nosubtitle" in blocks
+      and ".lkc-nosubtitle .lkc-source { margin-top: 7px; }" in css
+      and "align-items: center" in css,
   "subtitle_author_only":
       "副题只认作者" in card and "副题只认作者" in blocks,
 }

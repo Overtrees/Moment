@@ -1948,15 +1948,20 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-ratio-1-1 .lkc-cover { aspect-ratio: 1/1; }
 .editor-body .lkc-radius-s { border-radius: var(--radius-10); }
 .editor-body .lkc-radius-m { border-radius: var(--radius-22); }
-.editor-body .lkc-density-compact .lkc-body { padding: 8px 10px; }
-.editor-body .lkc-density-roomy .lkc-body { padding: 14px 18px 16px; }
+/* 密度只动左右/下距，上距认封面有无（iOS padH/padB 同账）。 */
+.editor-body .lkc-density-compact { --cl-padh: 10px; --cl-padb: 8px; }
+.editor-body .lkc-density-roomy { --cl-padh: 18px; --cl-padb: 16px; }
+.editor-body .lkc-density-compact .lkc-body,
+.editor-body .lkc-density-roomy .lkc-body { padding-left: var(--cl-padh); padding-right: var(--cl-padh); padding-bottom: var(--cl-padb); }
 .editor-body .lkc-source-hidden .lkc-source { display: none; }
-.editor-body .lkc-source-badge .lkc-source { position: absolute; top: 8px; left: 8px; padding: 4px 8px; border-radius: var(--radius-999); background: rgba(0,0,0,.45); color: #fff; }
+.editor-body .lkc-source-badge .lkc-source { position: absolute; top: 8px; margin-top: 0; left: 8px; padding: 4px 8px; border-radius: var(--radius-999); background: rgba(0,0,0,.45); color: #fff; }
 .editor-body .lkc-source-badge { position: relative; }
 .editor-body .lkc-layout-compact .lkc-cover { display: none; }
+.editor-body .lkc-layout-compact .lkc-body { padding-top: 10px; }
 .editor-body .lkc-layout-row { display: flex; align-items: flex-start; }
-.editor-body .lkc-layout-row .lkc-cover { flex: 0 0 96px; width: 96px; border-radius: var(--radius-10); margin: 14px 0 14px 14px; }
-.editor-body .lkc-layout-row .lkc-body { flex: 1 1 auto; width: auto; }
+.editor-body .lkc-layout-row .lkc-cover { flex: 0 0 96px; width: 96px; border-radius: var(--radius-10); margin: var(--cl-padh, 14px) 0 var(--cl-padh, 14px) var(--cl-padh, 14px); }
+/* 横排封面-文区间距 12、文区上下认 padH（iOS 同账）。 */
+.editor-body .lkc-layout-row .lkc-body { flex: 1 1 auto; width: auto; padding: var(--cl-padh, 14px) var(--cl-padh, 14px) var(--cl-padh, 14px) 12px; }
 .editor-body .lkc-layout-overlay { position: relative; }
 .editor-body .lkc-layout-overlay .lkc-body { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
 .editor-body .lkc-layout-overlay .lkc-title,
@@ -1965,3 +1970,11 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-tone-platform .lkc-source { color: var(--color-accent); }
 .editor-body .lkc-tone-dark .lkc-body { background: #1c1c1e; }
 .editor-body .lkc-tone-dark .lkc-title { color: #fff; }
+
+/* 无副题间距协调（双端同令牌）：标题-来源 4→7；
+   顶图封面-标题 6→10 与下距协调；横排文区垂直
+   居中对封面不留下方大空。 */
+.editor-body .lkc-nosubtitle .lkc-source { margin-top: 7px; }
+.editor-body .lkc-nosubtitle .lkc-body.has-cover { padding-top: 10px; }
+.editor-body .lkc-layout-row.lkc-nosubtitle { align-items: center; }
+.editor-body .lkc-layout-row.lkc-nosubtitle .lkc-body { padding-top: var(--cl-padh, 14px); }

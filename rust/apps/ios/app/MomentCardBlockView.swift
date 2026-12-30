@@ -188,7 +188,11 @@ struct CardBlockView: View {
                         ? .white.opacity(0.8)
                         : (tokens.tone == "platform"
                            ? T.accent : T.textSecondary))
-                    .padding(.top, 4)
+                    // 无副题间距协调：标题-来源
+                    // 4→7，避免来源贴标题（有副
+                    // 题时副题-来源仍 4）。
+                    .padding(.top,
+                        subtitleText.isEmpty ? 7 : 4)
             }
         }
     }
@@ -197,7 +201,10 @@ struct CardBlockView: View {
         Group {
             switch tokens.layout {
             case "row" where !cover.isEmpty:
-                HStack(alignment: .top, spacing: 12) {
+                // 无副题横排文区垂直居中对封面，
+                // 不顶对齐留下方大空。
+                HStack(alignment: subtitleText.isEmpty
+                    ? .center : .top, spacing: 12) {
                     coverView(ratio: tokens.ratioValue,
                               topCorners: false)
                         .frame(width: 96)
@@ -236,7 +243,11 @@ struct CardBlockView: View {
                     }
                     textBlock(onDark: tokens.tone == "dark")
                         .padding(.horizontal, padH)
-                        .padding(.top, cover.isEmpty ? 10 : 6)
+                        // 无副题顶图上距 6→10 与下距
+                        // padB 协调（有副题保持 6）。
+                        .padding(.top, cover.isEmpty
+                            || subtitleText.isEmpty
+                            ? 10 : 6)
                         .padding(.bottom, padB)
                 }
             }

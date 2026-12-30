@@ -1383,10 +1383,10 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                     }
                 };
                 if safe_url.is_empty() {
-                    rsx! { div { class: "link-card-block", {inner} } }
+                    rsx! { div { class: if subtitle.is_empty() { "link-card-block lkc-nosubtitle" } else { "link-card-block" }, {inner} } }
                 } else {
                     rsx! {
-                        a { class: "link-card-block music-card-link", href: "{safe_url}", target: "_blank", rel: "noreferrer",
+                        a { class: if subtitle.is_empty() { "link-card-block music-card-link lkc-nosubtitle" } else { "link-card-block music-card-link" }, href: "{safe_url}", target: "_blank", rel: "noreferrer",
                             {inner}
                         }
                     }
@@ -1632,7 +1632,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                         }
                     }
                 };
-                rsx! { div { class: "link-card-block", "data-url": "{safe_url}", {inner} } }
+                rsx! { div { class: if subtitle.is_empty() || is_bilibili { "link-card-block lkc-nosubtitle" } else { "link-card-block" }, "data-url": "{safe_url}", {inner} } }
             }
         }
         "imgTextCard" => {
