@@ -449,6 +449,11 @@ function contractPayload(manifest, body) {
       : "")
     + cfgSegment(manifest)
     + cfgLayoutSegment(manifest)
+    + (manifest.cardLayout
+      ? "\ncardL:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.cardLayout),
+            "utf8").digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + p3Segment(manifest)

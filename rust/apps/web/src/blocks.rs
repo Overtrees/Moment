@@ -201,8 +201,9 @@ pub fn proxy_img(url: &str) -> String {
 /// 拿不到就空（2026-12-30 裁定，Worker/iOS 同口径；
 /// 显示面清存量卡、入库面清新卡）。
 pub fn clean_card_subtitle(subtitle: &str, source: &str) -> String {
-    const PLATFORM_SUBS: [&str; 10] = [
-        "小红书", "rednote", "QQ音乐", "抖音", "哔哩哔哩",
+    const PLATFORM_SUBS: [&str; 13] = [
+        "小红书", "rednote", "rednote.com", "QQ音乐",
+        "QQ音乐分享", "抖音", "哔哩哔哩", "Bilibili",
         "微信公众号", "微博", "Spotify", "Apple Music",
         "网易云音乐",
     ];
@@ -1453,10 +1454,10 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                     }
                 };
                 if safe_url.is_empty() {
-                    rsx! { div { class: "link-card-block", {inner} } }
+                    rsx! { div { class: if subtitle.is_empty() { "link-card-block lkc-nosubtitle" } else { "link-card-block" }, {inner} } }
                 } else {
                     rsx! {
-                        a { class: "link-card-block music-card-link", href: "{safe_url}", target: "_blank", rel: "noreferrer",
+                        a { class: if subtitle.is_empty() { "link-card-block music-card-link lkc-nosubtitle" } else { "link-card-block music-card-link" }, href: "{safe_url}", target: "_blank", rel: "noreferrer",
                             {inner}
                         }
                     }
@@ -1587,10 +1588,21 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 .trim()
                 .to_string();
             let host = host_of(&url);
-            // C-12：删除 Rust 多出的 loading 骨架态——原版
-            // link-card 无 loading 态，无标题即 err 卡（骨架
-            // 类名规则留待样式批次处置，本批只删渲染分支）。
-            if title.is_empty() {
+            // 骨架对称（cardLayout 一期）：链接卡
+            // loading 同音乐骨架，不再落 err 卡。
+            let status0 = node.status.as_deref().unwrap_or("");
+            if title.is_empty() && status0 == "loading" && !url.is_empty() {
+                rsx! {
+                    div { class: "link-card-skeleton",
+                        div { class: "link-card-skeleton-cover" }
+                        div { class: "link-card-skeleton-body",
+                            div { class: "link-card-skeleton-line", style: "width:75%" }
+                            div { class: "link-card-skeleton-line", style: "width:50%" }
+                            div { class: "link-card-skeleton-line", style: "width:35%" }
+                        }
+                    }
+                }
+            } else if title.is_empty() {
                 let shown = if host.is_empty() { url.clone() } else { host.clone() };
                 // error 态并列重试钮（认 CardRetry 同一
                 // 写者，与音乐 error 卡同机制；旧形态
@@ -1700,7 +1712,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                         }
                     }
                 };
-                rsx! { div { class: "link-card-block", "data-url": "{safe_url}", {inner} } }
+                rsx! { div { class: if subtitle.is_empty() || is_bilibili { "link-card-block lkc-nosubtitle" } else { "link-card-block" }, "data-url": "{safe_url}", {inner} } }
             }
         }
         "imgTextCard" => {

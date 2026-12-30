@@ -839,6 +839,11 @@
         ? "\ncfgL:" + configLayoutHash(
             manifest.configLayout)
         : "")
+      + (manifest.cardLayout !== undefined
+            && manifest.cardLayout !== null
+        ? "\ncardL:" + sha256HexSync(enc.encode(
+            canonical(manifest.cardLayout)))
+        : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
       + (phase3Rows

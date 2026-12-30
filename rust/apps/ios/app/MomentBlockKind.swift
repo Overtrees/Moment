@@ -179,7 +179,7 @@ enum CardPlatform {
             hosts: ["y.qq.com", "qqmusic.qq.com"],
             cardType: "musicCard",
             placeholderTitles: ["QQ音乐分享"],
-            sourceNames: ["QQ音乐"]),
+            sourceNames: ["QQ音乐", "QQ音乐分享"]),
         Row(id: "apple",
             hosts: ["music.apple.com"],
             cardType: "musicCard",
@@ -199,14 +199,15 @@ enum CardPlatform {
             cardType: "link-card",
             placeholderTitles: ["Bilibili视频"],
             placeholderPrefixes: ["B站视频 BV"],
-            sourceNames: ["哔哩哔哩"]),
+            sourceNames: ["哔哩哔哩", "Bilibili"]),
         Row(id: "xiaohongshu",
             hosts: ["xiaohongshu.com", "xhslink.com",
                     "xhslink.cn", "rednote.com"],
             cardType: "link-card",
             placeholderTitles: ["小红书"],
             placeholderPrefixes: ["rednote (小红书)"],
-            sourceNames: ["小红书", "rednote"]),
+            sourceNames: ["小红书", "rednote",
+                          "rednote.com"]),
         // douyin.com 后缀覆盖 v 子域短链；
         // iesdouyin.com 为分享长链域（旧子串表靠
         // 误伤命中、后缀判定须显式登记）。
@@ -326,7 +327,10 @@ enum CardPlatform {
     /// 博/哔哩哔哩），旧面副题行与来源行重复
     /// 两行同字。存量卡同经本点去重。
     /// 平台名副题集（派生自各行 sourceNames，
-    /// 入库清与显示清共认；[436] platformSubs）。
+    /// 入库清与显示清共认；[436] platformSubs。
+    /// feat/card-layout 硬编表独有三词 QQ音乐
+    /// 分享/Bilibili/rednote.com 已并入各行
+    /// sourceNames，消费方不留硬编表）。
     static let platformSubtitles: Set<String> =
         Set(rows.flatMap(\.sourceNames))
 
@@ -488,11 +492,12 @@ enum CardFace: Equatable {
         // error/err 面待 hydrate 补拉）。
         let usableTitle =
             CardPlatform.isUsableTitle(i.title)
-        // link-card loading 骨架（旧形态只音乐
-        // 有骨架、链接 loading 与 error 同落
-        // errCard 面不可分辨）：链接无可用标题
-        // loading 认骨架；链接有可用标题的
-        // hydrate 刷新恒保 ready 面不闪骨架。
+        // link-card loading 骨架对称（cardLayout
+        // 一期；旧形态只音乐有骨架、链接 loading
+        // 与 error 同落 errCard 面不可分辨）：链接
+        // 无可用标题 loading 认骨架；链接有可用
+        // 标题的 hydrate 刷新恒保 ready 面不闪
+        // 骨架（审计精化，feat 无条件骨架不取）。
         if i.status == "loading"
             && (isMusic || !usableTitle) {
             return .skeleton

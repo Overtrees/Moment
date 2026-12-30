@@ -1551,6 +1551,38 @@
         "ja-JP": "入力とカーソルのワンタップ半擬似自己診断：変換の逐字成長・超長変換の多段折り返し・折り返し押し上げの安定性・位置決め下2行確保・高速候補確定をシミュレーションし、項目ごとにカーソル位置を確認します。実 IME と等価ではなく、実機入力は手動チェックリストに残ります。旧版アプリでは変換項目をスキップします。",
         "ko-KR": "입력 및 커서 원탭 반실사 자가 점검: 조합 성장·초장문 다단 줄바꿈·줄바꿈 밀어올림 안정성·위치 지정 아래 2줄 확보·빠른 후보 확정을 시뮬레이션해 항목별로 커서 위치를 확인합니다. 실제 IME와 동등하지 않으며 실기기 입력은 수동 체크리스트에 남습니다. 구 버전 앱에서는 조합 항목을 건너뜁니다。"
       }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "音乐卡方图封面、链接卡左缩略横排。只改卡片样式，停用即恢复默认。",
+      "id": "app.moment.official.card-style-square",
+      "name": "卡片样式·方图",
+      "publicKey": "ulC4eWRiryR4f7dDugGd2PrXCnQxDT+cL2kopuVXt6Q=",
+      "sha256": "98b8f63ee8b61a29eed0da5feb1e392336ec82176cfd3f438c51198b979b6835",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-square.mplugin",
+      "version": "1.0.0",
+      "icon": {
+        "symbol": "square.on.square",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "卡片样式·方图",
+        "zh-TW": "卡片樣式·方圖",
+        "en-US": "Card Style · Square",
+        "ja-JP": "カードスタイル・正方形",
+        "ko-KR": "카드 스타일 · 정사각형"
+      },
+      "descriptionI18n": {
+        "zh-CN": "音乐卡方图封面、链接卡左缩略横排。只改卡片样式，停用即恢复默认。",
+        "zh-TW": "音樂卡方圖封面、連結卡左縮略橫排。只改卡片樣式，停用即恢復預設。",
+        "en-US": "Square covers for music cards, thumbnail rows for link cards. Style only; disable to restore defaults.",
+        "ja-JP": "音楽カードは正方形カバー、リンクカードは横並び。スタイルのみ、無効化で既定に戻ります。",
+        "ko-KR": "음악 카드는 정사각형 커버, 링크 카드는 가로 썸네일. 스타일만 바꾸며 끄면 기본으로 돌아갑니다."
+      }
     }
   ],
   "updatedAt": "2026-12-29T13:46:20+00:00",

@@ -135,6 +135,7 @@ cp plugin-host/commands.js dist/plugin-commands.js
 cp plugin-host/triggers.js dist/plugin-triggers.js
 cp plugin-host/ai.js dist/plugin-ai.js
 cp plugin-host/host.js dist/plugin-host.js
+cp plugin-host/card-layout.js dist/plugin-card-layout.js
 cp plugin-host/connection.js dist/plugin-connection.js
 cp plugin-host/panel.js dist/plugin-panel.js
 cp plugin-host/relay-client.js dist/plugin-relay-client.js
