@@ -2068,6 +2068,30 @@ check(BridgeLiveScheduler.sweepTargets(
 check(BridgeLiveScheduler.idleTimeout == 5,
       "idle timeout is 5")
 
+// 呈现失败判据（2026-12-30 真机：诊断调用
+// invalid_params 翻岛任务失败）：参数/探针/
+// 诊断/权限门/查无此件不计失败，真实执行
+// 失败计（双向负对照，任一侧漂移即红）
+func cf(_ code: String, probe: Bool = false,
+        diag: Bool = false) -> Bool {
+    BridgeLiveScheduler.countsAsFailure(
+        code: code, isProbe: probe,
+        isDiagnostic: diag)
+}
+check(!cf("ok") && !cf("invalid_params")
+      && !cf("unknown_tool") && !cf("note_locked")
+      && !cf("scope_denied")
+      && !cf("confirmation_required")
+      && !cf("note_not_found")
+      && !cf("export_failed", probe: true)
+      && !cf("internal", diag: true),
+      "non-task failures do not flip island")
+check(cf("export_failed") && cf("internal")
+      && cf("plugin_timeout")
+      && cf("write_outcome_unknown")
+      && cf("ai_transport_failed"),
+      "real failures flip island")
+
 if failures == 0 {
     print("LIVE_SCHED_PASS")
 } else {

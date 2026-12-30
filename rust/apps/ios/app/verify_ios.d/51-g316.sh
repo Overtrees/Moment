@@ -129,6 +129,18 @@ checks = {
       and "if !s.isBridgeSession" in cont
       and "bridgeScheduler.isFailed" in open(
           "MomentLiveOps.swift").read(),
+  # 待命过期正常收口+呈现失败判据（2026-12-30
+  # 真机：桥会话系统过期回 false 呈岛面任务
+  # 失败；诊断 invalid_params 翻岛。负对照：
+  # 待命走 cancel/分发器认 code==ok 即红）
+  "standby_expire_and_failure_class":
+      "func markNormalEnd() -> Bool" in cont
+      and "case .normalEnd:" in cont
+      and "CONTINUED expired-standby" in cont
+      and "s.core.markNormalEnd()" in cont
+      and "countsAsFailure" in disp
+      and 'success: code == "ok"' not in disp
+      and "diagOpsTools.contains(name)" in disp,
   # 灵动岛黑圆适配：compact/minimal 认进度环
   # （负对照：黑圆内仅小图标无进度即红）
   "island_ring":

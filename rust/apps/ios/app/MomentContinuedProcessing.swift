@@ -42,7 +42,8 @@ import UserNotifications
 /// 行终态同源（finish 入参即实况 result）。
 struct ContinuedCore {
     enum State: Equatable {
-        case running, cancelled, finished(Bool)
+        case running, cancelled, normalEnd
+        case finished(Bool)
     }
     private(set) var state: State = .running
     private(set) var done = 0
@@ -82,6 +83,19 @@ struct ContinuedCore {
         return true
     }
 
+    /// 待命保活被系统收走/用户在系统 UI 停掉：
+    /// 正常收口非取消失败（2026-12-30 真机：
+    /// 桥会话登记 13 分钟后系统过期，旧路
+    /// cancel→finish(false)→setTaskCompleted
+    /// (false)，系统岛面呈「桥连接/任务失败」
+    /// 常驻——无用户任务失败，桥靠队列+回前
+    /// 台重连）。恰一次迁移，finish 恒成功。
+    mutating func markNormalEnd() -> Bool {
+        guard state == .running else { return false }
+        state = .normalEnd
+        return true
+    }
+
     /// 收尾：取消后恒失败收口（不翻成功）；重复
     /// finish 空转。返回应回系统的 success。
     mutating func finish(success: Bool) -> Bool? {
@@ -90,6 +104,10 @@ struct ContinuedCore {
         case .cancelled:
             state = .finished(false)
             return false
+        case .normalEnd:
+            done = total
+            state = .finished(true)
+            return true
         case .running:
             done = total
             state = .finished(success)
@@ -358,24 +376,42 @@ final class MomentContinuedProcessing:
         }
     }
 
-    /// 用户在系统进度 UI 取消/系统过期：断执行
-    /// 面恰一次（onCancel），实况 aborted 收口，
-    /// 回系统失败。后续 finish 不翻成功（纯核心）。
+    /// 用户在系统进度 UI 取消/系统过期：真实
+    /// 任务断执行面恰一次（onCancel）、回系统
+    /// 失败，后续 finish 不翻成功（纯核心）；
+    /// 待命保活会话被系统收走是正常收口（有限
+    /// 时长任务到期、桥靠队列+回前台补登记），
+    /// 回系统成功不呈「任务失败」。
     private func expire(id: String) {
         lock.lock()
-        guard let s = sessions[id],
-              s.core.cancel() else {
+        guard let s = sessions[id] else {
+            lock.unlock(); return
+        }
+        let standby = s.isBridgeSession
+        let claimed = standby
+            ? s.core.markNormalEnd() : s.core.cancel()
+        guard claimed else {
             lock.unlock(); return
         }
         let onCancel = s.onCancel
         s.onCancel = nil
         lock.unlock()
         onCancel?()
-        DiagLog.shared.log(.warn,
-            "CONTINUED expired id="
-            + "\(String(id.suffix(8))) src=continued")
-        finish(id: id, success: false,
-               step: Lang.t("liveops.cancelled"))
+        if standby {
+            DiagLog.shared.log(.info,
+                "CONTINUED expired-standby id="
+                + "\(String(id.suffix(8))) "
+                + "src=continued")
+            finish(id: id, success: true,
+                   step: Lang.t("liveops.done"))
+        } else {
+            DiagLog.shared.log(.warn,
+                "CONTINUED expired id="
+                + "\(String(id.suffix(8))) "
+                + "src=continued")
+            finish(id: id, success: false,
+                   step: Lang.t("liveops.cancelled"))
+        }
     }
 
     /// 真实进度（插件调用计数/长操作步进）。

@@ -118,12 +118,22 @@ final class BridgeDispatcher {
                     tool: name, code: code,
                     ms: ms, source: source)
             }
+            // 呈现成败认真实失败判据单源（诊断/
+            // 探针/参数类不翻岛失败态）；记录账
+            // 面上方已记真码。
+            let presentOk = !BridgeLiveScheduler
+                .countsAsFailure(
+                    code: code, isProbe: isProbe,
+                    isDiagnostic:
+                        Self.diagOpsTools.contains(name)
+                        || Self.bridgeTestTools
+                            .contains(name))
             MomentLiveOps.shared.bridgeWorkEnded(
-                success: code == "ok")
+                success: presentOk)
             if let liveOpId {
                 MomentContinuedProcessing.shared.finish(
                     id: liveOpId,
-                    success: code == "ok", step: name)
+                    success: presentOk, step: name)
             }
             completion(result)
         }

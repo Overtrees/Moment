@@ -79,6 +79,35 @@ struct BridgeLiveScheduler {
         active && inFlight == 0 && completed > 0
     }
     var isFailed: Bool { isCompleted && failed > 0 }
+
+    /// 呈现失败判据单源（2026-12-30 真机定因）：
+    /// 任一桥调用回非 ok 即翻岛「任务失败」不
+    /// 如实——我方诊断调用参数不全回
+    /// invalid_params（diag_search query 必填
+    /// 两件实证）、探针故意失败路径、权限门拦
+    /// 截、查无此件，都不是用户任务执行失败。
+    /// 只有真实执行失败（导出/内部/超时/传输/
+    /// 插件运行类）才计 failed；调用记录账面
+    /// 仍记真码，不在此洗白。分发器 done 出口
+    /// 与持续处理 finish 同认此判据。
+    static func countsAsFailure(
+        code: String, isProbe: Bool,
+        isDiagnostic: Bool) -> Bool {
+        if code == "ok" || isProbe || isDiagnostic {
+            return false
+        }
+        switch code {
+        case "invalid_params", "unknown_tool",
+             "note_locked", "scope_denied",
+             "unauthorized", "forbidden",
+             "confirmation_required",
+             "read_only_mode", "ops_disabled",
+             "safe_mode_limited":
+            return false
+        default:
+            return !code.hasSuffix("_not_found")
+        }
+    }
     /// 末次工作结束时刻（inFlight 归零且活动在
     /// 位时落定；静默窗自此起算）。
     private(set) var lastWorkEndAt: Date?
