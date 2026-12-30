@@ -426,10 +426,11 @@ enum SingleHostEditorCompile {
             x: 0, y: -base.descender,
             width: marker.size.width,
             height: marker.size.height)
-        // 标记附件宽 = textStart，不加 tab
-        // （tab 跳过文起点吞正文，截图实证）。
         let seg = NSMutableAttributedString(
             attachment: att)
+        seg.append(NSAttributedString(
+            string: "\t",
+            attributes: [.font: base]))
         let start = seg.length
         seg.append(inner)
         if block.checked {
