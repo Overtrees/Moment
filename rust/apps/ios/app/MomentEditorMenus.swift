@@ -359,6 +359,13 @@ extension EditorView {
             // panel 锁 L1 面板放置）：型/锚/栏界/
             // 钳后左宽顶底同行，溢栏/沉键盘可判。
             let placeLog = {
+                // accessory 承载斜杠面板不经本层
+                // 放置，放置行不记（accessory
+                // dock 行另记承载账）。
+                if EditorAccessoryGate.on
+                    && editor.panelKind == "slash" {
+                    return
+                }
                 DiagLog.shared.log(.info,
                     "EDIT panel place kind="
                     + editor.panelKind
@@ -378,7 +385,14 @@ extension EditorView {
                     + " maxH=\(Int(maxH)) src=panel")
             }
             Group {
-                if editor.atomEdit != nil {
+                // accessory 承载（G 线）：斜杠面
+                // 板改由系统 accessory 呈现，本层
+                // 只留原子/链接面板（scope 外形
+                // 态不变）；关态逐字不变。
+                if EditorAccessoryGate.on
+                    && editor.panelKind == "slash" {
+                    Color.clear
+                } else if editor.atomEdit != nil {
                     atomEditPanel(maxH: maxH)
                 } else if editor.linkFormBlockId != nil {
                     linkFormPanel(maxH: maxH)
@@ -457,7 +471,10 @@ extension EditorView {
         return min(h, 320)
     }
 
-    private func slashPanel(maxH: CGFloat) -> some View {
+    /// 斜杠面板内容单源（G 线）：锚定浮层
+    /// 与 accessory 承载共认本面，样式/行
+    /// 交互/插件段逐字复用，只换承载。
+    func slashPanel(maxH: CGFloat) -> some View {
         let q = editor.slashQuery
         let rows = SlashCmds.rows(q)
         let hasCmd = rows.contains {

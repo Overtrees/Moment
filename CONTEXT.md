@@ -108,6 +108,7 @@ iOS 第三、四章）；入口：构建
 只挂未结项；已结账见 `docs/reports/v0.9.md`、`v1.4.md` 与 `CHANGELOG.md`。
 
 - [2026-12-30] scrollPosition 落位正式接入真机置键重测（295 五格目视时原型关、测的是现行机制，err≤2pt 未判）：出包后桥置 `moment.scrollPositionProto=true`（显式置键防存量 false 残留）→逐格退篇重进/旋转迁移核 Diag `scroll-pos-proto apply cell=standard|gap|tail-card|dual|cross-form err=` 绝对值 ≤2（clamp=1 格认钳位终位目视）、页眉格认 `cell=header stored=0`；手滚取消格认 `trim-cancel reason=user-scroll` 零抢回、恢复中手滚认 `restore-cancel`、find/reveal 后认 `disarm` 不拉回；回退格桥置 false 重进认重试环 `scroll-restore apply` 且无 `scroll-pos-proto write-id`，再置 true 恢复。未判前不记通过。
+- [2026-12-30] G 线 mdBar/斜杠 accessory 化真机判读（开关 `moment.editorAccessoryProto` 默认关、行为等价复用 mdBarContent/slashPanel 只换 inputAccessoryView 承载，已落码未出包）：出包后桥置 true→竖屏/横屏/双栏左右栏核胶囊贴键盘间距、选中套用条、斜杠面板栏钳左位与内滚、组字过滤带高跟随、原子/链接/查找/标题不入 accessory、Diag `accessory dock mode=mdBar|slash|none src=editor-accessory` 模式跃迁行；置 false 回悬浮承载逐字复核。未判前不记通过、开关不转默认开。
 - [2026-12-06] Web S5 真机面（Web 面，非 iOS 待办）：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）；Web 余项按 `docs/GATES.md` 5.3 自验口径销账，不待真机回报。
 - [2026-12-20] WidgetKit 扩展：以用户通知为准（账号就绪后用户通知再立项）。
 - [2026-12-22] Siri 授权 + CSIndexExtension 增强项：用户 12:59 定案与小组件同样式——增强项代码在位、待付费开发者账号/profile 覆盖后激活，现行不触发不影响下拉搜索（203/204 真机通过），待裁定两项销账。Siri 授权守卫代码在位（`1f7d8d06`，权限中心点按触发、实签 `com.apple.developer.siri` entitlement 不在位恒不可用不触系统面）；CSIndexExtension 与 WidgetKit 同门待 profile 覆盖（app 内 delegate 重索引/水合回供在位，扩展本体不硬上不捆绑）。激活条件 = 付费开发者账号/profile 覆盖 entitlement 与扩展 id，届时同批加键/立项捆绑并验弹窗、开关登记与 appex 装机回归。账见 `docs/reports/v1.4.md` 线 J/O 节。
