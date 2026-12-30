@@ -800,10 +800,10 @@ SA78SHEETS=(showGalleryAddPicker showGalleryReplacePicker showBgImagePicker show
 ha_sa78=$((1 + $(grep -c 'NoteLockPrivacyShieldView()' "$SRC")))
 if census @f "$SRC" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "=$ha_sa78" 'NoteLockPrivacyShieldView()' P \
    && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =1W @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1 \
-   && census @f MomentEditorMdBar.swift 'struct EditorAccessoryRootView' =1 '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 \
+   && census @f MomentEditorMdBar.swift 'struct EditorAccessoryRootView' =0 \
    && allIn "$EVIEWALL" "${SA78SHEETS[@]}" \
-   && [ "$(grep -cE '^[[:space:]]*\.ignoresSafeArea\(\)[[:space:]]*$' "$EVIEWALL")" -eq "$(( ${#SA78SHEETS[@]} + 1 ))" ]; then
-  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + accessory 根 1 + 键盘 1 / 开屏宿主裸 1 + container 1）"
+   && [ "$(grep -cE '^[[:space:]]*\.ignoresSafeArea\(\)[[:space:]]*$' "$EVIEWALL")" -eq "${#SA78SHEETS[@]}" ]; then
+  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + 键盘 1（301 回退 accessory 根退役） / 开屏宿主裸 1 + container 1）"
 else
   bad "SA78-3 ignoresSafeArea 点位漂移（app=$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEWALL") )) kb=$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL") host=$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift))"
 fi

@@ -755,16 +755,7 @@ want_sm = {
     "MusicPillView": 1, "MdPreviewView": 1,
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
-    # 改判（2026-12-30 G 线 accessory 化血统）：
-    # EditorAccessoryRootView 为 inputAccessoryView
-    # 独立 UIHostingController 宿主、不在根 ZStack
-    # hub 链，门面 EditorView 不在视图层级其
-    # ScaledMetric 不更新，故根视图自带 f10/f11/
-    # f12/f13/f14/f20/f28 七喂点经 metrics 数组
-    # 喂入门面 backing（下方集合恒等锁全数入账、
-    # 序位对账，摘任一喂点/漏喂即红）；判外面
-    # 逐名守恒增一员，EVIEWALL 总量 30→37。
-    "EditorAccessoryRootView": 7,
+    # 301 回退：G accessory 根视图退役、七喂点随删，EVIEWALL 总量 37→30。
     # 123 增补（fix_native_123_verdicts_
     # 20261205 件 1）：附件条 MdAccessoryBar
     # 迁位自带 f13/f15 两喂点（与旧宿主
@@ -775,7 +766,7 @@ want_sm = {
 # f30/f15）、VideoBlockView +1（D-2/D-3 文案
 # f13）——判外面计数随新喂点改判，守恒口径不变。
 # 为同面文本喂点的恒等别名（展开 f15 /
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 37, 0, 0, 1, 1, 0]  # 末位 = MomentSubpageLayout.swift（线 AI SZ216 拆分增读，ScaledMetric 零）；EVIEWALL 位含 accessory 根七喂点（上注血统）
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 30, 0, 0, 1, 1, 0]  # 末位 = MomentSubpageLayout.swift（线 AI SZ216 拆分增读，ScaledMetric 零）；EVIEWALL 位含 accessory 根七喂点（上注血统）
 der, obs, sm = {}, {}, {}
 fail = []
 texts = []
@@ -817,43 +808,12 @@ for name, n in want_sm.items():
     if sm.get(name, 0) != n:
         fail.append(
             f"{name} ScaledMetric {sm.get(name, 0)} != {n} (判外面守恒)")
-# accessory 喂点行为锁（G 线血统）：根视图
-# ScaledMetric 声明集 = metrics 喂入集 = 门面
-# init backing 赋值集且序位恒等，门面 count
-# 门认喂入集长——漏喂/多声明/错序任一即红，
-# 不只数总量。负对照：喂入集摘末位必与声明
-# 集异（模型自证判别力）。
+# accessory 退役负对照（301 回退）：根视图/
+# 门面 init 回潮即红（悬浮承载为现行形态）。
 eview = texts[15]
-acc_at = eview.find("struct EditorAccessoryRootView")
-acc_seg = eview[acc_at:] if acc_at >= 0 else ""
-acc_decl = re.findall(
-    r"@ScaledMetric\(relativeTo: \.\w+\)\s+"
-    r"private var (\w+)", acc_seg)
-feed_m = re.search(r"metrics: \[([^\]]+)\]", acc_seg)
-acc_feed = [s.strip() for s in
-            feed_m.group(1).split(",")] if feed_m else []
-init_at = eview.find("init(accessoryEditor")
-init_seg = eview[init_at:init_at + 1200] \
-    if init_at >= 0 else ""
-acc_init = re.findall(
-    r"_(\w+) = ScaledMetric\(wrappedValue: "
-    r"m\[(\d+)\]", init_seg)
-if acc_feed != acc_decl or not acc_decl:
-    fail.append(
-        f"accessory metrics feed {acc_feed} "
-        f"!= declared {acc_decl}")
-if [n for n, _ in acc_init] != acc_feed or \
-        [int(i) for _, i in acc_init] != \
-        list(range(len(acc_feed))):
-    fail.append(
-        f"accessory facade backing {acc_init} "
-        f"!= feed order {acc_feed}")
-if f"m.count == {len(acc_feed)}" not in init_seg:
-    fail.append("accessory facade count gate "
-                "!= feed length")
-if acc_feed[:-1] == acc_decl:
-    fail.append("accessory feed negative control "
-                "lost discrimination")
+if "struct EditorAccessoryRootView" in eview or \
+        "init(accessoryEditor" in eview:
+    fail.append("accessory root/facade resurfaced")
 for f in fail[:5]:
     print("DT46-7:", f)
 if len(fail) > 5:

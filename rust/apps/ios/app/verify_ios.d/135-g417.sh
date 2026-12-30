@@ -158,35 +158,23 @@ checks = [
     "offsetjump" in cf
     and "followScrollUntilByKey[surface]" in cf
     and "editorTopPadNow + 8" in cf,
-    # 292 抖动根治：触发合并+自有动画
-    # 单写者+手滚守卫，animated:true
-    # 逐拍重启回潮即红；offset 单调模型。
-    # 293 闪退根治：animator 状态机必须
-    # 收口——stop(false) 进 stopped 态，
-    # 释放前必 finish(.current) 回
-    # inactive；只 stop 不 finish 即旧
-    # 必崩调用序（负对照模型），任一
-    # stopAnimation(false) 无配对
-    # finishAnimation 即红。
+    # 301 回退 reveal 认 292 形态：系统
+    # scrollRectToVisible animated:true 直滚，
+    # 触发合并/animator 单写者整面退场
+    # （293 闪退触发面随之消失）；任一
+    # animator/pending 回潮即红。lag 校正
+    # 保留：fix 写选区至组字尾、commit-skip
+    # 带 maxLag（用户 2026-12-30 分账）。
     fold_offsets_monotonic()
-    and animator_lifecycle_safe()
-    and "revealPendingByKey" in cf
-    and "revealAnimatorByKey" in cf
-    and "UIViewPropertyAnimator" in cf
-    and "retireRevealAnimator" in cf
-    and "retireRevealAnimator" in ui
-    and "stopAnimation(false)" in ui
-    and "finishAnimation(at: .current)" in ui
-    and ui.count("stopAnimation(false)")
-        <= ui.count("finishAnimation(at:")
-    and "stopAnimation" not in cf
-    and "addCompletion" in cf
-    and "revealAnimatorDestByKey" in cf
-    and "anim-interrupt" in cf
-    and "animated: false" in cf
-    and "animated: true" not in cf
-    and "isDragging" in cf
-    and "revealAnimatorByKey" in ui,
+    and "animated: true" in cf
+    and "UIViewPropertyAnimator" not in cf
+    and "revealAnimatorByKey" not in cf
+    and "revealAnimatorByKey" not in ui
+    and "revealPendingByKey" not in cf
+    and "retireRevealAnimator" not in ui
+    and "writeMarkedCaretEnd(target)" in cp
+    and "commit-skip" in cp
+    and "maxLag" in cp,
     # 292 光标文末：组字校正零通知对/零
     # 全文档 ensure（提交拍面保留）、
     # 写者点入口行在位、景音节 intent+

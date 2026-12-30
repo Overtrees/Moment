@@ -1733,14 +1733,6 @@ jobs:
               bridge-export-probe|bridge-uitest-*|bridge-scenario-*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              wave0-proto)
-                # 就绪/量测 budget 分账（2026-12-30 两轮 INCONCLUSIVE 修复）：就绪认 runner 起账 note、窗认 SIM_READY_BUDGET；量测认 DONE、窗认注册表 scene_budget（600，含 runner 后台看门狗 480 收尾 DONE-FAIL）。旧形单窗 600 混账：dispatch/冷启吃掉量测窗、起账后挂死无逐段账。就绪超时不再烧量测窗，逐段 note 当场 cat 定责、verdict 段 measure-missing 登记。
-                W0_FILE="$CONTAINER/Documents/audit-md-${scene}.txt"
-                W0_T0=$SECONDS; W0_READY=0
-                while [ $((SECONDS - W0_T0)) -lt "$SIM_READY_BUDGET" ]; do grep -a -q "wave0-note start" "$W0_FILE" 2>/dev/null && { W0_READY=1; break; }; sleep 2; done
-                echo "WAVE0-READY ready=$W0_READY elapsed=$((SECONDS - W0_T0))s budget=${SIM_READY_BUDGET}s"
-                cat "$W0_FILE" 2>/dev/null || echo "WAVE0-READY audit-missing"
-                if [ "$W0_READY" = "1" ]; then W0_M0=$SECONDS; wait_done "$W0_FILE" "$(scene_budget "$scene")" || true; echo "WAVE0-MEASURE elapsed=$((SECONDS - W0_M0))s budget=$(scene_budget "$scene")s"; cat "$W0_FILE" || true; fi ;;
               audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-corner2-*|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               empty-note)
@@ -1787,14 +1779,6 @@ jobs:
               echo "SLASH-HEAD head=$H final=$F"
               SLASH_OK=1; for act in $SIM_SLASH_HEAD_ACTS; do require_lines "audit-md-${scene}.txt" "slash-head $act head PASS" "slash-head $act PASS" || SLASH_OK=0; done
               [ "$SLASH_OK" = "1" ] && ! grep -a -q "slash-head .* FAIL" "audit-md-${scene}.txt" && echo "SLASH-HEAD PASS acts=$SIM_SLASH_HEAD_ACTS" || { echo "SLASH-HEAD FAIL"; return 1; }
-            fi
-            if [ "$scene" = "wave0-proto" ]; then
-              # 波0 原型开态冒烟（L2 登记）：wave0 前缀 tally 恒等、零 FAIL；SKIP（真三指）不入 tally 明标未跑
-              cat "audit-md-${scene}.txt" || true
-              P=$(grep -a -c "wave0 .* PASS" "audit-md-${scene}.txt" || true)
-              echo "WAVE0-PROTO pass=$P"
-              grep -a "wave0 .* SKIP" "audit-md-${scene}.txt" || true
-              done_tally_ok "audit-md-${scene}.txt" "$P" && ! grep -a -q "wave0 .* FAIL" "audit-md-${scene}.txt" && echo "WAVE0-PROTO PASS tally=$P" || { echo "WAVE0-PROTO FAIL"; return 1; }
             fi
             if [ "$scene" = "atom-input-overflow" ]; then
               # 原子输入态长文本面层跟随：四面型同拍量测 PASS、零 FAIL

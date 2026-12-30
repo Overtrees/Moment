@@ -99,30 +99,29 @@ j = tv.find("override func deleteBackward", i)
 seg = tv[i:j] if 0 <= i < j else ""
 def detector(s):
     order = [s.find("markedTextRange != nil"),
-             s.find("SystemBehaviorGate.on"),
              s.find("onSelectAllScope?"),
              s.find("selectedRange = scope")]
     return all(x >= 0 for x in order) \
         and order == sorted(order) \
-        and "clearFocusSelectAll" in s \
+        and "SystemBehaviorGate" not in s \
         and s.count("super.selectAll(sender)") >= 2 \
         and "scope.length >" not in s \
         and "scope.length !=" not in s
-def decide(sys_on, scope_len, host_len):
-    if sys_on or scope_len is None:
-        return host_len
-    return scope_len
+def decide(scope_len, host_len):
+    # 301 回退焦点区形态：scope 在位（含零长）
+    # 认 scope，缺位才回落系统整宿主。
+    return host_len if scope_len is None else scope_len
 host = 900
-model = decide(True, 0, host) == host \
-    and decide(False, 0, host) == 0 \
-    and decide(False, None, host) == host \
-    and decide(False, host // 3, host) == host // 3
+model = decide(0, host) == 0 \
+    and decide(None, host) == host \
+    and decide(host // 3, host) == host // 3
 mut_gate = seg.replace(
     "scope.location + scope.length",
     "scope.length > 0 && scope.location "
     "+ scope.length")
 mut_sys = seg.replace(
-    "SystemBehaviorGate.on", "false")
+    "selectedRange = scope",
+    "super.selectAll(sender)")
 ok392 = detector(seg) and model \
     and not detector(mut_gate) \
     and not detector(mut_sys)
@@ -130,7 +129,7 @@ print("SEL392 OK" if ok392 else "SEL392 FAIL")
 PYEOF
 )
 if [ "$ord392sel" = "SEL392 OK" ]; then
-  ok "392 空段全选不回落（D改判：系统档整宿主/现行零长scope同认，length把关回潮负对照）"
+  ok "392 空段全选不回落（301回退焦点区：零长scope同认，length把关/系统档回潮负对照）"
 else
   bad "392 空段全选行为锁未过：$ord392sel"
 fi

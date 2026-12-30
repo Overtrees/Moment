@@ -52,7 +52,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/mdface.o" "$OUT/mdface_tokens.o" "$OUT/atom_kind.o" \
   "$OUT/duorail.o" \
   "$OUT/subpage_layout.o" \
-  "$OUT/mdviews.o" "$OUT/md_text_group_view.o" "$OUT/md_preview_view.o" "$OUT/scroll_arm.o" \
+  "$OUT/mdviews.o" "$OUT/md_text_group_view.o" "$OUT/md_preview_view.o" "$OUT/scroll_arm.o" "$OUT/single_host_face.o" \
   "$OUT/math_engine.o" "$OUT/math_raster.o" \
   "$OUT/math_store.o" "$OUT/math_views.o" \
   "$OUT/blockviews.o" \

@@ -282,7 +282,6 @@ private func stripClampStyle(
                 + "+\(intent.length) "
                 + "markedTextLen="
                 + "\(markedText.utf16.count) "
-                + "proto="
                 + "via=\(src) src=editor-compose")
             return
         }
@@ -314,6 +313,21 @@ private func stripClampStyle(
             + "sel=\(selLoc)+\(selLen) "
             + "intentDelta=\(intentDelta) "
             + "selLag=\(selLag) "
+            + "via=\(src) src=editor-compose"
+        if intentDelta > 0 || selLoc < start
+            || selLoc + selLen > start + markedLen {
+            DiagLog.shared.log(
+                .warn, entryText + " anomaly=1")
+        } else {
+            DiagLog.shared.logOnce(
+                "caret-marked-entry-\(src)"
+                + "-i\(max(-99, min(99, intentDelta)))"
+                + "+\(intent.length == 0 ? 0 : 1)"
+                + "-s\(max(-99, min(99, selLag)))"
+                + "+\(selLen == 0 ? 0 : 1)"
+                + "-m\(markedLen / 10)",
+                .info, entryText)
+        }
         guard let target = ComposeSession
             .markedCaretTarget(
                 intentLoc: intent.location,
