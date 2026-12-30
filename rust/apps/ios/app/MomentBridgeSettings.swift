@@ -504,48 +504,43 @@ struct BridgeSettingsView: View {
             .frame(height: 0.5)
             .padding(.horizontal, 16)
     }
-    /// AI 权限卡：调整钮行 + 2×2 格。
+    /// AI 权限卡 D 方案：2×2 状态词+除外小字。
     private var permissionGrid: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // 调整钮仅配对时显；未配对空态常驻
-            // 只呈四格未授 + 未确认授权范围。
-            if bridge.isPaired {
-            HStack(spacing: 8) {
-                Spacer()
-                Button(Lang.t(
-                    "bridge.permission_adjust")) {
-                    ui.confirmAdjust = true
-                }
-                .font(FontFactory.font(
-                    size: f14, weight: .bold))
-                .foregroundStyle(T.accentFg)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 36)
-                .background(
-                    T.accent.opacity(
-                        T.capsuleTintOpacity),
-                    in: Capsule())
-                .bridgeHitTarget()
-            }
-            } else {
+            // 未配对空态常驻；配对调整钮在底行。
+            if !bridge.isPaired {
                 Text(Lang.t("bridge.scopes_none"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
-            LazyVGrid(columns: [
-                GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 10),
-            ], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 permCell(.eye, "read", .lock)
                 permCell(.pencil, "write", .lock)
                 permCell(.wrench, "ops", .none)
                 permCell(.cursor, "ui", .shield)
             }
-            CrossLinkLine(
-                line: Lang.t("perm.reverse_line"),
-                link: Lang.t("perm.app_title"),
-                action: onOpenPermissions)
+            HStack(spacing: 8) {
+                CrossLinkLine(
+                    line: Lang.t("perm.reverse_line"),
+                    link: Lang.t("perm.app_title"),
+                    action: onOpenPermissions)
+                Spacer(minLength: 4)
+                if bridge.isPaired {
+                    Button(Lang.t("bridge.permission_adjust")) {
+                        ui.confirmAdjust = true
+                    }
+                    .font(FontFactory.font(
+                        size: f14, weight: .bold))
+                    .foregroundStyle(T.accentFg)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 36)
+                    .background(T.accent.opacity(
+                        T.capsuleTintOpacity), in: Capsule())
+                    .bridgeHitTarget()
+                }
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -556,13 +551,8 @@ struct BridgeSettingsView: View {
                 .presentationDetents(
                     [.medium, .large])
                 .presentationDragIndicator(.visible)
-                // 全透异常唯一修复（2026-12-28
-                // 对照定因：详情此前有 T.bg 呈现
-                // 底故无异常，本面此前无
-                // presentationBackground 且内容
-                // 根无底，系统玻璃 sheet 横屏满幅
-                // 透出双栏底页重叠；补同款 T.bg
-                // 实底遮蔽，不动其他弹窗材质）。
+                // 全透异常修复：补 T.bg 实底遮蔽，
+                // 不动其他弹窗材质（2026-12-28）。
                 .presentationBackground(T.bg)
         }
     }
@@ -574,37 +564,47 @@ struct BridgeSettingsView: View {
             && (scope == "read"
                 || bridge.scopes.contains(scope))
         return HStack(spacing: 10) {
-            ZStack(alignment: .bottomTrailing) {
-                PermGlyphIcon(
-                    glyph: glyph,
-                    colorOverride: granted
-                        ? nil : T.textSecondary,
-                    size: 34)
-                    .frame(width: 38, height: 38)
-                if exclusion != .none {
-                    PermExclusionBadge(
-                            kind: exclusion,
-                            granted: granted)
-                        .offset(x: 4, y: 4)
-                }
+            PermGlyphIcon(glyph: glyph,
+                colorOverride: granted
+                    ? nil : T.textSecondary,
+                size: 28)
+                .frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(scopeName(scope))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(granted
+                        ? T.textMain : T.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                // 除外小字；维护留空行等高。
+                Text(exclusion == .lock
+                    ? Lang.t("bridge.exclusion_locked")
+                    : exclusion == .shield
+                    ? Lang.t("bridge.exclusion_confirm")
+                    : " ")
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            Text(scopeName(scope))
-                .font(FontFactory.font(
-                    size: f16, weight: .bold))
-                .foregroundStyle(granted
-                    ? T.textMain : T.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
             Spacer(minLength: 4)
-            PermGrantCheck(granted: granted)
+            HStack(spacing: 6) {
+                Text(Lang.t(granted ? "bridge.scope_on"
+                    : "bridge.scope_off"))
+                    .font(FontFactory.font(
+                        size: f14, weight: .bold))
+                    .foregroundStyle(granted
+                        ? T.success : T.textSecondary)
+                    .lineLimit(1)
+                PermGrantCheck(granted: granted)
+            }
         }
-        .frame(maxWidth: .infinity,
-               minHeight: 64,
+        .frame(maxWidth: .infinity, minHeight: 64,
                alignment: .leading)
         .padding(.horizontal, 12)
-        // 格内去独立 glassCard：中性淡染底
-        // 圆角，半径认外卡同心派生；未授底
-        // 更淡贴合禁止态。
+        // 格内中性淡染底，未授更淡。
         .background(
             T.textSecondary.opacity(granted
                 ? T.capsuleTintOpacity
