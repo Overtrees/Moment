@@ -1856,7 +1856,7 @@ fi
 # B34-8 BGTask 与通知面：注册点在 App.init、两handler 消费点（快照清理 / OPS 拉取）在位、
 # 桥设置页通知开关接线。
 if census @f "$SRC" 'MomentLiveOps.registerBackgroundTasks()' P @f "$LIVEOPS" 'pruneForBackground' P \
-   'OpsDirectives.refreshInBackground' P @f MomentBridgeAdvanced.swift 'bridge.notify' P 'MomentLiveOps.setNotifyEnabled' P; then
+   'MomentBgRefresh.handle' P @f MomentBridgeAdvanced.swift 'bridge.notify' P 'MomentLiveOps.setNotifyEnabled' P; then
   ok "B34-8 BGTask 注册/消费 + 通知开关在位"
 else
   bad "B34-8 BGTask 或通知面缺失"

@@ -794,7 +794,7 @@ enum DiagCoverage {
                       "OPS live end",
                       "OPS live skip",
                       "BRIDGE live end reason=system",
-                      "OPS bg refresh run"],
+                      "OPS bg-refresh wake"],
             readout: [],
             failNote: "", exempt: "", cover: "",
             decision: ["OPS live skip",
