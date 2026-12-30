@@ -344,8 +344,13 @@ fi
 # 诊断 grid 入 wasm +368 B，余 +333 B 为
 # 同树他线在途 Web 面。DIST 基数=
 # 总-津贴2,365,536+3,000，WASM 不变。
-DIST_BUDGET=6463234
-WASM_BUDGET=4452099
+# 2026-12-30 三批+双栏+深色本地构建实测
+# dist 总 8,854,229 B、主 wasm 4,464,742 B；
+# 增量归因运行状态/应用权限/诊断入口三批
+# Web 面入链，非编译器漂移。DIST 基数=
+# 总-津贴2,365,536+3,000，WASM=实测+3,000。
+DIST_BUDGET=6491693
+WASM_BUDGET=4467742
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -2592,8 +2597,9 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 16→18、normal 2→3：笔记锁定验证门主钮/锁定屏标题粗体两处+取消钮 normal 一处入册（feat_note_lock）
 # base.css bold 18→19：idle 预警「继续使用」钮粗体入册（锁定过渡批二）
 # base.css bold 19→18：线I 左滑三钮去文字（0ca9ed42）删一处粗体消费，登记随实测下调（线C 部署门核）
+# panels.css bold 19→21：独立应用权限页 hero 摘要/互链两处粗体入册（2026-12-30 差项B）
 REG = {"styles/base.css": {B: 18, N: 3}, "styles/editor.css": {B: 38},
-       "styles/panels.css": {B: 19, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "styles/panels.css": {B: 21, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
@@ -7561,7 +7567,7 @@ root = pathlib.Path.cwd()
 tok = (root / "rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
 css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
 exp = (root / "rust/apps/web/src/editor/export.rs").read_text(encoding="utf-8")
-face = (root / "rust/apps/ios/app/MomentMdFace.swift").read_text(encoding="utf-8")
+face = (root / "rust/apps/ios/app/MomentMdFaceTokens.swift").read_text(encoding="utf-8")
 blk = (root / "rust/apps/ios/app/MomentMdBlockViews.swift").read_text(encoding="utf-8")
 views = (root / "rust/apps/ios/app/MomentMdViews.swift").read_text(encoding="utf-8")
 iexp = (root / "rust/apps/ios/app/MomentExportStyles.swift").read_text(encoding="utf-8")
@@ -9230,8 +9236,10 @@ for bad in ("column-count", "column-rule", "column-gap: 0",
 # 内容顶+底距扣高）回潮即红。外层锁滚仍禁。
 # 改判（2026-12-30 实心栏复发）：祖先链 dvh 单账
 # 入锁，旧禁 body/detail :has 退役（那正是差集源）。
-for bad in ("100dvh - 187px",
-            "100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad)",
+import re as _re143
+if _re143.search(r"100dvh - [0-9]+px", css):
+    fail.append("实心栏旧形/锁滚残留 定高扣减")
+for bad in ("100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad)",
             "100dvh - var(--landscape-chrome-top) - var(--landscape-bottom-pad)"):
     if bad in css:
         fail.append("实心栏旧形/锁滚残留 " + bad)
@@ -9244,7 +9252,7 @@ for needle in (".editor-pad:has(> .editor-body.is-independent-scroll)",
                "background-position: 0 calc(env(safe-area-inset-top) + var(--landscape-content-top));"):
     if needle not in css:
         fail.append("满高双栏缺 " + needle)
-if ".detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom)" in css:
+if _re143.search(r"\.detail \{ min-height: [0-9]+vh; padding-bottom: env\(safe-area-inset-bottom\)", css):
     fail.append("detail 叠 safe-bottom 回潮（底距须单账）")
 if css.count("background-color: var(--mn-root-bg, var(--primary-bg));") < 2:
     fail.append("双栏正文/栏根色背景收敛缺失")
