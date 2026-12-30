@@ -100,9 +100,6 @@ struct BlockTextView: UIViewRepresentable {
         tv.navEditor = editor
         tv.navBlockId = block.id
         editor?.registerTV(tv, blockId: block.id)
-        // accessory 承载认领（G 线，开关关恒
-        // 摘零残留，装卸单点见 Accessory）。
-        EditorAccessoryHost.attach(tv, editor: editor)
         installWindowClaim(tv)
         tv.isScrollEnabled = false
         tv.setContentCompressionResistancePriority(
@@ -411,7 +408,6 @@ struct BlockTextView: UIViewRepresentable {
     static func dismantleUIView(_ tv: UITextView,
                                 coordinator: Coordinator) {
         if let etv = tv as? EditorTextView {
-            EditorAccessoryHost.detach(etv)
             etv.navEditor?.unregisterTV(etv)
             etv.navEditor = nil
             etv.navBlockId = nil
@@ -437,8 +433,6 @@ struct BlockTextView: UIViewRepresentable {
             etv.navEditor = editor
             etv.navBlockId = block.id
             editor?.registerTV(etv, blockId: block.id)
-            EditorAccessoryHost.attach(
-                etv, editor: editor)
             installWindowClaim(etv)
         }
         // 长按分工不在本面（259 系统单写者）：

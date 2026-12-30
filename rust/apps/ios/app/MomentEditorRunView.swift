@@ -53,9 +53,6 @@ struct RunTextView: UIViewRepresentable {
         for b in memberBlocks {
             editor?.registerTV(tv, blockId: b.id)
         }
-        // accessory 承载认领（G 线，与块面同
-        // 单点，开关关恒摘零残留）。
-        EditorAccessoryHost.attach(tv, editor: editor)
         tv.runCoordinator = coord
         installWindowClaim(tv)
         tv.isScrollEnabled = false
@@ -450,7 +447,6 @@ struct RunTextView: UIViewRepresentable {
             coordinator.edgeTitles = [:]
             etv.onLayoutSubviews = nil
             etv.runCoordinator = nil
-            EditorAccessoryHost.detach(etv)
             etv.navEditor?.unregisterTV(etv)
             etv.navEditor = nil
             etv.navBlockId = nil
@@ -467,8 +463,6 @@ struct RunTextView: UIViewRepresentable {
             for b in memberBlocks {
                 editor?.registerTV(etv, blockId: b.id)
             }
-            EditorAccessoryHost.attach(
-                etv, editor: editor)
             etv.runCoordinator = coord
             installWindowClaim(etv)
         }

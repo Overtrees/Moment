@@ -764,15 +764,11 @@ fi
 # F29-3 改判（123 件 1）：旧形态锁「附件栏零出现」（胶囊时代的反面口径）——附件条现为完成正路：
 # 锁安装单点（Accessory 文件内赋值恰一、Header/Menus 无第二安装面）+ 旧三字
 # 2026-12-15 改判：kb-accessory 对照景 sim-only 用 inputAccessoryView（MomentSimKbScenes），生产文件零残留口径不变、sim 景文件除外
-# 2026-12-30 改判（G 线，系统整替裁定 mdBar/斜杠 accessory 化、行为等价复用样式交互）：
-# inputAccessoryView 只许 MomentEditorMdBar.swift accessory 段单点安装（开关隔离默认关），
-# 其余生产文件零残留、sim 景除外；完成钮旧形态零残留不变（详锁 [432]）。
 if census @f "$SRC" 'ToolbarItemGroup' =0F 'Button("完成")' =0F 'title: "完成"' =0F \
-   && [ "$(grep -cF 'inputAccessoryView' $(ls *.swift | grep -v '^MomentSim' | grep -v '^MomentEditorMdBar.swift$') | awk -F: '{s+=$2} END {print s}')" = 0 ] \
-   && grep -qF 'inputAccessoryView' MomentEditorMdBar.swift; then
-  ok "F29-3 accessory 单点安装（开关隔离）+ 旧完成钮零残留"
+   && [ "$(grep -cF 'inputAccessoryView' $(ls *.swift | grep -v '^MomentSim') | awk -F: '{s+=$2} END {print s}')" = 0 ]; then
+  ok "F29-3 附件条整套退役（inputAccessoryView 零残留）+ 旧完成钮零残留"
 else
-  bad "F29-3 accessory 安装面或旧钮残留不符"
+  bad "F29-3 附件残留或旧钮残留不符"
 fi
 # F29-4 勾形在位：CheckmarkGlyph 为纯 Path 折线（三点 = move + 两段 addLine）、
 # 描边圆头在使用点（线宽 2.8），且无 Text 形态的完成字样被渲染（accessibilityLabel 不在此列）。
