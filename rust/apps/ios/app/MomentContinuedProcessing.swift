@@ -154,6 +154,9 @@ final class MomentContinuedProcessing:
     }
     /// 桥会话级登记 id（至多一枚，幂等）。
     private var bridgeSessionId: String?
+    /// 关开关跳过登记决策行去重（调用反复到达
+    /// 不连发淹没真问题；开关重开清零）。
+    private var liveOffLogged = false
 
     private final class Session {
         var core: ContinuedCore
@@ -245,6 +248,26 @@ final class MomentContinuedProcessing:
     /// 退；长工作在飞续期保活。
     func beginBridgeSession(renewal: Bool = false,
                             subtitle: String? = nil) {
+        // 实况开关门控 BG 系统面（2026-12-30 全面
+        // 排查缺格）：开关此前只门控自有 Activity
+        // （LiveOps.start user-off），会话照常登记、
+        // 系统岛面照显——关开关≠关岛面。关=不登
+        // 记（含续期）；开=恢复登记资格，首个实际
+        // 调用到达即登记（调用触发口径不变，不因
+        // 开开关无调用挂岛）。长操作 begin 不认此
+        // 门（用户主动任务归自有实况门）。
+        guard MomentLiveOps.liveActivityEnabled else {
+            lock.lock()
+            let logIt = !liveOffLogged
+            liveOffLogged = true
+            lock.unlock()
+            if logIt {
+                DiagLog.shared.log(.info,
+                    "CONTINUED bridge-session skip "
+                    + "reason=live-off src=continued")
+            }
+            return
+        }
         lock.lock()
         let exists = bridgeSessionId != nil
         lock.unlock()
@@ -356,6 +379,23 @@ final class MomentContinuedProcessing:
         bridgeIdleEnd = work
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 60, execute: work)
+    }
+
+    /// 实况开关写者单点回调（LiveOps
+    /// setLiveActivityEnabled 同拍调）：关=在位
+    /// 会话即刻收口（系统岛面消退）、其后登记恒
+    /// 被 begin 门拦；开=清去重、恢复登记资格。
+    func liveSwitchChanged(on: Bool) {
+        DiagLog.shared.log(.info,
+            "CONTINUED live-switch on=\(on ? 1 : 0) "
+            + "src=continued")
+        if on {
+            lock.lock()
+            liveOffLogged = false
+            lock.unlock()
+        } else {
+            endBridgeSession()
+        }
     }
 
     private func clearBridgeSession(id: String) {

@@ -903,6 +903,11 @@ final class MomentLiveOps {
     static func setLiveActivityEnabled(_ on: Bool) {
         migrateNotifyPrefs()
         UserDefaults.standard.set(on, forKey: livePrefKey)
+        // 开关同拍门控 BG 系统面：关收口在位会话、
+        // 开恢复登记资格（判据在持续处理单点，
+        // 本点只转发不另设第二判据）。
+        MomentContinuedProcessing.shared
+            .liveSwitchChanged(on: on)
     }
 
     static var liveActivityEnabled: Bool {

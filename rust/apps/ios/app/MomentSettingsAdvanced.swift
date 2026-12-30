@@ -163,6 +163,7 @@ struct SetRow: View {
 struct SettingsSubPage: View {
     let sub: SettingsView.Sub
     let library: Library
+    var bridgeInitialStatus = false
     var onRoute: ((SettingsView.Sub) -> Void)? = nil
 
     var body: some View {
@@ -185,6 +186,8 @@ struct SettingsSubPage: View {
                     onRoute?(.bridge) })
         case .bridge:
             BridgeSettingsView(
+                initialSub: bridgeInitialStatus
+                    ? .status : nil,
                 onOpenPermissions: {
                     onRoute?(.permissions) })
         case .diag:

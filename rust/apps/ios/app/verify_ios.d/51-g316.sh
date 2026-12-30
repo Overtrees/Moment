@@ -216,6 +216,39 @@ checks = {
           < open("MomentLiveOps.swift").read()
           .index("Activity.request("),
 }
+# 实况开关门控 BG 系统面（2026-12-30 全面排
+# 查缺格：开关只门控自有 Activity、待命/会话
+# 照常登记岛面照显。负对照：begin 无开关门/
+# 关开关不收口在位会话/开关写者不转发即红）
+checks["live_switch_gates_bg"] = (
+    "reason=live-off" in cont
+    and "MomentLiveOps.liveActivityEnabled" in
+        cont.split("func beginBridgeSession")[1]
+            .split("func scheduleStandbyRenewal")[0]
+    and "func liveSwitchChanged(on: Bool)" in cont
+    and "endBridgeSession()" in
+        cont.split("func liveSwitchChanged")[1]
+            .split("func clearBridgeSession")[0]
+    and "liveSwitchChanged(on: on)" in
+        open("MomentLiveOps.swift").read()
+    and "CONTINUED live-switch" in cont)
+# widgetURL 深链后台任务页（锁屏+灵动岛双面
+# 同认单源、scheme 登记、onOpenURL 入系统面
+# 队列直达 .status。负对照：任一面缺 widgetURL
+# /scheme 未登记/深链不直达子页即红）
+_app = open("MomentApp.swift").read()
+_home = open("MomentHome.swift").read()
+checks["widget_deeplink"] = (
+    widget.count(".widgetURL(liveOpsDeepLink)") >= 2
+    and "moment://background-tasks" in widget
+    and "CFBundleURLSchemes" in tail
+    and "<string>moment</string>" in tail
+    and ".onOpenURL" in _app
+    and '"background-tasks"' in _app
+    and "case backgroundTasks" in
+        open("MomentIOS27.swift").read()
+    and "openBackgroundTasks()" in _home
+    and "bridgeInitialStatus = true" in _home)
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )

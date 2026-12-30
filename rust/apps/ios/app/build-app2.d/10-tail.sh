@@ -145,6 +145,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSFaceIDUsageDescription</key><string>用于通过面容 ID 解锁应用</string>
   <key>NSLocalNetworkUsageDescription</key><string>用于在局域网内发现并连接你的其他设备</string>
   <key>NSBonjourServices</key><array><string>_moment._tcp</string></array>
+  <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.canopies.moment</string><key>CFBundleURLSchemes</key><array><string>moment</string></array></dict></array>
   <key>NSUserActivityTypes</key><array><string>com.apple.corespotlightitem</string><string>com.canopies.moment.viewNote</string></array>
   <key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>Moment</string><key>INAlternativeAppNamePronunciationHint</key><string>Moment</string></dict><dict><key>INAlternativeAppName</key><string>此刻</string><key>INAlternativeAppNamePronunciationHint</key><string>此 刻</string></dict></array>
   <key>NSCalendarsUsageDescription</key><string>用于访问你的日历</string>

@@ -35,6 +35,9 @@ final class SystemNoteBridge {
     enum Request {
         case open(id: String)
         case create(text: String?)
+        /// 实况深链直达扩展后台任务页
+        /// （widgetURL moment://background-tasks）。
+        case backgroundTasks
     }
 
     weak var library: Library?
@@ -890,6 +893,11 @@ extension ListView {
                     DiagLog.shared.log(.warn,
                         "SYS27 open missing id=\(id) src=sys27")
                 }
+            case .backgroundTasks:
+                DiagLog.shared.log(.info,
+                    "SYS27 open background-tasks "
+                    + "src=deeplink")
+                nav.openBackgroundTasks()
             case .create(let text):
                 DiagLog.shared.log(.info,
                     "SYS27 create chars="

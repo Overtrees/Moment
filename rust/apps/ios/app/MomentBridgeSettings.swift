@@ -11,6 +11,7 @@ struct BridgeSettingsView: View {
     /// 传 nil 认整页可用宽；权限页 sheet 打开
     /// 时传 sheet 实际容器宽，谓词不认整窗。
     var containerW: CGFloat? = nil
+    var initialSub: Sub? = nil // 深链初始子页
     /// 反向互链跳应用权限页（2026-12-28）：
     /// AI 权限卡底句内「应用权限」成链，
     /// 路由认设置面 onRoute 单点。
@@ -25,7 +26,15 @@ struct BridgeSettingsView: View {
     @StateObject var ui = BridgeSettingsUI()
     @ObservedObject private var pluginStore =
         BridgePluginStore.shared
-    @StateObject private var nav = BridgeNav()
+    @StateObject private var nav: BridgeNav
+    init(containerW: CGFloat? = nil,
+         initialSub: Sub? = nil,
+         onOpenPermissions: (() -> Void)? = nil) {
+        self.containerW = containerW
+        self.initialSub = initialSub
+        self.onOpenPermissions = onOpenPermissions
+        _nav = StateObject(wrappedValue:
+            BridgeNav(initial: initialSub)) }
     @ObservedObject private var duo = DuoChrome.shared
     /// 插件专属页锤子菜单三选一，默认商店；
     /// A/B/C 锤子只在插件子页自有页眉，D 右
@@ -36,7 +45,7 @@ struct BridgeSettingsView: View {
 
     final class BridgeNav: ObservableObject {
         #if MOMENT_SIM_SCREENSHOTS
-        init() {
+        init(initial: Sub? = nil) {
             switch SimScene.current {
             case "subpage-bridge-status":
                 route = .status
@@ -46,7 +55,10 @@ struct BridgeSettingsView: View {
                 route = .diag
             default: break
             }
+            if let initial { route = initial }
         }
+        #else
+        init(initial: Sub? = nil) { route = initial }
         #endif
         @Published var pluginPage: PluginPage = .store
         func open(_ sub: Sub) {

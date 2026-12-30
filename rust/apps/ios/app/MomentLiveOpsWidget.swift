@@ -235,6 +235,13 @@ private struct LiveOpRing: View {
     }
 }
 
+/// 实况点按深链单源：锁屏卡与灵动岛同认，
+/// 直达扩展「后台任务」页（主 App onOpenURL
+/// 解析 moment://background-tasks 入系统面
+/// 请求队列；scheme 登记在 Info.plist 生成点）。
+private let liveOpsDeepLink =
+    URL(string: "moment://background-tasks")
+
 struct MomentLiveOpsWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(
@@ -300,6 +307,7 @@ struct MomentLiveOpsWidget: Widget {
             .opacity(context.isStale ? 0.55 : 1)
             .liveOpsBackgroundTint(
                 LiveOpStyle.kindTint(a.opKind).opacity(0.5))
+            .widgetURL(liveOpsDeepLink)
         } dynamicIsland: { context in
             // 灵动岛：展开态三区成卡（leading 徽
             // 章 + 标题、trailing 计数或阶段图标、
@@ -430,6 +438,7 @@ struct MomentLiveOpsWidget: Widget {
                     done: s.done, total: s.total,
                     size: 22)
             }
+            .widgetURL(liveOpsDeepLink)
             .keylineTint(tint)
         }
     }

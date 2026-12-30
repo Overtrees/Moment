@@ -283,6 +283,16 @@ struct ListView: View {
         func openSettings() {
             withAnimation { dest = .settings }
         }
+        /// 深链初始子页（实况 widgetURL 直达后台
+        /// 任务）：SettingsView 构造时消费一次，
+        /// 普通打开恒 nil 不预置路由。
+        var settingsInitialSub: SettingsView.Sub?
+        var bridgeInitialStatus = false
+        func openBackgroundTasks() {
+            settingsInitialSub = .bridge
+            bridgeInitialStatus = true
+            openSettings()
+        }
         /// 编辑器转场宿主（0.9.50 呈现重构）：新建/打
         /// 开/关联打开三路呈现都经它以 UIKit push 承
         /// 载（见 MomentEditorTransition.swift）；导航
@@ -925,10 +935,21 @@ struct ListView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: Binding(
                 get: { nav.dest != nil },
-                set: { if !$0 { nav.dest = nil } })) {
+                set: { if !$0 {
+                    nav.dest = nil
+                    // 深链初始路由只消费一次：返回后
+                    // 普通打开设置不复预置子页。
+                    nav.settingsInitialSub = nil
+                    nav.bridgeInitialStatus = false
+                } })) {
                 switch nav.dest {
                 case .settings:
-                    SettingsView(library: library)
+                    SettingsView(
+                        library: library,
+                        initialSub:
+                            nav.settingsInitialSub,
+                        bridgeInitialStatus:
+                            nav.bridgeInitialStatus)
                 case nil:
                     EmptyView()
                 }

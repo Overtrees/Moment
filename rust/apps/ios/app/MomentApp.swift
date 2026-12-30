@@ -415,6 +415,25 @@ struct MomentApp: App {
                 SystemNoteBridge.shared.enqueue(
                     .open(id: id))
             }
+            // 实况深链（widgetURL）：锁屏卡/灵动岛
+            // 点按以 moment://background-tasks 回
+            // App，入系统面请求队列直达后台任务
+            // 页（冷启 pending 留存、ListView 出现
+            // 消费，与 Spotlight 同漏斗）。未知
+            // scheme/host 记行不假装处理。
+            .onOpenURL { url in
+                guard url.scheme == "moment",
+                      url.host == "background-tasks"
+                else {
+                    DiagLog.shared.log(.warn,
+                        "SYS27 deeplink unknown "
+                        + "url=\(url.absoluteString) "
+                        + "src=deeplink")
+                    return
+                }
+                SystemNoteBridge.shared.enqueue(
+                    .backgroundTasks)
+            }
             // 状态栏底层报告点（impl_statusbar_
             // native_adaptation）：开屏退出完成 /
             // 安全模式分流变化时把引擎底层对齐当

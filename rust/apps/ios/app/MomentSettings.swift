@@ -203,10 +203,23 @@ struct SectionHeader: View {
 // ── 设置页（对齐 Web SettingsView） ─────────────────
 struct SettingsView: View {
     @ObservedObject var library: Library
+    /// 深链初始子页（nil=根页）；bridgeInitial
+    /// Status 透传扩展页预置后台任务子页。
+    var initialSub: Sub? = nil
+    var bridgeInitialStatus = false
+    init(library: Library, initialSub: Sub? = nil,
+         bridgeInitialStatus: Bool = false) {
+        self.library = library
+        self.initialSub = initialSub
+        self.bridgeInitialStatus =
+            bridgeInitialStatus
+        _nav = StateObject(wrappedValue:
+            SettingsNav(initial: initialSub))
+    }
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var nav = SettingsNav()
+    @StateObject private var nav: SettingsNav
     @ObservedObject private var duo = DuoChrome.shared
     @AppStorage("lastExportTs") private var lastExportTs: Double = 0
     @AppStorage("lastEditTs") private var lastEditTs: Double = 0
@@ -235,7 +248,7 @@ struct SettingsView: View {
         #if MOMENT_SIM_SCREENSHOTS
         // 模拟器截图 harness（sim 构建专属旗，生产包
         // 不编入）：scene=recycle 时预置回收子页路由。
-        init() {
+        init(initial: Sub? = nil) {
             switch SimScene.current {
             case "recycle", "recycle-select", "recycle-confirm",
                  "subpage-recycle-dark",
@@ -257,6 +270,11 @@ struct SettingsView: View {
             case "readme-gestures", "subpage-guide": route = .guide
             default: break
             }
+            if let initial { route = initial }
+        }
+        #else
+        init(initial: Sub? = nil) {
+            route = initial
         }
         #endif
         /// 子页打开单点（fix_nav_push_animation，
@@ -659,6 +677,8 @@ struct SettingsView: View {
             set: { nav.route = $0 })) { sub in
             SettingsSubPage(sub: sub,
                             library: library,
+                            bridgeInitialStatus:
+                                bridgeInitialStatus,
                             onRoute: { nav.open($0) })
         }
         // 路由迁移打点产线已迁模型层单点
