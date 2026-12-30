@@ -28,13 +28,15 @@ def judge(seg):
           < seg.index("bridge.permission_adjust"),
       "icon_small": "size: 28" in seg
           and "size: 34" not in seg,
+      "tight_gap": "minHeight: 56" in seg
+          and "minHeight: 64" not in seg,
     }
 now = judge(seg)
-old = judge(seg + " PermExclusionBadge size: 34"
+old = judge(seg + " PermExclusionBadge size: 34 minHeight: 64"
     " bridge.scope_on bridge.scope_off")
 bad = [k for k, v in now.items() if not v]
 neg = (old["no_badge"] or old["icon_small"]
-    or old["no_status_word"])
+    or old["no_status_word"] or old["tight_gap"])
 print("BAD" if bad or neg else "OK", bad)
 PYEOF
 )

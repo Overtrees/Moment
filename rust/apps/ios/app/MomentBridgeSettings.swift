@@ -506,7 +506,7 @@ struct BridgeSettingsView: View {
     }
     /// AI 权限卡 D 方案：2×2 圆勾+除外小字。
     private var permissionGrid: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             // 未配对空态常驻；配对调整钮在底行。
             if !bridge.isPaired {
                 Text(Lang.t("bridge.scopes_none"))
@@ -515,7 +515,7 @@ struct BridgeSettingsView: View {
                     .foregroundStyle(T.textSecondary)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 permCell(.eye, "read", .lock)
                 permCell(.pencil, "write", .lock)
                 permCell(.wrench, "ops", .none)
@@ -593,7 +593,7 @@ struct BridgeSettingsView: View {
             // 状态只认圆勾，不加状态词（21:04）。
             PermGrantCheck(granted: granted)
         }
-        .frame(maxWidth: .infinity, minHeight: 64,
+        .frame(maxWidth: .infinity, minHeight: 56,
                alignment: .leading)
         .padding(.horizontal, 12)
         // 格内中性淡染底，未授更淡。
