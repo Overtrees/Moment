@@ -4,6 +4,7 @@
 // 键盘帧 kbHeight+kbCapsuleGap、遮挡占位认
 // mdBarInsetSpacer（287 W11 整替，extension
 // EditorView）。
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
@@ -370,37 +371,6 @@ enum EditorAccessoryMode: String {
     /// 滚同旧），下限 160 同旧翻转阈值。
     static func slashMaxH(winH: CGFloat) -> CGFloat {
         min(320, max(160, winH * 0.5))
-    }
-}
-
-extension EditorView {
-    /// accessory 门面构造：共享 editor/ui
-    /// 真源（slashPanelH 实测回写、呈现谓词
-    /// 同账），字号度量由 accessory 根视图
-    /// ScaledMetric 喂入（门面不在视图层级、
-    /// 自身 ScaledMetric 不更新，喂入值即根
-    /// 视图已缩放值，动态字号同账）。
-    init(accessoryEditor editor: EditorModel,
-         ui sharedUI: EditorUI,
-         metrics: [CGFloat]?) {
-        self.init(editor: editor)
-        _ui = StateObject(wrappedValue: sharedUI)
-        if let m = metrics, m.count == 7 {
-            _f10 = ScaledMetric(wrappedValue: m[0],
-                                relativeTo: .caption2)
-            _f11 = ScaledMetric(wrappedValue: m[1],
-                                relativeTo: .caption2)
-            _f12 = ScaledMetric(wrappedValue: m[2],
-                                relativeTo: .caption)
-            _f13 = ScaledMetric(wrappedValue: m[3],
-                                relativeTo: .footnote)
-            _f14 = ScaledMetric(wrappedValue: m[4],
-                                relativeTo: .body)
-            _f20 = ScaledMetric(wrappedValue: m[5],
-                                relativeTo: .title3)
-            _f28 = ScaledMetric(wrappedValue: m[6],
-                                relativeTo: .title)
-        }
     }
 }
 

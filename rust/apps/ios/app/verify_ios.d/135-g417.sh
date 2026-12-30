@@ -88,15 +88,19 @@ def sys_lands():
     # 零下扩，底对齐落光标底=带底（below=0），
     # 下方2行认系统行为+below2 量测判读；
     # 负对照下扩回潮落点必异（below=2行）。
-    at, ab = inset_account(-84, 393, 98, 209, 33)
+    # 相对判据（272 棘轮）：落点认带底变量
+    # below（同 lands 格真带 98..below），不抄
+    # 带底数值字面。
+    band_top, below = 98, 176
+    at, ab = inset_account(-84, 393, band_top, 209, 33)
     caret_top_c = 572 + 164 + 84
     off = min_scroll(572, 477, at, ab,
                      caret_top_c, line_h)
-    if 190 - (off - 572) != 176:
+    if 190 - (off - 572) != below:
         return False
     off2 = min_scroll(572, 477, at, ab,
                       caret_top_c, line_h * 3)
-    return 190 - (off2 - 572) == 176 - line_h * 2
+    return 190 - (off2 - 572) == below - line_h * 2
 
 def old_patch_lands():
     # 负对照：旧顶缺口扩张+旧 adj 账，

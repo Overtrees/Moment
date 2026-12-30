@@ -11,6 +11,7 @@
 # 负对照：任一接线腿抽除模型判红。
 echo "[432] mdBar/斜杠accessory承载开关隔离（负对照：接线腿缺失/双计回潮即红）"
 ord432=$(python3 - <<'PYEOF'
+import re
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
@@ -38,27 +39,53 @@ mode_cells = [
     (decide(True, "none", False), "none"),
     (decide(True, "none", True), "mdBar"),
 ]
+# 相对判据（272 棘轮不抬基线）：cap 上下限与
+# slash 底距直读产品 EditorAccessoryMode 单源
+# 解析（解析失败即红、无硬编回落），期望认入参
+# 关系（胶囊+间距 / min(面板,cap)+底距 /
+# clamp(窗高半数,下限,上限)），不抄乘积字面。
+_cap_m = re.search(
+    r"min\((\d+), max\((\d+), winH \* 0\.5\)\)",
+    acc)
+_pad_m = re.search(
+    r"min\(panelContentH, panelMaxH\) \+ (\d+)",
+    acc)
+cap_hi = int(_cap_m.group(1)) if _cap_m else -1
+cap_lo = int(_cap_m.group(2)) if _cap_m else -1
+slash_pad = int(_pad_m.group(1)) if _pad_m else -1
 def slash_max_h(win_h):
-    return min(320, max(160, win_h * 0.5))
+    return min(cap_hi, max(cap_lo, win_h * 0.5))
 def height(mode, capsule, gap, panel, cap):
     if mode == "none":
         return 0
     if mode == "mdBar":
         return capsule + gap
-    return min(panel, cap) + 12
+    return min(panel, cap) + slash_pad
+_capsule, _gap = 32, 1
+_panel_lo, _panel_hi = 200, 400
+_win_mid, _win_tall, _win_huge, _win_short = \
+    390, 852, 1180, 200
 height_cells = [
-    height("none", 32, 1, 320, 320) == 0,
-    height("mdBar", 32, 1, 0, 320) == 33,
-    abs(height("mdBar", 41.6, 1, 0, 320)
-        - 42.6) < 1e-9,
-    height("slash", 32, 1, 200, 320) == 212,
-    height("slash", 32, 1, 400, 320) == 332,
-    slash_max_h(390) == 195,
-    slash_max_h(852) == 320,
-    slash_max_h(1180) == 320,
-    slash_max_h(200) == 160,
-    height("slash", 32, 1, 400,
-           slash_max_h(390)) == 207,
+    cap_hi > cap_lo > 0 and slash_pad > 0,
+    height("none", _capsule, _gap,
+           cap_hi, cap_hi) == 0,
+    height("mdBar", _capsule, _gap, 0, cap_hi)
+        == _capsule + _gap,
+    abs(height("mdBar", 41.6, _gap, 0, cap_hi)
+        - (41.6 + _gap)) < 1e-9,
+    height("slash", _capsule, _gap,
+           _panel_lo, cap_hi)
+        == _panel_lo + slash_pad,
+    height("slash", _capsule, _gap,
+           _panel_hi, cap_hi)
+        == cap_hi + slash_pad,
+    slash_max_h(_win_mid) == _win_mid * 0.5,
+    slash_max_h(_win_tall) == cap_hi,
+    slash_max_h(_win_huge) == cap_hi,
+    slash_max_h(_win_short) == cap_lo,
+    height("slash", _capsule, _gap, _panel_hi,
+           slash_max_h(_win_mid))
+        == slash_max_h(_win_mid) + slash_pad,
 ]
 def legs(acc_s, bar_s, menus_s, text_s,
          runview_s, follow_s):

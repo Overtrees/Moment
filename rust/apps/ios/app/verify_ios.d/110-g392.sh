@@ -81,7 +81,59 @@ need 'noteUserScrollGesture' "MomentEditorHotZone.swift" '逐栏手动记账'
 need 'seg.range.location' "MomentEditorCaretFollow.swift" '段末 marked 派生'
 need 'refreshPanelAnchorAfterResize' "MomentEditorScrollRestore.swift" '面板锚滚动跟随'
 need 'col-tail' "MomentEditorModelMd.swift" '栏尾点按不跳栏'
-need '零长范围' "MomentEditorTextView.swift" '空段全选不回落'
+# 改判（2026-12-30 D 线全选系统化血统）：旧锚
+# 为注释字面「零长范围」，D 线重写 selectAll
+# 注释删锚而行为保留——系统档认整宿主 super、
+# 现行档 scope 赋值无 length 把关（零长空段
+# 同认不回落）。改锁行为序位+模型，注释改写
+# 不再误红；负对照：scope 增 length 把关或摘
+# 系统档分支，检测器必判异。
+ord392sel=$(python3 - <<'PYEOF'
+def code(p):
+    return "\n".join(
+        ln for ln in open(p).read().split("\n")
+        if not ln.lstrip().startswith("//"))
+tv = code("MomentEditorTextView.swift")
+i = tv.find("override func selectAll")
+j = tv.find("override func deleteBackward", i)
+seg = tv[i:j] if 0 <= i < j else ""
+def detector(s):
+    order = [s.find("markedTextRange != nil"),
+             s.find("SystemBehaviorGate.on"),
+             s.find("onSelectAllScope?"),
+             s.find("selectedRange = scope")]
+    return all(x >= 0 for x in order) \
+        and order == sorted(order) \
+        and "clearFocusSelectAll" in s \
+        and s.count("super.selectAll(sender)") >= 2 \
+        and "scope.length >" not in s \
+        and "scope.length !=" not in s
+def decide(sys_on, scope_len, host_len):
+    if sys_on or scope_len is None:
+        return host_len
+    return scope_len
+host = 900
+model = decide(True, 0, host) == host \
+    and decide(False, 0, host) == 0 \
+    and decide(False, None, host) == host \
+    and decide(False, host // 3, host) == host // 3
+mut_gate = seg.replace(
+    "scope.location + scope.length",
+    "scope.length > 0 && scope.location "
+    "+ scope.length")
+mut_sys = seg.replace(
+    "SystemBehaviorGate.on", "false")
+ok392 = detector(seg) and model \
+    and not detector(mut_gate) \
+    and not detector(mut_sys)
+print("SEL392 OK" if ok392 else "SEL392 FAIL")
+PYEOF
+)
+if [ "$ord392sel" = "SEL392 OK" ]; then
+  ok "392 空段全选不回落（D改判：系统档整宿主/现行零长scope同认，length把关回潮负对照）"
+else
+  bad "392 空段全选行为锁未过：$ord392sel"
+fi
 need 'atomEdit == nil' "MomentEditorModelSlashDetect.swift" '原子面板期斜杠守卫'
 need 'paste-blocks' "../../web/src/editor/js/canvas.js" 'Web 块粘贴删选区'
 need 'mn-kb-h' "../../web/src/editor/js/apply.js" 'Web 原子面板认键盘带'

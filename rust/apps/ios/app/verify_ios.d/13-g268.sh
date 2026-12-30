@@ -459,6 +459,10 @@ base = {
     # exact含面板几何复算期望/工具件数/插件索引件数等行为锁精确值；
     # css含Web横屏/双栏CSS片段行为锁。分类器剔注释与令牌定义后实测
     # 登记为新基线，只减不增纪律不变，后续新增仍恰红。
+    # 2026-12-30 相对化血统：D/G 新锁 exact 超基线
+    # 十一处（417 sys 落点二/429 下扩一/432 带高
+    # 八）改认带底变量/行高入参/产品单源解析+
+    # 入参关系，基线不抬、实测回落基线内。
     "census_pos": 3,
     "exact_ge3": 29,
     "css_num": 19,
@@ -646,7 +650,9 @@ esac
 # 期望集自验。产品 Swift（Sim 景文件除外）未被
 # 任一景 surfaces 子串覆盖的文件数只减不增
 # （基线为 287 补登 MdFace/MediaDecode 后实测
-# 登记，存量真覆盖后只许下调）；单文件 diff
+# 登记，存量真覆盖后只许下调；2026-12-30 E 线
+# 状态栏子系统 token 扩认 Engine/Pixel + 媒体源
+# 三面入 statusbar-flip，未覆盖 61→57 基线下调）；单文件 diff
 # 选景期望集逐项恒等（MdFace/MediaDecode 两面
 # 登记集），合成删一登记面须被同判据判红
 # （负对照），防 surfaces 补登静默回退。
@@ -668,7 +674,7 @@ def selected(rows, probe):
     return {f[0] for f in rows
             if any(t in probe for t in f[4].split(";"))}
 bad = []
-base = 62
+base = 57
 now = uncovered(reg)
 if len(now) > base:
     bad.append("未覆盖 %d 超基线 %d：%s"

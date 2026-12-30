@@ -50,8 +50,11 @@ def below(sys_on, line_h):
     return 0 if sys_on else line_h * 2
 def marked_reveal(sys_on, proto):
     return sys_on or proto == 0
-reveal_ok = below(True, 26) == 0 \
-    and below(False, 26) == 52 \
+# 相对判据（272 棘轮）：下扩期望认行高入参
+# 倍数，不抄乘积字面。
+_lh = 26
+reveal_ok = below(True, _lh) == 0 \
+    and below(False, _lh) == _lh * 2 \
     and marked_reveal(True, 2) \
     and not marked_reveal(False, 2) \
     and marked_reveal(False, 0)

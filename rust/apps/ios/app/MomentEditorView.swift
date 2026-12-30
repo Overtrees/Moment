@@ -94,43 +94,29 @@ struct EditorView: View {
     // 链接/草稿字段焦点态归 EditorUI 盒
     // （@State 宏插件缺失口径，线N收口）。
     // 字号走 ScaledMetric 相对缩放（基准与既有定值逐值一致）。
-    @ScaledMetric(relativeTo: .caption2)
-    var f10: CGFloat = 10
-    @ScaledMetric(relativeTo: .caption)
-    var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .body)
-    var f14: CGFloat = 14
-    @ScaledMetric(relativeTo: .title)
-    var f28: CGFloat = 28
-    @ScaledMetric(relativeTo: .title2)
-    var f22: CGFloat = 22
-    @ScaledMetric(relativeTo: .title3)
-    var f19: CGFloat = 19
+    @ScaledMetric(relativeTo: .caption2) var f10: CGFloat = 10
+    @ScaledMetric(relativeTo: .caption) var f12: CGFloat = 12
+    @ScaledMetric(relativeTo: .body) var f14: CGFloat = 14
+    @ScaledMetric(relativeTo: .title) var f28: CGFloat = 28
+    @ScaledMetric(relativeTo: .title2) var f22: CGFloat = 22
+    @ScaledMetric(relativeTo: .title3) var f19: CGFloat = 19
     // 字形封顶同源度量（impl_dt_layout_resilience）：
     // f20 供斜杠行/菜单行图标封顶（槽 24）、f17 供
     // 双栏行图标封顶（槽 24）、f34 为导出徽章盒
     // （随徽章字 caption2 同源缩放，默认档恒 34）；
     // 均默认档逐值不变。注：菜单/导出面板/双栏行
     // 实属 EditorView 作用域（DT 批 §6 归属口径）。
-    @ScaledMetric(relativeTo: .title3)
-    var f20: CGFloat = 20
-    @ScaledMetric(relativeTo: .body)
-    var f17: CGFloat = 17
-    @ScaledMetric(relativeTo: .caption2)
-    var f34: CGFloat = 34
-    @ScaledMetric(relativeTo: .body)
-    var f18: CGFloat = 18
-    @ScaledMetric(relativeTo: .caption2)
-    var f11: CGFloat = 11
-    @ScaledMetric(relativeTo: .caption2)
-    var f9: CGFloat = 9
+    @ScaledMetric(relativeTo: .title3) var f20: CGFloat = 20
+    @ScaledMetric(relativeTo: .body) var f17: CGFloat = 17
+    @ScaledMetric(relativeTo: .caption2) var f34: CGFloat = 34
+    @ScaledMetric(relativeTo: .body) var f18: CGFloat = 18
+    @ScaledMetric(relativeTo: .caption2) var f11: CGFloat = 11
+    @ScaledMetric(relativeTo: .caption2) var f9: CGFloat = 9
     // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .footnote)
-    var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .footnote) var f13: CGFloat = 13
     // bgSheet/导出面板/菜单行的 subheadline 语
     // 义点喂点（fix_dynamic_type_follow 补声明）。
-    @ScaledMetric(relativeTo: .subheadline)
-    var f15: CGFloat = 15
+    @ScaledMetric(relativeTo: .subheadline) var f15: CGFloat = 15
     // 大屏铬面缩放观察（DuoChrome 单点令牌）。
     @ObservedObject var duoChrome = DuoChrome.shared
 
@@ -152,6 +138,21 @@ struct EditorView: View {
             forTitle: editor.title,
             excludeId: editor.item.id)
         _ui = StateObject(wrappedValue: ui)
+    }
+
+    /// accessory 门面构造（G 线，置本体同文件使 private backing 合法）：共享
+    /// editor/ui 真源，字号度量由 accessory 根视图 ScaledMetric 喂入同账。
+    init(accessoryEditor editor: EditorModel, ui sharedUI: EditorUI, metrics: [CGFloat]?) {
+        self.init(editor: editor)
+        _ui = StateObject(wrappedValue: sharedUI)
+        guard let m = metrics, m.count == 7 else { return }
+        _f10 = ScaledMetric(wrappedValue: m[0], relativeTo: .caption2)
+        _f11 = ScaledMetric(wrappedValue: m[1], relativeTo: .caption2)
+        _f12 = ScaledMetric(wrappedValue: m[2], relativeTo: .caption)
+        _f13 = ScaledMetric(wrappedValue: m[3], relativeTo: .footnote)
+        _f14 = ScaledMetric(wrappedValue: m[4], relativeTo: .body)
+        _f20 = ScaledMetric(wrappedValue: m[5], relativeTo: .title3)
+        _f28 = ScaledMetric(wrappedValue: m[6], relativeTo: .title)
     }
 
     // EditorUI 状态类已按功能迁 MomentEditorUI.swift

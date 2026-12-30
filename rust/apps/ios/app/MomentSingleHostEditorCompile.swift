@@ -89,7 +89,7 @@ enum SingleHostEditorCompile {
         return s
     }
 
-    static func compile(
+    @MainActor static func compile(
         editor: EditorModel, slice: Range<Int>,
         textWidth: CGFloat, dark: Bool) -> Result {
         let sig = signature(
@@ -143,7 +143,7 @@ enum SingleHostEditorCompile {
         }
     }
 
-    private static func build(
+    @MainActor private static func build(
         editor: EditorModel, slice: Range<Int>,
         textWidth: CGFloat, dark: Bool,
         sig: String) -> Result {
@@ -236,7 +236,7 @@ enum SingleHostEditorCompile {
     /// 观感与现行逐面同源）；语言环境显式
     /// 注入（离屏渲染无祖先环境）。栅格失
     /// 败/高异常整篇回退，不呈半面。
-    private static func faceSegment(
+    @MainActor private static func faceSegment(
         editor: EditorModel, block: BlockState,
         textWidth: CGFloat) throws
         -> NSAttributedString {
@@ -279,7 +279,7 @@ enum SingleHostEditorCompile {
         return seg
     }
 
-    private static func raster<V: View>(
+    @MainActor private static func raster<V: View>(
         _ view: V, width: CGFloat) -> UIImage? {
         let renderer = ImageRenderer(
             content: view

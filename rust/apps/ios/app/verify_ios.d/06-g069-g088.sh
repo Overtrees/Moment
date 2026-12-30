@@ -788,12 +788,22 @@ SA78SHEETS=(showGalleryAddPicker showGalleryReplacePicker showBgImagePicker show
 # 改判（2026-12-27 锁定批，同 SB-17）：MomentApp
 # 裸式恰二逐名——根容器满幅 + 隐私遮屏 overlay
 # 满幅；选图 sheet 六面在 EVIEWALL 不变。
+# 改判（2026-12-30 G 线 accessory 化血统）：
+# EditorAccessoryRootView 独立 hosting 承载于
+# inputAccessoryView，根视图横向内距自认
+# duoChrome.insets、纵向贴键盘顶，裸式恰一
+# 满幅防 accessory 宿主安全区双计（与选图
+# sheet 独立呈现语境同类）。期望相对化：EVIEW
+# 裸式 = 选图 sheet 登记集 + accessory 根登记
+# （根结构在位且其文件裸式恰一），他处新增
+# 裸式总量恒等破裂即红、摘根裸式文件计数即红。
 ha_sa78=$((1 + $(grep -c 'NoteLockPrivacyShieldView()' "$SRC")))
 if census @f "$SRC" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "=$ha_sa78" 'NoteLockPrivacyShieldView()' P \
    && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =1W @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1 \
+   && census @f MomentEditorMdBar.swift 'struct EditorAccessoryRootView' =1 '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 \
    && allIn "$EVIEWALL" "${SA78SHEETS[@]}" \
-   && [ "$(grep -cE '^[[:space:]]*\.ignoresSafeArea\(\)[[:space:]]*$' "$EVIEWALL")" -eq "${#SA78SHEETS[@]}" ]; then
-  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + 键盘 1 / 开屏宿主裸 1 + container 1）"
+   && [ "$(grep -cE '^[[:space:]]*\.ignoresSafeArea\(\)[[:space:]]*$' "$EVIEWALL")" -eq "$(( ${#SA78SHEETS[@]} + 1 ))" ]; then
+  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + accessory 根 1 + 键盘 1 / 开屏宿主裸 1 + container 1）"
 else
   bad "SA78-3 ignoresSafeArea 点位漂移（app=$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEWALL") )) kb=$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL") host=$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift))"
 fi
