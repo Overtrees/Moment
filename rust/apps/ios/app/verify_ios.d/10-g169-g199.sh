@@ -599,13 +599,14 @@ if census @f "$LIVEOPS" 'activityStateUpdates' =1 'private func reconcileSystemE
 else
   bad "LA177-2 系统侧结束接线漂移（activityStateUpdates=$(grep -c 'activityStateUpdates' "$LIVEOPS") reconcile=$(grep -c 'reconcileSystemEnded' "$LIVEOPS"))"
 fi
-# LA177-3 relevanceScore 定值锁（设计 §5.5）：常量单点 50 恰一、三处 ActivityContent
+# LA177-3 relevanceScore 分档锁（设计 §5.5，2026-12-30 全面排查改判 kind 分档）：派生单点恰一、三处 ActivityContent
 # 同值写入恰三（start/update/end——漏一处即在内容整体替换下回落 0，本线变异负对照实测摘一处恰红，
 # 见报告 §五）。
-if census @f "$LIVEOPS" 'static let relevanceScore: Double = 50' =1 \
-   'relevanceScore: Self.relevanceScore)' =1 \
-   && [ "$(cntF 'Self.relevanceScore' "$LIVEOPS")" -eq $(( $(cntF 'relevanceScore: Self.relevanceScore),' "$LIVEOPS") + $(grep -cE '^[[:space:]]*Self\.relevanceScore\)\)' "$LIVEOPS") + $(grep -cE '^[[:space:]]*Self\.relevanceScore\),' "$LIVEOPS") )) ]; then
-  ok "LA177-3 relevanceScore 50 单点 + 三处同值写入"
+if census @f "$LIVEOPS" 'static func relevanceScore(' P \
+   'case .export, .restore: return 60' P 'case .bridge: return 40' P \
+   && [ "$(cntF 'Self.relevanceScore(' "$LIVEOPS")" -gt 2 ] \
+   && [ "$(cntF 'context.isStale ? 0.55 : 1' MomentLiveOpsWidget.swift)" -gt 1 ]; then
+  ok "LA177-3 relevanceScore kind分档单点 + 三处同源写入 + 陈旧态降透明双面"
 else
   bad "LA177-3 relevanceScore 写入漂移（常量=$(grep -c 'static let relevanceScore' "$LIVEOPS") 写入=$(grep -c 'Self.relevanceScore' "$LIVEOPS"))"
 fi

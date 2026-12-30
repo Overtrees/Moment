@@ -294,6 +294,10 @@ struct MomentLiveOpsWidget: Widget {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
+            // 陈旧态（staleDate 过期未更新）：整卡
+            // 降透明示数据已旧，不冒充实时进度
+            // （2026-12-30 全面排查补格）。
+            .opacity(context.isStale ? 0.55 : 1)
             .liveOpsBackgroundTint(
                 LiveOpStyle.kindTint(a.opKind).opacity(0.5))
         } dynamicIsland: { context in
@@ -382,6 +386,7 @@ struct MomentLiveOpsWidget: Widget {
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
                     .padding(.top, 4)
+                    .opacity(context.isStale ? 0.55 : 1)
                 }
             } compactLeading: {
                 LiveOpRing(

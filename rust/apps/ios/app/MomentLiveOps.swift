@@ -77,6 +77,21 @@ final class MomentLiveOps {
     /// activity_chain_audit 补齐：原三处皆漏）。
     static let relevanceScore: Double = 50
 
+    /// 相关性按 kind 分档（2026-12-30 全面排
+    /// 查）：多实况并存系统只显一枚紧凑面，
+    /// 用户主动长操作（导出/恢复）压过桥待命
+    /// 类呈现；桥按次工作居中。单点派生，
+    /// start/update/end 同认此函数不散写。
+    static func relevanceScore(
+        for kind: LiveOpKind) -> Double {
+        switch kind {
+        case .export, .restore: return 60
+        case .plugin: return 55
+        case .scenario, .bridgeOp: return 50
+        case .bridge: return 40
+        }
+    }
+
     private struct Session {
         var kind: LiveOpKind
         var title: String
@@ -232,7 +247,8 @@ final class MomentLiveOps {
                     state: state,
                     staleDate: Date()
                         .addingTimeInterval(600),
-                    relevanceScore: Self.relevanceScore),
+                    relevanceScore: Self.relevanceScore(
+                            for: kind)),
                 pushType: nil)
             let id = activity.id
             sessions[id] = Session(
@@ -317,7 +333,8 @@ final class MomentLiveOps {
                         staleDate: Date()
                             .addingTimeInterval(600),
                         relevanceScore:
-                            Self.relevanceScore))
+                            Self.relevanceScore(
+                                for: s.kind)))
             }
         }
         #endif
@@ -366,7 +383,8 @@ final class MomentLiveOps {
                     ActivityContent(
                         state: state, staleDate: nil,
                         relevanceScore:
-                            Self.relevanceScore),
+                            Self.relevanceScore(
+                                for: s.kind)),
                     dismissalPolicy: dismissal)
             }
         }
