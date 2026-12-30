@@ -8,7 +8,7 @@
 # segment_budget_scenes: audit=40 core=16
 # 单步景数上限（线 C 可观测性，WORKFLOW §4.6）：scenes 两段并行 job 的注册表定义段景数上限——audit 段认全量回退轮 L1 审计集（level=L1 且 core=0 且非 matrix，现行 37），core 段认回退核心集（core=1 加 recycle 截图景，现行 11）；上限留小幅余量，超限静态门 [268] 腿六红，须先拆段或经裁定抬上限，不得静默涨步。定向 diff 集与 full_matrix 手动全集非注册表定义集，超限只在 summary 登记警告。
 home	iphone	1	120	rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentApp.swift;rust/apps/ios/app/MomentSplashHost;rust/apps/ios/app/MomentStatusBar;scripts/launch_content_scan.py;rust/apps/ios/app/MomentMediaDecode	-	done	L2
-editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentMdFace;rust/apps/ios/app/MomentSingleHostEditor	-	done	NL
+editor-mix	iphone	1	120	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentMdFace	-	done	NL
 home-search-hit	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome;scripts/kb_pixel_scan.py;rust/apps/ios/app/MomentSimScenes	-	done	NL
 sys27-spotlight	iphone	1	300	rust/apps/ios/app/MomentIOS27.swift;rust/apps/ios/app/MomentSpotlight.swift;rust/apps/ios/app/MomentSpotlightScene.swift;rust/apps/ios/app/MomentSimScenes	-	done	L1
 home-search-empty	iphone	1	120	rust/apps/ios/app/MomentHomeHeader;rust/apps/ios/app/MomentDuoRail;rust/apps/ios/app/MomentHome;rust/apps/ios/app/MomentSimScenes	-	done	NL
@@ -145,7 +145,7 @@ bridge-scenario-multiselect-export	iphone	0	600	rust/apps/ios/app/MomentSimScene
 scheme-toggle-home	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentHomeGrid	-	done	NL
 scheme-toggle-settings	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings	-	done	NL
 scheme-toggle-subpage	iphone	0	240	rust/apps/ios/app/MomentTokens;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettingsAdvanced	-	done	NL
-scroll-restore-wide	ipad	0	300	rust/apps/ios/app/MomentEditorScrollRestore;rust/apps/ios/app/MomentEditorViewContent;rust/apps/ios/app/MomentSimSettle;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentScrollArm;rust/apps/ios/app/MomentSingleHostProto;rust/apps/ios/app/MomentSingleHostCompile;rust/apps/ios/app/MomentSingleHostFace;rust/apps/ios/app/MomentEditorHotZone;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentBridgeSettingsTools;rust/apps/ios/app/MomentGlass;rust/apps/ios/app/MomentMdFaceTokens;rust/apps/ios/app/MomentMdFace	-	done	L2
+scroll-restore-wide	ipad	0	300	rust/apps/ios/app/MomentEditorScrollRestore;rust/apps/ios/app/MomentEditorViewContent;rust/apps/ios/app/MomentSimSettle;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentScrollArm;rust/apps/ios/app/MomentSingleHostFace;rust/apps/ios/app/MomentEditorHotZone;rust/apps/ios/app/MomentEditorUI;rust/apps/ios/app/MomentEditorView;rust/apps/ios/app/MomentBridgeSettingsTools;rust/apps/ios/app/MomentGlass;rust/apps/ios/app/MomentMdFaceTokens;rust/apps/ios/app/MomentMdFace	-	done	L2
 atom-all-b	iphone	0	600	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimNext;rust/apps/ios/app/MomentSimAuditMd;rust/apps/ios/app/MomentMdFace	-	done	NL
 audit-md-lift	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimAuditMd	-	done	NL
 caret-blank	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
@@ -155,6 +155,5 @@ headings	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/Moment
 imgtext-sheet-kb-dark	iphone	0	600	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimKbScenes	-	done	NL
 substitutes	iphone	0	240	rust/apps/ios/app/MomentEditor;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
 table-heading	iphone	0	240	rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentMdFace;rust/apps/ios/app/MomentSimScenes	-	screenshot	NL
-wave0-proto	iphone	0	600	rust/apps/ios/app/MomentSimWatchdog;rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSingleHostProto;rust/apps/ios/app/MomentSingleHostCompile;rust/apps/ios/app/MomentEditorScrollRestore;rust/apps/ios/app/MomentGlass;rust/apps/ios/app/MomentEditorCompose;rust/apps/ios/app/MomentEditorText;rust/apps/ios/app/MomentScrollArm;rust/apps/ios/app/MomentHomePerf	-	done	L2
 md-single-host-dark	iphone	0	240	rust/apps/ios/app/MomentMdPreviewView;rust/apps/ios/app/MomentSingleHostFace	-	screenshot	NL
 md-single-host-light	iphone	0	240	rust/apps/ios/app/MomentMdPreviewView;rust/apps/ios/app/MomentSingleHostFace	-	screenshot	NL

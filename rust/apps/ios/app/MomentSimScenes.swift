@@ -109,7 +109,6 @@ extension ListView {
                 case "selfverify-editor-landscape": openSelfVerifyEditorLandscapeScene()
                 case "selfverify-editor-duoportrait": openSelfVerifyEditorDuoPortraitScene()
                 case "scroll-restore-wide": openScrollRestoreWideScene()
-                case "wave0-proto": openWave0ProtoScene()
                 case "md-single-host-dark",
                      "md-single-host-light":
                     // B 线开态深浅同景：MD 预览
