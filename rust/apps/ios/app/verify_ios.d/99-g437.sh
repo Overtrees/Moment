@@ -40,6 +40,11 @@ checks = {
   "link_skeleton_symmetric":
       'i.status == "loading" && !i.url.isEmpty' in kind
       and "骨架对称" in blocks,
+  "subtitle_missing_collapses":
+      "if !subtitleText.isEmpty" in card
+      and "if !subtitle.is_empty()" in blocks
+      and "行高塌陷不留空行" in read(
+          "../../../../docs/CARD-LAYOUT.md"),
   "subtitle_author_only":
       "副题只认作者" in card and "副题只认作者" in blocks,
 }
