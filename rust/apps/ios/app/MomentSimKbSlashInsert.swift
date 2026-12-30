@@ -226,13 +226,28 @@ extension AuditMdRunner {
             self.ed.editingBlockId = nil
             self.ed.focusBlockId = nil
         }
-        stepWait(10, {
-            (self.ed.tvForBlock("kbr-target")?
-                .window?.bounds.width ?? 0)
-                > (self.ed.tvForBlock("kbr-target")?
-                    .window?.bounds.height ?? 1)
-                && self.ed.tvForBlock("kbr-target")?
-                    .window != nil
+        // 横屏请求须重试至落定：0.9s 首请时开屏
+        // 方向门仍锁竖屏（splashActive 窄屏掩码
+        // portrait），单发请求被系统拒且不补发，
+        // 景恒竖屏量测假红（CI 763faded 实证：
+        // 截图竖屏、target tv=nil、tap 坐标空）。
+        // 轮询内未横即重请，开屏退场后落定。
+        stepWait(15, {
+            let win = self.ed.tvForBlock("kbr-target")?
+                .window
+            if let win,
+               win.bounds.width > win.bounds.height {
+                return true
+            }
+            if let ws = UIApplication.shared
+                .connectedScenes.compactMap({
+                    $0 as? UIWindowScene
+                }).first {
+                ws.requestGeometryUpdate(
+                    .iOS(interfaceOrientations:
+                            .landscapeRight)) { _ in }
+            }
+            return false
         }) { ok in
             guard ok,
                   let tv = self.ed
@@ -315,12 +330,15 @@ extension AuditMdRunner {
                 }
                 self.flushAuditLines()
             }
-            stepWait(120, { !bid.isEmpty
-                && (self.ed.editingBlockId == bid
-                    || self.ed.focusBlockId == bid)
+            // bid 空为终局（坐标行已记 missing
+            // FAIL），快失败不空等 120s 预算。
+            stepWait(120, { bid.isEmpty
+                || self.ed.editingBlockId == bid
+                || self.ed.focusBlockId == bid
             }) { ok in
                 self.log("kbreveal \(spec.tag)tapped"
-                    + " ok=\(ok ? 1 : 0) bid=\(bid)")
+                    + " ok=\(ok && !bid.isEmpty ? 1 : 0)"
+                    + " bid=\(bid)")
                 self.flushAuditLines()
             }
             step(1.5) { self.kbRevealMeasure(spec.tag) }
@@ -383,12 +401,12 @@ extension AuditMdRunner {
                 }
                 self.flushAuditLines()
             }
-            stepWait(120, { !tailBid.isEmpty
-                && (self.ed.editingBlockId == tailBid
-                    || self.ed.focusBlockId == tailBid)
+            stepWait(120, { tailBid.isEmpty
+                || self.ed.editingBlockId == tailBid
+                || self.ed.focusBlockId == tailBid
             }) { ok in
                 self.log("kbreveal tail\(round)tapped"
-                    + " ok=\(ok ? 1 : 0)")
+                    + " ok=\(ok && !tailBid.isEmpty ? 1 : 0)")
                 self.flushAuditLines()
             }
             step(1.2) {

@@ -1494,10 +1494,14 @@ jobs:
                 bounded "$SIM_EVIDENCE_SHOT_BUDGET" xcrun simctl io "$UDID" screenshot "sim-iphone-${scene}-tapped.png" || true
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               kb-reveal-landscape)
-                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbreveal target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
+                # 坐标行认 "target x=" 精确形：FAIL 行
+                # "target tv=nil FAIL" 含 target 子串，
+                # 旧 grep 误认终局行抽空坐标空点
+                # （CI 763faded 实证）。
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -q -a "kbreveal target x=" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
-                TX=$(grep -a -m 1 "kbreveal target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
-                TY=$(grep -a -m 1 "kbreveal target" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
+                TX=$(grep -a -m 1 "kbreveal target x=" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*x=([0-9]+).*/\1/')
+                TY=$(grep -a -m 1 "kbreveal target x=" "$CONTAINER/Documents/audit-md-${scene}.txt" | sed -E 's/.*y=([0-9]+).*/\1/')
                 echo "idb tap $TX $TY"
                 export PATH=/tmp/idbvenv/bin:$PATH
                 idb ui tap --udid "$UDID" "$TX" "$TY" && echo "idb tap ok" || echo "idb tap FAILED"
