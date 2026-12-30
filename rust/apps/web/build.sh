@@ -129,6 +129,7 @@ cp manifest.json dist/manifest.json
 # 插件宿主资产（首波）：懒加载，不进 SW CORE/冷启路径。
 cp plugin-host/share.js dist/plugin-share.js
 cp plugin-host/config.js dist/plugin-config.js
+cp plugin-host/card-layout-hosts.js dist/plugin-card-layout-hosts.js
 cp plugin-host/net.js dist/plugin-net.js
 cp plugin-host/attachment-handles.js dist/plugin-attachment-handles.js
 cp plugin-host/commands.js dist/plugin-commands.js

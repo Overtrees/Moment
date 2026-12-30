@@ -1,0 +1,1638 @@
+{
+ "version": 1,
+ "default": {
+  "layout": "top",
+  "coverRatio": "2.4",
+  "source": "tail",
+  "radius": "l",
+  "density": "regular",
+  "tone": "neutral"
+ },
+ "cases": [
+  {
+   "name": "absent-default",
+   "cardType": "musicCard",
+   "plugins": [],
+   "expect": {
+    "winner": null,
+    "tokens": {
+     "layout": "top",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "global-only",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "example.com"
+  },
+  {
+   "name": "cardtype-beats-global",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "musicCard"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "cardType"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "suffix-beats-cardtype",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "compact"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "xiaohongshu.com"
+         ]
+        },
+        "layout": "overlay"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "suffix"
+    },
+    "tokens": {
+     "layout": "overlay",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "www.xiaohongshu.com"
+  },
+  {
+   "name": "exact-beats-suffix",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "longer-suffix-beats-shorter",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "suffix"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "a.y.qq.com"
+  },
+  {
+   "name": "exact-type-specific-beats-exact-all",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ],
+         "cardTypes": [
+          "musicCard"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "suffix-type-specific-tiebreak",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "xiaohongshu.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "xiaohongshu.com"
+         ],
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "suffix"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "www.xiaohongshu.com"
+  },
+  {
+   "name": "enable-order-tiebreak",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    },
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "specificity-beats-enable-order",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "layout": "row"
+       }
+      ]
+     }
+    },
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 1,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "variant-order-tiebreak",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "disabled-plugin-skipped",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     },
+     "enabled": false
+    },
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 1,
+     "variant": 0,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "evil-suffix-no-match",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "qq.com.evil.example"
+  },
+  {
+   "name": "evil-prefix-label-no-match",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "evilqq.com"
+  },
+  {
+   "name": "subdomain-suffix-match",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "xiaohongshu.com"
+         ]
+        },
+        "layout": "overlay",
+        "source": "hidden"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "suffix"
+    },
+    "tokens": {
+     "layout": "overlay",
+     "coverRatio": "2.4",
+     "source": "hidden",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "url": "https://www.xiaohongshu.com/explore/1"
+  },
+  {
+   "name": "declared-www-not-match-bare",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "www.xiaohongshu.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "xiaohongshu.com"
+  },
+  {
+   "name": "case-port-trailing-dot",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "url": "https://Y.QQ.COM.:443/n/xyz"
+  },
+  {
+   "name": "userinfo-host-negative",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "evil.example"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "url": "https://y.qq.com@evil.example/x"
+  },
+  {
+   "name": "declared-wildcard-family",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "*.y.qq.com"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "suffix"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "a.y.qq.com"
+  },
+  {
+   "name": "declared-wildcard-apex-exact",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "*.y.qq.com"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "cardtype-filter-blocks-host",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ],
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "unknown-cardtype-list-ineligible",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "cardTypes": [
+          "bogus"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "invalid-hosts-all-ineligible",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "!!!",
+          ""
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "bad-apply-shape-ineligible",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": "y.qq.com",
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "bad-hosts-shape-ineligible",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": "y.qq.com"
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "bad-version-skipped-next-plugin",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 99,
+      "variants": [
+       {
+        "layout": "row"
+       }
+      ]
+     }
+    },
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 1,
+     "variant": 0,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "explicit-default-overrides-global",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "layout": "row"
+       }
+      ]
+     }
+    },
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 1,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "top",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "unknown-token-field-degrades",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "xiaohongshu.com"
+         ]
+        },
+        "layout": "diagonal",
+        "radius": "s",
+        "coverRatio": "3:2"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "top",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "s",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "xiaohongshu.com"
+  },
+  {
+   "name": "unicode-host-no-host-match",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "xiaohongshu.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "cardType"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "小红书.com"
+  },
+  {
+   "name": "punycode-exact",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "xn--fiqs8s.example"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "xn--fiqs8s.example"
+  },
+  {
+   "name": "mailto-no-host",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "url": "mailto:a@y.qq.com"
+  },
+  {
+   "name": "empty-apply-lists-global",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "cardTypes": [],
+         "hosts": []
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "global"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  },
+  {
+   "name": "ipv6-exact",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "::1"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "url": "http://[::1]:8080/x"
+  },
+  {
+   "name": "localhost-exact",
+   "cardType": "link-card",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "localhost"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "url": "http://localhost:3000/x"
+  },
+  {
+   "name": "bare-host-with-path",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 0,
+     "tier": "exact"
+    },
+    "tokens": {
+     "layout": "row",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com/song?id=1"
+  },
+  {
+   "name": "no-host-cardtype-still-matches",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "musicCard"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": {
+     "plugin": 0,
+     "variant": 1,
+     "tier": "cardType"
+    },
+    "tokens": {
+     "layout": "compact",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   }
+  },
+  {
+   "name": "variants-cap-16",
+   "cardType": "musicCard",
+   "plugins": [
+    {
+     "cardLayout": {
+      "version": 1,
+      "variants": [
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "cardTypes": [
+          "link-card"
+         ]
+        },
+        "layout": "row"
+       },
+       {
+        "apply": {
+         "hosts": [
+          "y.qq.com"
+         ]
+        },
+        "layout": "compact"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "winner": null,
+    "tokens": {
+     "layout": "top",
+     "coverRatio": "2.4",
+     "source": "tail",
+     "radius": "l",
+     "density": "regular",
+     "tone": "neutral"
+    }
+   },
+   "host": "y.qq.com"
+  }
+ ]
+}

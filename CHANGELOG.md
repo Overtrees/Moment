@@ -13,7 +13,7 @@
 
 ## 未发布
 
-（无）
+- 卡片样式域名族匹配二期（feat/card-layout-hosts，未汇合一期解释器）：apply 匹配解析单点三端同算法（iOS MomentCardLayoutHosts / Web JS card-layout-hosts / Web Rust card_layout_hosts），优先级 host 精确>后缀族（长族优先、标签边界）>cardType>全局，同分认插件启用序再认变体序，坏声明 fail-safe 不扩围，无匹配回默认骨架；37 例 conformance 向量+负对照（JS 全过、Rust 单测同向量、verify_ios 分段锁）。细则 docs/CARD-LAYOUT-HOSTS.md。未验：Swift 编译/模拟器、卡面消费接线待一期汇合、真机。
 
 ## Web 生产终局（现行实现，线上 canopies-moment.pages.dev）
 

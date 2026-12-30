@@ -709,6 +709,7 @@ fn launch(
                 if (!window.MomentPluginHost) {{
                   for (const name of ['plugin-share.js',
                       'plugin-config.js',
+                      'plugin-card-layout-hosts.js',
                       'plugin-net.js',
                       'plugin-attachment-handles.js',
                       'plugin-commands.js',
