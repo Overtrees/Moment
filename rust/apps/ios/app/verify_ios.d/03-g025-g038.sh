@@ -2565,7 +2565,7 @@ else
 fi
 # B38-2 复用单栈：Activity.request 只许在封装start 一处单式（ActivityContent 形态）——桥实况不许另起
 # request；调度段经 start 的kind: .bridge 起、判据本体是调度纯核心
-if census @f "$LIVEOPS" 'Activity.request' =1 'kind: .bridge' P @f "$LACT" 'struct BridgeLiveScheduler' P; then
+if census @f "$LIVEOPS" 'Activity.request(' =1 'kind: .bridge' P @f "$LACT" 'struct BridgeLiveScheduler' P; then
   ok "B38-2 桥实况复用 LiveOps 单栈（request 单点 + 调度纯核心）"
 else
   bad "B38-2 桥实况另起实况栈或调度核心缺失"
