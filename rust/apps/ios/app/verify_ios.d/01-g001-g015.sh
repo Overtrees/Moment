@@ -1314,9 +1314,10 @@ then
 else
   bad "SR-3 自检 sections 串未改判或旧串残留"
 fi
-# SR-4 手势三级命名值锁（用户 2026-11-28 续定）：行键 guide.title 五语 =
-# 手势速览组、页标题键 gestures.title 五语 = 手势预览组，两组逐值锁（速览/预览不可混同；
-# 任一回旧值/旧名恰红）。
+# SR-4 指南命名值锁（用户 2026-11-28 续定；2026-12-30
+# 孤儿手势预览页退役并指南）：行键 guide.title 五语
+# 逐值锁，退役键 gestures.title/shortcuts.line 五语
+# 零残留（快捷键说明并入 guide.s7_web_body）。
 if python3 - "$LANGDIR" <<'PYEOF'
 import json, pathlib, sys
 exp = {
@@ -1325,12 +1326,8 @@ exp = {
         "en-US": "User Guide",
         "ja-JP": "使い方ガイド",
         "ko-KR": "사용 가이드"},
-    "gestures.title": {
-        "zh-CN": "手势预览", "zh-TW": "手勢預覽",
-        "en-US": "Gesture Preview",
-        "ja-JP": "ジェスチャープレビュー",
-        "ko-KR": "제스처 미리보기"},
 }
+retired = ("gestures.title", "shortcuts.line")
 d = pathlib.Path(sys.argv[1])
 ok = True
 for key, per in exp.items():
@@ -1338,12 +1335,14 @@ for key, per in exp.items():
         pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
         if pack.get(key) != want:
             ok = False
+        if any(k in pack for k in retired):
+            ok = False
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-4 手势命名值锁：行=手势速览组 / 页题=手势预览组（五语逐值）"
+  ok "SR-4 指南命名值锁：guide.title 五语逐值 + 退役键零残留"
 else
-  bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
+  bad "SR-4 指南命名值漂移或退役键回潮"
 fi
 # SR-5 设置四卡锁（2026-12-27 12条重构改判，血统：五组→四卡；
 # 视觉[界面视觉/语言]→扩展[扩展/应用权限]→数据→其他[指南/版本号/联系]）

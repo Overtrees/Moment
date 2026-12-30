@@ -3239,7 +3239,7 @@ fn App() -> Element {
     let mut gen = use_signal(|| 0u32);
     // 子页面："" 列表/编辑 | settings 设置 | backup 备份 |
     // recycle 回收页（设置页数据区进入，与 backup 同级）
-    // | language 语言 | diag 诊断（诊断与语言入口都在设置页内）
+    // | language 语言 | diag 诊断（扩展主页记录与诊断进入）
     // | image 图片页（编辑器内点图进入，与上列同级）
     // | diaglog 日志视窗页（Diag 页点归档胶囊/当天卡进入，
     // 与 image 同级、返回回 diag）
@@ -4550,8 +4550,8 @@ fn App() -> Element {
                             nav.go_back(if cur == "diaglog" {
                                 "diag"
                             } else if cur == "diag" {
-                                // 扩展融合：诊断入口在
-                                // 设置扩展组，返回设置。
+                                // 扩展融合：诊断入口在扩
+                                // 展主页记录与诊断，返回设置。
                                 "settings"
                             } else if cur == "settings" || cur == "image" {
                                 ""
@@ -4728,8 +4728,8 @@ fn App() -> Element {
             if *page.read() == "diag" {
                 DiagView {
                     closing: closing_name == Some("diag"),
-                    // 扩展融合：诊断入口单一在设置
-                    // 扩展组，返回设置页。
+                    // 扩展融合：诊断入口单一在扩展
+                    // 主页记录与诊断，返回设置页。
                     on_back: move |_| nav.go_back("settings"),
                     on_open_log: move |req| {
                         diag_view.set(Some(req));
@@ -4776,11 +4776,6 @@ fn App() -> Element {
                     gen,
                     undo_toast,
                     closing: closing_name == Some("recycle"),
-                    on_back: move |_| nav.go_back("settings"),
-                }
-            } else if *page.read() == "gestures" {
-                settings::GesturesView {
-                    closing: closing_name == Some("gestures"),
                     on_back: move |_| nav.go_back("settings"),
                 }
             } else if *page.read() == "guide" {

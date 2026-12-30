@@ -1799,31 +1799,25 @@ if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
 else
   bad "设置分区漂移：视觉=$sp_vis 语言=$sp_lang 扩展=$sp_ext 权限入口=$sp_perm 备份=$sp_bak 指南=$sp_guide 版本=$sp_ver 背景=$sp_bg 字号=$sp_font"
 fi
-# §24 附 手势三级命名值锁（与原生 SR-4 同账）：行键
-# settings.gesture_quick_view 五语 = 手势速览组、页标题键
-# gestures.title 五语 = 手势预览组，逐值锁。
+# §24 附 手势命名退役锁（与原生 SR-4 同账，2026-12-30
+# 孤儿手势预览页退役并指南）：退役键 gestures.title/
+# shortcuts.line 五语零残留，快捷键并入指南正文。
 if python3 - "$WEB/lang" <<'PYEOF'
 import json, pathlib, sys
-exp = {
-    "gestures.title": {
-        "zh-CN": "手势预览", "zh-TW": "手勢預覽",
-        "en-US": "Gesture Preview",
-        "ja-JP": "ジェスチャープレビュー",
-        "ko-KR": "제스처 미리보기"},
-}
 d = pathlib.Path(sys.argv[1])
 ok = True
-for key, per in exp.items():
-    for code, want in per.items():
-        pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
-        if pack.get(key) != want:
-            ok = False
+for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
+    if "gestures.title" in pack or "shortcuts.line" in pack:
+        ok = False
+    if "/ " not in pack.get("guide.s7_web_body", ""):
+        ok = False
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "手势命名值锁：行=手势速览组 / 页题=手势预览组（五语逐值）"
+  ok "手势命名退役锁：退役键五语零残留+快捷键并入指南正文"
 else
-  bad "手势命名值漂移（行速览/页题预览五语值不符）"
+  bad "手势退役键回潮或快捷键未并入指南正文"
 fi
 
 # --- 26) 诊断归档日期卡片锁（2026-11-29 改判；节号沿革：本节原锁胶囊几何（fix_diag_archive_capsule，本线自带 §24、0.9.69 合并改号 §26），feat_diag_archive_date_cards 同节改判续锁） ---
@@ -2860,7 +2854,7 @@ for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
              f".about-contact {{ flex-direction: column; align-items: flex-start; gap: {_len(CARD_GAP[0])}; }}",
              ".about-contact .about-val { white-space: nowrap; }",
              f"@container (min-width: {_container(2, SUBPAGE_COL, SUB_CARD_GAP)}) {{",
-             ".gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
+             ".lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
              ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
              f".guide-search, .guide-empty-card, .empty-tip {{ max-width: calc(({FULL39} - var(--subpage-card-gap)) / 2); }}",
              "@supports not (container-type: inline-size) {",
@@ -5833,29 +5827,29 @@ def read(p):
 settings = read("src/settings.rs")
 icons = read("src/icons.rs")
 
-# 行表单源 GESTURE_ROWS（手势速览页与指南第三组共用，
-# 270 整批合入改判：锁认单源行表本体 + 双消费方在位，
-# 不再认 GesturesView 函数体内联行表旧形态）。
+# 行表单源 GESTURE_ROWS（指南第四组唯一消费，2026-12-30
+# 孤儿手势预览页退役并指南：锁认单源行表本体 + 指南
+# 消费在位 + 独立页零残留）。
 seg = settings.split("const GESTURE_ROWS", 1)[1].split("];", 1)[0]
 _guide72 = read("src/guide.rs")
-if "GESTURE_ROWS" not in settings.split("fn GesturesView", 1)[1].split("fn BackupView", 1)[0]:
-    bad("GesturesView 未消费 GESTURE_ROWS 单源")
+if "GesturesView" in settings:
+    bad("孤儿 GesturesView 回潮（手势已并指南）")
 if "GESTURE_ROWS" not in _guide72:
     bad("GuideView 未消费 GESTURE_ROWS 单源")
 rows = [ln for ln in seg.splitlines() if '"gestures.' in ln and '_name"' in ln]
 _zh72 = json.load(open(os.path.join(web, "lang", "zh-CN.json"), encoding="utf-8"))
 _name_keys72 = [k for k in _zh72 if k.startswith("gestures.") and k.endswith("_name")]
 if len(rows) != len(_name_keys72):
-    bad("GesturesView 行表应与文案 gestures.*_name 键数同数（行 %d 键 %d）"
+    bad("指南手势行表应与文案 gestures.*_name 键数同数（行 %d 键 %d）"
         % (len(rows), len(_name_keys72)))
 def pos(key):
     return seg.find(key)
 if pos("gestures.avatar_name") < 0 or pos("gestures.avatar_desc") < 0:
-    bad("GesturesView 头像行未消费 gestures.avatar_name/desc")
+    bad("指南手势头像行未消费 gestures.avatar_name/desc")
 if not (0 <= pos("gestures.longpress_name") < pos("gestures.avatar_name") < pos("gestures.slash_name")):
-    bad("GesturesView 序位非 longpress < avatar < slash")
+    bad("指南手势序位非 longpress < avatar < slash")
 if seg.count("gestures.avatar_name") != 1 or seg.count("gestures.avatar_desc") != 1:
-    bad("GesturesView avatar 两键消费应恰一处（name=%d desc=%d）"
+    bad("指南手势 avatar 两键消费应恰一处（name=%d desc=%d）"
         % (seg.count("gestures.avatar_name"), seg.count("gestures.avatar_desc")))
 if '"avatar" =>' not in icons:
     bad("icons.rs avatar 图标缺失")
@@ -5877,7 +5871,7 @@ for f in langs:
     if home_marks[f] not in d or edit_marks[f] not in d:
         bad("%s avatar_desc 双处指称不全" % f)
 if not fail:
-    print("✓ §72 手势页头像条：行表与文案键同数+avatar 两键消费恰一 / 序位 longpress<avatar<slash / 图标在位 / 五语双处指称 / 探针同判")
+    print("✓ §72 指南手势头像条：行表与文案键同数+avatar 两键消费恰一 / 序位 longpress<avatar<slash / 图标在位 / 五语双处指称 / 探针同判")
 sys.exit(1 if fail else 0)
 PYEOF
 
@@ -7483,7 +7477,7 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           f"@container (min-width: {_contcard97})",
           "columns: 2; column-gap: var(--subpage-gap);",
           ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
-          ".gesture-grid, .lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
+          ".lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".recycle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));",
           ".recycle-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }",
@@ -7500,7 +7494,7 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
     if n not in pan: fail.append(f"panels 缺 {n}")
 # 降级双段同体：关键网格规则须容器段+降级段各一
 for n in (".backup-groups { display: grid;",
-          ".gesture-grid, .lang-group { display: grid;",
+          ".lang-group { display: grid;",
           ".guide-grid { display: grid;",
           ".set-groups .seg-row, .diag-groups .seg-row { flex-wrap: wrap;"):
     if pan.count(n) != 2:
@@ -9544,7 +9538,7 @@ fail = []
 # 归开发者页。
 for needle in ('homeRow("plugins", t.plugins',
                'homeRow("advanced", t.backgroundTask',
-               'homeRow("advanced", t.recordsDiag',
+               'homeRow("diag", t.recordsDiag',
                "data-cat=", "data-enable=", "data-view-installed",
                "recordCall", "moment_web_recent_calls_v1",
                "bridge.plugin_cat_", "toolLabel",
@@ -10042,7 +10036,7 @@ if len(_vals) < 2 or _lum(_vals[1]) >= _lum(_vals[0]):
 if "function backgroundStatus()" not in panel \
         or "queue.ts >= call.ts" not in panel \
         or 'homeRow("advanced", t.backgroundTask,\n              backgroundStatus(), "", "background")' not in panel \
-        or 'homeRow("advanced", t.recordsDiag, "",\n              "", "records", true)' not in panel \
+        or 'homeRow("diag", t.recordsDiag, "",\n              "", "records", true)' not in panel \
         or panel.count("t.callsEmpty") != 1 \
         or "atMs: Date.now()" not in relay:
     fail.append("panel 后台任务时序单选缺失/旧常驻残留")

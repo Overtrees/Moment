@@ -1013,23 +1013,11 @@ pub(crate) fn VisualView(
     }
 }
 
-/// 备份页（原版 BackupView 复刻）：状态总览 hero + 本地备份
-/// 卡（导出/导入，带确认弹窗）+ 最近操作。谷歌云备份入口已按
-/// 用户拍板（2026-11-22）移除；iCloud 不另设机制——现有导出
-/// （分享面板「存储到文件」）与导入（文件选择器）本就可达
-/// iCloud Drive；静态说明行 2026-12-14 用户裁定去除（导出弹窗
-/// 描述已覆盖），不加按钮/管线。
-/// 手势预览页（批 12 P-U1）：设置页入口进入的只读说明页，
-/// 核心手势各一行（图标 + 名称 + 说明），文案走语言
-/// 包。页头/进出场与设置页同构（内容层滑动、根层不动）。
-/// 2026-12-03 补「长按多选」行（P-02 列表多选手势，
-/// 与原生 GesturesView 同序：左滑之后）。
-/// 2026-12-04 补「长按换头像」行（用户裁定 Web 补条：
-/// 与原生同位，长按之后、斜杠之前；文案 gestures.
-/// avatar_* 为双处合并口径，值由文案合并线先行落定，
-/// 本行只消费不改值）。
-/// 手势行单源（图标名, 名称键, 说明键）：手势速览
-/// 页与使用指南第三组共用，不双写。
+/// 手势行单源（图标名, 名称键, 说明键, 语义色）：
+/// 使用指南第四组唯一消费（2026-12-30 孤儿手势
+/// 预览页退役并指南，与 iOS 同口径；桌面快捷键
+/// 说明并入指南 guide.s7_web_body）。行序：左滑→
+/// 长按多选→长按拖拽→长按换头像→斜杠→双栏→搜索。
 pub(crate) const GESTURE_ROWS: [(&str, &str, &str, &str); 7] = [
     ("swipe", "gestures.swipe_name", "gestures.swipe_desc", "icon-tone-connect"),
     ("todo", "gestures.multiselect_name", "gestures.multiselect_desc", "icon-tone-safe"),
@@ -1039,60 +1027,6 @@ pub(crate) const GESTURE_ROWS: [(&str, &str, &str, &str); 7] = [
     ("columns", "gestures.columns_name", "gestures.columns_desc", "icon-tone-data"),
     ("search", "gestures.search_name", "gestures.search_desc", "icon-tone-diag"),
 ];
-
-#[component]
-pub(crate) fn GesturesView(
-    /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
-    closing: bool,
-    on_back: EventHandler<()>,
-) -> Element {
-    use_hook(move || {
-        if !closing {
-            diag::trace("SET", "gestures enter slideIn");
-        }
-    });
-    let content_class = if closing {
-        "page-content page-slide-out"
-    } else {
-        "page-content page-slide-in"
-    };
-    // 图标为图标集名（icons::paths），渲染为 SVG（弃 emoji）。
-    let rows = GESTURE_ROWS;
-    rsx! {
-        div { style: "background:var(--primary-bg);min-height:100vh;",
-            button {
-                class: "editor-fab left",
-                aria_label: "{i18n::t(\"editor.back_aria\")}",
-                onclick: move |_| on_back.call(()),
-                span { dangerous_inner_html: "{icons::back_markup()}" }
-            }
-            div {
-                class: "page-title compact",
-                style: "visibility:visible;opacity:1;pointer-events:none;",
-                "{i18n::t(\"gestures.title\")}"
-            }
-            div { class: "{content_class} cq",
-                div { class: "backup-card gesture-grid",
-                    for (i, (icon, name_key, desc_key, color)) in rows.iter().enumerate() {
-                        if i > 0 {
-                            div { class: "about-div" }
-                        }
-                        div { class: "gesture-row",
-                            span { class: "gesture-icon {color}", dangerous_inner_html: "{crate::icons::svg_markup(*icon, 25, \"2.5\", \"currentColor\")}" }
-                            div { class: "item-left",
-                                div { class: "gesture-name", "{i18n::t(name_key)}" }
-                                div { class: "gesture-desc", "{i18n::t(desc_key)}" }
-                            }
-                        }
-                    }
-                }
-                // 桌面快捷键说明行（P-U6）：与手势同页收尾，
-                // 键位实现在 App 全局层（冲突表见 main.rs）。
-                div { class: "settings-footer", "{i18n::t(\"shortcuts.line\")}" }
-            }
-        }
-    }
-}
 
 /// 整库备份组包启动（确认钮直达与含锁定验证通过
 /// 共用）：导出排除待删项（两态模型口径），回收集
@@ -1112,6 +1046,12 @@ fn start_backup_export(
     });
 }
 
+/// 备份页（原版 BackupView 复刻）：状态总览 hero + 本地备份
+/// 卡（导出/导入，带确认弹窗）+ 最近操作。谷歌云备份入口已按
+/// 用户拍板（2026-11-22）移除；iCloud 不另设机制——现有导出
+/// （分享面板「存储到文件」）与导入（文件选择器）本就可达
+/// iCloud Drive；静态说明行 2026-12-14 用户裁定去除（导出弹窗
+/// 描述已覆盖），不加按钮/管线。
 #[component]
 pub(crate) fn BackupView(
     data: Signal<BackupFile>,

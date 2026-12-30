@@ -25,6 +25,8 @@ app = code("MomentApp.swift")
 bridge = code("MomentBridgeSettings.swift")
 plug = code("MomentBridgePluginSettings.swift")
 status = code("MomentBridgeAdvanced.swift")
+panel = open("../../web/plugin-host/panel.js").read()
+wmain = open("../../web/src/main.rs").read()
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ["zh-CN", "zh-TW", "en-US",
@@ -59,8 +61,10 @@ checks = {
               "kind: .location")
       and "bridge.records_diag_title" in bridge,
   # 3 应用权限在扩展卡扩展项下方唯一。
+  # 2026-12-30 差项B改判：骨架 appPermissions
+  # 改 both、内嵌 permRows 退役，标题键单处。
   "perm_in_extensions":
-      tsize.count('"perm.app_title"') == 2
+      tsize.count('"perm.app_title"') == 1
       and tsize.find('key: "extensions"')
       < tsize.find('"perm.app_title"')
       < tsize.find('key: "data"'),
@@ -116,6 +120,16 @@ checks = {
       and "settingsTwoColumn" in tsize
       and tsize.find("backgroundCard")
           < tsize.find("textCard"),
+  # Web 同构（2026-12-30）：扩展主页记录与
+  # 诊断直达 DiagView、后台任务保留运行状
+  # 态面；两行同入 advanced 旧形回潮即红。
+  "web_diag_entry":
+      'homeRow("diag", t.recordsDiag' in panel
+      and 'homeRow("advanced", t.backgroundTask' in panel
+      and 'homeRow("advanced", t.recordsDiag' not in panel
+      and '"moment-open-diag"' in panel
+      and '"moment-open-diag"' in wmain
+      and 'nav.go(target)' in wmain,
   # 五语新键齐、退役键清零。
   "lang_five":
       all(all(p.get(k) for k in (
