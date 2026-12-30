@@ -3876,8 +3876,10 @@ for token in (
     f'#mn-splash-static .mn-splash-art-logo, #mn-splash .mn-splash-art-logo {{ transform-origin: {HALF51} {ORIGIN_Y}; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }}',
     '#mn-splash-static .mn-splash-art-tag, #mn-splash .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }',
     'window.__mnSplashT0 = performance.now();',
-    'body { background-color: #1462C4; }',
-    'body { background-color: #131315; }',
+    # 零特异性改判（2026-12-30 深色双色根治）：根段
+    # 只持开屏首帧、app body 根色到达即让位。
+    ':where(body) { background-color: #1462C4; }',
+    ':where(body) { background-color: #131315; }',
 ):
     if token not in html:
         bad(f"根段/静态片段规格常量缺失: {token[:60]}")
@@ -4151,9 +4153,9 @@ if not m:
     bad("index.html 缺 MN-ROOT-GEN 根段")
 else:
     seg = m.group(1)
-    if f"body {{ background-color: {COLOR_L}; }}" not in seg:
+    if f":where(body) {{ background-color: {COLOR_L}; }}" not in seg:
         bad("根段 body 背景色应为开屏单色（浅 #1462C4、与 splash.rs 常量逐值同）")
-    if f"body {{ background-color: {COLOR_D}; }}" not in seg:
+    if f":where(body) {{ background-color: {COLOR_D}; }}" not in seg:
         bad("根段深色 body 背景色应为开屏单色（深 #131315、与 splash.rs 常量逐值同）")
     if "background-image" in seg:
         bad("根段出现 background-image（开屏根色字面一层、只许 background-color 单色）")
@@ -4166,12 +4168,16 @@ else:
     # 守卫深 media + 强制深版三形态逐一在位且无第四处，
     # 色值仍单源。相对判据认形态清单长，不硬编计数。
     forms = [
-        f"body {{ background-color: {COLOR_L}; }}",
-        f'html:where(:not([data-theme="light"])) body '
+        f":where(body) {{ background-color: {COLOR_L}; }}",
+        f'html:where(:not([data-theme="light"])) :where(body) '
         f"{{ background-color: {COLOR_D}; }}",
-        f'html:where([data-theme="dark"]) body '
+        f'html:where([data-theme="dark"]) :where(body) '
         f"{{ background-color: {COLOR_D}; }}",
     ]
+    # 负对照：裸 body 深色形态特异性高于 app body
+    # 规则、开屏色常驻成双色，回潮即红。
+    if ')) body {' in seg or '"]) body {' in seg:
+        bad("根段裸 body 深色形态回潮（须 :where(body) 零特异性让位）")
     if (any(f not in seg for f in forms)
             or seg.count("background-color") != len(forms)):
         bad("根段 background-color 应恰浅/守卫深/强制深三形态"
@@ -9225,19 +9231,24 @@ for bad in ("column-count", "column-rule", "column-gap: 0",
 # 根治）：满高栏视口+顶/底距移栏内，pad 纵向
 # 归零认 :has 直子判别；旧中间带定高（187/
 # 内容顶+底距扣高）回潮即红。外层锁滚仍禁。
-for bad in (".detail:has(> .editor-pad > .editor-body.is-independent-scroll)",
-            "body:has(.editor-body.is-independent-scroll)",
-            "100dvh - 187px",
+# 改判（2026-12-30 实心栏复发）：祖先链 dvh 单账
+# 入锁，旧禁 body/detail :has 退役（那正是差集源）。
+for bad in ("100dvh - 187px",
             "100dvh - var(--landscape-content-top) - var(--landscape-bottom-pad)",
             "100dvh - var(--landscape-chrome-top) - var(--landscape-bottom-pad)"):
     if bad in css:
         fail.append("实心栏旧形/锁滚残留 " + bad)
 for needle in (".editor-pad:has(> .editor-body.is-independent-scroll)",
+               "body:has(.editor-body.is-independent-scroll)",
+               ".detail:has(> .editor-pad > .editor-body.is-independent-scroll)",
+               "body:has(#editor-root) { padding-bottom: 0; }",
                "height: 100dvh;",
                "padding-top: calc(env(safe-area-inset-top) + var(--landscape-content-top));",
                "background-position: 0 calc(env(safe-area-inset-top) + var(--landscape-content-top));"):
     if needle not in css:
         fail.append("满高双栏缺 " + needle)
+if ".detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom)" in css:
+    fail.append("detail 叠 safe-bottom 回潮（底距须单账）")
 if css.count("background-color: var(--mn-root-bg, var(--primary-bg));") < 2:
     fail.append("双栏正文/栏根色背景收敛缺失")
 for needle in ("outer scrollbar indicator hidden",
@@ -9399,8 +9410,8 @@ for css in ("tokens", "base", "splash", "panels", "editor"):
         if "data-theme" in line and "color-scheme" not in line:
             fail.append(f"{css}.css 手工 data-theme 规则（暗值须 build 展开）: {line.strip()[:60]}")
 index = rd("rust/apps/web/index.html")
-for needle in ("moment_theme_v1", 'html:where([data-theme="dark"]) body',
-               'html:where(:not([data-theme="light"])) body'):
+for needle in ("moment_theme_v1", 'html:where([data-theme="dark"]) :where(body)',
+               'html:where(:not([data-theme="light"])) :where(body)'):
     if needle not in index:
         fail.append("index 主题首帧/根段缺 " + needle)
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):

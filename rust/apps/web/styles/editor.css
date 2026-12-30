@@ -1253,6 +1253,20 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     padding-top: 0;
     padding-bottom: 0;
   }
+  /* 高度单账（2026-12-30 真机底部实心栏复发定因）：
+     pad 认 100dvh 而祖先 body/.detail 认 100vh+
+     safe-bottom，Safari 工具栏在位时 vh>dvh，差集
+     +双份安全区在栏下成整幅实心栏、栏底硬裁。
+     独立双栏整链统一 dvh 且祖先底距归零，底距只
+     归栏内一账；文档高=可见高，无栏下带。 */
+  body:has(.editor-body.is-independent-scroll) {
+    min-height: 100dvh;
+    padding-bottom: 0;
+  }
+  .detail:has(> .editor-pad > .editor-body.is-independent-scroll) {
+    min-height: 100dvh;
+    padding-bottom: 0;
+  }
   .editor-spread > .editor-body.is-independent-scroll {
     box-sizing: border-box;
     display: grid;
@@ -1514,7 +1528,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    已退役、整屏背景收敛根单源（过滚同值界面线 H-A2 根
    治，见 editor.rs 根节点注）；本层现仅为内容盒，高度
    口径不变。 */
-.detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
+/* 底距单账：safe-bottom 只归 .editor-pad/栏内，
+   .detail 不再叠一份（2026-12-30 双栏实心栏同族）。 */
+.detail { min-height: 100vh; position: relative; }
+body:has(#editor-root) { padding-bottom: 0; }
 /* 键盘避让底距（fix_web_keyboard_caret_visibility）：--mn-kb-h
    由桥按 visualViewport 带同步（覆盖式键盘高，键盘收起
    撤变量回落 0）——文末行被键盘盖住时也有上推滚动余
