@@ -189,30 +189,28 @@ struct CardBlockView: View {
         let s = meta["subtitle"] as? String ?? ""
         if !isMusic, isBilibili { return "" }
         // 副题只认作者昵称：存量卡平台名副题与来源
-        // 行重复，不显（2026-12-30 裁定）。
-        let platformSubs: Set<String> = [
-            "小红书", "rednote", "QQ音乐", "抖音",
-            "哔哩哔哩", "微信公众号", "微博",
-            "Spotify", "Apple Music", "网易云音乐",
-        ]
-        if platformSubs.contains(s) || s == sourceText {
-            return ""
-        }
-        return s
+        // 行重复，不显（[436] 裁定；platformSubs
+        // 派生自 CardPlatform 注册表 sourceNames，
+        // 与来源同文去重认 displaySubtitle 单点）。
+        let platformSubs = CardPlatform.platformSubtitles
+        if platformSubs.contains(s) { return "" }
+        return CardPlatform.displaySubtitle(
+            subtitle: s, source: sourceText)
     }
 
     /// 哔哩哔哩判定（Web is_bilibili 全式，批 K
     /// F10）：所示来源 == 哔哩哔哩，或 type=video
-    /// 且 URL 含 bilibili/b23.tv——此前只判来源，
-    /// 来源为空、host 兜底 b23.tv 的视频卡会多显
-    /// 一行副标题。sourceText 与 Web shown_source
-    /// 同链（source→siteName→host）。
+    /// 且 URL 平台为 bilibili（注册表 host 后缀
+    /// 判定，旧 bilibili/b23.tv 子串退役）——此前
+    /// 只判来源，来源为空、host 兜底 b23.tv 的视
+    /// 频卡会多显一行副标题。sourceText 与 Web
+    /// shown_source 同链（source→siteName→host）。
     private var isBilibili: Bool {
         if sourceText == "哔哩哔哩" { return true }
         guard (meta["type"] as? String) == "video"
         else { return false }
-        return cardURL.contains("bilibili")
-            || cardURL.contains("b23.tv")
+        return CardPlatform.platform(forURL: cardURL)?
+            .id == "bilibili"
     }
 
     private var sourceText: String {
@@ -273,11 +271,11 @@ struct CardBlockView: View {
         .buttonStyle(.plain)
     }
 
-    // ── link-card 无标题 err 卡（Web 口径） ────────
+    // ── link-card 无可用标题 err 卡（Web 口径） ───
     // error 态并列重试钮（认 retryButton 单点）；
-    // loading/无状态只显卡面不给钮（解析在飞不
-    // 重复触发）。文区自成点按开链面、钮独立，
-    // 不再整卡 combine 吞钮。
+    // loading 恒走骨架面不落本面（CardFace 派
+    // 生），无状态只显卡面不给钮。文区自成点按
+    // 开链面、钮独立，不再整卡 combine 吞钮。
     private var errCard: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
@@ -315,7 +313,8 @@ struct CardBlockView: View {
         .contentCard(radius: Radius.cardL)
     }
 
-    // ── 音乐 loading 骨架（封面 + 三行，整体脉冲） ──
+    // ── loading 骨架（音乐恒、链接无可用标题时；
+    // 封面 + 三行，整体脉冲，面型认 CardFace） ──
     private var skeleton: some View {
         VStack(alignment: .leading, spacing: 0) {
             // 骨架封面子面按位取角（贴顶只圆上角、

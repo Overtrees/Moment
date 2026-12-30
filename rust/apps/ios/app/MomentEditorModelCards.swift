@@ -55,19 +55,11 @@ extension EditorModel {
     }
 
 
-    /// 音乐平台标（Diag 用；按 url 域名归类，域名集
-    /// 与 musicHosts 同源）。
+    /// 音乐平台标（Diag 用；认 CardPlatform 定型
+    /// 注册表 host 后缀判定，旧 qq.com 子串误判
+    /// 退役——任意 qq.com 链接不再冒充 QQ 音乐）。
     static func musicPlatformTag(_ url: String) -> String {
-        if url.contains("163cn.tv")
-            || url.contains("music.163.com") {
-            return "netease"
-        }
-        if url.contains("qq.com") { return "qq" }
-        if url.contains("music.apple.com") { return "apple" }
-        if url.contains("open.spotify.com") {
-            return "spotify"
-        }
-        return "other"
+        CardPlatform.musicTag(forURL: url)
     }
 
     /// 链接元数据（Web fetchLinkMeta：GET Worker /meta）。
@@ -139,7 +131,19 @@ extension EditorModel {
                 + "platform=\(platform) from=\(fromStatus) src=editor-card")
         }
         Task { @MainActor in
-            let meta = await self.fetchLinkMeta(url)
+            var meta = await self.fetchLinkMeta(url)
+            // 作者补抓：Worker 出口撞小红书登录墙
+            // 副题恒空，设备出口直抓笔记页补作者
+            // （CardAuthorFallback，失败留空）。
+            if CardAuthorFallback.needsAuthor(
+                url: url, meta: meta),
+               let author = await CardAuthorFallback
+                   .fetchXHSAuthor(url) {
+                meta?["subtitle"] = author
+                DiagLog.shared.log(.info,
+                    "CARD author-fallback \(block.id) "
+                    + "ok src=editor-card")
+            }
             guard (block.node["url"] as? String) == url
             else {
                 if isMusic {
@@ -150,40 +154,55 @@ extension EditorModel {
                 return
             }
             var n = block.node
-            // Worker 通用占位（QQ 短链 404/风控回
-            // 「QQ音乐分享」+空封面）不是真元信息：
-            // 判 error 走重试面，不再 ready 永挂无封面
-            // 无歌名（2026-12-30 QQ 元信息排查）。
-            let failTitles: Set<String> = [
-                "QQ音乐分享", "小红书", "未命名页面",
-                "抖音视频", "Bilibili视频", "微信公众号",
-            ]
-            let genericFail = meta.map {
-                let t = ($0["title"] as? String) ?? ""
-                return t.hasPrefix("rednote (小红书)")
-                    || (failTitles.contains(t)
-                        && (($0["cover"] as? String) ?? "")
-                            .isEmpty)
-            } ?? false
-            if var meta, !genericFail,
-               let t = meta["title"] as? String,
-               !t.isEmpty {
-                // 副题只认作者/歌手昵称：平台名与来源
-                // 重复，拿不到就空（2026-12-30 裁定，
-                // Worker 同口径；存量显示面再清一遍）。
-                let platformSubs: Set<String> = [
-                    "小红书", "rednote", "QQ音乐", "抖音",
-                    "哔哩哔哩", "微信公众号", "微博",
-                    "Spotify", "Apple Music", "网易云音乐",
-                ]
-                let sub = meta["subtitle"] as? String ?? ""
-                let src = meta["source"] as? String ?? ""
-                if platformSubs.contains(sub) || sub == src {
-                    meta["subtitle"] = ""
+            // 占位标题（注册表全表并集：QQ音乐分享/
+            // 微博正文/微信公众号文章/微信文章
+            // (需验证)/微博/Apple Music/B站视频
+            // BV 前缀等）不是真元信息：恒判解析失
+            // 败走重试面，不认封面在位（Apple 占位
+            // 可带 og 封面），不再假 ready 永挂。
+            // 落定认 CardPlatform.resolveOutcome：
+            // hydrate/重试失败恒不清既有 meta——
+            // 既有题可用保 ready、既有 meta 在位
+            // 保 meta 判 error，无既有才清。
+            let existingMeta = block.node["meta"]
+                as? [String: Any]
+            let outcome = CardPlatform.resolveOutcome(
+                newTitle: meta?["title"] as? String,
+                existingTitle: existingMeta?["title"]
+                    as? String,
+                hasExistingMeta: existingMeta != nil)
+            switch outcome {
+            case .readyNew:
+                if let meta {
+                    // 开放合并：新字段透传、空值不
+                    // 覆盖既有同键（新拉缺封面不抹
+                    // 旧封面）。
+                    var merged = CardPlatform.mergedMeta(
+                        existing: existingMeta,
+                        new: meta)
+                    // 副题只认作者/歌手昵称：平台名
+                    // 与来源重复，拿不到就空（[436]
+                    // 裁定，platformSubs 派生自注册
+                    // 表 sourceNames；合并后清，既有
+                    // 平台名副题同清）。
+                    let platformSubs =
+                        CardPlatform.platformSubtitles
+                    let sub = merged["subtitle"]
+                        as? String ?? ""
+                    let src = merged["source"]
+                        as? String ?? ""
+                    if platformSubs.contains(sub)
+                        || sub == src {
+                        merged["subtitle"] = ""
+                    }
+                    n["meta"] = merged
                 }
-                n["meta"] = meta
                 n["status"] = "ready"
-            } else {
+            case .keepExisting:
+                n["status"] = "ready"
+            case .errorKeepExisting:
+                n["status"] = "error"
+            case .errorClear:
                 n["meta"] = NSNull()
                 n["status"] = "error"
             }
@@ -264,13 +283,14 @@ extension EditorModel {
             $0["text"] as? String
         }.joined()
         block.nodeVersion += 1
-        let isMusic = Self.musicHosts.contains {
-            url.contains($0)
-        }
+        // 卡型认定型注册表 host 后缀判定（旧
+        // musicHosts 子串表退役）：c6.y.qq.com/
+        // spotify.app.link 恒 musicCard，子串
+        // 伪装域恒 link-card。
         let card = BlockState(node: [
             "id": "b-" + UUID().uuidString
                 .prefix(8).lowercased(),
-            "type": isMusic ? "musicCard" : "link-card",
+            "type": CardPlatform.cardType(forURL: url),
             "url": url, "status": "loading",
         ])
         var at = i + 1
@@ -346,8 +366,6 @@ extension EditorModel {
         let trimmed = text.trimmingCharacters(
             in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return nil }
-        let mediaHosts = Self.musicHosts
-            + ["b23.tv", "xiaohongshu.com", "xhslink.com"]
         // 整段裸 URL（无空白、scheme 开头、含域名点）。
         if !trimmed.contains(where: { $0.isWhitespace }),
            trimmed.hasPrefix("http://")
@@ -356,10 +374,13 @@ extension EditorModel {
            url == trimmed {
             return (url, "")
         }
-        // 内嵌媒体 URL：提 URL 成卡，余文成段。
+        // 内嵌分享 URL：登记平台全族（音乐/抖
+        // 音/微信/微博/bilibili 长短链/小红书）
+        // 提 URL 成卡、余文成段；未登记链接内
+        // 嵌恒留字面。判定认注册表 host 后缀，
+        // 不认子串。
         if let url = Self.extractCardURL(trimmed),
-           mediaHosts.contains(where: {
-               url.contains($0) }) {
+           CardPlatform.isShareCardURL(url) {
             let remain = trimmed.replacingOccurrences(
                 of: url, with: "")
             return (url, remain)

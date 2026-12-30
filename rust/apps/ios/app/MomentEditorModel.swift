@@ -572,10 +572,11 @@ final class EditorModel: ObservableObject {
             }
         }
         // 卡片补拉（Web hydrate 口径）：有 url 的音乐/
-        // 链接卡打开时补走解析链，跳过条件与 Web 逐项
-        // 等价——仅「已有标题 meta 且 status 非
-        // loading」跳过；其余（meta 缺失/无标题、
-        // status=loading、error 无标题）全补拉。旧原
+        // 链接卡打开时补走解析链——仅「已有可用标题
+        // meta 且 status 非 loading」跳过；其余（meta
+        // 缺失/无标题/占位标题存量假 ready、status=
+        // loading、error 无标题）全补拉，占位判据认
+        // CardPlatform 注册表。旧原
         // 生口径把 loading 整类排除在补拉外：种子卡
         // （meta null + status loading）永不达解析、
         // 骨架永恒（fix_music_card_hydrate 定因）。
@@ -588,7 +589,8 @@ final class EditorModel: ObservableObject {
             let metaTitle = (b.node["meta"]
                 as? [String: Any])?["title"] as? String
                 ?? ""
-            return metaTitle.isEmpty || status == "loading"
+            return !CardPlatform.isUsableTitle(metaTitle)
+                || status == "loading"
         }
         if !pending.isEmpty {
             let musicPending = pending.filter {
@@ -967,8 +969,7 @@ final class EditorModel: ObservableObject {
     var linkTokenLen = 0
     /// 音乐输入胶囊的聚焦请求（斜杠 musicCard 落点）。
     @Published var focusMusicId: String?
-    static let musicHosts = ["music.163.com", "163cn.tv",
-        "y.qq.com", "i.y.qq.com", "open.spotify.com",
-        "music.apple.com"]
+    // 平台域名定型认 CardPlatform 注册表单源
+    // （MomentBlockKind.swift），本面不再持域名表。
     var pdfMaker: PdfMaker?
 }

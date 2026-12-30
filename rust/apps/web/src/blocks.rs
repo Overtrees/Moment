@@ -206,10 +206,62 @@ pub fn clean_card_subtitle(subtitle: &str, source: &str) -> String {
         "微信公众号", "微博", "Spotify", "Apple Music",
         "网易云音乐",
     ];
-    if subtitle == source || PLATFORM_SUBS.contains(&subtitle) {
+    // 去空白后再判：纯空格副题不占行、带空格的平台名/
+    // 来源复述同样去重（审计缺格；旧形态逐字相等才清）。
+    let sub = subtitle.trim();
+    if sub.is_empty()
+        || sub.eq_ignore_ascii_case(source.trim())
+        || PLATFORM_SUBS.iter().any(|p| sub.eq_ignore_ascii_case(p))
+    {
         String::new()
     } else {
-        subtitle.to_string()
+        sub.to_string()
+    }
+}
+
+/// 卡面副题/来源行去重单点（显示面）：副题与标题或
+/// 来源重复只留一处（来源行带平台图标、优先保留），
+/// 来源与标题重复或纯空白则整行不出（空来源行不占
+/// 位）。回 (副题, 来源)，空串 = 该行不渲染。
+pub fn card_text_lines(title: &str, subtitle: &str, source: &str) -> (String, String) {
+    let title = title.trim();
+    let source = source.trim();
+    let shown_source = if source.is_empty() || source.eq_ignore_ascii_case(title) {
+        String::new()
+    } else {
+        source.to_string()
+    };
+    let sub = clean_card_subtitle(subtitle, source);
+    let shown_sub = if sub.eq_ignore_ascii_case(title)
+        || (!shown_source.is_empty() && sub.eq_ignore_ascii_case(&shown_source))
+    {
+        String::new()
+    } else {
+        sub
+    };
+    (shown_sub, shown_source)
+}
+
+/// 封面图（音乐/链接卡共用）：alt 认卡标题（无障碍/
+/// 破图占位有文），加载失败整块撤下不留破图框（审计
+/// 缺格：旧形态 img 无 alt/onerror，封面 404 留裂图）。
+/// key 认 src、换封面重挂载清失败态（调用方传 key）。
+#[component]
+fn CardCover(src: String, alt: String) -> Element {
+    let mut failed = use_signal(|| false);
+    if *failed.read() {
+        return rsx! {};
+    }
+    rsx! {
+        div { class: "lkc-cover",
+            img {
+                src: "{src}",
+                alt: "{alt}",
+                loading: "lazy",
+                decoding: "async",
+                onerror: move |_| failed.set(true),
+            }
+        }
     }
 }
 
@@ -1336,7 +1388,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
             let url = node.url.as_deref().unwrap_or("").to_string();
             let status = node.status.as_deref().unwrap_or("").to_string();
             let meta = node.meta.clone().unwrap_or(serde_json::Value::Null);
-            let mtitle = meta.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let mtitle = meta.get("title").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
             if file_id(&node).is_some() {
                 let name = file_id(&node)
                     .and_then(|fid| manifest_att_name(att_manifest.as_ref(), &fid))
@@ -1370,28 +1422,33 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 } else {
                     proxy_img(cover_raw)
                 };
-                let source = meta.get("source").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                let subtitle = clean_card_subtitle(
+                let source = meta.get("source").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+                let fallback_source = if source.is_empty() { crate::i18n::t("media.music") } else { source };
+                // 副题/来源去重认 card_text_lines 单点
+                // （与标题/彼此重复、纯空白整行不出）。
+                let (subtitle, shown_source) = card_text_lines(
+                    &mtitle,
                     meta.get("subtitle").and_then(|v| v.as_str()).unwrap_or(""),
-                    &source,
+                    &fallback_source,
                 );
-                let shown_source = if source.is_empty() { crate::i18n::t("media.music") } else { source };
                 // C-30：卡片 href 过协议白名单，被拦降级为 div
                 // （内容照常渲染、不可点，与原版剥 href 等价）
                 let safe_url = safe_http_url(&url);
                 let inner = rsx! {
                     if !cover.is_empty() {
-                        div { class: "lkc-cover", img { src: "{cover}" } }
+                        CardCover { key: "{cover}", src: cover.clone(), alt: mtitle.clone() }
                     }
                     div { class: if cover.is_empty() { "lkc-body" } else { "lkc-body has-cover" },
                         div { class: "lkc-title", "{mtitle}" }
                         if !subtitle.is_empty() {
                             div { class: "lkc-subtitle", "{subtitle}" }
                         }
-                        div { class: "lkc-source",
-                            span { class: "lkc-source-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"music\", 14, \"2.5\", \"currentColor\")}" }
-                            span { class: "lkc-source-dot" }
-                            span { class: "lkc-source-text", "{shown_source}" }
+                        if !shown_source.is_empty() {
+                            div { class: "lkc-source",
+                                span { class: "lkc-source-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"music\", 14, \"2.5\", \"currentColor\")}" }
+                                span { class: "lkc-source-dot" }
+                                span { class: "lkc-source-text", "{shown_source}" }
+                            }
                         }
                     }
                 };
@@ -1527,6 +1584,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 .get("title")
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
+                .trim()
                 .to_string();
             let host = host_of(&url);
             // C-12：删除 Rust 多出的 loading 骨架态——原版
@@ -1554,10 +1612,12 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 let inner = rsx! {
                     div { class: "lkc-body",
                         div { class: "lkc-title", "{shown}" }
-                        div { class: "lkc-source",
-                            span { class: "lkc-source-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"link\", 14, \"2.5\", \"currentColor\")}" }
-                            span { class: "lkc-source-dot" }
-                            span { class: "lkc-source-text", "{url}" }
+                        if !url.trim().is_empty() && url.trim() != shown {
+                            div { class: "lkc-source",
+                                span { class: "lkc-source-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"link\", 14, \"2.5\", \"currentColor\")}" }
+                                span { class: "lkc-source-dot" }
+                                span { class: "lkc-source-text", "{url}" }
+                            }
                         }
                     }
                 };
@@ -1582,14 +1642,11 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 // 副标题只认 meta.subtitle：原版渲染器从不读
                 // description，此前用它兜底 subtitle 会让带描述
                 // 的卡片多出一行（混排夹具 h85.4 vs 原版 66.8）。
-                let subtitle = clean_card_subtitle(
-                    meta.get("subtitle")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or(""),
-                    meta.get("source")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or(""),
-                );
+                let raw_subtitle = meta
+                    .get("subtitle")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
                 let cover_raw = meta
                     .get("cover")
                     .and_then(|v| v.as_str())
@@ -1601,39 +1658,45 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 } else {
                     proxy_img(cover_raw)
                 };
-                let source = meta
-                    .get("source")
-                    .and_then(|v| v.as_str())
-                    .or_else(|| meta.get("siteName").and_then(|v| v.as_str()))
+                // 来源链去空白逐级兜底：source→siteName→
+                // host（纯空格 source 不再堵死兜底、留空行）。
+                let source = ["source", "siteName"]
+                    .iter()
+                    .filter_map(|k| meta.get(k).and_then(|v| v.as_str()))
+                    .map(|s| s.trim())
+                    .find(|s| !s.is_empty())
                     .unwrap_or("")
                     .to_string();
-                let shown_source = if !source.is_empty() {
-                    source
-                } else if !host.is_empty() {
-                    host
-                } else {
-                    String::new()
-                };
+                let fallback_source = if !source.is_empty() { source } else { host.clone() };
+                // 副题/来源去重认 card_text_lines 单点。
+                let (subtitle, shown_source) =
+                    card_text_lines(&title, &raw_subtitle, &fallback_source);
                 let icon = type_icon(meta.get("type").and_then(|v| v.as_str()));
+                // 哔哩哔哩判定认主机名精确匹配，不认 URL
+                // 子串（evil.com/bilibili 不再吞副标题）。
                 let is_bilibili = shown_source == "哔哩哔哩"
                     || (meta.get("type").and_then(|v| v.as_str()) == Some("video")
-                        && (url.contains("bilibili") || url.contains("b23.tv")));
+                        && (host == "bilibili.com"
+                            || host.ends_with(".bilibili.com")
+                            || host == "b23.tv"));
                 // C-11：ready 卡同 err——div + data-url，
                 // 点击由桥委托打开（原版同形态）
                 let safe_url = safe_http_url(&url);
                 let inner = rsx! {
                     if !cover.is_empty() {
-                        div { class: "lkc-cover", img { src: "{cover}" } }
+                        CardCover { key: "{cover}", src: cover.clone(), alt: title.clone() }
                     }
                     div { class: if cover.is_empty() { "lkc-body" } else { "lkc-body has-cover" },
                         div { class: "lkc-title", "{title}" }
                         if !subtitle.is_empty() && !is_bilibili {
                             div { class: "lkc-subtitle", "{subtitle}" }
                         }
-                        div { class: "lkc-source",
-                            span { class: "lkc-source-icon", dangerous_inner_html: "{crate::icons::svg_markup(icon, 14, \"2.5\", \"currentColor\")}" }
-                            span { class: "lkc-source-dot" }
-                            span { class: "lkc-source-text", "{shown_source}" }
+                        if !shown_source.is_empty() {
+                            div { class: "lkc-source",
+                                span { class: "lkc-source-icon", dangerous_inner_html: "{crate::icons::svg_markup(icon, 14, \"2.5\", \"currentColor\")}" }
+                                span { class: "lkc-source-dot" }
+                                span { class: "lkc-source-text", "{shown_source}" }
+                            }
                         }
                     }
                 };
@@ -3795,4 +3858,28 @@ fn batch3_fence_merge() {
     let mut closed = vec![para("a", "```\nx\n```"), para("b", "普通")];
     assert_eq!(merge_split_fences(&mut closed), 0);
     assert_eq!(closed.len(), 2);
+}
+
+// ===== 卡面副题/来源去重行为锁（负对照在内）=====
+#[cfg(test)]
+mod card_text_lines_tests {
+    use super::*;
+
+    #[test]
+    fn dedup_and_blank_lines() {
+        // 副题=来源只留来源行；副题=标题不出；来源=标题整行不出。
+        assert_eq!(card_text_lines("标题", "作者甲", "作者甲"), (String::new(), "作者甲".into()));
+        assert_eq!(card_text_lines("标题", "标题", "站点"), (String::new(), "站点".into()));
+        assert_eq!(card_text_lines("标题", "作者甲", "标题"), ("作者甲".into(), String::new()));
+        // 纯空格副题/来源不占行（旧形态非空判定恰红）。
+        assert_eq!(card_text_lines("标题", "   ", "  "), (String::new(), String::new()));
+        // 带空格平台名/来源复述同样清（clean_card_subtitle 去空白判）。
+        assert_eq!(card_text_lines("标题", " 小红书 ", "小红书"), (String::new(), "小红书".into()));
+        assert_eq!(clean_card_subtitle(" spotify ", "Spotify"), "");
+        // 负对照：真作者副题与真来源都保留、只去首尾空白。
+        assert_eq!(
+            card_text_lines("标题", " 作者甲 ", " 站点 "),
+            ("作者甲".into(), "站点".into())
+        );
+    }
 }

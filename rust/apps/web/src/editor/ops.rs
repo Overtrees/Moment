@@ -5,6 +5,7 @@
 //! （recover_pending_input）与附件文件落地（attach_file/
 //! attach_one）。只做文件组织，行为不变。
 
+use super::cards::card_block_type_for_url;
 use super::model::ensure_gallery_items_form;
 use super::*;
 
@@ -1504,15 +1505,10 @@ pub(super) fn op_paste_card(
     after_html: &str,
     focus_req: &mut Signal<Option<(String, usize)>>,
 ) -> Option<String> {
-    const MUSIC_HOSTS: [&str; 6] = [
-        "music.163.com",
-        "163cn.tv",
-        "y.qq.com",
-        "i.y.qq.com",
-        "open.spotify.com",
-        "music.apple.com",
-    ];
-    let is_music = MUSIC_HOSTS.iter().any(|h| url.contains(h));
+    // 分流认 cards 注册表单点（主机名全等/子域匹配）：
+    // 旧子串匹配把 evil.com/music.163.com 一类冒充
+    // 域名误判 musicCard（审计缺格）。
+    let card_type = card_block_type_for_url(url);
     let mut d = doc.read().clone();
     let loc = find_loc(&d, bid)?;
     let before = editor_html_to_inlines(before_html);
@@ -1522,7 +1518,7 @@ pub(super) fn op_paste_card(
         Loc::Top(i) => i,
         Loc::Item(li, _) => li,
     };
-    let mut card = new_block(if is_music { "musicCard" } else { "link-card" });
+    let mut card = new_block(card_type);
     card.url = Some(url.to_string());
     card.status = Some("loading".to_string());
     let card_id = card.id.clone().unwrap_or_default();

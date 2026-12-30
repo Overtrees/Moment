@@ -136,6 +136,263 @@ enum BlockKind {
     }
 }
 
+// ── 卡平台定型注册表（2026-12-30 用户定调：
+// 多平台核心创意持续拓展，域名定型单源）──
+// 平台判定此前散在三处子串表（musicHosts、
+// pasteCardTarget mediaHosts、musicPlatformTag
+// 的 qq.com 子串）：内嵌分享文案只认音乐+b23+
+// 小红书，抖音/微信/微博/bilibili 长链不成卡；
+// 子串判定令 evil-music.163.com.attacker 与
+// 路径含域名串误判成卡，c6.y.qq.com 与
+// spotify.app.link 反落 link-card；占位标题清
+// 单又在解析链内另写一份且漏微博正文/微信公
+// 众号文章/微信文章 (需验证)/微博/Apple
+// Music/B站视频 BV 前缀，假 ready 永挂。本表
+// 收口为唯一登记处：一平台一行（id/hosts/卡
+// 型/占位标题），新增平台只加一条，成卡判定、
+// 卡型、音乐标签、占位判定全派生自本表。
+// hosts 认 host 本体精确/子域后缀匹配，恒不
+// 认 URL 子串；短链域（163cn.tv/b23.tv/t.cn
+// /xhslink/spotify.app.link）与长链域同行登
+// 记。骨架契约容纳新字段：Row 新维带默认值
+// 入列、旧行零改动；meta 合并认开放字典，新
+// 字段透传、空值不覆盖既有（mergedMeta）。
+enum CardPlatform {
+    struct Row {
+        let id: String
+        let hosts: [String]
+        let cardType: String
+        var placeholderTitles: [String] = []
+        var placeholderPrefixes: [String] = []
+        /// 平台来源名（含别名）：副题同名恒去重
+        /// （副题只认作者/歌手昵称，[436]）。
+        var sourceNames: [String] = []
+    }
+
+    static let rows: [Row] = [
+        Row(id: "netease",
+            hosts: ["music.163.com", "163cn.tv"],
+            cardType: "musicCard",
+            sourceNames: ["网易云音乐"]),
+        // y.qq.com 后缀覆盖 i/c/c6 子域分享链。
+        Row(id: "qq",
+            hosts: ["y.qq.com", "qqmusic.qq.com"],
+            cardType: "musicCard",
+            placeholderTitles: ["QQ音乐分享"],
+            sourceNames: ["QQ音乐"]),
+        Row(id: "apple",
+            hosts: ["music.apple.com"],
+            cardType: "musicCard",
+            placeholderTitles: ["Apple Music"],
+            sourceNames: ["Apple Music"]),
+        // spotify.com 后缀覆盖 open 子域；app.link
+        // 为分享短链域，与长链同卡型。
+        Row(id: "spotify",
+            hosts: ["spotify.com", "spotify.app.link"],
+            cardType: "musicCard",
+            sourceNames: ["Spotify"]),
+        Row(id: "bilibili",
+            hosts: ["bilibili.com", "b23.tv",
+                    "b23bb.tv", "vxb23.tv",
+                    "bilibilibb.com",
+                    "vxbilibili.com"],
+            cardType: "link-card",
+            placeholderTitles: ["Bilibili视频"],
+            placeholderPrefixes: ["B站视频 BV"],
+            sourceNames: ["哔哩哔哩"]),
+        Row(id: "xiaohongshu",
+            hosts: ["xiaohongshu.com", "xhslink.com",
+                    "xhslink.cn", "rednote.com"],
+            cardType: "link-card",
+            placeholderTitles: ["小红书"],
+            placeholderPrefixes: ["rednote (小红书)"],
+            sourceNames: ["小红书", "rednote"]),
+        // douyin.com 后缀覆盖 v 子域短链；
+        // iesdouyin.com 为分享长链域（旧子串表靠
+        // 误伤命中、后缀判定须显式登记）。
+        Row(id: "douyin",
+            hosts: ["douyin.com", "iesdouyin.com"],
+            cardType: "link-card",
+            placeholderTitles: ["抖音视频"],
+            sourceNames: ["抖音"]),
+        Row(id: "wechat",
+            hosts: ["mp.weixin.qq.com"],
+            cardType: "link-card",
+            placeholderTitles: ["微信公众号",
+                                "微信公众号文章",
+                                "微信文章 (需验证)"],
+            sourceNames: ["微信公众号"]),
+        // weibo.cn 后缀覆盖 m 子域；t.cn 为微博
+        // 短链域（Worker isWeiboUrl 同口径）。
+        Row(id: "weibo",
+            hosts: ["weibo.com", "weibo.cn", "t.cn"],
+            cardType: "link-card",
+            placeholderTitles: ["微博正文", "微博"],
+            sourceNames: ["微博"]),
+        // 无平台通用占位（Worker 通用解析兜底题）。
+        Row(id: "generic", hosts: [],
+            cardType: "link-card",
+            placeholderTitles: ["未命名页面"]),
+    ]
+
+    /// URL 的 host（小写、去尾点）；无 scheme
+    /// 按裸域名补 https 解析。判定只认 host，
+    /// 路径/查询串含域名样文本恒不命中。
+    static func host(of url: String) -> String? {
+        let s = url.contains("://")
+            ? url : "https://" + url
+        guard let h = URL(string: s)?.host?
+            .lowercased(), !h.isEmpty else {
+            return nil
+        }
+        return h.hasSuffix(".")
+            ? String(h.dropLast()) : h
+    }
+
+    /// host 精确或子域后缀命中登记域才算该平
+    /// 台（music.163.com.evil.com 与
+    /// evilmusic.163.com 恒不命中）。
+    static func platform(forURL url: String)
+        -> Row? {
+        guard let h = host(of: url) else {
+            return nil
+        }
+        return rows.first { row in
+            row.hosts.contains {
+                h == $0 || h.hasSuffix("." + $0)
+            }
+        }
+    }
+
+    /// 定型卡型：登记平台认行内卡型，未登记
+    /// 域名恒 link-card。
+    static func cardType(forURL url: String)
+        -> String {
+        platform(forURL: url)?.cardType
+            ?? "link-card"
+    }
+
+    /// 内嵌分享文案成卡判定：登记平台（音乐/
+    /// 视频/图文/文章全族）内嵌即成卡，未登记
+    /// 链接内嵌恒留字面。
+    static func isShareCardURL(_ url: String)
+        -> Bool {
+        platform(forURL: url) != nil
+    }
+
+    /// 音乐平台标（Diag 用）：音乐行认 id，
+    /// 其余恒 other。
+    static func musicTag(forURL url: String)
+        -> String {
+        guard let p = platform(forURL: url),
+              p.cardType == "musicCard" else {
+            return "other"
+        }
+        return p.id
+    }
+
+    /// 占位标题判定（全表并集：短链跳转后
+    /// meta 平台可与原 URL 平台不同行，如
+    /// t.cn→微博、b23→哔哩哔哩）。恒不认封面
+    /// 在位与否——Apple Music 占位可带 og 封
+    /// 面、旧 cover 闸令其假 ready 永挂；占位
+    /// 题恒判解析失败走 error 重试面，链接本
+    /// 体仍可点开。
+    static func isPlaceholderTitle(
+        _ title: String) -> Bool {
+        let t = title.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        if t.isEmpty { return false }
+        return rows.contains { row in
+            row.placeholderTitles.contains(t)
+                || row.placeholderPrefixes.contains {
+                    t.hasPrefix($0)
+                }
+        }
+    }
+
+    /// 可用标题 = 非空且非占位（ready/面型/
+    /// hydrate 补拉共认本判据）。
+    static func isUsableTitle(_ title: String)
+        -> Bool {
+        !title.trimmingCharacters(
+            in: .whitespacesAndNewlines).isEmpty
+            && !isPlaceholderTitle(title)
+    }
+
+    /// 副题去重：副题与来源同文（去空白、不
+    /// 分大小写）恒不显——Worker 多平台回
+    /// subtitle=source（Apple Music/QQ音乐/微
+    /// 博/哔哩哔哩），旧面副题行与来源行重复
+    /// 两行同字。存量卡同经本点去重。
+    /// 平台名副题集（派生自各行 sourceNames，
+    /// 入库清与显示清共认；[436] platformSubs）。
+    static let platformSubtitles: Set<String> =
+        Set(rows.flatMap(\.sourceNames))
+
+    static func displaySubtitle(
+        subtitle: String, source: String)
+        -> String {
+        let s = subtitle.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        if s.isEmpty
+            || platformSubtitles.contains(s) {
+            return ""
+        }
+        let src = source.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        return s.caseInsensitiveCompare(src)
+            == .orderedSame ? "" : s
+    }
+
+    /// 解析落定决策（hydrate 失败不清既有
+    /// meta）：新题可用认新 meta；新拉失败/
+    /// 占位而既有题可用恒保既有 ready；既有
+    /// meta 在位但题不可用保 meta 判 error
+    /// （重试面、封面/来源不丢）；无既有才清。
+    enum ResolveOutcome: Equatable {
+        case readyNew
+        case keepExisting
+        case errorKeepExisting
+        case errorClear
+    }
+
+    static func resolveOutcome(
+        newTitle: String?,
+        existingTitle: String?,
+        hasExistingMeta: Bool) -> ResolveOutcome {
+        if let newTitle, isUsableTitle(newTitle) {
+            return .readyNew
+        }
+        if let existingTitle,
+           isUsableTitle(existingTitle) {
+            return .keepExisting
+        }
+        return hasExistingMeta
+            ? .errorKeepExisting : .errorClear
+    }
+
+    /// meta 开放合并：新字段透传登记、未知键
+    /// 不丢；新值空串/NSNull 恒不覆盖既有同
+    /// 键（新拉缺封面不抹旧封面）。
+    static func mergedMeta(
+        existing: [String: Any]?,
+        new: [String: Any]) -> [String: Any] {
+        var m = existing ?? [:]
+        for (k, v) in new {
+            if v is NSNull { continue }
+            if let s = v as? String,
+               s.trimmingCharacters(
+                   in: .whitespacesAndNewlines)
+                   .isEmpty {
+                continue
+            }
+            m[k] = v
+        }
+        return m
+    }
+}
+
 // ── 卡片面型派生（补丁债偿还批二 A-2）─────────
 // 音乐/链接卡与附件的「当前呈现哪张面」此前在
 // 拾起面整链复制一份判别（旧 musicLiftFace /
@@ -147,9 +404,11 @@ enum BlockKind {
 // 与拾起面半径三方共消费同一 CardFace 值，判
 // 别序即呈现有效序（行分发先于卡视图本体）：
 //   musicCard+input 胶囊（行分发 MusicPillView）
-//   → fileId 文件行 → 音乐 loading 骨架 → 音乐
-//   error 卡（须有 URL）→ 有标题内容卡 → 链接
-//   无标题 err 卡 → 音乐 URL 胶囊 → 音乐空态
+//   → fileId 文件行 → loading 骨架（音乐恒、
+//   链接须无可用标题）→ 音乐 error 卡（须有
+//   URL、占位标题同认）→ 有可用标题内容卡 →
+//   链接无可用标题 err 卡 → 音乐 URL 胶囊 →
+//   音乐空态
 //   胶囊；attachment 独立序：单图面（node.image
 //   且恰一文件）→ 空态纯文本（零文件）→ 文件行。
 // 收口时坐实的两处旧拾起漂移（呈现为真源、拾
@@ -224,14 +483,28 @@ enum CardFace: Equatable {
             return .inputPill
         }
         if i.hasFileId { return .fileRow }
-        if isMusic && i.status == "loading" {
+        // 可用标题认注册表占位判据：占位题恒不
+        // 成 ready 面（存量假 ready 打开即落
+        // error/err 面待 hydrate 补拉）。
+        let usableTitle =
+            CardPlatform.isUsableTitle(i.title)
+        // link-card loading 骨架（旧形态只音乐
+        // 有骨架、链接 loading 与 error 同落
+        // errCard 面不可分辨）：链接无可用标题
+        // loading 认骨架；链接有可用标题的
+        // hydrate 刷新恒保 ready 面不闪骨架。
+        if i.status == "loading"
+            && (isMusic || !usableTitle) {
             return .skeleton
         }
-        if isMusic && i.status == "error"
+        if isMusic
+            && (i.status == "error"
+                || CardPlatform.isPlaceholderTitle(
+                    i.title))
             && !i.url.isEmpty {
             return .errorCard
         }
-        if !i.title.isEmpty { return .readyCard }
+        if usableTitle { return .readyCard }
         if !isMusic { return .errCard }
         if !i.url.isEmpty { return .urlPill }
         return .emptyPill

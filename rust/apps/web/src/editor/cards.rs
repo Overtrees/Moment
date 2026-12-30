@@ -3,6 +3,245 @@
 
 use super::*;
 
+// ── 多平台分流注册表（单源，与 iOS 同构）──────────────
+// iOS 侧同数据分两处：musicHosts（分流）+ failTitles
+// （占位判别，MomentEditorModelCards）；Web 收敛为一张
+// 注册表：每平台一行 {域名集, 块型, meta.type, 占位标题
+// 集, 占位前缀集}，新增平台只加一行，分流/占位/纠型
+// 三消费方同读本表、零散落子串判定。域名匹配认主机名
+// 全等或子域后缀（host == h 或 host 以 .h 结尾），不认
+// URL 子串——evil.com/music.163.com、music.163.com.evil
+// .com 一类冒充域名不再误判成卡（审计缺格）。
+pub(super) struct CardPlatform {
+    pub(super) name: &'static str,
+    pub(super) hosts: &'static [&'static str],
+    pub(super) block_type: &'static str,
+    pub(super) meta_type: Option<&'static str>,
+    pub(super) placeholder_titles: &'static [&'static str],
+    pub(super) placeholder_prefixes: &'static [&'static str],
+}
+
+pub(super) const CARD_PLATFORMS: &[CardPlatform] = &[
+    CardPlatform {
+        name: "netease",
+        hosts: &["music.163.com", "163cn.tv"],
+        block_type: "musicCard",
+        meta_type: Some("music"),
+        placeholder_titles: &[],
+        placeholder_prefixes: &[],
+    },
+    CardPlatform {
+        name: "qqmusic",
+        hosts: &["y.qq.com", "i.y.qq.com"],
+        block_type: "musicCard",
+        meta_type: Some("music"),
+        placeholder_titles: &["QQ音乐分享"],
+        placeholder_prefixes: &[],
+    },
+    CardPlatform {
+        name: "spotify",
+        hosts: &["open.spotify.com"],
+        block_type: "musicCard",
+        meta_type: Some("music"),
+        placeholder_titles: &[],
+        placeholder_prefixes: &[],
+    },
+    CardPlatform {
+        name: "applemusic",
+        hosts: &["music.apple.com"],
+        block_type: "musicCard",
+        meta_type: Some("music"),
+        placeholder_titles: &[],
+        placeholder_prefixes: &[],
+    },
+    CardPlatform {
+        name: "bilibili",
+        hosts: &["bilibili.com", "b23.tv"],
+        block_type: "link-card",
+        meta_type: Some("video"),
+        placeholder_titles: &["Bilibili视频"],
+        placeholder_prefixes: &[],
+    },
+    CardPlatform {
+        name: "xiaohongshu",
+        hosts: &["xiaohongshu.com", "xhslink.com", "xhslink.cn", "rednote.com"],
+        block_type: "link-card",
+        meta_type: None,
+        placeholder_titles: &["小红书"],
+        placeholder_prefixes: &["rednote (小红书)"],
+    },
+    CardPlatform {
+        name: "douyin",
+        hosts: &["douyin.com", "iesdouyin.com"],
+        block_type: "link-card",
+        meta_type: Some("video"),
+        placeholder_titles: &["抖音视频"],
+        placeholder_prefixes: &[],
+    },
+    CardPlatform {
+        name: "wechat",
+        hosts: &["mp.weixin.qq.com"],
+        block_type: "link-card",
+        meta_type: None,
+        placeholder_titles: &["微信公众号"],
+        placeholder_prefixes: &[],
+    },
+    // 无域名归属的通用占位（Worker 兜底标题，iOS
+    // failTitles 同集）：只参与占位判别、不参与分流。
+    CardPlatform {
+        name: "generic",
+        hosts: &[],
+        block_type: "link-card",
+        meta_type: None,
+        placeholder_titles: &["未命名页面"],
+        placeholder_prefixes: &[],
+    },
+];
+
+/// URL 主机名（小写、去 userinfo/端口/尾点）；无 scheme
+/// 时认首段为 host（粘贴裸域名口径）。解析不出回空串。
+pub(super) fn card_host_of(url: &str) -> String {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .unwrap_or(url);
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = host.rsplit('@').next().unwrap_or(host);
+    let host = host.split(':').next().unwrap_or(host);
+    host.trim_end_matches('.').to_ascii_lowercase()
+}
+
+/// URL 所属注册平台（主机名全等/子域后缀匹配）。
+pub(super) fn card_platform_of(url: &str) -> Option<&'static CardPlatform> {
+    let host = card_host_of(url);
+    if host.is_empty() {
+        return None;
+    }
+    CARD_PLATFORMS.iter().find(|p| {
+        p.hosts
+            .iter()
+            .any(|h| host == *h || host.ends_with(&format!(".{h}")))
+    })
+}
+
+/// 粘贴分流单点：注册平台认其块型，未注册一律 link-card。
+pub(super) fn card_block_type_for_url(url: &str) -> &'static str {
+    match card_platform_of(url) {
+        Some(p) if p.meta_type == Some("music") => "musicCard",
+        Some(p) => p.block_type,
+        None => "link-card",
+    }
+}
+
+fn meta_str<'a>(meta: Option<&'a serde_json::Value>, key: &str) -> &'a str {
+    meta.and_then(|m| m.get(key))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+}
+
+/// 占位元信息判别（iOS genericFail 同口径）：标题命中
+/// 注册表占位前缀恒判占位；命中占位标题集且无封面判
+/// 占位（同名真内容带封面不误杀）。占位不是真元信息，
+/// 判 error 走重试面，不再 ready 永挂（审计缺格）。
+pub(super) fn meta_is_placeholder(meta: Option<&serde_json::Value>) -> bool {
+    let title = meta_str(meta, "title").trim();
+    if title.is_empty() {
+        return false;
+    }
+    if CARD_PLATFORMS
+        .iter()
+        .flat_map(|p| p.placeholder_prefixes.iter())
+        .any(|pre| title.starts_with(pre))
+    {
+        return true;
+    }
+    let cover = meta_str(meta, "cover").trim();
+    cover.is_empty()
+        && CARD_PLATFORMS
+            .iter()
+            .flat_map(|p| p.placeholder_titles.iter())
+            .any(|t| *t == title)
+}
+
+/// meta 是否可判 ready：标题去空白非空且非占位。
+pub(super) fn meta_is_ready(meta: Option<&serde_json::Value>) -> bool {
+    !meta_str(meta, "title").trim().is_empty() && !meta_is_placeholder(meta)
+}
+
+/// 纠型单点：meta.type 是解析后的真类型（短链分流时
+/// 域名未知、只能先落 link-card，meta 回来认 type 纠
+/// 型）；meta 无 type 时认注册平台块型（存量误判自愈）；
+/// 两者皆无保持现型。music→musicCard，video/link/
+/// article/website→link-card，未知 type 不猜。
+pub(super) fn corrected_card_type(
+    current: &str,
+    url: &str,
+    meta: Option<&serde_json::Value>,
+) -> &'static str {
+    match meta_str(meta, "type").trim() {
+        "music" => return "musicCard",
+        "video" | "link" | "article" | "website" => return "link-card",
+        _ => {}
+    }
+    if let Some(p) = card_platform_of(url) {
+        return p.block_type;
+    }
+    if current == "musicCard" {
+        "musicCard"
+    } else {
+        "link-card"
+    }
+}
+
+/// hydrate 补拉目标普查（递归全树：列表项/callout 等
+/// 嵌套子块内的卡同样补拉，旧形态只扫顶层、嵌套卡
+/// 永挂 loading/占位）。回 (待解析 (id,url) 名单, 卡总
+/// 数, 跳过-已有真meta 数, 跳过-无url 数)。跳过条件：
+/// meta 可判 ready、非 loading、且现型与纠型结果一致
+/// （占位 meta/型不符的存量卡重新解析自愈，不再恒跳
+/// 过）。带 fileId 的音乐附件不是链接卡、不入普查。
+pub(super) fn hydrate_targets(
+    doc: &[Node],
+) -> (Vec<(String, String)>, usize, usize, usize) {
+    fn walk(
+        nodes: &[Node],
+        seen: &mut std::collections::HashSet<String>,
+        out: &mut Vec<(String, String)>,
+        counts: &mut (usize, usize, usize),
+    ) {
+        for n in nodes {
+            let ty = n.node_type.as_deref().unwrap_or("");
+            if (ty == "musicCard" || ty == "link-card") && n.attrs.file_id.is_none() {
+                counts.0 += 1;
+                let url = n.url.as_deref().unwrap_or("");
+                if url.is_empty() {
+                    counts.2 += 1;
+                } else {
+                    let status = n.status.as_deref().unwrap_or("");
+                    let settled = meta_is_ready(n.meta.as_ref())
+                        && status != "loading"
+                        && corrected_card_type(ty, url, n.meta.as_ref()) == ty;
+                    if settled {
+                        counts.1 += 1;
+                    } else if let Some(bid) = n.id.clone() {
+                        if seen.insert(bid.clone()) {
+                            out.push((bid, url.to_string()));
+                        }
+                    }
+                }
+            }
+            if let Some(kids) = &n.children {
+                walk(kids, seen, out, counts);
+            }
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    let mut counts = (0usize, 0usize, 0usize);
+    walk(doc, &mut seen, &mut out, &mut counts);
+    (out, counts.0, counts.1, counts.2)
+}
+
 /// 解析一张卡片（原版 hydrate / retry / 设链后的公共路径）：
 /// 拉元数据 → 回写 meta + status（有 title=ready，否则 error）；
 /// 期间 URL 已被改掉则放弃（防竞态，同原版守卫）。
@@ -38,15 +277,51 @@ pub(super) fn spawn_resolve_card(
                 }
                 return;
             }
-            let ready = meta
-                .as_ref()
-                .and_then(|m| m.get("title"))
-                .and_then(|v| v.as_str())
-                .map(|s| !s.is_empty())
-                .unwrap_or(false);
+            // ready 判别认占位集（meta_is_ready 单点）：
+            // 占位标题不再判 ready 永挂无重试入口。
+            let ready = meta_is_ready(meta.as_ref());
             let n = node_at_mut(&mut d, loc);
             if ready {
-                n.meta = meta.clone();
+                // 纠型：meta.type/注册平台与现型不符时
+                // 改型（短链先落 link-card、解析出音乐
+                // 后转 musicCard，反之亦然）；带 fileId
+                // 的附件卡不纠（非链接卡形态）。
+                if n.attrs.file_id.is_none() {
+                    let cur = n.node_type.clone().unwrap_or_default();
+                    let fixed = corrected_card_type(&cur, &url, meta.as_ref());
+                    if fixed != cur {
+                        diag::log(
+                            "CARD",
+                            &format!("retype {bid} {cur}->{fixed} src=editor-cards"),
+                        );
+                        n.node_type = Some(fixed.to_string());
+                    }
+                }
+                // 副题只认作者昵称：平台名入库前清掉
+                // （2026-12-30 裁定，显示面再清存量）。
+                let mut meta = meta.clone();
+                if let Some(obj) = meta
+                    .as_mut()
+                    .and_then(|m| m.as_object_mut())
+                {
+                    let sub = obj
+                        .get("subtitle")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let src = obj
+                        .get("source")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let cleaned =
+                        crate::blocks::clean_card_subtitle(&sub, &src);
+                    obj.insert(
+                        "subtitle".to_string(),
+                        serde_json::Value::String(cleaned),
+                    );
+                }
+                n.meta = meta;
                 n.status = Some("ready".to_string());
             } else {
                 n.meta = Some(serde_json::Value::Null);
@@ -56,7 +331,11 @@ pub(super) fn spawn_resolve_card(
             persist.call(d, title.read().clone(), data);
             diag::log(
                 "CARD",
-                &format!("resolve {bid} -> {} src=editor-cards", if ready { "ready" } else { "error" }),
+                &format!(
+                    "resolve {bid} -> {} platform={} src=editor-cards",
+                    if ready { "ready" } else { "error" },
+                    card_platform_of(&url).map(|p| p.name).unwrap_or("unregistered")
+                ),
             );
             // 音乐输入解析路径的光标落点（原版
             // focusCaretBelowResolvedCard）：卡片下方不是现成
@@ -214,26 +493,124 @@ pub(super) fn op_music_input(
 
 
 /// 拉取链接元数据（原版 fetchLinkMeta：GET Worker /meta?url=，
-/// 非 2xx 或解析失败返回 None）。
+/// 非 2xx 或解析失败返回 None）。带 20s 超时（weather.rs
+/// AbortSignal.timeout 先例同形；iOS fetchLinkMeta
+/// timeoutInterval=20 同值——QQ 短链活探 15.6s 才落定，
+/// 不得照 weather 的 4s 误杀健康端点）：旧形态无超时，
+/// 端点挂起时卡片永挂 loading 无 error 面（审计缺格）。
 async fn fetch_link_meta(url: &str) -> Option<serde_json::Value> {
-    use wasm_bindgen::JsCast;
-    let win = web_sys::window()?;
     let api = format!(
         "https://mynote.overtrees.workers.dev/meta?url={}",
         crate::blocks::url_encode(url)
     );
-    let resp_val = wasm_bindgen_futures::JsFuture::from(win.fetch_with_str(&api))
+    let js = format!(
+        "fetch({api:?}, {{signal: AbortSignal.timeout(20000)}}) \
+         .then(function(r){{ return r.ok ? r.json() : null; }}) \
+         .then(function(d){{ dioxus.send(d); }}) \
+         .catch(function(){{ dioxus.send(null); }})"
+    );
+    let mut eval = document::eval(&js);
+    eval.recv::<serde_json::Value>()
         .await
-        .ok()?;
-    let resp: web_sys::Response = resp_val.dyn_into().ok()?;
-    if !resp.ok() {
-        return None;
-    }
-    let json_val = wasm_bindgen_futures::JsFuture::from(resp.json().ok()?)
-        .await
-        .ok()?;
-    let text = js_sys::JSON::stringify(&json_val)
         .ok()
-        .and_then(|s| s.as_string())?;
-    serde_json::from_str(&text).ok()
+        .filter(|v| !v.is_null())
+}
+
+// ===== 卡片分流/占位/纠型/hydrate 行为锁（负对照在内）=====
+#[cfg(test)]
+mod card_registry_tests {
+    use super::*;
+
+    fn meta(v: serde_json::Value) -> Option<serde_json::Value> {
+        Some(v)
+    }
+
+    #[test]
+    fn platform_routing_by_host_not_substring() {
+        // 正：注册域名与子域分流。
+        assert_eq!(card_block_type_for_url("https://music.163.com/song?id=1"), "musicCard");
+        assert_eq!(card_block_type_for_url("https://c6.y.qq.com/base/fcgi-bin/u?x=1"), "musicCard");
+        assert_eq!(card_block_type_for_url("https://163cn.tv/abc"), "musicCard");
+        assert_eq!(card_block_type_for_url("https://www.bilibili.com/video/BV1"), "link-card");
+        assert_eq!(card_platform_of("https://xhslink.cn/a").map(|p| p.name), Some("xiaohongshu"));
+        // 负对照：子串冒充域名不误判（旧 url.contains 形态恰红）。
+        assert_eq!(card_block_type_for_url("https://evil.com/music.163.com"), "link-card");
+        assert_eq!(card_block_type_for_url("https://music.163.com.evil.com/x"), "link-card");
+        assert_eq!(card_block_type_for_url("https://notmusic.163.com.evil.com/"), "link-card");
+        assert_eq!(card_block_type_for_url("https://example.com/?u=y.qq.com"), "link-card");
+        // userinfo/端口不串域名。
+        assert_eq!(card_block_type_for_url("https://music.163.com@evil.com/"), "link-card");
+        assert_eq!(card_block_type_for_url("https://music.163.com:443/song"), "musicCard");
+    }
+
+    #[test]
+    fn placeholder_titles_not_ready() {
+        // 占位集全平台判 error（iOS failTitles 同集）。
+        for t in ["QQ音乐分享", "小红书", "未命名页面", "抖音视频", "Bilibili视频", "微信公众号"] {
+            assert!(!meta_is_ready(meta(serde_json::json!({"title": t})).as_ref()), "{t}");
+            assert!(!meta_is_ready(meta(serde_json::json!({"title": t, "cover": ""})).as_ref()), "{t}");
+        }
+        assert!(!meta_is_ready(meta(serde_json::json!({"title": "rednote (小红书) 某笔记", "cover": "https://x/y.jpg"})).as_ref()));
+        // 负对照：同名真内容带封面不误杀；真标题 ready；空白标题不 ready。
+        assert!(meta_is_ready(meta(serde_json::json!({"title": "小红书", "cover": "https://x/y.jpg"})).as_ref()));
+        assert!(meta_is_ready(meta(serde_json::json!({"title": "晴天", "cover": ""})).as_ref()));
+        assert!(!meta_is_ready(meta(serde_json::json!({"title": "   "})).as_ref()));
+        assert!(!meta_is_ready(None));
+    }
+
+    #[test]
+    fn meta_type_corrects_block_type() {
+        let music = meta(serde_json::json!({"title": "歌", "type": "music"}));
+        assert_eq!(corrected_card_type("link-card", "https://t.cn/abc", music.as_ref()), "musicCard");
+        let video = meta(serde_json::json!({"title": "片", "type": "video"}));
+        assert_eq!(corrected_card_type("musicCard", "https://t.cn/abc", video.as_ref()), "link-card");
+        // meta 无 type 认注册平台；皆无保持现型（负对照不乱纠）。
+        let plain = meta(serde_json::json!({"title": "歌"}));
+        assert_eq!(corrected_card_type("link-card", "https://y.qq.com/n/ryqq/songDetail/1", plain.as_ref()), "musicCard");
+        assert_eq!(corrected_card_type("musicCard", "https://example.com/x", plain.as_ref()), "musicCard");
+        let unknown = meta(serde_json::json!({"title": "x", "type": "podcast"}));
+        assert_eq!(corrected_card_type("link-card", "https://example.com/x", unknown.as_ref()), "link-card");
+    }
+
+    fn card(id: &str, ty: &str, url: &str, status: &str, meta: serde_json::Value) -> Node {
+        Node {
+            node_type: Some(ty.to_string()),
+            id: Some(id.to_string()),
+            url: Some(url.to_string()),
+            status: Some(status.to_string()),
+            meta: Some(meta),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn hydrate_scans_nested_and_placeholder_stock() {
+        let nested = card("n1", "link-card", "https://example.com/a", "loading", serde_json::Value::Null);
+        let list = Node {
+            node_type: Some("bulleted-list".to_string()),
+            id: Some("l1".to_string()),
+            children: Some(vec![Node {
+                node_type: Some("list-item".to_string()),
+                id: Some("li1".to_string()),
+                children: Some(vec![nested]),
+                ..Default::default()
+            }]),
+            ..Default::default()
+        };
+        // 存量占位 ready 卡须重解析（旧 has_title 恒跳过恰红）。
+        let stock = card("s1", "link-card", "https://xhslink.com/a", "ready",
+            serde_json::json!({"title": "小红书"}));
+        // 型不符存量（meta.type=music 落 link-card）须重解析纠型。
+        let mistyped = card("m1", "link-card", "https://t.cn/a", "ready",
+            serde_json::json!({"title": "歌", "type": "music"}));
+        // 负对照：真 ready 且型符跳过；无 url 跳过。
+        let settled = card("ok1", "musicCard", "https://y.qq.com/x", "ready",
+            serde_json::json!({"title": "晴天", "type": "music"}));
+        let nourl = card("e1", "link-card", "", "error", serde_json::Value::Null);
+        let (targets, cards, skip_meta, skip_url) =
+            hydrate_targets(&[list, stock, mistyped, settled, nourl]);
+        let ids: Vec<&str> = targets.iter().map(|(i, _)| i.as_str()).collect();
+        assert_eq!(ids, ["n1", "s1", "m1"]);
+        assert_eq!((cards, skip_meta, skip_url), (5, 1, 1));
+    }
 }
