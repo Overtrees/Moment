@@ -37,7 +37,39 @@ struct AnimImageView: UIViewRepresentable {
         iv.contentMode = mode
         iv.clipsToBounds = true
         iv.isUserInteractionEnabled = false
+        // 状态栏媒体面登记（E 线数据判定优先）：
+        // 本承载是块内各图面（封面/画廊瓦/图文
+        // 卡/MD 图/附件图）图片本体单点，登记
+        // 一处覆盖全部图面。闭包弱持图体、现读
+        // 图与帧：与带区相交才回覆盖比 + 图点
+        // 采样（自有数据，不遍历图层树）；开关
+        // 关时引擎不查登记表、零行为变化。
+        StatusBarEngine.shared.registerMediaSource(
+            owner: ObjectIdentifier(iv)) { [weak iv] ctx in
+            guard let iv, let img = iv.image,
+                  let hit = StatusBarMediaGeometry
+                      .bandHit(view: iv,
+                               bandH: ctx.bandH),
+                  let pt = StatusBarMediaGeometry
+                      .imageCoord(
+                          local: hit.local,
+                          bounds: iv.bounds,
+                          imageSize: img.size,
+                          mode: iv.contentMode)
+            else { return nil }
+            return StatusBarMediaSample(
+                coverage: hit.coverage,
+                outcome: StatusBarPixel.imagePoint(
+                    image: img, pointInImageView: pt),
+                kind: "image")
+        }
         return iv
+    }
+
+    static func dismantleUIView(
+        _ iv: UIImageView, coordinator: ()) {
+        StatusBarEngine.shared.unregisterMediaSource(
+            owner: ObjectIdentifier(iv))
     }
 
     func updateUIView(_ iv: UIImageView,

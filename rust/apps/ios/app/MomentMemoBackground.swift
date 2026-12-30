@@ -205,6 +205,69 @@ final class MemoBackgroundLayerView: UIView {
         veilView.isHidden = true
         addSubview(imageView)
         addSubview(veilView)
+        // 状态栏媒体面登记（E 线数据判定优先）：
+        // 背景图在位时带下实景 = 模糊图 + 面纱，
+        // 编辑面数据色（备忘底色）不再是带下真
+        // 值——登记自有采样源：带中心图点采样
+        // （fill/stretch 档）或派生亮度灰（extend
+        // 档带顶为延展条带、本体采样不认），再
+        // 按 BgVeilPolicy 面纱 alpha 与 T.bg 合
+        // 成。无视觉派生物回 nil（数据色即真
+        // 值）。开关关时引擎不查登记表。
+        StatusBarEngine.shared.registerMediaSource(
+            owner: ObjectIdentifier(self)) { [weak self] ctx in
+            guard let self, let visual = self.visual,
+                  let hit = StatusBarMediaGeometry
+                      .bandHit(view: self,
+                               bandH: ctx.bandH)
+            else { return nil }
+            let dark = ctx.trait.userInterfaceStyle
+                == .dark
+            let a = CGFloat(BgVeilPolicy.veilAlpha(
+                luminance: visual.luminance,
+                dark: dark))
+            let veil = T.bgUI.resolvedColor(
+                with: ctx.trait)
+            var under: UIColor?
+            if self.fillDecision.mode != .extend {
+                let local = self.imageView.convert(
+                    hit.local, from: self)
+                if let pt = StatusBarMediaGeometry
+                    .imageCoord(
+                        local: local,
+                        bounds: self.imageView.bounds,
+                        imageSize: visual.image.size,
+                        mode: self.imageView
+                            .contentMode),
+                   case .measured(let c) = StatusBarPixel
+                       .imagePoint(
+                           image: visual.image,
+                           pointInImageView: pt) {
+                    under = c
+                }
+            }
+            if under == nil {
+                // 派生亮度灰：sRGB 编码使引擎明度
+                // 回读 = visual.luminance（近似，
+                // 面纱合成后判侧）。
+                let g = CGFloat(pow(
+                    min(max(visual.luminance, 0), 1),
+                    1.0 / 2.4))
+                under = UIColor(white: g, alpha: 1)
+            }
+            return StatusBarMediaSample(
+                coverage: hit.coverage,
+                outcome: .measured(
+                    StatusBarEngine.blend(
+                        top: veil, alpha: a,
+                        bottom: under!)),
+                kind: "memobg")
+        }
+    }
+
+    deinit {
+        StatusBarEngine.shared.unregisterMediaSource(
+            owner: ObjectIdentifier(self))
     }
 
     override func layoutSubviews() {

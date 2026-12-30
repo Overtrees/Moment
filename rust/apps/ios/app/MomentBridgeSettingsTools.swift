@@ -105,7 +105,10 @@ enum BridgeSettingsTools {
     /// 三指系统投递，默认关）+
     /// moment.systemBehaviorProto（D 线
     /// 系统整替：零写正式化/删下扩/全选
-    /// 系统，默认关）。各键认现行真源写点。
+    /// 系统，默认关）+
+    /// moment.statusBarDataFirst（E 线状态栏
+    /// 数据判定优先，默认关）。各键认现行
+    /// 真源写点。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
         "recycleAutopurge",
@@ -121,6 +124,7 @@ enum BridgeSettingsTools {
         "moment.composeZeroWriteProto",
         "moment.systemUndoGestureProto",
         "moment.systemBehaviorProto",
+        "moment.statusBarDataFirst",
     ]
 
     static func setToggle(
@@ -170,7 +174,8 @@ enum BridgeSettingsTools {
                 + "moment.contentGlassOff, "
                 + "moment.composeZeroWriteProto, "
                 + "moment.systemUndoGestureProto, "
-                + "moment.systemBehaviorProto)"))
+                + "moment.systemBehaviorProto, "
+                + "moment.statusBarDataFirst)"))
         }
         switch key {
         case "diagAutodel":
@@ -284,6 +289,18 @@ enum BridgeSettingsTools {
             // D 线系统整替认 SystemBehavior
             // Gate 单源，@AppStorage 整树重建。
             SystemBehaviorGate.set(value)
+        case "moment.statusBarDataFirst":
+            // E 线状态栏数据判定优先认
+            // StatusBarDataFirstGate.key 单源，
+            // 引擎评估现读、置键后触发重估。
+            UserDefaults.standard.set(
+                value,
+                forKey: StatusBarDataFirstGate.key)
+            StatusBarEngine.shared.inputChanged()
+            DiagLog.shared.log(.info,
+                "STATUSBAR datafirst toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
         default: // diagTrace
             // 认 DiagLog.setTraceEnabled 单点
             // （内存缓存+偏好+决策行同收口）。

@@ -127,7 +127,32 @@ struct InlinePlayerView: UIViewControllerRepresentable {
         vc.player = player
         vc.showsPlaybackControls = true
         vc.videoGravity = .resizeAspect
+        // 状态栏媒体面登记（E 线数据判定优先）：
+        // 视频帧无自有数据色（无海报亮度在册），
+        // 登记为未知媒体——覆盖带区时引擎以数
+        // 据色判定并带 px=media-unknown 分账，
+        // 不渲染播放器图层树冒充采样（视频层
+        // 离屏多回黑、假采样比数据回落更差）。
+        StatusBarEngine.shared.registerMediaSource(
+            owner: ObjectIdentifier(vc)) { [weak vc] ctx in
+            guard let vc,
+                  let hit = StatusBarMediaGeometry
+                      .bandHit(view: vc.view,
+                               bandH: ctx.bandH)
+            else { return nil }
+            return StatusBarMediaSample(
+                coverage: hit.coverage,
+                outcome: .failed(.noRaster),
+                kind: "video")
+        }
         return vc
+    }
+
+    static func dismantleUIViewController(
+        _ vc: AVPlayerViewController,
+        coordinator: ()) {
+        StatusBarEngine.shared.unregisterMediaSource(
+            owner: ObjectIdentifier(vc))
     }
 
     func updateUIViewController(

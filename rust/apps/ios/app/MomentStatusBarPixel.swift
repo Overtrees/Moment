@@ -462,6 +462,80 @@ enum StatusBarPixel {
     }
 }
 
+/// 媒体面带区几何（E 线数据优先支登记源共
+/// 用）：媒体视图窗坐标帧与带区（窗顶 bandH
+/// 高、全宽）的相交覆盖比 + 相交中心在视图
+/// 本地坐标的点。只读登记视图自身几何，不
+/// 遍历图层树；祖先裁剪/alpha 不复刻（登记
+/// 限制，覆盖比为上界、合成只更偏媒体色）。
+enum StatusBarMediaGeometry {
+    static func bandHit(
+        view: UIView, bandH: CGFloat)
+        -> (coverage: CGFloat, local: CGPoint)? {
+        guard let win = view.window,
+              !view.isHidden, view.alpha > 0.02,
+              bandH >= 1, win.bounds.width >= 1
+        else { return nil }
+        let frame = view.convert(view.bounds, to: win)
+        let band = CGRect(x: 0, y: 0,
+                          width: win.bounds.width,
+                          height: bandH)
+        let inter = frame.intersection(band)
+        guard !inter.isNull,
+              inter.width >= 1, inter.height >= 1
+        else { return nil }
+        let coverage = inter.width * inter.height
+            / (band.width * band.height)
+        let center = CGPoint(x: inter.midX,
+                             y: inter.midY)
+        return (min(coverage, 1),
+                view.convert(center, from: win))
+    }
+
+    /// 图体本地点 → 图面坐标（imagePoint 入
+    /// 参口径：image.size 坐标面）：按
+    /// contentMode 显示矩形映射（fill/fit 居
+    /// 中等比、scaleToFill 直映射、余认居中
+    /// 原尺寸）；点落显示矩形外回 nil。
+    static func imageCoord(
+        local: CGPoint, bounds: CGRect,
+        imageSize: CGSize,
+        mode: UIView.ContentMode) -> CGPoint? {
+        guard bounds.width >= 1, bounds.height >= 1,
+              imageSize.width >= 1,
+              imageSize.height >= 1 else { return nil }
+        let rect: CGRect
+        switch mode {
+        case .scaleAspectFill, .scaleAspectFit:
+            let s = mode == .scaleAspectFill
+                ? max(bounds.width / imageSize.width,
+                      bounds.height / imageSize.height)
+                : min(bounds.width / imageSize.width,
+                      bounds.height / imageSize.height)
+            let w = imageSize.width * s
+            let h = imageSize.height * s
+            rect = CGRect(
+                x: bounds.midX - w / 2,
+                y: bounds.midY - h / 2,
+                width: w, height: h)
+        case .scaleToFill:
+            rect = bounds
+        default:
+            rect = CGRect(
+                x: bounds.midX - imageSize.width / 2,
+                y: bounds.midY - imageSize.height / 2,
+                width: imageSize.width,
+                height: imageSize.height)
+        }
+        guard rect.contains(local) else { return nil }
+        return CGPoint(
+            x: (local.x - rect.minX) / rect.width
+                * imageSize.width,
+            y: (local.y - rect.minY) / rect.height
+                * imageSize.height)
+    }
+}
+
 /// 带区条带采样器（持有式，根容器在位期间存
 /// 续）：带下身份门 + 条带采样缓存。
 ///

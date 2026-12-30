@@ -125,6 +125,32 @@ typealias StatusBarInputProvider
 typealias StatusBarPixelSource
     = (StatusBarEvalContext) -> StatusBarPixelOutcome
 
+/// 数据判定优先开关（E 线，2026-12-30 裁
+/// 定）：默认关 = 现行带内容优先逐字不变；
+/// 开 = 数据色判定本体、登记媒体面覆盖带
+/// 区才修正，全树遍历门与条带平均本支退
+/// 役不调用。参数栈（40/48/120/160）两支
+/// 同值不动。桥白名单置键、评估现读。
+enum StatusBarDataFirstGate {
+    static let key = "moment.statusBarDataFirst"
+    static var on: Bool {
+        UserDefaults.standard.bool(forKey: key)
+    }
+}
+
+/// 媒体面登记采样（E 线）：媒体面在位期登
+/// 记自有采样源，闭包自判带区相交回覆盖
+/// 比 + 三态；只读媒体自有数据，不遍历图
+/// 层树。未知媒体回 failed，数据判定带
+/// px 分账、不暂缓。
+struct StatusBarMediaSample {
+    let coverage: CGFloat
+    let outcome: StatusBarPixelOutcome
+    let kind: String
+}
+typealias StatusBarMediaSource
+    = (StatusBarEvalContext) -> StatusBarMediaSample?
+
 final class StatusBarEngine {
     static let shared = StatusBarEngine()
     private init() {
@@ -156,6 +182,11 @@ final class StatusBarEngine {
     /// 可为滚动媒体内容，fix_statusbar_band_
     /// content）。
     private var bandContentSource: StatusBarPixelSource?
+    /// 媒体面登记采样源（属主 = 媒体视图）。
+    private var mediaSources:
+        [ObjectIdentifier: StatusBarMediaSource] = [:]
+    /// 数据优先支决策记账（变化才记行）。
+    private var lastDataFirstMark: String?
 
     /// 当前已生效判定（容器回答本体）。
     /// 未就绪窗的分账（开窗因）：notready 或
@@ -284,6 +315,19 @@ final class StatusBarEngine {
         _ source: StatusBarPixelSource?) {
         bandContentSource = source
         evaluate()
+    }
+
+    /// 媒体面登记/注销（E 线）：不触发评估，
+    /// 入带由既有触发点送达、零评估风暴。
+    func registerMediaSource(
+        owner: ObjectIdentifier,
+        source: @escaping StatusBarMediaSource) {
+        mediaSources[owner] = source
+    }
+
+    func unregisterMediaSource(
+        owner: ObjectIdentifier) {
+        mediaSources.removeValue(forKey: owner)
     }
 
     // ── 触发点（全部收敛到 evaluate）──────────
@@ -467,7 +511,15 @@ final class StatusBarEngine {
         guard let entry = activeEntry else { return }
         let out: (color: UIColor, pixel: Bool,
                   px: String?)?
-        if entry.surface == .root || entry.surface == .editor,
+        let bandSurface = entry.surface == .root || entry.surface == .editor
+        if bandSurface, StatusBarDataFirstGate.on,
+           let fb = entry.provider(ctx) {
+            // 数据判定优先（E 线）：数据色为本
+            // 体、登记媒体覆盖才修正；遍历门与
+            // 条带平均本支不调用，参数栈不变。
+            out = dataFirstInput(ctx, surface: entry.surface,
+                                 data: fb)
+        } else if bandSurface,
            let band = bandContentSource,
            let fb = entry.provider(ctx) {
             // 带下可为媒体内容的面（root/editor）
@@ -700,6 +752,72 @@ final class StatusBarEngine {
         return consumeBandOutcome(source(ctx),
                                   surface: .image,
                                   fallback: bg)
+    }
+
+    /// 数据优先支单点（E 线）：认覆盖最大登
+    /// 记源，<2% 忽略；实测按覆盖比与数据
+    /// 色合成，其余态回数据色（失败带 px=
+    /// media-unknown），不暂缓。决策行记
+    /// kind/覆盖档变化（info，锁 L1 来源面）。
+    private func dataFirstInput(
+        _ ctx: StatusBarEvalContext,
+        surface: StatusBarSurface,
+        data: (color: UIColor, pixel: Bool, px: String?))
+        -> (color: UIColor, pixel: Bool, px: String?)? {
+        var best: StatusBarMediaSample?
+        for source in mediaSources.values {
+            guard let s = source(ctx),
+                  s.coverage >= 0.02 else { continue }
+            if best == nil
+                || s.coverage > best!.coverage {
+                best = s
+            }
+        }
+        let mark = best.map {
+            "\($0.kind):\(Int($0.coverage * 10))"
+        } ?? "data"
+        if mark != lastDataFirstMark {
+            lastDataFirstMark = mark
+            let covText = String(
+                format: "%.2f", best?.coverage ?? 0)
+            DiagLog.shared.log(.info,
+                "STATUSBAR datafirst surface="
+                + "\(surface.rawValue) kind="
+                + "\(best?.kind ?? "data") cov=\(covText)"
+                + " src=statusbar")
+        }
+        guard let best else { return data }
+        switch best.outcome {
+        case .measured(let mediaColor):
+            let mixed = Self.blend(
+                top: mediaColor,
+                alpha: min(best.coverage, 1),
+                bottom: data.color)
+            return (mixed, true, nil)
+        case .knownData, .notCovered:
+            return data
+        case .failed, .notReady:
+            return (data.color, false, "media-unknown")
+        }
+    }
+
+    /// RGB 合成单点（覆盖/面纱共用）。
+    static func blend(top: UIColor, alpha: CGFloat,
+                      bottom: UIColor) -> UIColor {
+        var tr: CGFloat = 0, tg: CGFloat = 0
+        var tb: CGFloat = 0, ta: CGFloat = 0
+        var br: CGFloat = 0, bg: CGFloat = 0
+        var bb: CGFloat = 0, ba: CGFloat = 0
+        guard top.getRed(&tr, green: &tg, blue: &tb,
+                         alpha: &ta),
+              bottom.getRed(&br, green: &bg,
+                            blue: &bb, alpha: &ba)
+        else { return top }
+        let a = min(max(alpha, 0), 1)
+        return UIColor(
+            red: a * tr + (1 - a) * br,
+            green: a * tg + (1 - a) * bg,
+            blue: a * tb + (1 - a) * bb, alpha: 1)
     }
 
     /// 带内容三态消费单点（图片面与 root/editor
