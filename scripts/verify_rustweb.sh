@@ -11477,6 +11477,42 @@ print("✓ §173 独立权限页入口摘要/hero互链/真行分组/无假行/�
 PYEOF173
 [ $? -ne 0 ] && FAIL=1
 
+echo "§174 扩展面板快照体积门（2026-12-30 真机点扩展 Web 重进：HTML 首篇豁免+先生成后量体积致大附件页无界进快照串、Safari 标签重载走开屏；生成前 manifest size 估算门+生成后实量门首篇同门、MD 总量门、快照体积决策行）"
+python3 - <<'PYEOF174'
+import pathlib, sys
+src = pathlib.Path("rust/apps/web/src/plugin_host.rs").read_text().split("#[cfg(test)]")[0]
+def audit(t):
+    fail = []
+    if "fn snapshot_fits" not in t:
+        fail.append("体积裁定纯核心缺失")
+    if "&& !html.is_empty()" in t or "snapshot_fits(0," in t:
+        fail.append("首篇豁免判据残留")
+    if t.count("snapshot_fits(html_bytes") < 2:
+        fail.append("HTML 生成前估算门/生成后实量门不全")
+    if "att_sizes" not in t:
+        fail.append("manifest size 估算表缺失")
+    if "MD_MAX_BYTES" not in t or "mdMeta" not in t:
+        fail.append("MD 总量门/mdMeta 缺失")
+    if "snapshot memos=" not in t:
+        fail.append("快照体积决策行缺失")
+    return fail
+fail = audit(src)
+muts = [
+    src.replace("fn snapshot_fits", "fn snapshot_gone", 1),
+    src.replace("snapshot_fits(html_bytes, est,",
+                "snapshot_fits(0, est,", 1),
+    src.replace("att_sizes", "att_gone"),
+    src.replace("mdMeta", "mdGone"),
+]
+for i, m in enumerate(muts):
+    if not audit(m):
+        fail.append(f"负对照变异{i}未红")
+if fail:
+    print("§174 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §174 快照体积门首篇同门/估算+实量双门/MD门/决策行+负对照")
+PYEOF174
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

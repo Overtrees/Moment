@@ -41,9 +41,28 @@ use crate::editor::export as ex;
 use crate::persist;
 
 /// HTML 快照体积门：最近篇数与总量双上限，
-/// 超限篇不供并在 htmlMeta 标注截断。
+/// 超限篇不供并在 htmlMeta 标注截断。总量门
+/// 对首篇同等生效（2026-12-30 真机点扩展
+/// Web 重进：旧判据首篇豁免、且先整页生成
+/// 后才量体积，大附件篇的 dataURL 页无界
+/// 进快照脚本串，Safari 标签内存峰值被打
+/// 爆重载走开屏）；生成前先以 manifest 附件
+/// size 估算 base64 体积，超剩余预算整篇
+/// 跳过不生成，后续小篇仍供。
 const HTML_MAX_MEMOS: usize = 50;
 const HTML_MAX_BYTES: usize = 4 * 1024 * 1024;
+/// MD 快照总量门（同因）：全库 MD 无界进
+/// 快照串同为峰值源，超限篇不供、mdMeta
+/// 标注截断，export_note 缺供如实回
+/// tool_unavailable_on_web 不部分导出。
+const MD_MAX_BYTES: usize = 4 * 1024 * 1024;
+
+/// 快照体积裁定纯核心（锁行为单测面）：
+/// 估算体积超剩余预算即不供（首篇不豁免）。
+fn snapshot_fits(used: usize, est: usize,
+                 max: usize) -> bool {
+    used <= max && est <= max - used
+}
 
 fn local_get(key: &str) -> Option<String> {
     web_sys::window()
@@ -88,7 +107,9 @@ async fn snapshot_json(data: &BackupFile) -> String {
         callout_caution: crate::i18n::t("callout.caution"),
     };
     let mut md = serde_json::Map::new();
+    let mut md_bytes = 0usize;
     for memo in &data.memos {
+        if md_bytes >= MD_MAX_BYTES { break; }
         let doc = serde_json::to_value(&memo.doc)
             .unwrap_or(serde_json::Value::Array(Vec::new()));
         let text = moment_core::memo_to_markdown(
@@ -98,9 +119,15 @@ async fn snapshot_json(data: &BackupFile) -> String {
             &std::collections::HashMap::new(),
             &labels,
         );
+        if !snapshot_fits(md_bytes, text.len(),
+                          MD_MAX_BYTES) {
+            continue;
+        }
+        md_bytes += text.len();
         md.insert(memo.id.to_string(),
             serde_json::Value::String(text));
     }
+    let md_provided = md.len();
     // HTML 同源供数：manifest 经 truth_snapshot
     // 只读真源（无迁移/对账副作用）；取不到时
     // manifest 按空表，附件名/类型回落 id/默认
@@ -110,6 +137,20 @@ async fn snapshot_json(data: &BackupFile) -> String {
     let manifest_missing = manifest_raw.is_none();
     let manifest_raw = manifest_raw.unwrap_or_else(|| "{}".into());
     let att_names = ex::manifest_att_names(&manifest_raw);
+    // 附件 size 表（生成前估算门）：manifest
+    // 缺 size 的附件按未知处理——估算只作下
+    // 界，生成后实量门兜底（首篇同门）。
+    let att_sizes: std::collections::HashMap<String, u64> =
+        serde_json::from_str::<serde_json::Value>(
+            &manifest_raw)
+            .ok()
+            .and_then(|v| v.get("attachments")
+                .and_then(|a| a.as_object()).cloned())
+            .map(|obj| obj.iter().filter_map(|(id, e)| {
+                e.get("size").and_then(|s| s.as_u64())
+                    .map(|s| (id.clone(), s))
+            }).collect())
+            .unwrap_or_default();
     let mut recent: Vec<&moment_core::Memo> =
         data.memos.iter().collect();
     recent.sort_by_key(|m| {
@@ -132,6 +173,23 @@ async fn snapshot_json(data: &BackupFile) -> String {
             .and_then(|a| a.get(&memo.id.to_string()))
             .and_then(|v| v.as_str())
             .map(|s| s.to_string());
+        // 生成前估算门：附件 base64 膨胀 4/3 +
+        // 头像 dataURL + 页骨架余量，超剩余预
+        // 算整篇跳过不生成（不先把大页造出来
+        // 再丢弃，峰值在生成期）。
+        let att_est: usize = ex::export_doc_file_ids(
+                &memo.doc).iter()
+            .filter_map(|id| att_sizes.get(id))
+            .map(|s| (*s as usize) * 4 / 3 + 64)
+            .sum();
+        let est = att_est
+            + avatar.as_ref().map(|a| a.len())
+                .unwrap_or(0)
+            + 64 * 1024;
+        if !snapshot_fits(html_bytes, est,
+                          HTML_MAX_BYTES) {
+            continue;
+        }
         let files = ex::collect_export_files(
             &memo.doc, &manifest_raw).await;
         let assets = ex::ExportAssets {
@@ -156,16 +214,25 @@ async fn snapshot_json(data: &BackupFile) -> String {
             memo.layout.as_ref(),
             moment_core::ExportImageOptions::default(),
         );
-        if html_bytes + page.len() > HTML_MAX_BYTES
-            && !html.is_empty()
-        {
-            break;
+        // 生成后实量门（估算下界的兜底）：首
+        // 篇同门不豁免，超限跳过本篇、后续
+        // 小篇仍供（旧 break 令一超限全断供）。
+        if !snapshot_fits(html_bytes, page.len(),
+                          HTML_MAX_BYTES) {
+            continue;
         }
         html_bytes += page.len();
         html.insert(memo.id.to_string(),
             serde_json::Value::String(page));
     }
     let html_provided = html.len();
+    // 快照体积决策行（分叉点留痕）：重进再现
+    // 时一行分清快照峰值面与面板装载面。
+    diag::log("PLUGIN", &format!(
+        "snapshot memos={} md={}/{}B html={}/{}B \
+         src=plugin",
+        data.memos.len(), md_provided, md_bytes,
+        html_provided, html_bytes));
     let backup_history: Vec<serde_json::Value> =
         local_get("moment_backup_history")
             .and_then(|raw| serde_json::from_str(&raw).ok())
@@ -184,6 +251,13 @@ async fn snapshot_json(data: &BackupFile) -> String {
             "maxBytes": HTML_MAX_BYTES,
             "bytes": html_bytes,
             "manifestMissing": manifest_missing,
+        },
+        "mdMeta": {
+            "provided": md_provided,
+            "total": data.memos.len(),
+            "truncated": md_provided < data.memos.len(),
+            "maxBytes": MD_MAX_BYTES,
+            "bytes": md_bytes,
         },
         // 在席信号未暴露给本模块（见文件头），
         // 如实 null，不猜测。
@@ -838,4 +912,29 @@ fn launch(
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::snapshot_fits;
+
+    #[test]
+    fn snapshot_budget_first_page_not_exempt() {
+        // 首篇（used=0）超总量门即不供——旧
+        // 豁免判据在此必红（负对照）。
+        assert!(!snapshot_fits(0, 5_000_000,
+                               4 * 1024 * 1024));
+        // 恰达上限供、超一字节不供。
+        assert!(snapshot_fits(0, 4 * 1024 * 1024,
+                              4 * 1024 * 1024));
+        assert!(!snapshot_fits(4 * 1024 * 1024, 1,
+                               4 * 1024 * 1024));
+        // 大篇跳过后小篇仍供（used 不被大篇
+        // 污染）：预算内小篇恒 fits。
+        assert!(snapshot_fits(3_000_000, 500_000,
+                              4 * 1024 * 1024));
+        // 溢出不回绕误供。
+        assert!(!snapshot_fits(usize::MAX, 1,
+                               usize::MAX));
+    }
 }
