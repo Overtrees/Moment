@@ -33,21 +33,6 @@ struct EditorView: View {
     /// 观察使切臂整树重建。
     @AppStorage(ScrollLazyGate.offKey)
     var scrollLazyOff = false
-    /// 波0 scrollPosition 落位原型：
-    /// 默认关=现行落位逐字不变；开则
-    /// 四面小容器挂系统 scrollPosition
-    /// +行栈 scrollTargetLayout，桥
-    /// toggle 置键、观察切容器。
-    @AppStorage(ScrollPositionProtoGate.key)
-    var scrollPositionProto = false
-    /// 波0 单宿主判别原型双键：默认关=
-    /// 现行多宿主逐字不变；proto 手动开，
-    /// measure 与 scrollArmMeasure 同置
-    /// 驱动 ABBA 自动翻 proto 键。
-    @AppStorage(SingleHostGate.protoKey)
-    var singleHostProto = false
-    @AppStorage(SingleHostGate.measureKey)
-    var singleHostMeasure = false
     // 字体代次观察（fix_dynamic_type_follow）：系
     // 统类别变更时整树重演算，驱动 BlockTextView
     // 的 epoch 重刷与各 dynFont 量测重算——编辑器

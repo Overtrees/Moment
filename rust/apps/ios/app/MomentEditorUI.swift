@@ -133,49 +133,6 @@ extension EditorView {
         /// 代理本体（代理为值类型句柄）。
         var scrollToUnitByKey:
             [String: (String) -> Void] = [:]
-        /// 波0 scrollPosition 落位原型逐面
-        /// id 小盒（single/flow/col0/col1
-        /// 独立）：小容器观察本盒，系统
-        /// binding 写回只重演容器、不重演
-        /// EditorView 整 body。程序化写
-        /// id 只经恢复落位单点；手滚写回
-        /// 只记账（lastWritebackId），永不
-        /// 回写、永不微调（互扰格）。
-        final class ScrollPosBox:
-            ObservableObject {
-            @Published var id: String?
-            var lastWritebackId: String?
-        }
-        var scrollPosBoxes:
-            [String: ScrollPosBox] = [:]
-        func scrollPosBox(
-            _ surface: String) -> ScrollPosBox {
-            if let b = scrollPosBoxes[surface] {
-                return b
-            }
-            let b = ScrollPosBox()
-            scrollPosBoxes[surface] = b
-            return b
-        }
-        /// 原型 pending 锚一份：形态未定
-        /// （viewW=0）不重试环，syncWide/
-        /// onAppear 单次消费后清零；抢滚
-        /// 取消不带入下一轮。
-        var protoPendingAnchors:
-            [ScrollRestoreStore.Anchor]?
-        /// 微调武装账（逐面）：世代令牌+
-        /// 期望 unitKey+武装时刻+至多等
-        /// 2 拍。只程序化写 id 时武装。
-        struct ProtoTrimArm {
-            var gen: Int
-            var unitKey: String
-            var anchor: ScrollRestoreStore.Anchor
-            var armedAt: TimeInterval
-            var beatsLeft: Int
-        }
-        var protoTrimByKey:
-            [String: ProtoTrimArm] = [:]
-        var protoTrimGen = 0
         /// 用户手动滚动裁决账（按滚动面分键，2026-12-28 双栏审计：全局单账滚另一栏挡本栏跟随/作废目标、单槽重试切栏丢链，整组账面逐面分键）：最近手动滚动时刻
         /// 与当时键盘是否在位；跟随动画窗内几何
         /// 变化不记手动（followScrollUntil）。

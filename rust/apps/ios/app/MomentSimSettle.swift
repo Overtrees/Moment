@@ -144,13 +144,6 @@ extension ListView {
     // 程序化置 offset 只驱动位置，capture/
     // restore 走产品 onDisappear/onAppear 真链。
     func openScrollRestoreWideScene() {
-        // 波0 scrollPosition 原型五格腿：
-        // 开关开跑全腿（文末 frac>1 clamp/
-        // 间隙锚/页眉不存/双栏逐面/跨形态
-        // +find/reveal 互扰不拉回；reveal
-        // 认纯系统揭示口径、不为下扩
-        // target 留账），finish 关开关清锚。
-        ScrollPositionProtoGate.set(true)
         let id = "sim-scroll-restore-wide"
         var dict = UserDefaults.standard
             .dictionary(forKey: "scrollRestoreAnchors")
@@ -350,169 +343,12 @@ extension ListView {
                         svWait(15, {
                             EditorHostingController
                                 .active == nil
-                        }) { [self] _ in leg4() }
+                        }) { [self] _ in finish() }
                     }
-                }
-            }
-        }
-        // 腿4 页眉不存：滚回顶部离开，
-        // 锚表无本篇锚、重进认顶部。
-        func leg4() {
-            push("flow")
-            svWait(20, {
-                ui()?.scrollViewByKey["flow"]?.sv
-                    != nil
-            }) { [self] _ in
-                guard let sv = ui()?
-                    .scrollViewByKey["flow"]?.sv
-                else { finish(); return }
-                sv.contentOffset.y =
-                    -sv.adjustedContentInset.top
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 0.6) { [self] in
-                    pop()
-                    svWait(15, {
-                        EditorHostingController
-                            .active == nil
-                    }) { [self] _ in
-                        let stored = (UserDefaults
-                            .standard.dictionary(
-                                forKey:
-                                "scrollRestoreAnchors")
-                            as? [String: String])?[id]
-                        chk("proto-header-nostore",
-                            stored == nil,
-                            "stored=\(stored ?? "none")")
-                        push("flow")
-                        svWait(20, {
-                            ui()?.scrollViewByKey[
-                                "flow"]?.sv != nil
-                        }) { [self] _ in
-                            let off = ui()?
-                                .scrollViewByKey["flow"]?
-                                .sv?.contentOffset.y
-                                ?? 9999
-                            chk("proto-header-top",
-                                off < 40,
-                                "offset=\(Int(off))")
-                            pop()
-                            svWait(15, {
-                                EditorHostingController
-                                    .active == nil
-                            }) { [self] _ in leg5() }
-                        }
-                    }
-                }
-            }
-        }
-        // 腿5 间隙锚：种子锚 frac>1 落
-        // 块间隙，恢复后离开回读锚块/
-        // frac 同式（哨兵不当锚块）。
-        func seedAnchor(_ raw: String) {
-            var d = UserDefaults.standard
-                .dictionary(
-                    forKey: "scrollRestoreAnchors")
-                as? [String: String] ?? [:]
-            d[id] = raw
-            UserDefaults.standard.set(
-                d, forKey: "scrollRestoreAnchors")
-        }
-        func leg5() {
-            seedAnchor(
-                "flow|\(id)-b40|1.05|0")
-            push("flow")
-            svWait(20, {
-                (ui()?.scrollViewByKey["flow"]?
-                    .sv?.contentOffset.y ?? 0)
-                    > 800
-            }) { [self] ok in
-                let off = ui()?
-                    .scrollViewByKey["flow"]?
-                    .sv?.contentOffset.y ?? -1
-                chk("proto-gap-restore", ok,
-                    "offset=\(Int(off))")
-                pop()
-                svWait(15, {
-                    EditorHostingController
-                        .active == nil
-                }) { [self] _ in
-                    let raw = (UserDefaults.standard
-                        .dictionary(
-                            forKey:
-                            "scrollRestoreAnchors")
-                        as? [String: String])?[id]
-                        ?? ""
-                    let parts = raw.split(
-                        separator: "|")
-                    let frac = parts.count == 4
-                        ? Double(parts[2]) ?? -1 : -1
-                    chk("proto-gap-roundtrip",
-                        parts.count == 4
-                            && String(parts[1])
-                                == "\(id)-b40"
-                            && abs(frac - 1.05) < 0.15,
-                        "raw=\(raw)")
-                    leg6()
-                }
-            }
-        }
-        // 腿6 跨形态：flow 锚进
-        // independent 认锚块所在栏落面。
-        func leg6() {
-            seedAnchor(
-                "flow|\(id)-b10|0.5|0")
-            push("independent")
-            svWait(20, {
-                (ui()?.scrollViewByKey["col0"]?
-                    .sv?.contentOffset.y ?? 0)
-                    > 200
-            }) { [self] ok in
-                let o0 = ui()?
-                    .scrollViewByKey["col0"]?
-                    .sv?.contentOffset.y ?? -1
-                chk("proto-cross-form", ok,
-                    "col0=\(Int(o0))")
-                pop()
-                svWait(15, {
-                    EditorHostingController
-                        .active == nil
-                }) { [self] _ in leg7() }
-            }
-        }
-        // 腿7 互扰：恢复落位后外部滚动
-        // （find 跳转/纯系统 reveal 同形
-        // 外部落位）不被顶行锚拉回。
-        func leg7() {
-            seedAnchor(
-                "flow|\(id)-b30|0|0")
-            push("flow")
-            svWait(20, {
-                (ui()?.scrollViewByKey["flow"]?
-                    .sv?.contentOffset.y ?? 0)
-                    > 800
-            }) { [self] ok in
-                guard let sv = ui()?
-                    .scrollViewByKey["flow"]?.sv
-                else { finish(); return }
-                sv.contentOffset.y = 200
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 0.8) { [self] in
-                    let off = ui()?
-                        .scrollViewByKey["flow"]?
-                        .sv?.contentOffset.y ?? -1
-                    chk("proto-no-pullback",
-                        ok && abs(off - 200) < 40,
-                        "offset=\(Int(off))")
-                    pop()
-                    svWait(15, {
-                        EditorHostingController
-                            .active == nil
-                    }) { [self] _ in finish() }
                 }
             }
         }
         func finish() {
-            ScrollPositionProtoGate.set(false)
             lines.append(svDone(
                 "scroll-restore-wide", lines,
                 passHead: "PASS wide",

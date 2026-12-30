@@ -24,102 +24,6 @@ enum ScrollRestoreGate {
     }
 }
 
-/// 波0 scrollPosition 落位原型开关
-/// （系统行为整替方案 §12）：默认关=
-/// 现行重试环落位逐字不变；开则只换
-/// restore 落位认系统 scrollPosition
-/// (id:anchor:)（iOS17 形，不用 iOS18
-/// ScrollPosition 值类型，部署目标
-/// 17），capture/pick/store/跨形态
-/// 映射与锚格式全不动、旧锚可读。
-/// 桥 toggle 白名单同批入册置键，
-/// EditorView @AppStorage 观察切容器。
-enum ScrollPositionProtoGate {
-    static let key = "moment.scrollPositionProto"
-    static var on: Bool {
-        UserDefaults.standard.bool(forKey: key)
-    }
-    static func set(_ v: Bool) {
-        UserDefaults.standard.set(v, forKey: key)
-    }
-    /// 入口决策行（logOnce 带 src 与
-    /// 开关值，开关翻转换键再记一行）。
-    static func noteEntry(_ entry: String) {
-        DiagLog.shared.logOnce(
-            "scroll-pos-proto-\(entry)-\(on ? 1 : 0)",
-            .info,
-            "EDIT scroll-pos-proto entry=\(entry) "
-            + "on=\(on ? 1 : 0) src=editor-scroll")
-    }
-    /// 写回哨兵映射纯判据：gap:<unitKey>
-    /// /tail:<surface>/backlinks 哨兵写回
-    /// 映射前块 frac>1 语义，不当锚块
-    /// 本身（手滚记账与判别行共认）。
-    static func sentinelKind(
-        _ id: String) -> String? {
-        if id.hasPrefix("gap:") { return "gap" }
-        if id.hasPrefix("tail:") { return "tail" }
-        if id == "backlinks" { return "backlinks" }
-        return nil
-    }
-}
-
-/// 原型滚动面小容器：观察逐面 id 小
-/// 盒，binding 写回只重演本容器。关=
-/// 裸 ScrollView 现行形；开挂系统
-/// scrollPosition(id:anchor:.top)。
-/// 写回经 onWriteback 只记账，容器
-/// 永不回写 id、永不微调 offset。
-extension View {
-    /// 原型行栈目标布局门控挂载：开挂
-    /// scrollTargetLayout 枚举行/gap/
-    /// tail/backlinks 哨兵，关零挂载
-    /// 现行逐字不变。
-    @ViewBuilder
-    func protoTargetLayout(_ on: Bool)
-        -> some View {
-        if on {
-            self.scrollTargetLayout()
-        } else {
-            self
-        }
-    }
-    /// 原型哨兵 id 门控挂载（同上）。
-    @ViewBuilder
-    func protoId(_ on: Bool, _ id: String)
-        -> some View {
-        if on {
-            self.id(id)
-        } else {
-            self
-        }
-    }
-}
-
-struct ProtoScrollSurface<Content: View>: View {
-    @ObservedObject var box:
-        EditorView.EditorUI.ScrollPosBox
-    let enabled: Bool
-    let onWriteback: (String?) -> Void
-    @ViewBuilder let content: () -> Content
-    var body: some View {
-        if enabled {
-            ScrollView {
-                content()
-            }
-            .scrollPosition(
-                id: Binding(
-                    get: { box.id },
-                    set: { onWriteback($0) }),
-                anchor: .top)
-        } else {
-            ScrollView {
-                content()
-            }
-        }
-    }
-}
-
 enum ScrollRestoreStore {
     private static let key = "scrollRestoreAnchors"
     struct Anchor {
@@ -338,7 +242,6 @@ extension EditorView {
     @discardableResult
     func captureScrollAnchor()
         -> [ScrollRestoreStore.Anchor] {
-        ScrollPositionProtoGate.noteEntry("capture")
         if ScrollRestoreGate.off {
             DiagLog.shared.logOnce(
                 "scroll-restore-off-capture",
@@ -384,17 +287,6 @@ extension EditorView {
                 blocks: table, topLine: topLine)
             anchor?.surface = surface
             if let anchor { anchors.append(anchor) }
-            // 五格判据页眉格：原型开且 pick
-            // nil=页眉区合法不存，决策行留痕
-            // （终 offset 认顶部、无锚可落）。
-            if anchor == nil,
-               ScrollPositionProtoGate.on {
-                DiagLog.shared.log(.info,
-                    "EDIT scroll-pos-proto cell=header "
-                    + "surface=\(surface) stored=0 "
-                    + "offset=\(Int(offsetY)) "
-                    + "src=editor-scroll")
-            }
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore save "
                 + "note=\(editor.item.id) "
@@ -432,65 +324,7 @@ extension EditorView {
         let anchors = ScrollRestoreStore.loadAll(
             noteId: editor.item.id)
         guard !anchors.isEmpty else { return }
-        ScrollPositionProtoGate.noteEntry("restore")
-        if ScrollPositionProtoGate.on {
-            // pending 锚一份：形态未定不
-            // 重试环，syncWide/onAppear
-            // 单次消费（consume 内清零）。
-            ui.protoPendingAnchors = anchors
-            consumeProtoPending(src: "onAppear")
-            return
-        }
         attemptScrollRestore(anchors, left: 30)
-    }
-
-    /// pending 单次消费单点：形态未定
-    /// （viewW=0）留 pending 等 syncWide，
-    /// 不重试环；消费即清零，抢滚取消
-    /// 不带入。src 记消费入口。
-    func consumeProtoPending(src: String) {
-        guard ScrollPositionProtoGate.on,
-              let anchors = ui.protoPendingAnchors
-        else { return }
-        guard ui.viewW > 0 else {
-            DiagLog.shared.log(.info,
-                "EDIT scroll-pos-proto pending-wait "
-                + "src=editor-scroll via=\(src)")
-            return
-        }
-        ui.protoPendingAnchors = nil
-        protoRestore(anchors, src: src)
-    }
-
-    /// 页眉量种子单点（旋转迁移/进入
-    /// 恢复/原型微调后同口径）：恢复量
-    /// = 终 offset − 静止位，先于首探
-    /// 针落 offset 时基线捕获加回此量，
-    /// 页眉紧凑由恢复位派生不归零；探
-    /// 针已捕基线时其下拍自会算对，种
-    /// 子只在捕获拍消费、形态锁防残种。
-    func seedScrollHeader(surface: String,
-                          sv: UIScrollView) {
-        let minY = -sv.adjustedContentInset.top
-        let restored = max(0,
-            sv.contentOffset.y - minY)
-        let sState = editor.scrollState
-        sState.seedMode = ui.wide
-            ? (editor.twoPaneIndependent
-                ? 2 : 1) : 0
-        switch surface {
-        case "col0":
-            sState.seedY[1] = restored
-            sState.colY[0] = restored
-        case "col1":
-            sState.seedY[2] = restored
-            sState.colY[1] = restored
-        default:
-            sState.seedY[0] = restored
-        }
-        sState.scrollY = sState.seedMode == 2
-            ? max(sState.colY[0], sState.colY[1])
-            : restored
     }
 
     func attemptScrollRestore(
@@ -503,18 +337,6 @@ extension EditorView {
                 .info,
                 "EDIT scroll-restore off "
                 + "entry=restore src=editor-scroll")
-            return
-        }
-        ScrollPositionProtoGate.noteEntry("restore")
-        if ScrollPositionProtoGate.on {
-            // 原型落位零重试环：形态未定
-            // 转 pending 一份等 syncWide
-            // 单次消费，余直落 protoRestore。
-            if ui.viewW > 0 {
-                protoRestore(anchors, src: "attempt")
-            } else {
-                ui.protoPendingAnchors = anchors
-            }
             return
         }
         guard left > 0 else {
@@ -627,8 +449,31 @@ extension EditorView {
                 x: sv.contentOffset.x,
                 y: min(max(CGFloat(target), minY),
                        maxY))
-            seedScrollHeader(surface: item.surface,
-                             sv: sv)
+            // 页眉量种子（旋转迁移/进入恢复同
+            // 口径）：恢复量 = offset − 静止位，
+            // 先于首探针落 offset 时基线捕获加
+            // 回此量，页眉紧凑由恢复位派生不归
+            // 零；探针已捕基线时其下拍自会算对，
+            // 种子只在捕获拍消费、形态锁防残种。
+            let restored = max(0,
+                sv.contentOffset.y - minY)
+            let sState = editor.scrollState
+            sState.seedMode = ui.wide
+                ? (editor.twoPaneIndependent
+                    ? 2 : 1) : 0
+            switch item.surface {
+            case "col0":
+                sState.seedY[1] = restored
+                sState.colY[0] = restored
+            case "col1":
+                sState.seedY[2] = restored
+                sState.colY[1] = restored
+            default:
+                sState.seedY[0] = restored
+            }
+            sState.scrollY = sState.seedMode == 2
+                ? max(sState.colY[0], sState.colY[1])
+                : restored
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore apply "
                 + "surface=\(item.surface) "
@@ -651,264 +496,86 @@ extension EditorView {
     }
 }
 
-extension EditorView {
-    /// 原型落位单点（波0 §12）：锚块→
-    /// scrollUnitKey→逐面 id 盒写 id，
-    /// anchor .top 认系统落位；frac+顶
-    /// 距落位后一拍微调（protoTrim）。
-    /// 恢复写 id 前手势在途整段放弃记
-    /// restore-cancel、pending 不带入。
-    /// 跨形态映射认 restoreSurface 不
-    /// 动；同面多锚认首锚；锚块已删丢弃。
-    func protoRestore(
-        _ anchors: [ScrollRestoreStore.Anchor],
-        src: String) {
-        let boundary = min(
-            editor.columnBoundaryIndex,
-            editor.blocks.count)
-        var plan: [(surface: String,
-                    anchor: ScrollRestoreStore.Anchor,
-                    unitKey: String)] = []
-        for anchor in anchors {
-            guard let idx = editor.blocks
-                    .firstIndex(where: {
-                        $0.id == anchor.blockId })
-            else { continue }
-            let surface = ScrollRestoreStore
-                .restoreSurface(
-                    anchorSurface: anchor.surface,
-                    wide: ui.wide,
-                    independent:
-                        editor.twoPaneIndependent,
-                    boundary: boundary,
-                    blockIndex: idx)
-            if plan.contains(where: {
-                $0.surface == surface }) { continue }
-            guard let unitKey = scrollUnitKey(
-                    surface: surface,
-                    blockId: anchor.blockId)
-            else {
-                DiagLog.shared.log(.info,
-                    "EDIT scroll-pos-proto giveup "
-                    + "surface=\(surface) "
-                    + "block=\(anchor.blockId) "
-                    + "why=no-unit src=editor-scroll")
-                continue
-            }
-            plan.append((surface, anchor, unitKey))
-        }
-        // 写 id 前手势在途整段放弃（抢滚
-        // 缺陷不带入）：任一面拖拽/追踪
-        // 在途即全段取消、零 id 写。
-        for item in plan {
-            let sv = ui.scrollViewByKey[
-                item.surface]?.sv
-            if sv?.isDragging == true
-                || sv?.isTracking == true {
-                DiagLog.shared.log(.info,
-                    "EDIT scroll-pos-proto "
-                    + "restore-cancel "
-                    + "surface=\(item.surface) "
-                    + "reason=user-scroll via=\(src) "
-                    + "src=editor-scroll")
-                return
-            }
-        }
-        for item in plan {
-            ui.protoTrimGen += 1
-            let gen = ui.protoTrimGen
-            ui.protoTrimByKey[item.surface] =
-                EditorUI.ProtoTrimArm(
-                    gen: gen,
-                    unitKey: item.unitKey,
-                    anchor: item.anchor,
-                    armedAt:
-                        CFAbsoluteTimeGetCurrent(),
-                    beatsLeft: 2)
-            ui.scrollPosBox(item.surface).id =
-                item.unitKey
-            DiagLog.shared.log(.info,
-                "EDIT scroll-pos-proto write-id "
-                + "surface=\(item.surface) "
-                + "block=\(item.anchor.blockId) "
-                + "unit=\(item.unitKey) "
-                + "frac=\(Int(item.anchor.frac * 100)) "
-                + "gen=\(gen) via=\(src) "
-                + "src=editor-scroll")
-            DispatchQueue.main.async { [self] in
-                protoTrim(surface: item.surface, gen: gen)
-            }
+extension EditorModel {
+    /// 面板锚写者单点（线H F11）：窗口系矩形
+    /// 入、宿主相对坐标存——斜杠 caret/原子
+    /// 面/浏览入口三写者同经本点，旋转/切栏/
+    /// 滚动时浮层按活宿主帧同拍重投影，不再
+    /// 存窗口旧锚靠 0.05s 延迟刷新补一帧。
+    /// 无宿主（景直驱）存窗口系回落并标明。
+    func notePanelAnchor(blockId: String,
+                         windowRect: CGRect,
+                         tv: EditorTextView?) {
+        slashAnchorBlockId = blockId
+        if let tv {
+            let origin = tv.convert(
+                tv.bounds.origin, to: nil)
+            slashAnchorRelX = windowRect.minX - origin.x
+            slashAnchorRelTopY =
+                windowRect.minY - origin.y
+            slashAnchorRelBottomY =
+                windowRect.maxY - origin.y
+            slashSession.anchorRelative = true
+        } else {
+            slashAnchorRelX = windowRect.minX
+            slashAnchorRelTopY = windowRect.minY
+            slashAnchorRelBottomY = windowRect.maxY
+            slashSession.anchorRelative = false
         }
     }
-
-    /// 落位后一拍微调：delta 认
-    /// frac*curH−restingTopPad（id 落位
-    /// 终 offset=curTop 时与 target−
-    /// current 恒等；实写认 target−
-    /// current 吸收系统锚定内距差，终
-    /// offset 对 targetOffset 公式误差
-    /// ≤2pt 逐格决策行），不用
-    /// UnitPoint 分数锚。clamp 认现行
-    /// minY/maxY 式；页眉种子认微调后
-    /// 终 offset。武装核世代+期望
-    /// unitKey，至多等 2 拍；微调拍前
-    /// userScrollAt 晚于武装或手势在途
-    /// →取消记 trim-cancel reason=
-    /// user-scroll、零 offset 写。
-    func protoTrim(surface: String, gen: Int) {
-        guard let arm = ui.protoTrimByKey[surface],
-              arm.gen == gen else { return }
-        let sv = ui.scrollViewByKey[surface]?.sv
-        let userScrolled =
-            (ui.userScrollAtByKey[surface] ?? 0)
-                > arm.armedAt
-            || sv?.isDragging == true
-            || sv?.isTracking == true
-        if userScrolled {
-            ui.protoTrimByKey[surface] = nil
-            ui.scrollPosBox(surface).id = nil
-            DiagLog.shared.log(.info,
-                "EDIT scroll-pos-proto trim-cancel "
-                + "surface=\(surface) "
-                + "reason=user-scroll gen=\(gen) "
-                + "src=editor-scroll")
-            return
+    /// 面板锚横向跟随单点（浏览模式光标横
+    /// 移）：只更新相对 X，纵向账不动。
+    func notePanelAnchorX(blockId: String,
+                          windowX: CGFloat,
+                          tv: EditorTextView?) {
+        slashAnchorBlockId = blockId
+        if let tv {
+            slashAnchorRelX = windowX
+                - tv.convert(tv.bounds.origin,
+                             to: nil).x
+            slashSession.anchorRelative = true
+        } else {
+            slashAnchorRelX = windowX
+            slashSession.anchorRelative = false
         }
-        let box = ui.scrollPosBox(surface)
-        let table = scrollContentTable(
-            surface: surface)
-        let row = table.first(where: {
-            $0.id == arm.anchor.blockId })
-        guard let sv, sv.window != nil,
-              let row, row.h > 0,
-              box.id == arm.unitKey
-                || box.lastWritebackId
-                    == arm.unitKey
-        else {
-            if arm.beatsLeft > 0 {
-                var next = arm
-                next.beatsLeft -= 1
-                ui.protoTrimByKey[surface] = next
-                DispatchQueue.main.async { [self] in
-                    protoTrim(surface: surface, gen: gen)
-                }
-            } else {
-                ui.protoTrimByKey[surface] = nil
-                box.id = nil
-                DiagLog.shared.log(.info,
-                    "EDIT scroll-pos-proto "
-                    + "trim-cancel surface=\(surface) "
-                    + "reason=geom-missing gen=\(gen) "
-                    + "src=editor-scroll")
-            }
-            return
+    }
+    /// 面板锚重投影单点：相对坐标按活宿主
+    /// 当前窗帧换回窗口系（浮层 .position
+    /// 同系）；宿主已拆回 nil 由浮层退块帧。
+    func panelAnchorWindowRect() -> CGRect? {
+        guard let bid = slashAnchorBlockId
+        else { return nil }
+        let h = max(0, slashAnchorRelBottomY
+                    - slashAnchorRelTopY)
+        if slashSession.anchorRelative {
+            guard let tv = tvForBlock(bid)
+            else { return nil }
+            let origin = tv.convert(
+                tv.bounds.origin, to: nil)
+            return CGRect(
+                x: origin.x + slashAnchorRelX,
+                y: origin.y + slashAnchorRelTopY,
+                width: 0, height: h)
         }
-        ui.protoTrimByKey[surface] = nil
-        let target = ScrollRestoreStore
-            .targetOffset(
-                anchor: arm.anchor,
-                curTop: row.top, curH: row.h,
-                topPad: Double(editorRestingTopPad))
-        let specDelta = arm.anchor.frac * row.h
-            - Double(editorRestingTopPad)
-        let delta = target
-            - Double(sv.contentOffset.y)
-        let minY = -sv.adjustedContentInset.top
-        let maxY = max(minY,
-            sv.contentSize.height
-                + sv.adjustedContentInset.bottom
-                - sv.bounds.height)
-        let clamped = min(
-            max(CGFloat(target), minY), maxY)
-        sv.contentOffset = CGPoint(
-            x: sv.contentOffset.x, y: clamped)
-        seedScrollHeader(surface: surface, sv: sv)
-        // 一次性落位：微调后清 id，系统
-        // 不再锚定顶行拉回 find/reveal
-        // 外部滚动（互扰格）。
-        box.id = nil
-        let isLast = editor.blocks.last?.id
-            == arm.anchor.blockId
-        let cross = arm.anchor.surface != surface
-        let dual = surface == "col0"
-            || surface == "col1"
-        let cell = arm.anchor.frac > 1
-            ? (isLast ? "tail-card" : "gap")
-            : (cross ? "cross-form"
-               : (dual ? "dual" : "standard"))
-        let err = Double(sv.contentOffset.y)
-            - target
+        return CGRect(x: slashAnchorRelX,
+                      y: slashAnchorRelTopY,
+                      width: 0, height: h)
+    }
+    /// 旋转/尺寸变后面板锚刷新：相对坐标同
+    /// 拍重投影、零延迟——只 bump 几何代次
+    /// 迫浮层按新宿主帧重算放置并记决策行。
+    func refreshPanelAnchorAfterResize() {
+        guard panelSessionActive,
+              slashAnchorBlockId != nil
+                || panelAnchorBlockId != nil
+        else { return }
+        geometryEpoch += 1
+        let rect = panelAnchorWindowRect()
         DiagLog.shared.log(.info,
-            "EDIT scroll-pos-proto apply "
-            + "cell=\(cell) surface=\(surface) "
-            + "block=\(arm.anchor.blockId) "
-            + "frac=\(Int(arm.anchor.frac * 100)) "
-            + "target=\(Int(target)) "
-            + "offset=\(Int(sv.contentOffset.y)) "
-            + "err=\(Int(err.rounded())) "
-            + "delta=\(Int(delta.rounded())) "
-            + "specDelta=\(Int(specDelta.rounded())) "
-            + "clamp=\(clamped != CGFloat(target) ? 1 : 0) "
-            + "cross=\(cross ? 1 : 0) "
-            + "dual=\(dual ? 1 : 0) gen=\(gen) "
-            + "src=editor-scroll")
-    }
-
-    /// 系统 binding 写回记账单点：手滚
-    /// 写回只记账、永不回写 id、永不
-    /// 微调；哨兵写回映射前块 frac>1
-    /// 语义不当锚块。程序化落位确认
-    /// （写回=武装期望 unitKey）同记账。
-    func protoNoteWriteback(surface: String,
-                            id: String?) {
-        let box = ui.scrollPosBox(surface)
-        box.lastWritebackId = id
-        box.id = id
-        guard let id else { return }
-        let armed = ui.protoTrimByKey[surface]
-        if let armed, armed.unitKey == id {
-            DiagLog.shared.logOnce(
-                "scroll-pos-proto-landed-\(surface)"
-                    + "-\(armed.gen)",
-                .info,
-                "EDIT scroll-pos-proto landed "
-                + "surface=\(surface) unit=\(id) "
-                + "gen=\(armed.gen) "
-                + "src=editor-scroll")
-            return
-        }
-        if let kind = ScrollPositionProtoGate
-            .sentinelKind(id) {
-            DiagLog.shared.logOnce(
-                "scroll-pos-proto-writeback-"
-                    + "\(surface)-\(id)",
-                .info,
-                "EDIT scroll-pos-proto writeback "
-                + "surface=\(surface) id=\(id) "
-                + "sentinel=\(kind) fracGt1=1 "
-                + "anchorBlock=prev "
-                + "src=editor-scroll")
-        }
-    }
-
-    /// 外部滚动互扰解除单点（find 跳转/
-    /// revealCaret 前调用）：清顶行锚 id
-    /// +取消在飞微调，外部落位不被拉回，
-    /// 决策行留痕。原型关零触达。
-    func protoExternalScroll(surface: String,
-                             reason: String) {
-        guard ScrollPositionProtoGate.on else { return }
-        let box = ui.scrollPosBox(surface)
-        let hadArm = ui.protoTrimByKey[surface] != nil
-        ui.protoTrimByKey[surface] = nil
-        if box.id != nil || hadArm {
-            box.id = nil
-            DiagLog.shared.log(.info,
-                "EDIT scroll-pos-proto disarm "
-                + "surface=\(surface) "
-                + "reason=\(reason) "
-                + "trimArmed=\(hadArm ? 1 : 0) "
-                + "src=editor-scroll")
-        }
+            "EDIT panel anchor refresh "
+            + "x=\(Int(rect?.minX ?? -1)) "
+            + "y=\(Int(rect?.minY ?? -1)) "
+            + "rel=\(slashSession.anchorRelative ? 1 : 0) "
+            + "src=panel")
     }
 }
