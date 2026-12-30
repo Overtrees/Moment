@@ -121,6 +121,18 @@ def judge(core, view, bset, detail, web, panel,
           and "plugin-host/card-style.js" in buildsh,
       # 官方样式件三声明齐+索引镜像+sha 对账
       "plugin_declared": declared,
+      # 内容特性双列：样本自适应网格双端同判
+      # （最小列宽 202/槽距 12 令牌单源，段内
+      # 宽 <416 样本单列不硬上、≥416 双列；
+      # 选择区恒全宽）。抽网格/改常数必红。
+      "preview_grid": ".adaptive(" in view
+          and "SubpageTier" in view
+          and ".minColumnWidth" in view
+          and ".innerGutter" in view
+          and "auto-fit" in panel
+          and "minmax(min(202px,100%),1fr)"
+              in panel
+          and "gap:12px" in panel,
       # 选择不写笔记数据：详情段无笔记写面
       "no_note_write": "saveNote" not in view
           and "persist" not in view.lower()
@@ -157,6 +169,10 @@ for i, old in [
         (1, "declaration.samples"),
         (5, "decl.samples"),
         (6, '"cardLayout",'),
+        (1, ".adaptive("),
+        (1, ".minColumnWidth"),
+        (5, "auto-fit"),
+        (5, "minmax(min(202px,100%),1fr)"),
         (7, '"preview"')]:
     m = list(srcs)
     m[i] = m[i].replace(old, "x")

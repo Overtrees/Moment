@@ -2236,8 +2236,17 @@
               ${status[1]} 14%,transparent);
             border-radius:999px;padding:2px 10px">
             ${esc(status[0])}</span></div>
+        <!-- 内容特性双列（同 iOS）：样本独立
+          卡预览，段内宽够 2×202+12 才并排
+          （auto-fit minmax 202 与 iOS
+          adaptive 同判）；页级双列右栏窄档
+          样本单列不硬上，Web 宽档右栏入
+          双列。选择区恒全宽在样本下。 -->
         <div style="display:grid;gap:12px;
-          margin-top:12px">${preview}</div>`
+          margin-top:12px;align-items:start;
+          grid-template-columns:repeat(auto-fit,
+            minmax(min(202px,100%),1fr))">
+          ${preview}</div>`
         + (fallen
           ? warn(lt("bridge.card_style_fallback",
               "所选样式已停用或卸载，已回落默认"))

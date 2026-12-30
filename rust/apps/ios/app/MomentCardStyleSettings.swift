@@ -151,15 +151,37 @@ struct CardStyleDetailSection: View {
                 }
                 // 预览样本认插件 preview 声明
                 // （无声明核心已回宿主默认样本）。
-                ForEach(Array(declaration.samples
-                        .enumerated()),
-                        id: \.offset) { pair in
-                    CardStylePreviewCard(
-                        sample: pair.element,
-                        variant: declaration.resolve(
-                            cardType: pair.element
-                                .cardType,
-                            host: pair.element.host))
+                // 内容特性双列（2026-12-30 用户
+                // 裁定）：样本是独立卡预览，段内
+                // 宽够两列最小列宽才并排（自适应
+                // 网格认 minColumnWidth/innerGutter
+                // 令牌单源，阈值 2×202+12=416）；
+                // 页级双列的右栏（手机横/Duo 展/
+                // iPad 竖栏宽 268–383）样本恒单列
+                // 不硬上，iPad 横右栏 531 入双列
+                // 免样本全宽 oversized。选择区
+                // （状态/提示/钮）恒全宽在样本下。
+                LazyVGrid(columns: [
+                    GridItem(.adaptive(
+                        minimum: SubpageTier
+                            .minColumnWidth),
+                        spacing: SubpageTier
+                            .innerGutter,
+                        alignment: .top),
+                ], spacing: SubpageTier.innerGutter) {
+                    ForEach(Array(declaration.samples
+                            .enumerated()),
+                            id: \.offset) { pair in
+                        CardStylePreviewCard(
+                            sample: pair.element,
+                            variant: declaration
+                                .resolve(
+                                    cardType: pair
+                                        .element
+                                        .cardType,
+                                    host: pair
+                                        .element.host))
+                    }
                 }
                 if fallenBack {
                     hint("bridge.card_style_fallback")
