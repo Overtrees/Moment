@@ -150,6 +150,29 @@ final class MomentLiveOps {
         return false
     }
 
+    /// 自有样式扩展是否真在包内（运行时探测
+    /// PlugIns，不认构建开关字面防漂移）：
+    /// BUNDLE_WIDGET_EXT=0 过渡期 appex 未捆绑，
+    /// Activity.request 前台虽回成功、系统无
+    /// 扩展可绘制三态（展开/紧凑/极简全不渲
+    /// 染，diag start ok 是假在位），后台则
+    /// visibility 连发 skip（2026-12-30 真机
+    /// 301：19:21 start ok、19:23 起 visibility
+    /// 连发，岛面实为持续处理系统面）。无扩
+    /// 展即不 request，呈现单认系统面
+    /// （updateTitle+Progress）；profile 覆盖
+    /// 扩展 id 恢复捆绑后探测自动放行，零改
+    /// 码。三态样式本体在
+    /// MomentLiveOpsWidget.swift 齐全，缺的
+    /// 只是捆绑资格。
+    static var widgetExtensionBundled: Bool {
+        Bundle.main.url(
+            forResource: "MomentLiveOpsWidget",
+            withExtension: "appex",
+            subdirectory: "PlugIns") != nil
+    }
+    private var noWidgetLogged = false
+
     // ── 起 / 更 / 止 ─────────────────────────────────
 
     /// 启动实况。返回 activityId（不可用时 nil 并记
@@ -174,6 +197,18 @@ final class MomentLiveOps {
         guard activitiesEnabled else {
             DiagLog.shared.log(.info,
                 "OPS live skip reason=disabled src=liveops")
+            return nil
+        }
+        guard Self.widgetExtensionBundled else {
+            // 无扩展不假 request（见探测注）：每
+            // 进程记一行定因，不连发淹没真问题。
+            if !noWidgetLogged {
+                noWidgetLogged = true
+                DiagLog.shared.log(.info,
+                    "OPS live skip "
+                    + "reason=no-widget-ext "
+                    + "src=liveops")
+            }
             return nil
         }
         #if canImport(ActivityKit)

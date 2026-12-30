@@ -167,6 +167,21 @@ checks = {
           cont.split("func clearBridgeTask")[1]
               .split("func cancelSession")[0]
       and "BUNDLE_WIDGET_EXT=0" in tail,
+  # 无扩展不假 request（2026-12-30 真机 301：
+  # appex 未捆绑时前台 request 回成功但三态
+  # 无扩展绘制=假在位、后台 visibility 连发。
+  # 负对照：删探测门/认构建开关字面即红）
+  "no_widget_no_request":
+      "widgetExtensionBundled" in open(
+          "MomentLiveOps.swift").read()
+      and 'subdirectory: "PlugIns"' in open(
+          "MomentLiveOps.swift").read()
+      and "reason=no-widget-ext" in open(
+          "MomentLiveOps.swift").read()
+      and open("MomentLiveOps.swift").read()
+          .index("widgetExtensionBundled else")
+          < open("MomentLiveOps.swift").read()
+          .index("Activity.request("),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
