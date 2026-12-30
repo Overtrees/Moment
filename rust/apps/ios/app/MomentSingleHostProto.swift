@@ -58,27 +58,8 @@ final class SingleHostRegistry {
     var faceN = 0
     var attrLen = 0
     var mathPending = 0
-    var foldingN = 0
     var fallback = "-"
     var hostKind = "tk2"
-
-    /// 编译账登记单点：资格判与承载更新同
-    /// 认本点。回退时原型面不入席、承载
-    /// apply 不触发，旧账只在 apply 登记致
-    /// 驱动会话行 fallback/hostKind 读陈
-    /// 旧值（295 判读红伴生缺陷）；资格判
-    /// 当拍登记回退账，hostKind 标 fallback
-    /// 与 tk2 真面分账，驱动认回退宿主滚。
-    func noteCompile(
-        _ result: SingleHostCompile.Result) {
-        faceN = result.faceN
-        mathPending = result.mathPending
-        foldingN = result.foldingN
-        fallback = result.fallback ?? "-"
-        attrLen = result.attr.length
-        hostKind = result.fallback == nil
-            ? "tk2" : "fallback"
-    }
 
     /// 表面登记（noteSurface）：承载创建/
     /// 更新时登记当前单宿主面，驱动认此面
@@ -97,12 +78,10 @@ final class SingleHostRegistry {
         hostKind: String, tk2: Int,
         viewportLen: Int, contentH: Int,
         faceN: Int, attrLen: Int,
-        mathPending: Int, foldingN: Int,
-        fallback: String) {
+        mathPending: Int, fallback: String) {
         guard let tv = surface else {
             return (hostKind, 0, -1, 0, faceN,
-                    attrLen, mathPending, foldingN,
-                    fallback)
+                    attrLen, mathPending, fallback)
         }
         let lm = tv.textLayoutManager
         var viewportLen = -1
@@ -121,7 +100,7 @@ final class SingleHostRegistry {
                 viewportLen,
                 Int(tv.contentSize.height),
                 faceN, attrLen, mathPending,
-                foldingN, fallback)
+                fallback)
     }
 }
 
@@ -141,8 +120,6 @@ extension EditorView {
             editor: editor,
             textWidth: singleHostTextWidth,
             dark: colorScheme == .dark)
-        SingleHostRegistry.shared
-            .noteCompile(result)
         return result.fallback == nil
     }
 
@@ -313,8 +290,12 @@ struct SingleHostProtoView: UIViewRepresentable {
         let result = SingleHostCompile.compile(
             editor: editor, textWidth: textWidth,
             dark: dark)
-        SingleHostRegistry.shared
-            .noteCompile(result)
+        let reg = SingleHostRegistry.shared
+        reg.faceN = result.faceN
+        reg.mathPending = result.mathPending
+        reg.fallback = result.fallback ?? "-"
+        reg.attrLen = result.attr.length
+        reg.hostKind = "tk2"
         if result.attr.length != coord.lastAttrLen
             || widthChanged {
             coord.lastAttrLen = result.attr.length
@@ -330,7 +311,6 @@ struct SingleHostProtoView: UIViewRepresentable {
             + "faceN=\(result.faceN) "
             + "attrLen=\(result.attr.length) "
             + "mathPending=\(result.mathPending) "
-            + "foldingN=\(result.foldingN) "
             + "fallback=\(result.fallback ?? "-") "
             + "rebuilds=\(SingleHostCompile.rebuilds) "
             + "src=single-host-proto")

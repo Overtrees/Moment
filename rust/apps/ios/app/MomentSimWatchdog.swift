@@ -761,7 +761,6 @@ final class Wave0ProtoRunner {
                     + "attrLen=\(snap.attrLen) "
                     + "surfaceLen=\(surfaceLen) "
                     + "faceN=\(snap.faceN) "
-                    + "foldingN=\(snap.foldingN) "
                     + "contentH=\(snap.contentH) "
                     + "fallback=\(snap.fallback)")
                 self.endPhase("singlehost")

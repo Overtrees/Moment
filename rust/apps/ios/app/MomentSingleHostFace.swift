@@ -143,7 +143,6 @@ enum SingleHostFace {
     static func callout(
         style: String, title: String,
         inner: NSAttributedString,
-        folding: String? = nil,
         textWidth: CGFloat, dark: Bool) -> Render {
         let padH = T.mdFacePadH
         let padV = T.mdFacePadV
@@ -158,13 +157,7 @@ enum SingleHostFace {
             ])
         let titleW = measure(titleAttr,
                              width: textWidth).width
-        // folding chevron 占位：标题后距 8 +
-        // 字形 11（MdCalloutView HStack
-        // spacing 8、f11 粗、accent 色同账；
-        // 展开 chevronUp = 现行旋转 180 态）。
-        let chevW: CGFloat = folding == nil
-            ? 0 : 8 + 11
-        let headW = chip + 8 + titleW + chevW
+        let headW = chip + 8 + titleW
         let avail = max(40, textWidth - padH * 2)
         let m = measure(inner, width: avail)
         let w = min(textWidth,
@@ -207,28 +200,8 @@ enum SingleHostFace {
                 y: padV + (headH
                     - measure(titleAttr,
                               width: avail).height) / 2,
-                width: max(0, w - padH * 2 - chip
-                           - 8 - chevW),
+                width: max(0, w - padH * 2 - chip - 8),
                 height: headH))
-            if let folding,
-               let chev = UIImage(
-                systemName: folding == "-"
-                    ? Icons.chevronDown
-                    : Icons.chevronUp,
-                withConfiguration:
-                    UIImage.SymbolConfiguration(
-                        pointSize: 11,
-                        weight: .bold))?
-                .withTintColor(
-                    T.calloutAccentUI(style),
-                    renderingMode: .alwaysOriginal) {
-                chev.draw(in: CGRect(
-                    x: padH + chip + 8 + titleW + 8,
-                    y: padV + (headH
-                        - chev.size.height) / 2,
-                    width: chev.size.width,
-                    height: chev.size.height))
-            }
             if inner.length > 0 {
                 drawAttr(inner, in: CGRect(
                     x: padH,
