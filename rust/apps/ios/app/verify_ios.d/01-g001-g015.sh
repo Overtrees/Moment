@@ -1212,6 +1212,11 @@ for p in sorted(app.glob("*.swift")):
                       "MomentEditorModelSlashCmds.swift"):
             if val in PH_TEMPLATES: continue
             if 'kw: "' in lines[ln - 1]: continue
+        # QQ元信息根治（2026-12-30）：Worker通用
+        # 占位标题「QQ音乐分享」为平台判别值、
+        # 非界面文案，ModelCards判error消费点豁免
+        if p.name == "MomentEditorModelCards.swift" \
+                and val == "QQ音乐分享": continue
         if p.name == "MomentRescue.swift" \
                 and "锚步" in val: continue
         if p.name == "MomentLiveOpsWidget.swift" \
