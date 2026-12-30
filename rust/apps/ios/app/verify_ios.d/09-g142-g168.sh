@@ -2045,6 +2045,43 @@ check(e.sessionEnded()
 check(e.sessionEnded() == .none,
       "session end exactly once")
 
+// start 失败（后台 visibility）：只摘在位、
+// 计数保留——ended 照常完成收口、tick 清计
+// 数不产 end（负对照：整机回滚清计数致快照
+// 0/1 永挂即红，2026-12-30 真机 300）
+var f = BridgeLiveScheduler()
+check(f.workBegan(label: "app_state")
+      == .start(trigger: "app_state"),
+      "start-fail burst begins")
+f.activityUnavailable()
+check(!f.active && f.inFlight == 1
+      && f.begun == 1,
+      "start-fail keeps counts")
+_ = f.workEnded(now: t0)
+check(f.completed == 1 && f.isCompleted
+      && !f.isFailed,
+      "start-fail work completes snapshot")
+check(f.tick(now: t0.addingTimeInterval(4.9))
+      == .none && f.begun == 1,
+      "start-fail window holds")
+check(f.tick(now: t0.addingTimeInterval(5.0))
+      == .none && f.begun == 0
+      && f.completed == 0,
+      "start-fail tick clears without end")
+// start 失败后窗内再来工作：重试 start、计数
+// 续增不重置
+var g = BridgeLiveScheduler()
+_ = g.workBegan(label: "app_state")
+g.activityUnavailable()
+check(g.workBegan(label: "diag_tail")
+      == .start(trigger: "diag_tail")
+      && g.begun == 2 && g.inFlight == 2,
+      "start-fail retries with counts kept")
+_ = g.workEnded(now: t0)
+_ = g.workEnded(now: t0)
+check(g.completed == 2 && g.isCompleted,
+      "start-fail retry completes")
+
 // 未配对 workEnded 钳零不打穿
 var u = BridgeLiveScheduler()
 _ = u.workEnded(now: t0)

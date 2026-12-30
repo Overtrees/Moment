@@ -53,6 +53,10 @@ struct BridgeStatusView: View {
         FontFactory.scaledSize(16, style: .callout)
     }
     private var failedCalls: [BridgeCallRecord] {
+        // 口径：本进程最近 20 次调用内的失败；
+        // 队列卡 failed 为中继队列累计（含历史
+        // 诊断参数件），两数范围不同不互证
+        // （2026-12-30 真机队列 4 失败/记录 0）。
         // note_locked 已拦截不计失败（保护生效）。
         bridge.recentCalls.filter {
             BridgeCallLabel.isFailure($0.code) }

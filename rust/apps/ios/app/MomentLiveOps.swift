@@ -423,7 +423,7 @@ final class MomentLiveOps {
     // 话终局（协调器 setState 终局态）即刻收口，
     // 跨进程遗留由启动清扫一次全清。
     // 实况被系统设置关闭/系统不支持时 start 返回
-    // nil：调度整机回滚为不在位（不留假账），后
+    // nil：调度只摘在位账、计数保留收口，后
     // 续工作到达时重试 request，桥功能零依赖于
     // 它（降级口径，Diag 以 BRIDGE live
     // unavailable 与 OPS live skip 成对留痕）。
@@ -491,10 +491,13 @@ final class MomentLiveOps {
                     "BRIDGE live start tool=\(label)")
                 DiagLog.shared.flushNow()
             } else {
-                // request 失败：整机回滚（在飞计数
-                // 一并清零，本对工作钩子就此湮灭），
-                // 后续工作到达时从 .start 重试。
-                bridgeScheduler = BridgeLiveScheduler()
+                // request 失败（后台 visibility 等）：
+                // 只摘活动在位账，计数/在飞保留——
+                // 本对工作照常 ended 收口、后台任务
+                // 页快照照常完成清退，下个工作重试
+                // start。旧整机回滚清计数致快照
+                // 0/1 永挂（2026-12-30 真机 300）。
+                bridgeScheduler.activityUnavailable()
                 DiagLog.shared.log(.info,
                     "BRIDGE live unavailable src=liveops")
             }
@@ -554,8 +557,10 @@ final class MomentLiveOps {
                     .inFlight == 0
                     && bridgeScheduler.completed > 0,
                 success: !bridgeScheduler.isFailed)
-        if bridgeScheduler.active,
-           bridgeScheduler.inFlight == 0 {
+        // 静默窗巡检不认活动在位：start 失败时
+        // 计数仍须到期清零、快照行清退。
+        if bridgeScheduler.inFlight == 0,
+           bridgeScheduler.completed > 0 {
             startBridgeIdleTimerIfNeeded()
         }
     }
@@ -598,7 +603,11 @@ final class MomentLiveOps {
             bridgeScheduler.tick(now: Date()) {
             endBridgeLive(reason: reason,
                           failed: failed)
-        } else if !bridgeScheduler.active {
+        } else if bridgeScheduler.begun == 0 {
+            // tick 已清计数（活动不在位轮）或本
+            // 轮已收口：快照行清退、停表。
+            MomentContinuedProcessing.shared
+                .clearBridgeTask()
             stopBridgeIdleTimer()
         }
     }

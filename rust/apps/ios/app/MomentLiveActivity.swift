@@ -59,8 +59,8 @@ struct BridgeLiveScheduler {
     static let idleTimeout: TimeInterval = 5
 
     /// 活动应然在位（壳层据此持有一条 kind=
-    /// bridge 活动；request 失败时壳层整机回滚
-    /// 本状态，不留「以为在位」的假账）。
+    /// bridge 活动；request 失败时壳层经
+    /// activityUnavailable 只摘此账，计数保留）。
     private(set) var active = false
     /// 在飞工作计数（三源合计，只增减于成对钩
     /// 子；workEnded 钳零防未配对出口打穿）。
@@ -73,10 +73,16 @@ struct BridgeLiveScheduler {
     /// 本次呈现失败计数（失败态判据：归零且有
     /// 失败显失败提示，同短驻消退不挂着）。
     private(set) var failed = 0
-    /// 完成态：在飞归零且活动在位（静默窗内显
-    /// 完成/失败提示，窗到消退不挂着）。
+    /// 完成态：在飞归零且有完成计数（静默窗内
+    /// 显完成/失败提示，窗到消退不挂着）。不认
+    /// active：计数与活动在位解耦——request
+    /// 失败（后台 visibility 等）时活动不在位，
+    /// 后台任务页快照仍须收口（2026-12-30 真
+    /// 机：start 失败整机回滚清计数，ended 钳
+    /// 零 completed 恒 0、finished 判据恒假，
+    /// 快照 0/1 永挂）。
     var isCompleted: Bool {
-        active && inFlight == 0 && completed > 0
+        inFlight == 0 && completed > 0
     }
     var isFailed: Bool { isCompleted && failed > 0 }
 
@@ -116,11 +122,14 @@ struct BridgeLiveScheduler {
     /// 次），活跃期后续工作只 refresh。
     mutating func workBegan(label: String)
         -> BridgeLiveCommand {
-        if !active {
-            // 新一轮呈现：计数重置（系统侧结束保
-            // 留的在飞一并计入总量，不丢账）。
+        if !active && begun == 0 && completed == 0 {
+            // 新一轮呈现：计数自在飞起（系统侧结
+            // 束保留的在飞一并计入总量，不丢账）。
+            // 本轮已有计数（start 失败/系统侧结束
+            // 后活动不在位）恒保留续增，不重置——
+            // 重置即 ended 钳零、快照永挂（见
+            // isCompleted 注）。
             begun = inFlight
-            completed = 0
             failed = 0
         }
         inFlight += 1
@@ -133,6 +142,16 @@ struct BridgeLiveScheduler {
         return .refresh(label: label)
     }
 
+    /// 活动 request 失败（后台 visibility/用户
+    /// 关/系统拒）：只摘在位账，计数与在飞全
+    /// 保留——本对工作照常 ended 收口、快照照
+    /// 常完成清退，下个工作因 active=false 重
+    /// 试 start。旧整机回滚清计数致快照 0/1
+    /// 永挂（2026-12-30 真机 300）。
+    mutating func activityUnavailable() {
+        active = false
+    }
+
     /// 工作结束：只记账不收口——收口由 tick 在
     /// 静默窗到期时下达（合并口径见文件头）。
     mutating func workEnded(now: Date,
@@ -143,7 +162,7 @@ struct BridgeLiveScheduler {
             completed += 1
             if !success { failed += 1 }
         }
-        if inFlight == 0 && active {
+        if inFlight == 0 && completed > 0 {
             lastWorkEndAt = now
         }
         return .none
@@ -156,17 +175,22 @@ struct BridgeLiveScheduler {
     /// 不产出 start，活动永不出现）。
     mutating func tick(now: Date)
         -> BridgeLiveCommand {
-        guard active, inFlight == 0,
+        guard inFlight == 0, completed > 0,
               let end = lastWorkEndAt,
               now.timeIntervalSince(end)
                 >= Self.idleTimeout
         else { return .none }
+        // 活动不在位（start 失败）同样清计数收
+        // 口本轮，只是不产出 end 命令（无活动可
+        // 止）；壳层据计数归零清快照行。
+        let wasActive = active
         active = false
         begun = 0
         completed = 0
         failed = 0
         lastWorkEndAt = nil
-        return .end(reason: .idleTimeout)
+        return wasActive
+            ? .end(reason: .idleTimeout) : .none
     }
 
     /// 会话终局：活动在位即刻收口（不等静默
@@ -174,7 +198,12 @@ struct BridgeLiveScheduler {
     /// 不产出假 end）。
     mutating func sessionEnded()
         -> BridgeLiveCommand {
-        guard active else { return .none }
+        // 本轮有计数但活动不在位（start 失败）
+        // 同样收口：壳层 end 对 nil id 空转、快
+        // 照行清退，不留永挂行。
+        guard active || begun > 0 else {
+            return .none
+        }
         active = false
         inFlight = 0
         begun = 0

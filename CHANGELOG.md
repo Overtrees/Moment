@@ -13,6 +13,7 @@
 
 ## 未发布
 
+- 桥按次任务行 0/1 永挂根治（2026-12-30 真机 300）：Live Activity request 失败（后台 visibility）旧整机回滚清调度计数，ended 钳零致 completed 恒 0、finished 判据恒假，后台任务页快照「进行中：桥连接 app_state 0/1」不收口。计数与活动在位解耦：activityUnavailable 只摘在位账，计数保留照常完成/静默窗清退，下个工作重试 start；锁 LA165-1 start 失败负对照。队列卡 failed 为中继累计、失败记录为本进程最近 20 次，口径注释明示。真机待下一包判。
 - B 线 MD 预览单宿主（方案 §10/波 2，2026-12-30）：开关 `moment.mdSingleHost` 默认关隔离，关态现行逐块子树逐字不变；开态 MD 块内编译单串单承载（Heading/Para/List 原生串、Quote/Callout/Code/Table/Math/Divider 面附件），Image/Footnotes/folding callout/超宽面整块分型回退旧子树，点按认 TapSeg 路由（segs 同路映射/待办勾选/公式区间/wiki 跳转），数据零迁移。锁 [431]；真机帧账与视觉保真未验，不记达标。
 
 ## Web 生产终局（现行实现，线上 canopies-moment.pages.dev）
