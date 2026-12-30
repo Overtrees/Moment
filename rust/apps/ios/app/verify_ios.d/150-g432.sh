@@ -50,25 +50,16 @@ _cap_m = re.search(
 _pad_m = re.search(
     r"min\(panelContentH, panelMaxH\) \+ (\d+)",
     acc)
-# accessory mdBar 呼吸距直读单源（300 真机
-# 胶囊贴键盘面板呈半盖根治）：上/下距均须
-# > 悬浮贴键盘间距量级，带高认三段和。
-_top_m = re.search(
-    r"mdBarTopPad: CGFloat = (\d+)", acc)
-_bot_m = re.search(
-    r"mdBarBottomGap: CGFloat = (\d+)", acc)
 cap_hi = int(_cap_m.group(1)) if _cap_m else -1
 cap_lo = int(_cap_m.group(2)) if _cap_m else -1
 slash_pad = int(_pad_m.group(1)) if _pad_m else -1
-md_top = int(_top_m.group(1)) if _top_m else -1
-md_bot = int(_bot_m.group(1)) if _bot_m else -1
 def slash_max_h(win_h):
     return min(cap_hi, max(cap_lo, win_h * 0.5))
 def height(mode, capsule, gap, panel, cap):
     if mode == "none":
         return 0
     if mode == "mdBar":
-        return md_top + capsule + md_bot
+        return capsule + gap
     return min(panel, cap) + slash_pad
 _capsule, _gap = 32, 1
 _panel_lo, _panel_hi = 200, 400
@@ -78,11 +69,10 @@ height_cells = [
     cap_hi > cap_lo > 0 and slash_pad > 0,
     height("none", _capsule, _gap,
            cap_hi, cap_hi) == 0,
-    md_top > _gap and md_bot > _gap,
     height("mdBar", _capsule, _gap, 0, cap_hi)
-        == md_top + _capsule + md_bot,
+        == _capsule + _gap,
     abs(height("mdBar", 41.6, _gap, 0, cap_hi)
-        - (md_top + 41.6 + md_bot)) < 1e-9,
+        - (41.6 + _gap)) < 1e-9,
     height("slash", _capsule, _gap,
            _panel_lo, cap_hi)
         == _panel_lo + slash_pad,
@@ -136,15 +126,6 @@ def legs(acc_s, bar_s, menus_s, text_s,
         "src=editor-accessory" in acc_s
         and "reloadInputViews()" in acc_s
         and "intrinsicContentSize" in acc_s,
-        # 带高定高前提+底边不扩张（300 半盖
-        # 根治腿）：flexibleHeight 在位、根视
-        # 图只忽略横向安全区、mdBar 内容认
-        # 呼吸距单源不认悬浮 gap。
-        ".flexibleHeight" in acc_s
-        and "edges: .horizontal" in acc_s
-        and ".ignoresSafeArea()" not in acc_s
-        and acc_s.count("mdBarBottomGap") >= 3
-        and acc_s.count("mdBarTopPad") >= 3,
     ]
 full = legs(acc, bar, menus, text, runview,
             follow)
@@ -167,11 +148,6 @@ mutants = [
      follow.replace(
          "let capsuleBand = mdBarPresented",
          "let capsuleBand = true")),
-    (acc.replace(".flexibleHeight", "x"),
-     bar, menus, text, runview, follow),
-    (acc.replace("edges: .horizontal",
-                 "edges: .all"),
-     bar, menus, text, runview, follow),
 ]
 checks = [
     all(a == b for a, b in mode_cells),

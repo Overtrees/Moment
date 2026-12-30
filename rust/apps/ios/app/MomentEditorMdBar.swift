@@ -347,32 +347,19 @@ enum EditorAccessoryMode: String {
         if panelKind == "slash" { return .slash }
         return mdBarEligible ? .mdBar : .none
     }
-    /// accessory mdBar 带内距单源（300 真机
-    /// 18:00 选区态照片定因）：悬浮承载底距
-    /// kbCapsuleGap=1 认内容面衬底，accessory
-    /// 承载胶囊底边贴键盘玻璃面板顶、同色相
-    /// 融，底弧与阴影被面板吞没呈半盖裁切
-    /// （diag 同刻 kbTop=478、带高 33、胶囊
-    /// 底 477 几何无误、视觉无分离）。accessory
-    /// 带自带上/下呼吸距，胶囊悬于面板上方
-    /// 全露；带高入键盘帧、reveal 带界自动
-    /// 同账，不与悬浮三账双计。
-    static let mdBarTopPad: CGFloat = 6
-    static let mdBarBottomGap: CGFloat = 10
-    /// accessory 带高单式：mdBar = 上距+胶囊
-    /// 高+下距（accessory 自有呼吸距，不认
-    /// 悬浮贴键盘间距）；slash = 面板内容高
-    /// 钳 cap + 底距 12（旧放置面板底距可见
-    /// 底界下限同值）；none = 0 不占带。
+    /// accessory 带高单式：mdBar = 胶囊高+
+    /// 贴键盘间距（与悬浮停靠底距同账）；
+    /// slash = 面板内容高钳 cap + 底距 12
+    /// （旧放置面板底距可见底界下限同值）；
+    /// none = 0 不占带。
     static func height(mode: EditorAccessoryMode,
                        capsuleH: CGFloat,
+                       gap: CGFloat,
                        panelContentH: CGFloat,
                        panelMaxH: CGFloat) -> CGFloat {
         switch mode {
         case .none: return 0
-        case .mdBar:
-            return mdBarTopPad + capsuleH
-                + mdBarBottomGap
+        case .mdBar: return capsuleH + gap
         case .slash:
             return min(panelContentH, panelMaxH) + 12
         }
@@ -438,12 +425,7 @@ final class EditorAccessoryHost {
         self.editor = editor
         self.ui = ui
         container.backgroundColor = .clear
-        // flexibleHeight 为 intrinsicContentSize
-        // 定高前提（系统据此随带高变化重排
-        // accessory 帧，缺之带高跃迁 mdBar↔
-        // slash 可被旧帧裁切）；宽随窗同账。
-        container.autoresizingMask = [
-            .flexibleWidth, .flexibleHeight]
+        container.autoresizingMask = [.flexibleWidth]
     }
 
     private static func host(
@@ -577,6 +559,7 @@ final class EditorAccessoryHost {
         let h = EditorAccessoryMode.height(
             mode: mode,
             capsuleH: duo.mdBarCapsuleH,
+            gap: duo.kbCapsuleGap,
             panelContentH: ui.slashPanelH > 0
                 ? ui.slashPanelH
                 : facade.slashEstimateH(),
@@ -717,6 +700,7 @@ struct EditorAccessoryRootView: View {
         let bandHeight = EditorAccessoryMode.height(
             mode: mode,
             capsuleH: duoChrome.mdBarCapsuleH,
+            gap: duoChrome.kbCapsuleGap,
             panelContentH: panelContentH,
             panelMaxH: panelMaxH)
         return Group {
@@ -727,13 +711,9 @@ struct EditorAccessoryRootView: View {
                 facade.mdBarContent
                     .frame(height:
                         duoChrome.mdBarCapsuleH,
-                        alignment: .center)
-                    .padding(.top,
-                             EditorAccessoryMode
-                                 .mdBarTopPad)
+                        alignment: .bottom)
                     .padding(.bottom,
-                             EditorAccessoryMode
-                                 .mdBarBottomGap)
+                             duoChrome.kbCapsuleGap)
             case .slash:
                 slashContent(editor, ui, facade,
                              bandHeight)
@@ -746,12 +726,7 @@ struct EditorAccessoryRootView: View {
                  duoChrome.insets.leading)
         .padding(.trailing,
                  duoChrome.insets.trailing)
-        // 只忽略横向安全区（横距已认 insets
-        // 单源）；底边不忽略——键盘窗底安全区
-        // 扩张会把 bottom 对齐内容推出容器底
-        // 边、胶囊下半落键盘面板后被盖。
-        .ignoresSafeArea(.container,
-                         edges: .horizontal)
+        .ignoresSafeArea()
         .onAppear { onHeight(bandHeight, mode) }
         .onChange(of: "\(mode.rawValue)"
             + "|\(Int(bandHeight))") { _ in
