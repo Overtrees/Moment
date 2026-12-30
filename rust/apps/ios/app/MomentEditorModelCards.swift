@@ -150,7 +150,16 @@ extension EditorModel {
                 return
             }
             var n = block.node
-            if let meta,
+            // Worker 通用占位（QQ 短链 404/风控回
+            // 「QQ音乐分享」+空封面）不是真元信息：
+            // 判 error 走重试面，不再 ready 永挂无封面
+            // 无歌名（2026-12-30 QQ 元信息排查）。
+            let genericFail = meta.map {
+                ($0["title"] as? String) == "QQ音乐分享"
+                    && (($0["cover"] as? String) ?? "")
+                        .isEmpty
+            } ?? false
+            if let meta, !genericFail,
                let t = meta["title"] as? String,
                !t.isEmpty {
                 n["meta"] = meta
