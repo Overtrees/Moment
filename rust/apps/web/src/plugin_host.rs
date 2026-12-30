@@ -716,6 +716,7 @@ fn launch(
                       'plugin-ai.js',
                       'plugin-host.js',
                       'plugin-connection.js',
+                      'plugin-card-style.js',
                       'plugin-panel.js',
                       'plugin-relay-client.js']) {{
                     const code = await (await fetch(

@@ -13,7 +13,7 @@
 
 ## 未发布
 
-（无）
+- 卡片样式选择设置面（cardLayout v1 二期线 B，分支 feat/card-layout-settings，未敲定不合 main）：扩展面插件卡「卡片样式」行入子页（默认骨架+已装样式插件、真实样本预览、深浅跟随、五语），Web 同等面；选择键双端同字面 `moment.cardStyle.selectedPluginId.v1` 存宿主设置不写笔记数据，停用/卸载纯派生回落默认；锁 [438] 双端行为全格+负对照。未验：效果图待用户敲定、iOS 模拟器/真机与 Web 生产端测未跑、一期解释器未落地故预览自绘待改认解释器单点。
 
 ## Web 生产终局（现行实现，线上 canopies-moment.pages.dev）
 

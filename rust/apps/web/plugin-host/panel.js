@@ -705,7 +705,7 @@
     let storeEntries = null;
     let storeError = null;
     let busy = false;
-    let view = "home"; // home | plugins | advanced | detail
+    let view = "home"; // home | plugins | cardstyle | advanced | detail
     // 插件专属页（2026-12-28）：页眉锤子
     // 菜单三选一，默认商店，只呈对应面。
     let pluginPage = "store";
@@ -2740,7 +2740,9 @@
       if (connectionEl && connectionEl.parentNode)
         connectionEl.remove();
       titleEl.textContent = view === "plugins"
-        ? t.plugins : view === "advanced"
+        ? t.plugins : view === "cardstyle"
+          ? lt("bridge.card_style_title", "卡片样式")
+          : view === "advanced"
           ? t.runStatus : view === "detail"
             ? t.detail : t.title;
       pageMenuBtn.style.display =
@@ -2753,6 +2755,7 @@
         applyHammerWeight();
       if (view !== "plugins") closePageMenu();
       if (view === "plugins") renderPlugins();
+      else if (view === "cardstyle") renderCardStyle();
       else if (view === "advanced") renderAdvanced();
       else if (view === "detail") renderDetail();
       else renderHome();
@@ -2791,6 +2794,8 @@
         "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
       records: ["var(--icon-diag)",
         "M5 3v6a5 5 0 0 0 10 0V3|M5 3H3m2 0h2m8 0h2m-2 0h-2|M10 14v3a5 5 0 0 0 10 0v-1|M20 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"],
+      cardstyle: ["var(--icon-create)",
+        "M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.8-.6-1.3-.6-2.1 0-1 .8-1.8 1.9-1.8H17a4.5 4.5 0 0 0 4.5-4.5C21.5 6.4 17.2 3 12 3z|M7.5 10.5h.01M11 7.5h.01M15.5 9h.01"],
     };
     function homeRow(nav, title, meta, badge, icon, divided) {
       const ic = HOME_ICONS[icon];
@@ -2959,7 +2964,14 @@
                 ? tf(t.pluginsUpdateBadge, {
                     updates:
                       Object.keys(updates).length })
-                : "", "plugins"))
+                : "", "plugins")
+          // 卡片样式行（cardLayout 二期）：状态
+          // 认生效样式名，停用/卸载回落默认，
+          // 派生认 card-style.js 单点（同 iOS）。
+          + homeRow("cardstyle",
+              lt("bridge.card_style_title", "卡片样式"),
+              cardStyleStatus(), "", "cardstyle",
+              true))
         // 后台任务行只显时序最新一条、0 调用
         // 隐藏（backgroundStatus 单点）；记录
         // 与诊断行无状态文本，同 iOS。
@@ -3026,6 +3038,102 @@
         }
         render();
       };
+    }
+    // 卡片样式状态词：生效样式名或默认骨架
+    // （回落派生认 card-style.js，同 iOS）。
+    function cardStyleStatus() {
+      const CS = global.MomentCardStyle;
+      if (!CS) return lt("bridge.card_style_default",
+        "默认");
+      const options = CS.optionsFromInstalled(plugins);
+      const id = CS.effectiveId(CS.loadSelected(),
+        options);
+      const hit = options.find((o) => o.id === id);
+      return hit ? hit.name
+        : lt("bridge.card_style_default", "默认");
+    }
+    // 卡片样式设置面（cardLayout 二期，同 iOS）：
+    // 预览认生效样式套真实样本，选项=默认+已装
+    // 样式插件（停用列出不可选），点选即持久化
+    // （键认 card-style.js 单源，不写笔记数据）。
+    function renderCardStyle() {
+      const CS = global.MomentCardStyle;
+      if (!CS) {
+        bodyEl.innerHTML = card(note(
+          lt("bridge.card_style_empty",
+            "暂无样式插件")));
+        return;
+      }
+      plugins = load(LS_PLUGINS, {});
+      const options = CS.optionsFromInstalled(plugins);
+      const selected = CS.loadSelected();
+      const effId = CS.effectiveId(selected, options);
+      const effDecl = (options.find(
+        (o) => o.id === effId) || {}).declaration;
+      const preview = CS.SAMPLES.map((s) =>
+        CS.previewHtml(s, CS.resolveVariant(
+          effDecl, s.cardType, s.host), esc)).join("");
+      const optRow = (id, title, status, isSel,
+          disabled, divided) =>
+        `<button type="button" data-card-style="${esc(id || "")}"
+          ${disabled ? "disabled" : ""}
+          aria-pressed="${isSel}"
+          style="width:100%;text-align:left;background:none;
+            border:none;border-radius:0;backdrop-filter:none;
+            -webkit-backdrop-filter:none;min-height:0;
+            color:inherit;font:inherit;
+            cursor:${disabled ? "default" : "pointer"};
+            padding:14px 0;display:flex;align-items:center;
+            gap:10px;${divided
+              ? "border-top:.5px solid var(--border-color);"
+              : ""}">
+          <strong style="flex:1;font-size:16px;
+            ${disabled
+              ? "color:var(--text-secondary,#888)" : ""}">
+            ${esc(title)}</strong>`
+        + (status ? `<span style="font-size:12px;
+            color:var(--text-secondary,#888)">
+            ${esc(status)}</span>` : "")
+        + (isSel ? `<span aria-hidden="true"
+            style="color:var(--color-accent-fg);
+            font-weight:700">✓</span>` : "")
+        + `</button>`;
+      bodyEl.innerHTML =
+        card(`<div style="font-size:12px;font-weight:700;
+            color:var(--text-secondary,#888);
+            margin-bottom:12px">
+            ${esc(lt("bridge.card_style_preview",
+              "预览"))}</div>
+          <div style="display:grid;gap:12px;
+            grid-template-columns:repeat(auto-fit,
+            minmax(min(260px,100%),1fr))">${preview}</div>`,
+          "", "padding:14px 16px")
+        + (CS.isFallenBack(selected, options)
+          ? `<div style="font-size:12px;margin-top:10px;
+              color:var(--icon-warn,#ff9500)">
+              ${esc(lt("bridge.card_style_fallback",
+                "所选样式已停用或卸载，已回落默认"))}
+              </div>` : "")
+        + card(optRow(null,
+            lt("bridge.card_style_default", "默认"),
+            "", effId === null, false, false)
+          + options.map((o) => optRow(o.id, o.name,
+              o.enabled ? ""
+                : lt("bridge.card_style_disabled",
+                    "已停用"),
+              effId === o.id, !o.enabled, true))
+            .join(""))
+        + (options.length === 0
+          ? note(lt("bridge.card_style_empty",
+              "暂无样式插件")) : "");
+      bodyEl.querySelectorAll("[data-card-style]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.cardStyle || null;
+          CS.saveSelected(id);
+          log("plugin card-style select="
+            + (id || "default") + " src=plugin-panel");
+          renderCardStyle();
+        });
     }
     // 插件页（2026-12-28）：锤子菜单三专属页
     // 单呈，开发模式归开发者页。

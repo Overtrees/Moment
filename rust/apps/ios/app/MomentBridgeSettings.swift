@@ -26,6 +26,8 @@ struct BridgeSettingsView: View {
     @StateObject var ui = BridgeSettingsUI()
     @ObservedObject private var pluginStore =
         BridgePluginStore.shared
+    @ObservedObject private var cardStyleStore =
+        CardStyleStore.shared
     @StateObject private var nav: BridgeNav
     init(containerW: CGFloat? = nil,
          initialSub: Sub? = nil,
@@ -622,7 +624,9 @@ struct BridgeSettingsView: View {
                 : "bridge.plugin_scope_not_granted"))
     }
 
-    /// 插件单入口卡，只留可更新胶囊。
+    /// 插件入口卡：插件行只留可更新胶囊；
+    /// 卡片样式行状态认生效样式名（停用/卸载
+    /// 回落默认，派生认 CardStyleSelection）。
     private var pluginSection: some View {
         VStack(spacing: 0) {
             SetRow(
@@ -636,9 +640,33 @@ struct BridgeSettingsView: View {
                     && nav.route == .plugins) {
                 openSub(.plugins)
             }
+            entryDivider
+            SetRow(
+                title: Lang.t(
+                    Sub.cardStyle.pageTitleKey),
+                status: cardStyleStatus,
+                icon: Icons.paintpalette,
+                iconColor: T.iconCreate,
+                chevron: !masterDetail,
+                selected: masterDetail
+                    && nav.route == .cardStyle) {
+                openSub(.cardStyle)
+            }
         }
         .glassCard(radius: Radius.panel)
         .padding(.top, 12)
+    }
+
+    private var cardStyleStatus: String {
+        let options = CardStyleStore.options(
+            installed: pluginStore.installed)
+        let effective = CardStyleSelection
+            .effectiveId(
+                selected: cardStyleStore.selectedId,
+                options: options)
+        return options.first { $0.id == effective }?
+            .name
+            ?? Lang.t("bridge.card_style_default")
     }
     /// 后台任务 + 记录与诊断入口卡。
     private var advancedSection: some View {
@@ -919,6 +947,11 @@ private func openSub(_ sub: Sub) {
                 page: $nav.pluginPage)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
+        case .cardStyle:
+            CardStyleSettingsView(
+                containerW: embedded
+                    ? controlContainerW
+                    : pageContainerW)
         case .status:
             statusGroup(embedded: embedded)
         case .diag:
@@ -950,16 +983,18 @@ private func openSub(_ sub: Sub) {
         }
     }
 
-    /// 子页：插件/后台任务/诊断（天气独立
-    /// 页已删、归天气插件详情；配对子页
-    /// 已撤、路由零残留）。
+    /// 子页：插件/卡片样式/后台任务/诊断
+    /// （天气独立页已删、归天气插件详情；
+    /// 配对子页已撤、路由零残留）。
     enum Sub: Identifiable, Hashable {
         case plugins
+        case cardStyle
         case status
         case diag
         var id: String {
             switch self {
             case .plugins: return "plugins"
+            case .cardStyle: return "card-style"
             case .status: return "status"
             case .diag: return "diag"
             }
@@ -968,6 +1003,8 @@ private func openSub(_ sub: Sub) {
             switch self {
             case .plugins:
                 return "bridge.plugins_title"
+            case .cardStyle:
+                return "bridge.card_style_title"
             case .status:
                 return "bridge.background_tasks"
             case .diag:

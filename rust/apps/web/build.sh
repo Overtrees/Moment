@@ -136,6 +136,7 @@ cp plugin-host/triggers.js dist/plugin-triggers.js
 cp plugin-host/ai.js dist/plugin-ai.js
 cp plugin-host/host.js dist/plugin-host.js
 cp plugin-host/connection.js dist/plugin-connection.js
+cp plugin-host/card-style.js dist/plugin-card-style.js
 cp plugin-host/panel.js dist/plugin-panel.js
 cp plugin-host/relay-client.js dist/plugin-relay-client.js
 cp icon-192.png icon-512.png dist/
