@@ -24,7 +24,7 @@ arm = code("MomentScrollArm.swift")
 styles = code("MomentExportStyles.swift")
 pdfmedia = code("MomentExportPdfDrawMedia.swift")
 pdfdraw = code("MomentExportPdfDraw.swift")
-compile_ = code("MomentSingleHostCompile.swift")
+compile_ = code("MomentMdPreviewView.swift") # 301 A编译面退役、玻璃残留普查改认B面
 nav = [code(p) for p in (
     "MomentEditorHeader.swift",
     "MomentEditorHeaderCapsule.swift",
