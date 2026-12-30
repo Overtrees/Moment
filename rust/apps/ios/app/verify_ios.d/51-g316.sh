@@ -81,7 +81,7 @@ checks = {
   # 点+协调器接线+幂等守卫（负对照：逐调用
   # 登记或无终局收口即红）
   "bridge_session":
-      "func beginBridgeSession()" in cont
+      "func beginBridgeSession(renewal: Bool = false)" in cont
       and "func endBridgeSession()" in cont
       and "func bridgeLinkChanged" in cont
       and "bridgeSessionId == nil" in cont
@@ -140,7 +140,14 @@ checks = {
       and "s.core.markNormalEnd()" in cont
       and "countsAsFailure" in disp
       and 'success: code == "ok"' not in disp
-      and "diagOpsTools.contains(name)" in disp,
+      and "diagOpsTools.contains(name)" in disp
+      # 主动续期负对照：过期后补 success 不覆盖
+      # 系统失败呈现，须过期前收口+续登记；
+      # 无续期调度即红
+      and "CONTINUED standby-renew" in cont
+      and "scheduleStandbyRenewal" in cont
+      and "beginBridgeSession(renewal: true)" in cont
+      and "func beginBridgeSession(renewal: Bool" in cont,
   # 灵动岛黑圆适配：compact/minimal 认进度环
   # （负对照：黑圆内仅小图标无进度即红）
   "island_ring":

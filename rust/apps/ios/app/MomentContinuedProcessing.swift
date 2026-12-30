@@ -236,12 +236,13 @@ final class MomentContinuedProcessing:
     /// 重连留运行位），关桥/终局才 endBridge
     /// Session；系统过期/用户取消走 expire 单
     /// 点，桥本身不受影响、回前台可再登记。
-    func beginBridgeSession() {
+    func beginBridgeSession(renewal: Bool = false) {
         lock.lock()
         let exists = bridgeSessionId != nil
         lock.unlock()
         guard !exists,
-              UIApplication.shared.applicationState
+              renewal
+                || UIApplication.shared.applicationState
                 == .active else { return }
         let title = Lang.t("liveops.bridge_session")
         let id = Self.identifierPrefix
@@ -275,7 +276,42 @@ final class MomentContinuedProcessing:
             + "src=continued")
         startHeartbeat(id: id)
         registerAndSubmit(id: id, title: title,
-                          subtitle: standby)
+                          subtitle: standby,
+                          renewal: renewal)
+        scheduleStandbyRenewal(id: id)
+    }
+
+    /// 待命保活主动续期：系统过期收走的任务即
+    /// 使 expirationHandler 回 success:true，
+    /// 系统锁屏/岛面仍呈「任务失败」（官方口
+    /// 径：系统过期=任务失败，success 参数不
+    /// 覆盖过期呈现；2026-12-30 301 真机
+    /// 19:20 登记、19:38 expired-standby
+    /// finish ok=true、19:46 锁屏仍失败面）。
+    /// 根治不在过期后补 success，在过期前主
+    /// 动正常收口+续登记新会话：观测过期
+    /// 13–17min，续期界取 10min。续登记被系
+    /// 统拒（后台发起门）则降级队列口径，岛
+    /// 面呈完成不呈失败，Diag 记行可判读。
+    private func scheduleStandbyRenewal(id: String) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 600) { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            let alive = self.bridgeSessionId == id
+                && self.sessions[id]?.core.state
+                    == .running
+            if alive { self.bridgeSessionId = nil }
+            self.lock.unlock()
+            guard alive else { return }
+            DiagLog.shared.log(.info,
+                "CONTINUED standby-renew id="
+                + "\(String(id.suffix(8))) "
+                + "src=continued")
+            self.finish(id: id, success: true,
+                        step: Lang.t("liveops.done"))
+            self.beginBridgeSession(renewal: true)
+        }
     }
 
     /// 桥链路状态单点入口（协调器三处接线同
@@ -316,7 +352,8 @@ final class MomentContinuedProcessing:
     }
 
     private func registerAndSubmit(
-        id: String, title: String, subtitle: String) {
+        id: String, title: String, subtitle: String,
+        renewal: Bool = false) {
         #if canImport(BackgroundTasks)
         guard #available(iOS 26.0, *) else {
             DiagLog.shared.log(.info,
@@ -324,8 +361,9 @@ final class MomentContinuedProcessing:
                 + "src=continued")
             return
         }
-        guard UIApplication.shared.applicationState
-            == .active else {
+        guard renewal
+                || UIApplication.shared.applicationState
+                == .active else {
             DiagLog.shared.log(.info,
                 "CONTINUED skip reason=not-foreground "
                 + "src=continued")
