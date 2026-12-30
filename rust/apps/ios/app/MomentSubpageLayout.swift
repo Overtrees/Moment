@@ -817,6 +817,37 @@ struct SheetDualColumn<Left: View,
     @ViewBuilder var right: (Bool) -> Right
     @ObservedObject private var duo = DuoChrome.shared
 
+    init(padH: CGFloat = SubpageTier.sheetPadH,
+         topPad: CGFloat = 74,
+         bottomPad: CGFloat = 24,
+         containerTier: Bool = false,
+         leftWidthForContainer:
+            ((CGFloat) -> CGFloat?)? = nil,
+         @ViewBuilder left: @escaping (Bool) -> Left,
+         @ViewBuilder right: @escaping (Bool) -> Right) {
+        self.padH = padH
+        self.topPad = topPad
+        self.bottomPad = bottomPad
+        self.containerTier = containerTier
+        self.leftWidthForContainer = leftWidthForContainer
+        self.left = left
+        self.right = right
+    }
+
+    // 无参闭包旧调用面（导出/多选）：dual 态
+    // 自认静态谓词，包装转调主初始化。
+    init(padH: CGFloat = SubpageTier.sheetPadH,
+         topPad: CGFloat = 74,
+         bottomPad: CGFloat = 24,
+         @ViewBuilder left: @escaping () -> Left,
+         @ViewBuilder right: @escaping () -> Right) {
+        self.padH = padH
+        self.topPad = topPad
+        self.bottomPad = bottomPad
+        self.left = { _ in left() }
+        self.right = { _ in right() }
+    }
+
     static var dual: Bool {
         SubpageLayout.tier.bridgeTwoColumn
     }
