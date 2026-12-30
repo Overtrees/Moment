@@ -272,6 +272,14 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.configLayout);
   if (layoutOf(entry) !== layoutOf(manifest))
     out.push("configLayout");
+  // cardLayout 条目镜像同式对账（样式/预览
+  // 样本声明随索引独立发布，一侧缺席即漂移；
+  // publish 镜像面已同步产出）。
+  const cardOf = (x) => x.cardLayout
+    === undefined ? null
+    : signLayoutCanonical(x.cardLayout);
+  if (cardOf(entry) !== cardOf(manifest))
+    out.push("cardLayout");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {

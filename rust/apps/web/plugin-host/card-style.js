@@ -1,4 +1,6 @@
-// ── 卡片样式选择（cardLayout v1 二期设置面，Web）──
+// ── 卡片样式选择（cardLayout v1 二期，Web）──
+// 选择归样式插件详情宿主注入段（panel.js），
+// 扩展面无独立行/子页。
 // 契约真源 docs/CARD-LAYOUT.md（一期线）：manifest.cardLayout
 // 纯数据声明，宿主骨架硬编码；选择存宿主设置、不写笔记
 // 数据，无选择/停用/卸载/坏声明回默认骨架。令牌值域/回落
@@ -16,15 +18,20 @@
     radius: "l", density: "regular", tone: "neutral",
     cardTypes: [], hosts: [],
   });
+  // 宿主默认样本：插件 cardLayout.preview
+  // 无声明/坏声明时回此（同 iOS 默认样本）。
   const SAMPLES = Object.freeze([
     Object.freeze({ cardType: "musicCard",
       host: "y.qq.com", title: "Chicago",
-      subtitle: "", source: "QQ音乐" }),
+      subtitle: "", source: "QQ音乐",
+      cover: "gradient" }),
     Object.freeze({ cardType: "link-card",
       host: "xiaohongshu.com",
       title: "哈利波特三版对比，插画版",
-      subtitle: "", source: "小红书" }),
+      subtitle: "", source: "小红书",
+      cover: "gradient" }),
   ]);
+  const MAX_SAMPLES = 4;
 
   function pick(v, key, allowed, fallback) {
     return allowed.includes(v[key]) ? v[key] : fallback;
@@ -67,7 +74,46 @@
           .map((x) => x.toLowerCase()).filter(Boolean),
       });
     }
-    return { variants };
+    return { variants,
+      samples: parsePreview(raw.preview) || SAMPLES };
+  }
+  // preview 子声明（插件声明预览样本，改样本/
+  // 变体只发插件新版、宿主零改动）：
+  // cardLayout.preview{version:1,samples:[{
+  // cardType,host?,title,subtitle?,source?,
+  // cover?}]}，cover∈gradient/solid/none；
+  // 无声明/版本不符/样本全坏回 null（调用方
+  // 回默认样本），坏样本逐条丢弃、未知 cover
+  // 回 gradient（与 iOS 同判）。
+  function parsePreview(raw) {
+    if (!raw || typeof raw !== "object"
+        || Array.isArray(raw) || raw.version !== 1
+        || !Array.isArray(raw.samples)) return null;
+    const text = (s, key, max) => {
+      const v = s[key];
+      return typeof v === "string" && v.length <= max
+        && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+    };
+    const out = [];
+    for (const s of raw.samples) {
+      if (out.length >= MAX_SAMPLES) break;
+      if (!s || typeof s !== "object"
+          || Array.isArray(s)) continue;
+      const title = text(s, "title", 80);
+      if ((s.cardType !== "musicCard"
+            && s.cardType !== "link-card")
+          || !title) continue;
+      out.push({
+        cardType: s.cardType,
+        host: text(s, "host", 100) || "",
+        title,
+        subtitle: text(s, "subtitle", 80) || "",
+        source: text(s, "source", 40) || "",
+        cover: pick(s, "cover",
+          ["gradient", "solid", "none"], "gradient"),
+      });
+    }
+    return out.length ? out : null;
   }
   function matches(variant, cardType, host) {
     if (variant.cardTypes.length
@@ -142,8 +188,9 @@
       "1:1": "1/1" }[variant.coverRatio];
     const platform = sample.cardType === "musicCard"
       ? "#00b873" : "#ff295c";
+    const hasCover = sample.cover !== "none";
     const dark = variant.tone === "dark"
-      || variant.layout === "overlay";
+      || (variant.layout === "overlay" && hasCover);
     const bg = variant.tone === "dark" ? "#1c1c1e"
       : variant.tone === "platform"
         ? platform + "24"
@@ -157,10 +204,13 @@
           background:rgba(0,0,0,.45);border-radius:999px;
           padding:3px 8px">${esc(sample.source)}</span>`
       : "";
+    const coverBg = sample.cover === "solid"
+      ? platform
+      : `linear-gradient(135deg,${platform},`
+        + `${platform}8c)`;
     const cover = (extra) =>
       `<div style="position:relative;${extra};
-        background:linear-gradient(135deg,${platform},
-        ${platform}8c);display:flex;align-items:center;
+        background:${coverBg};display:flex;align-items:center;
         justify-content:center;color:rgba(255,255,255,.9);
         font-size:28px" aria-hidden="true">`
       + (sample.cardType === "musicCard" ? "♪"
@@ -184,10 +234,13 @@
     if (variant.layout === "row")
       inner = `<div style="display:flex;gap:${pad}px;
           padding:${pad}px;align-items:center">`
-        + cover(`flex:none;width:64px;height:64px;
+        + (hasCover
+          ? cover(`flex:none;width:64px;height:64px;
             border-radius:${Math.max(radius - pad, 0)}px`)
+          : "")
         + text + `</div>`;
-    else if (variant.layout === "compact")
+    else if (variant.layout === "compact"
+        || !hasCover)
       inner = `<div style="padding:${pad}px">${text}</div>`;
     else if (variant.layout === "overlay")
       inner = `<div style="position:relative">`
@@ -205,7 +258,7 @@
   }
 
   const api = { SELECTION_KEY, FALLBACK, SAMPLES,
-    parseDeclaration, resolveVariant,
+    parseDeclaration, parsePreview, resolveVariant,
     optionsFromInstalled, effectiveId, isFallenBack,
     loadSelected, saveSelected, effective, previewHtml };
   global.MomentCardStyle = api;

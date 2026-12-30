@@ -1,10 +1,10 @@
-// ── 卡片样式设置面（cardLayout v1 二期）──
-// 扩展主页「卡片样式」行入本子页：默认骨架 + 已装
-// 样式插件列表，点选即持久化并以真实样本预览；
-// 停用/卸载经 CardStyleSelection 纯派生回落默认。
-// 深浅色全认 T 令牌跟随宿主（tone=dark 变体除外，
-// 那是样式声明本身）。预览自绘只认令牌派生，一期
-// 解释器落地后改认解释器渲染单点。
+// ── 卡片样式选择面（cardLayout v1 二期）──
+// 选择由样式插件代替：扩展面无独立行/子页，
+// 宿主注入段入样式插件详情（真实样本预览 +
+// 设为当前/恢复默认）；停用/卸载经
+// CardStyleSelection 纯派生回落默认。深浅色
+// 全认 T 令牌（tone=dark 变体除外）。预览
+// 自绘认令牌派生，一期解释器落地后改认单点。
 import SwiftUI
 
 /// 样式选择存储单源：键认 CardStyleSelection.key，
@@ -32,7 +32,7 @@ final class CardStyleStore: ObservableObject {
         DiagLog.shared.log(.trace,
             "SET card-style select="
             + (id ?? "default")
-            + " src=card-style-settings")
+            + " src=card-style-detail")
     }
 
     /// 已装样式插件选项：只收声明 cardLayout 且
@@ -54,8 +54,16 @@ final class CardStyleStore: ObservableObject {
     }
 }
 
-struct CardStyleSettingsView: View {
-    var containerW: CGFloat? = nil
+/// 样式插件详情宿主注入段：仅已装且
+/// manifest.cardLayout 声明有效时呈现
+/// （商店/待装无包原文不注入，未装不可选）。
+/// 预览认本插件声明套真实样本；「设为当前
+/// 样式」单选写选择键、恢复默认清键，生效
+/// 派生认 CardStyleSelection 不变（停用不可
+/// 选、已选停用回落默认并提示，重新启用
+/// 自动恢复所选）。
+struct CardStyleDetailSection: View {
+    let pluginId: String
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var pluginStore =
         BridgePluginStore.shared
@@ -73,6 +81,16 @@ struct CardStyleSettingsView: View {
         FontFactory.scaledSize(16, style: .callout)
     }
 
+    private var item: BridgePluginInstalled? {
+        pluginStore.installed.first {
+            $0.id == pluginId
+        }
+    }
+    private var declaration: CardStyleDeclaration? {
+        guard let item else { return nil }
+        return CardStyleDeclaration.extract(
+            fromPackageSource: item.package.source)
+    }
     private var options: [CardStyleOption] {
         CardStyleStore.options(
             installed: pluginStore.installed)
@@ -82,160 +100,147 @@ struct CardStyleSettingsView: View {
             selected: styleStore.selectedId,
             options: options)
     }
-    private var effectiveDecl: CardStyleDeclaration? {
-        options.first { $0.id == effectiveId }?
-            .declaration
+    private var isCurrent: Bool {
+        effectiveId == pluginId
     }
-    private var wide: Bool {
-        (containerW ?? 0) >= 560
+    private var isSelected: Bool {
+        styleStore.selectedId == pluginId
+    }
+    private var enabled: Bool {
+        item?.enabled ?? false
+    }
+    private var fallenBack: Bool {
+        isSelected && CardStyleSelection
+            .isFallenBack(
+                selected: styleStore.selectedId,
+                options: options)
+    }
+    private var statusText: String {
+        if isCurrent {
+            return Lang.t("bridge.card_style_current")
+        }
+        return Lang.t(enabled
+            ? "bridge.card_style_not_current"
+            : "bridge.card_style_disabled")
+    }
+    private var statusColor: Color {
+        if isCurrent { return T.success }
+        return enabled ? T.textSecondary : T.warning
+    }
+    private var currentName: String {
+        options.first { $0.id == effectiveId }?.name
+            ?? Lang.t("bridge.card_style_default")
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            previewCard
-            if CardStyleSelection.isFallenBack(
-                selected: styleStore.selectedId,
-                options: options) {
-                Text(Lang.t(
-                    "bridge.card_style_fallback"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.warning)
-                    .padding(.top, 10)
-                    .padding(.horizontal, 4)
-            }
-            optionsCard
-            if options.isEmpty {
-                Text(Lang.t(
-                    "bridge.card_style_empty"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                    .padding(.top, 10)
-                    .padding(.horizontal, 4)
-            }
-        }
-        .frame(maxWidth: .infinity,
-               alignment: .leading)
-        .onAppear { pluginStore.reload() }
-    }
-
-    /// 预览：生效样式套两张真实样本（音乐/链接），
-    /// 宽容器并排、窄容器上下叠。
-    private var previewCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(Lang.t("bridge.card_style_preview"))
-                .font(FontFactory.font(
-                    size: f12, weight: .bold))
-                .foregroundStyle(T.textSecondary)
-            if wide {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(CardStyleSample.all,
-                            id: \.cardType) { sample in
-                        preview(sample)
-                    }
+        if let declaration {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    Image(systemName:
+                        Icons.paintpalette)
+                        .iconToken(.row,
+                                   color: T.iconCreate)
+                    Text(Lang.t(
+                        "bridge.card_style_title"))
+                        .font(FontFactory.font(
+                            size: f16, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    Spacer()
+                    BridgeCapsule(text: statusText,
+                                  color: statusColor)
                 }
-            } else {
-                ForEach(CardStyleSample.all,
-                        id: \.cardType) { sample in
-                    preview(sample)
+                // 预览样本认插件 preview 声明
+                // （无声明核心已回宿主默认样本）。
+                ForEach(Array(declaration.samples
+                        .enumerated()),
+                        id: \.offset) { pair in
+                    CardStylePreviewCard(
+                        sample: pair.element,
+                        variant: declaration.resolve(
+                            cardType: pair.element
+                                .cardType,
+                            host: pair.element.host))
                 }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .glassCard(radius: Radius.panel)
-        .padding(.top, 12)
-    }
-
-    private func preview(
-        _ sample: CardStyleSample
-    ) -> some View {
-        let variant = effectiveDecl?.resolve(
-            cardType: sample.cardType,
-            host: sample.host) ?? .fallback
-        return CardStylePreviewCard(
-            sample: sample, variant: variant)
-            .frame(maxWidth: .infinity)
-    }
-
-    private var optionsCard: some View {
-        VStack(spacing: 0) {
-            optionRow(
-                title: Lang.t(
-                    "bridge.card_style_default"),
-                status: nil,
-                selected: effectiveId == nil,
-                disabled: false) {
-                styleStore.select(nil)
-            }
-            ForEach(options) { option in
-                divider
-                optionRow(
-                    title: option.name,
-                    status: option.enabled ? nil
-                        : Lang.t(
-                            "bridge.card_style_disabled"),
-                    selected: effectiveId == option.id,
-                    disabled: !option.enabled) {
-                    styleStore.select(option.id)
+                if fallenBack {
+                    hint("bridge.card_style_fallback")
+                } else if !enabled {
+                    hint("bridge.card_style_enable_to_select")
                 }
-            }
-        }
-        .glassCard(radius: Radius.panel)
-        .padding(.top, 12)
-    }
-
-    private var divider: some View {
-        Rectangle().fill(T.borderSoft)
-            .frame(height: 0.5)
-            .padding(.horizontal, 16)
-    }
-
-    private func optionRow(
-        title: String, status: String?,
-        selected: Bool, disabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: Icons.paintpalette)
-                    .iconToken(.row,
-                               color: disabled
-                                   ? T.textSecondary
-                                   : T.iconCreate)
-                Text(title)
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(disabled
-                        ? T.textSecondary
-                        : T.textMain)
-                    .lineLimit(1)
-                Spacer()
-                if let status {
-                    Text(status)
+                if !isCurrent {
+                    Text(Lang.tf(
+                        "bridge.card_style_current_is",
+                        ["name": currentName]))
                         .font(FontFactory.font(
                             size: f12,
                             weight: .regular))
                         .foregroundStyle(
                             T.textSecondary)
                 }
-                if selected {
-                    Image(systemName: Icons.checkmark)
+                HStack(spacing: 12) {
+                    Button {
+                        styleStore.select(pluginId)
+                    } label: {
+                        HStack(spacing: 6) {
+                            if isCurrent {
+                                Image(systemName:
+                                    Icons.checkmark)
+                            }
+                            Text(Lang.t(
+                                "bridge.card_style_set_current"))
+                        }
                         .font(FontFactory.font(
                             size: f14, weight: .bold))
-                        .foregroundStyle(T.accentFg)
+                        .foregroundStyle(T.onAccent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(T.switchOn,
+                                    in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isCurrent || !enabled)
+                    .opacity(isCurrent || !enabled
+                             ? 0.45 : 1)
+                    .accessibilityIdentifier(
+                        "moment.card-style.set-current")
+                    if isSelected {
+                        Button {
+                            styleStore.select(nil)
+                        } label: {
+                            Text(Lang.t(
+                                "bridge.card_style_restore_default"))
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.textMain)
+                                .frame(
+                                    maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(
+                                    T.cardBg,
+                                    in: Capsule())
+                                .overlay(Capsule()
+                                    .stroke(T.borderSoft,
+                                            lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier(
+                            "moment.card-style.restore-default")
+                    }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+            .padding(16)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
         }
-        .disabled(disabled)
-        .accessibilityAddTraits(
-            selected ? .isSelected : [])
-        .accessibilityIdentifier(
-            "moment.card-style.option")
+    }
+
+    private func hint(_ key: String) -> some View {
+        Text(Lang.t(key))
+            .font(FontFactory.font(
+                size: f12, weight: .regular))
+            .foregroundStyle(T.warning)
     }
 }
 
@@ -268,9 +273,13 @@ struct CardStylePreviewCard: View {
         default: return 2.4
         }
     }
+    private var hasCover: Bool {
+        sample.cover != "none"
+    }
     private var isDarkTone: Bool {
         variant.tone == "dark"
-            || variant.layout == "overlay"
+            || (variant.layout == "overlay"
+                && hasCover)
     }
     private var titleColor: Color {
         isDarkTone ? .white : T.textMain
@@ -319,8 +328,10 @@ struct CardStylePreviewCard: View {
     private var cover: some View {
         ZStack {
             LinearGradient(
-                colors: [platformColor,
-                         platformColor.opacity(0.55)],
+                colors: sample.cover == "solid"
+                    ? [platformColor, platformColor]
+                    : [platformColor,
+                       platformColor.opacity(0.55)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing)
             Image(systemName: sample.cardType
@@ -387,18 +398,22 @@ struct CardStylePreviewCard: View {
 
     private var topBody: some View {
         VStack(alignment: .leading, spacing: 0) {
-            cover.aspectRatio(coverAspect,
-                              contentMode: .fit)
+            if hasCover {
+                cover.aspectRatio(coverAspect,
+                                  contentMode: .fit)
+            }
             textBlock.padding(pad)
         }
     }
 
     private var rowBody: some View {
         HStack(spacing: pad) {
-            cover.frame(width: 64, height: 64)
-                .clipShape(RoundedRectangle(
-                    cornerRadius: Radius.concentric(
-                        outer: radius, inset: pad)))
+            if hasCover {
+                cover.frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: Radius.concentric(
+                            outer: radius, inset: pad)))
+            }
             textBlock
         }
         .padding(pad)
@@ -409,15 +424,23 @@ struct CardStylePreviewCard: View {
     }
 
     private var overlayBody: some View {
-        ZStack(alignment: .bottomLeading) {
-            cover.aspectRatio(coverAspect,
-                              contentMode: .fit)
-            LinearGradient(
-                colors: [.clear,
-                         Color.black.opacity(0.55)],
-                startPoint: .center,
-                endPoint: .bottom)
-            textBlock.padding(pad)
+        Group {
+            if hasCover {
+                ZStack(alignment: .bottomLeading) {
+                    cover.aspectRatio(
+                        coverAspect,
+                        contentMode: .fit)
+                    LinearGradient(
+                        colors: [.clear,
+                                 Color.black
+                                     .opacity(0.55)],
+                        startPoint: .center,
+                        endPoint: .bottom)
+                    textBlock.padding(pad)
+                }
+            } else {
+                textBlock.padding(pad)
+            }
         }
     }
 }

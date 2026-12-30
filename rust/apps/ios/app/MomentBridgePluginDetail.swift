@@ -221,20 +221,13 @@ extension BridgePluginSectionView {
             // 距让位页眉高（14+46+14）。
             ZStack(alignment: .top) {
                 // 分档归栏认模式滚动面内容（骨架
-                // column(for:) 单源，2026-12-29
-                // 横屏根治）：已装左头部·权限、右
-                // 配置·高级；商店/待装动作全入底
-                // 栏，权限入右栏双列分布，禁右栏
-                // 空置。底栏认系统 safeAreaInset
-                // 悬浮（与页眉浮层同口径，294 真
-                // 机权限卡底平角实心栏根治）：旧
-                // 布局列占位 + 实底背景使滚动视
-                // 口底硬裁卡面、底角成平角且整
-                // 栏实心；inset 形内容滚入栏下、
-                // 系统滚动边缘效应软化，末卡认
+                // column(for:) 单源）：已装左头部·
+                // 权限、右配置·高级；商店/待装动作
+                // 全入底栏、权限入右栏。底栏认系统
+                // safeAreaInset 悬浮（294 实心栏
+                // 根治）：内容滚入栏下、末卡认
                 // inset 账可滚至栏上完整显形。
-                // 横距认缘距式与内容同账；窄档
-                // 单列序不变，未知段留 Diag。
+                // 窄档单列序不变，未知段留 Diag。
                 SheetDualColumn(containerTier: true) {
                     ForEach(BridgePluginSkeleton
                         .detailColumnSections(
@@ -246,6 +239,12 @@ extension BridgePluginSectionView {
                         .detailColumnSections(
                             .right, mode: detailMode(target))) {
                         detailSection($0.key, target, data)
+                    }
+                    // 卡片样式宿主注入段（仅已装
+                    // 声明 cardLayout 件自判呈现）。
+                    if case .installed(let pid) = target {
+                        CardStyleDetailSection(
+                            pluginId: pid)
                     }
                     detailActions(target, data, part: .scroll)
                 }
@@ -739,9 +738,7 @@ extension BridgePluginSectionView {
         _ data: DetailData) -> some View {
         switch key {
         case "enableConfig":
-            // 启用+配置合并一卡行分隔；
-            // 只读件卡内绿字生效状态，
-            // 无独立生效卡（定版）。
+            // 启用+配置合并一卡行分隔（定版）。
             VStack(alignment: .leading,
                    spacing: 0) {
                 HStack {
@@ -765,8 +762,11 @@ extension BridgePluginSectionView {
                         .accessibilityLabel(data.name)
                 }
                 .padding(.vertical, 6)
+                // 配置页认 configLayout 声明（同 Web）。
                 if !item.package.manifest
-                    .config.isEmpty {
+                    .config.isEmpty
+                    || item.package.manifest
+                        .configLayout != nil {
                     detailDivider
                     BridgePluginConfigForm(
                         manifest: item.package

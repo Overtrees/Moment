@@ -1,8 +1,8 @@
-// ── 卡片样式选择核心（cardLayout v1 二期设置面）──
+// ── 卡片样式选择核心（cardLayout v1 二期）──
 // 契约真源 docs/CARD-LAYOUT.md（一期线）：manifest.cardLayout
 // 纯数据声明，宿主骨架硬编码；样式选择存宿主设置、不写笔记
 // 数据，无选择/停用/卸载/坏声明回默认骨架。本文件只认令牌
-// 值域与回落派生，不引 UI 量（预览几何在设置面按令牌派生，
+// 值域与回落派生，不引 UI 量（预览几何在详情段按令牌派生，
 // 一期解释器落地后预览改认解释器单点、不再自绘）。
 // 选择键双端同字面单源：Web plugin-host/card-style.js
 // SELECTION_KEY 逐字同值，改键须双端同改并过 [438] 锁。
@@ -39,10 +39,20 @@ struct CardStyleVariant: Equatable {
 
 /// manifest.cardLayout 声明（宽容降级：版本不符/
 /// 结构坏回 nil = 无样式，永不拒包不白屏）。
+/// preview 子声明（插件声明预览样本，改样本/
+/// 变体只发插件新版、宿主零改动）：
+/// cardLayout.preview{version:1,samples:[{
+/// cardType,host?,title,subtitle?,source?,
+/// cover?}]}，cover∈gradient/solid/none；
+/// 无声明/版本不符/样本全坏回宿主默认样本，
+/// 坏样本逐条丢弃、未知 cover 回 gradient。
 struct CardStyleDeclaration: Equatable {
     let variants: [CardStyleVariant]
+    var samples: [CardStyleSample] =
+        CardStyleSample.all
 
     static let maxVariants = 16
+    static let maxSamples = 4
 
     static func parse(raw: Any?)
         -> CardStyleDeclaration? {
@@ -59,7 +69,63 @@ struct CardStyleDeclaration: Equatable {
             else { return nil }
             out.append(normalize(v))
         }
-        return CardStyleDeclaration(variants: out)
+        return CardStyleDeclaration(
+            variants: out,
+            samples: parsePreview(dict["preview"])
+                ?? CardStyleSample.all)
+    }
+
+    /// preview 样本解析：结构坏回 nil（调用方
+    /// 回默认样本），逐条宽容（见声明注释）。
+    private static func parsePreview(
+        _ raw: Any?
+    ) -> [CardStyleSample]? {
+        guard let dict = raw as? [String: Any],
+              let version = dict["version"]
+                  as? NSNumber,
+              version.intValue == 1,
+              let list = dict["samples"] as? [Any]
+        else { return nil }
+        var out: [CardStyleSample] = []
+        for item in list {
+            if out.count >= maxSamples { break }
+            guard let s = item as? [String: Any],
+                  let cardType = s["cardType"]
+                      as? String,
+                  cardType == "musicCard"
+                      || cardType == "link-card",
+                  let title = text(s, "title", 80),
+                  !title.isEmpty
+            else { continue }
+            out.append(CardStyleSample(
+                cardType: cardType,
+                host: text(s, "host", 100) ?? "",
+                title: title,
+                subtitle: text(s, "subtitle", 80)
+                    ?? "",
+                source: text(s, "source", 40)
+                    ?? "",
+                cover: pick(s, "cover",
+                    ["gradient", "solid", "none"],
+                    "gradient")))
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    private static func text(
+        _ s: [String: Any], _ key: String,
+        _ max: Int
+    ) -> String? {
+        guard let v = s[key] as? String,
+              v.count <= max,
+              !v.contains(where: {
+                  $0.unicodeScalars.contains {
+                      $0.value < 0x20
+                          || $0.value == 0x7f
+                  }
+              })
+        else { return nil }
+        return v
     }
 
     private static func pick(
@@ -120,7 +186,7 @@ struct CardStyleDeclaration: Equatable {
 
     /// 从插件包原文头部 manifest 提取 cardLayout。
     /// 一期 manifest 字段落地后改认 manifest 单点，
-    /// 本提取退役（设置面不先行改 manifest/签名面，
+    /// 本提取退役（详情段不先行改 manifest/签名面，
     /// 避免与一期线同文件撞线）。
     static func extract(fromPackageSource source: String)
         -> CardStyleDeclaration? {
@@ -145,9 +211,9 @@ struct CardStyleDeclaration: Equatable {
     }
 }
 
-/// 设置面一个可选样式（默认骨架不入此表，id=nil
-/// 恒在首行）。enabled=false 仍列出（用户看得见
-/// 回落原因），但不可选、生效派生恒跳过。
+/// 一个可选样式（默认骨架不入此表）。
+/// enabled=false 仍入表（详情段看得见回落
+/// 原因），但不可选、生效派生恒跳过。
 struct CardStyleOption: Equatable, Identifiable {
     let id: String
     let name: String
@@ -188,16 +254,18 @@ enum CardStyleSelection {
     }
 }
 
-/// 预览样本（真实元信息形态：QQ 音乐曲目与小红书
-/// 笔记，用户样本同题；副题只认作者/艺人、样本无
-/// 作者恒空不回落平台名）。封面为宿主渐变占位，
-/// 不外链图片（预览不发网络请求）。
+/// 预览样本：插件 preview 声明优先，无声明回
+/// 宿主默认（真实元信息形态：QQ 音乐曲目与
+/// 小红书笔记；副题只认作者/艺人、无作者恒空
+/// 不回落平台名）。cover 认声明形态，封面为
+/// 宿主占位不外链图片（预览不发网络请求）。
 struct CardStyleSample: Equatable {
     let cardType: String
     let host: String
     let title: String
     let subtitle: String
     let source: String
+    var cover: String = "gradient"
 
     static let music = CardStyleSample(
         cardType: "musicCard", host: "y.qq.com",

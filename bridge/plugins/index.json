@@ -1551,8 +1551,104 @@
         "ja-JP": "入力とカーソルのワンタップ半擬似自己診断：変換の逐字成長・超長変換の多段折り返し・折り返し押し上げの安定性・位置決め下2行確保・高速候補確定をシミュレーションし、項目ごとにカーソル位置を確認します。実 IME と等価ではなく、実機入力は手動チェックリストに残ります。旧版アプリでは変換項目をスキップします。",
         "ko-KR": "입력 및 커서 원탭 반실사 자가 점검: 조합 성장·초장문 다단 줄바꿈·줄바꿈 밀어올림 안정성·위치 지정 아래 2줄 확보·빠른 후보 확정을 시뮬레이션해 항목별로 커서 위치를 확인합니다. 실제 IME와 동등하지 않으며 실기기 입력은 수동 체크리스트에 남습니다. 구 버전 앱에서는 조합 항목을 건너뜁니다。"
       }
+    },
+    {
+      "id": "app.moment.official.card-style-classic",
+      "name": "卡片样式·经典",
+      "version": "1.0.0",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "DbChnnViF0YpkeIHqDGnD4zO/wWKAV7RcsGalMjfTnI=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-classic.mplugin",
+      "sha256": "9b7039e5a6aecb388724d3808cb0f2b06f5da4ac891abdab5061b9f8123a981b",
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "style",
+            "title": "样式说明",
+            "titleI18n": {
+              "zh-CN": "样式说明",
+              "zh-TW": "樣式說明",
+              "en-US": "About this style",
+              "ja-JP": "スタイルについて",
+              "ko-KR": "스타일 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "textI18n": {
+                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
+                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
+                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
+                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "cardLayout": {
+        "version": 1,
+        "variants": [
+          {
+            "layout": "row",
+            "coverRatio": "1:1",
+            "source": "badge",
+            "radius": "m",
+            "density": "compact",
+            "tone": "platform"
+          }
+        ],
+        "preview": {
+          "version": 1,
+          "samples": [
+            {
+              "cardType": "musicCard",
+              "host": "y.qq.com",
+              "title": "晴天",
+              "subtitle": "周杰伦",
+              "source": "QQ音乐",
+              "cover": "gradient"
+            },
+            {
+              "cardType": "link-card",
+              "host": "xiaohongshu.com",
+              "title": "城市漫步路线，避开人潮的半日走法",
+              "subtitle": "旅行者",
+              "source": "小红书",
+              "cover": "solid"
+            }
+          ]
+        }
+      },
+      "minHost": "1.1",
+      "nameI18n": {
+        "zh-CN": "卡片样式·经典",
+        "zh-TW": "卡片樣式·經典",
+        "en-US": "Card Style · Classic",
+        "ja-JP": "カードスタイル・クラシック",
+        "ko-KR": "카드 스타일 · 클래식"
+      },
+      "descriptionI18n": {
+        "zh-CN": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-TW": "經典橫排卡片樣式：封面與標題並排、來源徽章。在插件詳情裡設為目前樣式，停用即回復預設。",
+        "en-US": "Classic row card style: cover beside the title with a source badge. Set it as the current style in the plugin details; disabling restores the default.",
+        "ja-JP": "クラシックな横並びカードスタイル。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
+        "ko-KR": "클래식 가로 카드 스타일입니다. 플러그인 상세에서 현재 스타일로 설정하고, 사용 중지하면 기본값으로 돌아갑니다."
+      }
     }
   ],
-  "updatedAt": "2026-12-29T13:46:20+00:00",
+  "updatedAt": "2026-12-30T13:24:26+00:00",
   "version": 1
 }
