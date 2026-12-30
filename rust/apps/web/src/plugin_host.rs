@@ -715,6 +715,7 @@ fn launch(
                       'plugin-triggers.js',
                       'plugin-ai.js',
                       'plugin-host.js',
+                      'plugin-card-layout.js',
                       'plugin-connection.js',
                       'plugin-panel.js',
                       'plugin-relay-client.js']) {{

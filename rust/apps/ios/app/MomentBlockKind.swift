@@ -224,7 +224,9 @@ enum CardFace: Equatable {
             return .inputPill
         }
         if i.hasFileId { return .fileRow }
-        if isMusic && i.status == "loading" {
+        // 骨架对称（cardLayout 一期）：链接卡
+        // loading 同音乐骨架，不再落 err 卡。
+        if i.status == "loading" && !i.url.isEmpty {
             return .skeleton
         }
         if isMusic && i.status == "error"

@@ -323,3 +323,8 @@ expectedDocHash+idempotencyKey 软删，
 minHost/apiVersion 仍 1.1，index 独立
 发布；换钥更新须全量确认，新私钥签
 完即丢弃。真机复跑待主线经桥实测。
+
+## 卡片样式·方图 1.0.0（2026-12-30）
+cardLayout v1 首件官方样式插件：音乐卡方图+角标、链接卡横排，
+纯声明。索引随 main 发布、宿主 cardLayout 解释器随汇合包；
+新钥签名、私钥丢弃。

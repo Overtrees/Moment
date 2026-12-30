@@ -1,0 +1,7 @@
+/* moment-plugin
+{"id":"app.moment.official.card-style-square","name":"卡片样式·方图","version":"1.0.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"ulC4eWRiryR4f7dDugGd2PrXCnQxDT+cL2kopuVXt6Q=","signature":"zR4Xluikj/NNRiomqjUeRWesZXQ7q4KwEciTPP6Z/9Pf/wBEKUuOuk2RKws+hsEzqk+0gyIL5WddrDhsSHR8DQ==","icon":{"symbol":"square.on.square","tint":"create"},"cardLayout":{"version":1,"variants":[{"apply":{"cardTypes":["musicCard"]},"layout":"top","coverRatio":"1:1","source":"badge","radius":"m","density":"compact","tone":"platform"},{"apply":{"cardTypes":["link-card"]},"layout":"row","coverRatio":"1:1","source":"tail","radius":"m","density":"regular","tone":"neutral"}]}}
+*/
+// 官方卡片样式插件（cardLayout v1 首件）：
+// 音乐卡方图封面+来源角标、链接卡左缩略横排。
+// 纯声明无脚本行为；停用即回默认骨架。
+(function () { return { ready: true }; })();

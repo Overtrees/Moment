@@ -1940,3 +1940,28 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
     .gallery-empty-icon, .gallery-empty-tile.alt .gallery-empty-icon { opacity: 1; }
     .editor-body .img-text-row .itr-placeholder { opacity: 0.55; }
 }
+
+/* cardLayout v1 变体（docs/CARD-LAYOUT.md）：
+   默认 top+2.4+tail+l+regular+neutral 无类
+   亦同构；令牌类由 plugin-card-layout.js 挂。 */
+.editor-body .lkc-ratio-16-9 .lkc-cover { aspect-ratio: 16/9; }
+.editor-body .lkc-ratio-1-1 .lkc-cover { aspect-ratio: 1/1; }
+.editor-body .lkc-radius-s { border-radius: var(--radius-10); }
+.editor-body .lkc-radius-m { border-radius: var(--radius-22); }
+.editor-body .lkc-density-compact .lkc-body { padding: 8px 10px; }
+.editor-body .lkc-density-roomy .lkc-body { padding: 14px 18px 16px; }
+.editor-body .lkc-source-hidden .lkc-source { display: none; }
+.editor-body .lkc-source-badge .lkc-source { position: absolute; top: 8px; left: 8px; padding: 4px 8px; border-radius: var(--radius-999); background: rgba(0,0,0,.45); color: #fff; }
+.editor-body .lkc-source-badge { position: relative; }
+.editor-body .lkc-layout-compact .lkc-cover { display: none; }
+.editor-body .lkc-layout-row { display: flex; align-items: flex-start; }
+.editor-body .lkc-layout-row .lkc-cover { flex: 0 0 96px; width: 96px; border-radius: var(--radius-10); margin: 14px 0 14px 14px; }
+.editor-body .lkc-layout-row .lkc-body { flex: 1 1 auto; width: auto; }
+.editor-body .lkc-layout-overlay { position: relative; }
+.editor-body .lkc-layout-overlay .lkc-body { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+.editor-body .lkc-layout-overlay .lkc-title,
+.editor-body .lkc-layout-overlay .lkc-subtitle,
+.editor-body .lkc-layout-overlay .lkc-source { color: #fff; }
+.editor-body .lkc-tone-platform .lkc-source { color: var(--color-accent); }
+.editor-body .lkc-tone-dark .lkc-body { background: #1c1c1e; }
+.editor-body .lkc-tone-dark .lkc-title { color: #fff; }

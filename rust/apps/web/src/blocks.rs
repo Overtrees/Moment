@@ -1354,8 +1354,14 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 } else {
                     proxy_img(cover_raw)
                 };
-                let subtitle = meta.get("subtitle").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let subtitle_raw = meta.get("subtitle").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let source = meta.get("source").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                // 副题只认作者：与来源同词/平台占位即空。
+                let subtitle = if subtitle_raw == source
+                    || ["小红书", "rednote.com", "QQ音乐", "QQ音乐分享", "抖音", "哔哩哔哩", "Bilibili", "微信公众号"]
+                        .contains(&subtitle_raw.as_str()) {
+                    String::new()
+                } else { subtitle_raw };
                 let shown_source = if source.is_empty() { crate::i18n::t("media.music") } else { source };
                 // C-30：卡片 href 过协议白名单，被拦降级为 div
                 // （内容照常渲染、不可点，与原版剥 href 等价）
@@ -1510,10 +1516,21 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 .unwrap_or("")
                 .to_string();
             let host = host_of(&url);
-            // C-12：删除 Rust 多出的 loading 骨架态——原版
-            // link-card 无 loading 态，无标题即 err 卡（骨架
-            // 类名规则留待样式批次处置，本批只删渲染分支）。
-            if title.is_empty() {
+            // 骨架对称（cardLayout 一期）：链接卡
+            // loading 同音乐骨架，不再落 err 卡。
+            let status0 = node.status.as_deref().unwrap_or("");
+            if title.is_empty() && status0 == "loading" && !url.is_empty() {
+                rsx! {
+                    div { class: "link-card-skeleton",
+                        div { class: "link-card-skeleton-cover" }
+                        div { class: "link-card-skeleton-body",
+                            div { class: "link-card-skeleton-line", style: "width:75%" }
+                            div { class: "link-card-skeleton-line", style: "width:50%" }
+                            div { class: "link-card-skeleton-line", style: "width:35%" }
+                        }
+                    }
+                }
+            } else if title.is_empty() {
                 let shown = if host.is_empty() { url.clone() } else { host.clone() };
                 // error 态并列重试钮（认 CardRetry 同一
                 // 写者，与音乐 error 卡同机制；旧形态

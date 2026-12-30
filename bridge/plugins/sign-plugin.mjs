@@ -447,6 +447,51 @@ function layoutCanonical(value) {
     + "}";
 }
 
+// ── cardLayout 卡片样式（docs/CARD-LAYOUT.md）──
+// 工具严：未知键/令牌、超限 variants>16 拒；
+// 宿主宽：逐字段降级默认骨架。cardL 段紧随
+// cfgL，认规范 JSON 全量哈希。
+const CARD_TOKENS = {
+  layout: ["top", "row", "compact", "overlay"],
+  coverRatio: ["2.4", "16:9", "1:1"],
+  source: ["tail", "badge", "hidden"],
+  radius: ["s", "m", "l"],
+  density: ["compact", "regular", "roomy"],
+  tone: ["neutral", "platform", "dark"],
+};
+function validateCardLayout(manifest) {
+  const bad = () => { throw new Error(
+    "plugin card layout declaration invalid"); };
+  const raw = (manifest || {}).cardLayout;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw, ["version", "variants"])
+      || raw.version !== 1
+      || !Array.isArray(raw.variants)
+      || raw.variants.length < 1
+      || raw.variants.length > 16) bad();
+  for (const v of raw.variants) {
+    if (!layoutObject(v) || !layoutKeysOnly(v,
+        ["apply", ...Object.keys(CARD_TOKENS)])) bad();
+    for (const [k, allowed] of Object.entries(CARD_TOKENS))
+      if (v[k] !== undefined && !allowed.includes(v[k])) bad();
+    if (v.apply !== undefined) {
+      if (!layoutObject(v.apply) || !layoutKeysOnly(
+          v.apply, ["cardTypes", "hosts"])) bad();
+      const ct = v.apply.cardTypes;
+      if (ct !== undefined && (!Array.isArray(ct)
+          || ct.some((x) => !["musicCard", "link-card"]
+              .includes(x)))) bad();
+      const hs = v.apply.hosts;
+      if (hs !== undefined && (!Array.isArray(hs)
+          || hs.length > 32 || hs.some((x) =>
+              typeof x !== "string"
+              || !/^[a-z0-9.-]+$/.test(x)))) bad();
+    }
+  }
+  return raw;
+}
+
 function validateNet(manifest) {
   const decl = validateNetDeclaration(manifest);
   if (!decl.ok)
@@ -683,6 +728,7 @@ function phase3Canonical(p3) {
 function payload(manifest, body) {
   const config = validateConfig(manifest.config);
   const layout = validateConfigLayout(manifest);
+  const cardLayout = validateCardLayout(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -714,6 +760,11 @@ function payload(manifest, body) {
           .update(layoutCanonical(layout), "utf8")
           .digest("hex")
       : "")
+    + (cardLayout
+      ? "\ncardL:" + createHash("sha256")
+          .update(layoutCanonical(cardLayout), "utf8")
+          .digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + (phase3Rows
@@ -736,6 +787,7 @@ function payload(manifest, body) {
 // 回 false，不分级放行。
 function verifySignature(manifest, body) {
   validateConfigLayout(manifest);
+  validateCardLayout(manifest);
   if (!manifest.publicKey || !manifest.signature)
     return false;
   if (manifest.signatureV2) return false;
@@ -773,7 +825,7 @@ function rawPubB64(keyObject) {
 
 export { parse, payload,
   verifySignature, validateConfig,
-  configCanonical, validateConfigLayout,
+  configCanonical, validateConfigLayout, validateCardLayout,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
