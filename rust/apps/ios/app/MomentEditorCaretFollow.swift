@@ -7,7 +7,9 @@
 // 画。isScrollEnabled=false 文本视图嵌
 // 外层 ScrollView 系统不自动揭示光标
 // （外查已证），自研只剩认光标矩形一
-// 件事：光标行向下扩 2 行作 target
+// 件事：光标行向下扩作 target（点击
+// 定位下方 2 行、组字态下方 1 行，
+// 令牌 revealBelowLines 单源）
 // （marked 全域不入账，见下）。band 账/target 扩张/坐标守
 // 卫拒绝/重试耗尽/atLimit 豁免/动画合
 // 并等补丁层全删（清单见 v2.2 账）。
@@ -41,15 +43,27 @@ extension EditorView {
     /// 帧变（手动滚动后不抢回）。
     enum CaretRevealReason { case caret, keyboard }
 
+    /// 下方留白行数令牌单源（横竖/单双
+    /// 栏同机制、形态差只认此几何量）：
+    /// 点击定位下方 2 行（2026-12-29
+    /// 裁定，免手动滚动点下一行）；组字
+    /// 态下方 1 行（2026-12-30 裁定，
+    /// 超长组字光标行下方保一行高、输入
+    /// /组字行始终在可视区即可）。
+    static func revealBelowLines(
+        composing: Bool
+    ) -> CGFloat { composing ? 1 : 2 }
+
     /// 光标揭示单点（单列/flow/双栏同一
     /// 机制，形态差只认几何）：键盘在位时
     /// 把真带（页眉坞底..键盘顶-胶囊带）
     /// 写进 contentInset 单账，系统可见面
     /// 与真带重合；target=光标行向下扩
-    /// 2 行，scrollRectToVisible
+    /// revealBelowLines 行（点击 2/组字
+    /// 1），scrollRectToVisible
     /// 最小滚动一次落位：带上点按顶对齐
     /// 光标顶=带顶，带下/组字折行底对齐
-    /// 光标底+2 行=带底，带内系统不滚。
+    /// 光标底+留白行=带底，带内系统不滚。
     /// 键盘收起撤账。触发认落焦/选区/打
     /// 字/键盘帧变/内容几何落定，几何未
     /// 就绪不重试——下一触发自然重裁决。
@@ -195,8 +209,10 @@ extension EditorView {
         guard visH > 0 else { return }
         let lineH = max(rect.height, 1)
         // target 分源单账（2026-12-29 291
-        // 真机两缺陷同根）：点击与组字同认
-        // 光标行+下方 2 行，marked 全域矩形
+        // 真机两缺陷同根）：点击认光标行+
+        // 下方 2 行、组字认光标行+下方 1
+        // 行（revealBelowLines 令牌），
+        // marked 全域矩形
         // 不入 target——整高入账时系统最小
         // 滚动按整高对齐，超长组字光标被推
         // 高、留行过大且 offset 往返震荡
@@ -206,8 +222,11 @@ extension EditorView {
         // 钳内容界，不扩出 contentSize 触发
         // 超界滚动尝试（文末点按卡死面）。
         var target = tv.convert(rect, to: sv)
-        var belowNeed = min(lineH * 2,
-                            max(0, visH - lineH))
+        let composing = tv.markedTextRange != nil
+        var belowNeed = min(
+            lineH * Self.revealBelowLines(
+                composing: composing),
+            max(0, visH - lineH))
         if sv.contentSize.height > 0 {
             belowNeed = min(belowNeed, max(
                 0, sv.contentSize.height
@@ -259,7 +278,8 @@ extension EditorView {
             + " band=\(Int(bandTop))"
             + "..\(Int(svWin.maxY - adj.bottom))"
             + " targetH=\(Int(target.height))"
-            + " below=\(Int(belowNeed))")
+            + " below=\(Int(belowNeed))"
+            + " comp=\(composing ? 1 : 0)")
         // 系统落点预言入账（分责账）：最小
         // 滚动语义复算，钳位认合法域。
         let visTop = sv.contentOffset.y + adj.top

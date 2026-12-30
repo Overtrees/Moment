@@ -1,12 +1,15 @@
 # verify_ios 分段 135：组 [417] 横屏上推
 # 系统单账（2026-12-29 用户裁定整替）：
 # 键盘帧→contentInset 双边单账使系统可
-# 见面=真带，target 只向下扩 2 行，系统
-# 最小滚动落位。补丁层（band 账/target
-# 扩张/坐标守卫拒绝/重试/atLimit 豁免）
-# 全删，任一回潮红。行为模型模拟系统
-# 最小滚动认落点，旧缺口扩张负对照。
-echo "[417] 上推系统单账+下方2行（负对照：补丁层回潮即红）"
+# 见面=真带，target 向下扩（点击下方
+# 2 行、组字态下方 1 行，2026-12-30
+# 裁定，令牌 revealBelowLines 单源），
+# 系统最小滚动落位。补丁层（band 账/
+# target 扩张/坐标守卫拒绝/重试/atLimit
+# 豁免）全删，任一回潮红。行为模型
+# 模拟系统最小滚动认落点，旧缺口扩张
+# 与组字无条件 2 行负对照。
+echo "[417] 上推系统单账+点击下方2行/组字下方1行（负对照：补丁层回潮即红）"
 ord417=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -66,11 +69,18 @@ def lands():
                   caret_top_c, line_h * 3) - 572 != 0:
         return False
     # 组字折行 caretBottom150（下扩越带
-    # 底）：上推一行高量级落124
+    # 底）：组字下方 1 行（2026-12-30
+    # 裁定），target=光标行+1 行，底对齐
+    # 落光标底=带底-1 行；负对照旧无条件
+    # 2 行落点差一行高不得冒充
     caret_top_c = 572 + 124 + 84
     off = min_scroll(572, bh, at, ab,
-                     caret_top_c, line_h * 3)
-    if 150 - (off - 572) != below - line_h * 2:
+                     caret_top_c, line_h * 2)
+    if 150 - (off - 572) != below - line_h:
+        return False
+    off_old = min_scroll(572, bh, at, ab,
+                         caret_top_c, line_h * 3)
+    if 150 - (off_old - 572) == below - line_h:
         return False
     # 竖屏格：svWin0..852 bandTop167
     # kbTop478 胶囊33 真带167..445
@@ -101,7 +111,7 @@ def fold_offsets_monotonic():
         caret_top_c = 8000 + fold * 33
         offs.append(min_scroll(
             offs[-1] if offs else 7900,
-            852, 167, 407, caret_top_c, line_h * 3))
+            852, 167, 407, caret_top_c, line_h * 2))
     mono = all(b >= a for a, b in zip(offs, offs[1:]))
     jitter = [8267, 8150, 8258, 8178]
     return mono and not all(
@@ -141,6 +151,19 @@ checks = [
     and "belowNeed" in cf
     and "firstRect" not in cf
     and ".union(" not in cf,
+    # 下方留白令牌单源（2026-12-30
+    # 裁定）：组字态 below==1 行高、点击
+    # below==2 行高，行高认光标矩形派生
+    # 不锁 pt 硬编；belowNeed 只认令牌，
+    # 无条件 lineH*2 回潮即红；diag 带
+    # comp 分账可判读
+    "revealBelowLines" in cf
+    and "composing ? 1 : 2" in cf
+    and "lineH * Self.revealBelowLines(" in cf
+    and "composing: composing" in cf
+    and "tv.markedTextRange != nil" in cf
+    and "lineH * 2" not in cf
+    and "comp=" in cf,
     # 文末钳内容界+幂等门+settle 合并
     # （291 文末多轮点按卡死面）
     "contentSize.height" in cf
