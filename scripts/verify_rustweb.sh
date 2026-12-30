@@ -9939,11 +9939,16 @@ for needle in (".mn-cols{display:grid",
     if needle not in panel:
         fail.append("扩展双列/空态缺 " + needle)
 # 双栏形态（条2 归位核）：双栏开关只在编辑页，
-# 手机横屏默认关手动开、窄屏隐藏；设置不重复放
+# 设置不重复放。2026-12-30 改判：手机横屏隐藏独
+# 立滚动开关、未编辑流式预览、点按进编辑切单列
+# （pane_presentation 单源+单测负对照），开关显
+# 示媒体不含横屏谓词；flow/independent 网格媒体
+# 横屏谓词两处同值保留。
 cols = rd("rust/apps/web/src/editor/hooks/columns.rs")
 edcss = rd("rust/apps/web/styles/editor.css")
 for needle in ("PaneForm::PhoneLandscape", "pane_form",
-               "PaneForm::Large",
+               "PaneForm::Large", "pane_presentation",
+               "presentation_flow_preview",
                "phone-landscape", "twopane.set(false)"):
     if needle not in cols:
         fail.append("双栏形态缺 " + needle)
@@ -9952,15 +9957,20 @@ _land = re.findall(
     r"\(min-width: (\d+)px\) and "
     r"\(max-height: (\d+)px\)", edcss)
 if len(_land) != 2 or len(set(_land)) != 1:
-    fail.append("双栏横屏 CSS 谓词非两处同值（开关+流式栏）")
+    fail.append("双栏横屏 CSS 谓词非两处同值（独立栏+流式栏）")
+# 负对照：开关 display:flex 所在媒体段含横屏谓词
+# 即红（横屏开关回潮）。
+_tog = edcss.split(".editor-column-mode-toggle { display: flex")[0]
+if "(orientation: landscape)" in _tog.rsplit("@media", 1)[-1]:
+    fail.append("双栏开关媒体含横屏谓词（横屏开关回潮）")
 # F12 宽 ≥600 入双栏（负对照：谓词回退 768 式或
-# CSS 五处漏扩即红）：Rust 谓词+JS 镜像同式、CSS
-# 双栏五段同扩 (600,561)。
+# CSS 漏扩即红）：Rust 谓词+JS 镜像同式、CSS 双
+# 栏六段同扩 (600,561)（开关段拆出后六处）。
 if cols.count("w >= 600") < 2 or "669.0, 951.0" not in cols \
         or "599.0, 900.0" not in cols:
     fail.append("F12 pane_form 宽600谓词/负对照缺失")
-if edcss.count("(min-width: 600px) and (min-height: 561px)") != 5:
-    fail.append("F12 双栏 CSS 宽600谓词非五处同扩")
+if edcss.count("(min-width: 600px) and (min-height: 561px)") != 6:
+    fail.append("F12 双栏 CSS 宽600谓词非六处同扩")
 if "editor-column-mode-toggle" in settings:
     fail.append("双栏开关重复入设置")
 if fail:

@@ -648,6 +648,8 @@ fn launch(
                       './' + name)).text();
                     (0, eval)(code);
                   }}
+                  dioxus.send({{type:'log',
+                    msg:'panel scripts loaded'}});
                 }}
                 // 安全面注册表识别（host.js
                 // SAFETY_SURFACES）：安装/配对/吊销/
@@ -691,6 +693,8 @@ fn launch(
                   }};
                   panelApi.__mnSafetyWrapped = true;
                 }}
+                dioxus.send({{type:'log',
+                  msg:'panel bootstrap dispatch'}});
                 {entry}({{
                   snapshot: {snapshot},
                   lang: {lang:?},

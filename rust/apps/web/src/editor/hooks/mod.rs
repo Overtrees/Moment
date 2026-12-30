@@ -23,7 +23,9 @@ pub(super) use bridge_wire::{
     use_title_session, Contexts, PersistFx, TitleSession,
 };
 pub(super) use cards_fx::{use_card_hydrate, use_card_retry, use_wiki_nav};
-pub(super) use columns::{use_columns, Columns};
+pub(super) use columns::{
+    pane_presentation, use_columns, Columns, PaneForm, PanePresentation,
+};
 pub(super) use history_watch::use_history_watch;
 pub(super) use focus::{
     use_focus_requests, use_new_note_watch, use_panel_fx, use_trail_materialize, use_typed,

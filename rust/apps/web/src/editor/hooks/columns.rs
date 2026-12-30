@@ -49,6 +49,45 @@ pub(in crate::editor) fn pane_form(w: f64, h: f64) -> PaneForm {
     }
 }
 
+/// 双栏呈现形态（2026-12-30 用户裁定，Web only）：
+/// PhoneLandscape 隐藏独立滚动开关——未编辑时双栏
+/// 流式预览（flow 呈现、整页流式滚动、渲染布局不
+/// 变），点击进入编辑自动切原生单列承接既有编辑链
+/// （光标/组字/键盘/面板），退出编辑回流式预览；
+/// Large 独立滚动开关与 flow/independent 双态不变
+/// （点按不切单列）；Narrow 恒单列。editing 认编辑
+/// 态信号（md_edit/active_edit 任一在席）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(in crate::editor) enum PanePresentation {
+    Single,
+    Flow,
+    Independent,
+}
+
+pub(in crate::editor) fn pane_presentation(
+    form: PaneForm,
+    twopane: bool,
+    editing: bool,
+) -> PanePresentation {
+    match form {
+        PaneForm::PhoneLandscape => {
+            if editing {
+                PanePresentation::Single
+            } else {
+                PanePresentation::Flow
+            }
+        }
+        PaneForm::Large => {
+            if twopane {
+                PanePresentation::Independent
+            } else {
+                PanePresentation::Flow
+            }
+        }
+        PaneForm::Narrow => PanePresentation::Single,
+    }
+}
+
 fn current_form() -> PaneForm {
     web_sys::window()
         .map(|w| {
@@ -204,7 +243,7 @@ let mut col_anchor_done = use_signal(|| false);
 
 #[cfg(test)]
 mod pane_form_tests {
-    use super::{pane_form, PaneForm};
+    use super::{pane_form, pane_presentation, PaneForm, PanePresentation};
 
     /// 双栏形态负对照（2026-12-27 裁定）：手机横屏
     /// 可开但非大屏、窄屏竖屏不可、Duo/iPad 大屏。
@@ -227,5 +266,26 @@ mod pane_form_tests {
         assert_eq!(pane_form(820.0, 1180.0), PaneForm::Large);
         assert_eq!(pane_form(1180.0, 820.0), PaneForm::Large);
         assert_eq!(pane_form(1280.0, 800.0), PaneForm::Large);
+    }
+
+    /// 流式预览呈现锁（2026-12-30 用户裁定）：手机横
+    /// 屏未编辑 flow 预览、点按进编辑切单列、退出回
+    /// flow（twopane 残留开态也不得入独立滚动）；负
+    /// 对照 Large 点按不切单列（flow/independent 按
+    /// 开关）、Narrow 恒单列。
+    #[test]
+    fn presentation_flow_preview() {
+        use PaneForm::*;
+        use PanePresentation::*;
+        assert_eq!(pane_presentation(PhoneLandscape, false, false), Flow);
+        assert_eq!(pane_presentation(PhoneLandscape, false, true), Single);
+        assert_eq!(pane_presentation(PhoneLandscape, true, false), Flow);
+        assert_eq!(pane_presentation(PhoneLandscape, true, true), Single);
+        assert_eq!(pane_presentation(Large, false, false), Flow);
+        assert_eq!(pane_presentation(Large, false, true), Flow);
+        assert_eq!(pane_presentation(Large, true, false), Independent);
+        assert_eq!(pane_presentation(Large, true, true), Independent);
+        assert_eq!(pane_presentation(Narrow, false, false), Single);
+        assert_eq!(pane_presentation(Narrow, true, true), Single);
     }
 }

@@ -1228,8 +1228,14 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   font-size: var(--font-11);
 }
 
-@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px), (orientation: landscape) and (min-width: 844px) and (max-height: 560px) {
+/* 独立滚动开关只属 Large（2026-12-30 用户裁定）：
+   手机横屏隐藏开关、恒流式预览（点按进编辑切单
+   列，判定认 pane_presentation）；开关媒体不含横
+   屏谓词，flow/independent 网格媒体横屏谓词保留。 */
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px) {
   .editor-column-mode-toggle { display: flex !important; }
+}
+@media (min-width: 768px) and (min-height: 600px), (min-width: 1100px), (min-width: 600px) and (min-height: 561px), (orientation: landscape) and (min-width: 844px) and (max-height: 560px) {
   /* 双栏滚动条隐藏（2026-12-28 与 iOS 覆盖型指示
      条同构）：外层第 3 条与两栏指示条均不呈现，
      不设 gutter 占宽——经典滚动条占宽回收进

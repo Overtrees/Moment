@@ -264,9 +264,24 @@ pub fn now_stamp() -> String {
 #[cfg(test)]
 mod trace_level_tests {
     use super::{
-        category_summaries, filter_lines_category, line_is_extension, line_level,
-        CategoryFilter, Level,
+        category_summaries, filter_lines_category, is_sanitized_external_error,
+        line_is_extension, line_level, CategoryFilter, Level,
     };
+
+    /// 跨源脱敏形判别锁（2026-12-30）：三字段全中才
+    /// 判外部；负对照任一不中（有文件名/有 error 对
+    /// 象/文案不同）按 app 错误照常 toast，不误吞。
+    #[test]
+    fn sanitized_external_classify() {
+        assert!(is_sanitized_external_error("Script error.", "", false));
+        assert!(!is_sanitized_external_error(
+            "Script error.",
+            "https://canopies-moment.pages.dev/plugin-host.js",
+            false
+        ));
+        assert!(!is_sanitized_external_error("Script error.", "", true));
+        assert!(!is_sanitized_external_error("Error: boom", "", false));
+    }
 
     /// trace 档负对照（波次 2 Diag 分级）：T 标记行解析
     /// 为 Trace；全部/应用分类含流水行，警告分类只含
@@ -522,6 +537,38 @@ pub fn log_err_full(kind: &'static str, msg: &str, toast_msg: &str, loc: &str, s
     }
 }
 
+/// 跨源脱敏错误形态判别（2026-12-30 真机「Script
+/// error.」定因）：浏览器对跨源脚本（无 CORS）抛错
+/// 只给 message="Script error."、filename 空、error
+/// 对象缺席——本地 WebKit 注错对照实证五形态中唯
+/// 跨源 <script> 呈此形（同源/eval/blob worker/拒
+/// 绝皆带真文案与 loc）。生产包脚本清单逐件同源
+/// （index 内联+module、plugin-*.js fetch+eval、
+/// storage-worker 同源、天气 fetch 文本非 script
+/// 标签），app 无跨源脚本可抛此形；此形即外部注入
+/// 脚本（扩展/内容拦截/边缘注入）异常，非 app 本
+/// 体。处置：只入 Diag 决策行带判别字段、不投用户
+/// 面 toast（无可行动信息、压卡纯噪音）；其余错误
+/// 照常 toast。判别三字段须全中，任一不中按 app
+/// 错误处理（负对照见单测）。
+pub fn is_sanitized_external_error(msg: &str, filename: &str, has_error: bool) -> bool {
+    msg == "Script error." && filename.is_empty() && !has_error
+}
+
+/// 只入 Diag 不投 toast 的 ERR 行（外部脱敏形专用）：
+/// 去重同 log_err_full，行带 src 分类供真机日志逐
+/// 面读断点。
+pub fn log_err_diag_only(msg: &str) {
+    let fresh = seen()
+        .lock()
+        .unwrap()
+        .insert(format!("err:{msg}"));
+    if fresh {
+        log("ERR", msg);
+        flush_persist();
+    }
+}
+
 fn js_str(obj: &wasm_bindgen::JsValue, key: &str) -> String {
     js_sys::Reflect::get(obj, &wasm_bindgen::JsValue::from_str(key))
         .ok()
@@ -596,9 +643,25 @@ fn install_error_hooks() {
                 line
             );
         }
-        let stack = js_sys::Reflect::get(ev, &wasm_bindgen::JsValue::from_str("error"))
-            .map(|err| js_str(&err, "stack"))
-            .unwrap_or_default();
+        let err_obj = js_sys::Reflect::get(ev, &wasm_bindgen::JsValue::from_str("error"))
+            .unwrap_or(wasm_bindgen::JsValue::UNDEFINED);
+        let has_error = !err_obj.is_null() && !err_obj.is_undefined();
+        let stack = js_str(&err_obj, "stack");
+        // 判别字段入行（分叉点决策行）：colno/has_error
+        // 使真机日志能分清 app 异常与跨源脱敏形。
+        let col = js_sys::Reflect::get(ev, &wasm_bindgen::JsValue::from_str("colno"))
+            .ok()
+            .and_then(|v| v.as_f64())
+            .map(|n| n as i64)
+            .unwrap_or(0);
+        if is_sanitized_external_error(&msg, &file, has_error) {
+            log_err_diag_only(&format!(
+                "window.onerror {msg} col={col} has_error=0 file=empty \
+                 class=sanitized-external src=window-error-external"
+            ));
+            return;
+        }
+        s.push_str(&format!(" col={col} has_error={} src=window-error", has_error as u8));
         log_err_full("RENDER", &trunc(&s, 300), &msg, &loc, &stack);
     }) as Box<dyn FnMut(web_sys::Event)>);
     let _ = w.add_event_listener_with_callback("error", on_error.as_ref().unchecked_ref());

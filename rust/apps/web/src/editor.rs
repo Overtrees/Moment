@@ -47,7 +47,8 @@ mod find;
 pub(crate) mod export;
 mod hooks;
 use hooks::{
-    Columns, Contexts, ExportSignals, MenuSignals, PanelFx, PersistFx, SheetSignals, TitleSession,
+    pane_presentation, Columns, Contexts, ExportSignals, MenuSignals, PaneForm,
+    PanePresentation, PanelFx, PersistFx, SheetSignals, TitleSession,
 };
 mod layers;
 mod model;
@@ -788,11 +789,25 @@ fn EditorInner(
     // 任何块都留在栏内，视觉与双栏一致。此前 flow 形态
     // 走 CSS 多列：成员由浏览器按实测高平衡，卡片/图片
     // 加载前后分界漂移、回来再进来块跨栏迁移。
-    let two_col = twopane_state && *wide.read();
-    // 手机横屏关双栏回真单列（2026-12-28 与 iOS 同
-    // 口径）：flow 双栏只属大屏默认形态，横屏默认
-    // 单列、手动开独立、关即单列，不回 flow。
-    let show_cols = two_col || (*wide.read() && !*phone_landscape.read());
+    // 呈现形态单源（2026-12-30 用户裁定，Web only）：
+    // 手机横屏隐藏独立滚动开关，未编辑双栏流式预览
+    // （flow）、点击进编辑自动切原生单列、退出编辑
+    // 回流式预览；Large 双栏双态不变、点按不切单
+    // 列；窄屏竖屏恒单列。判定认 pane_presentation
+    // （形态谓词 pane_form 单源派生的 wide/phone_
+    // landscape 两信号 + 编辑态信号）。
+    let pane_form_now = if *phone_landscape.read() {
+        PaneForm::PhoneLandscape
+    } else if *wide.read() {
+        PaneForm::Large
+    } else {
+        PaneForm::Narrow
+    };
+    let editing_now = md_edit.read().is_some() || active_edit.read().is_some();
+    let presentation =
+        pane_presentation(pane_form_now, twopane_state, editing_now);
+    let two_col = presentation == PanePresentation::Independent;
+    let show_cols = presentation != PanePresentation::Single;
     // 分界来源记行（feat_web_diag_decision_coverage）：
     // columns.rs 三路（锚命中/锚失效回落/无锚规范）此前全
     // 静默，块跨栏迁移类问题无从读起；渲染热路径以
