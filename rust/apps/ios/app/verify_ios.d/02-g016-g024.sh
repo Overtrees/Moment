@@ -34,8 +34,7 @@ objs = collections.Counter(re.findall(
 exc = {"MomentLiveOpsWidget.swift": 2,
        "MomentLiveOpsAttributes.swift": 329, # 2026-12-30 301回退删A单宿主四文件四遍331→327、锚值同降一档（B/UIDrive/PanelFocus入册账并入）; # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍兼两面+1； 2026-12-29 单宿主三文件入册增三遍兼两面+3； 2026-12-29 MomentScrollArm入册增一遍兼两面+1； 2026-12-28 线N SZ216八文件拆分增八遍兼两面+8； 2026-12-28 线N三新文件入册增三遍兼两面+3； 2026-12-28 compose-real新文件入册增一遍兼两面+1；2026-12-28 骨架三期Skeleton新文件入册增一遍兼两面+1；2026-12-28 configLayout新文件入册增一遍兼两面+2且HEAD实测锚漂移校正310→312；2026-12-28 SZ216拆MomentGlass增一遍兼两面+2锚值305→307；276三期HostOps遍入册增一遍+net/ai/trigger/command六遍锚值298→304，Attributes兼两面+2=306；276 net两新文件入册增两遍296→298，Attributes兼两面+2=300；275合批校正：295遍入册锚值未同步（289→295）+二期配置契约新文件入册增一遍→296，Attributes兼两面+2=298；锁定批新文件入册增一遍 290→291； # 状态优先四面批三新文件入册增三遍 287→290； # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
        "MomentIOS27.swift": 328, # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍兼const遍+1； 2026-12-29 单宿主三文件入册增三遍兼const遍+3； 2026-12-29 MomentScrollArm入册增一遍兼const遍+1； 2026-12-28 线N SZ216八文件拆分增八遍兼const遍+8； 2026-12-28 线N三新文件入册增三遍兼const遍+3； 2026-12-28 compose-real新文件入册增一遍兼const遍+1；2026-12-28 骨架三期Skeleton新文件入册增一遍兼const遍+1；2026-12-28 configLayout新文件入册增一遍兼const遍+1且HEAD实测锚漂移校正309→311；2026-12-28 SZ216拆MomentGlass增一遍锚值305、IOS27兼const遍+1=306；锚值304、IOS27兼const遍+1=305；276 net增两遍锚值298、IOS27兼const遍+1=299；275合批校正同上：锚值296、IOS27兼const遍+1=297；锁定批新文件入册增一遍 289→290； # 状态优先四面批增三遍 286→289； # 阶段五增两遍 282→284；阶段四增三遍 279→282；
-       "MomentBridgePluginSettings.swift": 327,
-       "MomentBridgeUIDriveTools.swift": 314} # 2026-12-30 ui_drive四件入册较晚、仅314遍输入集含本文件（301回退实测） # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍与锚值同328； 2026-12-29 单宿主三文件入册增三遍与锚值同327； 2026-12-29 MomentScrollArm入册增一遍与锚值同324； 2026-12-28 线N SZ216八文件拆分增八遍与锚值同323； 2026-12-28 线N三新文件入册增三遍与锚值同315； 2026-12-28 compose-real新文件入册增一遍与锚值同312；2026-12-28 骨架三期Skeleton新文件入册增一遍与锚值同311；2026-12-28 configLayout新文件入册增一遍与锚值同310（HEAD实测锚308漂移一并校正）；2026-12-28 SZ216拆MomentGlass增一遍与锚值同305；与锚值同304；276 net增两遍与锚值同298；275合批校正同上与锚值同296；锁定批增一遍与锚值同 289 # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
+       "MomentBridgePluginSettings.swift": 327} # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍与锚值同328； 2026-12-29 单宿主三文件入册增三遍与锚值同327； 2026-12-29 MomentScrollArm入册增一遍与锚值同324； 2026-12-28 线N SZ216八文件拆分增八遍与锚值同323； 2026-12-28 线N三新文件入册增三遍与锚值同315； 2026-12-28 compose-real新文件入册增一遍与锚值同312；2026-12-28 骨架三期Skeleton新文件入册增一遍与锚值同311；2026-12-28 configLayout新文件入册增一遍与锚值同310（HEAD实测锚308漂移一并校正）；2026-12-28 SZ216拆MomentGlass增一遍与锚值同305；与锚值同304；276 net增两遍与锚值同298；275合批校正同上与锚值同296；锁定批增一遍与锚值同 289 # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
@@ -70,6 +69,7 @@ fi
 # export_probe，量测口径统一批增补metrics_open_settle/metrics_input_latency，审，方案 §12.1/附录
 # B.3）在桥文件与中继的
 toolsok=1
+# 301 ui_drive四件补枚举与toolNames69件镜像
 for t in bridge_status app_state diag_tail \
          diag_search export_probe export_fail_probe notes_list notes_search notes_get \
          ops_get_effective ops_get_sources ops_refresh \
@@ -100,7 +100,7 @@ for t in bridge_status app_state diag_tail \
          plugins_run plugins_manage notes_update_meta \
          backup_snapshots_list ui_drive_tap \
          ui_drive_scroll ui_drive_input \
-         ui_drive_compose; do # 301 ui_drive四件补枚举与toolNames69件镜像
+         ui_drive_compose; do
   grep -q "\"$t\"" "$BPROTO" || toolsok=0
 done
 # 阶段三改判（2026-12-26 裁定 A）：正文四件+批量

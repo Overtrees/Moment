@@ -36,10 +36,11 @@ def lag_decide(intent_end, marked_len, sel_end):
     if intent_end == marked_len and sel_end < marked_len:
         return marked_len
     return sel_end
-lag_ok = lag_decide(10, 10, 8) == 10 \
-    and lag_decide(10, 10, 10) == 10 \
-    and lag_decide(5, 10, 5) == 5 \
-    and lag_decide(10, 10, 8) != 8
+_m, _lag = 10, 2
+lag_ok = lag_decide(_m, _m, _m - _lag) == _m \
+    and lag_decide(_m, _m, _m) == _m \
+    and lag_decide(_m // 2, _m, _m // 2) == _m // 2 \
+    and lag_decide(_m, _m, _m - _lag) != _m - _lag
 def bind_detector(src):
     i = src.find("if !SystemUndoGestureGate.on")
     j = src.find("UndoSwipeEngine.engine(for: sv)")
@@ -71,7 +72,7 @@ checks = [
     and "maxLag" in compose
     and "EDIT caret marked-entry" in compose
     and "reassertComposeCaret" in compose
-    and compose.count("fixMarkedCaretEnd(") >= 3
+    and compose.count("fixMarkedCaretEnd(") > 2
     and "fixMarkedCaretEnd(" in tv
     and "fixMarkedCaretEnd(" in title,
     # 三指开关默认关+桥白名单+显式 case

@@ -5184,7 +5184,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeBatch.swift" \
   "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginConfig.swift" "$HERE/MomentBridgePluginConfigForm.swift" "$HERE/MomentBridgePluginConfigLayout.swift" "$HERE/MomentBridgePluginNet.swift" "$HERE/MomentBridgePluginNetTransport.swift" \
   "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgePluginHostOps.swift" "$HERE/MomentBridgePluginTriggers.swift" "$HERE/MomentBridgePluginCommands.swift" "$HERE/MomentBridgePluginTriggerUI.swift" "$HERE/MomentBridgePluginAI.swift" "$HERE/MomentBridgePluginAIUI.swift" \
-  "$HERE/MomentBridgeUIDrive.swift" \
+  "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgeUIDriveTools.swift" \
   "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgePluginStoreFilter.swift" \
   "$HERE/MomentBridgeEvents.swift" \
   "$HERE/MomentBridgePluginIndex.swift" \
@@ -5493,7 +5493,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeBatch.swift" \
   "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginConfig.swift" "$HERE/MomentBridgePluginConfigForm.swift" "$HERE/MomentBridgePluginConfigLayout.swift" "$HERE/MomentBridgePluginNet.swift" "$HERE/MomentBridgePluginNetTransport.swift" \
   "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgePluginHostOps.swift" "$HERE/MomentBridgePluginTriggers.swift" "$HERE/MomentBridgePluginCommands.swift" "$HERE/MomentBridgePluginTriggerUI.swift" "$HERE/MomentBridgePluginAI.swift" "$HERE/MomentBridgePluginAIUI.swift" \
-  "$HERE/MomentBridgeUIDrive.swift" \
+  "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgeUIDriveTools.swift" \
   "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgePluginStoreFilter.swift" \
   "$HERE/MomentBridgeEvents.swift" \
   "$HERE/MomentBridgePluginIndex.swift" \
@@ -5802,7 +5802,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeBatch.swift" \
   "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginConfig.swift" "$HERE/MomentBridgePluginConfigForm.swift" "$HERE/MomentBridgePluginConfigLayout.swift" "$HERE/MomentBridgePluginNet.swift" "$HERE/MomentBridgePluginNetTransport.swift" \
   "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgePluginHostOps.swift" "$HERE/MomentBridgePluginTriggers.swift" "$HERE/MomentBridgePluginCommands.swift" "$HERE/MomentBridgePluginTriggerUI.swift" "$HERE/MomentBridgePluginAI.swift" "$HERE/MomentBridgePluginAIUI.swift" \
-  "$HERE/MomentBridgeUIDrive.swift" \
+  "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgeUIDriveTools.swift" \
   "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgePluginStoreFilter.swift" \
   "$HERE/MomentBridgeEvents.swift" \
   "$HERE/MomentBridgePluginIndex.swift" \
@@ -6111,7 +6111,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeBatch.swift" \
   "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginConfig.swift" "$HERE/MomentBridgePluginConfigForm.swift" "$HERE/MomentBridgePluginConfigLayout.swift" "$HERE/MomentBridgePluginNet.swift" "$HERE/MomentBridgePluginNetTransport.swift" \
   "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgePluginHostOps.swift" "$HERE/MomentBridgePluginTriggers.swift" "$HERE/MomentBridgePluginCommands.swift" "$HERE/MomentBridgePluginTriggerUI.swift" "$HERE/MomentBridgePluginAI.swift" "$HERE/MomentBridgePluginAIUI.swift" \
-  "$HERE/MomentBridgeUIDrive.swift" \
+  "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgeUIDriveTools.swift" \
   "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgePluginStoreFilter.swift" \
   "$HERE/MomentBridgeEvents.swift" \
   "$HERE/MomentBridgePluginIndex.swift" \
@@ -6420,7 +6420,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeBatch.swift" \
   "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginConfig.swift" "$HERE/MomentBridgePluginConfigForm.swift" "$HERE/MomentBridgePluginConfigLayout.swift" "$HERE/MomentBridgePluginNet.swift" "$HERE/MomentBridgePluginNetTransport.swift" \
   "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgePluginHostOps.swift" "$HERE/MomentBridgePluginTriggers.swift" "$HERE/MomentBridgePluginCommands.swift" "$HERE/MomentBridgePluginTriggerUI.swift" "$HERE/MomentBridgePluginAI.swift" "$HERE/MomentBridgePluginAIUI.swift" \
-  "$HERE/MomentBridgeUIDrive.swift" \
+  "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgeUIDriveTools.swift" \
   "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgePluginStoreFilter.swift" \
   "$HERE/MomentBridgeEvents.swift" \
   "$HERE/MomentBridgePluginIndex.swift" \
@@ -6729,7 +6729,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeBatch.swift" \
   "$HERE/MomentBridgePlugin.swift" "$HERE/MomentBridgePluginConfig.swift" "$HERE/MomentBridgePluginConfigForm.swift" "$HERE/MomentBridgePluginConfigLayout.swift" "$HERE/MomentBridgePluginNet.swift" "$HERE/MomentBridgePluginNetTransport.swift" \
   "$HERE/MomentBridgePluginHost.swift" "$HERE/MomentBridgePluginHostOps.swift" "$HERE/MomentBridgePluginTriggers.swift" "$HERE/MomentBridgePluginCommands.swift" "$HERE/MomentBridgePluginTriggerUI.swift" "$HERE/MomentBridgePluginAI.swift" "$HERE/MomentBridgePluginAIUI.swift" \
-  "$HERE/MomentBridgeUIDrive.swift" \
+  "$HERE/MomentBridgeUIDrive.swift" "$HERE/MomentBridgeUIDriveTools.swift" \
   "$HERE/MomentBridgePluginSettings.swift" "$HERE/MomentBridgePluginStoreFilter.swift" \
   "$HERE/MomentBridgeEvents.swift" \
   "$HERE/MomentBridgePluginIndex.swift" \
