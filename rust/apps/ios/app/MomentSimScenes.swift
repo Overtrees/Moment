@@ -25,7 +25,11 @@ extension ListView {
             SimScene.markReady(scene, after: 4)
             return
         }
-        // 等开屏地板+开库种子落定再导航（有界重试）。
+        // 等开屏地板+开库种子落定再导航（有界重试
+        // 90s：冷 sim 开库可超旧 15s 窗，attempt
+        // 耗尽静默放弃致景永不 dispatch、量测
+        // 缺失假 INCONCLUSIVE，wave0-proto run
+        // 52658873824 实证）。
         func attempt(_ left: Int) {
             guard left > 0 else { return }
             // 待删非空同证开库落定（recycle 族前景
@@ -219,7 +223,7 @@ extension ListView {
                     after: SimScene.settleSeconds(scene))
             }
         }
-        attempt(15)
+        attempt(90)
     }
 
     /// 系统搜索面场景（线 CJ/CL）：注入独特标

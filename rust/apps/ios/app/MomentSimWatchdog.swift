@@ -245,6 +245,9 @@ final class Wave0ProtoRunner {
 
     func start(push: @escaping (EditorModel) -> Void) {
         pushEditor = push
+        // 起账即落盘：dispatch 到达与否可判读，
+        // 不与量测缺失同形。
+        log("wave0-note start")
         diagBase = DiagLog.shared.today.count
         // 开态置键（开篇前）：scrollPosition/
         // 去玻璃/三指/单宿主四键开，组字档与
