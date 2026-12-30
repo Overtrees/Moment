@@ -46,13 +46,17 @@
   const PROTOCOL_VERSION = "2025-06-18";
   const MAX_FRAME_BYTES = 1 << 20;
   const E2E_VERSION = 1;
-  // 清单 65 件与 iOS toolNames/host.js REGISTRY
-  // 同序同名；生产面 52 件 = 65 − 测试专用 13。
-  const TOOLS = ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get","plugins_run","plugins_manage","notes_update_meta","backup_snapshots_list"];
+  // 清单 69 件与 iOS toolNames/host.js REGISTRY
+  // 同序同名；Web 真实现 52 件，测试专用 13
+  // 与 ui_drive 四件未实现如实回码。
+  const TOOLS = ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get","plugins_run","plugins_manage","notes_update_meta","backup_snapshots_list","ui_drive_tap","ui_drive_scroll","ui_drive_input","ui_drive_compose"];
   const TOOLSET = new Set(TOOLS);
   const WRITE_TOOLS = new Set(["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","notes_update_meta"]);
   const OPS_TOOLS = new Set(["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot","plugins_run","plugins_manage","backup_snapshots_list"]);
   const UITEST_TOOLS = new Set(["uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure"]);
+  const UI_TOOLS = new Set(["ui_drive_tap",
+    "ui_drive_scroll","ui_drive_input",
+    "ui_drive_compose"]);
   const TEST_TOOLS = new Set([...UITEST_TOOLS,
     "scenarios_list","scenarios_run","scenarios_get_result",
     "metrics_create_settle","metrics_drag_trace",
@@ -1105,6 +1109,7 @@
           "Moment extensions are turned off"));
       if (!WRITE_TOOLS.has(name)
           && !OPS_TOOLS.has(name)
+          && !UI_TOOLS.has(name)
           && !meta.scopes.includes("read"))
         return fail(toolError("scope_denied",
           name + " requires read scope"));
@@ -1116,6 +1121,10 @@
           !meta.scopes.includes("ops"))
         return fail(toolError("scope_denied",
           name + " requires ops scope"));
+      if (UI_TOOLS.has(name) &&
+          !meta.scopes.includes("ui"))
+        return fail(toolError("scope_denied",
+          name + " requires ui scope"));
       // E2E 解帧在 scope 门后：带帧解真参数，
       // requiredTools 明文一律 e2e_required。
       let args = args0;

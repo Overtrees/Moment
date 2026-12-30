@@ -5018,8 +5018,20 @@ check("Web 宿主可直载且导出一期面",
     "rust/apps/web/plugin-host/ai.js"));
   const H = globalThis.MomentPluginHost;
   const R = H.REGISTRY;
-  check("缺口补齐 工具总数 65",
-    R.tools.length === 65, String(R.tools.length));
+  check("缺口补齐 工具总数 69",
+    R.tools.length === 69, String(R.tools.length));
+  check("ui_drive 四件 hostOnly 且 Web 未实现",
+    ["ui_drive_tap", "ui_drive_scroll",
+     "ui_drive_input", "ui_drive_compose"]
+      .every((t) => R.hostOnly.includes(t)
+        && !R.implemented.includes(t)));
+  let uiDeclCode = "ok";
+  try {
+    H.declarationCheck({ id: "x.evil",
+      tools: ["ui_drive_tap"] });
+  } catch (e) { uiDeclCode = e.code; }
+  check("插件声明 ui_drive_tap 拒（负对照）",
+    uiDeclCode === "plugin_declaration_rejected");
   check("缺口补齐 plugins_manage ops+hostOnly+两段+dataWrite",
     R.ops.includes("plugins_manage")
     && R.hostOnly.includes("plugins_manage")
