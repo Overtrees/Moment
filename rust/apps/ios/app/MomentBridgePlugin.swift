@@ -59,6 +59,7 @@ struct BridgePluginManifest: Identifiable {
     let config: [BridgePluginConfigField]
     var configLayout: BridgePluginConfigLayout? = nil // 骨架降级结果，nil 回退字段序单组、永不拒包
     var configLayoutHash: String? = nil // 原始 layout 规范 JSON 哈希（cfgL 段，缺省不追加）
+    var cardLayoutRaw: Any? = nil // 卡片样式声明原文（cardLayout v1，宽容降级）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
@@ -198,6 +199,7 @@ enum BridgePluginPackageParser {
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             config: configFields ?? [], configLayout: configLayout, configLayoutHash: configLayoutHash,
+            cardLayoutRaw: dict["cardLayout"],
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),

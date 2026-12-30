@@ -6,6 +6,7 @@ pub mod attach;
 pub mod backup;
 pub mod base64;
 pub mod backup_zip;
+pub mod card_layout;
 pub mod escape;
 pub mod export_html;
 pub mod export_image;
@@ -124,12 +125,18 @@ pub use export_html::{
     export_file_card_html, export_figure_html,
     export_gallery_html, export_heading_html,
     export_img_html, export_img_text_html,
-    export_link_card_html, export_list_html,
+    export_link_card_html, export_link_card_html_styled,
+    export_list_html,
     export_media_placeholder_html, export_music_skeleton_html,
     export_paragraph_html, export_quote_html, export_todo_html,
     export_video_html, music_card_export_is_skeleton,
     export_md_tree_html, export_md_tree_html_with_options,
     ExportMdTreeLabels, export_math_html,
+};
+pub use card_layout::{
+    card_layout_host, card_subtitle_author_only,
+    resolve_card_layout, resolve_card_layouts_json,
+    CardLayoutTokens, EXPORT_CARD_LAYOUT_CSS,
 };
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{

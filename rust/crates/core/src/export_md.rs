@@ -2681,6 +2681,30 @@ mod tests {
     /// musicCard 带 fileId 文件行、非 http(s)
     /// 链接卡与 embedCard 行内折回保标记（统一
     /// 项负对照：旧 Web 纯文本丢标记形不得复现）。
+    /// MD 导出不含样式（cardLayout 二期）：卡
+    /// 臂只出链接式，令牌类/声明字段/副题平台
+    /// 名零入 MD（负对照）。
+    #[test]
+    fn md_card_export_has_no_style() {
+        let doc = json!([
+            {"type":"musicCard","url":"https://y.qq.com/song/1",
+             "meta":{"title":"歌名","subtitle":"QQ音乐",
+                     "source":"QQ音乐",
+                     "cover":"https://img.example/c.png"}}
+        ]);
+        let md = memo_to_markdown(
+            "",
+            &doc,
+            &HashMap::new(),
+            &HashMap::new(),
+            &labels(),
+        );
+        assert_eq!(md, "\u{feff}[歌名](https://y.qq.com/song/1)\n");
+        for banned in ["lkc-", "cardLayout", "QQ音乐", "img.example"] {
+            assert!(!md.contains(banned), "leaked {banned}: {md}");
+        }
+    }
+
     #[test]
     fn card_arms_single_source() {
         let mut files = HashMap::new();

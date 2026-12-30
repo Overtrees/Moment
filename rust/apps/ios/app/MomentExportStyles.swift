@@ -403,7 +403,12 @@ enum ExportTheme {
     /// 文档面内距基准（shell 4.0712%）是文档
     /// 几何、不随编辑面横屏形态改（不认 852
     /// 横屏缘距 70/内距 11）。
-    static let css = """
+    /// 结构 CSS + cardLayout 变体 CSS（core 单
+    /// 源 exportCardLayoutCss，只认非默认令牌
+    /// 类、无声明逐像素不变）。
+    static var css: String { baseCss + "\n"
+        + exportCardLayoutCss() }
+    private static let baseCss = """
 *{box-sizing:border-box}
 html{color-scheme:light}
 html[data-export-theme="dark"]{color-scheme:dark}

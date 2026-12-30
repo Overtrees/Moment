@@ -287,6 +287,24 @@ enum ExportBlocks {
             url: b.imageURL ?? "")
     }
 
+    /// cardLayout 声明供数（二期导出认声明）：
+    /// 已装启用插件 manifest.cardLayout 原文
+    /// 数组串（启用序，core 首个非默认生效）；
+    /// 无声明回 "[]"（默认骨架逐字不变）。
+    static func cardLayoutsJSON() -> String {
+        let raws: [Any] = BridgePluginStore.shared
+            .installed
+            .filter { $0.enabled }
+            .compactMap { $0.package.manifest.cardLayoutRaw }
+        guard !raws.isEmpty,
+              let data = try? JSONSerialization
+                .data(withJSONObject: raws),
+              let s = String(data: data,
+                             encoding: .utf8)
+        else { return "[]" }
+        return s
+    }
+
     /// 链接/音乐卡（下沉 A）：模板与统一判定
     /// （哔哩哔哩隐/has-cover）走 core
     /// exportLinkCardHtml 单源，本面只抽 meta
@@ -327,7 +345,7 @@ enum ExportBlocks {
         func mget(_ k: String) -> String {
             meta[k] as? String ?? ""
         }
-        return exportLinkCardHtml(
+        return exportLinkCardHtmlStyled(
             isMusic: isMusic,
             url: b.node["url"] as? String ?? "",
             metaTitle: mget("title"),
@@ -337,7 +355,8 @@ enum ExportBlocks {
             metaType: mget("type"),
             cover: mget("cover"),
             musicLabel: Lang.t("export.music_link"),
-            webLabel: Lang.t("export.web_link"))
+            webLabel: Lang.t("export.web_link"),
+            cardLayoutsJson: cardLayoutsJSON())
     }
 
     /// 视频（下沉 A）：文件优先 + http(s) 白名单

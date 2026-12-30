@@ -106,6 +106,56 @@ enum BridgeExportProbe {
                && html.contains("lkc-source"))
         ck("html_music_card",
            html.contains("note-music-card"))
+        // cardLayout 导出认声明（二期）：styled
+        // 臂挂令牌类 + 变体 CSS 在位；无声明/
+        // 未知令牌逐字回默认（负对照）。
+        let decl = "[{\"version\":1,\"variants\":"
+            + "[{\"layout\":\"row\","
+            + "\"coverRatio\":\"1:1\","
+            + "\"source\":\"badge\"}]}]"
+        let styledCard = exportLinkCardHtmlStyled(
+            isMusic: true,
+            url: "https://y.qq.com/song/1",
+            metaTitle: "歌名", metaName: "",
+            subtitle: "QQ音乐分享",
+            source: "QQ音乐", metaType: "",
+            cover: "https://img.example/c.png",
+            musicLabel: "音乐链接",
+            webLabel: "网页链接",
+            cardLayoutsJson: decl)
+        let plainCard = exportLinkCardHtml(
+            isMusic: true,
+            url: "https://y.qq.com/song/1",
+            metaTitle: "歌名", metaName: "",
+            subtitle: "QQ音乐分享",
+            source: "QQ音乐", metaType: "",
+            cover: "https://img.example/c.png",
+            musicLabel: "音乐链接",
+            webLabel: "网页链接")
+        ck("html_card_layout_styled",
+           styledCard.contains("lkc-layout-row")
+               && styledCard.contains("lkc-ratio-1-1")
+               && styledCard.contains(
+                   "lkc-source-badge")
+               && !styledCard.contains(
+                   "lkc-subtitle")
+               && html.contains(
+                   ".lkc-layout-row .lkc-card"))
+        ck("html_card_layout_default",
+           exportLinkCardHtmlStyled(
+               isMusic: true,
+               url: "https://y.qq.com/song/1",
+               metaTitle: "歌名", metaName: "",
+               subtitle: "QQ音乐分享",
+               source: "QQ音乐", metaType: "",
+               cover: "https://img.example/c.png",
+               musicLabel: "音乐链接",
+               webLabel: "网页链接",
+               cardLayoutsJson:
+                   "[{\"version\":1,\"variants\":"
+                   + "[{\"layout\":\"diagonal\"}]}]")
+               == plainCard
+               && !plainCard.contains("lkc-layout-"))
         // 未解析音乐骨架（2026-12-09 裁定）：骨
         // 架三行在正文面、未解析 URL 不作标题文
         // 本（负对照经 bodyMarkup 收口、样式表

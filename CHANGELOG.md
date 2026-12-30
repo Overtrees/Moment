@@ -13,7 +13,7 @@
 
 ## 未发布
 
-（无）
+- 卡片样式二期导出认声明（feat/card-layout-export）：HTML/PDF 导出认 manifest.cardLayout v1 令牌（六变体几何/封面比例/来源行位/圆角密度色调，core card_layout 解析+EXPORT_CARD_LAYOUT_CSS 单源，iOS 已装启用原文/Web LS 账供数，PDF 自绘认令牌几何），无声明/未知令牌回默认骨架逐字不变，副题只认作者，MD 导出不含样式。锁：core 单测 6 + Web 供数测 + 导出探针 html_card_layout_* + verify [438] 负对照。未验：真机/模拟器导出目视、Web 生产端测、L1 判定（待汇合包）。
 
 ## Web 生产终局（现行实现，线上 canopies-moment.pages.dev）
 

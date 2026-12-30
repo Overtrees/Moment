@@ -891,10 +891,13 @@ pub(crate) fn doc_to_html(
         }
         None => manual_header_html(name, subtitle, avatar_url),
     };
+    // cardLayout 变体 CSS（core 单源）：只认非
+    // 默认令牌类，无声明导出逐像素不变。
+    let card_css = moment_core::EXPORT_CARD_LAYOUT_CSS;
     let css = if assets.css.trim().is_empty() {
-        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}")
+        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{card_css}")
     } else {
-        format!("{}\n{}", assets.css, EXPORT_SHELL_CSS)
+        format!("{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, card_css)
     };
     let mode = if assets.dark { "dark" } else { "light" };
     let mut html_style = format!("color-scheme:{mode}");
@@ -1026,10 +1029,11 @@ pub(crate) fn merged_doc_to_html(
         if t.is_empty() { crate::i18n::t("editor.untitled") } else { t.to_string() }
     };
     let name = name.as_str();
+    let card_css = moment_core::EXPORT_CARD_LAYOUT_CSS;
     let css = if assets.css.trim().is_empty() {
-        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{EXPORT_SECTION_CSS}")
+        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{EXPORT_SECTION_CSS}\n{card_css}")
     } else {
-        format!("{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, EXPORT_SECTION_CSS)
+        format!("{}\n{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, EXPORT_SECTION_CSS, card_css)
     };
     let mode = if assets.dark { "dark" } else { "light" };
     let mut html_style = format!("color-scheme:{mode}");
@@ -1073,9 +1077,51 @@ fn export_img_html(
     }
 }
 
+/// cardLayout 声明供数（二期导出认声明）：已装
+/// 启用插件 manifest.cardLayout 原文数组串，
+/// 真源 localStorage `moment_web_plugins_v1`
+/// （plugin-host/host.js LS_PLUGINS 同键同形
+/// {manifest,enabled}）；按插件 id 序确定性
+/// 排列（选择设置面二期他线、冲突优先序同
+/// core 首个非默认生效）；缺失/坏账回 "[]"
+/// （默认骨架逐字不变）。纯函数抽取供锁测。
+fn card_layouts_from_installed(installed_json: &str) -> String {
+    let Ok(Value::Object(map)) =
+        serde_json::from_str::<Value>(installed_json)
+    else {
+        return "[]".to_string();
+    };
+    let mut ids: Vec<&String> = map.keys().collect();
+    ids.sort();
+    let layouts: Vec<Value> = ids
+        .into_iter()
+        .filter_map(|id| map.get(id))
+        .filter(|e| {
+            e.get("enabled").and_then(Value::as_bool) != Some(false)
+        })
+        .filter_map(|e| {
+            e.get("manifest")
+                .and_then(|m| m.get("cardLayout"))
+                .cloned()
+        })
+        .collect();
+    Value::Array(layouts).to_string()
+}
+
+fn active_card_layouts_json() -> String {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|st| {
+            st.get_item("moment_web_plugins_v1").ok().flatten()
+        })
+        .map(|s| card_layouts_from_installed(&s))
+        .unwrap_or_else(|| "[]".to_string())
+}
+
 /// 链接/音乐卡（下沉 A：模板与统一判定单源
 /// core `export_link_card_html`，本面只抽 meta
-/// 字段与本地化回退标签；未解析骨架判定先行）。
+/// 字段与本地化回退标签；未解析骨架判定先行；
+/// 二期认 cardLayout 声明走 styled 臂）。
 fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
     // 未解析音乐卡（用户 2026-12-09 裁定）：判
     // 定与模板走 core 单源，已解析卡不入本支。
@@ -1103,7 +1149,7 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
             .unwrap_or("")
             .to_string()
     };
-    out.push_str(&moment_core::export_link_card_html(
+    out.push_str(&moment_core::export_link_card_html_styled(
         is_music,
         node.url.as_deref().unwrap_or(""),
         &mget("title"),
@@ -1114,6 +1160,7 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
         &mget("cover"),
         &crate::i18n::t("export.music_link"),
         &crate::i18n::t("export.web_link"),
+        &active_card_layouts_json(),
     ));
 }
 
@@ -1832,6 +1879,24 @@ pub(crate) fn time_label(ms: i64) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// cardLayout 导出供数：启用插件声明按 id
+    /// 序抽取，停用/无声明/坏账不入（负对照）。
+    #[test]
+    fn card_layouts_from_installed_extracts_enabled() {
+        use super::card_layouts_from_installed;
+        let installed = r#"{
+          "b.style":{"enabled":true,"manifest":{"cardLayout":{"version":1,"variants":[{"layout":"row"}]}}},
+          "a.off":{"enabled":false,"manifest":{"cardLayout":{"version":1,"variants":[{"layout":"compact"}]}}},
+          "c.plain":{"enabled":true,"manifest":{"id":"c.plain"}}
+        }"#;
+        assert_eq!(
+            card_layouts_from_installed(installed),
+            r#"[{"variants":[{"layout":"row"}],"version":1}]"#
+        );
+        assert_eq!(card_layouts_from_installed("not json"), "[]");
+        assert_eq!(card_layouts_from_installed("{}"), "[]");
+    }
+
     /// E-16：快照缺失时 block_html 兜底四臂 + callout
     /// 与原版 renderBlock 结构同构。（清单去重/E-13
     /// 文件名截断测已随 export_text 下沉迁 core，

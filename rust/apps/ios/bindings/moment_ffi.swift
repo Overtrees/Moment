@@ -1536,6 +1536,20 @@ public func buildZip(names: [String], datas: [Data])throws  -> Data {
 })
 }
 /**
+ * cardLayout 令牌解析 JSON（PDF 自绘几何消费：
+ * layout/coverRatio/source/radius/density/
+ * tone，未知令牌 core 降级默认）。
+ */
+public func cardLayoutTokensJson(cardLayoutsJson: String, cardType: String, url: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_card_layout_tokens_json(
+        FfiConverterString.lower(cardLayoutsJson),
+        FfiConverterString.lower(cardType),
+        FfiConverterString.lower(url),$0
+    )
+})
+}
+/**
  * 折叠计数缩写单源直出（Phase 3 A3）：core
  * compact_for 为唯一实现，lang 为当前生效语言码；
  * 原生 ExpandCountCore 副本退役。负值防御留在
@@ -1609,6 +1623,16 @@ public func exportCalloutHtml(variant: String, title: String, inner: String) -> 
         FfiConverterString.lower(variant),
         FfiConverterString.lower(title),
         FfiConverterString.lower(inner),$0
+    )
+})
+}
+/**
+ * cardLayout 导出变体 CSS 单源直出（core
+ * EXPORT_CARD_LAYOUT_CSS，HTML/PDF-print 共用）。
+ */
+public func exportCardLayoutCss() -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_card_layout_css($0
     )
 })
 }
@@ -1787,6 +1811,29 @@ public func exportLinkCardHtml(isMusic: Bool, url: String, metaTitle: String, me
         FfiConverterString.lower(cover),
         FfiConverterString.lower(musicLabel),
         FfiConverterString.lower(webLabel),$0
+    )
+})
+}
+/**
+ * HTML 导出链接/音乐卡认 cardLayout 声明
+ * （二期）：card_layouts_json 为已装启用插件
+ * manifest.cardLayout 数组串，core styled 臂
+ * 单源解析令牌挂类；无声明逐字默认。
+ */
+public func exportLinkCardHtmlStyled(isMusic: Bool, url: String, metaTitle: String, metaName: String, subtitle: String, source: String, metaType: String, cover: String, musicLabel: String, webLabel: String, cardLayoutsJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_export_link_card_html_styled(
+        FfiConverterBool.lower(isMusic),
+        FfiConverterString.lower(url),
+        FfiConverterString.lower(metaTitle),
+        FfiConverterString.lower(metaName),
+        FfiConverterString.lower(subtitle),
+        FfiConverterString.lower(source),
+        FfiConverterString.lower(metaType),
+        FfiConverterString.lower(cover),
+        FfiConverterString.lower(musicLabel),
+        FfiConverterString.lower(webLabel),
+        FfiConverterString.lower(cardLayoutsJson),$0
     )
 })
 }
@@ -2641,6 +2688,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_build_zip() != 63974) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_func_card_layout_tokens_json() != 21403) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_func_compact_for() != 17486) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2657,6 +2707,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_export_callout_html() != 10338) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_card_layout_css() != 59954) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_export_code_block_html() != 31404) {
@@ -2693,6 +2746,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_export_link_card_html() != 51445) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_export_link_card_html_styled() != 10086) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_export_list_html() != 14468) {
