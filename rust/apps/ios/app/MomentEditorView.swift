@@ -33,13 +33,13 @@ struct EditorView: View {
     /// 观察使切臂整树重建。
     @AppStorage(ScrollLazyGate.offKey)
     var scrollLazyOff = false
-    /// scrollPosition 落位正式接入
-    /// （2026-12-30 裁定）：未置键默认
-    /// 开，四面小容器挂系统落位+行栈
-    /// scrollTargetLayout；桥 toggle
-    /// 显式置 false 回退重试环落位。
+    /// 波0 scrollPosition 落位原型：
+    /// 默认关=现行落位逐字不变；开则
+    /// 四面小容器挂系统 scrollPosition
+    /// +行栈 scrollTargetLayout，桥
+    /// toggle 置键、观察切容器。
     @AppStorage(ScrollPositionProtoGate.key)
-    var scrollPositionProto = true
+    var scrollPositionProto = false
     /// 波0 单宿主判别原型双键：默认关=
     /// 现行多宿主逐字不变；proto 手动开，
     /// measure 与 scrollArmMeasure 同置
@@ -940,11 +940,6 @@ struct EditorView: View {
                 ui.linkDraft = "https://"
                 ui.linkError = false
             }
-        }
-        // 落位开关翻转全清：pending/武装/
-        // 陈旧 id 不带入另一态抢滚。
-        .onChange(of: scrollPositionProto) { _ in
-            protoDisarmAll(reason: "toggle")
         }
         .onDisappear {
             let estH = editor.blocks.reduce(0) {

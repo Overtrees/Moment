@@ -89,9 +89,8 @@ enum BridgeSettingsTools {
     /// 册供桥置键真机量帧）+
     /// moment.scrollRestoreOff（恢复整关
     /// 判别臂，默认关）+
-    /// moment.scrollPositionProto（落位
-    /// 正式接入，未置键默认开、置 false
-    /// 回退重试环）+
+    /// moment.scrollPositionProto（波0
+    /// 落位原型，默认关）+
     /// moment.singleHostProto（波0 单宿主
     /// 判别面，默认关）+
     /// moment.singleHostMeasure（单宿主
@@ -250,9 +249,9 @@ enum BridgeSettingsTools {
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         case "moment.scrollPositionProto":
-            // 落位正式接入认 ScrollPosition
-            // ProtoGate.key 单源（Bool，默认
-            // 开），置 false 回退、置 true 重测。
+            // 波0 落位原型认 ScrollPosition
+            // ProtoGate.key 单源（Bool），
+            // @AppStorage 观察切容器。
             ScrollPositionProtoGate.set(value)
             DiagLog.shared.log(.info,
                 "SCROLLARM scrollPositionProto toggle "

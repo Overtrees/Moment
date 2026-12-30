@@ -1,16 +1,13 @@
-# verify_ios 分段 140：组 [422]
-# scrollPosition 落位正式接入（方案
-# §12，2026-12-30 裁定）：未置键默认
-# 开、显式 false 回退重试环，iOS17 id
-# 形、逐面 id 盒、哨兵、微调武装/手滚
-# 取消、pending 单次消费且关开关丢弃、
-# 翻转全清、恢复整关门优先、五格+互扰
-# 决策行。负对照：落位路径注入
-# asyncAfter 重试环即红、手滚写回回写
-# id 即红、旧 bool(forKey:) 未置键=关
-# 模型与默认开必异。reveal 互扰认纯系
-# 统揭示口径、不锁下扩 target。
-echo "[422] scrollPosition落位正式接入默认开+回退开关+微调武装+五格决策行（负对照：重试环/手滚回写/旧默认关即红）"
+# verify_ios 分段 140：组 [422] 波0
+# scrollPosition 落位原型（方案 §12）：
+# 开关默认关=现行逐字、iOS17 id 形、
+# 逐面 id 盒、哨兵、微调武装/手滚取消、
+# pending 单次消费、五格+互扰决策行。
+# 负对照：原型路径注入 asyncAfter 重
+# 试环即红、手滚写回回写 id 即红；
+# 行为模型带旧形态负对照。reveal 互
+# 扰认纯系统揭示口径、不锁下扩 target。
+echo "[422] scrollPosition落位原型开关默认关+微调武装+五格决策行（负对照：重试环/手滚回写即红）"
 ord422=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -78,33 +75,15 @@ sent_ok = [sentinel(x) for x in (
 sent_neg = sentinel("gap:u1") is not None
 
 # ── 行为模型：pending 单次消费 ──
-def consume(state, view_w, gate_on=True):
-    # 形态未定留 pending，消费即清零；
-    # 关开关直接丢弃、再开不抢滚。
-    if state is None:
-        return state, False
-    if not gate_on:
-        return None, False
-    if view_w == 0:
+def consume(state, view_w):
+    # state: pending 锚或 None；形态未
+    # 定留 pending，消费即清零。
+    if state is None or view_w == 0:
         return state, False
     return None, True
 pend_ok = consume(["a"], 0) == (["a"], False) \
     and consume(["a"], 800) == (None, True) \
-    and consume(None, 800) == (None, False) \
-    and consume(["a"], 800, False) \
-        == (None, False)
-
-# ── 行为模型：开关默认开 ──
-def gate_on(stored):
-    # 未置键 None=默认开；显式值照认
-    # （false=回退重试环）。
-    return True if stored is None else stored
-gate_ok = gate_on(None) is True \
-    and gate_on(False) is False \
-    and gate_on(True) is True
-# 负对照：旧 bool(forKey:) 未置键=关，
-# 与正式默认开必异。
-gate_neg = False != gate_on(None)
+    and consume(None, 800) == (None, False)
 
 # ── 负对照检测器 ──
 def retry_detector(seg):
@@ -129,19 +108,12 @@ wb_neg = not writeback_detector(
         "box.id = id", "box.id = armed?.unitKey"))
 
 checks = [
-    # 正式接入默认开：键单源+未置键认
-    # object ?? true+@AppStorage 默认
-    # true+桥白名单/分支/错误串；旧
-    # bool(forKey:) 默认关读法回潮即红
+    # 开关默认关：键单源+@AppStorage
+    # 默认 false+桥白名单/分支/错误串
     '"moment.scrollPositionProto"' in restore
-    and ".object(forKey: key) as? Bool ?? true"
-        in restore
-    and "bool(forKey: key)" not in restore
     and "@AppStorage(ScrollPositionProtoGate.key)"
         in eview
-    and "var scrollPositionProto = true" in eview
-    and "var scrollPositionProto = false"
-        not in eview
+    and "var scrollPositionProto = false" in eview
     and '"moment.scrollPositionProto",' in settings
     and 'case "moment.scrollPositionProto":'
         in settings
@@ -194,40 +166,20 @@ checks = [
     and "attemptScrollRestore(anchors, left: 30)"
         in restore,
     # pending 一份 syncWide/onAppear
-    # 单次消费、形态未定不重试环；关
-    # 开关 pending-drop 丢弃不带入
+    # 单次消费、形态未定不重试环
     "protoPendingAnchors" in ui
     and 'consumeProtoPending(src: "onAppear")'
         in restore
     and 'consumeProtoPending(src: "syncWide")'
         in vctx
-    and "pending-wait" in restore
-    and "pending-drop" in restore
-    and "reason=gate-off" in restore,
-    # 恢复整关门优先于默认开落位：
-    # restore 入口 off 守卫在 proto 支
-    # 之前（2×2 B/D 臂零恢复不绕过）
-    restore.index("scroll-restore-off-restore")
-        < restore.index(
-            "ui.protoPendingAnchors = anchors"),
-    # 开关翻转全清：pending/武装/陈旧
-    # id 清零+世代递增，EditorView
-    # onChange 单点接线
-    "func protoDisarmAll(" in restore
-    and "disarm-all" in restore
-    and "ui.protoTrimByKey = [:]" in restore
-    and ".onChange(of: scrollPositionProto)"
-        in eview
-    and 'protoDisarmAll(reason: "toggle")'
-        in eview,
+    and "pending-wait" in restore,
     # 微调武装：世代+期望 unitKey+
     # 至多等 2 拍；手滚取消零 offset 写
     "protoTrimGen" in ui
     and "beatsLeft: 2" in proto
     and "arm.gen == gen" in proto
     and "trim-cancel" in proto
-    and '"gate-off" : "user-scroll"' in proto
-    and "reason=user-scroll" in restore
+    and "reason=user-scroll" in proto
     and "userScrollAtByKey[surface]" in proto
     and "isDragging" in proto
     and "isTracking" in proto,
@@ -260,8 +212,7 @@ checks = [
         "proto-cross-form", "proto-no-pullback",
         "wide-tail-restore", "wide-ind-restore")),
     trim_ok and trim_neg and spec_ok
-    and sent_ok and sent_neg and pend_ok
-    and gate_ok and gate_neg,
+    and sent_ok and sent_neg and pend_ok,
     retry_ok and retry_neg and wb_ok and wb_neg,
 ]
 bad = [i for i, c in enumerate(checks) if not c]

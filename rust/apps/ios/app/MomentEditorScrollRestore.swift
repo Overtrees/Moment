@@ -1,13 +1,22 @@
-// 每笔记滚动位置恢复（2026-12-25 裁定）：锚=块 ID+
-// 块内偏移比例+块顶 Y，不存裸 offset；离开写、进入
-// 恢复，新建/初始落焦不恢复，恢复优先于 reveal。
+// 每笔记滚动位置恢复（用户 2026-12-25 裁定）：
+// 锚点 = 块 ID + 块内偏移比例 + 块顶视口 Y，
+// 不存裸 offset——内容增删改块序、字号变化改
+// 块高时锚点仍指同一块同一相对位置。离开时
+// 写、进入首布局后恢复；新建/初始落焦（搜索
+// 跳转同走初始落焦意图）不恢复走原路径；恢复
+// 优先于光标 reveal（恢复拍不触发 revealCaret，
+// 且清跟随目标防守卫抢回）。
 import Foundation
 import SwiftUI
 import UIKit
 
-/// 恢复整关判别臂（294）：scrollRestoreOff 默认关；
-/// 开则 capture/restore 两入口零触达，共享测量群
-/// 明留不动。桥 toggle 白名单置键。
+/// 恢复整关判别臂（294 用户裁定同包量
+/// 帧）：moment.scrollRestoreOff 默认关、
+/// 零生产行为；开则 capture/restore 两
+/// 入口零触达，共享测量群（rowMeasured/
+/// derivedTable/行高 snap）明留不动，
+/// 判别位置记忆引入面与滚动卡顿因果。
+/// 桥 toggle 白名单同批入册置键。
 enum ScrollRestoreGate {
     static let offKey = "moment.scrollRestoreOff"
     static var off: Bool {
@@ -15,25 +24,26 @@ enum ScrollRestoreGate {
     }
 }
 
-/// scrollPosition 落位正式接入开关
-/// （方案 §12，2026-12-30 用户裁定）：
-/// 未置键默认开=restore 落位认系统
-/// scrollPosition(id:anchor:)（iOS17
-/// 形，部署目标 17）；显式置 false
-/// 回退现行重试环落位。capture/pick/
-/// store/跨形态映射与锚格式全不动、
-/// 旧锚可读。桥 toggle 置键回退/重测，
+/// 波0 scrollPosition 落位原型开关
+/// （系统行为整替方案 §12）：默认关=
+/// 现行重试环落位逐字不变；开则只换
+/// restore 落位认系统 scrollPosition
+/// (id:anchor:)（iOS17 形，不用 iOS18
+/// ScrollPosition 值类型，部署目标
+/// 17），capture/pick/store/跨形态
+/// 映射与锚格式全不动、旧锚可读。
+/// 桥 toggle 白名单同批入册置键，
 /// EditorView @AppStorage 观察切容器。
 enum ScrollPositionProtoGate {
     static let key = "moment.scrollPositionProto"
     static var on: Bool {
-        UserDefaults.standard
-            .object(forKey: key) as? Bool ?? true
+        UserDefaults.standard.bool(forKey: key)
     }
     static func set(_ v: Bool) {
         UserDefaults.standard.set(v, forKey: key)
     }
-    /// 入口决策行（logOnce 带 src/开关值）。
+    /// 入口决策行（logOnce 带 src 与
+    /// 开关值，开关翻转换键再记一行）。
     static func noteEntry(_ entry: String) {
         DiagLog.shared.logOnce(
             "scroll-pos-proto-\(entry)-\(on ? 1 : 0)",
@@ -41,7 +51,10 @@ enum ScrollPositionProtoGate {
             "EDIT scroll-pos-proto entry=\(entry) "
             + "on=\(on ? 1 : 0) src=editor-scroll")
     }
-    /// 哨兵写回映射前块 frac>1，不当锚块。
+    /// 写回哨兵映射纯判据：gap:<unitKey>
+    /// /tail:<surface>/backlinks 哨兵写回
+    /// 映射前块 frac>1 语义，不当锚块
+    /// 本身（手滚记账与判别行共认）。
     static func sentinelKind(
         _ id: String) -> String? {
         if id.hasPrefix("gap:") { return "gap" }
@@ -51,12 +64,17 @@ enum ScrollPositionProtoGate {
     }
 }
 
-/// 滚动面小容器：观察逐面 id 盒，写回只重演本容器；
-/// 关=裸 ScrollView（回退形），开挂 scrollPosition
-/// (id:anchor:.top)，写回只记账不回写不微调。
+/// 原型滚动面小容器：观察逐面 id 小
+/// 盒，binding 写回只重演本容器。关=
+/// 裸 ScrollView 现行形；开挂系统
+/// scrollPosition(id:anchor:.top)。
+/// 写回经 onWriteback 只记账，容器
+/// 永不回写 id、永不微调 offset。
 extension View {
-    /// 行栈目标布局门控：开挂 scrollTargetLayout
-    /// 枚举行/gap/tail/backlinks，关零挂载。
+    /// 原型行栈目标布局门控挂载：开挂
+    /// scrollTargetLayout 枚举行/gap/
+    /// tail/backlinks 哨兵，关零挂载
+    /// 现行逐字不变。
     @ViewBuilder
     func protoTargetLayout(_ on: Bool)
         -> some View {
@@ -66,7 +84,7 @@ extension View {
             self
         }
     }
-    /// 哨兵 id 门控挂载（同上）。
+    /// 原型哨兵 id 门控挂载（同上）。
     @ViewBuilder
     func protoId(_ on: Bool, _ id: String)
         -> some View {
@@ -123,7 +141,9 @@ enum ScrollRestoreStore {
         return independent
             ? ["col0", "col1"] : ["flow"]
     }
-    /// 锚面→当前面映射：同形态直认，跨形态认栏。
+    /// 锚面→当前面映射纯判据：同形态直认；
+    /// 跨形态按锚块所在栏落面（单列锚进双栏
+    /// 认栏、双栏锚回单列认 single）。
     static func restoreSurface(
         anchorSurface: String, wide: Bool,
         independent: Bool, boundary: Int,
@@ -172,7 +192,9 @@ enum ScrollRestoreStore {
         } else {
             dict.removeValue(forKey: noteId)
         }
-        // 上限 500 篇任意序截断（丢锚只回顶部）。
+        // 上限防膨胀：超 500 篇清最旧不可判序，
+        // 整表保留最近写入不可得——直接截断字典
+        // 任意序（锚点丢失只回落顶部、无数据损）。
         if dict.count > 500 {
             dict = Dictionary(
                 uniqueKeysWithValues:
@@ -180,10 +202,18 @@ enum ScrollRestoreStore {
         }
         UserDefaults.standard.set(dict, forKey: key)
     }
-    /// 纯判据：块表/顶线恒内容坐标（263 单源）。
-    /// 顶线落间隙/尾区锚上方最近块、frac>1 编码
-    /// 越界量不钳 1（旧口径误判 header/丢尾区
-    /// 偏移，2026-12-26 真机偏低 261–317pt）；
+    /// 纯判据（行为锁负对照面）：块表与顶线
+    /// 恒内容坐标（263 单源，topY=块顶内容
+    /// Y）；选锚块与比例，内容增删后同块仍
+    /// 命中、字号变高比例不变。块表不平铺
+    /// 内容线（块间 6pt 热区、文末 focusHot-
+    /// Zone/底距尾区均不在块高内）：顶线落
+    /// 间隙/尾区时锚其上方最近块、frac>1 同
+    /// 式编码越界量，恢复一式原样复现顶线；
+    /// 旧口径间隙回 nil 误判 header 且删旧锚、
+    /// 尾区钳 frac=1 丢尾区偏移（2026-12-26
+    /// 真机纯块长笔记文末 save why=header、
+    /// apply 偏低 261–317pt 实证）。顶线在
     /// 首块之上（页眉区）才回 nil=合法不存。
     static func pick(
         blocks: [(id: String, top: Double, h: Double)],
@@ -191,7 +221,8 @@ enum ScrollRestoreStore {
         let live = blocks.filter { $0.h > 0 }
         guard let first = live.first,
               topLine >= first.top else { return nil }
-        // 块内命中优先（flow 顶非单调）。
+        // 块内命中优先（flow 两栏表拼接、顶
+        // 非单调，含顶线块即锚块）。
         for b in live {
             if b.top <= topLine
                 && topLine < b.top + b.h {
@@ -201,7 +232,8 @@ enum ScrollRestoreStore {
                     topY: b.top)
             }
         }
-        // 间隙/尾区：锚上方最近块，frac>1 不钳。
+        // 间隙/尾区：锚顶不高于顶线的最近块，
+        // frac>1 编码越界量（不钳 1）。
         guard let prev = live
             .filter({ $0.top <= topLine })
             .max(by: { $0.top < $1.top })
@@ -211,7 +243,9 @@ enum ScrollRestoreStore {
             frac: (topLine - prev.top) / prev.h,
             topY: prev.top)
     }
-    /// 目标 offset=锚块顶+比例偏移−顶距（263）。
+    /// 恢复目标 offset 纯判据一式（263）：锚块
+    /// 当前内容顶 + 比例内偏移 − 视口顶线内距
+    /// = 目标 contentOffset.y，删 delta 双义。
     static func targetOffset(anchor: Anchor,
                              curTop: Double,
                              curH: Double,
@@ -221,7 +255,9 @@ enum ScrollRestoreStore {
 }
 
 extension EditorView {
-    /// 面→块切片：col 认分界，single/flow 认全文。
+    /// 面→块切片：col0/col1 认分界切片，
+    /// single/flow 认全文（flow 两栏同页，
+    /// 表按两栏切片各自组游程合并）。
     func scrollSlices(
         surface: String) -> [[BlockState]] {
         let b = min(editor.columnBoundaryIndex,
@@ -241,9 +277,12 @@ extension EditorView {
         }
     }
 
-    /// 块顶内容坐标表（F4 单系+287 派生账）：
-    /// 已测认实测、未测估高派生，capture/restore
-    /// 同表；起点=静息顶距+探针 7pt。
+    /// 块顶内容坐标表（线E F4 单系 + 287 W13
+    /// Lazy 派生账）：已测行认实测 frameMinY
+    /// 锚定，未测行（窗口外未物化）以估高累
+    /// 进派生（RowEstimate.derivedTable 单
+    /// 点）；capture/restore 同表。起点提示 =
+    /// 静息顶距 + 探针 7pt（行顶坐标旧账）。
     func scrollContentTable(
         surface: String
     ) -> [(id: String, top: Double, h: Double)] {
@@ -259,7 +298,8 @@ extension EditorView {
         }
     }
 
-    /// 锚块所在行单元键（游程认首成员键）。
+    /// 锚块所在行单元键（scrollTo 物化锚）：
+    /// 游程成员锚认单元首成员键。
     func scrollUnitKey(surface: String,
                        blockId: String) -> String? {
         for slice in scrollSlices(surface: surface) {
@@ -283,11 +323,18 @@ extension EditorView {
         return nil
     }
 
-    /// 离开写锚（onDisappear 单点）：逐面 pick
-    /// 内容坐标表，flow 一锚/independent 两锚
-    /// （266）；nil 分页眉合法不存 vs 几何缺失，
-    /// 逐面独立、全缺失不删旧锚；顶线恒静息
-    /// 顶距。返回锚集供旋转迁移。
+    /// 离开时写锚（onDisappear 单点）：逐面
+    /// 内容线 = contentOffset.y + editorTopPad，
+    /// pick 认内容坐标表；双栏 flow 一锚、
+    /// independent 两栏各一锚（266 补齐，旧
+    /// guard wide 整段跳过致双栏重进重置）。
+    /// pick nil 分两类：页眉区合法不存（该面
+    /// 无锚回顶部即原位）vs 几何缺失（sv 不
+    /// 在/块高全零）。逐面独立 capture（线E
+    /// F4）：一面缺失只跳该面、余面照写，全
+    /// 面缺失才不写不删旧锚。顶线恒静息顶距
+    /// 口径（editorRestingTopPad），输入带回
+    /// 收值不入锚。返回锚集供旋转迁移。
     @discardableResult
     func captureScrollAnchor()
         -> [ScrollRestoreStore.Anchor] {
@@ -337,7 +384,7 @@ extension EditorView {
                 blocks: table, topLine: topLine)
             anchor?.surface = surface
             if let anchor { anchors.append(anchor) }
-            // 五格判据页眉格：落位开且 pick
+            // 五格判据页眉格：原型开且 pick
             // nil=页眉区合法不存，决策行留痕
             // （终 offset 认顶部、无锚可落）。
             if anchor == nil,
@@ -385,17 +432,6 @@ extension EditorView {
         let anchors = ScrollRestoreStore.loadAll(
             noteId: editor.item.id)
         guard !anchors.isEmpty else { return }
-        // 恢复整关判别臂优先于落位机制：
-        // 默认开后 proto 支不得绕过 off 门
-        // （2×2 B/D 臂零恢复语义不变）。
-        if ScrollRestoreGate.off {
-            DiagLog.shared.logOnce(
-                "scroll-restore-off-restore",
-                .info,
-                "EDIT scroll-restore off "
-                + "entry=restore src=editor-scroll")
-            return
-        }
         ScrollPositionProtoGate.noteEntry("restore")
         if ScrollPositionProtoGate.on {
             // pending 锚一份：形态未定不
@@ -413,18 +449,9 @@ extension EditorView {
     /// 不重试环；消费即清零，抢滚取消
     /// 不带入。src 记消费入口。
     func consumeProtoPending(src: String) {
-        guard let anchors = ui.protoPendingAnchors
+        guard ScrollPositionProtoGate.on,
+              let anchors = ui.protoPendingAnchors
         else { return }
-        // 关开关期间 pending 直接丢弃：
-        // 再开不消费陈旧锚抢滚。
-        if !ScrollPositionProtoGate.on {
-            ui.protoPendingAnchors = nil
-            DiagLog.shared.log(.info,
-                "EDIT scroll-pos-proto pending-drop "
-                + "reason=gate-off via=\(src) "
-                + "src=editor-scroll")
-            return
-        }
         guard ui.viewW > 0 else {
             DiagLog.shared.log(.info,
                 "EDIT scroll-pos-proto pending-wait "
@@ -436,7 +463,7 @@ extension EditorView {
     }
 
     /// 页眉量种子单点（旋转迁移/进入
-    /// 恢复/落位微调后同口径）：恢复量
+    /// 恢复/原型微调后同口径）：恢复量
     /// = 终 offset − 静止位，先于首探
     /// 针落 offset 时基线捕获加回此量，
     /// 页眉紧凑由恢复位派生不归零；探
@@ -480,7 +507,7 @@ extension EditorView {
         }
         ScrollPositionProtoGate.noteEntry("restore")
         if ScrollPositionProtoGate.on {
-            // 系统落位零重试环：形态未定
+            // 原型落位零重试环：形态未定
             // 转 pending 一份等 syncWide
             // 单次消费，余直落 protoRestore。
             if ui.viewW > 0 {
@@ -625,7 +652,7 @@ extension EditorView {
 }
 
 extension EditorView {
-    /// 系统落位单点（§12 正式接入）：锚块→
+    /// 原型落位单点（波0 §12）：锚块→
     /// scrollUnitKey→逐面 id 盒写 id，
     /// anchor .top 认系统落位；frac+顶
     /// 距落位后一拍微调（protoTrim）。
@@ -732,20 +759,19 @@ extension EditorView {
         guard let arm = ui.protoTrimByKey[surface],
               arm.gen == gen else { return }
         let sv = ui.scrollViewByKey[surface]?.sv
-        let gateOff = !ScrollPositionProtoGate.on
         let userScrolled =
             (ui.userScrollAtByKey[surface] ?? 0)
                 > arm.armedAt
             || sv?.isDragging == true
             || sv?.isTracking == true
-        if gateOff || userScrolled {
+        if userScrolled {
             ui.protoTrimByKey[surface] = nil
             ui.scrollPosBox(surface).id = nil
             DiagLog.shared.log(.info,
                 "EDIT scroll-pos-proto trim-cancel "
                 + "surface=\(surface) "
-                + "reason=\(gateOff ? "gate-off" : "user-scroll") "
-                + "gen=\(gen) src=editor-scroll")
+                + "reason=user-scroll gen=\(gen) "
+                + "src=editor-scroll")
             return
         }
         let box = ui.scrollPosBox(surface)
@@ -868,7 +894,7 @@ extension EditorView {
     /// 外部滚动互扰解除单点（find 跳转/
     /// revealCaret 前调用）：清顶行锚 id
     /// +取消在飞微调，外部落位不被拉回，
-    /// 决策行留痕。开关关零触达。
+    /// 决策行留痕。原型关零触达。
     func protoExternalScroll(surface: String,
                              reason: String) {
         guard ScrollPositionProtoGate.on else { return }
@@ -882,31 +908,6 @@ extension EditorView {
                 + "surface=\(surface) "
                 + "reason=\(reason) "
                 + "trimArmed=\(hadArm ? 1 : 0) "
-                + "src=editor-scroll")
-        }
-    }
-
-    /// 开关翻转全清单点（正式接入回退
-    /// 语义）：pending/微调武装/逐面陈
-    /// 旧 id 一并清零，关期间手滚后重开
-    /// 不被旧锚拉回、陈旧 pending 不抢
-    /// 滚；世代递增使在飞微调拍失效。
-    func protoDisarmAll(reason: String) {
-        let had = ui.protoPendingAnchors != nil
-            || !ui.protoTrimByKey.isEmpty
-            || ui.scrollPosBoxes.values
-                .contains { $0.id != nil }
-        ui.protoPendingAnchors = nil
-        ui.protoTrimByKey = [:]
-        ui.protoTrimGen += 1
-        for box in ui.scrollPosBoxes.values {
-            box.id = nil
-            box.lastWritebackId = nil
-        }
-        if had {
-            DiagLog.shared.log(.info,
-                "EDIT scroll-pos-proto disarm-all "
-                + "reason=\(reason) "
                 + "src=editor-scroll")
         }
     }

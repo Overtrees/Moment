@@ -31,9 +31,10 @@ extension EditorView {
     @ViewBuilder
     func gapHotZone(after unit: RunFormation.Unit)
         -> some View {
-        // gap 哨兵 id gap:<unitKey>：枚举
-        // 含热区，写回映射前块 frac>1；
-        // 开关关（回退）不挂 id。
+        // 波0 原型 gap 哨兵 id gap:<unitKey>：
+        // scrollTargetLayout 枚举含热区，
+        // 写回映射前块 frac>1 不当锚块；
+        // 原型关不挂 id、现行逐字不变。
         if scrollPositionProto {
             gapHotZoneBase(after: unit)
                 .id("gap:\(unit.key)")
@@ -88,9 +89,10 @@ extension EditorView {
                       explicitH: CGFloat? = nil,
                       tailSurface: String? = nil)
         -> some View {
-        // 文末哨兵 id tail:<surface>（flow
-        // 栏内不挂、整页尾在外层栈防双 id）；
-        // 开关关（回退）不挂。
+        // 波0 原型文末哨兵 id tail:<surface>
+        // （flow 栏内热区不挂、整页尾哨兵
+        // 在 ViewContent 外层栈，防双 id）；
+        // 原型关不挂、现行逐字不变。
         if scrollPositionProto,
            let tailSurface {
             focusHotZoneBase(range: range,
