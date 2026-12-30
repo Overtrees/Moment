@@ -800,7 +800,7 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["OPS live skip",
                        "BRIDGE live unavailable",
-                       "CONTINUED skip", "CONTINUED expired"],
+                       "CONTINUED skip", "CONTINUED expired", "CONTINUED bridge-session"],
             mcp: "diag:OPS live; tool:bridge_status"),
         DiagCoverageEntry(
             module: "weather",

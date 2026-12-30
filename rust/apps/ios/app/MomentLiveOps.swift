@@ -54,8 +54,20 @@ enum LiveOpResult {
 final class MomentLiveOps {
     static let shared = MomentLiveOps()
 
-    static let processingTaskId = "com.canopies.moment.bg.processing"
-    static let refreshTaskId = "com.canopies.moment.bg.refresh"
+    /// BG identifier 前缀按实际 Bundle ID 派生
+    /// （与持续处理同源口径：签名改包名后仍以
+    /// 实际 bundle 为前缀，Info.plist 双前缀登
+    /// 记；写死原包名在改名签名下登记失效）。
+    static var processingTaskId: String {
+        (Bundle.main.bundleIdentifier
+            ?? "com.canopies.moment")
+            + ".bg.processing"
+    }
+    static var refreshTaskId: String {
+        (Bundle.main.bundleIdentifier
+            ?? "com.canopies.moment")
+            + ".bg.refresh"
+    }
 
     /// 呈现相关性（设计 §5.5 定值 50）：多实况
     /// 并存时系统按此排定呈现优先；start /

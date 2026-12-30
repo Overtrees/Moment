@@ -70,6 +70,24 @@ checks = {
       and all("liveops.continued_plugin" in d
               and "liveops.cancelled" in d
               for d in langs.values()),
+  # 前缀按实际 Bundle ID 派生（负对照：写死
+  # 原包名 continued 前缀即红）+plist 双前缀
+  "prefix_derived_dual":
+      "Bundle.main.bundleIdentifier" in cont
+      and '"com.canopies.moment.continued."' not in cont
+      and "app.tiger4240.lychee1720.continued.*" in tail
+      and "app.tiger4240.lychee1720.bg.processing" in tail,
+  # 桥会话级登记：connected 登记/终局收口单
+  # 点+协调器接线+幂等守卫（负对照：逐调用
+  # 登记或无终局收口即红）
+  "bridge_session":
+      "func beginBridgeSession()" in cont
+      and "func endBridgeSession()" in cont
+      and "func bridgeLinkChanged" in cont
+      and "bridgeSessionId == nil" in cont
+      and "CONTINUED bridge-session begin" in cont
+      and open("MomentBridge.swift").read()
+          .count("bridgeLinkChanged") >= 3,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

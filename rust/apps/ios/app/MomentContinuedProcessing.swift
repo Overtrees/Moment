@@ -24,13 +24,16 @@ import UserNotifications
 // 令 Intent/排队下发）不登记，降级既有宽限+
 // 队列口径，Diag 记 skip reason=not-foreground；
 // ②iOS<26 不登记，实况+宽限照常；③identifier
-// 须以 bundle id 为前缀且在 Info.plist 通配
-// 登记——全能签改包名（app.tiger4240.
-// lychee1720）后前缀与实际 bundle 不符，submit
-// 可能被系统拒，拒即降级不假装（登记见
-// docs/CONTINUED-PROCESSING.md，真机验保留性）；
+// 前缀按实际 Bundle ID 运行时派生（全能签改
+// 包名 app.tiger4240.lychee1720 与原包名双前
+// 缀同登记 Info.plist 通配），拒即降级不假装；
 // ④同步在飞的单次工具调用不可强杀，取消断的
-// 是后续调用与长任务续跑面。
+// 是后续调用与长任务续跑面；⑤桥会话级登记
+// （2026-12-30 用户裁定 A）：桥连接且前台登记
+// 一枚会话保常连待命、心跳推进，关桥/终局收
+// 口；持续处理为有限时长任务、系统可过期、
+// 用户可在系统 UI 取消，非永久守护，过期后
+// 仍靠队列+回前台重连。
 
 /// 持续处理会话纯核心：状态迁移单点，壳层只
 /// 执行（register/submit/实况/通知），不自设第
@@ -105,9 +108,17 @@ final class MomentContinuedProcessing:
         }
     }
     static let shared = MomentContinuedProcessing()
-    /// Info.plist 通配登记同式（锁 [316] 核）。
-    static let identifierPrefix =
-        "com.canopies.moment.continued."
+    /// identifier 前缀单源：按实际 Bundle ID 派
+    /// 生（签名改包名后仍以实际 bundle 为前缀，
+    /// Apple 校验口径）；Info.plist 双前缀通配
+    /// 登记同式（锁 [316] 核）。
+    static var identifierPrefix: String {
+        (Bundle.main.bundleIdentifier
+            ?? "com.canopies.moment")
+            + ".continued."
+    }
+    /// 桥会话级登记 id（至多一枚，幂等）。
+    private var bridgeSessionId: String?
 
     private final class Session {
         var core: ContinuedCore
@@ -155,6 +166,87 @@ final class MomentContinuedProcessing:
         registerAndSubmit(id: id, title: title,
                           subtitle: subtitle)
         return id
+    }
+
+    /// 桥会话级登记（裁定 A）：桥连接且前台时登
+    /// 记一枚持续处理会话保常连待命——普通桥调
+    /// 用不再逐个登记，切后台进程由系统续跑、
+    /// 心跳推进进度（总量取大值，90% 封顶不冒
+    /// 充完成）。不另起实况（系统进度 UI 呈现，
+    /// 桥实况仍只归实际调用）。幂等：已有会话
+    /// 或非前台恒空转（回前台由协调器再调）。
+    /// 瞬时 socket 断不收口（保活面正是为后台
+    /// 重连留运行位），关桥/终局才 endBridge
+    /// Session；系统过期/用户取消走 expire 单
+    /// 点，桥本身不受影响、回前台可再登记。
+    func beginBridgeSession() {
+        lock.lock()
+        let exists = bridgeSessionId != nil
+        lock.unlock()
+        guard !exists,
+              UIApplication.shared.applicationState
+                == .active else { return }
+        let title = Lang.t("liveops.bridge_session")
+        let id = Self.identifierPrefix
+            + "bridge."
+            + UUID().uuidString.lowercased()
+        let s = Session(
+            core: ContinuedCore(total: 86400),
+            kind: .bridge, title: title)
+        s.onCancel = { [weak self] in
+            self?.clearBridgeSession(id: id)
+        }
+        lock.lock()
+        guard bridgeSessionId == nil else {
+            lock.unlock(); return
+        }
+        bridgeSessionId = id
+        sessions[id] = s
+        lock.unlock()
+        bump()
+        DiagLog.shared.log(.info,
+            "CONTINUED bridge-session begin "
+            + "src=continued")
+        startHeartbeat(id: id)
+        registerAndSubmit(id: id, title: title,
+                          subtitle: title)
+    }
+
+    /// 桥链路状态单点入口（协调器三处接线同
+    /// 认）：connected 登记、终局收口、其余空
+    /// 转（瞬时断开保会话待后台重连）。
+    func bridgeLinkChanged(_ state: String) {
+        if state == "connected" {
+            beginBridgeSession()
+        } else if ["off", "unpaired", "revoked",
+                   "opsDisabled"].contains(state) {
+            endBridgeSession()
+        }
+    }
+
+    private func clearBridgeSession(id: String) {
+        lock.lock()
+        if bridgeSessionId == id {
+            bridgeSessionId = nil
+        }
+        lock.unlock()
+    }
+
+    /// 关桥/终局收口：会话在位才 finish，恰一次
+    /// （纯核心守重复）。成功收口不发后台通知
+    /// （notifyIfBackground 只在后台，关桥在前
+    /// 台恒静默）。
+    func endBridgeSession() {
+        lock.lock()
+        let id = bridgeSessionId
+        bridgeSessionId = nil
+        lock.unlock()
+        guard let id else { return }
+        DiagLog.shared.log(.info,
+            "CONTINUED bridge-session end "
+            + "src=continued")
+        finish(id: id, success: true,
+               step: Lang.t("liveops.done"))
     }
 
     private func registerAndSubmit(

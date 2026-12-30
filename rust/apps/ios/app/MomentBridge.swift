@@ -415,6 +415,7 @@ final class BridgeCoordinator: ObservableObject {
                 || s == "revoked"
                 || s == "opsDisabled" {
                 MomentLiveOps.shared.bridgeSessionEnded()
+                MomentContinuedProcessing.shared.bridgeLinkChanged(s)
             }
         }
     }
@@ -813,6 +814,7 @@ final class BridgeCoordinator: ObservableObject {
             // 前台返回既不刷新也不续命；连通收敛
             // 本身仍走上方既有 presence/connectNow
             // 与 didBecomeActive 探活，不另起重连链。
+            MomentContinuedProcessing.shared.bridgeLinkChanged(self.linkState)
         }
         NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification,
@@ -958,6 +960,7 @@ final class BridgeCoordinator: ObservableObject {
             }
             backoffAttempt = 0
             setState("connected", reason: "welcome")
+            MomentContinuedProcessing.shared.bridgeLinkChanged("connected")
             // 断线重连：离线期事件队列冲发中继环。
             BridgeEventHub.shared.flush()
             DiagLog.shared.log(.info,

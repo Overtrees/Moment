@@ -155,7 +155,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSSupportsLiveActivitiesFrequentUpdates</key><true/>
   <key>CADisableMinimumFrameDurationOnPhone</key><true/>
   <key>UIBackgroundModes</key><array><string>remote-notification</string><string>processing</string><string>fetch</string></array>
-  <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.canopies.moment.bg.processing</string><string>com.canopies.moment.bg.refresh</string><string>com.canopies.moment.continued.*</string></array>
+  <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.canopies.moment.bg.processing</string><string>com.canopies.moment.bg.refresh</string><string>com.canopies.moment.continued.*</string><string>app.tiger4240.lychee1720.bg.processing</string><string>app.tiger4240.lychee1720.bg.refresh</string><string>app.tiger4240.lychee1720.continued.*</string></array>
   <key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string><key>UIImageRespectsSafeAreaInsets</key><false/></dict>
   <key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
   <key>UIViewControllerBasedStatusBarAppearance</key><true/>
