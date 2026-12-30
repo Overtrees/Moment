@@ -79,7 +79,7 @@ need 'revealInsetByKey\[surface\]' "MomentEditorCaretFollow.swift" 'inset单账�
 # 287 W13 血统：滚动回报段迁 HotZone 保体量锁，锚随迁。
 need 'noteUserScrollGesture' "MomentEditorHotZone.swift" '逐栏手动记账'
 need 'seg.range.location' "MomentEditorCaretFollow.swift" '段末 marked 派生'
-need 'refreshPanelAnchorAfterResize' "MomentEditorScrollRestore.swift" '面板锚滚动跟随'
+need 'refreshPanelAnchorAfterResize' "MomentEditorPanelFocus.swift" '面板锚滚动跟随'
 need 'col-tail' "MomentEditorModelMd.swift" '栏尾点按不跳栏'
 # 改判（2026-12-30 D 线全选系统化血统）：旧锚
 # 为注释字面「零长范围」，D 线重写 selectAll
