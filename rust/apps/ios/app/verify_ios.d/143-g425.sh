@@ -101,11 +101,7 @@ checks = [
     and 'case "moment.composeZeroWriteProto":' in settings
     and 'case "moment.systemUndoGestureProto":' in settings
     and "moment.composeZeroWriteProto, " in settings
-    # D 线 systemBehaviorProto 入册尾串改判
-    # （血统：注册表扩一键，旧尾串退役）
-    and ('moment.systemBehaviorProto)"' in settings
-         or "moment.systemBehaviorProto, " in settings)
-    and "moment.systemUndoGestureProto, " in settings
+    and "moment.systemUndoGestureProto)" in settings
     and "value(int 0...2) required" in settings
     and "ComposeZeroWriteGate.set(intValue" in settings
     and "SystemUndoGestureGate.set(value)" in settings,

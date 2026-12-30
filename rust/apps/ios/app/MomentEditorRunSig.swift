@@ -648,25 +648,6 @@ extension EditorTextView {
         let markedLen = compose.markedLen
         let maxLag = compose.maxLag
         let folds = compose.folds
-        // D 线校正层试删（正文/块面）：系统
-        // 档提交拍零选区写（lag 校正+双相
-        // reassert 全停），只消费末态账+记
-        // 行，超长组字 caret 认系统落位，
-        // lag 真值入行供真机判读不销账。
-        if SystemBehaviorGate.on {
-            _ = compose.takeCommitEnd(
-                storageLen: textStorage.length)
-            DiagLog.shared.log(.info,
-                "EDIT caret commit-skip "
-                + "sel=\(selectedRange.location) "
-                + "selLen=\(selectedRange.length) "
-                + "start=\(start) "
-                + "markedLen=\(markedLen) "
-                + "maxLag=\(maxLag) folds=\(folds) "
-                + "sys=1 reason=system-behavior "
-                + "src=\(src)")
-            return
-        }
         guard let end = compose.takeCommitEnd(
                 storageLen: textStorage.length),
               end <= textStorage.length

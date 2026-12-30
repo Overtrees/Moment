@@ -700,17 +700,18 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         if markedTextRange != nil {
             super.selectAll(sender); return
         }
-        // D 线全选系统化：系统档认整宿主全选
-        // （双栏认当前栏宿主、跨栏登记波3），
-        // 焦点区虚拟态清、不认 scope 收窄；
-        // 复制/剪切/粘贴认系统 selectedRange。
-        if SystemBehaviorGate.on {
-            navEditor?.clearFocusSelectAll(reason: "system-select-all")
-            super.selectAll(sender)
-            DiagLog.shared.log(.info, "EDIT sel select-all run loc=\(selectedRange.location) len=\(selectedRange.length) storage=\(textStorage.length) sys=1 src=editor-selection")
-            return
-        }
-        // 全选认焦点区（现行）：手柄覆盖单源，零长同认。
+        // 全选认焦点文本区（用户 17:57 裁定取
+        // 代全篇虚拟选区；246 真机续报：同游
+        // 程卡段隔断时系统全选整宿主、复制含
+        // 卡上文本而手柄/视觉只在卡下区）：选
+        // 区真值单源=手柄覆盖区，协调器按卡
+        // 面整段为界回范围（行内原子不切界，
+        // 249 真机），复制/剪切/删
+        // 除/粘贴覆打恒认同一 selectedRange。
+        // 零长范围（空段焦点区）同认：落光标
+        // 位无选区，不回落系统全选整宿主
+        // （2026-12-28 空段全选漏网根治，旧
+        // length>0 把关使零长回值仍走 super）。
         if let scope = onSelectAllScope?(self),
            scope.location + scope.length
                <= textStorage.length {

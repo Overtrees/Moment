@@ -12,23 +12,19 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// D 线系统行为整替总开关（2026-12-30 裁定 §2/§3/§4）：
-/// 默认关=现行；开=零写档2+校正试删、删下扩、全选系统。
-enum SystemBehaviorGate {
-    static let key = "moment.systemBehaviorProto"
-    static var on: Bool { UserDefaults.standard.bool(forKey: key) }
-    static func set(_ v: Bool) {
-        UserDefaults.standard.set(v, forKey: key)
-        if !v { ComposeProtoLedger.clear() }
-        DiagLog.shared.log(.info, "EDIT system-behavior toggle on=\(v ? 1 : 0) src=bridge-settings")
-    }
-}
-/// 波0 组字零写（§2）：0现行/1全冻/2算术折行；
-/// mode 认生效档（系统档开恒2），storedMode 存值。
+/// 波0 组字零写原型（方案 §2）：Int 两档
+/// 默认 0=现行；1=全冻（首 marked 拍冻结
+/// 帧高、组字期零存储/选区写、零量测、零
+/// 发布）；2=算术折行（零量测同档1、容量
+/// 算术+foldNeeded 估高）。桥白名单置键，
+/// 关清账本/冻结高（首拍重播种）；提交
+/// reassert 保留、runMap.shift 不入账。
 enum ComposeZeroWriteGate {
     static let key = "moment.composeZeroWriteProto"
-    static var storedMode: Int { min(2, max(0, UserDefaults.standard.integer(forKey: key))) }
-    static var mode: Int { SystemBehaviorGate.on ? 2 : storedMode }
+    static var mode: Int {
+        min(2, max(0, UserDefaults.standard
+            .integer(forKey: key)))
+    }
     static func set(_ v: Int) {
         let m = min(2, max(0, v)); UserDefaults.standard.set(m, forKey: key)
         if m == 0 { ComposeProtoLedger.clear() }
@@ -71,7 +67,7 @@ enum ComposeProtoLedger {
         round += 1
         DiagLog.shared.log(.info,
             "EDIT compose-proto round=\(round) "
-            + "proto=\(ComposeZeroWriteGate.mode) sys=\(SystemBehaviorGate.on ? 1 : 0) "
+            + "proto=\(ComposeZeroWriteGate.mode) "
             + "keys=\(keys) markedMax=\(markedMax) "
             + "lagMax=\(lagMax) "
             + "blocked={strip:\(bStrip),fix:\(bFix),"
@@ -608,12 +604,6 @@ extension UITextField {
         let markedLen = session.markedLen
         let maxLag = session.maxLag
         let storageLen = (text ?? "").utf16.count
-        // D 线校正层试删：系统档提交拍零选区写。
-        if SystemBehaviorGate.on {
-            _ = session.takeCommitEnd(storageLen: storageLen)
-            DiagLog.shared.log(.info, "EDIT caret commit-skip start=\(start) markedLen=\(markedLen) maxLag=\(maxLag) sys=1 reason=system-behavior src=\(src)")
-            return false
-        }
         guard let end = session.takeCommitEnd(
                 storageLen: storageLen),
               end <= storageLen,
@@ -962,12 +952,6 @@ struct ComposeTextEditor: UIViewRepresentable {
             ComposeProtoLedger.noteCommit()
             session.frozenH = -1
             let start = session.markedStart
-            // D 线校正层试删同字段面。
-            if SystemBehaviorGate.on {
-                _ = session.takeCommitEnd(storageLen: tv.textStorage.length)
-                DiagLog.shared.log(.info, "EDIT caret commit-skip start=\(start) sys=1 reason=system-behavior src=\(parent.src)")
-                return
-            }
             let end = session.takeCommitEnd(
                 storageLen: tv.textStorage.length)
             let sel = tv.selectedRange

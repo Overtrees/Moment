@@ -96,28 +96,6 @@
   分流不绕、落点矩阵逐格 route 行；只持焦落 tv 命中
   则结论波3 后重判不硬删。锁 [425]，真机三格
   （快速短/超长/双栏左右栏）待判别包登记不销账。
-  **D 线系统整替**（2026-12-30 并行裁定 §2/§3/§4）：
-  `moment.systemBehaviorProto` Bool 默认关=现行三面逐字
-  不变，桥白名单置键、整树重建生效、关即回退。开则
-  ①组字零写正式化认档2（mode 生效档恒2、存值回读
-  storedMode），校正层试删：fix/strip/量测/发布零写
-  同档2，提交拍 lag 校正+双相 reassert 三宿主（正文/
-  字段/草稿）全停、只消费末态账记 commit-skip
-  reason=system-behavior，caret 认系统落位；②reveal
-  删下扩 2 行 target（belowNeed 恒0、target=光标行），
-  contentInset 单账+系统最小滚动不变，组字期 settle
-  跟随放行（心跳发布仍停），下方 2 行认系统行为达成
-  与否、kb-reveal below2 量测保留判读；③全选系统化：
-  焦点区虚拟态永不置，正文/MD 承载认系统整宿主全选
-  （双栏认当前栏宿主），跨栏整篇系统给不了登记波3
-  单宿主判别，复制/剪切/粘贴认系统 selectedRange。
-  决策行带 sys=1（compose-proto 汇总/reveal/select-all/
-  commit-skip）。锁 [429] 新立、[417]/[425] 改判注血统；
-  真机快速短/超长/双栏左右栏组字、点击下方2行、全选
-  整宿主/跨栏未验登记不销账，不出包。
-  诊断口径（2026-12-30 11:06 裁定）：只加分叉/写者点
-  决策行带来源面一行定责，不新增探针/景配套，存量
-  过度诊断随整替退役逐项清、定位先通读代码。
   **transform 侧补桶**（2026-12-29 波0 §11，几何收敛
   删账前证量级）：onGeometryChange transform 求值入
   `geoTransform-<src>` 顶层桶（滚动内容面乘法观察者
