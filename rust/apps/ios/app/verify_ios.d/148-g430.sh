@@ -1,7 +1,7 @@
 # verify_ios 分段 148：组 [430] 整替A线
 # 正式单宿主编辑面（开关默认关隔离/任意
-# 篇切片编译段账/直编串长恒等回退/面栅格
-# 附件/段账守卫跨段拒绝/写回既有单点/
+# 篇切片编译段账/直编串长恒等回退/面纯
+# 编译白名单/异步缓存/段账守卫跨段拒绝/
 # 回车拆块段首合并/面段点按激活/双栏两
 # 宿主/桥白名单/TK2 无 layoutManager）。
 # 负对照：守卫模型跨段与面段变更必拒、
@@ -68,12 +68,25 @@ checks = [
     and ".layoutManager" not in host
     and "isScrollEnabled = true" in host
     and "isEditable = true" in host,
-    # 编译段账：切片/直编恒等门/面栅格/回退记行
+    # 编译段账：切片/直编恒等门/面纯编译
+    # 白名单/回退记行；活视图栅格回潮即红
+    # （299 黄占位闪退负对照）
     "slice: Range<Int>" in comp
     and "len-mismatch" in comp
-    and "ImageRenderer" in comp
+    and "faceWhitelist" in comp
+    and "face-whitelist:" in comp
+    and "pureSegment" in comp
+    and "ImageRenderer" not in comp
+    and "BlockRow(editor" not in comp
+    and "MdPreviewView(" not in comp
     and "editor-fallback" in comp
     and "src=single-host-editor" in comp,
+    # 编译移出 body：资格/喂入只读异步缓存
+    "eligibleCached" in host
+    and "cachedResult" in host
+    and "SingleHostEditorCompile.compile("
+        not in host
+    and "DispatchQueue.main.async" in comp,
     # 写回既有单点 + 拆/合/原子/斜杠既有 API
     "Marks.runs(" in host
     and "scheduleSave()" in host

@@ -32,11 +32,13 @@ extension EditorView {
         -> Bool {
         guard singleHostEditor, textWidth > 40
         else { return false }
-        return SingleHostEditorCompile.compile(
-            editor: editor, slice: slice,
-            textWidth: textWidth,
-            dark: colorScheme == .dark)
-            .fallback == nil
+        // 编译移出 body：只读异步缓存，未
+        // 就绪回现行面/保留上份好结果。
+        return SingleHostEditorCompile
+            .eligibleCached(
+                editor: editor, slice: slice,
+                textWidth: textWidth,
+                dark: colorScheme == .dark)
     }
 
     var singleHostEditorTextWidth: CGFloat {
@@ -510,11 +512,11 @@ struct SingleHostEditorView: UIViewRepresentable {
             tv.textContainerInset = tcInset
         }
         onSurface(tv)
-        let result = SingleHostEditorCompile
-            .compile(
+        guard let result = SingleHostEditorCompile
+            .cachedResult(
                 editor: editor, slice: slice,
-                textWidth: textWidth, dark: dark)
-        guard result.fallback == nil else { return }
+                textWidth: textWidth, dark: dark),
+              result.fallback == nil else { return }
         guard result.sig != coord.appliedSig,
               result.sig != coord.selfEchoSig,
               tv.markedTextRange == nil else {

@@ -116,6 +116,20 @@ enum SingleHostCompile {
         return s
     }
 
+    /// 单块纯编译入口（A 线面段整替消费）：
+    /// MD 预览段认本面属性串/纯绘制附件，
+    /// 禁活 SwiftUI 视图栅格；资格不过回
+    /// nil 由调用方整篇回退。
+    static func pureSegment(
+        editor: EditorModel, block: BlockState,
+        textWidth: CGFloat, dark: Bool)
+        -> NSAttributedString? {
+        let ctx = Ctx(editor: editor,
+                      textWidth: textWidth,
+                      dark: dark)
+        return try? compileBlock(block, ctx: ctx)
+    }
+
     // ── 整篇编译 ──────────────────────────
     private static func build(
         editor: EditorModel, textWidth: CGFloat,
