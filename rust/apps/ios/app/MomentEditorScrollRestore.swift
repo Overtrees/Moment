@@ -828,16 +828,22 @@ extension EditorView {
             + "src=editor-scroll")
     }
 
-    /// 系统 binding 写回记账单点：手滚
-    /// 写回只记账、永不回写 id、永不
-    /// 微调；哨兵写回映射前块 frac>1
-    /// 语义不当锚块。程序化落位确认
-    /// （写回=武装期望 unitKey）同记账。
+    /// 系统 binding 写回记账单点：写回
+    /// 只记账、永不回写 id、永不微调。
+    /// id 只由恢复落位武装、微调/外部
+    /// 滚动解除：写回回写 id 会使顶行
+    /// 锚定常驻，组字折行改内容高时
+    /// 系统逐折把锚行拉回顶写 offset
+    /// （2026-12-30 真机超长组字跳顶，
+    /// offsetjump 逐折 +115），与揭示
+    /// 双写者竞争。哨兵写回映射前块
+    /// frac>1 语义不当锚块。程序化落
+    /// 位确认（写回=武装期望 unitKey）
+    /// 同记账。
     func protoNoteWriteback(surface: String,
                             id: String?) {
         let box = ui.scrollPosBox(surface)
         box.lastWritebackId = id
-        box.id = id
         guard let id else { return }
         let armed = ui.protoTrimByKey[surface]
         if let armed, armed.unitKey == id {
