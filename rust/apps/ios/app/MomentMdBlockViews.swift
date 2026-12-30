@@ -252,8 +252,7 @@ struct MdBlockView: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .glassControl(
-                                radius: T.mdFaceChipRadius,
-                                face: .content)
+                                radius: T.mdFaceChipRadius)
                             .padding(8)
                     }
                 }

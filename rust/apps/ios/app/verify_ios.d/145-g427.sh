@@ -4,7 +4,7 @@
 # 注册表 iphone/core=0/budget600/done/L2、
 # switch dispatch、workflow wait+wave0 tally
 # 判读四腿恒等；逐项检查名齐全（单宿主/
-# scrollPosition/去玻璃/组字两档/三指识别器
+# scrollPosition/内容玻璃默认/组字两档/三指识别器
 # +route/transform/callout/驱动），真三指
 # SKIP 明标不入 tally。负对照：tally 谓词
 # 模型拒 FAIL 入 passes、SKIP 不计数、任一
@@ -89,7 +89,7 @@ checks = [
     # 开态置键单点齐全（八原型入口）
     all(k in sim for k in (
         "ScrollPositionProtoGate.set(true)",
-        "ContentGlassGate.set(true)",
+        "contentGlass=",  # 2026-12-30 加回改判：景认无开关字段
         "SystemUndoGestureGate.set(true)",
         "SingleHostGate.setProto(true)",
         "ComposeZeroWriteGate.set(mode)",

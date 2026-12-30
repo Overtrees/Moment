@@ -1,7 +1,6 @@
 // MD 面令牌族（任务39，MD 样式融合 P0；
-// 2026-12-29 波0 去玻璃面令牌 Raw/预合成
-// 双轨入册后自 MomentMdFace.swift 拆出守
-// SZ216 体量锁，纯搬移+双轨定义）：MD 预览/
+// 2026-12-29 自 MomentMdFace.swift 拆出守
+// SZ216 体量锁）：MD 预览/
 // 编辑面饰/导出壳共用的「内容卡缩小同族」
 // 面语言单源——玻璃内容罩同值面底、
 // glass-content-border 同值描边、块面圆角
@@ -55,7 +54,7 @@ extension T {
     /// 实罩 0.60/0.543 无材质承托在背景图/
     /// 深色面呈暗实圆，与块面玻璃圆分叉，
     /// 用户 2026-12-15 12:26 真机实报二修）。
-    static var mdFaceCalloutChipBgRawUI: UIColor {
+    static var mdFaceCalloutChipBgUI: UIColor {
         UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(rgb: 0x38383C)
@@ -63,9 +62,6 @@ extension T {
                 : UIColor(rgb: 0xFFFFFF)
                     .withAlphaComponent(0.10)
         }
-    }
-    static var mdFaceCalloutChipBgUI: UIColor {
-        mdFaceTokenUI(mdFaceCalloutChipBgRawUI)
     }
     /// 行内面圆角（引用/callout/标题/块公式
     /// 混排档：块面 18 按行高缩放的紧凑值，
@@ -149,57 +145,19 @@ extension T {
     }
 
     // ── 面底/描边 ─────────────────────────
-    /// 面令牌去玻璃预合成单点（波0 §13）：
-    /// 开关关恒回 Raw 原值（现行逐字不变）；
-    /// 开则按 α·F+(1−α)·根底 T.bg 预合成
-    /// 不透明值（浅/深成对、α=1），预览/
-    /// 编辑行/游程 CALayer/原子栅格共引同
-    /// 令牌自动同账。Raw 族为产品终态单源，
-    /// 导出面恒认 Raw 不随开关。自定义底色
-    /// 色移/背景图实色盖照片单列视觉格登记
-    /// 待判（环境注入底色登记波1），不混帧账。
-    /// 面填充族入册：Bg/BgNested/CodeBg/
-    /// MathBg/CalloutBg/CalloutChipBg/TagBg/
-    /// InlineCodeBg；描边/高亮/链接下划线非
-    /// 面填充，两态不变。
-    static func mdFaceTokenUI(
-        _ raw: UIColor) -> UIColor {
-        guard ContentGlassGate.off else {
-            return raw
-        }
-        return UIColor { tc in
-            let f = raw.resolvedColor(with: tc)
-            let b = bgUI.resolvedColor(with: tc)
-            var fr: CGFloat = 0, fg: CGFloat = 0
-            var fb: CGFloat = 0, fa: CGFloat = 1
-            var br: CGFloat = 0, bgc: CGFloat = 0
-            var bb: CGFloat = 0, ba: CGFloat = 1
-            f.getRed(&fr, green: &fg, blue: &fb,
-                     alpha: &fa)
-            b.getRed(&br, green: &bgc, blue: &bb,
-                     alpha: &ba)
-            return UIColor(
-                red: fa * fr + (1 - fa) * br,
-                green: fa * fg + (1 - fa) * bgc,
-                blue: fa * fb + (1 - fa) * bb,
-                alpha: 1)
-        }
-    }
-    static func mdFaceToken(
-        _ raw: Color, _ rawUI: UIColor) -> Color {
-        ContentGlassGate.off
-            ? Color(mdFaceTokenUI(rawUI)) : raw
-    }
+    // 面填充族单源（Bg/BgNested/CodeBg/MathBg/
+    // CalloutBg/CalloutChipBg/TagBg/InlineCodeBg）：
+    // 内容层玻璃默认终态（2026-12-30 加回裁定，
+    // 去玻璃开关/预合成双轨退役），预览/编辑行/
+    // 游程 CALayer/原子栅格/导出共引同令牌，
+    // 导出不随任何开关分叉。
     /// 块面底：玻璃内容罩同值（浅白 0.84 /
     /// 深 202024 0.84，Web --glass-content-bg
     /// backdrop 支同值）。
-    static var mdFaceBgRaw: Color {
+    static var mdFaceBg: Color {
         dynA(0xFFFFFF, 0.84, 0x202024, 0.84)
     }
-    static var mdFaceBg: Color {
-        mdFaceToken(mdFaceBgRaw, mdFaceBgRawUI)
-    }
-    static var mdFaceBgRawUI: UIColor {
+    static var mdFaceBgUI: UIColor {
         UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(rgb: 0x202024)
@@ -207,20 +165,13 @@ extension T {
                 : UIColor(rgb: 0xFFFFFF)
                     .withAlphaComponent(0.84)
         }
-    }
-    static var mdFaceBgUI: UIColor {
-        mdFaceTokenUI(mdFaceBgRawUI)
     }
     /// 嵌套引用面底（面色递进一档：罩层
     /// 0.84 → 0.92）。
-    static var mdFaceBgNestedRaw: Color {
+    static var mdFaceBgNested: Color {
         dynA(0xFFFFFF, 0.92, 0x202024, 0.92)
     }
-    static var mdFaceBgNested: Color {
-        mdFaceToken(mdFaceBgNestedRaw,
-                    mdFaceBgNestedRawUI)
-    }
-    static var mdFaceBgNestedRawUI: UIColor {
+    static var mdFaceBgNestedUI: UIColor {
         UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(rgb: 0x202024)
@@ -228,22 +179,15 @@ extension T {
                 : UIColor(rgb: 0xFFFFFF)
                     .withAlphaComponent(0.92)
         }
-    }
-    static var mdFaceBgNestedUI: UIColor {
-        mdFaceTokenUI(mdFaceBgNestedRawUI)
     }
     /// 代码面底：玻璃面叠 fill-subtle 一档的
     /// 合成值（浅：白 0.84 ⊕ 黑 0.03 =
     /// F6F6F6/0.845；深：202024 0.84 ⊕ 白
     /// 0.04 = 2A2A2E/0.846），不再实灰。
-    static var mdFaceCodeBgRaw: Color {
+    static var mdFaceCodeBg: Color {
         dynA(0xF6F6F6, 0.845, 0x2A2A2E, 0.846)
     }
-    static var mdFaceCodeBg: Color {
-        mdFaceToken(mdFaceCodeBgRaw,
-                    mdFaceCodeBgRawUI)
-    }
-    static var mdFaceCodeBgRawUI: UIColor {
+    static var mdFaceCodeBgUI: UIColor {
         UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(rgb: 0x2A2A2E)
@@ -252,19 +196,12 @@ extension T {
                     .withAlphaComponent(0.845)
         }
     }
-    static var mdFaceCodeBgUI: UIColor {
-        mdFaceTokenUI(mdFaceCodeBgRawUI)
-    }
     /// 块公式极淡面底（玻璃罩半档 0.45，
     /// 用户裁定默认开）。
-    static var mdFaceMathBgRaw: Color {
+    static var mdFaceMathBg: Color {
         dynA(0xFFFFFF, 0.45, 0x202024, 0.45)
     }
-    static var mdFaceMathBg: Color {
-        mdFaceToken(mdFaceMathBgRaw,
-                    mdFaceMathBgRawUI)
-    }
-    static var mdFaceMathBgRawUI: UIColor {
+    static var mdFaceMathBgUI: UIColor {
         UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(rgb: 0x202024)
@@ -272,9 +209,6 @@ extension T {
                 : UIColor(rgb: 0xFFFFFF)
                     .withAlphaComponent(0.45)
         }
-    }
-    static var mdFaceMathBgUI: UIColor {
-        mdFaceTokenUI(mdFaceMathBgRawUI)
     }
     /// 块面描边：glass-content-border 同值
     /// （0.5px 消费；有面色差的 callout 淡色
@@ -300,11 +234,6 @@ extension T {
     /// 留淡色面，语义靠图标 chip + 标题。
     static func mdFaceCalloutBg(_ v: String)
         -> Color {
-        mdFaceToken(mdFaceCalloutBgRaw(v),
-                    mdFaceCalloutBgRawUI(v))
-    }
-    static func mdFaceCalloutBgRaw(_ v: String)
-        -> Color {
         switch v {
         case "tip":
             return dynA(0x34C759, 0.09, 0x30D158, 0.16)
@@ -319,10 +248,6 @@ extension T {
         }
     }
     static func mdFaceCalloutBgUI(_ v: String)
-        -> UIColor {
-        mdFaceTokenUI(mdFaceCalloutBgRawUI(v))
-    }
-    static func mdFaceCalloutBgRawUI(_ v: String)
         -> UIColor {
         UIColor { tc in
             let dark = tc.userInterfaceStyle == .dark
@@ -355,7 +280,7 @@ extension T {
     /// 行内代码底：fill-subtle 同值、去描边
     /// （圆角 mdFaceInlineRadius，属性串面
     /// 无圆角通道、导出 CSS 兑现）。
-    static var mdFaceInlineCodeBgRawUI: UIColor {
+    static var mdFaceInlineCodeBgUI: UIColor {
         UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(rgb: 0xFFFFFF)
@@ -363,9 +288,6 @@ extension T {
                 : UIColor(rgb: 0x000000)
                     .withAlphaComponent(0.03)
         }
-    }
-    static var mdFaceInlineCodeBgUI: UIColor {
-        mdFaceTokenUI(mdFaceInlineCodeBgRawUI)
     }
     /// fill-subtle UIColor 变体（与
     /// mdFaceInlineCodeBgUI 同值，表头底等
@@ -390,19 +312,12 @@ extension T {
     /// （字 glassLabelAccent、圆角 999 与
     /// 首页标签同构；属性串面底色兑现、圆角
     /// 归导出 CSS）。
-    static var mdFaceTagBgRaw: Color {
+    static var mdFaceTagBg: Color {
         dynA(0x007AFF, 0.10, 0x007AFF, 0.10)
     }
-    static var mdFaceTagBg: Color {
-        mdFaceToken(mdFaceTagBgRaw,
-                    mdFaceTagBgRawUI)
-    }
-    static var mdFaceTagBgRawUI: UIColor {
+    static var mdFaceTagBgUI: UIColor {
         UIColor(red: 0, green: 122.0 / 255, blue: 1,
                 alpha: 0.10)
-    }
-    static var mdFaceTagBgUI: UIColor {
-        mdFaceTokenUI(mdFaceTagBgRawUI)
     }
     /// 链接下划线色：linkBlue 淡档（线厚
     /// 0.08em 属性串无通道、淡色兑现）。

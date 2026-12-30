@@ -112,8 +112,8 @@ extension AuditMdRunner {
 }
 
 // wave0-proto 波0 原型开态冒烟景（L2 登记）：
-// 八原型逐项开态冒烟——单宿主/scrollPosition/
-// 去玻璃/组字零写两档/三指/transform 桶/
+// 原型逐项开态冒烟——单宿主/scrollPosition/
+// 内容玻璃默认/组字零写两档/三指/transform 桶/
 // callout 底角/量帧驱动。逐项 PASS/FAIL/SKIP
 // 分开记（SKIP 不入 tally、不假绿；真三指
 // 模拟器无投递面明标 SKIP），帧时不作判据。
@@ -172,7 +172,6 @@ final class Wave0ProtoRunner {
         // 后续景（驱动仍在跑会话时 measure 键
         // 已清，finishAll 自清余键）。
         ScrollPositionProtoGate.set(false)
-        ContentGlassGate.set(false)
         SystemUndoGestureGate.set(false)
         ComposeZeroWriteGate.set(0)
         SingleHostGate.setProto(false)
@@ -250,7 +249,7 @@ final class Wave0ProtoRunner {
         log("wave0-note start")
         diagBase = DiagLog.shared.today.count
         // 开态置键（开篇前）：scrollPosition/
-        // 去玻璃/三指/单宿主四键开，组字档与
+        // 三指/单宿主三键开，组字档与
         // 量帧驱动后置逐项翻。非种子合成篇
         // 先行：单宿主资格不入、余原型同篇验。
         UserDefaults.standard.set(
@@ -262,7 +261,6 @@ final class Wave0ProtoRunner {
         SingleHostGate.setMeasure(false)
         ComposeZeroWriteGate.set(0)
         ScrollPositionProtoGate.set(true)
-        ContentGlassGate.set(true)
         SystemUndoGestureGate.set(true)
         SingleHostGate.setProto(true)
         // scrollPosition 落位锚预置：单列面
@@ -309,7 +307,7 @@ final class Wave0ProtoRunner {
         after(1.0) { self.phaseEntry() }
     }
 
-    // 去玻璃 + scrollPosition 入口/落位 +
+    // 内容玻璃默认 + scrollPosition 入口/落位 +
     // 单宿主非种子不入，三项同拍判读。
     func phaseEntry() {
         GlassFace.logDecision()
@@ -332,16 +330,18 @@ final class Wave0ProtoRunner {
                 "entry=\(entry ? 1 : 0) "
                 + "apply=\(apply ? 1 : 0) "
                 + "offset=\(offset)")
+            // 内容层玻璃默认终态（2026-12-30
+            // 加回裁定）：GLASS 决策行在位且无
+            // 去玻璃开关字段、正文面渲染在位。
             let glassLine = self.diagHas(
                 "GLASS branch=")
-                && self.diagHas("contentGlass=off")
+                && !self.diagHas("contentGlass=")
             self.chk(
                 "glass",
-                ContentGlassGate.off && glassLine
+                glassLine
                     && self.scrollView != nil
                     && self.ed.blocks.count > 0,
-                "off=\(ContentGlassGate.off ? 1 : 0) "
-                + "line=\(glassLine ? 1 : 0) "
+                "line=\(glassLine ? 1 : 0) "
                 + "blocks=\(self.ed.blocks.count)")
             // 非种子篇单宿主永不入：无 active
             // 行且正文面照常物化（回退现行）。

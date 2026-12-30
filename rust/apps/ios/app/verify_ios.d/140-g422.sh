@@ -145,12 +145,12 @@ checks = [
     and '"moment.scrollPositionProto",' in settings
     and 'case "moment.scrollPositionProto":'
         in settings
-    # 改判（波0 单宿主双键入册）：错误串
-    # 尾随键改为 singleHostMeasure；再改判
-    # （2026-12-29 波0去玻璃）：尾随键改为
-    # contentGlassOff。
+    # 改判（2026-12-30 内容层玻璃加回）：
+    # 去玻璃键退役，错误串认 composeZero
+    # WriteProto 尾随键且无 contentGlassOff。
     and "moment.scrollPositionProto, " in settings
-    and "moment.contentGlassOff, " in settings,  # 波0 425 双键续入改判
+    and "moment.composeZeroWriteProto, " in settings
+    and "contentGlassOff" not in settings,
     # 入口决策行 logOnce 带 src 与开关值
     "scroll-pos-proto-" in restore
     and "on=\\(on ? 1 : 0)" in restore

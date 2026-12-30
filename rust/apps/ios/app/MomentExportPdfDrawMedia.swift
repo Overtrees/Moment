@@ -81,15 +81,15 @@ struct PdfDrawTheme {
             glassControlBorder: rz(T.glassBorderUI),
             glassContentBg: rz(T.contentBgUI),
             glassContentBorder: rz(T.borderSoftUI),
-            // 面令牌认 Raw 产品终态（波0 §13：
-            // 导出不随去玻璃开关）。
-            codeBg: rz(T.mdFaceCodeBgRawUI),
+            // 面令牌与编辑面共引单源（内容层
+            // 玻璃默认终态，导出同账）。
+            codeBg: rz(T.mdFaceCodeBgUI),
             accent: rz(T.linkBlueUI),
             iconMuted: rz(T.iconMutedUI),
-            mdFaceBg: rz(T.mdFaceBgRawUI),
+            mdFaceBg: rz(T.mdFaceBgUI),
             mdFaceBorder: rz(T.mdFaceBorderUI),
             mdFaceQuoteMark: rz(T.mdFaceQuoteMarkUI),
-            mdFaceMathBg: rz(T.mdFaceMathBgRawUI),
+            mdFaceMathBg: rz(T.mdFaceMathBgUI),
             mathFail: rz(T.mathFailUI),
             // 半径随页宽比例缩放（fix_pdf_
             // card_corners_20261219）：自绘面

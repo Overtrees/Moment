@@ -62,24 +62,20 @@
   时前缀版全局关断）。源里勿手写字面量或改序。
   验证：verify §24 玻璃锁；probe_glass_frost；
   probe_ephemeral_banner。
-  **内容层去玻璃开关**（2026-12-29 波0 §13，用户裁定
-  内容层先去玻璃、实测无关加回，导航层玻璃保留）：
-  单键 `moment.contentGlassOff` 默认关=现行逐字不变，
-  桥 toggle 置键、退篇重进生效不热切换；面分类单点
-  content/control（GlassCard 分类与旧渲染档分离，
-  A 类内容 chip 五处改归 content、LiftFrame 拾起框
-  豁免），开则 content 面实色整替（面板面 70 处
-  glassCard+编辑内容面+glassTag 同支）、MD 面令牌族
-  按 α·F+(1−α)·根底预合成不透明（Raw 族为产品终态，
-  导出恒认 Raw 不随开关）；导航/浮层（页眉/胶囊/
-  mdBar/overlayCard/glassCircleBadge）两态不变。
-  判据分账：编辑面认帧账 A/B、面板面认视觉+HIG，
-  不借 Δ 销账；自定义底色/背景图格单列视觉登记待判
-  （环境注入底色登记波1）。量测协议预登记：A 现玻璃/
-  B 去玻璃 ABBA 8 会话/篇，studio/mix 分开、深浅各
-  一轮，Δ>噪声带且 gt33 同向两篇同向保留去玻璃，
-  Δ 落噪声带登记加回编辑面。锁 [424]，GL80 改判注
-  血统；真机终判登记不销账。
+  **内容层玻璃加回**（2026-12-30 用户裁定，
+  波0 §13 收口）：去玻璃 ABBA 实测 Δ 落噪声带
+  （warm p95 均 16.7），按预登记加回——内容层
+  玻璃为默认终态，去玻璃开关
+  `moment.contentGlassOff` 与面分类 content/
+  control 分叉整替退役（桥键、GlassCard 实色
+  支、MD 面令牌预合成双轨、导出钉住域、会话
+  字段、缓存键全删）；MD 面令牌单源，导出与
+  编辑面共引同账、不随任何开关分叉；导航层
+  （页眉/胶囊/mdBar/overlayCard/
+  glassCircleBadge）玻璃全程未动。锁 [424]
+  改判（开关/分类回潮、内容实色化、导出分叉
+  负对照），GL80/CE86/CC372/EX257/
+  CALLOUTPARITY/422/427 同批改判注血统。
   **组字零写+三指系统投递原型**（2026-12-29 波0 §2/§4）：
   `moment.composeZeroWriteProto` Int 两档默认 0=现行，
   1=全冻（首 marked 拍冻结帧高、组字期 strip/fix/量测/

@@ -1,14 +1,16 @@
-# verify_ios 分段 142：组 [424] 波0 内容层
-# 去玻璃开关（方案 §13）：单键默认关=现行
-# 逐字不变、面分类 content/control 单点、
-# 开态 content 实色+MD 面令牌预合成 α=1、
-# 导航/浮层两态不变、导出恒 Raw、会话行
-# contentGlass 字段。三条主锁带负对照：
-# 关态现实色支即红、开态 content 触
-# Material/glassEffect 即红、导航分类随
-# 开关分叉即红。锁行为不锁色值字面
-# （预合成认公式模型、Raw 值只认在位）。
-echo "[424] 内容层去玻璃开关默认关+分类单点+开态实色预合成+导航不变（负对照：关态实色/开态玻璃可达/导航分叉即红）"
+# verify_ios 分段 142：组 [424] 内容层玻璃
+# 加回（波0 §13 收口，2026-12-30 用户裁定：
+# 去玻璃 ABBA Δ 落噪声带、warm p95 均 16.7，
+# 预登记加回）：内容层玻璃默认终态，去玻璃
+# 开关 moment.contentGlassOff 与面分类分叉
+# 整替退役（桥键/分类/实色支/MD 预合成双轨/
+# 导出钉住域/会话字段/缓存键全删），MD 面
+# 令牌单源、导出与编辑面共引同账，页眉/
+# 导航玻璃不动。三条主锁带负对照：开关或
+# 分类分叉回潮即红、内容面 Material 合成
+# 不可达（实色化）即红、导出另认分叉令牌
+# 即红。锁行为不锁色值字面。
+echo "[424] 内容层玻璃加回默认+去玻璃开关退役+导出同源（负对照：开关/分类回潮/内容实色化/导出分叉即红）"
 ord424=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -23,161 +25,108 @@ styles = code("MomentExportStyles.swift")
 pdfmedia = code("MomentExportPdfDrawMedia.swift")
 pdfdraw = code("MomentExportPdfDraw.swift")
 compile_ = code("MomentSingleHostCompile.swift")
-a5 = [code(p) for p in (
-    "MomentMdFace.swift",
-    "MomentEditorBlockRow.swift",
-    "MomentMdBlockViews.swift",
-    "MomentBlockViews.swift",
-    "MomentCardBlockView.swift")]
 nav = [code(p) for p in (
     "MomentEditorHeader.swift",
     "MomentEditorHeaderCapsule.swift",
     "MomentEditorMdBar.swift",
     "MomentHomeHeader.swift")]
+product = glass + tokens + face + settings \
+    + arm + styles + pdfmedia + pdfdraw \
+    + compile_
 
-# ── 行为模型：分类×开关 → 面形态 ──
-def face_form(kind, off, legacy):
-    # 开且 content 整替实色；余认旧渲染档。
-    return "solid" if (off and kind == "content") \
-        else legacy
+# ── 行为模型：面档 → 形态（无开关维度）──
+def face_form(kind, legacy):
+    # 内容面恒 parity 合成、控件面恒旧渲染
+    # 档（系统玻璃/回退合成），无实色分叉。
+    return legacy
 forms_ok = \
-    face_form("content", False, "composite") \
+    face_form("content", "composite") \
         == "composite" \
-    and face_form("content", False, "system") \
+    and face_form("control", "system") \
         == "system" \
-    and face_form("content", True, "composite") \
-        == "solid" \
-    and face_form("content", True, "system") \
-        == "solid" \
-    and face_form("control", False, "system") \
-        == "system" \
-    and face_form("control", True, "system") \
-        == "system" \
-    and face_form("control", True, "composite") \
+    and face_form("control", "composite") \
         == "composite"
-# 负对照：关态现实色/导航随开关变必异。
-forms_neg = face_form("content", False,
+# 负对照：任一面被实色化必异于模型。
+forms_neg = face_form("content",
                       "composite") != "solid" \
-    and face_form("control", True, "system") \
-        == face_form("control", False, "system")
-
-# ── 行为模型：面令牌预合成 α·F+(1−α)·根底 ──
-def blend(fg, alpha, root):
-    return tuple(alpha * f + (1 - alpha) * b
-                 for f, b in zip(fg, root)) + (1.0,)
-# 浅/深根底成对（T.bg 两档），任一 α 面
-# 令牌开态 α 恒 1、通道恒在 [0,1]。
-blend_ok = all(
-    blend((1, 1, 1), a, root)[3] == 1.0
-    and all(0 <= c <= 1
-            for c in blend((0.2, 0.5, 0.9), a,
-                           root)[:3])
-    for a in (0.03, 0.10, 0.45, 0.84, 0.92)
-    for root in ((0.855, 0.890, 0.941),
-                 (0.0, 0.0, 0.0)))
-# 关态令牌恒 Raw（α 原样保留不预合成）。
-def token_alpha(off, raw_alpha):
-    return 1.0 if off else raw_alpha
-token_ok = token_alpha(False, 0.84) == 0.84 \
-    and token_alpha(True, 0.84) == 1.0 \
-    and token_alpha(False, 0.10) != 1.0
+    and face_form("control", "system") != "solid"
 
 # ── 负对照检测器 ──
-def solid_gate_detector(src):
-    # 实色支只许 off∧content 门控。
-    return "let solidContent = ContentGlassGate.off" \
-        in src and "face == .content" in src \
-        and "if !solidContent" in src
-def nav_detector(src):
-    # 导航面不认开关（无分叉引用）。
-    return "ContentGlassGate" not in src
-gate_ok = solid_gate_detector(glass)
-gate_neg = not solid_gate_detector(
-    glass.replace("let solidContent = "
-                  "ContentGlassGate.off",
-                  "let solidContent = true"))
-nav_ok = all(nav_detector(s) for s in nav)
-nav_neg = not nav_detector(
-    nav[0] + "\nContentGlassGate.off")
+def residue_detector(src):
+    # 去玻璃开关/分类/预合成/钉住域残留。
+    return any(k in src for k in (
+        "ContentGlassGate", "contentGlassOff",
+        "GlassFaceKind", "solidContent",
+        "mdFaceToken", "beginRawPin",
+        "face: .content", "face: .control"))
+def solid_detector(src):
+    # 内容合成面被实色整替（Material 不可达
+    # 或 RT 外实色门控）即命中。
+    return "shape.fill(.ultraThinMaterial)" \
+        not in src \
+        or "if reduceTransparency {" not in src
+residue_ok = not residue_detector(product)
+residue_neg = residue_detector(
+    glass + "\nContentGlassGate.off") \
+    and residue_detector(
+        tokens + "\nmdFaceTokenUI(x)")
+solid_ok = not solid_detector(glass)
+solid_neg = solid_detector(glass.replace(
+    "shape.fill(.ultraThinMaterial)",
+    "shape.fill(T.contentBg)"))
 
 checks = [
-    forms_ok and forms_neg and blend_ok
-    and token_ok and gate_ok and gate_neg
-    and nav_ok and nav_neg,
-    # 单键默认关+桥白名单/显式 case/错误串
-    # +置键 GLASS 决策行+不热切换（无
-    # @AppStorage 观察本键）
-    '"moment.contentGlassOff"' in glass
-    and '"moment.contentGlassOff",' in settings
-    and 'case "moment.contentGlassOff":'
-        in settings
-    and "moment.contentGlassOff, " in settings  # 波0 425 双键续入改判
-    and "ContentGlassGate.set(value)" in settings
-    and "GlassFace.logDecision()" in settings
-    and '" contentGlass="' in glass
+    forms_ok and forms_neg and residue_ok
+    and residue_neg and solid_ok and solid_neg,
+    # 开关退役：桥注册表/错误串/case 无键，
+    # GLASS 决策行无开关字段、src 在位
+    '"moment.contentGlassOff"' not in settings
+    and "contentGlass" not in settings
+    and '" contentGlass="' not in glass
     and 'src=design-glass' in glass
-    and "@AppStorage(ContentGlassGate.key)"
-        not in glass + settings + face,
-    # 关态逐字不变：令牌关回 Raw、分类与
-    # 旧渲染档分离（glassCard/glassControl
-    # 缺省分类、glassTag content 同支）
-    "guard ContentGlassGate.off else" in tokens
-    and "return raw" in tokens
-    and "enum GlassFaceKind" in glass
-    and "face: GlassFaceKind = .content"
+    and '"GLASS branch="' in glass,
+    # 内容玻璃默认：合成面 Material+内容罩
+    # 可达、RT 为唯一实色支、glassTag parity
+    # 合成不上系统玻璃、镜面边无条件在位
+    "shape.fill(.ultraThinMaterial)" in glass
+    and "T.glassTint" in glass
+    and "if reduceTransparency {" in glass
+    and "systemGlass: false" in glass
+    and "func glassCard(radius: CGFloat"
         in glass
-    and "face: GlassFaceKind = .control"
+    and "func glassControl(radius: CGFloat)"
         in glass
-    and "systemGlass: false,\n                           face: .content"
-        in glass,
-    # A 类 5 处改归 content（callout chip/
-    # 代码语言 chip×2/音乐胶囊×2）+ LiftFrame
-    # 豁免 control+商店刷新圆 control
-    all("face: .content" in s for s in a5)
-    and "face: .control" in glass
-    and "face: .control" in code(
-        "MomentBridgePluginStoreFilter.swift"),
-    # 开态 content 无 Material/glassEffect
-    # 可达：系统支 !solidContent 门控、合成
-    # 面实色支在 Material 支前、原子 chip
-    # 镜面渐变开态跳过
-    "if !solidContent, #available(iOS 26.0, *)"
-        in glass
-    and glass.find("ContentGlassGate.off\n"
-                   "                && face == .content")
-        < glass.find("shape.fill(.ultraThinMaterial)")
-    and "if !ContentGlassGate.off {" in face,
-    # 面令牌族 Raw/预合成双轨齐（Bg/
-    # BgNested/CodeBg/MathBg/CalloutBg/
-    # CalloutChipBg/TagBg/InlineCodeBg）+
-    # 预合成公式认根底 bgUI 且 α=1
+    and "drawLinearGradient" in face,
+    # MD 面令牌单源：面填充族主名齐、无
+    # Raw 双轨/预合成函数
     all(k in tokens for k in (
-        "mdFaceBgRawUI", "mdFaceBgNestedRawUI",
-        "mdFaceCodeBgRawUI", "mdFaceMathBgRawUI",
-        "mdFaceCalloutBgRawUI",
-        "mdFaceCalloutChipBgRawUI",
-        "mdFaceTagBgRawUI",
-        "mdFaceInlineCodeBgRawUI",
-        "mdFaceTokenUI", "bgUI.resolvedColor",
-        "alpha: 1)")),
-    # 导出恒 Raw 产品终态：CSS/PDF 主题认
-    # Raw+钉住域覆盖同步导出链
-    "T.mdFaceBgRawUI" in styles
-    and "T.mdFaceCodeBgRawUI" in styles
-    and "T.mdFaceBgRawUI" in pdfmedia
-    and "beginRawPin" in styles
-    and "beginRawPin" in pdfdraw
-    and "beginRawPin" in glass,
-    # 会话行 contentGlass 字段+原子栅格/
-    # 单宿主签名缓存键含开关态防串图
-    '"contentGlass="' in arm
-    and "contentGlassOff" in face
-    and "contentGlassOff" in compile_,
-    # 导航/浮层两态不变：OverlayCard/
-    # GlassCircleBadge 本体无开关引用
-    "ContentGlassGate" not in glass.split(
+        "mdFaceBgUI", "mdFaceBgNestedUI",
+        "mdFaceCodeBgUI", "mdFaceMathBgUI",
+        "mdFaceCalloutBgUI",
+        "mdFaceCalloutChipBgUI",
+        "mdFaceTagBgUI",
+        "mdFaceInlineCodeBgUI"))
+    and "Raw" not in tokens,
+    # 导出同源：CSS/PDF 认同一令牌主名、
+    # 无钉住域分叉（导出不随开关口径）
+    "T.mdFaceBgUI" in styles
+    and "T.mdFaceCodeBgUI" in styles
+    and "T.mdFaceCalloutBgUI(" in styles
+    and "T.mdFaceBgUI" in pdfmedia
+    and "T.mdFaceCodeBgUI" in pdfmedia
+    and "mdFaceBgRaw" not in styles + pdfmedia
+    and "RawUI" not in styles + pdfmedia,
+    # 会话行/缓存键无开关态字段
+    '"contentGlass="' not in arm
+    and "contentGlass" not in face
+    and "contentGlass" not in compile_,
+    # 页眉/导航玻璃不动：导航面认
+    # glassControl、浮层系统玻璃在位
+    all("glassControl" in s for s in nav)
+    and "struct OverlayCard" in glass
+    and "glassEffect" in glass.split(
         "struct OverlayCard")[1],
-    # 单文件行数 ≤1000（改动面+拆分新文件）
+    # 单文件行数 ≤1000（改动面）
     all(len(open(p).read().split("\n")) <= 1001
         for p in (
             "MomentGlass.swift",

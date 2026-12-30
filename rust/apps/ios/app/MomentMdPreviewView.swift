@@ -497,9 +497,6 @@ enum MdSingleHost {
         let sig = "\(block.id)|\(block.text.hashValue)"
             + "|\(Int(textWidth.rounded()))"
             + "|\(dark ? 1 : 0)"
-            + (UserDefaults.standard.bool(
-                forKey: "moment.contentGlassOff")
-               ? "|glassOff" : "|glassOn")
             + "|" + UIApplication.shared
                 .preferredContentSizeCategory.rawValue
             + "|" + LangStore.shared.code

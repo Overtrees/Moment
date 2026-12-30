@@ -12,10 +12,6 @@ import UIKit
 enum ExportTheme {
     /// 按模式解析的 CSS 变量集（键 → 字面值）。
     static func vars(dark: Bool) -> [(String, String)] {
-        // 导出恒认产品终态（波0 §13 不随
-        // 去玻璃开关）：钉住域内面令牌恒 Raw。
-        let pin = ContentGlassGate.beginRawPin()
-        defer { ContentGlassGate.endRawPin(pin) }
         let traits = UITraitCollection(
             userInterfaceStyle: dark ? .dark : .light)
         func css(_ c: UIColor) -> String {
@@ -33,19 +29,19 @@ enum ExportTheme {
             ("--glass-content-border", css(T.borderSoftUI)),
             ("--fill-highlight", css(T.mdFaceHighlightUI)),
             ("--fill-hover", css(T.fillHoverUI)),
-            // 面令牌认 Raw 产品终态（波0 §13：
-            // 导出面不随内容层去玻璃开关）。
-            ("--code-bg", css(T.mdFaceCodeBgRawUI)),
-            ("--md-face-bg", css(T.mdFaceBgRawUI)),
+            // 面令牌与编辑面共引单源（内容层
+            // 玻璃默认终态，导出同账）。
+            ("--code-bg", css(T.mdFaceCodeBgUI)),
+            ("--md-face-bg", css(T.mdFaceBgUI)),
             ("--md-face-border", css(T.mdFaceBorderUI)),
             ("--md-face-math-bg",
-             css(T.mdFaceMathBgRawUI)),
+             css(T.mdFaceMathBgUI)),
             ("--md-face-inline-code-bg",
-             css(T.mdFaceInlineCodeBgRawUI)),
+             css(T.mdFaceInlineCodeBgUI)),
             ("--md-face-tag-bg",
-             css(T.mdFaceTagBgRawUI)),
+             css(T.mdFaceTagBgUI)),
             ("--fill-subtle",
-             css(T.mdFaceInlineCodeBgRawUI)),
+             css(T.mdFaceInlineCodeBgUI)),
             ("--color-accent", css(T.linkBlueUI)),
             ("--color-icon-muted", css(T.iconMutedUI)),
             // --quote-bg 改判（audit_export_md_
@@ -54,7 +50,7 @@ enum ExportTheme {
             // CSS 从未消费——改绑编辑页引用面底
             // 色单点 quoteBgUI 并由 blockquote 规
             // 则消费（见 CSS 段）。
-            ("--quote-bg", css(T.mdFaceBgRawUI)),
+            ("--quote-bg", css(T.mdFaceBgUI)),
             ("--label-accent", css(T.glassLabelAccentUI)),
             ("--check-border", css(T.checkBorderUI)),
             ("--check-checked", css(T.checkCheckedUI)),
@@ -136,7 +132,7 @@ enum ExportTheme {
         for variant in ["note", "tip", "warning",
                         "important", "caution"] {
             v.append(("--callout-\(variant)-bg",
-                      css(T.mdFaceCalloutBgRawUI(
+                      css(T.mdFaceCalloutBgUI(
                           variant))))
             v.append(("--callout-\(variant)-icon",
                       css(T.calloutAccentUI(variant))))

@@ -136,7 +136,7 @@ checks = [
         in settings
     and 'case "moment.singleHostMeasure":'
         in settings
-    and "moment.singleHostMeasure, " in settings,  # 2026-12-29 波0去玻璃改判：错误串尾随 contentGlassOff 键
+    and "moment.singleHostMeasure, " in settings,  # 2026-12-30 加回改判：去玻璃键退役、错误串尾随键不变
     # 资格三重+整篇回退入口：contentArea
     # 顶部分支认 singleHostEligible，编译
     # 回退非 nil 不入面

@@ -97,8 +97,6 @@ enum BridgeSettingsTools {
     /// moment.singleHostMeasure（单宿主
     /// ABBA 量帧，与 scrollArmMeasure 同
     /// 置，默认关）+
-    /// moment.contentGlassOff（波0 内容层
-    /// 去玻璃，默认关）+
     /// moment.composeZeroWriteProto（波0
     /// 组字零写 Int 两档，默认 0=现行）+
     /// moment.systemUndoGestureProto（波0
@@ -121,7 +119,6 @@ enum BridgeSettingsTools {
         "moment.singleHostProto",
         "moment.singleHostMeasure",
         "moment.singleHostEditor",
-        "moment.contentGlassOff",
         "moment.composeZeroWriteProto",
         "moment.systemUndoGestureProto",
         "moment.systemBehaviorProto",
@@ -173,7 +170,6 @@ enum BridgeSettingsTools {
                 + "moment.singleHostProto, "
                 + "moment.singleHostMeasure, "
                 + "moment.singleHostEditor, "
-                + "moment.contentGlassOff, "
                 + "moment.composeZeroWriteProto, "
                 + "moment.systemUndoGestureProto, "
                 + "moment.systemBehaviorProto, "
@@ -273,14 +269,6 @@ enum BridgeSettingsTools {
                 "SINGLEHOST measure toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
-        case "moment.contentGlassOff":
-            // 波0 内容层去玻璃认 ContentGlass
-            // Gate.key 单源（Bool），置键记
-            // GLASS 决策行 contentGlass=off/on
-            // （并入 GlassFace.logDecision
-            // 现行行同式），退篇重进生效。
-            ContentGlassGate.set(value)
-            GlassFace.logDecision()
         case "moment.singleHostEditor":
             // 整替 A 线正式单宿主编辑面认
             // SingleHostEditorGate.key 单源

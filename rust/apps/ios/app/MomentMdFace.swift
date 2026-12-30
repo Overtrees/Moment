@@ -2,7 +2,7 @@
 // 见 MomentMdFaceTokens.swift，2026-12-29
 // SZ216 拆分）：callout 图标 chip/引用引号
 // 标/InlineAtomFace 栅格面单源，面色全引
-// T.mdFace* 令牌（去玻璃开关同账）。
+// T.mdFace* 令牌。
 import Foundation
 import SwiftUI
 import UIKit
@@ -24,8 +24,7 @@ struct MdCalloutIconChip: View {
                                    weight: .bold))
             .foregroundStyle(T.calloutAccent(style))
             .frame(width: chip, height: chip)
-            .glassControl(radius: chip / 2,
-                          face: .content)
+            .glassControl(radius: chip / 2)
     }
 }
 
@@ -126,10 +125,6 @@ enum InlineAtomFace {
             // 旋转）同原子按新封顶重渲，不吃
             // 旧宽面图。
             "\(Int(capW.rounded()))",
-            // 去玻璃开关态入缓存键：A/B 两态
-            // 面色不同，防串图（波0 §13）。
-            ContentGlassGate.off
-                ? "contentGlassOff" : "contentGlassOn",
             Lang.t(BlockState.atomTitleKey(node)),
         ]
         let key = keyParts.joined(separator: "|")
@@ -527,9 +522,7 @@ enum InlineAtomFace {
                 // 配方：白 0.95→0.25→黑 0.10 斜
                 // 渐变 1pt），栅格无材质靠回退罩
                 // +镜面边显玻璃包裹，与块面系统
-                // 玻璃圆同语言。去玻璃开时实色
-                // chip 不挂镜面边（波0 §13）。
-                if !ContentGlassGate.off {
+                // 玻璃圆同语言。
                 ctx.cgContext.saveGState()
                 let ring = UIBezierPath(
                     ovalIn: chipRect.insetBy(
@@ -564,7 +557,6 @@ enum InlineAtomFace {
                         options: [])
                 }
                 ctx.cgContext.restoreGState()
-                }
                 let iconName: String
                 switch variant {
                 case "tip":

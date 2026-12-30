@@ -398,8 +398,7 @@ struct CardBlockView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassControl(radius: Radius.pill,
-                          face: .content)
+            .glassControl(radius: Radius.pill)
     }
 
     // ── 音乐空态胶囊（图标 17 + 点击粘贴提示，
