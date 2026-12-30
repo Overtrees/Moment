@@ -10,7 +10,9 @@
 // 右栏预览目标段，点列表只换预览不写键；
 // 竖屏窄档逐个详情不变。预览封面认宿主风景
 // 照（不用简单纯色），页面图标裸图标语义
-// 配色、无正方形包裹。
+// 配色、无正方形包裹；封面类型图标认玻璃
+// 圆徽章（系统玻璃圆面、非正方形包裹，
+// 几何与 Web card-style.js 同表、[438] 锁）。
 import SwiftUI
 import UIKit
 
@@ -660,55 +662,79 @@ struct CardStylePreviewCard: View {
     @Environment(\.colorScheme)
     private var colorScheme
 
-    private var cover: some View {
-        ZStack {
-            if let coverImage {
-                Image(uiImage: coverImage)
-                    .resizable()
-                    .scaledToFill()
-                if sample.cover == "solid" {
-                    platformColor.opacity(0.28)
-                }
-                if colorScheme == .dark {
-                    Color.black.opacity(0.18)
-                }
-            } else {
-                LinearGradient(
-                    colors: [platformColor,
-                             platformColor
-                                 .opacity(0.55)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing)
-            }
-            Image(systemName: sample.cardType
-                  == "musicCard"
-                  ? Icons.musicNote : Icons.link)
-                .font(.system(size: 28,
-                              weight: .semibold))
-                .foregroundStyle(
-                    Color.white.opacity(0.9))
-                .shadow(color: .black.opacity(0.35),
-                        radius: 6, y: 2)
-            if variant.source == "badge" {
-                VStack {
-                    HStack {
-                        Spacer()
-                        Text(sample.source)
-                            .font(FontFactory.font(
-                                size: 11,
-                                weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(
-                                Color.black
-                                    .opacity(0.45),
-                                in: Capsule())
+    /// 封面类型玻璃圆徽章（2026-12-30 用户
+    /// 问裸图标压风景照未设计）：大封面左上
+    /// inset 10、直径 clamp(36, 封面宽 16%,
+    /// 56)、图标直径 50%，认系统玻璃圆面
+    /// glassCircleBadge（26+ glassEffect 圆、
+    /// 旧系统材质+描边、降低透明度实色），
+    /// 图标认 T.textMain 随深浅翻转（浅色深
+    /// 图标压浅玻璃、深色白图标压深玻璃，
+    /// 对比认徽章不认照片亮部）；来源角标
+    /// 恒右上与徽章对角不撞位，overlay 文案
+    /// 底部不压徽章。row 64 小封面自适应档：
+    /// 徽章左下 inset 5、直径 28、图标 14
+    /// （来源角标右上 inset 6，纵向错开）。
+    /// 几何与 Web card-style.js 同表。
+    private func cover(small: Bool) -> some View {
+        GeometryReader { geo in
+            let disc = small ? 28
+                : min(max(geo.size.width * 0.16,
+                          36), 56)
+            ZStack(alignment: small
+                   ? .bottomLeading : .topLeading) {
+                if let coverImage {
+                    Image(uiImage: coverImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width,
+                               height: geo.size.height)
+                    if sample.cover == "solid" {
+                        platformColor.opacity(0.28)
                     }
-                    Spacer()
+                    if colorScheme == .dark {
+                        Color.black.opacity(0.18)
+                    }
+                } else {
+                    LinearGradient(
+                        colors: [platformColor,
+                                 platformColor
+                                     .opacity(0.55)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing)
                 }
-                .padding(8)
+                Image(systemName: sample.cardType
+                      == "musicCard"
+                      ? Icons.musicNote : Icons.link)
+                    .font(.system(size: disc / 2,
+                                  weight: .semibold))
+                    .foregroundStyle(T.textMain)
+                    .frame(width: disc, height: disc)
+                    .glassCircleBadge()
+                    .shadow(color: .black
+                                .opacity(0.18),
+                            radius: 5, y: 3)
+                    .padding(small ? 5 : 10)
+                if variant.source == "badge" {
+                    Text(sample.source)
+                        .font(FontFactory.font(
+                            size: 11,
+                            weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(
+                            Color.black
+                                .opacity(0.45),
+                            in: Capsule())
+                        .padding(small ? 6 : 8)
+                        .frame(maxWidth: .infinity,
+                               maxHeight: .infinity,
+                               alignment: .topTrailing)
+                }
             }
+            .frame(width: geo.size.width,
+                   height: geo.size.height)
         }
         .clipped()
     }
@@ -748,8 +774,9 @@ struct CardStylePreviewCard: View {
     private var topBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             if hasCover {
-                cover.aspectRatio(coverAspect,
-                                  contentMode: .fit)
+                cover(small: false)
+                    .aspectRatio(coverAspect,
+                                 contentMode: .fit)
             }
             textBlock.padding(pad)
         }
@@ -758,7 +785,8 @@ struct CardStylePreviewCard: View {
     private var rowBody: some View {
         HStack(spacing: pad) {
             if hasCover {
-                cover.frame(width: 64, height: 64)
+                cover(small: true)
+                    .frame(width: 64, height: 64)
                     .clipShape(RoundedRectangle(
                         cornerRadius: Radius.concentric(
                             outer: radius, inset: pad)))
@@ -776,9 +804,10 @@ struct CardStylePreviewCard: View {
         Group {
             if hasCover {
                 ZStack(alignment: .bottomLeading) {
-                    cover.aspectRatio(
-                        coverAspect,
-                        contentMode: .fit)
+                    cover(small: false)
+                        .aspectRatio(
+                            coverAspect,
+                            contentMode: .fit)
                     LinearGradient(
                         colors: [.clear,
                                  Color.black

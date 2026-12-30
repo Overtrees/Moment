@@ -225,8 +225,12 @@
     const fg = dark ? "#fff" : "var(--text-main,#1a1a1a)";
     const sub = dark ? "rgba(255,255,255,.75)"
       : "var(--text-secondary,#626267)";
-    const badge = variant.source === "badge"
-      ? `<span style="position:absolute;top:8px;right:8px;
+    // 来源角标恒右上（row 小封面 inset 6、
+    // 大封面 inset 8），与类型徽章对角不撞位。
+    const badge = (small) =>
+      variant.source === "badge"
+      ? `<span style="position:absolute;
+          top:${small ? 6 : 8}px;right:${small ? 6 : 8}px;
           font-size:11px;font-weight:700;color:#fff;
           background:rgba(0,0,0,.45);border-radius:999px;
           padding:3px 8px">${esc(sample.source)}</span>`
@@ -235,16 +239,28 @@
     // 原色、solid 叠平台色洗，深色压暗认
     // mn-card-cover 类（panel 样式表），
     // 不用简单纯色；图缺失时平台渐变垫底。
+    // 类型图标认玻璃圆徽章（mn-card-cover-disc
+    // 类认 glass-control 令牌随深浅/降低透明
+    // 度翻转，非正方形包裹）：大封面左上
+    // inset 10、直径 clamp(36px,封面宽 16%,
+    // 56px)、图标直径 50%；row 64 小封面
+    // 自适应档左下 inset 5、直径 28、图标 14
+    // （来源角标右上纵向错开）。几何与 iOS
+    // CardStylePreviewCard.cover 同表。
     const coverBg = `linear-gradient(135deg,`
       + `${platform},${platform}8c)`;
     const photo = COVER_PHOTO[sample.cardType]
       || COVER_PHOTO["link-card"];
-    const cover = (extra) =>
+    const glyph = sample.cardType === "musicCard"
+      ? `<svg viewBox="0 0 24 24" width="50%" height="50%"
+          fill="currentColor"><path d="M9 18.6A3.4 3.4 0 1 1 5.6 15.2c.5 0 .98.12 1.4.33V5.2l11-2v11.4a3.4 3.4 0 1 1-2-3.07V6.15L9 7.55z"/></svg>`
+      : `<svg viewBox="0 0 24 24" width="50%" height="50%"
+          fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
+          <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>`;
+    const cover = (extra, small) =>
       `<div style="position:relative;overflow:hidden;
-        ${extra};background:${coverBg};
-        display:flex;align-items:center;
-        justify-content:center;color:rgba(255,255,255,.9);
-        font-size:28px" aria-hidden="true">`
+        ${extra};background:${coverBg}" aria-hidden="true">`
       + `<img class="mn-card-cover" src="${photo}"
           alt="" style="position:absolute;inset:0;
           width:100%;height:100%;object-fit:cover">`
@@ -252,14 +268,12 @@
         ? `<span style="position:absolute;inset:0;
             background:${platform};opacity:.28"></span>`
         : "")
-      + `<span style="position:relative;
-          text-shadow:0 2px 6px rgba(0,0,0,.35)">`
-      + (sample.cardType === "musicCard" ? "♪"
-        : `<svg viewBox="0 0 24 24" width="28" height="28"
-            fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
-            <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>`)
-      + `</span>` + badge + `</div>`;
+      + `<span class="mn-card-cover-disc" style="position:absolute;
+          ${small
+            ? "left:5px;bottom:5px;width:28px;height:28px"
+            : "left:10px;top:10px;width:clamp(36px,16%,56px);"
+              + "aspect-ratio:1"}">`
+      + glyph + `</span>` + badge(small) + `</div>`;
     const text = `<div style="min-width:0">
         <div style="font-size:15px;font-weight:700;
           color:${fg};line-height:1.35">
@@ -277,7 +291,8 @@
           padding:${pad}px;align-items:center">`
         + (hasCover
           ? cover(`flex:none;width:64px;height:64px;
-            border-radius:${Math.max(radius - pad, 0)}px`)
+            border-radius:${Math.max(radius - pad, 0)}px`,
+            true)
           : "")
         + text + `</div>`;
     else if (variant.layout === "compact"

@@ -192,6 +192,42 @@ def judge(core, view, bset, detail, web, panel,
               .split("func detailKV")[0]
           and "IconCategory" in view
           and "catDot" in panel,
+      # 封面类型玻璃圆徽章：大封面左上
+      # inset10/直径 clamp(36,宽16%,56)/图标
+      # 50%，row 64 左下 inset5/28/14，来源
+      # 角标右上对角不撞；裸白图标居中无底
+      # 衬退役（负对照：复活必红）。iOS 认
+      # 系统玻璃圆面 glassCircleBadge+图标
+      # T.textMain 随深浅，Web 认
+      # glass-control 令牌类。
+      "cover_disc":
+          "glassCircleBadge()" in view
+          and "geo.size.width * 0.16" in view
+          and "small ? 28" in view
+          and "disc / 2" in view
+          and "cover(small: true)" in view
+          and "cover(small: false)" in view
+          and "T.textMain" in view.split(
+              "glassCircleBadge()")[0].rsplit(
+              "Icons.link)", 1)[-1]
+          and "white.opacity(0.9)" not in view
+          and "mn-card-cover-disc" in web
+          and "mn-card-cover-disc" in panel
+          and "clamp(36px,16%,56px)" in web
+          and "left:10px;top:10px" in web
+          and "left:5px;bottom:5px;width:28px"
+              in web
+          and 'width="50%"' in web
+          and "♪" not in web
+          and "text-shadow" not in web
+          and all(t in panel.split(
+              ".mn-card-cover-disc{")[1]
+              .split("}")[0]
+              for t in ["--glass-control-bg",
+                  "--glass-control-filter",
+                  "--glass-control-border",
+                  "--glass-control-fg",
+                  "border-radius:50%"]),
       # 选择不写笔记数据：详情段无笔记写面
       "no_note_write": "saveNote" not in view
           and "persist" not in view.lower()
@@ -240,13 +276,22 @@ for i, old in [
         (4, "narrowListWidth: 190"),
         (1, "card-cover-music"),
         (4, "card-cover-link.jpg"),
+        (1, "glassCircleBadge()"),
+        (1, "geo.size.width * 0.16"),
+        (1, "cover(small: true)"),
+        (4, "clamp(36px,16%,56px)"),
+        (4, "left:5px;bottom:5px;width:28px"),
+        (5, ".mn-card-cover-disc{"),
         (7, '"preview"')]:
     m = list(srcs)
     m[i] = m[i].replace(old, "x")
     mutants.append(tuple(m))
-# 复活类变异：入口行/子页回扩展面必红
+# 复活类变异：入口行/子页回扩展面、裸白
+# 图标无底衬回封面必红
 for i, add in [
         (2, " openSub(.cardStyle)"),
+        (1, " Color.white.opacity(0.9)"),
+        (4, " ♪"),
         (5, ' homeRow("cardstyle"')]:
     m = list(srcs)
     m[i] = m[i] + add
@@ -448,6 +493,23 @@ ck(html.includes("Chicago") && html.includes("QQ音乐"), "preview sample");
 ck(html.includes("card-cover-music.jpg")
   && html.includes("mn-card-cover"),
   "preview landscape photo");
+// 玻璃圆徽章几何：row 小封面左下 28 与
+// 来源角标右上 inset6 错开，top 大封面
+// 左上 clamp 直径与角标 inset8 对角
+const htmlRow = CS.previewHtml(CS.SAMPLES[0],
+  {...CS.FALLBACK, layout:"row", source:"badge"}, esc);
+ck(htmlRow.includes("mn-card-cover-disc")
+  && htmlRow.includes("left:5px;bottom:5px;width:28px")
+  && htmlRow.includes("top:6px;right:6px")
+  && !htmlRow.includes("♪"),
+  "row cover glass disc");
+const htmlTop = CS.previewHtml(CS.SAMPLES[1],
+  {...CS.FALLBACK, source:"badge"}, esc);
+ck(htmlTop.includes("clamp(36px,16%,56px)")
+  && htmlTop.includes("left:10px;top:10px")
+  && htmlTop.includes("top:8px;right:8px")
+  && htmlTop.includes("width=\"50%\""),
+  "top cover glass disc");
 ck(CS.SAMPLES.every((s) => s.cover === "photo"),
   "default cover photo");
 ck(CS.compareListWidth(390) === 0

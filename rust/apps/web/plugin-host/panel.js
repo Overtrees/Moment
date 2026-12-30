@@ -966,6 +966,24 @@
       @media (prefers-color-scheme:dark){
         #mn-plugin-panel .mn-card-cover{
           filter:brightness(.82)}}
+      /* 封面类型玻璃圆徽章（同 iOS 系统玻璃
+         圆面）：面/滤镜/描边/前景全认
+         glass-control 令牌随深浅与降低透明
+         度翻转，几何（位置/直径/图标比）在
+         card-style.js 与 iOS 同表。 */
+      #mn-plugin-panel .mn-card-cover-disc{
+        display:flex;align-items:center;
+        justify-content:center;border-radius:50%;
+        background:var(--glass-control-bg,
+          rgba(255,255,255,.6));
+        backdrop-filter:var(--glass-control-filter);
+        -webkit-backdrop-filter:
+          var(--glass-control-filter);
+        border:.5px solid var(--glass-control-border,
+          rgba(128,128,128,.35));
+        color:var(--glass-control-fg,
+          var(--text-main,#1a1a1a));
+        box-shadow:0 3px 10px rgba(0,0,0,.18)}
       /* 无容器查询降级：视口宽派生 472=
          容器432+双侧内距40（旧700谓词退役），
          与容器段同体。 */
