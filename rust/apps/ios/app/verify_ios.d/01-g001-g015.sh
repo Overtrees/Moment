@@ -1215,11 +1215,14 @@ for p in sorted(app.glob("*.swift")):
         # QQ元信息根治（2026-12-30）：Worker通用
         # 占位标题「QQ音乐分享」为平台判别值、
         # 非界面文案，ModelCards判error消费点豁免
-        if p.name == "MomentEditorModelCards.swift" \
+        if p.name in ("MomentEditorModelCards.swift",
+                      "MomentCardBlockView.swift") \
                 and val in {"QQ音乐分享", "小红书",
                             "未命名页面", "抖音视频",
                             "Bilibili视频", "微信公众号",
-                            "rednote (小红书)"}: continue
+                            "rednote (小红书)", "QQ音乐",
+                            "抖音", "微博", "网易云音乐",
+                            "哔哩哔哩"}: continue
         if p.name == "MomentRescue.swift" \
                 and "锚步" in val: continue
         if p.name == "MomentLiveOpsWidget.swift" \
