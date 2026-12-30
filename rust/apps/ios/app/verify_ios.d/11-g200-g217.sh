@@ -1363,14 +1363,14 @@ want = [
     (ffi, "pub fn run_phase0_checks", 0),
     (bind, "func renderMathml", 0),
     (bind, "func runPhase0Checks", 0),
-    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 109),  # 线 AS export_image_data_url +1
+    (ffi, "assert_eq!(uniffi_moment_ffi_checksum", 112),  # 线 AS export_image_data_url +1；2026-12-30 导出汇合 cardLayout +3（export_link_card_html_styled/export_card_layout_css/card_layout_tokens_json，bindings 期望同值）
 ]
 bad = [p for tx, p, n in want if tx.count(p) != n]
 print("DB208 FAIL " + ";".join(bad) if bad else "DB208 OK")
 PYEOF
 )
 if [ "$DB208OUT" = "DB208 OK" ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 109（线 AS 导出图片单点 +1、线 AO MD 体积估算 +1、线 AM MD 资产包 +3、导出下沉 A 卡臂 +4、线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 112（线 AS 导出图片单点 +1、线 AO MD 体积估算 +1、线 AM MD 资产包 +3、导出下沉 A 卡臂 +4、线 I3 文法单源 +2、run-in/kv chip +2、第六合流附件文件面 +2、未解析音乐骨架 +2、行内原子 core +2、导出汇合 cardLayout +3），Phase 3 +19/Phase 4 回收 +4/Phase 3b +16/ios_sync 入店 +1/摘要回退 +1/导出整链 +16，退役两死导出零残留）"
 else
   bad "DB208-4 FFI meta 面漂移（$DB208OUT）"
 fi
@@ -2519,14 +2519,16 @@ need("EX217-4 css-hex<=1", len(hexes) <= 1)
 # EX217-5 卡面字段逐类（导出下沉 A 改判，
 # 2026-12-17 用户裁定：卡臂四模板同下沉 core
 # export_html，锁 core 模板字面 + Swift FFI
-# 委托在位、本地模板零残留。）
+# 委托在位、本地模板零残留。2026-12-30 改判：
+# 链接卡委托认 Styled 版（cardLayout 声明入
+# 参；旧版 core 内转调 Styled 单源）。）
 core_html = rd("../../../crates/core/src/export_html.rs")
 for tok in ["lkc-title", "lkc-subtitle",
             "lkc-source", "attachment-card", "img-text-card",
             "img-text-row", "note-music-card", "<video",
             "<pre><code>"]:
     need("EX217-5 card:" + tok, tok in core_html)
-for fn in ["exportLinkCardHtml(", "exportFileCardHtml(",
+for fn in ["exportLinkCardHtmlStyled(", "exportFileCardHtml(",
            "exportImgTextHtml(", "exportVideoHtml("]:
     need("EX217-5 delegate:" + fn, fn in blocks)
 for tok in ["lkc-title", "attachment-card",

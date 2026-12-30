@@ -278,8 +278,8 @@ checks = {
       and "settings.diag" not in status
       and "DiagView(" not in status),
   # 权限分面：应用面在设置、AI 四层在扩展
-  # 单卡分组（调整行在网格上方、格无独立
-  # glassCard），仅配对时显。
+  # 单卡分组（D 方案调整钮并底行、格无独立
+  # glassCard），配对显调整钮。
   "perm_split":
       "glyph: .shield" in code("MomentTextSize.swift")
       and "permissionGrid" in bridge
@@ -292,8 +292,10 @@ checks = {
               bridge.index(
               "private var pluginSection")
               ].count("glassCard") == 1
-      and bridge.index("permission_adjust")
-          < bridge.index("LazyVGrid")
+      # D 方案改判（54fe893f）：调整钮并底行，
+      # 在网格下方（原网格上方调整行退役）。
+      and bridge.index("LazyVGrid")
+          < bridge.index("permission_adjust")
       and bridge[bridge.index(
               "private var leftGroup"):
               bridge.index(

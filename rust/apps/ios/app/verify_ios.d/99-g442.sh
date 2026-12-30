@@ -235,7 +235,9 @@ def judge(core, view, bset, detail, web, panel,
               "function cardStyleDetailHtml")[1]
               .split("function detailHtml")[0],
       # 五语键齐非空、退役键清零
-      "lang5": len(langs) == 5 and all(
+      "lang5": set(langs) == {"zh-CN.json",
+          "zh-TW.json", "en-US.json",
+          "ja-JP.json", "ko-KR.json"} and all(
           all(d.get(k) for k in LANGKEYS)
           and "bridge.card_style_empty" not in d
           and "bridge.card_style_preview" not in d
@@ -404,13 +406,21 @@ check(CardStyleSelection.key
 check(CardStyleCompare.listWidth(
     containerW: 390) == nil, "compare narrow nil")
 check(CardStyleCompare.listWidth(
-    containerW: 712) == 190, "compare phone 190")
+    containerW: 712)
+    == CardStyleCompare.narrowListWidth,
+    "compare phone narrow token")
 check(CardStyleCompare.listWidth(
-    containerW: 980) == 300, "compare wide 300")
+    containerW: 980)
+    == CardStyleCompare.wideListWidth,
+    "compare wide token")
 check(CardStyleCompare.listWidth(
-    containerW: 432) == 190, "compare edge 432")
+    containerW: 432)
+    == CardStyleCompare.narrowListWidth,
+    "compare edge narrow token")
 check(CardStyleCompare.listWidth(
-    containerW: 892) == 300, "compare edge 892")
+    containerW: 892)
+    == CardStyleCompare.wideListWidth,
+    "compare edge wide token")
 // 预览目标派生（点列表不写键、目标独立）
 check(CardStylePreviewTarget.own
       .pluginId(ownerId: "a") == "a", "target own")
@@ -512,12 +522,19 @@ ck(htmlTop.includes("clamp(36px,16%,56px)")
   "top cover glass disc");
 ck(CS.SAMPLES.every((s) => s.cover === "photo"),
   "default cover photo");
-ck(CS.compareListWidth(390) === 0
-  && CS.compareListWidth(712) === 190
-  && CS.compareListWidth(980) === 300
-  && CS.compareListWidth(432) === 190
-  && CS.compareListWidth(892) === 300,
-  "compare geometry tokens");
+const coreSrc = require("fs").readFileSync(
+  "MomentCardStyleCore.swift", "utf8");
+const tok = (n) => Number(coreSrc.match(
+  new RegExp(n + ": CGFloat = ([0-9]+)"))[1]);
+const narrowTok = tok("narrowListWidth");
+const wideTok = tok("wideListWidth");
+ck(narrowTok > 0 && wideTok > narrowTok
+  && CS.compareListWidth(390) === 0
+  && CS.compareListWidth(712) === narrowTok
+  && CS.compareListWidth(980) === wideTok
+  && CS.compareListWidth(432) === narrowTok
+  && CS.compareListWidth(892) === wideTok,
+  "compare geometry tokens cross-end");
 const d3 = CS.parseDeclaration({version:1,
   variants:[{layout:"row"}],
   preview:{version:1,samples:[

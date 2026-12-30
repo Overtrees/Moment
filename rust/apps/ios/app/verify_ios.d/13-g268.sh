@@ -674,7 +674,10 @@ def selected(rows, probe):
     return {f[0] for f in rows
             if any(t in probe for t in f[4].split(";"))}
 bad = []
-base = 57
+# 汇合登记（2026-12-30）：卡面五文件入
+# readme-music/subpage-bridge-plugins
+# surfaces，未覆盖 61→56，基线只减下调。
+base = 56
 now = uncovered(reg)
 if len(now) > base:
     bad.append("未覆盖 %d 超基线 %d：%s"

@@ -1,27 +1,15 @@
 // ── 诊断覆盖清单（feat_diag_coverage_census）──
-// 用户 2026-11-21 硬规矩「每个功能模块、每个页
-// 面都要接入诊断日志」+ 2026-11-26 原生与 Web
-// 全面对齐令的构造收口：覆盖不再靠记性分批补，
-// 本表是全 App 模块 × 诊断面的声明真值源——
-// verify [178] DC178 以本表与源码双向普查：
-//  · 每个 *.swift 文件恰被一个模块认领；
-//  · 每个注册面（UITestSurfaceEntry 的 id）恰
-//    被一个模块认领、每个量测探针（UITest-
-//    Probes.ids）恰被一个模块认领；
-//  · 每条 anchors 必须在该模块文件的 Diag 调用
-//    字面量内实存（记行点不是声明出来的）；
-//  · 每条 readout（面#键）必须是该面 state 字典
-//    的实存键（判读位不是声明出来的）；
-//  · 非豁免模块必须有 .warn/.error 记行点，否
-//    则 failNote 必须写明失败证据的实际留痕处；
-//  · 豁免模块（纯核/纯数据/薄层）必须写 exempt
-//    理由与 cover（行为由哪个面观察）。
-// 新模块/新页面/新文件不入本表 = verify 红、
-// 过不了构建门。判读法全文见 docs/reports/
-// diag_coverage_census.md。
-// 本文件只承载声明数据：不被任何运行时代码消
-// 费（运行时消费面是 DiagLog 与注册表本体），
-// 存在意义是让「全覆盖」成为可静态普查的契约。
+// 用户 2026-11-21 硬规矩「每个功能模块、每个页 面都要接入诊断日志」+ 2026-11-26 原生与 Web
+// 全面对齐令的构造收口：覆盖不再靠记性分批补， 本表是全 App 模块 × 诊断面的声明真值源—— verify
+// [178] DC178 以本表与源码双向普查： · 每个 *.swift 文件恰被一个模块认领； ·
+// 每个注册面（UITestSurfaceEntry 的 id）恰 被一个模块认领、每个量测探针（UITest-
+// Probes.ids）恰被一个模块认领； · 每条 anchors 必须在该模块文件的 Diag 调用
+// 字面量内实存（记行点不是声明出来的）； · 每条 readout（面#键）必须是该面 state 字典
+// 的实存键（判读位不是声明出来的）； · 非豁免模块必须有 .warn/.error 记行点，否 则 failNote
+// 必须写明失败证据的实际留痕处； · 豁免模块（纯核/纯数据/薄层）必须写 exempt 理由与
+// cover（行为由哪个面观察）。 新模块/新页面/新文件不入本表 = verify 红、 过不了构建门。判读法全文见
+// docs/reports/ diag_coverage_census.md。 本文件只承载声明数据：不被任何运行时代码消
+// 费（运行时消费面是 DiagLog 与注册表本体）， 存在意义是让「全覆盖」成为可静态普查的契约。
 
 import Foundation
 
@@ -272,6 +260,10 @@ enum DiagCoverage {
                     "MomentInputLatency.swift",
                     "MomentBlockViews.swift",
                     "MomentCardBlockView.swift",
+                    // 卡面族汇合认领（2026-12-30）
+                    "MomentCardLayout.swift", "MomentCardLayoutHosts.swift",
+                    "MomentCardStyleCore.swift", "MomentCardStyleSettings.swift",
+                    "MomentCardAuthorFallback.swift",
                     "MomentAttachmentBlocks.swift",
                     "MomentDrag.swift",
                     "MomentDragLift.swift",

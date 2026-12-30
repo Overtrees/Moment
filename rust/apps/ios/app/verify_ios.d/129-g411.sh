@@ -101,7 +101,11 @@ checks = {
   # 动边缘）；权限调整 2x2+置底不
   # 劈栏；调用单列。
   "sheet_container":
-      "SheetDualColumn(containerTier: true)" in dt
+      # 汇合改判（2026-12-30）：主从对比增
+      # leftWidthForContainer 后调用多行化，
+      # 判据认构造+containerTier 两锚不锁排版。
+      "SheetDualColumn(" in dt
+      and "containerTier: true" in dt
       and "GeometryReader { geo in" in lay
       and "containerTier: Bool = false" in lay
       and ".safeAreaInset(edge: .bottom)" in dt

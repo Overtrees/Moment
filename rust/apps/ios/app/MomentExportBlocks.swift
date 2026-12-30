@@ -307,7 +307,7 @@ enum ExportBlocks {
 
     /// 链接/音乐卡（下沉 A）：模板与统一判定
     /// （哔哩哔哩隐/has-cover）走 core
-    /// exportLinkCardHtml 单源，本面只抽 meta
+    /// exportLinkCardHtmlStyled 单源，本面只抽 meta
     /// 字段；未解析骨架判定先行（core 单源）；
     /// 带 fileId 且文件在表的 musicCard 是音频
     /// 附件文件行、走文件卡（与 Web 同口径）。

@@ -593,11 +593,11 @@ struct CardStylePreviewCard: View {
                 && hasCover)
     }
     private var titleColor: Color {
-        isDarkTone ? .white : T.textMain
+        isDarkTone ? T.onAccent : T.textMain
     }
     private var subColor: Color {
         isDarkTone
-            ? Color.white.opacity(0.75)
+            ? T.onAccent.opacity(0.75)
             : T.textSecondary
     }
     private var cardBg: Color {
@@ -706,8 +706,9 @@ struct CardStylePreviewCard: View {
                 Image(systemName: sample.cardType
                       == "musicCard"
                       ? Icons.musicNote : Icons.link)
-                    .font(.system(size: disc / 2,
-                                  weight: .semibold))
+                    .font(FontFactory.font(
+                        size: disc / 2,
+                        weight: .bold))
                     .foregroundStyle(T.textMain)
                     .frame(width: disc, height: disc)
                     .glassCircleBadge()
@@ -720,7 +721,7 @@ struct CardStylePreviewCard: View {
                         .font(FontFactory.font(
                             size: 11,
                             weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(T.onAccent)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(

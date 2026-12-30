@@ -973,8 +973,15 @@ if it != want_it:
     bad.append(f"ImgText corners {dict(it)}")
 cb = corners(seg("struct CardBlockView",
                  "final class ShareState"))
+# 改判血统（2026-12-30 cardLayout 汇合）：ready 封面
+# 子面抽 coverView 单点，顶角按布局条件取 cardRadius
+# 派生（top/overlay 圆顶角、row 直角后认 mdImage
+# 全角裁切）；骨架封面顶角仍 cardL。点位多重集改认
+# 条件式 + 骨架式各一，任一回退/增殖仍漂移红。
 want_cb = Counter({
-    "tl: Radius.cardL, tr: Radius.cardL": 2})
+    "tl: topCorners ? cardRadius : 0, "
+    "tr: topCorners ? cardRadius : 0": 1,
+    "tl: Radius.cardL, tr: Radius.cardL": 1})
 if cb != want_cb:
     bad.append(f"CardBlock corners {dict(cb)}")
 gb = seg("struct GalleryBlockView",
@@ -1001,7 +1008,7 @@ PYEOF
 GA77CCODE=$?
 echo "$GA77COUT" | sed 's/^/  /'
 if [ "$GA77CCODE" = 0 ]; then
-  ok "GA77-4 接缝角逐点位（图文四面/链接音乐两面/gallery 四条件/首页图区）"
+  ok "GA77-4 接缝角逐点位（图文四面/链接音乐封面条件顶角+骨架顶角/gallery 四条件/首页图区）"
 else
   bad "GA77-4 接缝角点位漂移（见上 GA77-4 行）"
 fi

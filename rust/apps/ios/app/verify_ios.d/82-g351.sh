@@ -2,8 +2,8 @@
 # 差项（2026-12-27 改判）：设置-权限全集两
 # 组（权限请求未授权+已声明2、摘要卡正在
 # 被使用+AI描述保留），扩展
-# -AI 权限单卡分组（调整行在上+2×2 格，仅
-# 配对时显），两面分开不合
+# -AI 权限单卡分组（D 方案 2×2 格+调整钮
+# 并底行，配对显钮/未配对空态常驻），两面分开不合
 # 并清单不共用开关；半屏四行副标题与格说明
 # 同源、超上限禁用注配对时未授、底部取消灰
 # pill+保存蓝填充 pill、未授格弱化。负对照：
@@ -64,24 +64,28 @@ checks = {
       # 2026-12-27 改判：互链副标题随扩展
       # 页副标题退役清零，两面靠入口分工。
       and "perm_split_note" not in bridge,
-  # 扩展 2×2 四格（2026-12-28 效果图）：
-  # 去描述文字、格高64、图标34放大、标题
-  # f16完整不截断、除外小标锁/盾+斜杠、
+  # 扩展 2×2 四格（D 方案改判）：格高56、
+  # 图标28、标题 f16完整不截断、除外小字、
   # 已授绿圆勾/未授灰圆勾禁止态、读屏保留
   # 已授/未授语义；负对照描述键/已授字
   # 回潮格内即红（详细说明只在调整面）。
+  # D 方案改判（54fe893f+21:04）：格高56、
+  # 图标28、除外改名下小字（徽章退场）、
+  # 状态只认圆勾不加状态词。
   "grid_2x2":
       all(f"permCell(.{g}" in grid
           for g in ("eye", "pencil",
                     "wrench", "cursor"))
-      and grid.count("spacing: 10") >= 3
+      and "spacing: 10" in grid
       and "pair_cap_" not in grid
-      and "minHeight: 64" in cell
-      and "size: 34" in cell
+      and "minHeight: 56" in cell
+      and "size: 28" in cell
+      and "bridge.exclusion_locked" in cell
+      and "bridge.exclusion_confirm" in cell
+      and "PermExclusionBadge(" not in cell
       and "size: f16, weight: .bold" in cell
       and ".lineLimit(1)" in cell
       and "PermGrantCheck(granted: granted)" in cell
-      and "PermExclusionBadge(" in cell
       and grid.count(".lock") >= 2
       and ".shield" in grid
       and "accessibilityLabel(" in cell
@@ -100,32 +104,30 @@ checks = {
       and "Circle().fill(T.glassControlTint)"
           not in icons,
   # 单张 glassCard 卡片分组：卡 padding
-  # 横16纵14、调整行与网格间距12，sheet
-  # 保留。
+  # 横16纵14、纵向间距8，sheet 保留。
   "card_group":
       grid.count("glassCard") == 1
-      and "spacing: 12" in grid
+      and "spacing: 8" in grid
       and ".padding(.horizontal, 16)" in grid
       and ".padding(.vertical, 14)" in grid
       and "permission_adjust" in grid
       and "LazyVGrid" in grid
       and "glassCard" in grid
-      and grid.index("permission_adjust")
-          < grid.index("LazyVGrid")
+      and grid.index("LazyVGrid")
+          < grid.index("permission_adjust")
           < grid.index("glassCard")
       and "BridgeScopeEditorView" in grid
       and "confirmAdjust" in grid,
-  # 调整入口 pill 右对齐居网格上方；卡片
+  # 调整入口 pill 右对齐居底行（网格下方）；
   # 仅配对时显，无未配对禁用态。
   "adjust_pill":
       "permission_adjust" in grid
       and "in: Capsule())" in grid
-      and "Spacer()" in grid
-      and "permission_adjust" in grid
+      and "Spacer(minLength: 4)" in grid
       and "LazyVGrid" in grid
-      and grid.index("Spacer()")
+      and grid.index("LazyVGrid")
+          < grid.index("Spacer(minLength: 4)")
           < grid.index("permission_adjust")
-          < grid.index("LazyVGrid")
       and ".disabled(!bridge.isPaired)"
           not in bridge,
   # 配对才显：controlGroup 条件呈现，出现/

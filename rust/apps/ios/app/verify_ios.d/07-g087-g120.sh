@@ -1722,9 +1722,15 @@ echo "[119] 音乐卡补拉谓词与状态迁移（fix_music_card_hydrate：种�
 # collision closeout; lock values and criteria unchanged).MC119 口径：打开补拉谓词与 Web cards_fx
 # 逐项等价——跳过仅限「已有标题 meta 且 status 非loading」，loading
 # 恒为待拉（打开时无在途进程立打点。负对照口径：谓词改回排除 loading 恰
-MC119OUT=$(python3 - "$EMODELALL" <<'PYEOF'
+# 汇合改判（2026-12-30）：补拉谓词升格认
+# CardPlatform.isUsableTitle（占位标题存量假
+# ready 同补拉，loading 恒待拉不变）；平台标
+# 委托注册表 musicTag（host 后缀判定，旧子串
+# 表退役），四标认注册表行 id。
+MC119OUT=$(python3 - "$EMODELALL" "$KIND" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
+kind = open(sys.argv[2], encoding="utf-8").read()
 problems = []
 def slc(a, b):
     x = src.find(a)
@@ -1737,8 +1743,9 @@ hyd = slc("// 卡片补拉（Web hydrate 口径）",
 if not hyd:
     problems.append("hydrate segment missing")
 else:
-    if 'return metaTitle.isEmpty || status == "loading"' \
-            not in hyd:
+    if 'return !CardPlatform.isUsableTitle(metaTitle)' \
+            not in hyd \
+            or '|| status == "loading"' not in hyd:
         problems.append("hydrate predicate not Web-equivalent")
     if '["ready", "input", "loading"]' in hyd:
         problems.append("legacy loading exclusion residue")
@@ -1774,10 +1781,12 @@ else:
 tag = slc("static func musicPlatformTag(", "func fetchLinkMeta(")
 if not tag:
     problems.append("musicPlatformTag missing")
+elif "CardPlatform.musicTag(forURL: url)" not in tag:
+    problems.append("platform tag not registry-delegated")
 else:
-    for frag in ['"netease"', '"qq"', '"apple"',
-                 '"spotify"']:
-        if frag not in tag:
+    for frag in ['id: "netease"', 'id: "qq"',
+                 'id: "apple"', 'id: "spotify"']:
+        if frag not in kind:
             problems.append("platform tag missing: " + frag)
 if problems:
     print("MC119 FAIL: " + "; ".join(problems))

@@ -1617,13 +1617,16 @@ if census @a 3 "$SRC" "$RESCUE" "$BSET" 'overlayCard(radius: 22)' AF; then
 else
   bad "R31-4 overlayCard(radius: 22) 回潮"
 fi
-# R31-5 CornerRect 入参合法集：调用恰 8 处、逐角入参只许 Radius.* / 0 / 条件式（裸数字直入即红，承
+# R31-5 CornerRect 入参合法集：逐角入参只许 Radius.* / 0 / 条件式（裸数字直入即红，承
 # [23] 内角规矩）。沿革：2026-11-28 fix_imgtextcard_fill_corners 图文卡
 # 硬编清理 A 路：认裁角面集派生（图文卡三面/链接卡双面/网格/画廊角逐面在位）。
-ha_corner=$(( $(partA eq MomentAttachmentBlocks.swift 'CornerRect(' 'else if block.fileId != nil' '} else {' 'private var textLabel') + $(partA eq MomentCardBlockView.swift 'CornerRect(' 'private var readyCard' 'private var skeleton') + $(partA eqf - 'CornerRect(' MomentHomeGrid.swift MomentBlockViews.swift) ))
+# 改判血统（2026-12-30 cardLayout 汇合）：链接卡封面子面抽 coverView 单点，面锚由
+# readyCard 改 coverView（封面条件顶角认 cardRadius 派生、骨架顶角认 cardL）；
+# 面集与入参合法集不变，新增/重复落点仍破恒等红。
+ha_corner=$(( $(partA eq MomentAttachmentBlocks.swift 'CornerRect(' 'else if block.fileId != nil' '} else {' 'private var textLabel') + $(partA eq MomentCardBlockView.swift 'CornerRect(' 'private func coverView' 'private var skeleton') + $(partA eqf - 'CornerRect(' MomentHomeGrid.swift MomentBlockViews.swift) ))
 if census @f "$SRC" '(tl|tr|bl|br): [0-9]' AE @f "$BVIEWSALL" '(tl|tr|bl|br): [0-9]' AE @f "$HOMEALL" \
    '(tl|tr|bl|br): [0-9]' AE @+ "=$ha_corner" 'CornerRect(' @f "$SRC" @f "$BVIEWSALL" @f "$HOMEALL" @. && [ "$ha_corner" -gt 1 ]; then
-  ok "R31-5 CornerRect 7 处入参合法集（令牌/0）"
+  ok "R31-5 CornerRect 面集入参合法集（令牌/0/条件派生）"
 else
   bad "R31-5 CornerRect 计数或入参漂移"
 fi
@@ -1650,12 +1653,15 @@ fi
 # dialogButtonGlass 单点退役（原子面板/斜杠链接等 7 处），Capsule 12→5。
 # 改判（线 AJ 2026-12-19）：网格左滑圆钮 Circle().fill 钮面+contentShape(Circle())
 # ×2，Circle 10→12。
-# 硬编清理 A 路：认形状面集派生（Capsule 五文件逐面、Circle 各面逐面在位）。
-ha_capsule=$(partA eqf - 'Capsule()' MomentCardBlockView.swift MomentAttachmentBlocks.swift MomentEditorMenus.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift)
+# 硬编清理 A 路：认形状面集派生（Capsule 各面逐面在位、Circle 各面逐面在位）。
+# 改判血统（2026-12-30 cardLayout 汇合）：链接卡新增来源徽章 Capsule 底（badge 形态
+# 黑底胶囊，样式预览同式），与既有重试钮 Capsule 底同文件双面；面集改认卡内双段
+# （coverView 徽章段/retryButton 段各恰一）+ 其余四文件逐面，增殖仍破恒等红。
+ha_capsule=$(( $(partA eq MomentCardBlockView.swift 'Capsule()' 'private func coverView' 'private var retryButton') + $(partA eqf - 'Capsule()' MomentAttachmentBlocks.swift MomentEditorMenus.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift) ))
 ha_circle=$(( $(partA eq MomentCardBlockView.swift 'Circle()' 'private var sourceRow' 'private var errCard') + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(partA eq MomentHomeAvatar.swift 'Circle()' 'Image(uiImage: custom)' '} else {' 'struct ProfileAvatarFace') + $(partA eq MomentHomeGrid.swift 'Circle()' 'private var squareTextCard' 'private func titleRow(') + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
 if census @+ "=$ha_capsule" 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ "=$ha_circle" \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. && [ "$ha_capsule" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
-  ok "R31-8 Capsule 5 / Circle 12 计数锚（弹窗钮玻璃单点退役字面+网格左滑圆钮）"
+  ok "R31-8 Capsule/Circle 面集计数锚（来源徽章+重试钮双面、弹窗钮玻璃单点退役字面+网格左滑圆钮）"
 else
   bad "R31-8 隐式形状计数漂移"
 fi

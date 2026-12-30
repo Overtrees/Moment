@@ -108,7 +108,7 @@ subpage-backup-empty	iphone	0	240	rust/apps/ios/app/MomentSettingsBackup;rust/ap
 subpage-diag	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
 subpage-bridge	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
 subpage-bridge-status	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgeAdvanced	-	screenshot	NL
-subpage-bridge-plugins	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgePluginSettings;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
+subpage-bridge-plugins	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentBridgePluginSettings;rust/apps/ios/app/MomentSubpageLayout;rust/apps/ios/app/MomentCardStyleSettings	-	screenshot	NL
 subpage-bridge-diag	iphone	0	240	rust/apps/ios/app/MomentBridgeSettings;rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
 subpage-diaglog	iphone	0	240	rust/apps/ios/app/MomentDiagView;rust/apps/ios/app/MomentSettings	-	screenshot	NL
 subpage-language	iphone	0	240	rust/apps/ios/app/MomentSettingsLanguage;rust/apps/ios/app/MomentRecycleBin;rust/apps/ios/app/MomentSubpageLayout	-	screenshot	NL
@@ -134,7 +134,7 @@ dino-light-white4	iphone	0	600	rust/apps/ios/app/MomentHomeAvatar;rust/apps/ios/
 first-line-enter	iphone	0	600	rust/apps/ios/app/MomentDrag;rust/apps/ios/app/MomentEditorRun;rust/apps/ios/app/MomentSimAuditPlain	-	screenshot	NL
 export-progress	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
 export-progress-done	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentDiag;rust/apps/web/lang	-	screenshot	NL
-readme-music	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed;rust/apps/ios/app/MomentCardBlockView	-	screenshot	NL
+readme-music	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed;rust/apps/ios/app/MomentCardBlockView;rust/apps/ios/app/MomentCardLayout;rust/apps/ios/app/MomentCardStyleCore;rust/apps/ios/app/MomentCardAuthorFallback	-	screenshot	NL
 readme-gestures	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentSettings;rust/apps/ios/app/MomentSettingsGestures	-	screenshot	NL
 readme-home	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentLibrarySeed	-	screenshot	NL
 readme-home-dark	iphone	0	240	rust/apps/ios/app/MomentSimScenes;rust/apps/ios/app/MomentTokens	-	screenshot	NL

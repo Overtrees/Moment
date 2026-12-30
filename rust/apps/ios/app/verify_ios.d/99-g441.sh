@@ -37,9 +37,24 @@ checks = {
   "cardL_segment_three_ends":
       '\\ncardL:' in plug and "cardL:" in host
       and "cardL:" in sign,
+  # 改判血统（2026-12-30 汇合）：iOS 骨架谓词精化为
+  # loading && (音乐 || 无可用标题)——链接有可用标题
+  # 的 hydrate 刷新保 ready 面不闪骨架（占位题认
+  # 注册表判据）；Web 认空标题 && loading && 有 URL。
+  # 双端同锁「无可用标题 loading 认骨架」行为，谓词
+  # 逐端登记，任一端回退 err 面即缺项红。
   "link_skeleton_symmetric":
-      'i.status == "loading" && !i.url.isEmpty' in kind
-      and "骨架对称" in blocks,
+      'i.status == "loading"' in kind
+      and "(isMusic || !usableTitle)" in kind
+      and "骨架对称" in kind
+      and "骨架对称" in blocks
+      and 'title.is_empty() && status0 == "loading"'
+          ' && !url.is_empty()' in blocks,
+  # 负对照：摘 iOS 无可用标题守卫（改无条件骨架，
+  # hydrate 闪骨架回潮）合成串必不命中谓词。
+  "neg_skeleton_guard_red":
+      "(isMusic || !usableTitle)" not in kind.replace(
+          "!usableTitle", "usableTitle"),
   "subtitle_missing_collapses":
       "if !subtitleText.isEmpty" in card
       and "if !subtitle.is_empty()" in blocks

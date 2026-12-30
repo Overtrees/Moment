@@ -1,9 +1,8 @@
 // ── Moment 扩展脚本插件包：manifest/验签/存储 ──
-// 阶段四（docs/MCP-BRIDGE-UPGRADE.md §2.2/§2.3）：单文件 .mplugin，头部
-// manifest 注释块逐工具声明（裁定 C），Ed25519 作者签名，宿主验签后才安
-// 装；未签名仅开发者模式可装且常驻标记。权限只收紧：声明校验认
-// BridgeToolDeclaration（未知/测试专用/超配对 scope 三拒），运行时有效
-// 集 = 声明 ∩ 配对可调集 ∩ 桥总开关（宿主面 MomentBridgePluginHost）。
+// 阶段四（docs/MCP-BRIDGE-UPGRADE.md §2.2/§2.3）：单文件 .mplugin，头部 manifest 注释块逐工具声明（裁定 C），
+// Ed25519 作者签名，宿主验签后才安装；未签名仅开发者模式可装且常驻标记。权限只收紧：声明校验认
+// BridgeToolDeclaration（未知/测试专用/超配对 scope 三拒），运行时有效集 = 声明 ∩ 配对可调集 ∩ 桥总开关
+// （宿主面 MomentBridgePluginHost）。
 // 包格式（作者工具 bridge/plugins/sign-plugin.mjs 同口径，跨端契约）：
 //   /* moment-plugin
 //   {"id":"...","name":"...","version":"1.0.0","apiVersion":"1.0",
@@ -14,16 +13,13 @@
 // 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符防拼接歧义）：
 //   moment-plugin-v1\n<id>\n<name>\n<version>\n<apiVersion>\n<author>\n
 //   <publicKey b64>\n<tools 排序后逗号连接>\n<正文原文>
-// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/att/p3/
-// icon/net2：ui/net/share 非空追加 \n<段>:<排序逗号连接>，config 非空追加
-// \ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
-// configLayout 在位在 cfg 后追加 \ncfgL:<原始 layout 规范 JSON sha256>
-// （绑定全量含未知行），attachments 为 true 追加 \natt:1，三期声明非空
-// 追加 \np3:<规范形哈希>（BridgePluginPhase3，PHASE3.md），icon 非空追加
-// \nicon=<symbol>:<tint>，net 非空追加 \nnet2:<逐条目规范 JSON>（NET.md
-// §2）；全缺省时载荷与上式逐字节一致。正文 = manifest 注释块 */ 后全部原文。
-// 单签名全载荷（2026-12-28 退役双签名兼容）：signature 认含 cfgL 全载荷，
-// 骨架前旧宿主不再兼容；残留第二签名段拒（防旧双签包混入）。
+// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/att/p3/icon/net2：ui/net/share 非空追加
+// \n<段>:<排序逗号连接>，config 非空追加 \ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
+// configLayout 在位在 cfg 后追加 \ncfgL:<原始 layout 规范 JSON sha256>（绑定全量含未知行），attachments 为
+// true 追加 \natt:1，三期声明非空追加 \np3:<规范形哈希>（BridgePluginPhase3，PHASE3.md），icon 非空追加
+// \nicon=<symbol>:<tint>，net 非空追加 \nnet2:<逐条目规范 JSON>（NET.md §2）；全缺省时载荷与上式逐字节一致。
+// 正文 = manifest 注释块 */ 后全部原文。单签名全载荷（2026-12-28 退役双签名兼容）：signature 认含 cfgL 全
+// 载荷，骨架前旧宿主不再兼容；残留第二签名段拒（防旧双签包混入）。
 import Foundation
 import CryptoKit
 

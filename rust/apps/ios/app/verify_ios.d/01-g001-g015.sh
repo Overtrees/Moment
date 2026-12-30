@@ -1214,15 +1214,26 @@ for p in sorted(app.glob("*.swift")):
             if 'kw: "' in lines[ln - 1]: continue
         # QQ元信息根治（2026-12-30）：Worker通用
         # 占位标题「QQ音乐分享」为平台判别值、
-        # 非界面文案，ModelCards判error消费点豁免
+        # 非界面文案，ModelCards判error消费点豁免。
+        # 汇合登记（2026-12-30）：平台注册表单源
+        # CardPlatform（BlockKind）占位/来源名、
+        # CardStyleCore 样式预览样本来源/标题、
+        # PDF 副题去重表同为平台判别/样本数据值，
+        # 非界面文案，同集豁免随消费面扩登记。
         if p.name in ("MomentEditorModelCards.swift",
-                      "MomentCardBlockView.swift") \
+                      "MomentCardBlockView.swift",
+                      "MomentBlockKind.swift",
+                      "MomentCardStyleCore.swift",
+                      "MomentExportPdfDrawMedia.swift") \
                 and val in {"QQ音乐分享", "小红书",
                             "未命名页面", "抖音视频",
                             "Bilibili视频", "微信公众号",
                             "rednote (小红书)", "QQ音乐",
                             "抖音", "微博", "网易云音乐",
-                            "哔哩哔哩"}: continue
+                            "哔哩哔哩", "B站视频 BV",
+                            "微信公众号文章",
+                            "微信文章 (需验证)", "微博正文",
+                            "哈利波特三版对比，插画版"}: continue
         if p.name == "MomentRescue.swift" \
                 and "锚步" in val: continue
         if p.name == "MomentLiveOpsWidget.swift" \

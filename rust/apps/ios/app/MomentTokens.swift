@@ -265,10 +265,12 @@ enum T {
     /// 此前深值误抄浅值——深色下圈边恒中灰、在深
     /// 底上几乎不可见（fix_dark_mode_full 定案）。
     static var checkBorder: Color { dyn(0x73737A, 0xB5B5BB) }
-    /// 填充强调面上的标签色（Web 钮面白字口径）：
-    /// accent/danger/warning 实色胶囊钮的文字专用，
+    /// 填充强调面/暗面上的标签色（Web 钮面白字
+    /// 口径）：accent/danger/warning 实色胶囊钮、
+    /// 卡来源徽章与 overlay 暗渐变上的文字专用，
     /// 明暗同值。此前各使用点散写 .white 字面
-    /// （fix_dark_mode_full 归令）。
+    /// （fix_dark_mode_full 归令；卡面徽章/overlay
+    /// 与样式预览暗面同认本令牌，DM45-2）。
     static var onAccent: Color { dyn(0xFFFFFF, 0xFFFFFF) }
     /// 诊断终端卡字色（绿 #7CFC9A，明暗同值）：终
     /// 端审美为固定调色，与 termBg 成对（此前两

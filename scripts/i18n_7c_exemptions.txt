@@ -62,6 +62,7 @@ zh-TW:bridge.call_source_ai
 zh-TW:bridge.calls_show_less
 zh-TW:bridge.cap_edit
 zh-TW:bridge.cap_view
+zh-TW:bridge.card_style_disabled
 zh-TW:bridge.key_saved
 zh-TW:bridge.notify
 zh-TW:bridge.pair_expires

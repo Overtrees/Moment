@@ -31,17 +31,22 @@ prim = set(re.findall(
     r'primary-file "\$HERE/([A-Za-z0-9_]+\.swift)"', sh))
 objs = collections.Counter(re.findall(
     r'"\$OUT/([A-Za-z0-9_]+\.o)"', sh))
+# 汇合改判（2026-12-30）：锚值相对化——主遍数
+# == 盘上文件数（每文件一 primary 遍、每遍输入
+# 集含全文件），提及数恒等 len(disk)；例外认结
+# 构增量（Widget 仅小组件两遍、Attributes 兼两
+# 面 +2、IOS27 兼 const 遍 +1），不再逐批抬锚。
+anchor = len(disk)
 exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": 329, # 2026-12-30 301回退删A单宿主四文件四遍331→327、锚值同降一档（B/UIDrive/PanelFocus入册账并入）; # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍兼两面+1； 2026-12-29 单宿主三文件入册增三遍兼两面+3； 2026-12-29 MomentScrollArm入册增一遍兼两面+1； 2026-12-28 线N SZ216八文件拆分增八遍兼两面+8； 2026-12-28 线N三新文件入册增三遍兼两面+3； 2026-12-28 compose-real新文件入册增一遍兼两面+1；2026-12-28 骨架三期Skeleton新文件入册增一遍兼两面+1；2026-12-28 configLayout新文件入册增一遍兼两面+2且HEAD实测锚漂移校正310→312；2026-12-28 SZ216拆MomentGlass增一遍兼两面+2锚值305→307；276三期HostOps遍入册增一遍+net/ai/trigger/command六遍锚值298→304，Attributes兼两面+2=306；276 net两新文件入册增两遍296→298，Attributes兼两面+2=300；275合批校正：295遍入册锚值未同步（289→295）+二期配置契约新文件入册增一遍→296，Attributes兼两面+2=298；锁定批新文件入册增一遍 290→291； # 状态优先四面批三新文件入册增三遍 287→290； # 阶段五两新文件入册增两遍 283→285；阶段四三新文件入册增三遍 280→283；阶段三三新文件入册增三遍 277→280； # 261 MomentEditorScrollRestore入册增一遍 276→277； SZ216拆MomentEditorUI入册增一遍 275→276；线CM SZ216拆MomentSpotlightScene入册增一遍 273→274；线CJ SZ216拆MomentSpotlight入册增一遍 272→273；  # 线BU2 移除 Perf 两文件减两遍 274→272；线BM SZ216拆MomentSimCaretAnchor入册增一遍 273→274；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 268→269；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 267→268；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 266→267；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册增一遍 260→261
-       "MomentIOS27.swift": 328, # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍兼const遍+1； 2026-12-29 单宿主三文件入册增三遍兼const遍+3； 2026-12-29 MomentScrollArm入册增一遍兼const遍+1； 2026-12-28 线N SZ216八文件拆分增八遍兼const遍+8； 2026-12-28 线N三新文件入册增三遍兼const遍+3； 2026-12-28 compose-real新文件入册增一遍兼const遍+1；2026-12-28 骨架三期Skeleton新文件入册增一遍兼const遍+1；2026-12-28 configLayout新文件入册增一遍兼const遍+1且HEAD实测锚漂移校正309→311；2026-12-28 SZ216拆MomentGlass增一遍锚值305、IOS27兼const遍+1=306；锚值304、IOS27兼const遍+1=305；276 net增两遍锚值298、IOS27兼const遍+1=299；275合批校正同上：锚值296、IOS27兼const遍+1=297；锁定批新文件入册增一遍 289→290； # 状态优先四面批增三遍 286→289； # 阶段五增两遍 282→284；阶段四增三遍 279→282；
-       "MomentBridgePluginSettings.swift": 327} # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍与锚值同328； 2026-12-29 单宿主三文件入册增三遍与锚值同327； 2026-12-29 MomentScrollArm入册增一遍与锚值同324； 2026-12-28 线N SZ216八文件拆分增八遍与锚值同323； 2026-12-28 线N三新文件入册增三遍与锚值同315； 2026-12-28 compose-real新文件入册增一遍与锚值同312；2026-12-28 骨架三期Skeleton新文件入册增一遍与锚值同311；2026-12-28 configLayout新文件入册增一遍与锚值同310（HEAD实测锚308漂移一并校正）；2026-12-28 SZ216拆MomentGlass增一遍与锚值同305；与锚值同304；276 net增两遍与锚值同298；275合批校正同上与锚值同296；锁定批增一遍与锚值同 289 # 状态优先四面批增三遍 285→288 # 阶段五两新遍输入集含本文件、提及数与锚值同 283
+       "MomentLiveOpsAttributes.swift": anchor + 2,
+       "MomentIOS27.swift": anchor + 1}
 bad = []
 if set(refs) != disk:
     bad.append(f"refs-disk={sorted(set(refs) ^ disk)}")
 if prim != disk:
     bad.append(f"primary-disk={sorted(prim ^ disk)}")
 for name in sorted(disk):
-    want = exc.get(name, 327) # 2026-12-30 301回退锚值328→327; # 2026-12-29 波0去玻璃SZ216拆MomentMdFaceTokens入册增一遍327→328； 2026-12-29 单宿主三文件入册增三遍324→327； 2026-12-29 MomentScrollArm入册增一遍323→324； 2026-12-28 线N SZ216八文件拆分增八遍315→323； 2026-12-28 线N Attachments/Compose/SelectAll入册增三遍312→315； 2026-12-28 compose-real新文件入册增一遍311→312；2026-12-28 骨架三期Skeleton新文件入册增一遍310→311；2026-12-28 configLayout骨架新文件入册增一遍309→310（HEAD实测锚308已漂移一并校正）；2026-12-28 PluginTools/StoreFilter primary 两遍入册306→308 # 2026-12-28 天气根治拆配置表单新文件入册增一遍305→306（天气页删与三期文件净零） # 2026-12-28 SZ216拆MomentGlass增一遍304→305；276三期新文件六遍+HostOps遍入册锚值298→304；276 net两新文件入册增两遍296→298；275合批校正：98b0584a构建名单入册295遍锚值未同步289→295+二期配置MomentBridgePluginConfig入册增一遍295→296；锁定批新文件入册增一遍 288→289； # 状态优先四面批三新文件入册增三遍 285→288； # 持续处理新文件入册增一遍 284→285； # 2.0.0 UIDrive拆分入册增一遍 283→284；  # 阶段五 MomentBridgeEvents/PluginIndex 入册增两遍 281→283；阶段四 MomentBridgePlugin/PluginHost/PluginSettings 入册增三遍 278→281；阶段三 MomentBridgeCrypto/BodyTools/Batch 入册增三遍 275→278； 261 MomentEditorScrollRestore入册增一遍 274→275； SZ216拆MomentEditorUI入册增一遍 273→274；线CM SZ216拆MomentSpotlightScene入册增一遍 271→272；线CJ SZ216拆MomentSpotlight入册增一遍 270→271；  # 线BU2 移除 Perf 两文件减两遍 272→270；线BM SZ216拆MomentSimCaretAnchor入册增一遍 271→272；fix_release191 SZ216拆MomentBridgeExportProbeHeader入册增一遍 266→267；fix_release191 SZ216拆MomentExportSharePreview入册增一遍 265→266；fix_release191 SZ216拆MomentBridgeExportFailProbe入册增一遍 264→265；fix_listswipe_phase3_frame SZ216拆MomentSimHomeListSwipe 入册 258→259；线AD SZ216拆MomentSimSettle 入册 257→258；线W入册 MomentSimKbEmptyTail+MomentSimWatchdog+MomentLibraryWatchdog+MomentEditorRunLayoutFill 251→255；SZ216拆MomentSimBgColorHold入册 250→251；SZ216拆MomentSimKbSlashInsert入册 249→250
+    want = exc.get(name, anchor)
     if refs[name] != want:
         bad.append(f"{name} refs={refs[name]} want {want}")
 for name, n in sorted(objs.items()):
@@ -1353,19 +1358,25 @@ if census @+ =0 'musicLiftFace' @f "$SRC" @f "$EVIEWALL" @. @+ =0 'attachmentLif
 else
   bad "R21-4 面型派生单点缺失或旧判别残留"
 fi
-# R21-5 卡面单源：图文/混排两面走 cardS、链接/音乐四面走 cardL、链接丸走 pill；全文件
-# contentCard写死半径（22/32/999）零残留。IT 段尾锚沿革（拆分 B7）：令牌与玻璃族迁出后
+# R21-5 卡面单源：图文/混排两面走 cardS、链接/音乐 err/骨架/error 三面走 cardL、链接丸
+# 走 pill；全文件 contentCard 写死半径（22/32/999）零残留。
+# 改判血统（2026-12-30 cardLayout 汇合）：ready 面半径改认插件令牌派生单点 cardRadius
+# （s→mdImage/m→cardS/缺省 l→cardL，缺省与旧面同值），不再逐面写死 cardL 字面；
+# 锁改认派生三档 + ready 消费 cardRadius + 其余三面 cardL，写死数字负对照不变。
+# IT 段尾锚沿革（拆分 B7）：令牌与玻璃族迁出后
 IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWSALL")
 # 段尾锚沿革（拆分 B3）：视频族迁出后CardBlockView 后即 ShareState，本组与K22/S23-4/PD72-5/GA77-4
 # 的 CardBlockView取段尾锚同步改 ShareState（段内容不变）。
 CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 # 硬编清理 A 路：下限认面集派生（图文双形态/链接音乐四面逐面在位）。
 ha_r215s=$(printf '%s' "$IT" | partA ge - 'contentCard(radius: Radius.cardS)' 'if block.type == "imgTextCard"' '} else {')
-ha_r215l=$(printf '%s' "$CB" | partA ge - 'contentCard(radius: Radius.cardL)' 'private var readyCard' 'private var errCard' 'private var skeleton' 'private var errorCard')
+ha_r215l=$(printf '%s' "$CB" | partA ge - 'contentCard(radius: Radius.cardL)' 'private var errCard' 'private var skeleton' 'private var errorCard')
 if census @e IT "$IT" 'contentCard(radius: Radius.cardS)' ">=$ha_r215s" @e CB "$CB" \
-   'contentCard(radius: Radius.cardL)' ">=$ha_r215l" 'contentCard(radius: Radius.pill)' P @f "$SRC" \
+   'contentCard(radius: Radius.cardL)' ">=$ha_r215l" 'contentCard(radius: cardRadius)' P \
+   'case "s": return Radius.mdImage' P 'case "m": return Radius.cardS' P \
+   'default: return Radius.cardL' P 'contentCard(radius: Radius.pill)' P @f "$SRC" \
    'contentCard\(radius: (22|32|999)\)' AE @f "$BVIEWSALL" 'contentCard\(radius: (22|32|999)\)' AE && [ "$ha_r215s" -gt 1 ] && [ "$ha_r215l" -gt 1 ]; then
-  ok "R21-5 图文/链接/音乐卡面全走 Radius 令牌"
+  ok "R21-5 图文/链接/音乐卡面全走 Radius 令牌（ready 认 cardRadius 派生单点）"
 else
   bad "R21-5 卡面仍有写死半径"
 fi
@@ -1482,10 +1493,14 @@ if census @f "$BVIEWSALL" 'media.preview_unavailable' P '"预览不可用"' A @f
 else
   bad "K22-7 F9 兜底胶囊仍以注记替换 URL"
 fi
-# K22-8 F10：哔哩哔哩副标题抑制全式（来源 ||video 且 URL 含 bilibili/b23.tv）。
+# K22-8 F10：哔哩哔哩副标题抑制全式（来源 == 哔哩哔哩 || type=video 且 URL 平台为
+# bilibili）。改判血统（2026-12-30 卡平台注册表汇合）：URL 分支由 bilibili/b23.tv
+# 子串改认 CardPlatform 注册表 host 后缀判定（hosts 含 bilibili.com/b23.tv 等，
+# 域边界判、子串误伤退役）；锁改认注册表 id 判据 + 旧子串负对照，抑制行为不变。
 if census @e CBK "$CBK" 'private var isBilibili' P 'if !isMusic, isBilibili' P \
-   'cardURL.contains("bilibili")' P 'cardURL.contains("b23.tv")' P; then
-  ok "K22-8 F10 B 站副标题抑制 URL 分支在位"
+   'sourceText == "哔哩哔哩"' P '== "video"' P 'platform(forURL: cardURL)' P \
+   '.id == "bilibili"' P 'cardURL.contains' A; then
+  ok "K22-8 F10 B 站副标题抑制 URL 分支在位（注册表 host 判定）"
 else
   bad "K22-8 F10 B 站副标题抑制仍缺 URL 分支"
 fi
@@ -1576,7 +1591,10 @@ CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWSALL")
 # 硬编清理 A 路：下限认子面集派生（图文占位/行图裁切/图区裁切、链接封面/骨架封面逐面在位）。
 ha_s234i=$(printf '%s' "$IT" | partA ge - 'CornerRect(' 'else if block.fileId != nil' '.frame(width: width, height: height)' 'private var imageArea')
-ha_s234c=$(printf '%s' "$CB" | partA ge - 'CornerRect(' 'private var readyCard' 'private var skeleton')
+# 改判血统（2026-12-30 cardLayout 汇合）：ready 封面子面抽 coverView 单点（row/overlay/
+# top 三布局共用、顶角按布局条件取 cardRadius），锚由 readyCard 改 coverView；
+# 骨架封面锚不变，按位取角行为不变、回退全角裁切仍红（GA77-4 逐点位另锁）。
+ha_s234c=$(printf '%s' "$CB" | partA ge - 'CornerRect(' 'private func coverView' 'private var skeleton')
 if census @f "$TOKENS" 'struct CornerRect: Shape' P @e IT "$IT" 'CornerRect(' ">=$ha_s234i" @e CB "$CB" \
    'CornerRect(' ">=$ha_s234c" @e GB "$GB" '.clipShape(tileCorners(ix, items.count))' P 'tileCorners(ix, 2)' P @f \
    "$HOMEALL" 'clipShape(CornerRect(tl: Radius.grid,' P && [ "$ha_s234i" -gt 1 ] && [ "$ha_s234c" -gt 1 ]; then

@@ -131,16 +131,21 @@ struct CardBlockView: View {
         }
     }
 
+    // 接缝线只挂 top 布局图/文交界（DV90）：
+    // row 封面侧置、overlay 文压图上，均无图下
+    // 文区，bottomSeam 恒假；与顶角取舍解耦，
+    // 不再借 topCorners 代判接缝。
     @ViewBuilder
     private func coverView(
-        ratio: CGFloat, topCorners: Bool
+        ratio: CGFloat, topCorners: Bool,
+        bottomSeam: Bool
     ) -> some View {
         GeometryReader { geo in
             ItemImageView(fileId: nil,
                           urlString: cover,
                           library: library,
                           anchorScope: "link",
-                          bottomSeam: topCorners)
+                          bottomSeam: bottomSeam)
                 .frame(width: geo.size.width,
                        height: geo.size.height)
         }
@@ -157,7 +162,7 @@ struct CardBlockView: View {
                     .padding(.vertical, 4)
                     .background(.black.opacity(0.45),
                                 in: Capsule())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(T.onAccent)
                     .padding(8)
             }
         }
@@ -169,14 +174,14 @@ struct CardBlockView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(onDark ? .white : T.textMain)
+                .foregroundStyle(onDark ? T.onAccent : T.textMain)
                 .lineSpacing(f14 * 0.4)
                 .lineLimit(2)
             if !subtitleText.isEmpty {
                 Text(subtitleText)
                     .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(onDark
-                        ? .white.opacity(0.8)
+                        ? T.onAccent.opacity(0.8)
                         : T.textSecondary)
                     .lineSpacing(f12 * 0.3)
                     .lineLimit(2)
@@ -185,7 +190,7 @@ struct CardBlockView: View {
             if tokens.source == "tail" {
                 sourceRow
                     .foregroundStyle(onDark
-                        ? .white.opacity(0.8)
+                        ? T.onAccent.opacity(0.8)
                         : (tokens.tone == "platform"
                            ? T.accent : T.textSecondary))
                     // 无副题间距协调：标题-来源
@@ -206,7 +211,8 @@ struct CardBlockView: View {
                 HStack(alignment: subtitleText.isEmpty
                     ? .center : .top, spacing: 12) {
                     coverView(ratio: tokens.ratioValue,
-                              topCorners: false)
+                              topCorners: false,
+                              bottomSeam: false)
                         .frame(width: 96)
                         .clipShape(RoundedRectangle(
                             cornerRadius: Radius.mdImage))
@@ -225,7 +231,8 @@ struct CardBlockView: View {
             case "overlay" where !cover.isEmpty:
                 ZStack(alignment: .bottomLeading) {
                     coverView(ratio: tokens.ratioValue,
-                              topCorners: true)
+                              topCorners: true,
+                              bottomSeam: false)
                     LinearGradient(
                         colors: [.clear,
                                  .black.opacity(0.65)],
@@ -239,7 +246,8 @@ struct CardBlockView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if !cover.isEmpty {
                         coverView(ratio: tokens.ratioValue,
-                                  topCorners: true)
+                                  topCorners: true,
+                                  bottomSeam: true)
                     }
                     textBlock(onDark: tokens.tone == "dark")
                         .padding(.horizontal, padH)
