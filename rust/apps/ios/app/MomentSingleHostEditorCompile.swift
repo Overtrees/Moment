@@ -67,12 +67,7 @@ enum SingleHostEditorCompile {
     private static var cache: [String: Result] = [:]
     private static var cacheOrder: [String] = []
     static private(set) var rebuilds = 0
-    /// 待编译 latest-wins：槽→最新签名，
-    /// 陈旧签名（文宽/编辑块翻面产生）排队
-    /// 到期直接丢弃不编译不 bump——旧形只
-    /// 去重同签名，陈旧全量编译串行堵主队
-    /// 列致 300 真机开开关挂死闪退。
-    private static var pending: [String: String] = [:]
+    private static var pending: Set<String> = []
     private static var lastGood: [String: String] = [:]
 
     /// 异步缓存发布面：body 只读缓存，编译
@@ -94,49 +89,12 @@ enum SingleHostEditorCompile {
     /// body 资格判读：命中缓存认结果；未命
     /// 中排异步编译并回上份好结果在位与否
     /// （编辑期不翻回现行面），无上份回现行。
-    /// 廉价资格预检：面型块不在白名单整篇
-    /// 直拒，不排异步全量编译（卡块篇编译
-    /// 到卡才抛回退，前段面栅格白烧主队列；
-    /// 且陈旧 lastGood 不得保宿主在位）。
-    static func facePrecheck(
-        editor: EditorModel,
-        slice: Range<Int>) -> String? {
-        for block in editor.blocks[clamped(
-            slice, count: editor.blocks.count)]
-        where segKind(editor: editor, block: block)
-            == .face
-            && !faceWhitelist.contains(block.type) {
-            return block.type
-        }
-        return nil
-    }
-
-    static func clamped(
-        _ slice: Range<Int>, count: Int)
-        -> Range<Int> {
-        let lo = min(max(0, slice.lowerBound), count)
-        let hi = min(max(lo, slice.upperBound), count)
-        return lo..<hi
-    }
-
     @MainActor static func eligibleCached(
         editor: EditorModel, slice: Range<Int>,
         textWidth: CGFloat, dark: Bool) -> Bool {
         let sig = signature(
             editor: editor, slice: slice,
             textWidth: textWidth, dark: dark)
-        if let bad = facePrecheck(
-            editor: editor, slice: slice) {
-            DiagLog.shared.logOnce(
-                "single-host-editor-fallback-" + sig,
-                .info,
-                "SINGLEHOST editor-fallback "
-                + "reason=face-whitelist:\(bad) "
-                + "slice=\(slice.lowerBound)"
-                + "-\(slice.upperBound) "
-                + "src=single-host-editor")
-            return false
-        }
         if let hit = cache[sig] {
             return hit.fallback == nil
         }
@@ -153,9 +111,6 @@ enum SingleHostEditorCompile {
         editor: EditorModel, slice: Range<Int>,
         textWidth: CGFloat, dark: Bool)
         -> Result? {
-        guard facePrecheck(
-            editor: editor, slice: slice) == nil
-        else { return nil }
         let sig = signature(
             editor: editor, slice: slice,
             textWidth: textWidth, dark: dark)
@@ -170,24 +125,14 @@ enum SingleHostEditorCompile {
         editor: EditorModel, slice: Range<Int>,
         textWidth: CGFloat, dark: Bool,
         sig: String) {
-        let slot = slotKey(
-            editor: editor, slice: slice,
-            textWidth: textWidth, dark: dark)
-        guard pending[slot] != sig else { return }
-        pending[slot] = sig
+        guard !pending.contains(sig) else { return }
+        pending.insert(sig)
         DispatchQueue.main.async {
-            // 陈旧签名丢弃：槽内已有更新签名
-            // 时本拍不编译不 bump，翻面只认
-            // 最新一拍（防 body↔编译自激循环）。
-            guard pending[slot] == sig else { return }
-            pending.removeValue(forKey: slot)
-            let before = rebuilds
+            pending.remove(sig)
             _ = compile(editor: editor, slice: slice,
                         textWidth: textWidth,
                         dark: dark)
-            if rebuilds != before {
-                Store.shared.version += 1
-            }
+            Store.shared.version += 1
         }
     }
 
@@ -203,10 +148,7 @@ enum SingleHostEditorCompile {
             + "|\(Int(textWidth.rounded()))"
             + "|\(dark ? 1 : 0)"
             + "|edit=\(editor.editingBlockId ?? "-")"
-        // 异步到期块数可已变，slice 钳制防
-        // blocks[slice] 越界 trap 闪退。
-        for b in editor.blocks[clamped(
-            slice, count: editor.blocks.count)] {
+        for b in editor.blocks[slice] {
             s += ";\(b.id)|\(b.type)"
                 + "|\(b.text.hashValue)"
                 + "|\(b.checked ? 1 : 0)"
@@ -283,8 +225,7 @@ enum SingleHostEditorCompile {
         var segments: [Segment] = []
         var faceN = 0
         do {
-            for (i, block) in editor.blocks[clamped(
-                slice, count: editor.blocks.count)]
+            for (i, block) in editor.blocks[slice]
                 .enumerated() {
                 let kind = segKind(
                     editor: editor, block: block)

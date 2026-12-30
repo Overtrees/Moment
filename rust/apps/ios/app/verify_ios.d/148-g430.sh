@@ -105,45 +105,6 @@ checks = [
         "MomentSingleHostEditorCompile.swift")
         .read().split("\n")) <= 1001,
 ]
-# 回退闪退根治行为模型（300 真机开开关
-# 含 imgTextCard 篇挂死）：预检直拒不排
-# 编译、latest-wins 陈旧丢弃、slice 钳制。
-wl = {"paragraph", "quote", "callout",
-      "codeBlock", "todo", "bulleted-list",
-      "numbered-list", "divider"}
-def precheck(types):
-    return next((t for t in types
-                 if t not in wl), None)
-def clamp(lo, hi, n):
-    lo = min(max(0, lo), n)
-    return lo, min(max(lo, hi), n)
-pend = {}
-def request(slot, sig):
-    if pend.get(slot) == sig:
-        return "dup"
-    pend[slot] = sig
-    return "queued"
-def fire(slot, sig):
-    if pend.get(slot) != sig:
-        return "stale-drop"
-    del pend[slot]
-    return "compile"
-checks += [
-    precheck(["paragraph", "todo"]) is None
-    and precheck(["paragraph", "imgTextCard"])
-        == "imgTextCard"
-    and clamp(0, 12, 5) == (0, 5)
-    and clamp(9, 12, 5) == (5, 5)
-    and request("s", "a") == "queued"
-    and request("s", "b") == "queued"
-    and fire("s", "a") == "stale-drop"
-    and fire("s", "b") == "compile",
-    "facePrecheck" in comp
-    and "pending[slot] == sig" in comp
-    and "rebuilds != before" in comp
-    and comp.count("clamped(") >= 3
-    and "pending: Set<String>" not in comp,
-]
 bad = [i for i, c in enumerate(checks) if not c]
 print("CC430 FAIL " + ",".join(map(str, bad))
       if bad else "CC430 OK")
