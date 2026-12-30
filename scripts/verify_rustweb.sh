@@ -11310,6 +11310,65 @@ print("✓ §171 主页语义双栏/条目卡网格/详情整页/后台归栏/�
 PYEOF171
 [ $? -ne 0 ] && FAIL=1
 
+echo "§172 Web 运行状态页对齐 iOS 后台任务页（2026-12-30：队列卡点开展开明细/最近·失败筛选默认3条/调用详情/通知开关真门控实发/灵动岛无对应物只标注无假开关；diag_stream_snapshot entries 认 diagEntries 真源归一供数）"
+python3 - <<'PYEOF172'
+import sys
+panel=open("rust/apps/web/plugin-host/panel.js").read()
+host=open("rust/apps/web/plugin-host/host.js").read()
+probe=open("tests/probe_web_plugin_host.mjs").read()
+def audit(panel, host):
+    fail=[]
+    adv=panel.split("function renderAdvanced()")[1].split("root.querySelector(\"[data-act=close]\")")[0]
+    for needle in ('data-act="queue-toggle"','aria-expanded="${advQueueOpen}"',
+                   'data-role="queue-detail"','filterRow("calls-recent"',
+                   'filterRow("calls-failed"','data-act="calls-expand"',
+                   'data-act="call-detail"','data-role="call-detail"',
+                   'data-act="notify-toggle"','data-role="live-unavailable"',
+                   'advFailedOnly ? failed : calls','base.slice(0, 3)'):
+        if needle not in adv: fail.append("advanced 缺 "+needle)
+    # 失败筛选认 isFailure 语义：note_locked 不计失败
+    if 'c.code !== "ok" && c.code !== "note_locked"' not in panel:
+        fail.append("callIsFailure 语义缺失")
+    # 灵动岛只标注：live-unavailable 段内无开关
+    live=adv.split('data-role="live-unavailable"')[1].split("</div>")[0]
+    if "checkbox" in live or "notify-toggle" in live:
+        fail.append("灵动岛假开关残留")
+    # 通知开关真门控：偏好单源+授权+隐藏才实发，旧请求钮退役
+    for needle in ("moment_web_notify_enabled_v1",
+                   "Notification.permission !== \"granted\"",
+                   "!document.hidden","notifyDone(rec.manifest.name"):
+        if needle not in panel: fail.append("notify 门控缺 "+needle)
+    if "notify-ask" in panel:
+        fail.append("旧 notify-ask 残留")
+    # diag entries 真供数：认 diagEntries 归一，不认 snapshot 原始切片
+    snap=host.split("async diag_stream_snapshot")[1].split("async notes_create")[0]
+    if "diagEntries({})" not in snap or "snapshot.diag" in snap:
+        fail.append("diag_stream_snapshot 未认真源")
+    if 'text: e.text.slice(0, 300)' not in snap:
+        fail.append("diag entries 归一形态缺失")
+    return fail
+fail=audit(panel,host)
+muts=[
+  (panel.replace('data-act="queue-toggle"','data-act="queue-static"',1),host),
+  (panel.replace('c.code !== "note_locked"','true',1),host),
+  (panel.replace('data-role="live-unavailable"','data-role="live-unavailable"><input type="checkbox"',1),host),
+  (panel.replace('!document.hidden','true',1),host),
+  (panel,host.replace("const norm = diagEntries({})","const norm = (snapshot.diag || [])",1)),
+]
+for i,(mp,mh) in enumerate(muts):
+    if not audit(mp,mh):
+        fail.append(f"负对照变异{i}未红")
+for needle in ("diag_stream_snapshot entries normalized",
+               "failed filter excludes note_locked",
+               "call detail opens","notify gate closed"):
+    if needle not in probe:
+        fail.append("probe 缺断言 "+needle)
+if fail:
+    print("§172 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §172 运行状态页队列展开/失败筛选/调用详情/通知真门控/灵动岛诚实标注/diag真供数+负对照")
+PYEOF172
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

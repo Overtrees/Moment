@@ -148,6 +148,20 @@ const out = await page.evaluate(async ({ tagAudit, batchTag }) => {
   };
   res.search = await call('notes_search', { query: '正文' });
   res.diagTail = await call('diag_tail', { minLevel: 'warn' });
+  // diag_stream_snapshot entries 真供数：归一
+  // 对象条目（消费方认 e.level/e.text），且
+  // snapshot 无 diag 时回落 LS 当天账不空供。
+  res.diagSnap = await call('diag_stream_snapshot',
+    { limit: 2 });
+  localStorage.setItem('moment_diag_v1', JSON.stringify(
+    ['[11:00:00] INFO ls boot',
+     '[11:00:01 E] ERR ls boom',
+     '[11:00:02 T] TRACE ls trace']));
+  const dLs = H.makeDispatcher(
+    { memos: [], diag: [] }, grants, hooks);
+  res.diagSnapLs = await dLs.call(man,
+    'diag_stream_snapshot', { limit: 100 });
+  localStorage.removeItem('moment_diag_v1');
   res.diagSearch = await call('diag_search',
     { query: 'ERR|slow', regex: true });
   res.exportHtml = await call('export_note',
@@ -668,6 +682,22 @@ await page.evaluate(() => {
     onClose: () => {} });
 });
 await page.click('#mn-plugin-panel [data-nav=advanced]');
+// 队列明细默认收起（同 iOS），点队列卡展开
+// 才见空态；通知开关行在位默认关，灵动岛
+// 只标注不可用无假开关。
+ui.advCollapsed = await page.$(
+    '#mn-plugin-panel [data-role=queue-detail]') === null
+  && await page.$eval(
+    '#mn-plugin-panel [data-act=queue-toggle]',
+    (e) => e.getAttribute('aria-expanded')) === 'false'
+  && await page.$eval(
+    '#mn-plugin-panel [data-act=notify-toggle]',
+    (e) => !e.checked)
+  && await page.$(
+    '#mn-plugin-panel [data-role=live-unavailable] input')
+    === null
+  && (await panelText()).includes('灵动岛');
+await page.click('#mn-plugin-panel [data-act=queue-toggle]');
 ui.advEmpty = await page.$(
     '#mn-plugin-panel [data-role=queue-empty]') !== null
   && await page.$('#mn-plugin-panel [data-role=calls-empty]')
@@ -678,18 +708,61 @@ await page.evaluate(() => {
     JSON.stringify([{ queueId: 'q9', tool: 'notes_list',
       status: 'pending', enqueuedAt: Date.now(),
       expiresAt: Date.now() + 3600000 }]));
-  window.MomentPluginPanel.recordCall('批量打标签',
-    'notes_list', true);
-  window.MomentPluginPanel.openPanel({
+  const P = window.MomentPluginPanel;
+  P.recordCall('批量打标签', 'notes_list', true);
+  P.recordCall('批量打标签', 'notes_create', false,
+    'failed', 12);
+  P.recordCall('批量打标签', 'notes_get', false,
+    'note_locked', 3);
+  P.recordCall('批量打标签', 'notes_search', false,
+    'scope_denied', 5);
+  P.recordCall('批量打标签', 'export_note', true);
+  P.openPanel({
     snapshot: { memos: [] }, lang: 'zh-CN',
     onLog: () => {}, onApply: async () => {},
     onClose: () => {} });
 });
 await page.click('#mn-plugin-panel [data-nav=advanced]');
+// 默认只显最近 3 条 + 全部展开钮；队列明细
+// 收起、点开见四计数与条目。
 ui.advSeeded = (await panelText()).includes('待执行')
   && (await panelText()).includes('批量打标签')
-  && await page.$('#mn-plugin-panel [data-role=queue-empty]')
+  && await page.$$eval(
+    '#mn-plugin-panel [data-act=call-detail]',
+    (els) => els.length) === 3
+  && await page.$('#mn-plugin-panel [data-act=calls-expand]')
+    !== null
+  && await page.$('#mn-plugin-panel [data-role=queue-detail]')
     === null;
+await page.click('#mn-plugin-panel [data-act=queue-toggle]');
+ui.advQueueDetail = await page.$(
+    '#mn-plugin-panel [data-role=queue-detail]') !== null
+  && await page.$('#mn-plugin-panel [data-role=queue-empty]')
+    === null
+  && (await panelText()).includes('队列明细');
+// 失败筛选：failed+scope_denied 两条，
+// note_locked 已拦截不计失败（负对照）。
+await page.click('#mn-plugin-panel [data-act=calls-failed]');
+ui.advFailedOnly = await page.$$eval(
+    '#mn-plugin-panel [data-act=call-detail]',
+    (els) => els.length) === 2
+  && !(await panelText()).includes('已拦截')
+  && await page.$eval(
+    '#mn-plugin-panel [data-act=calls-failed]',
+    (e) => e.getAttribute('aria-pressed')) === 'true';
+// 调用详情：点行展开详情卡（来源/耗时/结果）。
+await page.click('#mn-plugin-panel [data-act=call-detail]');
+ui.advCallDetail = await page.$(
+    '#mn-plugin-panel [data-role=call-detail]') !== null
+  && (await panelText()).includes('调用详情')
+  && (await panelText()).includes('ms');
+// 通知实发门控：偏好关/页面可见一律不发。
+ui.notifyGate = await page.evaluate(() => {
+  localStorage.removeItem(
+    'moment_web_notify_enabled_v1');
+  return window.MomentPluginPanel.notifyDone(
+    'x', 'y') === false;
+});
 await page.evaluate(() => {
   localStorage.removeItem('moment_web_plugin_queue_v1');
   localStorage.removeItem('moment_web_recent_calls_v1');
@@ -815,8 +888,8 @@ for (const lang of ['zh-CN', 'zh-TW', 'en-US', 'ja-JP',
       && text.includes('Other ways to install');
 }
 
-ok('implemented 46 production tools (59-13 test-only)',
-  out.implementedCount === 46);
+ok('implemented 52 production tools (65-13 test-only)',
+  out.implementedCount === 52);
 ok('ops_validate/ops_get_effective/ops_command_preview',
   !!out.opsValidate && !!out.opsEffective
     && !!out.opsPreview);
@@ -857,6 +930,20 @@ ok('diag_tail minLevel warn filters',
     && out.diagTail.entries[0].level === 'warn');
 ok('diag_search regex matches',
   out.diagSearch.totalMatched === 2);
+ok('diag_stream_snapshot entries normalized objects',
+  out.diagSnap.entries.length === 2
+    && out.diagSnap.entries[0].level === 'warn'
+    && out.diagSnap.entries[1].level === 'error'
+    && out.diagSnap.entries[1].text.includes('boom')
+    && out.diagSnap.anomalyCounts.warn === 1
+    && out.diagSnap.anomalyCounts.error === 1
+    && out.diagSnap.ringCount === 3);
+ok('diag_stream_snapshot falls back to LS diag, trace out',
+  out.diagSnapLs.entries.length === 2
+    && out.diagSnapLs.entries[0].text.includes('ls boot')
+    && out.diagSnapLs.entries[1].level === 'error'
+    && !JSON.stringify(out.diagSnapLs.entries)
+      .includes('trace'));
 ok('export_note html from snapshot.html',
   out.exportHtml.format === 'html'
     && out.exportHtml.content === '<h1>甲</h1>');
@@ -994,8 +1081,18 @@ ok('category chips filter store list',
   && ui.chipFilterEmpty && ui.chipFilterAll);
 ok('background queue/calls empty, no automation',
   ui.advEmpty);
+ok('queue detail collapsed + notify switch + live honest',
+  ui.advCollapsed);
 ok('background queue detail + recent calls seeded',
   ui.advSeeded);
+ok('queue detail expands counts and entries',
+  ui.advQueueDetail);
+ok('failed filter excludes note_locked blocked',
+  ui.advFailedOnly);
+ok('call detail opens with source/ms/result',
+  ui.advCallDetail);
+ok('notify gate closed when preference off',
+  ui.notifyGate);
 ok('disable plugin blocks run, enable restores',
   ui.runDisabledWhenOff && ui.runEnabledWhenOn);
 ok('panel strings complete in five languages',

@@ -5,10 +5,12 @@
 // 需跨源隔离）、manifest Ed25519 验签、声明∩授权
 // 权限交集、商店/已安装最小面。
 // 工具注册表与 iOS/relay 四方对账（conformance
-// 脚本实读本文件 REGISTRY 段）；现行实现 48 件
+// 脚本实读本文件 REGISTRY 段）；现行实现 52 件
 // （全部生产工具：首波十件 + 工具分发补齐批 +
 // 本批剩余 20 件 ops/rescue/settings 写/editor
-// 导航/永删/快照恢复），13 件 testOnly 永不实现、
+// 导航/永删/快照恢复 + 宿主四件 plugins_list/
+// plugin_config_get/plugins_run/plugins_manage），
+// 13 件 testOnly 永不实现、
 // 声明即拒。Web 本地真形态：OPS 指令/命令/救援/
 // 设置状态账落 localStorage，两段提交令牌绑参数
 // 哈希 60s 一次性，须宿主执行的动作（清缓存/只
@@ -2851,13 +2853,22 @@
       async diag_stream_snapshot(args) {
         const limit = Math.min(200, Math.max(1,
           args.limit || 100));
-        const entries = (snapshot.diag || [])
-          .slice(-limit);
+        // entries 认 diagEntries 真源（snapshot
+        // 无 diag 时回落 LS 当天账、同 diag_tail）：
+        // 归一 {ts,level,text}、trace 不入、文本
+        // 截 300 同 diag.stream batch；旧认快照
+        // 原始切片致空供/字符串条目消费方全空。
         const norm = diagEntries({})
           .filter((e) => e.level !== "trace");
-        return { entries, droppedDiag: 0,
+        const entries = byteGuard(norm.slice(-limit)
+          .map((e) => ({ ts: e.ts, level: e.level,
+            text: e.text.slice(0, 300) })));
+        return { entries,
+          droppedDiag: Math.max(0,
+            norm.length - DIAG_RING_CAP),
           anomalyCount: entries.filter((e) =>
-            /warn|error/i.test(String(e.level || ""))).length,
+            e.level === "warn"
+              || e.level === "error").length,
           ringCount: Math.min(norm.length, DIAG_RING_CAP),
           ringCap: DIAG_RING_CAP,
           anomalyCounts: {

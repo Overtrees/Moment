@@ -45,6 +45,10 @@
   // 同 iOS bridgePluginShareEnabled）。
   const LS_SHARE = "moment_web_share_enabled_v1";
   const LS_DEV = "moment_web_dev_mode_v1";
+  // 通知偏好（同 iOS notifyPrefKey 默认关）：
+  // 开关开启时请求浏览器授权，实发认偏好∩
+  // 授权∩页面隐藏（可见时结果已在面内呈现）。
+  const LS_NOTIFY = "moment_web_notify_enabled_v1";
   const LANG_CODES = ["zh-CN", "zh-TW", "en-US",
     "ja-JP", "ko-KR"];
   const CATEGORIES = ["all", "ops", "diag",
@@ -124,6 +128,10 @@
       pluginsUpdateBadge: "可更新 {updates}",
       recordsDiag: "记录与诊断",
       advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
+      queueHint: "回前台自动执行 · 点看明细",
+      queueDetail: "队列明细", failedRecords: "失败记录",
+      callDetail: "调用详情", callsShowAll: "全部 {count} 条",
+      recordsGroup: "记录", liveUnavailable: "灵动岛 / 锁屏进度",
       firstCall: "最近：{source} · {tool} · {result}",
       runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", shareMode: "系统分享", sharePerm: "系统分享（由你选择去向）", attPerm: "附件读写（锁定笔记不可读）", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起",  config: "插件配置", configSave: "保存配置", configSaved: "配置已保存", configClear: "清除", configSet: "已设置", configUnset: "未设置", configRequired: "必填", configSecretNote: "密钥只存本机并加密保存，永不同步；同源脚本理论上可读取，请只安装可信插件。插件脚本看不到密钥明文。", configMissing: "必填配置未填写，请先在插件详情中补填。", configInvalid: "配置值不合规，未保存。", },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
@@ -200,6 +208,10 @@
       pluginsUpdateBadge: "可更新 {updates}",
       recordsDiag: "記錄與診斷",
       advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
+      queueHint: "回前景自動執行 · 點看明細",
+      queueDetail: "佇列明細", failedRecords: "失敗記錄",
+      callDetail: "呼叫詳情", callsShowAll: "全部 {count} 條",
+      recordsGroup: "記錄", liveUnavailable: "靈動島 / 鎖屏進度",
       firstCall: "最近：{source} · {tool} · {result}",
       runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", shareMode: "系統分享", sharePerm: "系統分享（由你選擇去向）", attPerm: "附件讀寫（鎖定筆記不可讀）", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起",  config: "外掛設定", configSave: "儲存設定", configSaved: "設定已儲存", configClear: "清除", configSet: "已設定", configUnset: "未設定", configRequired: "必填", configSecretNote: "密鑰只存本機並加密保存，永不同步；同源腳本理論上可讀取，請只安裝可信外掛。外掛腳本看不到密鑰明文。", configMissing: "必填設定未填寫，請先在外掛詳情中補填。", configInvalid: "設定值不合規，未儲存。", },
     "en-US": { title: "Moment Extensions",
@@ -290,6 +302,11 @@
       pluginsUpdateBadge: "{updates} to update",
       recordsDiag: "Records & diagnostics",
       advSummaryQueue: "Queue {pending} pending · {failed} failed",
+      queueHint: "Runs when you return · Tap for details",
+      queueDetail: "Queue details", failedRecords: "Failed calls",
+      callDetail: "Call details", callsShowAll: "All {count}",
+      recordsGroup: "Records",
+      liveUnavailable: "Dynamic Island / Lock Screen progress",
       firstCall: "Latest: {source} · {tool} · {result}",
       runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", shareMode: "System share", sharePerm: "System share (you pick the destination)", attPerm: "Attachment read/write (locked notes unreadable)", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less",  config: "Plugin settings", configSave: "Save settings", configSaved: "Settings saved", configClear: "Clear", configSet: "Set", configUnset: "Not set", configRequired: "Required", configSecretNote: "Secrets are encrypted on this device and never sync. Same-origin scripts could theoretically read them, so only install plugins you trust. Plugin scripts never see secret values.", configMissing: "Required settings are missing. Fill them in the plugin details first.", configInvalid: "Invalid setting value; not saved.", },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
@@ -373,6 +390,11 @@
       pluginsUpdateBadge: "更新 {updates}",
       recordsDiag: "記録と診断",
       advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
+      queueHint: "復帰時に自動実行 · タップで詳細",
+      queueDetail: "キュー詳細", failedRecords: "失敗した呼び出し",
+      callDetail: "呼び出し詳細", callsShowAll: "全{count}件",
+      recordsGroup: "記録",
+      liveUnavailable: "ダイナミックアイランド / ロック画面の進捗",
       firstCall: "最新：{source} · {tool} · {result}",
       runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", shareMode: "システム共有", sharePerm: "システム共有（送信先はあなたが選択）", attPerm: "添付ファイルの読み書き（ロック中のノートは不可）", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる",  config: "プラグイン設定", configSave: "設定を保存", configSaved: "設定を保存しました", configClear: "消去", configSet: "設定済み", configUnset: "未設定", configRequired: "必須", configSecretNote: "シークレットはこの端末に暗号化保存され同期されません。同一オリジンのスクリプトからは理論上読めるため、信頼できるプラグインのみ入れてください。プラグインスクリプトは値を参照できません。", configMissing: "必須設定が未入力です。プラグイン詳細で入力してください。", configInvalid: "設定値が不正なため保存しませんでした。", },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
@@ -453,6 +475,11 @@
       pluginsUpdateBadge: "업데이트 {updates}",
       recordsDiag: "기록 및 진단",
       advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
+      queueHint: "복귀 시 자동 실행 · 눌러서 상세 보기",
+      queueDetail: "대기열 상세", failedRecords: "실패한 호출",
+      callDetail: "호출 상세", callsShowAll: "전체 {count}개",
+      recordsGroup: "기록",
+      liveUnavailable: "다이내믹 아일랜드 / 잠금 화면 진행",
       firstCall: "최근: {source} · {tool} · {result}",
       runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", shareMode: "시스템 공유", sharePerm: "시스템 공유(대상은 직접 선택)", attPerm: "첨부 파일 읽기/쓰기(잠긴 노트는 불가)", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기",  config: "플러그인 설정", configSave: "설정 저장", configSaved: "설정이 저장되었습니다", configClear: "지우기", configSet: "설정됨", configUnset: "설정 안 됨", configRequired: "필수", configSecretNote: "비밀 값은 이 기기에 암호화되어 저장되며 동기화되지 않습니다. 동일 출처 스크립트가 이론상 읽을 수 있으니 신뢰할 수 있는 플러그인만 설치하세요. 플러그인 스크립트는 비밀 값을 볼 수 없습니다.", configMissing: "필수 설정이 비어 있습니다. 플러그인 상세에서 먼저 입력하세요.", configInvalid: "설정 값이 올바르지 않아 저장하지 않았습니다.", },
   };
@@ -568,6 +595,26 @@
       return localStorage.getItem(LS_SHARE) !== "false";
     } catch (_) { return true; }
   };
+  const notifyOn = () => {
+    try {
+      return localStorage.getItem(LS_NOTIFY) === "true";
+    } catch (_) { return false; }
+  };
+  // 完成通知实发单点：偏好关/未授权/页面可见
+  // 一律不发（不假开关）；关闭标签页后无推送
+  // 面，文案如实标注。回是否实发供探针断言。
+  function notifyDone(title, body) {
+    if (!notifyOn()
+        || typeof Notification === "undefined"
+        || Notification.permission !== "granted"
+        || (typeof document !== "undefined"
+          && !document.hidden))
+      return false;
+    try {
+      new Notification(title, { body });
+      return true;
+    } catch (_) { return false; }
+  }
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;",
       '"': "&quot;" }[c]));
@@ -577,10 +624,11 @@
   const cmpSemver = H.pluginStore.compareVersion;
   // 最近调用账（高级记录组单源）：插件运行逐
   // 工具调用与 relay 分发共用此账，上限 50。
-  function recordCall(source, tool, ok, code) {
+  function recordCall(source, tool, ok, code, ms) {
     const calls = load(LS_CALLS, []);
     calls.unshift({ ts: Date.now(), source, tool,
-      ok: !!ok, code: code || (ok ? "ok" : "failed") });
+      ok: !!ok, code: code || (ok ? "ok" : "failed"),
+      ...(typeof ms === "number" ? { ms } : {}) });
     save(LS_CALLS, calls.slice(0, 50));
   }
 
@@ -664,6 +712,12 @@
     let devMode = load(LS_DEV, false) === true;
     let category = "all";
     let categoryOpen = false;
+    // 运行状态面展开态（同 iOS AdvUI）：
+    // 队列明细/失败筛选/调用展开/调用详情。
+    let advQueueOpen = false;
+    let advFailedOnly = false;
+    let advCallsExpanded = false;
+    let advCallDetail = null;
     let storeLoadedAt = 0;
     let storeRefreshing = false;
     // 计数紧缩（与 core count_label 同规则
@@ -1685,10 +1739,10 @@
       `<div style="font-weight:700;font-size:15px">${esc(s)}</div>`;
     // 反向互链行（2026-12-28，与 iOS 同句同
     // 键）：AI 权限卡底句内「应用权限」成链
-    // （accent+下划线+粗体），点按关面板回
-    // 设置扩展卡下应用权限行（通知/定位）。
-    // Web 无独立权限页、设置面扩展行与应用
-    // 权限行同卡相邻，正向互达已成立。
+    // （accent+下划线+粗体），点按关面板并派
+    // moment-open-permissions 直达独立应用
+    // 权限页（main.rs 监听单点）；正向互链句
+    // 在权限页摘要 hero 内开本面板。
     const appPermLink = () => {
       const line = lt("perm.reverse_line",
         "系统权限在应用权限中管理");
@@ -2567,12 +2621,14 @@
       const local = load(LS_CALLS, []).map((c) => ({
         ts: c.ts || 0, source: c.source,
         tool: c.tool, ok: !!c.ok,
-        code: c.code || (c.ok ? "ok" : "failed") }));
+        code: c.code || (c.ok ? "ok" : "failed"),
+        ms: typeof c.ms === "number" ? c.ms : null }));
       const st = relayState();
       const remote = ((st && st.recentCalls) || [])
         .map((c) => ({ ts: c.atMs || 0,
           source: "AI", tool: c.tool,
-          ok: c.code === "ok", code: c.code }));
+          ok: c.code === "ok", code: c.code,
+          ms: typeof c.ms === "number" ? c.ms : null }));
       return [...local, ...remote]
         .sort((a, b) => b.ts - a.ts).slice(0, 50);
     }
@@ -2583,6 +2639,18 @@
         return t.callBlocked;
       return c.ok ? t.callOk : t.callFailed;
     }
+    // 失败筛选认 iOS isFailure：note_locked
+    // 已拦截不计失败。
+    const callIsFailure = (c) =>
+      c.code !== "ok" && c.code !== "note_locked";
+    const callSourceLabel = (c) => c.source === "AI"
+      ? lt("bridge.call_source_ai", "AI")
+      : tf(lt("bridge.call_source_plugin",
+          "{name}"), { name: c.source || "" });
+    const callTime = (ts) => ts
+      ? new Date(ts).toLocaleTimeString([], {
+          hour: "2-digit", minute: "2-digit",
+          hour12: false }) : "";
     function queueCounts() {
       const local = load(LS_QUEUE, []);
       const counts = { pending: 0, done: 0,
@@ -2696,6 +2764,19 @@
     function wireNav(scope) {
       scope.querySelectorAll("[data-nav]").forEach((el) =>
         el.onclick = () => {
+          // 记录与诊断直达宿主 DiagView（同 iOS
+          // 扩展主页 .diag，与应用权限跨链同式：
+          // 关面板派 moment-open-diag，main.rs
+          // 监听单点 nav.go("diag")）；后台任务
+          // 行保留运行状态面（advanced）。
+          if (el.dataset.nav === "diag") {
+            log("plugin diag crosslink src=plugin-panel");
+            root.querySelector("[data-act=close]")
+              ?.click();
+            global.dispatchEvent(new CustomEvent(
+              "moment-open-diag"));
+            return;
+          }
           view = el.dataset.nav; render();
         });
     }
@@ -2865,8 +2946,8 @@
         // 插件卡（插件单入口；天气只在插件详情
         // 配置，无静态假行/独立天气页，无商店/
         // 已安装分入口）与后台任务卡（后台任务
-        // +记录与诊断，均入运行状态面；无自动
-        // 化入口、高级改后台任务）。窄档左后右
+        // 入运行状态面、记录与诊断直达 DiagView，
+        // 同 iOS；无自动化入口）。窄档左后右
         // DOM 序同旧单列序。
         + `</div><div data-home-col="right">`
         + card(
@@ -2884,7 +2965,7 @@
         // 与诊断行无状态文本，同 iOS。
         + card(homeRow("advanced", t.backgroundTask,
               backgroundStatus(), "", "background")
-          + homeRow("advanced", t.recordsDiag, "",
+          + homeRow("diag", t.recordsDiag, "",
               "", "records", true))
         + `</div></div>`;
       wireNav(bodyEl);
@@ -2899,6 +2980,8 @@
         log("plugin app-perm crosslink src=plugin-panel");
         root.querySelector("[data-act=close]")
           ?.click();
+        global.dispatchEvent(new CustomEvent(
+          "moment-open-permissions"));
       };
       const capBtn = bodyEl.querySelector(
         "[data-act=cap-adjust]");
@@ -4056,10 +4139,12 @@
             resultEl.textContent += "\n"
               + side.notes.join("\n");
         }
+        notifyDone(rec.manifest.name, t.callOk);
         return out;
       } catch (ex) {
         recordCall(rec.manifest.name, "plugin_run",
           false, ex.code || "failed");
+        notifyDone(rec.manifest.name, t.callFailed);
         if (!runOpts.quiet) showResult(errText(ex));
         throw ex;
       }
@@ -4312,63 +4397,258 @@
         };
       }
     }
+    // 运行状态页（对齐 iOS 后台任务页）：
+    // 左队列卡点开展开明细（四计数+本地条
+    // 目）、右通知开关行+记录组（最近/失败
+    // 筛选、默认 3 条、点行看调用详情）。
+    // 自动化（快捷指令）与灵动岛 Web 无对应
+    // 物：不设假行/假开关，灵动岛只标注不可
+    // 用。通知开关认偏好单源，开启请求授权，
+    // 实发认 notifyDone 门控。
     function renderAdvanced() {
       const { counts, local } = queueCounts();
       const calls = mergedCalls();
+      const failed = calls.filter(callIsFailure);
+      const base = advFailedOnly ? failed : calls;
+      const shown = advCallsExpanded
+        ? base : base.slice(0, 3);
+      const total = counts.pending + counts.done
+        + counts.failed + counts.expired;
       const statusLabel = { pending: t.queuePending,
         done: t.queueDone, failed: t.queueFailed,
         expired: t.queueExpired };
-      const queueDetail = local.length
-        ? local.slice().reverse().map((e) =>
-          `<div style="font-size:13px;padding:6px 0;
-              border-bottom:.5px solid rgba(128,128,128,.25)">
-            ${esc(toolLabel(e.tool || ""))}
-            · ${esc(statusLabel[e.status] || e.status || "")}
-            ${e.enqueuedAt ? " · " + esc(new Date(
-              e.enqueuedAt).toLocaleString()) : ""}
-          </div>`).join("")
-        : `<div data-role="queue-empty" style="opacity:.7;
-            padding:8px 0">${esc(t.queueEmpty)}</div>`;
+      const queueLine = total > 0
+        ? tf(lt("bridge.adv_queue_line",
+            t.advSummaryQueue), counts)
+        : lt("bridge.queue_empty", t.queueEmpty);
+      const countRow = (key, fallback, n) =>
+        `<div style="display:flex;padding:6px 0;
+            border-bottom:.5px solid var(--border-color)">
+          <span style="flex:1">${esc(lt(key, fallback))}</span>
+          <strong>${n}</strong></div>`;
+      const queueDetail = !advQueueOpen ? ""
+        : `<div data-role="queue-detail"
+              style="margin-top:12px">`
+          + head(lt("bridge.queue_detail_title",
+              t.queueDetail))
+          + (total > 0
+            ? countRow("bridge.queue_pending",
+                t.queuePending, counts.pending)
+              + countRow("bridge.queue_done",
+                  t.queueDone, counts.done)
+              + countRow("bridge.queue_failed",
+                  t.queueFailed, counts.failed)
+              + countRow("bridge.queue_expired",
+                  t.queueExpired, counts.expired)
+            : `<div data-role="queue-empty" style="opacity:.7;
+                padding:8px 0">${esc(t.queueEmpty)}</div>`)
+          + local.slice().reverse().map((e) =>
+            `<div style="font-size:13px;padding:6px 0;
+                border-bottom:.5px solid var(--border-color)">
+              ${esc(toolLabel(e.tool || ""))}
+              · ${esc(statusLabel[e.status]
+                  || e.status || "")}
+              ${e.enqueuedAt ? " · " + esc(new Date(
+                e.enqueuedAt).toLocaleString()) : ""}
+            </div>`).join("")
+          + note(t.queueNote) + `</div>`;
       const notifyPerm = typeof Notification !== "undefined"
         ? Notification.permission : "denied";
-      // 后台任务面（条10）：显式归栏左队列、
-      // 右通知+最近调用，宽档双列、窄档单列
-      // 序不变，空态卡常驻；无自动化卡。
+      const filterRow = (act, title, meta, pressed) =>
+        `<button type="button" data-act="${act}"
+            aria-pressed="${pressed}"
+            style="display:flex;width:100%;gap:10px;
+              align-items:center;padding:12px 0;border:0;
+              border-bottom:.5px solid var(--border-color);
+              background:none;color:inherit;font:inherit;
+              text-align:left;cursor:pointer">
+          <strong style="flex:1;font-size:15px">
+            ${esc(title)}</strong>
+          <span style="opacity:.65;font-size:13px">
+            ${esc(meta)}</span></button>`;
+      const callRow = (c, i) =>
+        `<button type="button" data-act="call-detail"
+            data-call-idx="${i}"
+            style="display:block;width:100%;padding:10px 0;
+              border:0;border-bottom:.5px solid
+              var(--border-color);background:none;
+              color:inherit;font:inherit;text-align:left;
+              cursor:pointer">
+          <span style="display:flex;gap:8px;
+              align-items:baseline">
+            <span style="flex:1;font-size:13px">
+              ${esc(toolLabel(c.tool))}</span>
+            <strong style="font-size:12px;color:${
+              c.code === "ok" ? "var(--icon-safe)"
+              : c.code === "note_locked" ? "inherit"
+              : "var(--icon-warn)"}">
+              ${esc(callResultLabel(c))}</strong>
+            <span style="opacity:.65;font-size:12px">
+              ${esc(callTime(c.ts))}</span></span>
+          <span style="display:block;opacity:.65;
+              font-size:12px;margin-top:2px">
+            ${esc(callSourceLabel(c)
+              + (c.ms !== null ? " · " + c.ms + "ms" : "")
+              + (devMode ? " · " + c.code : ""))}</span>
+        </button>`;
+      const detailLine = (a, b) =>
+        `<div style="display:flex;gap:10px;padding:6px 0">
+          <span style="flex:1;font-size:13px">${esc(a)}</span>
+          <strong style="font-size:13px;opacity:.75">
+            ${esc(b)}</strong></div>`;
+      const dc = advCallDetail;
+      const detailHtml = !dc ? ""
+        : card(`<div data-role="call-detail">
+            <div style="display:flex;align-items:center">
+              <span style="flex:1">${head(lt(
+                "bridge.adv_call_detail", t.callDetail))}</span>
+              <button type="button"
+                  data-act="call-detail-close">
+                ${esc(lt("bridge.calls_show_less",
+                  t.collapse))}</button></div>`
+          + detailLine(toolLabel(dc.tool),
+              callResultLabel(dc))
+          + detailLine(callSourceLabel(dc),
+              dc.ms !== null ? dc.ms + "ms" : "")
+          + detailLine(dc.ts
+              ? new Date(dc.ts).toLocaleString() : "",
+              devMode ? dc.code : "")
+          + `</div>`);
+      // 显式归栏左队列、右通知+记录，宽档双
+      // 列、窄档单列序不变，空态卡常驻。
       bodyEl.innerHTML = backBtn()
         + `<div class="mn-cols" data-role="advanced-cols">`
         + `<div data-advanced-col="left">`
-        + card(head(t.queueTitle)
-          + note(tf(t.advSummaryQueue, counts)
-            + " · " + t.queueDone + " " + counts.done
-            + " · " + t.queueExpired + " " + counts.expired)
-          + queueDetail + note(t.queueNote))
+        + card(`<button type="button"
+              data-act="queue-toggle"
+              aria-expanded="${advQueueOpen}"
+              style="display:block;width:100%;padding:0;
+                border:0;background:none;color:inherit;
+                font:inherit;text-align:left;cursor:pointer">
+            <span style="display:flex;gap:8px;
+                align-items:center">
+              <span style="width:9px;height:9px;
+                border-radius:50%;flex:none;background:${
+                  counts.failed > 0
+                    ? "var(--icon-warn)"
+                    : "var(--icon-safe)"}"></span>
+              <strong style="flex:1;font-size:16px">
+                ${esc(queueLine)}</strong>
+              <span aria-hidden="true">${advQueueOpen
+                ? "▾" : "▸"}</span></span>
+            ${note(lt("bridge.adv_queue_hint",
+              t.queueHint))}</button>`
+          + queueDetail)
         + `</div><div data-advanced-col="right">`
-        + card(head(t.notifyTitle) + note(t.notifyNote)
-          + note(notifyPerm === "granted"
-            ? t.notifyGranted
-            : notifyPerm === "denied"
-              ? t.notifyDenied : t.notifyDefault)
-          + (notifyPerm === "default"
-            ? `<button data-act="notify-ask"
-                style="margin-top:8px">${esc(t.notifyAsk)}</button>`
-            : ""))
-        + card(head(t.recentCalls)
-          + (calls.length ? calls.map((c) =>
-            `<div style="font-size:13px;padding:6px 0;
-                border-bottom:.5px solid rgba(128,128,128,.25)">
-              ${esc(c.source)} · ${esc(toolLabel(c.tool))}
-              · ${esc(callResultLabel(c))}
-              <span style="opacity:.6"> · ${esc(new Date(
-                c.ts).toLocaleString())}</span>
-            </div>`).join("")
-            : `<div data-role="calls-empty" style="opacity:.7;
-                padding:8px 0">${esc(t.callsEmpty)}</div>`))
+        + card(head(lt("bridge.adv_notify_group",
+              t.notifyTitle))
+          + `<div data-role="notify-row"
+              style="display:flex;align-items:center;
+                gap:10px;padding:12px 0">
+            <span style="flex:1">
+              <strong>${esc(lt("bridge.notify",
+                t.notifyTitle))}</strong>
+              ${note(lt("bridge.adv_notify_note",
+                t.notifyNote))}
+              ${note(notifyPerm === "granted"
+                ? t.notifyGranted
+                : notifyPerm === "denied"
+                  ? t.notifyDenied : t.notifyDefault)}
+            </span>
+            <input type="checkbox" data-act="notify-toggle"
+              data-safety="moment.safety.config"
+              aria-label="${esc(t.notifyTitle)}"
+              ${notifyOn() ? "checked" : ""}>
+          </div>`
+          + `<div data-role="live-unavailable"
+              style="padding:12px 0;border-top:.5px solid
+                var(--border-color);opacity:.65;
+                font-size:13px">
+            ${esc(lt("bridge.adv_live",
+                t.liveUnavailable)
+              + " · " + t.opUnavailable)}</div>`)
+        + card(head(lt("bridge.adv_records",
+              t.recordsGroup))
+          + filterRow("calls-recent",
+              lt("bridge.recent_calls", t.recentCalls),
+              calls.length ? callTime(calls[0].ts) : "",
+              !advFailedOnly)
+          + filterRow("calls-failed",
+              lt("bridge.adv_failed_records",
+                t.failedRecords),
+              String(failed.length), advFailedOnly)
+          + (!calls.length
+            ? `<div data-role="calls-empty" style="opacity:.7;
+                padding:8px 0">${esc(t.callsEmpty)}</div>`
+            : shown.map(callRow).join("")
+              + (base.length > 3
+                ? `<button type="button"
+                      data-act="calls-expand"
+                      aria-expanded="${advCallsExpanded}"
+                      style="display:block;padding:10px 0;
+                        border:0;background:none;
+                        color:var(--color-accent-fg);
+                        font:inherit;font-weight:700;
+                        font-size:13px;cursor:pointer">
+                    ${esc(advCallsExpanded
+                      ? lt("bridge.calls_show_less",
+                          t.collapse)
+                      : tf(lt("bridge.calls_show_all",
+                          t.callsShowAll),
+                          { count: base.length }))}
+                  </button>` : "")))
+        + detailHtml
         + `</div></div>`;
       wireNav(bodyEl);
-      const ask = bodyEl.querySelector("[data-act=notify-ask]");
-      if (ask) ask.onclick = async () => {
-        try { await Notification.requestPermission(); }
-        catch (_) {}
+      bodyEl.querySelector("[data-act=queue-toggle]")
+        .onclick = () => {
+          advQueueOpen = !advQueueOpen;
+          renderAdvanced();
+        };
+      bodyEl.querySelector("[data-act=notify-toggle]")
+        .onchange = async (el) => {
+          const on = el.target.checked;
+          save(LS_NOTIFY, on);
+          log("plugin notify " + (on ? "on" : "off")
+            + " src=plugin-panel");
+          // 开启认系统授权请求（同 iOS
+          // setNotifyEnabled），回调后重读呈现。
+          if (on && typeof Notification !== "undefined"
+              && Notification.permission === "default") {
+            try {
+              await Notification.requestPermission();
+            } catch (_) {}
+          }
+          renderAdvanced();
+        };
+      bodyEl.querySelector("[data-act=calls-recent]")
+        .onclick = () => {
+          advFailedOnly = false;
+          advCallsExpanded = !advCallsExpanded;
+          renderAdvanced();
+        };
+      bodyEl.querySelector("[data-act=calls-failed]")
+        .onclick = () => {
+          advFailedOnly = true;
+          advCallsExpanded = true;
+          renderAdvanced();
+        };
+      const expandBtn = bodyEl.querySelector(
+        "[data-act=calls-expand]");
+      if (expandBtn) expandBtn.onclick = () => {
+        advCallsExpanded = !advCallsExpanded;
+        renderAdvanced();
+      };
+      bodyEl.querySelectorAll("[data-act=call-detail]")
+        .forEach((el) => el.onclick = () => {
+          advCallDetail = shown[+el.dataset.callIdx]
+            || null;
+          renderAdvanced();
+        });
+      const detailClose = bodyEl.querySelector(
+        "[data-act=call-detail-close]");
+      if (detailClose) detailClose.onclick = () => {
+        advCallDetail = null;
         renderAdvanced();
       };
     }
@@ -4494,6 +4774,7 @@
             await opts.onApply(side.memos, [],
               baseMemos);
           showResult(out.results);
+          notifyDone(t.backgroundTask, t.opDone);
           if (side.notes.length)
             resultEl.textContent += "\n"
               + side.notes.join("\n");
@@ -4530,5 +4811,6 @@
     }
     return root;
   }
-  global.MomentPluginPanel = { openPanel, recordCall };
+  global.MomentPluginPanel = { openPanel, recordCall,
+    notifyDone };
 })(window);
