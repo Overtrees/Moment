@@ -2,9 +2,14 @@
 # 判别原型（方案 §10）：双键默认关、资格
 # 三重+整篇回退、TK2 显式构造、逐型分发
 # 齐、ABBA 序、表面重捕获、会话行字段。
+# 2026-12-30 改判（295 真机判读红）：folding
+# callout 按面降级入附件不再整篇回退，驱动
+# 回退臂认回退宿主滚动面不 abort。
 # 负对照：触 .layoutManager 即红、原型面
 # 混入 LazyVStack/ScrollView 即红、资格
-# 放宽非种子即红；行为模型带旧形态对照。
+# 放宽非种子即红、folding 整篇回退旧形态
+# 即红、驱动原型臂只认原型面即红；行为模
+# 型带旧形态对照。
 echo "[423] 单宿主判别原型双键默认关+资格整篇回退+TK2显式+ABBA（负对照：layoutManager/Lazy混入/非种子放宽即红）"
 ord423=$(python3 - <<'PYEOF'
 def code(p):
@@ -34,6 +39,49 @@ elig_ok = eligible(True, "mix", False, None) \
 # 负对照：放宽非种子必异。
 elig_neg = eligible(True, "other", False, None) \
     is False
+
+# ── 行为模型：folding callout 面降级 ──
+# 默认开合认 MdCalloutView 初值：无符展开、
+# "+" 展开含正文、"-" 收起只标题；三态皆
+# 入附件不整篇回退（旧门 folding 非空即
+# fallback=callout-folding 为负对照形态）。
+def callout_face(folding):
+    return {"in_face": True,
+            "body": folding != "-",
+            "chevron": folding is not None}
+fold_ok = callout_face(None) == {
+        "in_face": True, "body": True,
+        "chevron": False} \
+    and callout_face("+") == {
+        "in_face": True, "body": True,
+        "chevron": True} \
+    and callout_face("-") == {
+        "in_face": True, "body": False,
+        "chevron": True}
+def old_folding_gate(folding):
+    return "callout-folding" \
+        if folding is not None else None
+fold_neg = old_folding_gate("-") is not None \
+    and callout_face("-")["in_face"]
+
+# ── 行为模型：驱动回退宿主捕获 ──
+# 原型臂：原型面在席认原型面，回退无原型
+# 面认回退宿主面，两面皆缺才无面（有界
+# abort）；旧形只认原型面回退必无面。
+def capture(proto_arm, proto_sv, host_sv):
+    if proto_arm and proto_sv:
+        return "proto"
+    return "host" if host_sv else None
+cap_ok = capture(True, True, True) == "proto" \
+    and capture(True, False, True) == "host" \
+    and capture(False, False, True) == "host" \
+    and capture(True, False, False) is None
+def old_capture(proto_arm, proto_sv, host_sv):
+    if proto_arm:
+        return "proto" if proto_sv else None
+    return "host" if host_sv else None
+cap_neg = old_capture(True, False, True) is None \
+    and capture(True, False, True) == "host"
 
 # ── 行为模型：ABBA 序 ──
 def abba(cycles):
@@ -70,7 +118,9 @@ lazy_neg = not lazy_detector(
     proto + "\nLazyVStack { }")
 
 checks = [
-    elig_ok and elig_neg and abba_ok and cold_ok,
+    elig_ok and elig_neg and abba_ok and cold_ok
+    and fold_ok and fold_neg
+    and cap_ok and cap_neg,
     tk1_ok and tk1_neg and lazy_ok and lazy_neg,
     # 双键默认关：键单源+@AppStorage 默认
     # false+桥白名单/分支/错误串
@@ -126,14 +176,23 @@ checks = [
     and "InlineDerive.buildBlock" in compile_
     and "TodoGeom.textStart" in compile_
     and "headIndent" in compile_,
-    # 回退枚举齐：folding/自然宽/Image/
-    # Footnotes/未知/非 paragraph 整篇回退
-    # + Diag SINGLEHOST fallback 带 src
+    # 回退枚举齐：自然宽/Image/Footnotes/
+    # 未知/非 paragraph 整篇回退 + Diag
+    # SINGLEHOST fallback 带 src；folding
+    # 面降级（整篇回退旧门零残留、默认开合
+    # 认 folding != "-"、foldingN 入账、
+    # 面 chevron 双向字形）
     all(r in compile_ for r in (
-        "callout-folding", "code-wide",
+        "code-wide",
         "table-wide", "math-wide", '"image"',
         '"footnotes"', "unknown:",
         "non-paragraph:"))
+    and "callout-folding" not in compile_
+    and 'folding == "-"' in compile_
+    and "foldingN += 1" in compile_
+    and "folding: folding" in compile_
+    and "Icons.chevronDown" in face
+    and "Icons.chevronUp" in face
     and "SINGLEHOST fallback reason=" in compile_
     and "src=single-host-proto" in compile_,
     # math pending 占位 28 记账不回退+
@@ -158,17 +217,26 @@ checks = [
     and "singleHostMode" in arm
     and "adjustedContentInset" in arm,
     # 表面逐会话重捕获：pending 登记+登记
-    # 表认原型面、跑完/abort 强制关 proto
+    # 表认原型面、回退认回退宿主（重捕获
+    # 单点落定/tick 同认）、编译账登记单点
+    # 资格判当拍入账、跑完/abort 关 proto
     "noteSurface(host: host)" in arm
     and "pendingSurface" in arm
     and "SingleHostRegistry.shared" in arm
+    and "func recaptureSurface()" in arm
+    and arm.count("recaptureSurface()") >= 3
+    and "HostScroll.view(from: pendingHost)" in arm
+    and "func noteCompile(" in proto
+    and proto.count("noteCompile(result)") >= 2
+    and '"fallback"' in proto
     and arm.count("setProto(false)") >= 2,
     # 会话行字段齐+churnGate=na-proto+
     # entryBlockMs 同报
     all(f in arm for f in (
         "proto=", "hostKind=", "tk2=",
         "viewportLen=", "contentH=", "faceN=",
-        "attrLen=", "mathPending=", "rebuilds=",
+        "attrLen=", "mathPending=", "foldingN=",
+        "rebuilds=",
         "fallback=", "na-proto",
         "entryBlockMs=")),
     # 单文件行数 ≤1000（新三文件+改动面）

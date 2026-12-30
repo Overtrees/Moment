@@ -8,11 +8,17 @@
 // 栅格附件（MomentSingleHostFace）。
 // 整篇回退（不分型半入）：任一型别资格不
 // 过整篇回退现行并记 Diag SINGLEHOST
-// fallback reason——folding callout、代码/
-// 表格/公式自然宽超文宽（原型不带面内横
-// 滚）、Image 段、Footnotes、未知型、非
-// paragraph 块。math pending 占位 28 记
-// mathPending、不计回退门（就绪后认
+// fallback reason——代码/表格/公式自然宽
+// 超文宽（原型不带面内横滚）、Image 段、
+// Footnotes、未知型、非 paragraph 块。
+// folding callout 按面降级入栅格附件（295
+// 真机判读红根治：studio 含 folding 致整篇
+// 回退、原型臂无面可滚）：认 MdCalloutView
+// 默认开合态（"-" 收起只标题、"+" 展开含
+// 正文，均带 chevron），只读原型不承开合
+// 点按（同待办勾选栅格口径），foldingN 入
+// 会话行证面降级非整篇跳过。math pending
+// 占位 28 记 mathPending、不计回退门（就绪后认
 // MathImageStore 版本重编译换真面）。
 // 段距：块间段前距 6、MD 子块间 6、标题
 // 额外顶距同现行 headingExtraTop（11/8/6/
@@ -25,6 +31,7 @@ enum SingleHostCompile {
         var attr: NSAttributedString
         var faceN: Int
         var mathPending: Int
+        var foldingN: Int
         var needsMath: Bool
         /// 非 nil = 整篇回退原因（attr 为空）。
         var fallback: String?
@@ -37,6 +44,7 @@ enum SingleHostCompile {
         let dark: Bool
         var faceN = 0
         var mathPending = 0
+        var foldingN = 0
         var needsMath = false
         init(editor: EditorModel,
              textWidth: CGFloat, dark: Bool) {
@@ -134,6 +142,7 @@ enum SingleHostCompile {
                 attr: NSAttributedString(),
                 faceN: ctx.faceN,
                 mathPending: ctx.mathPending,
+                foldingN: ctx.foldingN,
                 needsMath: ctx.needsMath,
                 fallback: f.reason)
         } catch {
@@ -141,6 +150,7 @@ enum SingleHostCompile {
                 attr: NSAttributedString(),
                 faceN: ctx.faceN,
                 mathPending: ctx.mathPending,
+                foldingN: ctx.foldingN,
                 needsMath: ctx.needsMath,
                 fallback: "unknown-error")
         }
@@ -149,6 +159,7 @@ enum SingleHostCompile {
         }
         return Result(attr: out, faceN: ctx.faceN,
                       mathPending: ctx.mathPending,
+                      foldingN: ctx.foldingN,
                       needsMath: ctx.needsMath,
                       fallback: nil)
     }
@@ -286,27 +297,34 @@ enum SingleHostCompile {
                     dark: ctx.dark),
                 alignment: .left)
         case "Callout":
-            // folding 交互面原型不承：整篇回退
-            // 不半入（开合态无单串对应物）。
-            guard lv["folding"] == nil else {
-                throw Fallback(
-                    reason: "callout-folding")
-            }
+            // folding 按面降级入附件：默认开合
+            // 态认 MdCalloutView.isOpen 初值
+            // （folding != "-" 展开），收起态
+            // 正文不编译不入面（与现行收起呈
+            // 现同账），展开态正文全入；开合
+            // 点按只读原型不承。整篇回退旧门
+            // 已删——单面交互缺口不得否决整篇
+            // 单宿主判别（295 studio 实证）。
+            let folding = lv["folding"] as? String
+            if folding != nil { ctx.foldingN += 1 }
             let rawTitle = lv["title"] as? String
                 ?? ""
             let title = rawTitle.hasPrefix(
                 "md.callout.")
                 ? Lang.t(rawTitle) : rawTitle
-            let inner = try compileRaws(
-                lv["blocks"] as? [Any] ?? [],
-                block: block, baseSize: 14,
-                quoteDepth: quoteDepth, ctx: ctx)
+            let inner = folding == "-"
+                ? NSAttributedString()
+                : try compileRaws(
+                    lv["blocks"] as? [Any] ?? [],
+                    block: block, baseSize: 14,
+                    quoteDepth: quoteDepth, ctx: ctx)
             ctx.faceN += 1
             return faceSegment(
                 SingleHostFace.callout(
                     style: lv["style"] as? String
                         ?? "note",
                     title: title, inner: inner,
+                    folding: folding,
                     textWidth: ctx.textWidth,
                     dark: ctx.dark),
                 alignment: .left)

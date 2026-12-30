@@ -414,6 +414,29 @@ final class ScrollArmMeasure: NSObject {
         }
     }
 
+    /// 逐会话重捕获单点（落定拍与 tick 重
+    /// 试同认）：原型臂认登记表/pending 原
+    /// 型面；编译整篇回退时原型面不入席、
+    /// 现行面在席，认 pending 宿主沿链的
+    /// 回退宿主滚动面滚（295 判读红：旧形
+    /// 原型臂只认原型面，fallback 臂
+    /// svFound=0 有界 abort，ABBA 整轮作
+    /// 废）。回退会话行认 fallback/hostKind
+    /// =fallback 分账，不冒充原型帧账。现
+    /// 行臂认 pending 宿主沿链。陈旧面不
+    /// 跨臂复用：登记表面已 dismantle 清空。
+    private func recaptureSurface()
+        -> UIScrollView? {
+        if currentProto,
+           let proto = SingleHostRegistry.shared
+               .surface ?? pendingSurface,
+           proto.window != nil {
+            return proto
+        }
+        return HostScroll.view(from: pendingHost)
+            ?? HostScroll.view(from: host)
+    }
+
     private func finishAll() {
         if singleHostMode {
             // 跑完强制关 proto+measure 双键，
@@ -485,17 +508,7 @@ final class ScrollArmMeasure: NSObject {
             appearMd0 = ScrollPerfBuckets
                 .cumulative("mdPreviewAppear")
             if singleHostMode {
-                // 逐会话重捕获：认落定期内
-                // onAppear 登记的新面（原型面
-                // 直认登记表/pending，现行面认
-                // pending 宿主沿链），陈旧面不
-                // 跨臂复用。
-                scrollView = currentProto
-                    ? (SingleHostRegistry.shared
-                           .surface ?? pendingSurface)
-                    : (HostScroll.view(
-                           from: pendingHost)
-                       ?? HostScroll.view(from: host))
+                scrollView = recaptureSurface()
             } else if scrollView == nil {
                 scrollView =
                     HostScroll.view(from: host)
@@ -567,7 +580,9 @@ final class ScrollArmMeasure: NSObject {
         defer { lastTs = l.timestamp }
         guard lastTs > 0 else { return }
         if scrollView == nil {
-            scrollView = HostScroll.view(from: host)
+            scrollView = singleHostMode
+                ? recaptureSurface()
+                : HostScroll.view(from: host)
         }
         guard let sv = scrollView,
               sv.window != nil else {
@@ -679,10 +694,15 @@ final class ScrollArmMeasure: NSObject {
                 + "hostKind=\(snap.hostKind) "
                 + "tk2=\(snap.tk2) "
                 + "viewportLen=\(snap.viewportLen) "
-                + "contentH=\(snap.contentH) "
+                // 回退宿主无原型面账：contentH
+                // 认实滚面 range+viewH（同现行
+                // 臂口径），不记 0 冒充空篇。
+                + "contentH="
+                + "\(snap.tk2 == 1 ? snap.contentH : Int(range + viewHCache)) "
                 + "faceN=\(snap.faceN) "
                 + "attrLen=\(snap.attrLen) "
                 + "mathPending=\(snap.mathPending) "
+                + "foldingN=\(snap.foldingN) "
                 + "rebuilds="
                 + "\(SingleHostCompile.rebuilds - rebuilds0) "
                 + "fallback=\(snap.fallback) "
@@ -691,6 +711,7 @@ final class ScrollArmMeasure: NSObject {
             + "viewportLen=-1 "
             + "contentH=\(Int(range + viewHCache)) "
             + "faceN=0 attrLen=0 mathPending=0 "
+            + "foldingN=0 "
             + "rebuilds=0 fallback=- "
     }
     private var viewHCache: CGFloat = 0
