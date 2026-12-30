@@ -599,9 +599,14 @@ enum SingleHostCompile {
                         .foregroundColor: T.textMainUI,
                     ]))
             }
-            seg.append(NSAttributedString(
-                string: "\t",
-                attributes: [.font: base]))
+            // 待办标记附件宽恒 = textStart，
+            // 后随 tab 跳过文起点吞正文（开
+            // 态截图实证），只非任务加 tab。
+            if checked == nil {
+                seg.append(NSAttributedString(
+                    string: "\t",
+                    attributes: [.font: base]))
+            }
             let body = try nativeSegs(
                 item["segs"] as? [Any] ?? [],
                 base: base, block: block, ctx: ctx)
