@@ -8,8 +8,9 @@
 // 外层 ScrollView 系统不自动揭示光标
 // （外查已证），自研只剩认光标矩形一
 // 件事：光标行向下扩作 target（点击
-// 定位下方 2 行、组字态下方 1 行，
-// 令牌 revealBelowLines 单源）
+// 定位手机下方 1 行、Duo/iPad 大屏
+// 2 行，组字态恒 1 行，令牌
+// revealBelowLines 单源）
 // （marked 全域不入账，见下）。band 账/target 扩张/坐标守
 // 卫拒绝/重试耗尽/atLimit 豁免/动画合
 // 并等补丁层全删（清单见 v2.2 账）。
@@ -45,22 +46,31 @@ extension EditorView {
 
     /// 下方留白行数令牌单源（横竖/单双
     /// 栏同机制、形态差只认此几何量）：
-    /// 点击定位下方 2 行（2026-12-29
-    /// 裁定，免手动滚动点下一行）；组字
-    /// 态下方 1 行（2026-12-30 裁定，
-    /// 超长组字光标行下方保一行高、输入
-    /// /组字行始终在可视区即可）。
+    /// 组字态恒下方 1 行（2026-12-30
+    /// 裁定，超长组字光标行下方保一行
+    /// 高、输入/组字行始终在可视区即
+    /// 可）；点击定位手机（含 Duo 折
+    /// 叠）下方 1 行、Duo 展开/iPad 等
+    /// 大屏下方 2 行（2026-12-30 19:49
+    /// 裁定，修正 12-29 全形态 2 行）。
+    /// large 认 DuoChrome.twoPaneForm
+    /// 形态单源（.duoPad），禁散布宽高
+    /// 谓词。Web 无此令牌（系统
+    /// scrollIntoView nearest），无同病。
     static func revealBelowLines(
-        composing: Bool
-    ) -> CGFloat { composing ? 1 : 2 }
+        composing: Bool, large: Bool
+    ) -> CGFloat {
+        composing || !large ? 1 : 2
+    }
 
     /// 光标揭示单点（单列/flow/双栏同一
     /// 机制，形态差只认几何）：键盘在位时
     /// 把真带（页眉坞底..键盘顶-胶囊带）
     /// 写进 contentInset 单账，系统可见面
     /// 与真带重合；target=光标行向下扩
-    /// revealBelowLines 行（点击 2/组字
-    /// 1），scrollRectToVisible
+    /// revealBelowLines 行（组字恒 1、
+    /// 点击手机 1/大屏 2），
+    /// scrollRectToVisible
     /// 最小滚动一次落位：带上点按顶对齐
     /// 光标顶=带顶，带下/组字折行底对齐
     /// 光标底+留白行=带底，带内系统不滚。
@@ -209,9 +219,9 @@ extension EditorView {
         guard visH > 0 else { return }
         let lineH = max(rect.height, 1)
         // target 分源单账（2026-12-29 291
-        // 真机两缺陷同根）：点击认光标行+
-        // 下方 2 行、组字认光标行+下方 1
-        // 行（revealBelowLines 令牌），
+        // 真机两缺陷同根）：光标行+下方留
+        // 白行（revealBelowLines 令牌按
+        // 组字态+形态派生），
         // marked 全域矩形
         // 不入 target——整高入账时系统最小
         // 滚动按整高对齐，超长组字光标被推
@@ -223,9 +233,12 @@ extension EditorView {
         // 超界滚动尝试（文末点按卡死面）。
         var target = tv.convert(rect, to: sv)
         let composing = tv.markedTextRange != nil
+        let large = duoChrome.twoPaneForm
+            == .duoPad
         var belowNeed = min(
             lineH * Self.revealBelowLines(
-                composing: composing),
+                composing: composing,
+                large: large),
             max(0, visH - lineH))
         if sv.contentSize.height > 0 {
             belowNeed = min(belowNeed, max(
@@ -279,7 +292,8 @@ extension EditorView {
             + "..\(Int(svWin.maxY - adj.bottom))"
             + " targetH=\(Int(target.height))"
             + " below=\(Int(belowNeed))"
-            + " comp=\(composing ? 1 : 0)")
+            + " comp=\(composing ? 1 : 0)"
+            + " large=\(large ? 1 : 0)")
         // 系统落点预言入账（分责账）：最小
         // 滚动语义复算，钳位认合法域。
         let visTop = sv.contentOffset.y + adj.top

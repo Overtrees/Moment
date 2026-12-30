@@ -2,14 +2,15 @@
 # 系统单账（2026-12-29 用户裁定整替）：
 # 键盘帧→contentInset 双边单账使系统可
 # 见面=真带，target 向下扩（点击下方
-# 2 行、组字态下方 1 行，2026-12-30
-# 裁定，令牌 revealBelowLines 单源），
+# 手机 1 行/大屏 2 行、组字态恒 1
+# 行，2026-12-30 裁定，令牌
+# revealBelowLines 单源），
 # 系统最小滚动落位。补丁层（band 账/
 # target 扩张/坐标守卫拒绝/重试/atLimit
 # 豁免）全删，任一回潮红。行为模型
 # 模拟系统最小滚动认落点，旧缺口扩张
 # 与组字无条件 2 行负对照。
-echo "[417] 上推系统单账+点击下方2行/组字下方1行（负对照：补丁层回潮即红）"
+echo "[417] 上推系统单账+点击手机1行大屏2行/组字1行（负对照：补丁层回潮即红）"
 ord417=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -82,6 +83,30 @@ def lands():
                          caret_top_c, line_h * 3)
     if 150 - (off_old - 572) == below - line_h:
         return False
+    # 点击定位分形态（2026-12-30 19:49
+    # 裁定）：手机下方 1 行 target=光标
+    # 行+1 行，底对齐落光标底=带底-1
+    # 行；大屏下方 2 行（上格 line_h*3
+    # 即大屏点击模型）；负对照手机误用
+    # 2 行落点差一行高不得冒充
+    def below_lines(composing, large):
+        return 1 if composing or not large else 2
+    if (below_lines(False, False),
+        below_lines(False, True),
+        below_lines(True, False),
+        below_lines(True, True)) != (1, 2, 1, 1):
+        return False
+    caret_top_c = 572 + 164 + 84
+    off = min_scroll(572, bh, at, ab,
+                     caret_top_c,
+                     line_h * (1 + below_lines(
+                         False, False)))
+    if 190 - (off - 572) != below - line_h:
+        return False
+    off_old = min_scroll(572, bh, at, ab,
+                         caret_top_c, line_h * 3)
+    if 190 - (off_old - 572) == below - line_h:
+        return False
     # 竖屏格：svWin0..852 bandTop167
     # kbTop478 胶囊33 真带167..445
     band_top, below = 167, 445
@@ -152,18 +177,28 @@ checks = [
     and "firstRect" not in cf
     and ".union(" not in cf,
     # 下方留白令牌单源（2026-12-30
-    # 裁定）：组字态 below==1 行高、点击
-    # below==2 行高，行高认光标矩形派生
-    # 不锁 pt 硬编；belowNeed 只认令牌，
-    # 无条件 lineH*2 回潮即红；diag 带
-    # comp 分账可判读
+    # 裁定）：组字恒 1 行、点击手机 1
+    # 行/大屏（twoPaneForm==.duoPad，
+    # Duo 展开/iPad）2 行，行高认光标
+    # 矩形派生不锁 pt 硬编；belowNeed
+    # 只认令牌，无条件 lineH*2 与旧
+    # composing?1:2 回潮即红；diag 带
+    # comp/large 分账；景量测同认令牌
+    # 不硬编 2 行
     "revealBelowLines" in cf
-    and "composing ? 1 : 2" in cf
+    and "composing || !large ? 1 : 2" in cf
+    and "composing ? 1 : 2" not in cf
     and "lineH * Self.revealBelowLines(" in cf
     and "composing: composing" in cf
+    and "large: large" in cf
+    and "twoPaneForm" in cf
+    and "== .duoPad" in cf
     and "tv.markedTextRange != nil" in cf
     and "lineH * 2" not in cf
-    and "comp=" in cf,
+    and "comp=" in cf
+    and "large=" in cf
+    and "revealBelowLines(" in kb
+    and "caretH * 2" not in kb,
     # 文末钳内容界+幂等门+settle 合并
     # （291 文末多轮点按卡死面）
     "contentSize.height" in cf
@@ -205,10 +240,10 @@ checks = [
     "marked-call" in tv
     and "compose-end" in kb
     and cp.count("selectionWillChange") == 1,
-    # 景登记：L1 横屏景+下方2行量测在位
+    # 景登记：L1 横屏景+下方留白量测在位
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb
-    and "below2" in kb,
+    and "below-lines" in kb,
     # 景/workflow 真点配对（2026-12-30
     # CI 52556147327 假红根治）：景等
     # tail/blank 两轮真点，workflow

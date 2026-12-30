@@ -474,9 +474,17 @@ extension AuditMdRunner {
         let caretH = max(rowBottom - rowTop, 1)
         let visible = kbTop > 0 && rowBottom > 0
             && rowBottom <= kbTop - revealGap + 2
-        let below2 = kbTop > 0 && rowBottom > 0
+        // 下方留白量测认令牌单源（点击
+        // 手机 1 行/大屏 2 行，2026-12-30
+        // 裁定），禁硬编 2 行。
+        let belowLines = EditorView
+            .revealBelowLines(
+                composing: false,
+                large: duo.twoPaneForm == .duoPad)
+        let belowOK = kbTop > 0 && rowBottom > 0
             && kbTop - rowBottom >= duo.mdBarCapsuleH
-                + duo.kbCapsuleGap + caretH * 2 - 2
+                + duo.kbCapsuleGap
+                + caretH * belowLines - 2
         let noOvershoot = rowTop
             >= duo.editorTopPad + 8 - 2
         self.log("kbreveal \(tag)-visible "
@@ -484,10 +492,11 @@ extension AuditMdRunner {
             + " rowBottom=\(Int(rowBottom))"
             + " kbTop=\(Int(kbTop))"
             + " gap=\(Int(kbTop - rowBottom))")
-        self.log("kbreveal \(tag)-below2 "
-            + "\(below2 ? "PASS" : "FAIL")"
+        self.log("kbreveal \(tag)-below-lines "
+            + "\(belowOK ? "PASS" : "FAIL")"
             + " gap=\(Int(kbTop - rowBottom))"
-            + " need=\(Int(duo.mdBarCapsuleH + duo.kbCapsuleGap + caretH * 2))")
+            + " need=\(Int(duo.mdBarCapsuleH + duo.kbCapsuleGap + caretH * belowLines))"
+            + " lines=\(Int(belowLines))")
         self.log("kbreveal \(tag)-noovershoot "
             + "\(noOvershoot ? "PASS" : "FAIL")"
             + " rowTop=\(Int(rowTop))")
