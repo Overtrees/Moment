@@ -163,10 +163,24 @@ checks = {
       and "self.bridgeTask != nil" in
           cont.split("func startHeartbeat")[1]
               .split("func finish")[0]
-      and "writer?(title, title)" in
+      and "writer?(title, standby)" in
           cont.split("func clearBridgeTask")[1]
               .split("func cancelSession")[0]
       and "BUNDLE_WIDGET_EXT=0" in tail,
+  # 副题贴合当前步骤（2026-12-30 真机 301：
+  # 待命登记/消退回落副题=标题同词「桥连接/
+  # 桥连接」。映射：待命=保活词、执行中=工具
+  # 名+计数、终态=完成/失败词，标题副题永不
+  # 重复。负对照：任一写者副题回落标题即红）
+  "island_subtitle_mapping":
+      "writer?(title, title)" not in cont
+      and "subtitle: title" not in cont
+      and cont.count("liveops.bridge_standby") >= 3
+      and "subtitle == title" in
+          cont.split("func noteBridgeTask")[1]
+              .split("func clearBridgeTask")[0]
+      and "title=\\(title) sub=\\(subtitle)" in cont
+      and "title=\\(title) sub=\\(standby)" in cont,
   # 无扩展不假 request（2026-12-30 真机 301：
   # appex 未捆绑时前台 request 回成功但三态
   # 无扩展绘制=假在位、后台 visibility 连发。

@@ -260,6 +260,7 @@
   "bridge.notify": "通知",
   "liveops.bridge_op": "ブリッジ長時間操作",
   "liveops.bridge_session": "ブリッジ接続",
+  "liveops.bridge_standby": "待機キープアライブ中",
   "liveops.export": "バックアップの書き出し",
   "liveops.import": "バックアップの読み込み",
   "liveops.scenario": "シナリオ実行",

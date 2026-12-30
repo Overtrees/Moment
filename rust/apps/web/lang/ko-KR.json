@@ -260,6 +260,7 @@
   "bridge.notify": "알림",
   "liveops.bridge_op": "브리지 긴 작업",
   "liveops.bridge_session": "브리지 연결",
+  "liveops.bridge_standby": "대기 유지 중",
   "liveops.export": "백업 내보내기",
   "liveops.import": "백업 가져오기",
   "liveops.scenario": "시나리오 실행",

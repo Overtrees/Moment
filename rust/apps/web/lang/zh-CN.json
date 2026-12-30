@@ -260,6 +260,7 @@
   "bridge.notify": "通知",
   "liveops.bridge_op": "桥长操作",
   "liveops.bridge_session": "桥连接",
+  "liveops.bridge_standby": "待命保活中",
   "liveops.export": "导出备份",
   "liveops.import": "导入备份",
   "liveops.scenario": "场景运行",

@@ -247,9 +247,17 @@ final class MomentContinuedProcessing:
         let id = Self.identifierPrefix
             + "bridge."
             + UUID().uuidString.lowercased()
+        // 副题认当前状态不认标题：待命=保活词，
+        // 执行中由 noteBridgeTask 覆写工具名+计
+        // 数，终态覆写完成/失败词（2026-12-30
+        // 真机 301：副题回落标题同词「桥连接/
+        // 桥连接」）。标题副题永不重复。
+        let standby = Lang.t(
+            "liveops.bridge_standby")
         let s = Session(
             core: ContinuedCore(total: 86400),
-            kind: .bridge, title: title, step: title)
+            kind: .bridge, title: title,
+            step: standby)
         s.isBridgeSession = true
         s.onCancel = { [weak self] in
             self?.clearBridgeSession(id: id)
@@ -267,7 +275,7 @@ final class MomentContinuedProcessing:
             + "src=continued")
         startHeartbeat(id: id)
         registerAndSubmit(id: id, title: title,
-                          subtitle: title)
+                          subtitle: standby)
     }
 
     /// 桥链路状态单点入口（协调器三处接线同
@@ -497,17 +505,25 @@ final class MomentContinuedProcessing:
         let writer = standby?.updateTitle
         let prog = standby?.progressObj
         lock.unlock()
-        let subtitle = finished
+        // 副题映射单点：执行中=工具名+计数、终
+        // 态=完成/失败词；detail 空或与标题同词
+        // 时回落保活词，标题副题永不重复。
+        var subtitle = finished
             ? Lang.t(success
                 ? "liveops.done" : "liveops.failed")
             : "\(detail) \(done)/\(max(total, 1))"
+        if subtitle.isEmpty || subtitle == title {
+            subtitle = Lang.t(
+                "liveops.bridge_standby")
+        }
         writer?(title, subtitle)
         prog?.totalUnitCount =
             Int64(max(total, 1))
         prog?.completedUnitCount = Int64(done)
         DiagLog.shared.log(.info,
             "CONTINUED island-title "
-            + "sub=\(subtitle) src=continued")
+            + "title=\(title) sub=\(subtitle) "
+            + "src=continued")
         bump()
         if finished {
             let work = DispatchWorkItem { [weak self] in
@@ -535,12 +551,18 @@ final class MomentContinuedProcessing:
         let coreTotal = standby?.core.total ?? 1
         lock.unlock()
         // 完成短驻消退后岛面回待命口径：副题
-        // 回会话词、Progress 回心跳账，不挂
-        // 终态词常驻。
+        // 回保活词（不回标题同词）、Progress
+        // 回心跳账，不挂终态词常驻。
         if had {
             let title = Lang.t(
                 "liveops.bridge_session")
-            writer?(title, title)
+            let standby = Lang.t(
+                "liveops.bridge_standby")
+            writer?(title, standby)
+            DiagLog.shared.log(.info,
+                "CONTINUED island-title "
+                + "title=\(title) sub=\(standby) "
+                + "src=continued")
             prog?.totalUnitCount =
                 Int64(coreTotal)
             prog?.completedUnitCount =
