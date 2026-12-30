@@ -119,6 +119,16 @@ extension AuditMdRunner {
 // 模拟器无投递面明标 SKIP），帧时不作判据。
 // 行前缀 wave0，DONE tally 与 workflow grep
 // "wave0 .* PASS|FAIL" 同式（SimCheckTally）。
+// 逐段落盘（2026-12-30 两轮单景 INCONCLUSIVE
+// 定因修复）：每子项 start/done 带 t= 秒戳
+// wave0-note 逐段 flush（note 不入 tally），
+// 主队列心跳证主线程存活；各 wait 有界、
+// 超时记 wait-timeout 行后继续既有链（chk
+// 判红不静默）；后台看门狗在量测 budget
+// （注册表 600）内 480s 收尾 DONE-FAIL——
+// 主线程挂死时 main 队列定时器全停，旧形
+// 只剩起账行烧满 600 判 measure-missing，
+// 新形 DONE 必达、末段 phase 一行定责。
 extension ListView {
     func openWave0ProtoScene() {
         let runner = Wave0ProtoRunner(
@@ -140,15 +150,84 @@ final class Wave0ProtoRunner {
     var pushEditor: ((EditorModel) -> Void)?
     var lines: [String] = []
     var diagBase = 0
+    // 逐段账（后台看门狗与主队列共写，锁单点
+    // 串行化 lines/phase/finished 与落盘快照）。
+    let lock = NSLock()
+    var t0 = Date()
+    var phaseName = "boot"
+    var finishedFlag = false
 
     init(library: Library) {
         self.library = library
     }
 
+    var elapsed: Int {
+        Int(Date().timeIntervalSince(t0))
+    }
     func log(_ s: String) {
+        lock.lock()
         lines.append(s)
+        let snap = lines
+        lock.unlock()
         DiagLog.shared.log(.info, "WAVE0 " + s)
-        dump()
+        dump(snap)
+    }
+    // 子项逐段 note：start/done/wait-timeout
+    // 均即时 flush 带 t= 秒戳，停滞点认末行。
+    func note(_ s: String) {
+        log("wave0-note \(s) t=\(elapsed)")
+    }
+    func begin(_ name: String) {
+        lock.lock()
+        phaseName = name
+        lock.unlock()
+        note("\(name) start")
+    }
+    func endPhase(_ name: String) {
+        note("\(name) done")
+    }
+    // 主队列心跳：note 停更即主线程挂死，
+    // 与后台看门狗 DONE-FAIL 的 phase 对账。
+    func heartbeat() {
+        after(30) {
+            self.lock.lock()
+            let done = self.finishedFlag
+            let ph = self.phaseName
+            self.lock.unlock()
+            if done { return }
+            self.note("heartbeat phase=\(ph)")
+            self.heartbeat()
+        }
+    }
+    // 后台看门狗：480s（量测 budget 600 内）
+    // 未 finish 即收尾 DONE-FAIL。只写量测
+    // 文件不碰 DiagLog（@Published 非后台
+    // 安全）；finish 先行则恒 no-op。
+    func armWatchdog() {
+        DispatchQueue.global(qos: .utility)
+            .asyncAfter(deadline: .now() + 480) {
+                self.lock.lock()
+                if self.finishedFlag {
+                    self.lock.unlock()
+                    return
+                }
+                self.finishedFlag = true
+                let ph = self.phaseName
+                self.lines.append(
+                    "wave0 watchdog FAIL "
+                    + "phase=\(ph) "
+                    + "elapsed=\(self.elapsed) "
+                    + "reason=no-finish-in-480s")
+                self.lines.append(
+                    "DONE lines=\(self.lines.count) "
+                    + SimCheckTally.suffix(
+                        lines: self.lines,
+                        prefix: "wave0")
+                    + " t=\(self.elapsed)")
+                let snap = self.lines
+                self.lock.unlock()
+                self.dump(snap)
+            }
     }
     func chk(_ name: String, _ ok: Bool,
              _ detail: String) {
@@ -158,16 +237,25 @@ final class Wave0ProtoRunner {
     func skip(_ name: String, _ detail: String) {
         log("wave0 \(name) SKIP \(detail)")
     }
-    func dump() {
+    func dump(_ snap: [String]) {
         let dir = FileManager.default.urls(
             for: .documentDirectory,
             in: .userDomainMask)[0]
-        try? lines.joined(separator: "\n").write(
+        try? snap.joined(separator: "\n").write(
             to: dir.appendingPathComponent(
                 "audit-md-wave0-proto.txt"),
             atomically: true, encoding: .utf8)
     }
     func finish() {
+        // 幂等：看门狗已收尾 DONE-FAIL 后
+        // 主队列迟到 finish 不覆写终局账。
+        lock.lock()
+        if finishedFlag {
+            lock.unlock()
+            return
+        }
+        finishedFlag = true
+        lock.unlock()
         // 收口关全部原型键，不留开态污染同装
         // 后续景（驱动仍在跑会话时 measure 键
         // 已清，finishAll 自清余键）。
@@ -179,10 +267,13 @@ final class Wave0ProtoRunner {
         UserDefaults.standard.set(
             false,
             forKey: ScrollArmGate.measureKey)
-        log("DONE lines=\(lines.count) "
+        lock.lock()
+        let doneLine = "DONE lines=\(lines.count) "
             + SimCheckTally.suffix(
-                lines: lines, prefix: "wave0"))
-        dump()
+                lines: lines, prefix: "wave0")
+            + " t=\(elapsed)"
+        lock.unlock()
+        log(doneLine)
     }
 
     // Diag 决策行读面：只认本景起账后行，
@@ -219,13 +310,31 @@ final class Wave0ProtoRunner {
         DispatchQueue.main.asyncAfter(
             deadline: .now() + delay) { body() }
     }
-    func wait(_ timeout: Double,
+    // 等待点有界单点：超时记 wait-timeout
+    // 行（label+budget）后 body(false) 继续
+    // 既有链判红/收尾，不静默吞、不无限等。
+    func wait(_ label: String, _ timeout: Double,
               _ cond: @escaping () -> Bool,
               _ body: @escaping (Bool) -> Void) {
+        waitInner(label, timeout, budget: timeout,
+                  cond, body)
+    }
+    func waitInner(_ label: String,
+                   _ timeout: Double,
+                   budget: Double,
+                   _ cond: @escaping () -> Bool,
+                   _ body: @escaping (Bool) -> Void) {
         if cond() { body(true); return }
-        if timeout <= 0 { body(false); return }
+        if timeout <= 0 {
+            note("\(label) wait-timeout "
+                + "budget=\(Int(budget))")
+            body(false)
+            return
+        }
         after(0.25) {
-            self.wait(timeout - 0.25, cond, body)
+            self.waitInner(label, timeout - 0.25,
+                           budget: budget,
+                           cond, body)
         }
     }
     var ui: EditorView.EditorUI? {
@@ -244,9 +353,14 @@ final class Wave0ProtoRunner {
 
     func start(push: @escaping (EditorModel) -> Void) {
         pushEditor = push
+        t0 = Date()
         // 起账即落盘：dispatch 到达与否可判读，
-        // 不与量测缺失同形。
-        log("wave0-note start")
+        // 不与量测缺失同形。看门狗+心跳同拍
+        // 起账，后续每段停滞都有末行定责。
+        log("wave0-note start t=0")
+        armWatchdog()
+        heartbeat()
+        begin("setup")
         diagBase = DiagLog.shared.today.count
         // 开态置键（开篇前）：scrollPosition/
         // 三指/单宿主三键开，组字档与
@@ -300,18 +414,23 @@ final class Wave0ProtoRunner {
             createdAt: Clock.isoNow(),
             updatedAt: Clock.isoNow(),
             blocks: blocks)
+        note("setup gates-set")
         ed = EditorModel(item: item,
                          library: library)
         ed.wantsInitialFocus = false
+        note("setup model-built")
         push(ed)
+        note("setup pushed")
+        endPhase("setup")
         after(1.0) { self.phaseEntry() }
     }
 
     // 内容玻璃默认 + scrollPosition 入口/落位 +
     // 单宿主非种子不入，三项同拍判读。
     func phaseEntry() {
+        begin("entry")
         GlassFace.logDecision()
-        wait(20, {
+        wait("entry", 20, {
             self.diagHas(
                 "scroll-pos-proto apply")
                 && (self.scrollView?
@@ -358,6 +477,7 @@ final class Wave0ProtoRunner {
                 sv.contentOffset.y =
                     -sv.adjustedContentInset.top
             }
+            self.endPhase("entry")
             self.after(1.2) { self.phaseCallout() }
         }
     }
@@ -366,7 +486,8 @@ final class Wave0ProtoRunner {
     // 与 atom-overflow 同口径 overflow≤-1
     // 且面底距段帧底=bottomPad 令牌派生。
     func phaseCallout() {
-        wait(10, {
+        begin("callout")
+        wait("callout", 10, {
             guard let tv = self.ed.tvForBlock(
                     "w0-callout"),
                   let rc = tv.delegate
@@ -401,6 +522,7 @@ final class Wave0ProtoRunner {
                     + " tvH=\(Int(tv.bounds.height))"
             }
             self.chk("callout-tail", ok, detail)
+            self.endPhase("callout")
             self.phaseCompose(mode: 1) {
                 self.phaseCompose(mode: 2) {
                     self.phaseUndo()
@@ -415,9 +537,10 @@ final class Wave0ProtoRunner {
     // markedMax（真 IME 时序不冒充）。
     func phaseCompose(mode: Int,
                       next: @escaping () -> Void) {
+        begin("compose-\(mode)")
         ComposeZeroWriteGate.set(mode)
         after(1.2) {
-            self.wait(10, {
+            self.wait("compose-\(mode)-tv", 10, {
                 self.ed.tvForBlock("w0-compose")?
                     .window != nil
             }) { _ in
@@ -426,6 +549,7 @@ final class Wave0ProtoRunner {
                     self.chk(
                         "compose-\(mode)", false,
                         "reason=no-tv")
+                    self.endPhase("compose-\(mode)")
                     next()
                     return
                 }
@@ -441,7 +565,8 @@ final class Wave0ProtoRunner {
                 }
                 self.after(0.6) {
                     tv.unmarkText()
-                    self.wait(10, {
+                    self.wait(
+                        "compose-\(mode)-round", 10, {
                         self.diagLines().contains {
                             $0.contains(
                                 "compose-proto round=")
@@ -461,6 +586,8 @@ final class Wave0ProtoRunner {
                                 && markedMax > 0,
                             "keys=\(keys) "
                             + "markedMax=\(markedMax)")
+                        self.endPhase(
+                            "compose-\(mode)")
                         next()
                     }
                 }
@@ -473,7 +600,8 @@ final class Wave0ProtoRunner {
     // undoManager 投递终点 route 分责行；
     // 真三指手势模拟器无投递面，SKIP 明标。
     func phaseUndo() {
-        wait(10, {
+        begin("undo")
+        wait("undo", 10, {
             self.ed.tvForBlock("w0-compose")?
                 .window != nil
                 && self.scrollView != nil
@@ -509,6 +637,7 @@ final class Wave0ProtoRunner {
                     "undo-gesture",
                     "reason=no-real-three-finger"
                     + "-in-simulator")
+                self.endPhase("undo")
                 self.phaseTransform()
             }
         }
@@ -518,11 +647,13 @@ final class Wave0ProtoRunner {
     // geoTransformN>0（字段在位且求值入账；
     // 帧时数值不作判据）。
     func phaseTransform() {
+        begin("transform")
         after(1.6) {
             let mark = DiagLog.shared.today.count
             guard let sv = self.scrollView else {
                 self.chk("transform", false,
                          "reason=no-scroll-view")
+                self.endPhase("transform")
                 self.phaseStudio()
                 return
             }
@@ -534,7 +665,7 @@ final class Wave0ProtoRunner {
                 }
             }
             self.after(1.8) {
-                self.wait(15, {
+                self.wait("transform", 15, {
                     self.diagField(
                         "geoTransformN=",
                         "geoTransformN",
@@ -547,6 +678,7 @@ final class Wave0ProtoRunner {
                     self.chk(
                         "transform", found && n > 0,
                         "geoTransformN=\(n)")
+                    self.endPhase("transform")
                     self.phaseStudio()
                 }
             }
@@ -559,12 +691,13 @@ final class Wave0ProtoRunner {
     // 与 attrLen 恒等=内容完整）；编译
     // 回退记 fallback 字段判红不冒充。
     func phaseStudio() {
+        begin("singlehost")
         ComposeZeroWriteGate.set(0)
         SystemUndoGestureGate.set(false)
         EditorHostingController.active?
             .navigationController?
             .popViewController(animated: false)
-        wait(10, {
+        wait("singlehost-pop", 10, {
             EditorHostingController.active == nil
         }) { _ in
             if !self.library.memos.contains(
@@ -587,6 +720,7 @@ final class Wave0ProtoRunner {
                 self.skip(
                     "driver",
                     "reason=studio-missing")
+                self.endPhase("singlehost")
                 self.finish()
                 return
             }
@@ -595,8 +729,9 @@ final class Wave0ProtoRunner {
                 item: item, library: self.library)
             studio.wantsInitialFocus = false
             self.ed = studio
+            self.note("singlehost pushed")
             self.pushEditor?(studio)
-            self.wait(25, {
+            self.wait("singlehost", 25, {
                 self.diagHas(
                     "SINGLEHOST active "
                     + "seedKind=studio")
@@ -629,6 +764,7 @@ final class Wave0ProtoRunner {
                     + "foldingN=\(snap.foldingN) "
                     + "contentH=\(snap.contentH) "
                     + "fallback=\(snap.fallback)")
+                self.endPhase("singlehost")
                 self.phaseDriver()
             }
         }
@@ -639,13 +775,14 @@ final class Wave0ProtoRunner {
     // 触发 maybeStart，认首会话 settle/
     // scroll-start/session-done 三行。
     func phaseDriver() {
+        begin("driver")
         UserDefaults.standard.set(
             1, forKey: ScrollArmGate.cyclesKey)
         UserDefaults.standard.set(
             true,
             forKey: ScrollArmGate.measureKey)
         SingleHostGate.setProto(false)
-        wait(90, {
+        wait("driver", 90, {
             self.diagHas("SCROLLARM session-done")
         }) { found in
             let settle = self.diagHas(
@@ -663,6 +800,7 @@ final class Wave0ProtoRunner {
                 + "scrollStart=\(start ? 1 : 0) "
                 + "sessionDone=\(done ? 1 : 0) "
                 + "abort=\(abort ? 1 : 0)")
+            self.endPhase("driver")
             self.finish()
         }
     }

@@ -6,9 +6,16 @@
 # 判读四腿恒等；逐项检查名齐全（单宿主/
 # scrollPosition/内容玻璃默认/组字两档/三指识别器
 # +route/transform/callout/驱动），真三指
-# SKIP 明标不入 tally。负对照：tally 谓词
-# 模型拒 FAIL 入 passes、SKIP 不计数、任一
-# 注册腿缺失即红（模型逐腿抽除验红）。
+# SKIP 明标不入 tally。逐段落盘（2026-12-30
+# 两轮 INCONCLUSIVE 修复）：每子项 begin/
+# endPhase note 带 t= 逐段 flush、wait 超时
+# 记 wait-timeout 继续、后台看门狗 480s
+# 收尾 DONE-FAIL（主线程挂死不烧满量测窗）、
+# workflow 就绪（起账 note/SIM_READY_BUDGET）
+# 与量测（DONE/scene_budget）分账。负对照：
+# tally 谓词模型拒 FAIL 入 passes、SKIP/note
+# 不计数、watchdog FAIL 入 fails、任一注册
+# 腿/逐段腿缺失即红（模型逐腿抽除验红）。
 echo "[427] wave0-proto冒烟景配套（负对照：注册腿缺失/SKIP入tally即红）"
 ord427=$(python3 - <<'PYEOF'
 import re
@@ -45,8 +52,13 @@ def tally(lines):
 sample = ["wave0 a PASS x=1",
           "wave0 b FAIL x=0",
           "wave0 c SKIP reason=none",
-          "wave0-note d PASS x=1"]
-neg_tally = tally(sample) == (1, 1)
+          "wave0-note d PASS x=1",
+          "wave0-note entry start t=3",
+          "wave0-note entry wait-timeout "
+          "budget=20 t=23",
+          "wave0 watchdog FAIL phase=entry "
+          "elapsed=480"]
+neg_tally = tally(sample) == (1, 2)
 # 注册四腿模型：逐腿抽除须判缺。
 def legs(sim_s, scenes_s, wf_s, reg_d):
     row = reg_d.get("wave0-proto", [])
@@ -77,9 +89,47 @@ neg_legs = (
     and not all(legs(sim, scenes,
                      wf.replace("wave0-proto",
                                 "x"), reg)))
+# 逐段腿模型：子项 start/done note、wait
+# 超时记行、后台看门狗 DONE-FAIL、workflow
+# 就绪/量测分账，逐腿抽除须判缺。
+phases = ("setup", "entry", "callout",
+          "compose-\\(mode)", "undo",
+          "transform", "singlehost", "driver")
+def seg_legs(sim_s, wf_s):
+    return [
+        all(('begin("' + p + '")') in sim_s
+            and ('endPhase("' + p + '")')
+            in sim_s for p in phases)
+        and "wave0-note \\(s) t=\\(elapsed)"
+            in sim_s
+        and "heartbeat phase=" in sim_s,
+        "wait-timeout" in sim_s
+        and "budget=\\(Int(budget" in sim_s,
+        "DispatchQueue.global" in sim_s
+        and "wave0 watchdog FAIL" in sim_s
+        and "no-finish-in-480s" in sim_s
+        and "finishedFlag" in sim_s,
+        "WAVE0-READY" in wf_s
+        and "WAVE0-MEASURE" in wf_s
+        and "SIM_READY_BUDGET" in wf_s
+        and "wave0-note start" in wf_s
+        and "launch-underlay-top|wave0-proto"
+            not in wf_s,
+    ]
+seg_full = seg_legs(sim, wf)
+neg_seg = (
+    not all(seg_legs(sim.replace(
+        'begin("entry")', "x"), wf))
+    and not all(seg_legs(sim.replace(
+        "wait-timeout", "x"), wf))
+    and not all(seg_legs(sim.replace(
+        "wave0 watchdog FAIL", "x"), wf))
+    and not all(seg_legs(sim, wf.replace(
+        "WAVE0-READY", "x"))))
 checks = [
     all(full),
     neg_tally and neg_legs,
+    all(seg_full) and neg_seg,
     # 逐项检查名齐全 + SKIP 明标
     all(('"' + i + '"') in sim
         for i in items),

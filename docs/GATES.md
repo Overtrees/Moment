@@ -308,6 +308,8 @@ workflow 登记 EVIDENCE-ONLY 行、level 恒 NL，
 
 | 286 头 c70c8a6f L1 判定 RED+静态 15 红（2026-12-29 登记） | ios-simulator L1 判定 failure：L1 两景判红（景名/run 号仓内无据，待主线补日志定性，不凭分叉归假红）；静态段 15 红待处置（287 各线清账中，W10 全量 static 仅剩 398、随 input-selftest 1.1.1 重签绿） | 286 已交付、真机终判未报，L1 未过不记已过（CONTEXT 同口径）。cdfa6672 头判定 success 不销账：success 轮选景/覆盖与 c70 红两景未对账，同头连跑 3 绿口径未满，两景登记保留待定向复跑定性；静态 15 红以 287 头全量 static 复跑终态销账，不以单锁绿替代。下一步：主线补 c70 轮 run 号与两景名→定向单景复跑对 Diag 定性 | 主线 | 2027-01-05 |
 
+| wave0-proto 单景两轮 INCONCLUSIVE（52658873824/52665817009，2026-12-30 定因修复） | 景配套（runner 起账后首个等待点超量测窗 600s、无逐段落盘，量测文件只剩起账行判 measure-missing；各 wait 本有界总和约 240s，超窗认主线程挂死致 main 队列定时器全停） | runner 每子项 begin/endPhase 带 t= 秒戳 note 逐段 flush+主队列心跳、wait 超时记 wait-timeout 行继续既有链、后台看门狗 480s 收尾 DONE-FAIL（phase 一行定责，finish 幂等不覆写）；workflow 就绪（起账 note/SIM_READY_BUDGET）与量测（DONE/scene_budget 600）分账，就绪超时不烧量测窗；锁 [427] 逐段腿+逐腿抽除负对照。L2 登记不挡包，单景 dispatch 复证八组判读待跑、未绿不销账 | wave0-proto 景配套线 | 2027-01-06 |
+
 登记纪律：
 
 - 新假红景先入册再隔离：机制类以日志证据定性（失败步+

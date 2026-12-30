@@ -1733,7 +1733,15 @@ jobs:
               bridge-export-probe|bridge-uitest-*|bridge-scenario-*)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true ;;
-              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-corner2-*|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top|wave0-proto)
+              wave0-proto)
+                # 就绪/量测 budget 分账（2026-12-30 两轮 INCONCLUSIVE 修复）：就绪认 runner 起账 note、窗认 SIM_READY_BUDGET；量测认 DONE、窗认注册表 scene_budget（600，含 runner 后台看门狗 480 收尾 DONE-FAIL）。旧形单窗 600 混账：dispatch/冷启吃掉量测窗、起账后挂死无逐段账。就绪超时不再烧量测窗，逐段 note 当场 cat 定责、verdict 段 measure-missing 登记。
+                W0_FILE="$CONTAINER/Documents/audit-md-${scene}.txt"
+                W0_T0=$SECONDS; W0_READY=0
+                while [ $((SECONDS - W0_T0)) -lt "$SIM_READY_BUDGET" ]; do grep -a -q "wave0-note start" "$W0_FILE" 2>/dev/null && { W0_READY=1; break; }; sleep 2; done
+                echo "WAVE0-READY ready=$W0_READY elapsed=$((SECONDS - W0_T0))s budget=${SIM_READY_BUDGET}s"
+                cat "$W0_FILE" 2>/dev/null || echo "WAVE0-READY audit-missing"
+                if [ "$W0_READY" = "1" ]; then W0_M0=$SECONDS; wait_done "$W0_FILE" "$(scene_budget "$scene")" || true; echo "WAVE0-MEASURE elapsed=$((SECONDS - W0_M0))s budget=$(scene_budget "$scene")s"; cat "$W0_FILE" || true; fi ;;
+              audit-md-a|audit-md-b|audit-md-mix|audit-md-matrix|audit-md-slashseq|first-line-quote|existing-mix|mix-head-bold|atom-input-overflow|caret-anchor|formula-caret|slash-head|edit-bar|caret-jump-head|atom-panel|callout-parity|home-grid-cols|linex-a|linex-c2|linex-b|search-hold|search-hold-raw|kb-corner2-*|imgtext-sheet-kb*|kb-paint-appearance|next-*|atom-all*|launch-underlay|launch-underlay-top)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
               empty-note)
                 wait_done "$CONTAINER/Documents/audit-md-${scene}.txt" "$(scene_budget "$scene")" || true ;;
