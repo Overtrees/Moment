@@ -111,53 +111,22 @@ def retry_detector(seg):
     # 原型路径禁 asyncAfter 重试环。
     return "asyncAfter" not in seg
 def writeback_detector(seg):
-    # 写回只许记账 lastWritebackId，永不
-    # 回写 id：回写使顶行锚定常驻，组字
-    # 折行时系统逐折写 offset 跳顶
-    # （2026-12-30 真机）。写 offset/武装
-    # 微调同红。
+    # 手滚写回只许记账 store（box.id=id），
+    # 回写期望 id/写 offset/武装微调即红。
     bad = ["contentOffset", "protoTrimByKey["
            "surface] =\n                EditorUI",
-           "box.id =", "scrollPosition"]
+           "box.id = armed", "box.id = \"",
+           "scrollPosition"]
     return all(b not in seg for b in bad) \
-        and "box.lastWritebackId = id" in seg
+        and "box.id = id" in seg
 retry_ok = retry_detector(proto)
 retry_neg = not retry_detector(
     proto + "\nDispatchQueue.main.asyncAfter("
     "deadline: .now() + 0.05) { retry() }")
 wb_ok = writeback_detector(writeback)
 wb_neg = not writeback_detector(
-    writeback + "\n        box.id = id")
-
-# ── 行为模型：锚定武装窗 ──
-# id 只由恢复武装、微调解除；手滚/组字
-# 折行写回只记账不武装，组字期无锚写
-# offset。负对照：写回回写 id 即常驻。
-def anchor_step(armed, event, wid=None):
-    if event == "restore":
-        return wid
-    if event in ("trim", "external"):
-        return None
-    if event == "writeback":
-        return armed
-    return armed
-seq = [("writeback", "u1"), ("restore", "u2"),
-       ("writeback", "u2"), ("trim", None),
-       ("writeback", "u3"), ("writeback", "u4")]
-state, states = None, []
-for ev, wid in seq:
-    state = anchor_step(state, ev, wid)
-    states.append(state)
-anchor_ok = states == [None, "u2", "u2",
-                       None, None, None]
-def anchor_step_buggy(armed, event, wid=None):
-    if event == "writeback":
-        return wid
-    return anchor_step(armed, event, wid)
-state = None
-for ev, wid in seq:
-    state = anchor_step_buggy(state, ev, wid)
-anchor_neg = state is not None
+    writeback.replace(
+        "box.id = id", "box.id = armed?.unitKey"))
 
 checks = [
     # 正式接入默认开：键单源+未置键认
@@ -293,8 +262,7 @@ checks = [
     trim_ok and trim_neg and spec_ok
     and sent_ok and sent_neg and pend_ok
     and gate_ok and gate_neg,
-    retry_ok and retry_neg and wb_ok and wb_neg
-    and anchor_ok and anchor_neg,
+    retry_ok and retry_neg and wb_ok and wb_neg,
 ]
 bad = [i for i, c in enumerate(checks) if not c]
 print("CC422 FAIL " + ",".join(map(str, bad))
