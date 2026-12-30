@@ -89,8 +89,16 @@ fn build_root_fragment(c: &SplashConsts) -> String {
     // media 版加 :where(:not([data-theme="light"]))
     // 守卫、另生成 [data-theme="dark"] 强制版，色值
     // 仍只取 splash.rs 常量单源（生成物双写、源单写）。
+    // 零特异性（2026-12-30 深色双色根治）：根段只持
+    // 开屏首帧色，app 样式到达后须让位 base.css body
+    // 根色规则。旧深色形态 html:where(...) body 特异性
+    // (0,0,2) 高于 app body (0,0,1)，开屏深色 #131315
+    // 常驻 body、与 html/page-root 深色根底 #000 双色
+    // （浅色同特异性靠序位让位、深色漏网）。三形态全
+    // 裹 :where(body) 零特异性：开屏期无竞对仍持色，
+    // 开屏相位另有 apply_root_splash 内联直写同值。
     format!(
-        "<style>\n  html {{ height: 100%; }}\n  body {{ background-color: {}; }}\n  @media (prefers-color-scheme: dark) {{\n    html:where(:not([data-theme=\"light\"])) body {{ background-color: {}; }}\n  }}\n  html:where([data-theme=\"dark\"]) body {{ background-color: {}; }}\n</style>",
+        "<style>\n  html {{ height: 100%; }}\n  :where(body) {{ background-color: {}; }}\n  @media (prefers-color-scheme: dark) {{\n    html:where(:not([data-theme=\"light\"])) :where(body) {{ background-color: {}; }}\n  }}\n  html:where([data-theme=\"dark\"]) :where(body) {{ background-color: {}; }}\n</style>",
         c.color_light, c.color_dark, c.color_dark
     )
 }
@@ -559,11 +567,11 @@ fn main() {
             // 指定 background（传播门开）、段内无
             // background-image（根上字面一层）。
             let root = build_root_fragment(&consts);
-            if !root.contains(&format!("body {{ background-color: {}; }}", consts.color_light)) {
+            if !root.contains(&format!(":where(body) {{ background-color: {}; }}", consts.color_light)) {
                 println!("✗ 根段 body 背景色与浅色单色常量不一致（单源对账）");
                 ok = false;
             }
-            if !root.contains(&format!("body {{ background-color: {}; }}", consts.color_dark)) {
+            if !root.contains(&format!(":where(body) {{ background-color: {}; }}", consts.color_dark)) {
                 println!("✗ 根段深色 body 背景色与深色单色常量不一致（单源对账）");
                 ok = false;
             }

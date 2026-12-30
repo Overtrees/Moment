@@ -9,11 +9,11 @@
 <!-- MN-ROOT-GEN:BEGIN -->
 <style>
   html { height: 100%; }
-  body { background-color: #1462C4; }
+  :where(body) { background-color: #1462C4; }
   @media (prefers-color-scheme: dark) {
-    html:where(:not([data-theme="light"])) body { background-color: #131315; }
+    html:where(:not([data-theme="light"])) :where(body) { background-color: #131315; }
   }
-  html:where([data-theme="dark"]) body { background-color: #131315; }
+  html:where([data-theme="dark"]) :where(body) { background-color: #131315; }
 </style>
 <!-- MN-ROOT-GEN:END -->
 <!-- MN-APP-CONFIG:INJECT -->
