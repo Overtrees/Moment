@@ -364,6 +364,16 @@ final class BridgeEventHub {
             deadline: .now() + 2, execute: work)
     }
 
+    /// BGAppRefresh 唤醒窗即刻冲发（兜底补读
+    /// 面）：取消去抖待发、聚合环待发批次与事
+    /// 件队列同拍冲中继，窗内不留尾。
+    func flushDiagNow() {
+        diagWork?.cancel()
+        diagWork = nil
+        flushDiag()
+        flush()
+    }
+
     private func flushDiag() {
         guard diagPending > 0 else { return }
         let batch = Array(

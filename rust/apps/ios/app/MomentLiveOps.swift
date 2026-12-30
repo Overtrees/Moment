@@ -795,10 +795,15 @@ final class MomentLiveOps {
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: refreshTaskId,
             using: nil) { task in
-            scheduleBackgroundTasks()
-            OpsDirectives.refreshInBackground()
-            task.setTaskCompleted(success: true)
-            DiagLog.shared.log(.trace, "OPS bg refresh run")
+            // 兜底补读单点（MomentBgRefresh）：
+            // 续排下一窗+窗内连桥拉队列+diag 异
+            // 常拍冲发，有界收口恰一次完成。
+            guard let refresh =
+                task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            MomentBgRefresh.handle(task: refresh)
         }
         #endif
     }
@@ -814,8 +819,11 @@ final class MomentLiveOps {
         try? BGTaskScheduler.shared.submit(processing)
         let refresh = BGAppRefreshTaskRequest(
             identifier: refreshTaskId)
+        // 兜底补读窗：earliest 15min（系统机会
+        // 调度下限量级，实际间隔由系统按使用习
+        // 惯定，不保证周期）。
         refresh.earliestBeginDate = Date()
-            .addingTimeInterval(1800)
+            .addingTimeInterval(900)
         try? BGTaskScheduler.shared.submit(refresh)
         #endif
     }

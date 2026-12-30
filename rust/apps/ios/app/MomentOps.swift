@@ -254,3 +254,155 @@ final class OpsDirectives: ObservableObject {
         }.resume()
     }
 }
+
+#if canImport(BackgroundTasks)
+import BackgroundTasks
+#endif
+
+// ── BGAppRefresh 兜底补读（2026-12-30 等价
+// 调研推荐1）──
+// 调用触发+60s 尾驻+离线队列维持，叠加系统
+// 机会窗补读——无调用不挂岛面口径不变，后台
+// 常连缺口以机会窗部分等价：窗内连桥拉队列
+// （中继在 welcome 后自动下发排队调用、顺序
+// 与去重认中继既有口径，本面不另造队列）、
+// diag 异常拍冲发中继（diag.stream 既有聚合
+// 环）、续排下一窗。窗长系统给约 30s，本面
+// 自限 25s 有界收口，过期 expirationHandler
+// 恰一次收尾。fetch+processing 后台模式与
+// BGTaskSchedulerPermittedIdentifiers 双前缀
+// 既有声明（Info.plist），本面零新增声明。
+// 诚实口径：机会窗由系统按使用习惯调度、不
+// 保证周期，补读是兜底非实时常连全量等价。
+
+enum MomentBgRefresh {
+    /// 窗内自限时长（秒）：系统窗约 30s，留
+    /// 收口余量不贴边。
+    static let windowBudget: TimeInterval = 25
+    /// 连上后队列排空判稳时长：pending=0 且
+    /// 持续此长无新下发即收口。
+    static let drainStable: TimeInterval = 2
+
+    #if canImport(BackgroundTasks)
+    /// refresh handler 单点（LiveOps 注册面转
+    /// 发）：续排下一窗先行（本窗被杀下一窗仍
+    /// 在册），再窗内补读。
+    static func handle(task: BGAppRefreshTask) {
+        MomentLiveOps.scheduleBackgroundTasks()
+        let session = Session(task: task)
+        task.expirationHandler = {
+            session.finish(success: false,
+                           reason: "expired")
+        }
+        session.begin()
+    }
+    #endif
+
+    /// 补读会话：恰一次 setTaskCompleted
+    /// （正常收口/自限超时/系统过期三路同门）。
+    private final class Session {
+        #if canImport(BackgroundTasks)
+        private let task: BGAppRefreshTask
+        #endif
+        private var finished = false
+        private var poll: Timer?
+        private var connectedAt: Date?
+        private var drainSince: Date?
+        private let deadline = Date()
+            .addingTimeInterval(windowBudget)
+
+        #if canImport(BackgroundTasks)
+        init(task: BGAppRefreshTask) {
+            self.task = task
+        }
+        #endif
+
+        func begin() {
+            DispatchQueue.main.async { [self] in
+                DiagLog.shared.log(.info,
+                    "OPS bg-refresh wake "
+                    + "src=bg-refresh")
+                OpsDirectives.refreshInBackground()
+                let bridge = BridgeCoordinator.shared
+                // 桥未启用/未配对/OPS 禁用：无队列
+                // 可拉，diag 冲发亦无订阅面，即刻
+                // 收口不占窗。
+                guard bridge.enabled, bridge.isPaired,
+                      !bridge.opsDisabled else {
+                    finish(success: true,
+                           reason: "bridge-off")
+                    return
+                }
+                if bridge.linkState != "connected" {
+                    bridge.connectNow(
+                        reason: "bg-refresh")
+                }
+                poll = Timer.scheduledTimer(
+                    withTimeInterval: 0.5,
+                    repeats: true) { [weak self] _ in
+                    self?.tick()
+                }
+            }
+        }
+
+        private func tick() {
+            let bridge = BridgeCoordinator.shared
+            let now = Date()
+            if bridge.linkState == "connected" {
+                if connectedAt == nil {
+                    connectedAt = now
+                    // diag 异常拍上报中继：聚合环
+                    // 待发批次即刻冲发（不等 2s
+                    // 去抖），事件队列同冲。
+                    BridgeEventHub.shared
+                        .flushDiagNow()
+                    BridgeEventHub.shared.flush()
+                }
+                // 队列排空判据：中继 queue_status
+                // pending=0 持续 drainStable；
+                // 无 queue_status 回报（队列空时
+                // 中继可不发）认连上后同长静默。
+                let pending =
+                    bridge.queueStatus?.pending ?? 0
+                if pending == 0 {
+                    if drainSince == nil {
+                        drainSince = now
+                    } else if now.timeIntervalSince(
+                        drainSince!) >= drainStable {
+                        finish(success: true,
+                               reason: "drained")
+                        return
+                    }
+                } else {
+                    drainSince = nil
+                }
+            }
+            if now >= deadline {
+                finish(success: connectedAt != nil,
+                       reason: connectedAt != nil
+                           ? "budget" : "no-connect")
+            }
+        }
+
+        func finish(success: Bool, reason: String) {
+            DispatchQueue.main.async { [self] in
+                guard !finished else { return }
+                finished = true
+                poll?.invalidate()
+                poll = nil
+                let pending = BridgeCoordinator.shared
+                    .queueStatus?.pending ?? -1
+                DiagLog.shared.log(.info,
+                    "OPS bg-refresh done ok="
+                    + "\(success ? 1 : 0) "
+                    + "reason=\(reason) "
+                    + "pending=\(pending) "
+                    + "src=bg-refresh")
+                #if canImport(BackgroundTasks)
+                task.setTaskCompleted(
+                    success: success)
+                #endif
+            }
+        }
+    }
+}
