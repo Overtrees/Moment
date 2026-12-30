@@ -28,12 +28,17 @@ import UserNotifications
 // 包名 app.tiger4240.lychee1720 与原包名双前
 // 缀同登记 Info.plist 通配），拒即降级不假装；
 // ④同步在飞的单次工具调用不可强杀，取消断的
-// 是后续调用与长任务续跑面；⑤桥会话级登记
-// （2026-12-30 用户裁定 A）：桥连接且前台登记
-// 一枚会话保常连待命、心跳推进，关桥/终局收
-// 口；持续处理为有限时长任务、系统可过期、
-// 用户可在系统 UI 取消，非永久守护，过期后
-// 仍靠队列+回前台重连。
+// 是后续调用与长任务续跑面；⑤桥会话登记认实
+// 际调用触发（2026-12-30 19:57 用户裁定，取
+// 代同日裁定 A 待命登记）：无调用不登记、岛面
+// 不挂；首个实际调用前台到达时登记一枚会话，
+// 执行+完成短驻+60s 尾驻后清退，尾驻窗内新
+// 调用复用续命。机制边界：持续处理任务官方
+// 口径前台发起（starts in the foreground），
+// 后台无会话时进程挂起、调用无法唤醒新登记，
+// 桥保活与登记本是同物——无待命登记即无后台
+// 常连，后台调用走中继队列（回前台顺序下发）；
+// 长工作在飞期间续期保活不变。
 
 /// 持续处理会话纯核心：状态迁移单点，壳层只
 /// 执行（register/submit/实况/通知），不自设第
@@ -194,6 +199,9 @@ final class MomentContinuedProcessing:
     /// 后台任务页与实况同账）。
     private var bridgeTask: ContinuedSnapshot?
     private var bridgeTaskClear: DispatchWorkItem?
+    /// 调用触发会话尾驻清退（完成短驻后 60s
+    /// 无新调用即收口，岛面不常挂）。
+    private var bridgeIdleEnd: DispatchWorkItem?
     private let lock = NSLock()
     private init() {}
 
@@ -225,18 +233,18 @@ final class MomentContinuedProcessing:
         return id
     }
 
-    /// 桥会话级登记（裁定 A）：桥连接且前台时登
-    /// 记一枚持续处理会话保常连待命——普通桥调
-    /// 用不再逐个登记，切后台进程由系统续跑、
-    /// 心跳推进进度（总量取大值，90% 封顶不冒
-    /// 充完成）。不另起实况（系统进度 UI 呈现，
-    /// 桥实况仍只归实际调用）。幂等：已有会话
-    /// 或非前台恒空转（回前台由协调器再调）。
-    /// 瞬时 socket 断不收口（保活面正是为后台
-    /// 重连留运行位），关桥/终局才 endBridge
-    /// Session；系统过期/用户取消走 expire 单
-    /// 点，桥本身不受影响、回前台可再登记。
-    func beginBridgeSession(renewal: Bool = false) {
+    /// 桥会话登记（调用触发）：首个实际调用前台
+    /// 到达时登记一枚持续处理会话——切后台进程
+    /// 由系统续跑在飞工作，心跳推进进度（总量
+    /// 取大值，90% 封顶不冒充完成）。无调用恒不
+    /// 登记（连接/回前台不触发，岛面不挂）。幂
+    /// 等：已有会话或非前台恒空转（后台到达的
+    /// 调用在宽限窗内照常执行、无岛面，diag 记
+    /// skip；挂起后调用走中继队列）。完成短驻+
+    /// 60s 尾驻无新调用即 endBridgeSession 清
+    /// 退；长工作在飞续期保活。
+    func beginBridgeSession(renewal: Bool = false,
+                            subtitle: String? = nil) {
         lock.lock()
         let exists = bridgeSessionId != nil
         lock.unlock()
@@ -248,12 +256,11 @@ final class MomentContinuedProcessing:
         let id = Self.identifierPrefix
             + "bridge."
             + UUID().uuidString.lowercased()
-        // 副题认当前状态不认标题：待命=保活词，
-        // 执行中由 noteBridgeTask 覆写工具名+计
-        // 数，终态覆写完成/失败词（2026-12-30
-        // 真机 301：副题回落标题同词「桥连接/
-        // 桥连接」）。标题副题永不重复。
-        let standby = Lang.t(
+        // 副题认当前状态不认标题：登记初值认触发
+        // 调用步名，执行中 noteBridgeTask 覆写工
+        // 具名+计数，终态覆写完成/失败词。标题副
+        // 题永不重复。
+        let standby = subtitle ?? Lang.t(
             "liveops.bridge_standby")
         let s = Session(
             core: ContinuedCore(total: 86400),
@@ -298,7 +305,13 @@ final class MomentContinuedProcessing:
             deadline: .now() + 600) { [weak self] in
             guard let self else { return }
             self.lock.lock()
-            let alive = self.bridgeSessionId == id
+            // 调用触发口径：续期只保在飞工作；无
+            // 在飞（尾驻本应 60s 清退）不续命，
+            // 岛面不因续期常挂。
+            let inFlight = self.bridgeTask != nil
+                && self.bridgeTask?.finished == false
+            let alive = inFlight
+                && self.bridgeSessionId == id
                 && self.sessions[id]?.core.state
                     == .running
             if alive { self.bridgeSessionId = nil }
@@ -315,15 +328,34 @@ final class MomentContinuedProcessing:
     }
 
     /// 桥链路状态单点入口（协调器三处接线同
-    /// 认）：connected 登记、终局收口、其余空
-    /// 转（瞬时断开保会话待后台重连）。
+    /// 认）：connected 不登记（调用触发口径，
+    /// 无调用岛面不挂）、终局收口、其余空转。
     func bridgeLinkChanged(_ state: String) {
-        if state == "connected" {
-            beginBridgeSession()
-        } else if ["off", "unpaired", "revoked",
-                   "opsDisabled"].contains(state) {
+        if ["off", "unpaired", "revoked",
+            "opsDisabled"].contains(state) {
             endBridgeSession()
         }
+    }
+
+    /// 尾驻清退调度：完成短驻后 60s 无新调用
+    /// 收口会话（新调用 noteBridgeTask 取消）。
+    private func scheduleBridgeIdleEnd() {
+        bridgeIdleEnd?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            let inFlight = self.bridgeTask != nil
+                && self.bridgeTask?.finished == false
+            self.lock.unlock()
+            guard !inFlight else { return }
+            DiagLog.shared.log(.info,
+                "CONTINUED bridge-session idle-end "
+                + "src=continued")
+            self.endBridgeSession()
+        }
+        bridgeIdleEnd = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 60, execute: work)
     }
 
     private func clearBridgeSession(id: String) {
@@ -339,6 +371,8 @@ final class MomentContinuedProcessing:
     /// （notifyIfBackground 只在后台，关桥在前
     /// 台恒静默）。
     func endBridgeSession() {
+        bridgeIdleEnd?.cancel()
+        bridgeIdleEnd = nil
         lock.lock()
         let id = bridgeSessionId
         bridgeSessionId = nil
@@ -523,6 +557,19 @@ final class MomentContinuedProcessing:
                         done: Int, total: Int,
                         finished: Bool,
                         success: Bool = true) {
+        // 调用触发登记单点：实际工作开始才登记
+        // 会话挂岛面（前台门在 begin 内，后台到
+        // 达无会话恒空转降级宽限/队列）；完成排
+        // 尾驻清退，新工作取消清退复用会话。
+        if finished {
+            scheduleBridgeIdleEnd()
+        } else {
+            bridgeIdleEnd?.cancel()
+            bridgeIdleEnd = nil
+            beginBridgeSession(
+                subtitle: "\(detail) "
+                    + "\(done)/\(max(total, 1))")
+        }
         lock.lock()
         bridgeTaskClear?.cancel()
         bridgeTaskClear = nil
@@ -588,14 +635,13 @@ final class MomentContinuedProcessing:
         let coreDone = standby?.core.done ?? 0
         let coreTotal = standby?.core.total ?? 1
         lock.unlock()
-        // 完成短驻消退后岛面回待命口径：副题
-        // 回保活词（不回标题同词）、Progress
-        // 回心跳账，不挂终态词常驻。
+        // 完成短驻消退后副题认终态词、尾驻窗满
+        // 会话清退岛面消失（调用触发口径，不回
+        // 待命常挂）。
         if had {
             let title = Lang.t(
                 "liveops.bridge_session")
-            let standby = Lang.t(
-                "liveops.bridge_standby")
+            let standby = Lang.t("liveops.done")
             writer?(title, standby)
             DiagLog.shared.log(.info,
                 "CONTINUED island-title "

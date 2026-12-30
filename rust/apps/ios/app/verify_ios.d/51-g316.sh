@@ -77,13 +77,25 @@ checks = {
       and '"com.canopies.moment.continued."' not in cont
       and "app.tiger4240.lychee1720.continued.*" in tail
       and "app.tiger4240.lychee1720.bg.processing" in tail,
-  # 桥会话级登记：connected 登记/终局收口单
-  # 点+协调器接线+幂等守卫（负对照：逐调用
-  # 登记或无终局收口即红）
+  # 桥会话调用触发登记（2026-12-30 19:57 裁
+  # 定取代待命登记）：connected 不登记、实际
+  # 工作 noteBridgeTask 登记、完成尾驻清退、
+  # 终局收口（负对照：连接态登记/无尾驻清退
+  # /续期无在飞仍续命即红）
   "bridge_session":
-      "func beginBridgeSession(renewal: Bool = false)" in cont
+      "func beginBridgeSession(renewal: Bool = false," in cont
       and "func endBridgeSession()" in cont
       and "func bridgeLinkChanged" in cont
+      and "beginBridgeSession()" not in
+          cont.split("func bridgeLinkChanged")[1]
+              .split("private func scheduleBridgeIdleEnd")[0]
+      and "beginBridgeSession(" in
+          cont.split("func noteBridgeTask")[1]
+              .split("func clearBridgeTask")[0]
+      and "scheduleBridgeIdleEnd()" in
+          cont.split("func noteBridgeTask")[1]
+              .split("func clearBridgeTask")[0]
+      and "CONTINUED bridge-session idle-end" in cont
       and "bridgeSessionId == nil" in cont
       and "CONTINUED bridge-session begin" in cont
       and open("MomentBridge.swift").read()
@@ -182,7 +194,7 @@ checks = {
   "island_subtitle_mapping":
       "writer?(title, title)" not in cont
       and "subtitle: title" not in cont
-      and cont.count("liveops.bridge_standby") >= 3
+      and cont.count("liveops.bridge_standby") >= 2
       and "subtitle == title" in
           cont.split("func noteBridgeTask")[1]
               .split("func clearBridgeTask")[0]
