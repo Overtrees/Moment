@@ -163,6 +163,7 @@
   "bridge.plugins_title": "プラグイン",
   "bridge.card_style_title": "カードスタイル",
   "bridge.card_style_default": "デフォルト",
+  "bridge.card_style_default_skeleton": "デフォルト骨格",
   "bridge.card_style_disabled": "無効",
   "bridge.card_style_fallback": "選択したスタイルは無効化または削除されたため、デフォルトに戻りました",
   "bridge.card_style_set_current": "現在のスタイルに設定",

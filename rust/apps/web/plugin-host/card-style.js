@@ -24,14 +24,37 @@
     Object.freeze({ cardType: "musicCard",
       host: "y.qq.com", title: "Chicago",
       subtitle: "", source: "QQ音乐",
-      cover: "gradient" }),
+      cover: "photo" }),
     Object.freeze({ cardType: "link-card",
       host: "xiaohongshu.com",
       title: "哈利波特三版对比，插画版",
       subtitle: "", source: "小红书",
-      cover: "gradient" }),
+      cover: "photo" }),
   ]);
   const MAX_SAMPLES = 4;
+  // 横屏主从对比几何令牌（与 iOS
+  // CardStyleCompare 同值，[438] 锁）：容器
+  // 内容宽 ≥432 入对比，左列 190、容器
+  // ≥892 左列 300；窄档回 0 单列逐个详情。
+  const COMPARE = Object.freeze({
+    minContainerWidth: 432,
+    wideContainerWidth: 892,
+    narrowListWidth: 190,
+    wideListWidth: 300,
+  });
+  function compareListWidth(containerW) {
+    if (!(containerW >= COMPARE.minContainerWidth))
+      return 0;
+    return containerW >= COMPARE.wideContainerWidth
+      ? COMPARE.wideListWidth
+      : COMPARE.narrowListWidth;
+  }
+  // 宿主风景照封面单源（与 iOS 同图，构建
+  // 拷 dist/bundle；不用简单纯色）。
+  const COVER_PHOTO = Object.freeze({
+    musicCard: "card-cover-music.jpg",
+    "link-card": "card-cover-link.jpg",
+  });
 
   function pick(v, key, allowed, fallback) {
     return allowed.includes(v[key]) ? v[key] : fallback;
@@ -81,10 +104,10 @@
   // 变体只发插件新版、宿主零改动）：
   // cardLayout.preview{version:1,samples:[{
   // cardType,host?,title,subtitle?,source?,
-  // cover?}]}，cover∈gradient/solid/none；
+  // cover?}]}，cover∈photo/gradient/solid/none；
   // 无声明/版本不符/样本全坏回 null（调用方
   // 回默认样本），坏样本逐条丢弃、未知 cover
-  // 回 gradient（与 iOS 同判）。
+  // 回 photo（与 iOS 同判）。
   function parsePreview(raw) {
     if (!raw || typeof raw !== "object"
         || Array.isArray(raw) || raw.version !== 1
@@ -110,7 +133,8 @@
         subtitle: text(s, "subtitle", 80) || "",
         source: text(s, "source", 40) || "",
         cover: pick(s, "cover",
-          ["gradient", "solid", "none"], "gradient"),
+          ["photo", "gradient", "solid", "none"],
+          "photo"),
       });
     }
     return out.length ? out : null;
@@ -137,7 +161,10 @@
       const decl = m && parseDeclaration(m.cardLayout);
       return decl ? [{ id: m.id, name: m.name,
         enabled: rec.enabled !== false,
-        declaration: decl }] : [];
+        declaration: decl,
+        iconSymbol: (m.icon && m.icon.symbol) || "",
+        iconTint: (m.icon && m.icon.tint) || "" }]
+        : [];
     });
   }
   // 生效派生：选择为空/卸载/停用恒回 null（默认
@@ -204,21 +231,35 @@
           background:rgba(0,0,0,.45);border-radius:999px;
           padding:3px 8px">${esc(sample.source)}</span>`
       : "";
-    const coverBg = sample.cover === "solid"
-      ? platform
-      : `linear-gradient(135deg,${platform},`
-        + `${platform}8c)`;
+    // 风景照封面（同 iOS）：photo/gradient
+    // 原色、solid 叠平台色洗，深色压暗认
+    // mn-card-cover 类（panel 样式表），
+    // 不用简单纯色；图缺失时平台渐变垫底。
+    const coverBg = `linear-gradient(135deg,`
+      + `${platform},${platform}8c)`;
+    const photo = COVER_PHOTO[sample.cardType]
+      || COVER_PHOTO["link-card"];
     const cover = (extra) =>
-      `<div style="position:relative;${extra};
-        background:${coverBg};display:flex;align-items:center;
+      `<div style="position:relative;overflow:hidden;
+        ${extra};background:${coverBg};
+        display:flex;align-items:center;
         justify-content:center;color:rgba(255,255,255,.9);
         font-size:28px" aria-hidden="true">`
+      + `<img class="mn-card-cover" src="${photo}"
+          alt="" style="position:absolute;inset:0;
+          width:100%;height:100%;object-fit:cover">`
+      + (sample.cover === "solid"
+        ? `<span style="position:absolute;inset:0;
+            background:${platform};opacity:.28"></span>`
+        : "")
+      + `<span style="position:relative;
+          text-shadow:0 2px 6px rgba(0,0,0,.35)">`
       + (sample.cardType === "musicCard" ? "♪"
         : `<svg viewBox="0 0 24 24" width="28" height="28"
             fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
             <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>`)
-      + badge + `</div>`;
+      + `</span>` + badge + `</div>`;
     const text = `<div style="min-width:0">
         <div style="font-size:15px;font-weight:700;
           color:${fg};line-height:1.35">
@@ -258,6 +299,7 @@
   }
 
   const api = { SELECTION_KEY, FALLBACK, SAMPLES,
+    COMPARE, compareListWidth, COVER_PHOTO,
     parseDeclaration, parsePreview, resolveVariant,
     optionsFromInstalled, effectiveId, isFallenBack,
     loadSelected, saveSelected, effective, previewHtml };

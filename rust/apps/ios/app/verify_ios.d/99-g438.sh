@@ -40,6 +40,7 @@ langs = {p.split("/")[-1]: json.load(open(p))
 KEY = "moment.cardStyle.selectedPluginId.v1"
 LANGKEYS = ["bridge.card_style_title",
     "bridge.card_style_default",
+    "bridge.card_style_default_skeleton",
     "bridge.card_style_disabled",
     "bridge.card_style_fallback",
     "bridge.card_style_set_current",
@@ -80,17 +81,18 @@ def judge(core, view, bset, detail, web, panel,
           and "openSub(.cardStyle)" not in bset,
       # iOS 详情段：注入+声明门+预览+写键/
       # 清键+停用不可选+回落提示+状态词
-      "ios_detail": "CardStyleDetailSection("
+      "ios_detail": "cardStyleDetailSectionView("
               in detail
+          and "CardStyleDetailSection(" in view
           and "struct CardStyleDetailSection"
               in view
           and "extract(" in view
           and "declaration.samples" in view
           and "CardStyleSample.all" not in view
           and "CardStylePreviewCard(" in view
-          and "styleStore.select(pluginId)" in view
+          and "styleStore.select(targetId)" in view
           and "styleStore.select(nil)" in view
-          and ".disabled(isCurrent || !enabled)"
+          and ".disabled(primaryDisabled)"
               in view
           and "isFallenBack" in view
           and "card_style_fallback" in view
@@ -133,6 +135,63 @@ def judge(core, view, bset, detail, web, panel,
           and "minmax(min(202px,100%),1fr)"
               in panel
           and "gap:12px" in panel,
+      # 横屏主从对比：左列表（含默认骨架行）
+      # 右预览目标，点列表不写键（列表面无
+      # select/saveSelected 写者）、设为当前
+      # 才写、停用不可选、几何令牌双端同值
+      # （432/892/190/300），窄档列表隐藏。
+      "compare": "CardStyleCompareList(" in view
+          and "struct CardStyleCompareList" in view
+          and "card_style_default_skeleton" in view
+          and "onSelect" in view
+          and "select(" not in view.split(
+              "struct CardStyleCompareList")[1]
+              .split("struct CardStylePreviewCard")[0]
+          and "CardStyleCompare" in core
+          and "minContainerWidth: CGFloat = 432"
+              in core
+          and "wideContainerWidth: CGFloat = 892"
+              in core
+          and "narrowListWidth: CGFloat = 190"
+              in core
+          and "wideListWidth: CGFloat = 300" in core
+          and "leftWidthForContainer" in detail
+          and "cardStyleListHtml" in panel
+          and "data-card-style-preview" in panel
+          and "saveSelected" not in panel.split(
+              "function cardStyleListHtml")[1]
+              .split("function detailHtml")[0]
+          and "mn-compare" in panel
+          and "grid-template-columns:190px 1fr"
+              in panel
+          and "grid-template-columns:300px 1fr"
+              in panel
+          and "compareListWidth" in web
+          and "minContainerWidth: 432" in web
+          and "wideContainerWidth: 892" in web
+          and "narrowListWidth: 190" in web
+          and "wideListWidth: 300" in web,
+      # 风景照封面+裸图标：预览认宿主风景照
+      # （双端同图资产在位、构建拷入），不用
+      # 简单纯色；页面图标无正方形包裹
+      # （详情头部无圆角底框、列表裸图标
+      # 语义配色）。
+      "cover_photo_icon":
+          "card-cover-music" in view
+          and "card-cover-link" in view
+          and "coverImages" in view
+          and "COVER_PHOTO" in web
+          and "card-cover-music.jpg" in web
+          and "card-cover-link.jpg" in web
+          and "mn-card-cover" in web
+          and "mn-card-cover" in panel
+          and "card-cover-music.jpg" in buildsh
+          and "card-cover-link.jpg" in buildsh
+          and "capsuleTintOpacity" not in detail
+              .split("func detailHeader")[1]
+              .split("func detailKV")[0]
+          and "IconCategory" in view
+          and "catDot" in panel,
       # 选择不写笔记数据：详情段无笔记写面
       "no_note_write": "saveNote" not in view
           and "persist" not in view.lower()
@@ -163,7 +222,7 @@ for i, old in [
         (0, KEY), (4, KEY),
         (1, "styleStore.select(nil)"),
         (1, "isFallenBack"),
-        (3, "CardStyleDetailSection("),
+        (3, "cardStyleDetailSectionView("),
         (5, "CS.saveSelected(null)"),
         (5, "data-card-style-set"),
         (1, "declaration.samples"),
@@ -173,6 +232,14 @@ for i, old in [
         (1, ".minColumnWidth"),
         (5, "auto-fit"),
         (5, "minmax(min(202px,100%),1fr)"),
+        (1, "CardStyleCompareList("),
+        (1, "struct CardStyleCompareList"),
+        (5, "data-card-style-preview"),
+        (5, "grid-template-columns:190px 1fr"),
+        (0, "narrowListWidth: CGFloat = 190"),
+        (4, "narrowListWidth: 190"),
+        (1, "card-cover-music"),
+        (4, "card-cover-link.jpg"),
         (7, '"preview"')]:
     m = list(srcs)
     m[i] = m[i].replace(old, "x")
@@ -251,7 +318,7 @@ let d3 = decl(#"{"version":1,"variants":[{"layout":"row"}],"preview":{"version":
 check(d3.samples.count == 2
       && d3.samples[0].title == "晴天"
       && d3.samples[0].cover == "solid"
-      && d3.samples[1].cover == "gradient",
+      && d3.samples[1].cover == "photo",
       "preview declared samples")
 check(d1.samples == CardStyleSample.all,
       "no preview default samples")
@@ -287,6 +354,33 @@ check(!CardStyleSelection.isFallenBack(
 check(CardStyleSelection.key
       == "moment.cardStyle.selectedPluginId.v1",
       "key literal")
+// 横屏主从对比几何：窄档单列、手机横
+// 190、宽档 300（阈值 432/892）
+check(CardStyleCompare.listWidth(
+    containerW: 390) == nil, "compare narrow nil")
+check(CardStyleCompare.listWidth(
+    containerW: 712) == 190, "compare phone 190")
+check(CardStyleCompare.listWidth(
+    containerW: 980) == 300, "compare wide 300")
+check(CardStyleCompare.listWidth(
+    containerW: 432) == 190, "compare edge 432")
+check(CardStyleCompare.listWidth(
+    containerW: 892) == 300, "compare edge 892")
+// 预览目标派生（点列表不写键、目标独立）
+check(CardStylePreviewTarget.own
+      .pluginId(ownerId: "a") == "a", "target own")
+check(CardStylePreviewTarget.plugin("b")
+      .pluginId(ownerId: "a") == "b", "target plugin")
+check(CardStylePreviewTarget.defaultSkeleton
+      .pluginId(ownerId: "a") == nil
+      && CardStylePreviewTarget.defaultSkeleton
+          .isDefault, "target default")
+// 风景照封面缺省 photo、未知 cover 降级
+check(CardStyleSample.all.allSatisfy {
+    $0.cover == "photo" }, "default cover photo")
+let d6 = decl(#"{"version":1,"variants":[{}],"preview":{"version":1,"samples":[{"cardType":"musicCard","title":"x","cover":"sparkle"}]}}"#)!
+check(d6.samples[0].cover == "photo",
+      "unknown cover photo fallback")
 print(failures == 0 ? "CC438_PASS"
       : "CC438_FAIL \(failures)")
 if failures > 0 { exit(1) }
@@ -351,6 +445,17 @@ const esc = (s) => String(s);
 const html = CS.previewHtml(CS.SAMPLES[0],
   CS.resolveVariant(d2, "musicCard", "y.qq.com"), esc);
 ck(html.includes("Chicago") && html.includes("QQ音乐"), "preview sample");
+ck(html.includes("card-cover-music.jpg")
+  && html.includes("mn-card-cover"),
+  "preview landscape photo");
+ck(CS.SAMPLES.every((s) => s.cover === "photo"),
+  "default cover photo");
+ck(CS.compareListWidth(390) === 0
+  && CS.compareListWidth(712) === 190
+  && CS.compareListWidth(980) === 300
+  && CS.compareListWidth(432) === 190
+  && CS.compareListWidth(892) === 300,
+  "compare geometry tokens");
 const d3 = CS.parseDeclaration({version:1,
   variants:[{layout:"row"}],
   preview:{version:1,samples:[
@@ -363,7 +468,7 @@ const d3 = CS.parseDeclaration({version:1,
 ck(d3.samples.length === 2
   && d3.samples[0].title === "晴天"
   && d3.samples[0].cover === "solid"
-  && d3.samples[1].cover === "gradient",
+  && d3.samples[1].cover === "photo",
   "preview declared samples");
 ck(d1.samples === CS.SAMPLES,
   "no preview default samples");

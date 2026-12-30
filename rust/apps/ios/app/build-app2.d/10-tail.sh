@@ -262,6 +262,21 @@ for th in light dark; do
   fi
 done
 
+# 卡片样式预览风景照封面（单源 Web
+# plugin-host/card-cover-*.jpg，Web 同图）：
+# 原样拷入 bundle 根，预览段 Bundle 读取，
+# 缺失回落平台渐变不白屏（verify [438]
+# 对账源在位）。
+for cover in music link; do
+  CSRC="$HERE/../../web/plugin-host/card-cover-$cover.jpg"
+  if [ -f "$CSRC" ]; then
+    cp "$CSRC" "$APP/"
+    echo "card cover injected ($cover)"
+  else
+    echo "card cover NOT found ($cover)"
+  fi
+done
+
 # 天气 key 构建注入（用户裁定）：源文件在仓外
 # ~/ios-native/weather-keys.json（不入 git）；存在则打进
 # bundle，缺失则天气链按 Web 无 key 口径静默不发请求。

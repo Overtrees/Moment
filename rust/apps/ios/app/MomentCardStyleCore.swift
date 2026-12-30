@@ -43,7 +43,10 @@ struct CardStyleVariant: Equatable {
 /// 变体只发插件新版、宿主零改动）：
 /// cardLayout.preview{version:1,samples:[{
 /// cardType,host?,title,subtitle?,source?,
-/// cover?}]}，cover∈gradient/solid/none；
+/// cover?}]}，cover∈photo/gradient/solid/none
+/// （photo/gradient/solid 均呈宿主风景照封面，
+/// solid 叠平台色洗、gradient/photo 原色，
+/// 不用简单纯色，2026-12-30 用户裁定）；
 /// 无声明/版本不符/样本全坏回宿主默认样本，
 /// 坏样本逐条丢弃、未知 cover 回 gradient。
 struct CardStyleDeclaration: Equatable {
@@ -106,8 +109,9 @@ struct CardStyleDeclaration: Equatable {
                 source: text(s, "source", 40)
                     ?? "",
                 cover: pick(s, "cover",
-                    ["gradient", "solid", "none"],
-                    "gradient")))
+                    ["photo", "gradient",
+                     "solid", "none"],
+                    "photo")))
         }
         return out.isEmpty ? nil : out
     }
@@ -219,6 +223,60 @@ struct CardStyleOption: Equatable, Identifiable {
     let name: String
     let enabled: Bool
     let declaration: CardStyleDeclaration
+    /// 对比列表裸图标（语义配色、无正方形
+    /// 包裹）：认插件 manifest icon 声明，
+    /// 未声明回落调色板字形（宿主呈现）。
+    var iconSymbol: String = ""
+    var iconTint: String = ""
+}
+
+/// 横屏主从对比（2026-12-30 用户敲定）：
+/// 宽屏/横屏左样式插件列表（含默认骨架
+/// 行）右预览详情，点列表只换预览不写键、
+/// 设为当前才写键；竖屏窄档逐个详情不变。
+/// 几何令牌双端同值（Web card-style.js
+/// COMPARE 同表，[438] 锁）：容器内容宽
+/// ≥432 入对比（特性双列下限 2×202+28），
+/// 左列窄档 190（手机横右预览约 470、
+/// 样本双列）、宽档容器 ≥892 左列 300
+/// （iPad 横/Web 宽，892=2×432+28）。
+enum CardStyleCompare {
+    static let minContainerWidth: CGFloat = 432
+    static let wideContainerWidth: CGFloat = 892
+    static let narrowListWidth: CGFloat = 190
+    static let wideListWidth: CGFloat = 300
+
+    /// 对比左列宽：窄档回 nil（单列逐个
+    /// 详情），宽档认令牌分档。
+    static func listWidth(containerW: CGFloat)
+        -> CGFloat? {
+        if containerW < minContainerWidth {
+            return nil
+        }
+        return containerW >= wideContainerWidth
+            ? wideListWidth : narrowListWidth
+    }
+}
+
+/// 预览目标：own=当前详情插件（窄档恒此），
+/// plugin=对比列表所选（只换预览不写键），
+/// defaultSkeleton=默认骨架行。
+enum CardStylePreviewTarget: Equatable {
+    case own
+    case plugin(String)
+    case defaultSkeleton
+
+    /// 目标插件 id（默认骨架回 nil）。
+    func pluginId(ownerId: String) -> String? {
+        switch self {
+        case .own: return ownerId
+        case .plugin(let id): return id
+        case .defaultSkeleton: return nil
+        }
+    }
+    var isDefault: Bool {
+        self == .defaultSkeleton
+    }
 }
 
 enum CardStyleSelection {
@@ -265,7 +323,7 @@ struct CardStyleSample: Equatable {
     let title: String
     let subtitle: String
     let source: String
-    var cover: String = "gradient"
+    var cover: String = "photo"
 
     static let music = CardStyleSample(
         cardType: "musicCard", host: "y.qq.com",

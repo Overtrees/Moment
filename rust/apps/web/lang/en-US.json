@@ -163,6 +163,7 @@
   "bridge.plugins_title": "Plugins",
   "bridge.card_style_title": "Card Style",
   "bridge.card_style_default": "Default",
+  "bridge.card_style_default_skeleton": "Default skeleton",
   "bridge.card_style_disabled": "Disabled",
   "bridge.card_style_fallback": "The selected style is disabled or uninstalled, so the default is in use",
   "bridge.card_style_set_current": "Use as current style",

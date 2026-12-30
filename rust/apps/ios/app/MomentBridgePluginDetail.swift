@@ -228,24 +228,28 @@ extension BridgePluginSectionView {
                 // 根治）：内容滚入栏下、末卡认
                 // inset 账可滚至栏上完整显形。
                 // 窄档单列序不变，未知段留 Diag。
-                SheetDualColumn(containerTier: true) {
+                // 横屏主从对比（左列表190/300+头部·权限，右预览认目标；窄档单列）。
+                SheetDualColumn(
+                    containerTier: true,
+                    leftWidthForContainer: { w in
+                        cardStyleLeftWidth(
+                            target, containerW: w)
+                    }) { dual in
+                    cardStyleCompareListView(
+                        target, dual: dual)
                     ForEach(BridgePluginSkeleton
                         .detailColumnSections(
                             .left, mode: detailMode(target))) {
                         detailSection($0.key, target, data)
                     }
-                } right: {
+                } right: { dual in
                     ForEach(BridgePluginSkeleton
                         .detailColumnSections(
                             .right, mode: detailMode(target))) {
                         detailSection($0.key, target, data)
                     }
-                    // 卡片样式宿主注入段（仅已装
-                    // 声明 cardLayout 件自判呈现）。
-                    if case .installed(let pid) = target {
-                        CardStyleDetailSection(
-                            pluginId: pid)
-                    }
+                    cardStyleDetailSectionView(
+                        target, dual: dual)
                     detailActions(target, data, part: .scroll)
                 }
                 .safeAreaInset(edge: .bottom) {
@@ -291,15 +295,11 @@ extension BridgePluginSectionView {
         _ data: DetailData) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 14) {
+                // 裸图标语义配色、无正方形包裹。
                 pluginBadge(symbol: data.iconSymbol,
                             tint: data.iconTint,
                             detail: true)
-                    .frame(width: 56, height: 56)
-                    .background(
-                        IconCategory.color(data.iconTint)
-                            .opacity(T.capsuleTintOpacity),
-                        in: RoundedRectangle(
-                            cornerRadius: Radius.panelS))
+                    .frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(data.name)
                         .font(FontFactory.font(

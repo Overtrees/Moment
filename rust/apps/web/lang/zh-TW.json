@@ -163,6 +163,7 @@
   "bridge.plugins_title": "外掛程式",
   "bridge.card_style_title": "卡片樣式",
   "bridge.card_style_default": "預設",
+  "bridge.card_style_default_skeleton": "預設骨架",
   "bridge.card_style_disabled": "已停用",
   "bridge.card_style_fallback": "所選樣式已停用或解除安裝，已回復預設",
   "bridge.card_style_set_current": "設為目前樣式",
