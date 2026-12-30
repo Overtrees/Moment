@@ -97,7 +97,7 @@ iOS 第三、四章）；入口：构建
 ## 当前状态（2026-12-30）
 
 
-- **iOS**：现行包 2.2.0/295 已交付（真机终判未报；CI ios+rust-web 双绿，kb-reveal 假红已根治复证）。288–294 为横屏点击定位/组字光标/闪退修复链与滚动判别臂；系统行为整替重构方案已敲定（单宿主主轴、全选与光标揭示系统化、内容层先去玻璃实测无关加回、补丁冻结收编），波0 判别原型五件（单宿主/scrollPosition 落位/去玻璃开关/组字零写/transform 补桶）默认关开关隔离随 295 入包，判读过门（warm p95 中位 ≤16.7 且优于现行臂）才进波1；callout 底角平角与插件详情权限卡实心栏已修（过渡修，整替时收编）。官方插件索引 42 件全官方，输入态自检 1.2.1 index 独立发布；宿主二三期真源认 `docs/HOST-API-UPGRADE.md`。包账见 `docs/reports/v2.2.md`，交付口径见 `docs/WORKFLOW.md` 3.8。
+- **iOS**：现行包 2.2.0/295 已交付（真机终判未报；CI ios+rust-web 双绿，kb-reveal 假红已根治复证）。288–294 为横屏点击定位/组字光标/闪退修复链与滚动判别臂；系统行为整替重构方案已敲定（单宿主主轴、全选与光标揭示系统化、内容层先去玻璃实测无关加回、补丁冻结收编），波0 判别原型五件（单宿主/scrollPosition 落位/去玻璃开关/组字零写/transform 补桶）默认关开关隔离随 295 入包，判读过门（warm p95 中位 ≤16.7 且优于现行臂）才进波1；2026-12-30 用户并行裁定 scrollPosition 落位正式接入（未置键默认开、桥置 false 回退重试环、锚格式不变），已落码未出包，真机五格 err≤2pt 待置键重测（清单见待办大项）；callout 底角平角与插件详情权限卡实心栏已修（过渡修，整替时收编）。官方插件索引 42 件全官方，输入态自检 1.2.1 index 独立发布；宿主二三期真源认 `docs/HOST-API-UPGRADE.md`。包账见 `docs/reports/v2.2.md`，交付口径见 `docs/WORKFLOW.md` 3.8。
 - **Web**：生产戳 `bdaf337e16`（2026-12-29 部署：G2 面整批同步至头 `cdfa6672` Web 面，含宿主 65 件 Web 面、plugin-host/relay、五语新键、core md/slash_spec 骨架直打；verify_rustweb ALL PASS 517 ✓、§68 锁随 `#tag` 改判、体积预算按 §8 公式重定），部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/GATES.md` 5.3，云端浏览器+app 内置浏览器双路端测待主线实跑未验。
 - **天气根治口径（2026-12-28）**：天气为官方插件、插件页单一入口，独立天气页与扩展页独立行退役；坐标/单位/密钥（secret）归天气插件配置，首页天气卡认插件配置、未配置走内置来源。插件联网文案如实分档：有 net 声明为单独授权逐次确认，仅 legacy network 为未声明联网权限。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
@@ -107,6 +107,7 @@ iOS 第三、四章）；入口：构建
 
 只挂未结项；已结账见 `docs/reports/v0.9.md`、`v1.4.md` 与 `CHANGELOG.md`。
 
+- [2026-12-30] scrollPosition 落位正式接入真机置键重测（295 五格目视时原型关、测的是现行机制，err≤2pt 未判）：出包后桥置 `moment.scrollPositionProto=true`（显式置键防存量 false 残留）→逐格退篇重进/旋转迁移核 Diag `scroll-pos-proto apply cell=standard|gap|tail-card|dual|cross-form err=` 绝对值 ≤2（clamp=1 格认钳位终位目视）、页眉格认 `cell=header stored=0`；手滚取消格认 `trim-cancel reason=user-scroll` 零抢回、恢复中手滚认 `restore-cancel`、find/reveal 后认 `disarm` 不拉回；回退格桥置 false 重进认重试环 `scroll-restore apply` 且无 `scroll-pos-proto write-id`，再置 true 恢复。未判前不记通过。
 - [2026-12-06] Web S5 真机面（Web 面，非 iOS 待办）：触摸手柄选区与真机 WebKit 扩展/全选抽验未结（探针面已绿，账见 `docs/reports/v0.9.md`）；Web 余项按 `docs/GATES.md` 5.3 自验口径销账，不待真机回报。
 - [2026-12-20] WidgetKit 扩展：以用户通知为准（账号就绪后用户通知再立项）。
 - [2026-12-22] Siri 授权 + CSIndexExtension 增强项：用户 12:59 定案与小组件同样式——增强项代码在位、待付费开发者账号/profile 覆盖后激活，现行不触发不影响下拉搜索（203/204 真机通过），待裁定两项销账。Siri 授权守卫代码在位（`1f7d8d06`，权限中心点按触发、实签 `com.apple.developer.siri` entitlement 不在位恒不可用不触系统面）；CSIndexExtension 与 WidgetKit 同门待 profile 覆盖（app 内 delegate 重索引/水合回供在位，扩展本体不硬上不捆绑）。激活条件 = 付费开发者账号/profile 覆盖 entitlement 与扩展 id，届时同批加键/立项捆绑并验弹窗、开关登记与 appex 装机回归。账见 `docs/reports/v1.4.md` 线 J/O 节。
