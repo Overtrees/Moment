@@ -308,17 +308,32 @@ struct MomentLiveOpsWidget: Widget {
                 kind: a.opKind, phase: s.phase,
                 tint: a.opTint)
             return DynamicIsland {
+                // 展开态逐区适配（2026-12-30 用户
+                // 裁定三态逐态做好、不一刀切）：leading
+                // 只放徽章锚，标题+步名入 center 区
+                // （摄像头两侧展开面），trailing 计数，
+                // bottom 进度条+细节。旧版标题挤
+                // leading 窄区两行截断。
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 8) {
-                        LiveOpBadge(
-                            kind: a.opKind, phase: s.phase,
-                            icon: a.opIcon,
-                            tintName: a.opTint, size: 30)
+                    LiveOpBadge(
+                        kind: a.opKind, phase: s.phase,
+                        icon: a.opIcon,
+                        tintName: a.opTint, size: 30)
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    VStack(alignment: .leading,
+                           spacing: 2) {
                         Text(a.opTitle)
                             .font(.subheadline
                                 .weight(.bold))
-                            .lineLimit(2)
+                            .lineLimit(1)
+                        Text(s.stepLabel)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if let total = s.total, total > 0 {
@@ -337,10 +352,13 @@ struct MomentLiveOpsWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
-                            Text(s.stepLabel)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            if let total = s.total,
+                               total > 0 {
+                                Text("\(min(100, s.done * 100 / total))%")
+                                    .font(.caption
+                                        .monospacedDigit())
+                                    .foregroundStyle(tint)
+                            }
                             Spacer(minLength: 4)
                             if !a.opDetail.isEmpty {
                                 Text(a.opDetail)
@@ -386,15 +404,26 @@ struct MomentLiveOpsWidget: Widget {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(tint)
                 } else {
-                    EmptyView()
+                    // 紧凑态无总数运行：右侧显步名
+                    // （旧版 EmptyView 留黑缺口读作
+                    // 未适配）；有总数认计数、终态认
+                    // 阶段图标，三格逐态分工。
+                    Text(s.stepLabel)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
                 }
             } minimal: {
+                // 最小态与紧凑态分形：无文字面，
+                // 环放大至 22 独占圆区（紧凑态环
+                // 18+右侧计数/步名），完成满环、
+                // 失败停实测分数、等待暂停图标居中。
                 LiveOpRing(
                     kind: a.opKind, phase: s.phase,
                     icon: a.opIcon,
                     tintName: a.opTint,
                     done: s.done, total: s.total,
-                    size: 20)
+                    size: 22)
             }
             .keylineTint(tint)
         }

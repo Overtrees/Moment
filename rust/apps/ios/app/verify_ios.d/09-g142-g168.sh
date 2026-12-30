@@ -2128,6 +2128,18 @@ if census @f "$SH" '-primary-file "$HERE/MomentLiveActivity.swift"' P; then
 else
   bad "LA165-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
 fi
+# LA165-5 灵动岛三态逐态适配（2026-12-30 用户裁定不一刀切）：展开态四区
+# （leading 徽章/center 标题+步名/trailing 计数/bottom 进度+百分比）、
+# 紧凑态环+计数或步名（无总数运行不留 EmptyView 黑缺口，负对照）、
+# 最小态环 22 独占分形。锁分工标记不锁像素。
+if census @f MomentLiveOpsWidget.swift 'DynamicIslandExpandedRegion(.center)' PF \
+   'DynamicIslandExpandedRegion(.leading)' PF 'DynamicIslandExpandedRegion(.trailing)' PF \
+   'DynamicIslandExpandedRegion(.bottom)' PF 'size: 22' PF \
+   '紧凑态无总数运行' PF; then
+  ok "LA165-5 灵动岛展开/紧凑/最小三态逐态分工在位"
+else
+  bad "LA165-5 灵动岛三态分工漂移"
+fi
 echo
 echo "[187] 滚动架构债三项根治（fix_scroll_arch_debt：fix_home_scroll_perf §7 登记 D1/D2/D3，用户 2026-11-30 21:37 批准「都做」——D1 搜索未命中线性扫改候选验证（索引+增量收窄、结果逐值等价、全扫只留对照源）、D2 归组全量重装改两层增量（per-memo 桶事实缓存 + 组签名复用、MemoGroup 构造收口单点）、D3 冷启全量 parse 改分阶（排序前缀首段先行发布、余篇后台整量发布、代次顶替判定）；机制细节与等价论证见 docs/reports/fix_scroll_arch_debt.md；组号合流定号 [187]（本线自编 [183] 顺延），锁值/判据一字不动；置位沿革：置于旧 [116] 汇总门之前（门后在本地环境红下不可达，[162] 先例），文件尾汇总列全组）"
 # SD187-1 补充扫描退役零残留（ios_sync 改判，血统：原锁 D1
