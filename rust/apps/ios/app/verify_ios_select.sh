@@ -64,6 +64,12 @@ HOIST = [
     # [57] 等读 ListView 面；须用列表赋值（非 LanguageView 那次）
     "LV=$(awk '/^struct ListView: View \\{/,0' \"$HOMEALL\")",
     "BGSEG=$(sed -n '/final class MemoBackgroundLayerView/,/^struct MemoBgImageLayer/p' \"$IMGVALL\")",
+    # [280] 子段在 [268] 段内自有 echo，定向选
+    # 280 时段首三变量不在抽段内（unbound 红），
+    # 原文提升（定义真源 verify_ios.d/13-g268.sh）
+    "WF266=../../../../.github/workflows/ios-simulator.yml",
+    "LIB266=../../../../scripts/sim_ci_lib.sh",
+    "REG266=../../../../scripts/sim_scenes.tsv",
 ]
 
 found = set()

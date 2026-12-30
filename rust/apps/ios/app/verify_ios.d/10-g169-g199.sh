@@ -1401,8 +1401,13 @@ if [ ! -f MomentDelimClose.swift ] \
 echo
 
 echo "[186] 显式粗体形态单源收口锁（refactor_bold_single_source，用户 2026-11-30 21:37 批准：(b) 类约 88 处显式粗体散落形态全量收口——普查实测 A 类 SwiftUI .system(size:weight:.bold) 直造 94（app 内 93 + 扩展 1）+ B 类 .weight(.bold) 5（app 内 1 + 扩展 4）+ D 类 descriptor UIFont.Weight.bold 字面 1；收口 = app 内 A 类逐处改走 FontFactory.font(size:weight:)（参数逐字不变、effectiveWeight 对 .bold 恒等、呈现逐值等价）、B 类桥指纹行经工厂 mono 形参、D 类构造逐字迁入工厂新单点 boldVariant(of:)；白名单两处明示——MomentLiveOpsWidget.swift 扩展独立模块（与 Attributes 两文件单独成模块、链不到 app 进程工厂，其 5 处形态为扩展面自有）、MomentEditorView.capsuleHeight 未缩放基准常量（DT36-1 同族：缩放基准本身不可缩放、且只读 lineHeight）；E 类 Marks traitBold 为属性串变体/回读判定机制（基字体经工厂、非字重字面）不在字面收口面、登记在册；组号合流定号 [186]（本线自编 [182] 按合流序顺延）、锁值/判据一字不动）"
-# BS186-1 旁路粗体形态普查：.system( 跨度含.bold / .weight(.bold) /
-# UIFont.Weight.bold三形态在单点（MomentFontFactory.swift）外恒零，唯白名单扩展文件（计数钉 1/4）；
+# BS186-1 旁路粗体形态普查：a=.system( 跨度含 .bold（SwiftUI 系统字粗体直造）/
+# b=.weight(.bold) 出现数 / d=UIFont.Weight.bold 字面，三形态在单点
+# （MomentFontFactory.swift）外恒零，唯白名单扩展文件（独立模块链不到工厂）；
+# 改判血统 6dd7632d 灵动岛三态适配：a 1→2（徽章字形 + 新增进度环中心字形）、
+# b 增展开 center 标题与紧凑步名两面。白名单不抄总数：a 逐锚段（徽章/环）
+# 恰一且段外零，b 逐面段禁闭（center 标题面/compactTrailing 三分支面/
+# 主屏小组件双面，面数认各面标记派生），d 恒零（descriptor 字面只许工厂）。
 # UIFont.systemFont 直造在单点外只许合并导入 +2），基线 108→116，旁路零残留判据波次 2
 # 改判（2026-12-07）：Diag trace 档开关行新增一合法工厂粗体出口（DiagView f16 bold 行题，与同卡
 # autodel 行同式），116→117 并钉DiagView 粗体出口恰 11 绑血统（spans 口径含 .semibold 子串，trace
@@ -1434,13 +1439,49 @@ for name, t in texts.items():
     b = t.count(".weight(.bold)")
     d = t.count("UIFont.Weight.bold")
     if name == WIDGET:
-        _wforms = [".caption.weight(.bold)",
-                   ".caption2.weight(.bold)",
-                   ".title2.weight(.bold)"]
-        if a != 1 or b != sum(t.count(x) for x in _wforms) + 1 or d != 0:
+        # 白名单面登记（改判 6dd7632d）：a 出口 = 图标锚双段（徽章/环）各一
+        # 字形粗体；b 出口 = center 标题面 + compactTrailing 三分支面
+        # （计数/阶段图标/步名）+ 主屏小组件双面（品牌图标/新建入口）。
+        # 判据认面标记派生 + 段禁闭：登记段外任一 a/b 即漂移，不抄总数。
+        def _seg(start, end=None):
+            i = t.find(start)
+            if i < 0:
+                return ""
+            j = t.find(end, i + len(start)) if end else -1
+            return t[i:j] if j >= 0 else t[i:]
+        _badge = _seg("private struct LiveOpBadge", "\n}\n")
+        _ring = _seg("private struct LiveOpRing", "\n}\n")
+        _center = _seg("DynamicIslandExpandedRegion(.center)",
+                       "DynamicIslandExpandedRegion(.trailing)")
+        _ctrail = _seg("} compactTrailing: {", "} minimal: {")
+        _home = _seg("struct MomentHomeWidgetView",
+                     "struct MomentHomeWidget:")
+        _a_faces = [spans_with(s, ".system(", ".bold")
+                    for s in (_badge, _ring)]
+        _b_faces = [
+            (_center.count(".weight(.bold)"),
+             _center.count("Text(a.opTitle)")),
+            (_ctrail.count(".weight(.bold)"),
+             sum(x in _ctrail for x in (
+                 "if let total = s.total, total > 0 {",
+                 "else if s.phase != .running",
+                 "Text(s.stepLabel)"))),
+            (_home.count(".weight(.bold)"),
+             sum(x in _home for x in (
+                 'Image(systemName: "note.text")',
+                 "square.and.pencil"))),
+        ]
+        if (not _badge or not _ring or not _center
+                or not _ctrail or not _home
+                or _a_faces != [1, 1] or a != sum(_a_faces)
+                or any(got != want or want == 0
+                       for got, want in _b_faces)
+                or b != sum(got for got, _ in _b_faces)
+                or d != 0):
             problems.append(
                 "widget whitelist drift %s a=%d b=%d d=%d"
-                % (name, a, b, d))
+                " a_faces=%s b_faces=%s"
+                % (name, a, b, d, _a_faces, _b_faces))
     elif a or b or d:
         problems.append(
             "bold bypass residue %s a=%d b=%d d=%d"

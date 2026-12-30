@@ -431,8 +431,24 @@ relay_own = quoted(relay.split(
     "const RELAY_TOOLS = new Set([", 1)[1]
     .split("])", 1)[0])
 sw = tools.split("switch name {", 1)[1]
-cases = set(re.findall(r'case "([a-z_]+)":',
-                       sw.split("\n        default:", 1)[0]))
+# 多名 case 解析（2026-12-30 红子线C 血统）：
+# ui_drive 四件以跨行多名 case 分发
+# （MomentBridgeTools.swift:942 case
+# "ui_drive_tap", "ui_drive_scroll", …:），
+# 旧正则 case "x": 只认单名冒号致四件假缺、
+# dispatch∪relayOwn!=manifest 假红；分发
+# 真达已复核（ui 层门 uiDriveScopeTools
+# 前置 scope_denied + 多名 case 直达
+# BridgeUIDriveTools.handle），属普查解析
+# 漂移非注册缺口。改认 case 子句内全部引号
+# 名（单/多名同式），集合恒等判据不变：
+# 摘任一工具名仍缺一照红（负对照）。
+cases = set()
+for clause in re.findall(
+        r'case\s+("[a-z_]+"'
+        r'(?:\s*,\s*"[a-z_]+")*)\s*:',
+        sw.split("\n        default:", 1)[0]):
+    cases |= quoted(clause)
 if cases | relay_own != app:
     bad.append("dispatch∪relayOwn!=manifest: "
                + ",".join(sorted(

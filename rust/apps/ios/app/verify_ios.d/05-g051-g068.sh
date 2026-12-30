@@ -1168,6 +1168,8 @@ else
 fi
 
 echo "[62] 实况按功能样式设计（impl_liveops_design：kind 图标/色单点 / phase 参与渲染 / 灵动岛成卡治长黑条 / 终态步名）"
+# 定向选组（verify_ios_select）未 hoist 本变量时自含默认值，全量序下 [34] 已定义不覆盖。
+LIVEWIDGET=${LIVEWIDGET:-MomentLiveOpsWidget.swift}
 # LV62-1 样式单点：LiveOpStyle 恰一处；五 kind图标各恰一（映射本体）；五 kind 主题色以kindTint
 # 分支在位。
 if census @f "$LIVEWIDGET" 'enum LiveOpStyle' =1 'wrench.and.screwdriver.fill' =1 '"checklist"' =1 \
@@ -1186,16 +1188,31 @@ if census @f "$LIVEWIDGET" 'checkmark.circle.fill' =1 'exclamationmark.circle.fi
 else
   bad "LV62-2 phase 渲染分支缺失"
 fi
-# LV62-3 minimal 态新形态：旧无色圆点零残留；minimal 段以 kind/阶段图标呈现；
-# 全文件经样式单点取图标共五处（徽章 / 展开 trailing /compact 两态 / minimal）。
-SEG62=$(awk '/} minimal: {/,/liveOpsKeylineTint/' "$LIVEWIDGET")
-# 硬编清理 A 路：认五面上下文集派生（徽章/展开/compact 双态/minimal 逐面在位）。
-ha_symbol=$(partA eq "$LIVEWIDGET" 'Image(systemName: LiveOpStyle.symbol' 'private struct LiveOpBadge' 'DynamicIslandExpandedRegion(.trailing)' '} compactLeading: {' '} compactTrailing: {' '} minimal: {')
-if census @f "$LIVEWIDGET" 'Circle()' =0 'Image(systemName: LiveOpStyle.symbol' "=$ha_symbol" @t SEG62 "$SEG62" \
-   'Image(systemName: LiveOpStyle.symbol' P && [ "$ha_symbol" -gt 1 ]; then
-  ok "LV62-3 minimal 态图标化（无色圆点零残留）"
+# LV62-3 三态分工之紧凑/最小（改判血统 6dd7632d 灵动岛三态逐态适配，旧判据
+# 「Circle() 零残留 + minimal 直显图标」随进度环引入过期）：compactLeading 环
+# （18）+ compactTrailing 三格（有总数计数/终态阶段图标/无总数步名，负对照
+# EmptyView 黑缺口零残留）；minimal 环（22）独占无文字面（负对照 Text 零）；
+# 环本体 = 底轨 + trim 进度弧 + 中心样式单点图标，分数认 done/total、终态
+# 满环；Circle 只许活在环段内（段外圆点回潮即破恒等）。图标出口认四面
+# 上下文集派生（徽章/环/展开 trailing/compactTrailing 逐面恰一），新增
+# 图标面不在登记集内即总数恒等破裂。
+RING62=$(awk '/private struct LiveOpRing/,/^}/' "$LIVEWIDGET")
+CLEAD62=$(awk '/} compactLeading: {/,/} compactTrailing: {/' "$LIVEWIDGET")
+CTRAIL62=$(awk '/} compactTrailing: {/,/} minimal: {/' "$LIVEWIDGET")
+MIN62=$(awk '/} minimal: {/,/keylineTint/' "$LIVEWIDGET")
+ha_symbol=$(partA eq "$LIVEWIDGET" 'Image(systemName: LiveOpStyle.symbol' 'private struct LiveOpBadge' 'private struct LiveOpRing' 'DynamicIslandExpandedRegion(.trailing)' '} compactTrailing: {' '@end:} minimal: {')
+ha_circle=$(cntAVF 'Circle()' "$RING62")
+if census @f "$LIVEWIDGET" 'Circle()' "=$ha_circle" 'Image(systemName: LiveOpStyle.symbol' "=$ha_symbol" \
+   @t RING62 "$RING62" '.trim(from: 0, to: fraction)' PF 'Double(done) / Double(total)' PF \
+   'phase == .done' PF 'Image(systemName: LiveOpStyle.symbol' P \
+   @t CLEAD62 "$CLEAD62" 'LiveOpRing(' P 'size: 18' PF 'Text(' =0 \
+   @t CTRAIL62 "$CTRAIL62" 'Text("\(s.done)/\(total)")' PF 'Text(s.stepLabel)' PF \
+   'Image(systemName: LiveOpStyle.symbol' P 'EmptyView()' =0 \
+   @t MIN62 "$MIN62" 'LiveOpRing(' P 'size: 22' PF 'Text(' =0 \
+   && [ "$ha_symbol" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
+  ok "LV62-3 紧凑环+计数/步名、最小环独占（环外圆点与黑缺口零残留）"
 else
-  bad "LV62-3 minimal 态形态漂移"
+  bad "LV62-3 minimal/compact 态形态漂移"
 fi
 # LV62-4 终态步名接线：导出/导入 defer 与场景 finish 的 end 步名走
 # liveops.done/failed本地化键（机器词 export/import/finalCode直传已退役）；桥操作 end
@@ -1209,15 +1226,27 @@ if census @+ =0 'step: "export"' @f "$SRC" @f "$LIBALL" @. @+ =0 'step: "import"
 else
   bad "LV62-4 终态步名接线漂移"
 fi
-# LV62-5 长黑条治法：展开三区在位、徽章锚两处共用（锁屏 + 展开 leading）、背景淡染与keyline
-# 着色齐备（keylineTint 为 DynamicIsland自有方法直调——原 View 扩展包法类型不符，
+# LV62-5 长黑条治法（改判血统 6dd7632d：展开三区→四区，旧三区派生过期）：
+# 四区分工逐段认构成——leading 只放徽章锚（负对照标题不挤窄区）、center
+# 标题+步名、trailing 计数或阶段图标、bottom 百分比+进度条；区总数认四区
+# 登记集派生（partA 逐区恰一，登记外新区即恒等破裂）。徽章锚双面共用
+# （锁屏 + 展开 leading，逐面恰一派生）；背景淡染与 keyline 着色齐备
+# （keylineTint 为 DynamicIsland 自有方法直调——原 View 扩展包法类型不符，
 # impl_liveops_design.md 组版附记）。
-# 硬编清理 A 路：认展开三区/徽章双面分解派生。
-ha_island=$(( $(cntAF 'DynamicIslandExpandedRegion(.leading)' "$LIVEWIDGET") + $(cntAF 'DynamicIslandExpandedRegion(.trailing)' "$LIVEWIDGET") + $(cntAF 'DynamicIslandExpandedRegion(.bottom)' "$LIVEWIDGET") ))
-ha_badge=$(( $(cntAF 'LiveOpBadge(kind: a.opKind' "$LIVEWIDGET") + $(cntAE 'LiveOpBadge\($' "$LIVEWIDGET") ))
-if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion' "=$ha_island" 'LiveOpBadge(' "=$ha_badge" 'activityBackgroundTint' P \
-   'keylineTint' P 'struct LiveOpBadge' P && [ "$ha_island" -gt 1 ] && [ "$ha_badge" -gt 1 ]; then
-  ok "LV62-5 灵动岛成卡 + 锁屏卡面着色在位"
+LEAD62=$(awk '/DynamicIslandExpandedRegion\(\.leading\)/,/DynamicIslandExpandedRegion\(\.center\)/' "$LIVEWIDGET")
+CENTER62=$(awk '/DynamicIslandExpandedRegion\(\.center\)/,/DynamicIslandExpandedRegion\(\.trailing\)/' "$LIVEWIDGET")
+TRAIL62=$(awk '/DynamicIslandExpandedRegion\(\.trailing\)/,/DynamicIslandExpandedRegion\(\.bottom\)/' "$LIVEWIDGET")
+BOTTOM62=$(awk '/DynamicIslandExpandedRegion\(\.bottom\)/,/} compactLeading: {/' "$LIVEWIDGET")
+ha_island=$(partA eq "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' 'DynamicIslandExpandedRegion(.leading)' 'DynamicIslandExpandedRegion(.center)' 'DynamicIslandExpandedRegion(.trailing)' 'DynamicIslandExpandedRegion(.bottom)' '@end:} compactLeading: {')
+ha_badge=$(partA eq "$LIVEWIDGET" 'LiveOpBadge(' 'HStack(alignment: .center, spacing: 12)' 'DynamicIslandExpandedRegion(.leading)' '@end:DynamicIslandExpandedRegion(.center)')
+if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' "=$ha_island" 'LiveOpBadge(' "=$ha_badge" 'activityBackgroundTint' P \
+   'keylineTint' P 'struct LiveOpBadge' P \
+   @t LEAD62 "$LEAD62" 'LiveOpBadge(' P 'Text(a.opTitle)' =0 \
+   @t CENTER62 "$CENTER62" 'Text(a.opTitle)' PF 'Text(s.stepLabel)' PF \
+   @t TRAIL62 "$TRAIL62" 'Text("\(s.done)/\(total)")' PF 'Image(systemName: LiveOpStyle.symbol' P \
+   @t BOTTOM62 "$BOTTOM62" 's.done * 100 / total' PF 'ProgressView(' P \
+   && [ "$ha_island" -gt 1 ] && [ "$ha_badge" -gt 1 ]; then
+  ok "LV62-5 灵动岛展开四区成卡 + 锁屏卡面着色在位"
 else
   bad "LV62-5 展开成卡形态缺失"
 fi

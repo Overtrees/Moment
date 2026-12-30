@@ -14,6 +14,9 @@ import UniformTypeIdentifiers
 
 struct EditorView: View {
     @ObservedObject var editor: EditorModel
+    // 语言观察（AUD-C-04）：编辑器整树（含斜杠面板）
+    // 随 LangStore 变更重演算，与其余页面同口径。
+    @EnvironmentObject private var langStore: LangStore
     var onOpenMemo: ((MemoItem) -> Void)? = nil
     /// 返回出口（0.9.50 呈现重构）：由转场宿主注入
     /// （pop 当前承载控制器）；页眉返回钮经
@@ -72,9 +75,6 @@ struct EditorView: View {
         editor.locked
             && !lockSession.isUnlocked(editor.item.id)
     }
-    // 语言观察（AUD-C-04）：编辑器整树（含斜杠面板）
-    // 随 LangStore 变更重演算，与其余页面同口径。
-    @EnvironmentObject private var langStore: LangStore
     /// 波0 三指系统投递原型：默认关=自研
     /// 单主；开=系统 .default+不绑自研两
     /// 引擎，观察翻转整树重建（.id）使旧
@@ -989,14 +989,5 @@ struct EditorView: View {
                 .flushIndex(src: "editor-exit")
         }
     }
-
-    // 斜杠面板（Web 口径）：空查询 = 最近使用 + 基础块 +
-    // 媒体块分组；有查询 = 拼音/关键词/中文过滤平铺；
-    // 无匹配出提示行。点选即执行（Editor 作用域）。
-    /// 卡片浮层菜单呈现层（Web CardMenuLayer 口径）：
-    /// 贴卡下 8px、放不下上翻、宽 216、高按项数（有
-    /// 编辑 114 / 无 64）；点遮罩关闭（并退出可能残
-    /// 留的卡编辑态，Web 口径）。独立成段避免 EditorView
-    /// body 类型检查超时。
 
 }

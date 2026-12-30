@@ -113,7 +113,10 @@ extension ListView {
                 case "single-host-editor":
                     // A 线开态截图景：正式单宿主
                     // 开键开种子篇，判面段纯编译
-                    // 无黄占位/无闪退（L2 登记）。
+                    // 无黄占位/无闪退。截图=证据图
+                    // 不计覆盖，level 恒 NL（[280]
+                    // 假覆盖门；原 L2 登记改判，
+                    // 行为面认 [430] 锁与 done 景）。
                     SingleHostEditorGate.set(true)
                     openReadmeStudioScene(
                         id: "demo_studio")
