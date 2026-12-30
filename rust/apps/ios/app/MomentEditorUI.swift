@@ -154,49 +154,6 @@ extension EditorView {
         /// 重布局互触发不收敛（291 文末
         /// 多轮点按卡死面）。
         var settlePendingByKey: Set<String> = []
-        /// reveal 触发合并账（按面，292 抖动
-        /// 面）：caret/kb/settle 三触发同拍
-        /// 只裁决一次（最新几何），防逐触发
-        /// 采样动画中途 offset 反复改判。
-        var revealPendingByKey:
-            [String: (scope: Range<Int>?,
-                      caret: Bool)] = [:]
-        /// reveal 自有动画账（按面，292 外查
-        /// 同构案例）：scrollRectToVisible
-        /// animated:true 逐拍重启系统动画互
-        /// 竞争 offset 致上推抖动；自有
-        /// UIViewPropertyAnimator 线性短动
-        /// 画包 animated:false，新目标先停旧
-        /// 动画停在当前位置再续滚。
-        var revealAnimatorByKey:
-            [String: UIViewPropertyAnimator] = [:]
-        /// 在飞 animator 目标 offset 账（按
-        /// 面）：同目标补揭示不重启在飞动画
-        /// （settle churn），目标变才停旧续滚。
-        var revealAnimatorDestByKey:
-            [String: CGFloat] = [:]
-
-        /// animator 状态机单点收口（293 真机
-        /// 闪退根治）：非 inactive 的
-        /// animator 永不直接释放——active
-        /// 先 stop(false) 进 stopped、再
-        /// finish(.current) 回 inactive，
-        /// stopped 直接 finish；停旧续滚/
-        /// 完成自清理/deinit 全走此点。
-        func retireRevealAnimator(
-            surface: String) {
-            guard let old =
-                revealAnimatorByKey.removeValue(
-                    forKey: surface)
-            else { return }
-            revealAnimatorDestByKey[surface] = nil
-            if old.state == .active {
-                old.stopAnimation(false)
-            }
-            if old.state == .stopped {
-                old.finishAnimation(at: .current)
-            }
-        }
         /// reveal 预言 offset 账（按面分键，
         /// 2026-12-29 290 横屏崩落分责）：本
         /// 线 scrollRectToVisible 后 offset 应
@@ -282,14 +239,6 @@ extension EditorView {
             for t in kbTokens {
                 NotificationCenter.default
                     .removeObserver(t)
-            }
-            // 在飞 animator 收口后才随字典
-            // 释放（paused/stopped 释放抛
-            // 异常，293 闪退同型面）。
-            for surface in Array(
-                revealAnimatorByKey.keys) {
-                retireRevealAnimator(
-                    surface: surface)
             }
         }
 

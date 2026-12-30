@@ -55,10 +55,6 @@ struct EditorView: View {
     /// 识别器退场、双投结构性不可能。
     @AppStorage(SystemUndoGestureGate.key)
     var systemUndoGestureProto = false
-    /// 波0 组字零写档位观察（翻档重演算，
-    /// 关档冻结高账首拍重播种清零）。
-    @AppStorage(ComposeZeroWriteGate.key)
-    var composeZeroWriteProto = 0
     @Environment(\.dismiss) private var dismiss
     // 明暗入 RowSnap（287 W13）：外观翻转整树
     // 重演算、行快照 dark 差分驱动行壳重绘。
@@ -113,21 +109,6 @@ struct EditorView: View {
             forTitle: editor.title,
             excludeId: editor.item.id)
         _ui = StateObject(wrappedValue: ui)
-    }
-
-    /// accessory 门面构造（G 线，置本体同文件使 private backing 合法）：共享
-    /// editor/ui 真源，字号度量由 accessory 根视图 ScaledMetric 喂入同账。
-    init(accessoryEditor editor: EditorModel, ui sharedUI: EditorUI, metrics: [CGFloat]?) {
-        self.init(editor: editor)
-        _ui = StateObject(wrappedValue: sharedUI)
-        guard let m = metrics, m.count == 7 else { return }
-        _f10 = ScaledMetric(wrappedValue: m[0], relativeTo: .caption2)
-        _f11 = ScaledMetric(wrappedValue: m[1], relativeTo: .caption2)
-        _f12 = ScaledMetric(wrappedValue: m[2], relativeTo: .caption)
-        _f13 = ScaledMetric(wrappedValue: m[3], relativeTo: .footnote)
-        _f14 = ScaledMetric(wrappedValue: m[4], relativeTo: .body)
-        _f20 = ScaledMetric(wrappedValue: m[5], relativeTo: .title3)
-        _f28 = ScaledMetric(wrappedValue: m[6], relativeTo: .title)
     }
 
     // EditorUI 状态类已按功能迁 MomentEditorUI.swift
@@ -269,10 +250,9 @@ struct EditorView: View {
                                 ? 0.12 : 0.16))))
             }
         }
-        // 原型翻转整树重建：旧三指识别器随
-        // 旧滚动视图退场，组字冻结账重播种。
-        .id("proto-\(systemUndoGestureProto ? 1 : 0)"
-            + "-\(composeZeroWriteProto)")
+        // 三指原型翻转整树重建：旧识别器随
+        // 旧滚动视图退场，双投结构性不可能。
+        .id("proto-\(systemUndoGestureProto ? 1 : 0)")
         // 自动验证等 push 落定（批一）：onAppear
         // 在转场窗内不即弹——已落定呈现（图片
         // 页返回/关联替换后）settleTick>0 按

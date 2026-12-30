@@ -89,27 +89,15 @@ enum BridgeSettingsTools {
     /// 册供桥置键真机量帧）+
     /// moment.scrollRestoreOff（恢复整关
     /// 判别臂，默认关）+
-    /// moment.scrollPositionProto（波0
-    /// 落位原型，默认关）+
-    /// moment.singleHostProto（波0 单宿主
-    /// 判别面，默认关）+
-    /// moment.singleHostMeasure（单宿主
-    /// ABBA 量帧，与 scrollArmMeasure 同
-    /// 置，默认关）+
-    /// moment.composeZeroWriteProto（波0
-    /// 组字零写 Int 两档，默认 0=现行）+
     /// moment.systemUndoGestureProto（波0
     /// 三指系统投递，默认关）+
-    /// moment.systemBehaviorProto（D 线
-    /// 系统整替：零写正式化/删下扩/全选
-    /// 系统，默认关）+
     /// moment.statusBarDataFirst（E 线状态栏
     /// 数据判定优先，默认关）+
     /// moment.mdSingleHost（B 线 MD 预览
-    /// 单宿主，默认关）+
-    /// moment.editorAccessoryProto（G 线
-    /// accessory 化，默认关）。各键认现行
-    /// 真源写点。
+    /// 单宿主，默认关）。各键认现行真源
+    /// 写点（301 回退：A/C/D/G 整替面与
+    /// 组字零写原型 toggle 退役，隔离分支
+    /// 保全）。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
         "recycleAutopurge",
@@ -118,16 +106,9 @@ enum BridgeSettingsTools {
         "moment.scrollRestoreOff",
         "moment.scrollLazyOff",
         "moment.scrollMeasure2x2",
-        "moment.scrollPositionProto",
-        "moment.singleHostProto",
-        "moment.singleHostMeasure",
-        "moment.singleHostEditor",
-        "moment.composeZeroWriteProto",
         "moment.systemUndoGestureProto",
-        "moment.systemBehaviorProto",
         "moment.statusBarDataFirst",
         "moment.mdSingleHost",
-        "moment.editorAccessoryProto",
     ]
 
     static func setToggle(
@@ -138,24 +119,10 @@ enum BridgeSettingsTools {
             return .failure(.invalidParams(
                 "key and value(bool) required"))
         }
-        // 组字零写认 Int 两档（0/1/2），
-        // 余键认 Bool；类型不符同错误串。
-        let intValue = (args["value"]
-            as? NSNumber)?.intValue
         guard let value = args["value"] as? Bool
-                ?? (key
-                    == "moment.composeZeroWriteProto"
-                    ? intValue.map { $0 != 0 }
-                    : nil) else {
+        else {
             return .failure(.invalidParams(
                 "key and value(bool) required"))
-        }
-        if key == "moment.composeZeroWriteProto",
-           intValue == nil
-            || !(0...2).contains(intValue ?? -1) {
-            return .failure(.invalidParams(
-                "moment.composeZeroWriteProto "
-                + "value(int 0...2) required"))
         }
         guard let idem = args["idempotencyKey"]
                 as? String, !idem.isEmpty else {
@@ -171,16 +138,9 @@ enum BridgeSettingsTools {
                 + "moment.scrollRestoreOff, "
                 + "moment.scrollLazyOff, "
                 + "moment.scrollMeasure2x2, "
-                + "moment.scrollPositionProto, "
-                + "moment.singleHostProto, "
-                + "moment.singleHostMeasure, "
-                + "moment.singleHostEditor, "
-                + "moment.composeZeroWriteProto, "
                 + "moment.systemUndoGestureProto, "
-                + "moment.systemBehaviorProto, "
                 + "moment.statusBarDataFirst, "
-                + "moment.mdSingleHost, "
-                + "moment.editorAccessoryProto)"))
+                + "moment.mdSingleHost)"))
         }
         switch key {
         case "diagAutodel":
@@ -248,48 +208,6 @@ enum BridgeSettingsTools {
                 "SCROLLARM mode2x2 toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
-        case "moment.scrollPositionProto":
-            // 波0 落位原型认 ScrollPosition
-            // ProtoGate.key 单源（Bool），
-            // @AppStorage 观察切容器。
-            ScrollPositionProtoGate.set(value)
-            DiagLog.shared.log(.info,
-                "SCROLLARM scrollPositionProto toggle "
-                + "\(value ? "on" : "off") "
-                + "src=bridge-settings")
-        case "moment.singleHostProto":
-            // 波0 单宿主判别面认 SingleHost
-            // Gate.protoKey 单源（Bool），
-            // @AppStorage 观察切面。
-            SingleHostGate.setProto(value)
-            DiagLog.shared.log(.info,
-                "SINGLEHOST proto toggle "
-                + "\(value ? "on" : "off") "
-                + "src=bridge-settings")
-        case "moment.singleHostMeasure":
-            // 单宿主 ABBA 量帧认 SingleHost
-            // Gate.measureKey 单源（Bool），
-            // 与 scrollArmMeasure 同置驱动，
-            // 跑完/abort 驱动强制关 proto 键。
-            SingleHostGate.setMeasure(value)
-            DiagLog.shared.log(.info,
-                "SINGLEHOST measure toggle "
-                + "\(value ? "on" : "off") "
-                + "src=bridge-settings")
-        case "moment.singleHostEditor":
-            // 整替 A 线正式单宿主编辑面认
-            // SingleHostEditorGate.key 单源
-            // （Bool 默认关），@AppStorage
-            // 观察切面、关即回现行多宿主。
-            SingleHostEditorGate.set(value)
-            DiagLog.shared.log(.info,
-                "SINGLEHOST editor toggle "
-                + "\(value ? "on" : "off") "
-                + "src=bridge-settings")
-        case "moment.composeZeroWriteProto":
-            // Int 两档认 ComposeZeroWriteGate
-            // 单源，关档清账本/冻结高账。
-            ComposeZeroWriteGate.set(intValue ?? 0)
         case "moment.systemUndoGestureProto":
             SystemUndoGestureGate.set(value)
         case "moment.statusBarDataFirst":
@@ -304,10 +222,6 @@ enum BridgeSettingsTools {
                 "STATUSBAR datafirst toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
-        case "moment.systemBehaviorProto":
-            // D 线系统整替认 SystemBehavior
-            // Gate 单源，@AppStorage 整树重建。
-            SystemBehaviorGate.set(value)
         case "moment.mdSingleHost":
             // B 线 MD 预览单宿主认
             // MdSingleHostGate.key 单源，
@@ -317,11 +231,6 @@ enum BridgeSettingsTools {
                 "SINGLEHOST md-preview toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
-        case "moment.editorAccessoryProto":
-            // G 线 accessory 化认
-            // EditorAccessoryGate.key 单源，
-            // 写者行在 Gate.set 内同收口。
-            EditorAccessoryGate.set(value)
         default: // diagTrace
             // 认 DiagLog.setTraceEnabled 单点
             // （内存缓存+偏好+决策行同收口）。
@@ -337,10 +246,7 @@ enum BridgeSettingsTools {
         }
         return .success([
             "key": key,
-            "value": key
-                == "moment.composeZeroWriteProto"
-                ? ComposeZeroWriteGate.storedMode as Any
-                : current as Any,
+            "value": current as Any,
         ])
     }
 

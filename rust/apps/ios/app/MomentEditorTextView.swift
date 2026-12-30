@@ -266,7 +266,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             from: beginningOfDocument, to: mr.end)
         let lag = mEnd - selectedRange.location
         compose.noteLag(lag)
-        ComposeProtoLedger.noteLag(lag)
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
         // 231：常态拍（lag=0 且帧高足两行）零
@@ -326,17 +325,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             + "+\(selectedRange.length) "
             + "markedTextLen="
             + "\(markedText?.utf16.count ?? -1) "
-            + "proto=\(ComposeZeroWriteGate.mode) "
             + "src=editor-caret")
         let t0 = CFAbsoluteTimeGetCurrent()
-        // 零写首 marked 拍冻结帧高（关清账）。
-        if ComposeZeroWriteGate.mode > 0,
-           markedText?.isEmpty == false,
-           compose.markedLen == 0 {
-            compose.frozenH = bounds.height
-            compose.frozenW = bounds.width
-            compose.foldMarkedLen = 0; compose.folds = 0
-        }
         stripMarkedClampStyle(markedText,
                                phase: "typing")
         super.setMarkedText(markedText, selectedRange: selectedRange)

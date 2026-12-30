@@ -283,77 +283,6 @@ extension RunCoordinator {
             // 行数认 marked 增长/行容量派生，
             // 逐键折行恒 1 不变）。
             var foldLines = 1
-            // 波0 零写 flush：档1 全冻零量测
-            // 零发布（心跳/reveal 同停、提交拍
-            // 恢复）；档2 零量测、折行认
-            // markedLen 容量算术、涨高认
-            // foldNeeded 纯算术估高（删
-            // caretRect 判别与 trueH 真量），
-            // 只失效固有尺寸、不发布
-            // composeMeasureGen/caretEventAt。
-            if composing,
-               ComposeZeroWriteGate.mode > 0,
-               let etv = tv as? EditorTextView {
-                ComposeProtoLedger.blocked("measure")
-                ComposeProtoLedger.blocked("publish")
-                if etv.compose.frozenH <= 0 {
-                    etv.compose.frozenH =
-                        tv.bounds.height
-                    etv.compose.frozenW =
-                        tv.bounds.width
-                }
-                if ComposeZeroWriteGate.mode == 2,
-                   tv.bounds.width > 0 {
-                    let fs = (tv.typingAttributes[
-                        .font] as? UIFont)?
-                        .pointSize ?? 16
-                    let markedLen = tv.markedTextRange
-                        .map { tv.offset(
-                            from: $0.start,
-                            to: $0.end) } ?? 0
-                    let capacity = max(8, Int(
-                        tv.bounds.width
-                            / (fs * 0.6)))
-                    let grown = markedLen
-                        - etv.compose.foldMarkedLen
-                    if grown >= capacity {
-                        let lines = max(1, Int(ceil(
-                            Double(grown)
-                                / Double(capacity))))
-                        let font = tv
-                            .typingAttributes[.font]
-                            as? UIFont
-                        let mult = (tv
-                            .typingAttributes[
-                                .paragraphStyle]
-                            as? NSParagraphStyle)?
-                            .lineHeightMultiple ?? 0
-                        let step = (font?.lineHeight
-                            ?? fs)
-                            * (mult > 0 ? mult : 1.2)
-                        etv.compose.frozenH =
-                            ComposeSession.foldNeeded(
-                                frozenH: etv.compose
-                                    .frozenH,
-                                frameH: tv.bounds.height,
-                                step: step,
-                                lines: lines)
-                        etv.compose.folds += 1
-                        etv.compose.foldMarkedLen =
-                            markedLen
-                        tv.invalidateIntrinsicContentSize()
-                        DiagLog.shared.log(.info,
-                            "EDIT compose fold-detect "
-                            + "proto=2 "
-                            + "markedLen=\(markedLen) "
-                            + "cap=\(capacity) "
-                            + "via=arithmetic "
-                            + "src=editor-run")
-                    }
-                }
-                self.composeFlushBypass = false
-                return
-            }
             if !composing {
                 self.handleLayout()
             }
@@ -642,7 +571,6 @@ extension EditorTextView {
     func fixComposeCommitCaret(src: String) {
         // 提交拍汇总零写账（reassert 保留）。
         if compose.markedLen > 0 {
-            ComposeProtoLedger.noteCommit()
         }
         let start = compose.markedStart
         let markedLen = compose.markedLen

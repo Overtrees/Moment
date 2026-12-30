@@ -194,21 +194,6 @@ struct BlockTextView: UIViewRepresentable {
                       context: Context) -> CGSize? {
         let capW = RunLayoutSig.proposalWidth(
             proposal.width, boundsW: tv.bounds.width)
-        // 波0 零写：组字期恒回冻结高，零
-        // caretRect 行顶量测/ensureLayout/
-        // sizeThatFits 真量（档2 涨高认 flush
-        // 算术更新冻结高）。
-        if tv.markedTextRange != nil,
-           ComposeZeroWriteGate.mode > 0,
-           let etv = tv as? EditorTextView {
-            if etv.compose.frozenH <= 0 {
-                etv.compose.frozenH = tv.bounds.height
-                etv.compose.frozenW = capW
-            }
-            ComposeProtoLedger.blocked("measure")
-            return CGSize(width: capW,
-                          height: etv.compose.frozenH)
-        }
         // 代码块编辑面随文本自适配封顶（任务24，
         // 与预览面 WidthCappedLayout 同口径、交接
         // 零跳变）：宽 = min(最长行宽, 提议宽)，

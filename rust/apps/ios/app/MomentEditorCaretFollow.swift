@@ -20,14 +20,6 @@ extension EditorModel {
     /// 过 noteCaret 时心跳盖光标事件戳，
     /// revealCaret 据真矩形裁决、在带内静默。
     func noteComposeHeartbeat() {
-        // 波0 零写：组字期心跳停（不写
-        // caretEventAt 发布），提交拍恢复；
-        // 代价按纯系统揭示口径记（下扩
-        // 2 行 target 妥协退役不留账）。
-        if ComposeZeroWriteGate.mode > 0 {
-            ComposeProtoLedger.blocked("publish")
-            return
-        }
         let now = CFAbsoluteTimeGetCurrent()
         guard ComposeSession.heartbeatDue(
             now: now, lastEventAt: caretEventAt)
@@ -65,32 +57,6 @@ extension EditorView {
                      scope: Range<Int>?,
                      reason: CaretRevealReason
                         = .caret) {
-        // 触发合并（292 上推抖动面）：caret/
-        // kb/settle 三路同拍只异步裁决一次，
-        // 认最新几何与最强理由（caret 恒揭
-        // 示压过 kb 手动守卫）；逐触发同步裁
-        // 决采样动画中途 offset，predicted
-        // 逐拍翻向、动画逐拍重启即抖动源。
-        let prev = ui.revealPendingByKey[surface]
-        ui.revealPendingByKey[surface] = (
-            scope: scope ?? prev?.scope,
-            caret: reason == .caret
-                || (prev?.caret ?? false))
-        guard prev == nil else { return }
-        DispatchQueue.main.async { [self] in
-            guard let job = ui.revealPendingByKey
-                .removeValue(forKey: surface)
-            else { return }
-            revealCaretNow(
-                surface: surface, scope: job.scope,
-                reason: job.caret
-                    ? .caret : .keyboard)
-        }
-    }
-
-    private func revealCaretNow(
-        surface: String, scope: Range<Int>?,
-        reason: CaretRevealReason) {
         guard let bid = editor.editingBlockId
                 ?? editor.focusBlockId,
               let idx = editor.blocks.firstIndex(
@@ -140,23 +106,6 @@ extension EditorView {
                 "EDIT caret reveal skip surface="
                 + "\(surface) reason=no-sv "
                 + "key=\(key) src=editor-caret")
-            return
-        }
-        // 波0 零写：组字期 reveal 停（零
-        // caretRect 量测/零滚动发布），
-        // 提交拍 marked 清后自然恢复。
-        if ComposeZeroWriteGate.mode > 0,
-           tv.markedTextRange != nil {
-            ComposeProtoLedger.blocked("publish")
-            DiagLog.shared.logOnce(
-                "caret-reveal-proto-\(surface)",
-                .info,
-                "EDIT caret reveal skip "
-                + "surface=\(surface) "
-                + "reason=compose-proto "
-                + "proto="
-                + "\(ComposeZeroWriteGate.mode) "
-                + "src=editor-caret")
             return
         }
         var rect = tv.caretRect(for: pos)
@@ -339,77 +288,11 @@ extension EditorView {
         // 本就不滚，门只省无谓调用。
         guard abs(predicted - sv.contentOffset.y)
                 > 0.5 else { return }
-        // 手滚守卫（外查候选）：拖拽/惯性中
-        // 不启动画上推与手指竞争 offset，
-        // 待滚目标由下一触发自然重裁决。
-        guard !sv.isDragging,
-              !sv.isDecelerating else { return }
         ui.followScrollUntilByKey[surface] =
             CFAbsoluteTimeGetCurrent()
             + ui.kbAnimDuration + 0.25
-        // 自有动画单写者（292 外查同构案
-        // 例）：animated:true 逐拍重启系统
-        // 动画不可取消、多个动画竞争 offset
-        // 即换行上推抖动；停旧动画停在当前
-        // 位置，线性短动画包 animated:false
-        // 续滚，逐折行 offset 单调跟随。
-        // 状态机收口（293 真机闪退根治）：
-        // stopAnimation(false) 只进 stopped
-        // 态，必须 finishAnimation(at:
-        // .current) 回 inactive 后才可释放；
-        // 293 只 stop 不 finish、新 animator
-        // 入账替换旧引用即释放 stopped
-        // animator，UIKit 抛异常闪退（竖屏
-        // 点击定位崩实证，横屏双栏崩同窗
-        // 条件归因）。收口认 EditorUI
-        // retire 单点，.current 把呈现值写
-        // 回模型，停在当前位置续滚不变。
-        // 同目标在飞不重启：settle 补揭示
-        // 落动画窗内且目标未变时保留在飞
-        // 动画，防重启 churn 与抖动回潮。
-        if let old = ui.revealAnimatorByKey[surface],
-           old.state == .active,
-           let dest =
-               ui.revealAnimatorDestByKey[surface],
-           abs(dest - predicted) <= 0.5 {
-            return
-        }
-        if let old = ui.revealAnimatorByKey[surface],
-           old.state != .inactive {
-            DiagLog.shared.logOnce(
-                "caret-reveal-anim-interrupt-"
-                    + "\(surface)-"
-                    + "\(Int(old.fractionComplete * 10))",
-                .info,
-                "EDIT caret reveal anim-interrupt "
-                + "surface=\(surface) "
-                + "state=\(old.state.rawValue) "
-                + "frac="
-                + "\(Int(old.fractionComplete * 100)) "
-                + "src=editor-caret")
-        }
-        ui.retireRevealAnimator(surface: surface)
-        let animator = UIViewPropertyAnimator(
-            duration: 0.12, curve: .linear) {
-            sv.scrollRectToVisible(
-                target, animated: false)
-        }
-        ui.revealAnimatorByKey[surface] = animator
-        ui.revealAnimatorDestByKey[surface] =
-            predicted
-        // 完成自清理：自然完成回 inactive
-        // 后按 identity 撤账，不常驻字典；
-        // 弱捕获防环、所有者销毁容忍判空。
-        animator.addCompletion { [weak ui] _ in
-            guard let ui,
-                  ui.revealAnimatorByKey[surface]
-                      === animator
-            else { return }
-            ui.revealAnimatorByKey[surface] = nil
-            ui.revealAnimatorDestByKey[surface] =
-                nil
-        }
-        animator.startAnimation()
+        sv.scrollRectToVisible(
+            target, animated: true)
     }
 
     /// 内容几何落定补揭示（底距/图卡定高/
