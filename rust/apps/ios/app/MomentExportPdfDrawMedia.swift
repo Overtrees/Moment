@@ -300,7 +300,13 @@ extension PdfDrawFlow {
         }
         var subtitle = mget("subtitle")
         let source = mget("source")
-        if source == "哔哩哔哩"
+        // 副题只认作者（与 core
+        // card_subtitle_author_only 同表同规）。
+        if subtitle == source
+            || ["小红书", "rednote.com", "QQ音乐",
+                "QQ音乐分享", "抖音", "哔哩哔哩",
+                "Bilibili", "微信公众号"]
+                .contains(subtitle)
             || (mget("type") == "video"
                 && (url.contains("bilibili")
                     || url.contains("b23.tv"))) {
@@ -309,20 +315,78 @@ extension PdfDrawFlow {
         let cover = safeImageUrl(url: mget("cover"))
         let coverImg = cover.isEmpty
             ? nil : urlImage(cover)
+        // cardLayout 令牌（二期导出认声明）：
+        // core 解析单源经 FFI，默认令牌几何与
+        // 旧臂逐值同（pad 14k/10/12、半径
+        // cardL、封面 2.4、来源尾行）。
+        let tokJson = cardLayoutTokensJson(
+            cardLayoutsJson:
+                ExportBlocks.cardLayoutsJSON(),
+            cardType: isMusic
+                ? "musicCard" : "link-card",
+            url: url)
+        let tok = (try? JSONSerialization
+            .jsonObject(
+                with: Data(tokJson.utf8)))
+            as? [String: String] ?? [:]
+        let layout = tok["layout"] ?? "top"
+        let ratio: CGFloat =
+            tok["coverRatio"] == "16:9"
+            ? 16.0 / 9.0
+            : tok["coverRatio"] == "1:1" ? 1 : 2.4
+        let sourceMode = tok["source"] ?? "tail"
+        let tone = tok["tone"] ?? "neutral"
+        let hasCover = !cover.isEmpty
+        let isRow = layout == "row" && hasCover
+        let isOverlay = layout == "overlay"
+            && hasCover
+        let showCover = hasCover
+            && layout != "compact"
+        // 来源行位：badge 认封面角标（无封面
+        // 回尾行保来源不丢）、hidden 隐藏。
+        let sourceInBody = sourceMode == "tail"
+            || (sourceMode == "badge" && !showCover)
+        let onDark = isOverlay || tone == "dark"
         advance(8)
         let k = scaleK
-        let innerW = colW - 28 * k
+        let padH: CGFloat =
+            tok["density"] == "compact" ? 10 * k
+            : tok["density"] == "roomy" ? 18 * k
+            : 14 * k
+        let padTop: CGFloat =
+            tok["density"] == "compact" ? 8
+            : tok["density"] == "roomy" ? 14 : 10
+        let padBottom: CGFloat =
+            tok["density"] == "compact" ? 8
+            : tok["density"] == "roomy" ? 16 : 12
+        let cardRadius: CGFloat =
+            tok["radius"] == "s"
+            ? Radius.mdImage * k
+            : tok["radius"] == "m"
+            ? theme.radiusCard : radiusCardL
+        let textX = colX + padH
+            + (isRow ? 96 * k + 14 * k : 0)
+        let innerW = colW - padH * 2
+            - (isRow ? 96 * k + 14 * k : 0)
+        let titleColor = onDark
+            ? UIColor.white : theme.textMain
+        let subColor = onDark
+            ? UIColor.white.withAlphaComponent(0.8)
+            : theme.textSecondary
+        let srcColor = onDark
+            ? UIColor.white.withAlphaComponent(0.8)
+            : tone == "platform"
+            ? theme.accent : theme.textSecondary
         let titleFont = FontFactory
             .boldVariant(of: quoteFont)
         // CSS line-height 1.4（乘字号）→ 节奏
         // 倍数（乘自然行高）等效换算。
         let titleAttr = attr(
-            title, titleFont, theme.textMain,
+            title, titleFont, titleColor,
             lineMultiple: 1.4 * titleFont.pointSize
                 / titleFont.lineHeight)
         let subAttr = subtitle.isEmpty ? nil
-            : attr(subtitle, smallFont,
-                   theme.textSecondary)
+            : attr(subtitle, smallFont, subColor)
         let titleH = measureText(titleAttr,
                                  width: innerW)
         let subH = subAttr.map {
@@ -332,20 +396,30 @@ extension PdfDrawFlow {
         let iconW = PdfDrawFlow.lineWidth(
             text: icon, font: smallFont)
         let srcAttr = source.isEmpty ? nil
-            : attr(source, smallFont,
-                   theme.textSecondary)
-        let srcX = colX + 14 * k + iconW
+            : attr(source, smallFont, srcColor)
+        let srcX = textX + iconW
             + (source.isEmpty ? 0 : 9 * k)
         let srcH = srcAttr.map {
             measureText(
-                $0, width: colX + colW - 14 * k
+                $0, width: colX + colW - padH
                     - srcX)
         } ?? 0
-        let srcRowH = max(smallFont.lineHeight,
-                          srcH)
-        let coverH = cover.isEmpty ? 0 : colW / 2.4
-        let total = coverH + 10 + titleH + subH
-            + 2 + srcRowH + 12
+        let srcRowH = sourceInBody
+            ? max(smallFont.lineHeight, srcH) : 0
+        let srcPart = sourceInBody
+            ? 2 + srcRowH : 0
+        let textH = padTop + titleH + subH
+            + srcPart + padBottom
+        let coverH: CGFloat = !showCover ? 0
+            : isRow ? 96 * k / ratio
+            : colW / ratio
+        // overlay 文叠封面底：总高认封面与文
+        // 区大者；row 认缩略图与文区大者。
+        let total = isOverlay
+            ? max(coverH, textH)
+            : isRow
+            ? max(coverH + 28 * k, textH)
+            : coverH + textH
         keepTogether(height: total)
         guard let c = pageCtx else { return }
         let fitsPage = total
@@ -355,7 +429,20 @@ extension PdfDrawFlow {
             x: colX, y: cursor, width: colW,
             height: total)
         if fitsPage {
-            fillCard(cardRect, radius: radiusCardL)
+            fillCard(cardRect, radius: cardRadius)
+            if tone == "dark" && !isOverlay {
+                // tone dark 深底（封面随后覆顶，
+                // 文区深底与 CSS 同面）。
+                UIColor(red: 28 / 255,
+                        green: 28 / 255,
+                        blue: 30 / 255, alpha: 1)
+                    .setFill()
+                c.addPath(UIBezierPath(
+                    roundedRect: cardRect,
+                    cornerRadius: cardRadius)
+                    .cgPath)
+                c.fillPath()
+            }
             if !url.isEmpty {
                 registerLink(url: url,
                              rect: cardRect)
@@ -379,18 +466,30 @@ extension PdfDrawFlow {
                                       rect: seg)
                 }
             }
+        let cardTop = cursor
         if coverH > 0 {
-            if !fitsPage {
+            if !fitsPage && !isRow && !isOverlay {
                 keepTogether(height: coverH)
             }
-            let rect = CGRect(
-                x: colX, y: cursor, width: colW,
-                height: coverH)
+            // row 缩略图内缩、overlay 封面满卡
+            // 高、top 封面整幅（默认旧形）。
+            let rect = isRow
+                ? CGRect(x: colX + padH,
+                         y: cardTop + 14 * k,
+                         width: 96 * k,
+                         height: coverH)
+                : CGRect(x: colX, y: cardTop,
+                         width: colW,
+                         height: isOverlay
+                             ? total : coverH)
             c.saveGState()
             c.addPath(UIBezierPath(
-                roundedRect: fitsPage
-                    ? cardRect : rect,
-                cornerRadius: radiusCardL).cgPath)
+                roundedRect: isRow
+                    ? rect
+                    : fitsPage ? cardRect : rect,
+                cornerRadius: isRow
+                    ? Radius.mdImage * k
+                    : cardRadius).cgPath)
             c.clip()
             if let coverImg {
                 drawCoverInCard(coverImg, in: rect)
@@ -404,50 +503,124 @@ extension PdfDrawFlow {
                     color: theme.textSecondary,
                     cx: rect.midX,
                     topY: rect.midY - 10,
-                    width: colW - 32 * k,
+                    width: rect.width - 32 * k,
                     lineHeight: 20)
             }
+            if isOverlay {
+                // 叠字渐变（CSS linear-gradient
+                // transparent→black .65 同面）：
+                // 下半幅逐带 alpha 递增近似。
+                let bandH = rect.height / 2
+                for i in 0..<16 {
+                    UIColor.black
+                        .withAlphaComponent(
+                            0.65 * CGFloat(i + 1)
+                                / 16)
+                        .setFill()
+                    c.fill(CGRect(
+                        x: rect.minX,
+                        y: rect.maxY - bandH
+                            + bandH
+                            * CGFloat(i) / 16,
+                        width: rect.width,
+                        height: bandH / 16 + 0.5))
+                }
+            }
             c.restoreGState()
-            if !fitsPage, !url.isEmpty {
+            if sourceMode == "badge" && showCover {
+                // 来源角标胶囊（封面左上、黑 .45
+                // 底白字，与编辑/CSS 同面）。
+                let label = source.isEmpty
+                    ? icon : icon + " " + source
+                let lw = PdfDrawFlow.lineWidth(
+                    text: label, font: smallFont)
+                let pill = CGRect(
+                    x: rect.minX + 8 * k,
+                    y: rect.minY + 8 * k,
+                    width: lw + 16 * k,
+                    height: smallFont.lineHeight
+                        + 8)
+                UIColor.black
+                    .withAlphaComponent(0.45)
+                    .setFill()
+                c.addPath(UIBezierPath(
+                    roundedRect: pill,
+                    cornerRadius: pill.height / 2)
+                    .cgPath)
+                c.fillPath()
+                drawLine(
+                    label, font: smallFont,
+                    color: .white,
+                    x: pill.minX + 8 * k,
+                    topY: pill.minY + 4,
+                    width: lw + 4,
+                    lineHeight:
+                        smallFont.lineHeight)
+            }
+            if !fitsPage, !url.isEmpty,
+               !isRow, !isOverlay {
                 registerLink(url: url, rect: rect)
             }
-            advance(coverH)
+            if !isRow && !isOverlay {
+                advance(coverH)
+            }
         }
-        advance(10)
-        flowText(titleAttr, x: colX + 14 * k,
+        // 文区顶：top/compact 随封面流、row 与
+        // 卡顶齐、overlay 贴卡底。
+        if isOverlay {
+            cursorYReset(
+                to: cardTop + total - textH
+                    + padTop)
+        } else if isRow {
+            cursorYReset(to: cardTop + padTop)
+        } else {
+            advance(padTop)
+        }
+        flowText(titleAttr, x: textX,
                  width: innerW, decorate: decorate)
         if let subAttr {
-            flowText(subAttr, x: colX + 14 * k,
+            flowText(subAttr, x: textX,
                      width: innerW,
                      decorate: decorate)
         }
-        advance(2)
-        let srcY = cursor
-        drawLine(icon, font: smallFont,
-                 color: theme.textSecondary,
-                 x: colX + 14 * k, topY: srcY,
-                 width: iconW + 4,
-                 lineHeight: smallFont.lineHeight)
-        if let srcAttr {
-            // 来源点（编辑页 3px 圆、opacity .4；
-            // 快照 dot span 无样式、文本层不入
-            // 字，与快照抽取同口径）。
-            theme.textSecondary
-                .withAlphaComponent(0.4).setFill()
-            c.fillEllipse(in: CGRect(
-                x: colX + 14 * k + iconW + 3 * k,
-                y: srcY + (smallFont.lineHeight
-                    - 3 * k) / 2,
-                width: 3 * k, height: 3 * k))
-            flowText(srcAttr, x: srcX,
-                     width: colX + colW - 14 * k
-                        - srcX,
-                     decorate: decorate)
+        var srcY = cursor
+        if sourceInBody {
+            advance(2)
+            srcY = cursor
+            drawLine(icon, font: smallFont,
+                     color: srcColor,
+                     x: textX, topY: srcY,
+                     width: iconW + 4,
+                     lineHeight:
+                         smallFont.lineHeight)
+            if let srcAttr {
+                // 来源点（编辑页 3px 圆、opacity
+                // .4；快照 dot span 无样式、文本
+                // 层不入字，与快照抽取同口径）。
+                srcColor
+                    .withAlphaComponent(0.4)
+                    .setFill()
+                c.fillEllipse(in: CGRect(
+                    x: textX + iconW + 3 * k,
+                    y: srcY
+                        + (smallFont.lineHeight
+                            - 3 * k) / 2,
+                    width: 3 * k, height: 3 * k))
+                flowText(srcAttr, x: srcX,
+                         width: colX + colW - padH
+                            - srcX,
+                         decorate: decorate)
+            }
         }
         if fitsPage {
-            cursorYReset(to: srcY + srcRowH)
+            // 整卡高认 total 单点（row/overlay
+            // 文流不决定卡底；默认形与旧
+            // srcY+srcRowH+12 逐值同）。
+            cursorYReset(to: cardTop + total)
+            advance(8)
+        } else {
+            advance(padBottom + 8)
         }
-        advance(12 + 8)
     }
 
     /// 未解析音乐骨架自绘（编辑页

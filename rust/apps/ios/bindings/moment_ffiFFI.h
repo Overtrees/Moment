@@ -431,6 +431,11 @@ int8_t uniffi_moment_ffi_fn_func_att_is_image(RustBuffer name, RustBuffer mime_t
 RustBuffer uniffi_moment_ffi_fn_func_build_zip(RustBuffer names, RustBuffer datas, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_CARD_LAYOUT_TOKENS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_CARD_LAYOUT_TOKENS_JSON
+RustBuffer uniffi_moment_ffi_fn_func_card_layout_tokens_json(RustBuffer card_layouts_json, RustBuffer card_type, RustBuffer url, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_COMPACT_FOR
 RustBuffer uniffi_moment_ffi_fn_func_compact_for(uint64_t n, RustBuffer lang, RustCallStatus *_Nonnull out_status
@@ -459,6 +464,12 @@ RustBuffer uniffi_moment_ffi_fn_func_escape_text(RustBuffer text, RustCallStatus
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CALLOUT_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CALLOUT_HTML
 RustBuffer uniffi_moment_ffi_fn_func_export_callout_html(RustBuffer variant, RustBuffer title, RustBuffer inner, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CARD_LAYOUT_CSS
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CARD_LAYOUT_CSS
+RustBuffer uniffi_moment_ffi_fn_func_export_card_layout_css(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_CODE_BLOCK_HTML
@@ -519,6 +530,11 @@ RustBuffer uniffi_moment_ffi_fn_func_export_img_text_html(int8_t is_row, RustBuf
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LINK_CARD_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LINK_CARD_HTML
 RustBuffer uniffi_moment_ffi_fn_func_export_link_card_html(int8_t is_music, RustBuffer url, RustBuffer meta_title, RustBuffer meta_name, RustBuffer subtitle, RustBuffer source, RustBuffer meta_type, RustBuffer cover, RustBuffer music_label, RustBuffer web_label, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LINK_CARD_HTML_STYLED
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LINK_CARD_HTML_STYLED
+RustBuffer uniffi_moment_ffi_fn_func_export_link_card_html_styled(int8_t is_music, RustBuffer url, RustBuffer meta_title, RustBuffer meta_name, RustBuffer subtitle, RustBuffer source, RustBuffer meta_type, RustBuffer cover, RustBuffer music_label, RustBuffer web_label, RustBuffer card_layouts_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_EXPORT_LIST_HTML
@@ -1099,6 +1115,12 @@ uint16_t uniffi_moment_ffi_checksum_func_build_zip(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_CARD_LAYOUT_TOKENS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_CARD_LAYOUT_TOKENS_JSON
+uint16_t uniffi_moment_ffi_checksum_func_card_layout_tokens_json(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_COMPACT_FOR
 uint16_t uniffi_moment_ffi_checksum_func_compact_for(void
@@ -1132,6 +1154,12 @@ uint16_t uniffi_moment_ffi_checksum_func_escape_text(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CALLOUT_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CALLOUT_HTML
 uint16_t uniffi_moment_ffi_checksum_func_export_callout_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CARD_LAYOUT_CSS
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_CARD_LAYOUT_CSS
+uint16_t uniffi_moment_ffi_checksum_func_export_card_layout_css(void
     
 );
 #endif
@@ -1204,6 +1232,12 @@ uint16_t uniffi_moment_ffi_checksum_func_export_img_text_html(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_LINK_CARD_HTML
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_LINK_CARD_HTML
 uint16_t uniffi_moment_ffi_checksum_func_export_link_card_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_LINK_CARD_HTML_STYLED
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_EXPORT_LINK_CARD_HTML_STYLED
+uint16_t uniffi_moment_ffi_checksum_func_export_link_card_html_styled(void
     
 );
 #endif

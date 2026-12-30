@@ -348,6 +348,37 @@ pub fn export_link_card_html(
     music_label: &str,
     web_label: &str,
 ) -> String {
+    export_link_card_html_styled(
+        is_music, url, meta_title, meta_name, subtitle,
+        source, meta_type, cover, music_label, web_label,
+        "[]",
+    )
+}
+
+/// 链接/音乐卡臂认 cardLayout 声明（二期导出）：
+/// `card_layouts_json` 为已装启用插件声明
+/// （manifest.cardLayout）JSON 数组串，core
+/// `resolve_card_layouts_json` 按卡型+域名族解
+/// 析令牌；全默认令牌类串为空、输出与
+/// `export_link_card_html` 逐字不变，非默认在
+/// 外层 div 追加令牌类（几何认
+/// EXPORT_CARD_LAYOUT_CSS、结构零改）。副题
+/// 只认作者单点 `card_subtitle_author_only`
+/// （平台名/与来源同词/bili 隐，与编辑面同规）。
+#[allow(clippy::too_many_arguments)]
+pub fn export_link_card_html_styled(
+    is_music: bool,
+    url: &str,
+    meta_title: &str,
+    meta_name: &str,
+    subtitle: &str,
+    source: &str,
+    meta_type: &str,
+    cover: &str,
+    music_label: &str,
+    web_label: &str,
+    card_layouts_json: &str,
+) -> String {
     let url = crate::inline_html::safe_http_only_url(url.trim());
     let title = if !meta_title.is_empty() {
         meta_title.to_string()
@@ -360,10 +391,9 @@ pub fn export_link_card_html(
     } else {
         web_label.to_string()
     };
-    let is_bili = source == "哔哩哔哩"
-        || (meta_type == "video"
-            && (url.contains("bilibili") || url.contains("b23.tv")));
-    let subtitle = if is_bili { "" } else { subtitle };
+    let subtitle = crate::card_layout::card_subtitle_author_only(
+        subtitle, source, meta_type, &url,
+    );
     let cover = crate::inline_html::safe_image_url(cover);
     let mut card = String::from("<span class=\"lkc-card\">");
     if !cover.is_empty() {
@@ -380,7 +410,7 @@ pub fn export_link_card_html(
     if !subtitle.is_empty() {
         card.push_str(&format!(
             "<span class=\"lkc-subtitle\">{}</span>",
-            escape_text(subtitle)
+            escape_text(&subtitle)
         ));
     }
     card.push_str(&format!(
@@ -403,9 +433,15 @@ pub fn export_link_card_html(
             card
         )
     };
+    let tokens = crate::card_layout::resolve_card_layouts_json(
+        card_layouts_json,
+        if is_music { "musicCard" } else { "link-card" },
+        &crate::card_layout::card_layout_host(&url),
+    );
     format!(
-        "<div class=\"note-media note-link-card{}\">{}</div>",
+        "<div class=\"note-media note-link-card{}{}\">{}</div>",
         if is_music { " note-music-card" } else { "" },
+        tokens.classes(),
         inner
     )
 }
@@ -1498,6 +1534,69 @@ mod tests {
                 "视频无来源",
             ),
             "<div class=\"media-placeholder\">视频无来源</div>"
+        );
+    }
+
+    /// cardLayout 导出认声明（二期）：非默认令
+    /// 牌挂类、结构不变；无声明/未知令牌/apply
+    /// 不命中与默认臂逐字相等（逐像素不变负对
+    /// 照）；副题平台名隐、作者保留。
+    #[test]
+    fn link_card_styled_recognizes_declaration() {
+        let args = (
+            true,
+            "https://y.qq.com/song/1",
+            "歌名",
+            "",
+            "周杰伦",
+            "QQ音乐",
+            "",
+            "https://img.example/c.png",
+            "音乐链接",
+            "网页链接",
+        );
+        let plain = export_link_card_html(
+            args.0, args.1, args.2, args.3, args.4, args.5,
+            args.6, args.7, args.8, args.9,
+        );
+        let styled = |layouts: &str| {
+            export_link_card_html_styled(
+                args.0, args.1, args.2, args.3, args.4,
+                args.5, args.6, args.7, args.8, args.9,
+                layouts,
+            )
+        };
+        // 方图变体 E：令牌类全挂、副题作者保留。
+        let square = styled(
+            r#"[{"version":1,"variants":[{"apply":{"cardTypes":["musicCard"],"hosts":["qq.com"]},"layout":"top","coverRatio":"1:1","source":"badge","radius":"m","density":"compact","tone":"platform"}]}]"#,
+        );
+        assert!(square.starts_with(
+            "<div class=\"note-media note-link-card \
+             note-music-card lkc-layout-top lkc-ratio-1-1 \
+             lkc-source-badge lkc-radius-m \
+             lkc-density-compact lkc-tone-platform\">"
+        ), "{square}");
+        assert!(square.contains("lkc-subtitle\">周杰伦<"), "{square}");
+        // 负对照组：无声明/坏 JSON/未知令牌全降
+        // 级/卡型不命中/域名不命中 → 逐字默认。
+        for layouts in [
+            "[]",
+            "not json",
+            r#"[{"version":1,"variants":[{"layout":"diagonal","coverRatio":"3:2"}]}]"#,
+            r#"[{"version":1,"variants":[{"apply":{"cardTypes":["link-card"]},"layout":"row"}]}]"#,
+            r#"[{"version":1,"variants":[{"apply":{"hosts":["xiaohongshu.com"]},"layout":"row"}]}]"#,
+            r#"[{"version":99,"variants":[{"layout":"row"}]}]"#,
+        ] {
+            assert_eq!(styled(layouts), plain, "{layouts}");
+        }
+        // 副题只认作者：平台占位名不入导出。
+        let platform_sub = export_link_card_html(
+            true, args.1, "歌名", "", "QQ音乐分享",
+            "QQ音乐", "", "", args.8, args.9,
+        );
+        assert!(
+            !platform_sub.contains("lkc-subtitle"),
+            "{platform_sub}"
         );
     }
 

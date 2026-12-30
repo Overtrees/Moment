@@ -108,7 +108,7 @@ checks = {
       and "reason=new-marked" in plugin
       and "folds" in plugin
       and manifest.get("version") == entry.get("version")
-      and len(index["plugins"]) == 43
+      and len(index["plugins"]) == 44
       and entry.get("sha256") == hashlib.sha256(
           plugin.encode()).hexdigest()
       and entry.get("publicKey")

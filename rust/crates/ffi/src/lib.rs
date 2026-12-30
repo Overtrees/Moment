@@ -1572,6 +1572,64 @@ pub fn export_link_card_html(
     )
 }
 
+/// HTML 导出链接/音乐卡认 cardLayout 声明
+/// （二期）：card_layouts_json 为已装启用插件
+/// manifest.cardLayout 数组串，core styled 臂
+/// 单源解析令牌挂类；无声明逐字默认。
+#[uniffi::export]
+#[allow(clippy::too_many_arguments)]
+pub fn export_link_card_html_styled(
+    is_music: bool,
+    url: String,
+    meta_title: String,
+    meta_name: String,
+    subtitle: String,
+    source: String,
+    meta_type: String,
+    cover: String,
+    music_label: String,
+    web_label: String,
+    card_layouts_json: String,
+) -> String {
+    moment_core::export_link_card_html_styled(
+        is_music,
+        &url,
+        &meta_title,
+        &meta_name,
+        &subtitle,
+        &source,
+        &meta_type,
+        &cover,
+        &music_label,
+        &web_label,
+        &card_layouts_json,
+    )
+}
+
+/// cardLayout 导出变体 CSS 单源直出（core
+/// EXPORT_CARD_LAYOUT_CSS，HTML/PDF-print 共用）。
+#[uniffi::export]
+pub fn export_card_layout_css() -> String {
+    moment_core::EXPORT_CARD_LAYOUT_CSS.to_string()
+}
+
+/// cardLayout 令牌解析 JSON（PDF 自绘几何消费：
+/// layout/coverRatio/source/radius/density/
+/// tone，未知令牌 core 降级默认）。
+#[uniffi::export]
+pub fn card_layout_tokens_json(
+    card_layouts_json: String,
+    card_type: String,
+    url: String,
+) -> String {
+    moment_core::resolve_card_layouts_json(
+        &card_layouts_json,
+        &card_type,
+        &moment_core::card_layout_host(&url),
+    )
+    .to_json()
+}
+
 /// HTML 导出文件卡臂单源直出（下沉 A）：core
 /// export_file_card_html 为唯一实现（meta 拼
 /// 法统一），文件表查取与节点名由原生喂参。
@@ -3337,6 +3395,9 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_export_gallery_html(), 54838);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_music_skeleton_html(), 23514);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_link_card_html(), 51445);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_link_card_html_styled(), 10086);
+            assert_eq!(uniffi_moment_ffi_checksum_func_export_card_layout_css(), 59954);
+            assert_eq!(uniffi_moment_ffi_checksum_func_card_layout_tokens_json(), 21403);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_file_card_html(), 9966);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_img_text_html(), 27106);
             assert_eq!(uniffi_moment_ffi_checksum_func_export_video_html(), 20781);
