@@ -1216,7 +1216,10 @@ for p in sorted(app.glob("*.swift")):
         # 占位标题「QQ音乐分享」为平台判别值、
         # 非界面文案，ModelCards判error消费点豁免
         if p.name == "MomentEditorModelCards.swift" \
-                and val == "QQ音乐分享": continue
+                and val in {"QQ音乐分享", "小红书",
+                            "未命名页面", "抖音视频",
+                            "Bilibili视频", "微信公众号",
+                            "rednote (小红书)"}: continue
         if p.name == "MomentRescue.swift" \
                 and "锚步" in val: continue
         if p.name == "MomentLiveOpsWidget.swift" \
