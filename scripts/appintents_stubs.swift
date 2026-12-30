@@ -42,6 +42,7 @@ struct ListView {
     var library: Library
     func openMemo(_ memo: MemoItem) {}
     func createAndOpen() {}
+    func openBackgroundTasksFromDeeplink() {}
 }
 // SpotlightIndexer 单编桩（线 CJ 拆分后真身在
 // MomentSpotlight.swift，抽取面只补签名）。
