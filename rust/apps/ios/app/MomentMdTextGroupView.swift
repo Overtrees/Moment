@@ -134,6 +134,19 @@ final class MdCarrierTextView: UITextView {
     }
 
     override func selectAll(_ sender: Any?) {
+        // D 线全选系统化：系统档认承载整长
+        // 系统全选，不置焦点区虚拟态。
+        if SystemBehaviorGate.on {
+            selectionEditor?.clearFocusSelectAll(
+                reason: "system-select-all")
+            super.selectAll(sender)
+            DiagLog.shared.log(.info,
+                "EDIT sel select-all carrier "
+                + "len=\(selectedRange.length) "
+                + "storage=\(textStorage.length) "
+                + "sys=1 src=editor-selection")
+            return
+        }
         // 全选认模型焦点区单点（F6）：承载为
         // 预览隔断只选本块，投影即本承载全长。
         if let ed = selectionEditor,

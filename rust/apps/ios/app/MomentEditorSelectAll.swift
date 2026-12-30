@@ -78,6 +78,23 @@ extension EditorModel {
         anchorId: String,
         hostBlockIds: Set<String>,
         src: String) -> (ids: [String], virtual: Bool) {
+        // D 线全选系统化（2026-12-30 裁定）：
+        // 系统档焦点区虚拟态永不置——全选认
+        // 系统整宿主（单列整篇切片/双栏认
+        // 当前栏宿主），跨栏整篇系统给不了
+        // 登记波3 单宿主判别，不预设焦点区
+        // 式收窄。残留虚拟态同拍清。
+        if SystemBehaviorGate.on {
+            if focusSelectAllIds != nil {
+                clearFocusSelectAll(
+                    reason: "system-select-all")
+            }
+            DiagLog.shared.log(.info,
+                "EDIT sel select-all scope "
+                + "anchor=\(anchorId) blocks=0 "
+                + "virtual=0 sys=1 src=\(src)")
+            return ([anchorId], false)
+        }
         let ids = focusRunBlockIds(anchorId: anchorId)
         let virtual = !Set(ids)
             .isSubset(of: hostBlockIds)

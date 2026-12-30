@@ -83,6 +83,21 @@ def lands():
                      caret_top_c, line_h * 3)
     return 74 - (off - 1000) == band_top
 
+def sys_lands():
+    # D 线系统档（血统改判）：target=光标行
+    # 零下扩，底对齐落光标底=带底（below=0），
+    # 下方2行认系统行为+below2 量测判读；
+    # 负对照下扩回潮落点必异（below=2行）。
+    at, ab = inset_account(-84, 393, 98, 209, 33)
+    caret_top_c = 572 + 164 + 84
+    off = min_scroll(572, 477, at, ab,
+                     caret_top_c, line_h)
+    if 190 - (off - 572) != 176:
+        return False
+    off2 = min_scroll(572, 477, at, ab,
+                      caret_top_c, line_h * 3)
+    return 190 - (off2 - 572) == 176 - line_h * 2
+
 def old_patch_lands():
     # 负对照：旧顶缺口扩张+旧 adj 账，
     # target 全落系统可见内恒不滚
@@ -128,7 +143,13 @@ def animator_lifecycle_safe():
         and not run(["stop", "release"])
 
 checks = [
-    lands() and not old_patch_lands(),
+    lands() and not old_patch_lands()
+    and sys_lands()
+    # D 线系统档 belowNeed 恒0 分支在位，
+    # 删分支（下扩回潮）即红
+    and "SystemBehaviorGate.on" in cf
+    and "? 0 : min(lineH * 2" in cf
+    and "sys=" in cf,
     # 系统单账单点：双边差额入 contentInset
     "contentInset.top +=" in cf
     and "contentInset.bottom +=" in cf

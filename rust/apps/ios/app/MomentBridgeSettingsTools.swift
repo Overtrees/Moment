@@ -102,8 +102,10 @@ enum BridgeSettingsTools {
     /// moment.composeZeroWriteProto（波0
     /// 组字零写 Int 两档，默认 0=现行）+
     /// moment.systemUndoGestureProto（波0
-    /// 三指系统投递，默认关）。各键认现行
-    /// 真源写点，不另起偏好键。
+    /// 三指系统投递，默认关）+
+    /// moment.systemBehaviorProto（D 线
+    /// 系统整替：零写正式化/删下扩/全选
+    /// 系统，默认关）。各键认现行真源写点。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
         "recycleAutopurge",
@@ -118,6 +120,7 @@ enum BridgeSettingsTools {
         "moment.contentGlassOff",
         "moment.composeZeroWriteProto",
         "moment.systemUndoGestureProto",
+        "moment.systemBehaviorProto",
     ]
 
     static func setToggle(
@@ -166,7 +169,8 @@ enum BridgeSettingsTools {
                 + "moment.singleHostMeasure, "
                 + "moment.contentGlassOff, "
                 + "moment.composeZeroWriteProto, "
-                + "moment.systemUndoGestureProto)"))
+                + "moment.systemUndoGestureProto, "
+                + "moment.systemBehaviorProto)"))
         }
         switch key {
         case "diagAutodel":
@@ -276,6 +280,10 @@ enum BridgeSettingsTools {
             ComposeZeroWriteGate.set(intValue ?? 0)
         case "moment.systemUndoGestureProto":
             SystemUndoGestureGate.set(value)
+        case "moment.systemBehaviorProto":
+            // D 线系统整替认 SystemBehavior
+            // Gate 单源，@AppStorage 整树重建。
+            SystemBehaviorGate.set(value)
         default: // diagTrace
             // 认 DiagLog.setTraceEnabled 单点
             // （内存缓存+偏好+决策行同收口）。
@@ -293,7 +301,7 @@ enum BridgeSettingsTools {
             "key": key,
             "value": key
                 == "moment.composeZeroWriteProto"
-                ? ComposeZeroWriteGate.mode as Any
+                ? ComposeZeroWriteGate.storedMode as Any
                 : current as Any,
         ])
     }

@@ -142,10 +142,15 @@ extension EditorView {
                 + "key=\(key) src=editor-caret")
             return
         }
-        // 波0 零写：组字期 reveal 停（零
-        // caretRect 量测/零滚动发布），
-        // 提交拍 marked 清后自然恢复。
+        // 波0 零写原型档：组字期 reveal 停
+        // （零 caretRect 量测/零滚动发布），
+        // 提交拍 marked 清后自然恢复。D 线
+        // 系统档放行：折行涨高经几何 settle
+        // 触发、target 只认光标行（下扩删），
+        // 系统最小滚动跟随光标行同竖屏；
+        // 心跳发布仍停（零发布账不变）。
         if ComposeZeroWriteGate.mode > 0,
+           !SystemBehaviorGate.on,
            tv.markedTextRange != nil {
             ComposeProtoLedger.blocked("publish")
             DiagLog.shared.logOnce(
@@ -257,8 +262,17 @@ extension EditorView {
         // 钳内容界，不扩出 contentSize 触发
         // 超界滚动尝试（文末点按卡死面）。
         var target = tv.convert(rect, to: sv)
-        var belowNeed = min(lineH * 2,
-                            max(0, visH - lineH))
+        // D 线删下扩 target（2026-12-30 裁
+        // 定，292 基线优于 294/295 越界拍）：
+        // 系统档 belowNeed 恒 0，target=光标
+        // 行矩形，contentInset 单账+系统最
+        // 小滚动落位（备忘录同形）；下方 2
+        // 行由系统行为达成与否认 kb-reveal
+        // below2 量测判读、量测保留不删。
+        // 关档现行下扩 2 行逐字不变可回退。
+        var belowNeed = SystemBehaviorGate.on
+            ? 0 : min(lineH * 2,
+                      max(0, visH - lineH))
         if sv.contentSize.height > 0 {
             belowNeed = min(belowNeed, max(
                 0, sv.contentSize.height
@@ -310,7 +324,8 @@ extension EditorView {
             + " band=\(Int(bandTop))"
             + "..\(Int(svWin.maxY - adj.bottom))"
             + " targetH=\(Int(target.height))"
-            + " below=\(Int(belowNeed))")
+            + " below=\(Int(belowNeed))"
+            + " sys=\(SystemBehaviorGate.on ? 1 : 0)")
         // 系统落点预言入账（分责账）：最小
         // 滚动语义复算，钳位认合法域。
         let visTop = sv.contentOffset.y + adj.top

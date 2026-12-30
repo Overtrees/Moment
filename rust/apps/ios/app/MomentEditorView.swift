@@ -74,6 +74,10 @@ struct EditorView: View {
     /// 关档冻结高账首拍重播种清零）。
     @AppStorage(ComposeZeroWriteGate.key)
     var composeZeroWriteProto = 0
+    /// D 线系统整替观察（翻转整树重建，
+    /// 焦点区虚拟态/冻结账随旧树退场）。
+    @AppStorage(SystemBehaviorGate.key)
+    var systemBehaviorProto = false
     @Environment(\.dismiss) private var dismiss
     // 明暗入 RowSnap（287 W13）：外观翻转整树
     // 重演算、行快照 dark 差分驱动行壳重绘。
@@ -286,7 +290,8 @@ struct EditorView: View {
         // 原型翻转整树重建：旧三指识别器随
         // 旧滚动视图退场，组字冻结账重播种。
         .id("proto-\(systemUndoGestureProto ? 1 : 0)"
-            + "-\(composeZeroWriteProto)")
+            + "-\(composeZeroWriteProto)"
+            + "-\(systemBehaviorProto ? 1 : 0)")
         // 自动验证等 push 落定（批一）：onAppear
         // 在转场窗内不即弹——已落定呈现（图片
         // 页返回/关联替换后）settleTick>0 按
