@@ -45,6 +45,12 @@ struct EditorView: View {
     var singleHostProto = false
     @AppStorage(SingleHostGate.measureKey)
     var singleHostMeasure = false
+    /// 整替 A 线正式单宿主编辑面：默认关=
+    /// 现行多宿主逐字不变；开则整篇/双栏
+    /// 两宿主单 UITextView 自滚动编辑面，
+    /// 编译回退整篇回现行（开关隔离可回退）。
+    @AppStorage(SingleHostEditorGate.key)
+    var singleHostEditor = false
     // 字体代次观察（fix_dynamic_type_follow）：系
     // 统类别变更时整树重演算，驱动 BlockTextView
     // 的 epoch 重刷与各 dynFont 量测重算——编辑器

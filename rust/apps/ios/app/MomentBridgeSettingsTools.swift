@@ -120,6 +120,7 @@ enum BridgeSettingsTools {
         "moment.scrollPositionProto",
         "moment.singleHostProto",
         "moment.singleHostMeasure",
+        "moment.singleHostEditor",
         "moment.contentGlassOff",
         "moment.composeZeroWriteProto",
         "moment.systemUndoGestureProto",
@@ -171,6 +172,7 @@ enum BridgeSettingsTools {
                 + "moment.scrollPositionProto, "
                 + "moment.singleHostProto, "
                 + "moment.singleHostMeasure, "
+                + "moment.singleHostEditor, "
                 + "moment.contentGlassOff, "
                 + "moment.composeZeroWriteProto, "
                 + "moment.systemUndoGestureProto, "
@@ -279,6 +281,16 @@ enum BridgeSettingsTools {
             // 现行行同式），退篇重进生效。
             ContentGlassGate.set(value)
             GlassFace.logDecision()
+        case "moment.singleHostEditor":
+            // 整替 A 线正式单宿主编辑面认
+            // SingleHostEditorGate.key 单源
+            // （Bool 默认关），@AppStorage
+            // 观察切面、关即回现行多宿主。
+            SingleHostEditorGate.set(value)
+            DiagLog.shared.log(.info,
+                "SINGLEHOST editor toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
         case "moment.composeZeroWriteProto":
             // Int 两档认 ComposeZeroWriteGate
             // 单源，关档清账本/冻结高账。

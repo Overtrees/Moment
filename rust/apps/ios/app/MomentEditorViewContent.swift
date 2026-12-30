@@ -52,7 +52,7 @@ extension EditorView {
     @ViewBuilder
     var contentArea: some View {
         Group {
-        if ui.wide {
+        if singleHostEditorFormEligible { singleHostEditorForm } else if ui.wide {
             wideColumns
                 .transition(.identity)
         } else if singleHostEligible {
