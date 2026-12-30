@@ -197,6 +197,22 @@ pub fn proxy_img(url: &str) -> String {
     )
 }
 
+/// 副题只认作者/歌手昵称：平台名与来源行重复，
+/// 拿不到就空（2026-12-30 裁定，Worker/iOS 同口径；
+/// 显示面清存量卡、入库面清新卡）。
+pub fn clean_card_subtitle(subtitle: &str, source: &str) -> String {
+    const PLATFORM_SUBS: [&str; 10] = [
+        "小红书", "rednote", "QQ音乐", "抖音", "哔哩哔哩",
+        "微信公众号", "微博", "Spotify", "Apple Music",
+        "网易云音乐",
+    ];
+    if subtitle == source || PLATFORM_SUBS.contains(&subtitle) {
+        String::new()
+    } else {
+        subtitle.to_string()
+    }
+}
+
 /// 卡片来源图标（原版 getTypeIcon）：返回图标集名（icons::paths），
 /// 渲染点以 svg_markup 注入 SVG（图标集统一批，弃 emoji 字面）。
 pub fn type_icon(meta_type: Option<&str>) -> &'static str {
@@ -1354,8 +1370,11 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 } else {
                     proxy_img(cover_raw)
                 };
-                let subtitle = meta.get("subtitle").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let source = meta.get("source").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let subtitle = clean_card_subtitle(
+                    meta.get("subtitle").and_then(|v| v.as_str()).unwrap_or(""),
+                    &source,
+                );
                 let shown_source = if source.is_empty() { crate::i18n::t("media.music") } else { source };
                 // C-30：卡片 href 过协议白名单，被拦降级为 div
                 // （内容照常渲染、不可点，与原版剥 href 等价）
@@ -1563,11 +1582,14 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                 // 副标题只认 meta.subtitle：原版渲染器从不读
                 // description，此前用它兜底 subtitle 会让带描述
                 // 的卡片多出一行（混排夹具 h85.4 vs 原版 66.8）。
-                let subtitle = meta
-                    .get("subtitle")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
+                let subtitle = clean_card_subtitle(
+                    meta.get("subtitle")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(""),
+                    meta.get("source")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(""),
+                );
                 let cover_raw = meta
                     .get("cover")
                     .and_then(|v| v.as_str())

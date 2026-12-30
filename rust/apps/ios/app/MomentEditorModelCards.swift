@@ -165,9 +165,22 @@ extension EditorModel {
                         && (($0["cover"] as? String) ?? "")
                             .isEmpty)
             } ?? false
-            if let meta, !genericFail,
+            if var meta, !genericFail,
                let t = meta["title"] as? String,
                !t.isEmpty {
+                // 副题只认作者/歌手昵称：平台名与来源
+                // 重复，拿不到就空（2026-12-30 裁定，
+                // Worker 同口径；存量显示面再清一遍）。
+                let platformSubs: Set<String> = [
+                    "小红书", "rednote", "QQ音乐", "抖音",
+                    "哔哩哔哩", "微信公众号", "微博",
+                    "Spotify", "Apple Music", "网易云音乐",
+                ]
+                let sub = meta["subtitle"] as? String ?? ""
+                let src = meta["source"] as? String ?? ""
+                if platformSubs.contains(sub) || sub == src {
+                    meta["subtitle"] = ""
+                }
                 n["meta"] = meta
                 n["status"] = "ready"
             } else {

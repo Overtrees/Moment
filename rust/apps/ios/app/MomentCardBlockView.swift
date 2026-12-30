@@ -188,6 +188,16 @@ struct CardBlockView: View {
         // 不兜底）；哔哩哔哩链接卡不显示副标题。
         let s = meta["subtitle"] as? String ?? ""
         if !isMusic, isBilibili { return "" }
+        // 副题只认作者昵称：存量卡平台名副题与来源
+        // 行重复，不显（2026-12-30 裁定）。
+        let platformSubs: Set<String> = [
+            "小红书", "rednote", "QQ音乐", "抖音",
+            "哔哩哔哩", "微信公众号", "微博",
+            "Spotify", "Apple Music", "网易云音乐",
+        ]
+        if platformSubs.contains(s) || s == sourceText {
+            return ""
+        }
         return s
     }
 
