@@ -20,13 +20,6 @@
 //      分型回退现行。字符点按映射在臂2
 //      暂缺（合并串偏移与分组 segs 不对
 //      齐），整盒点按回编辑仍在。
-// 波0 单宿主判别模式：moment.singleHost-
-// Measure 与 scrollArmMeasure 同置驱动
-// [现行,原型,原型,现行]×cycles ABBA，
-// 驱动自动翻 moment.singleHostProto 键、
-// 逐会话重捕获表面、落定 1.8s 起滚归一
-// 顶，跑完/abort 强制关 proto 键；臂0
-// 恢复窗口化生产默认（lazyOff 关）。
 // 量帧协议：程序化等速往返滚 ≥600 帧/
 // 会话、ABBA 序（0,1,2,2,1,0 为一轮）
 // 冷热分开（每臂首会话 cold=1）、mix+
@@ -283,33 +276,12 @@ final class ScrollArmMeasure: NSObject {
     private var flips = 0
     private var entryBlockMs = 0
     private var settleStart = 0.0
-    /// 单宿主判别模式账：proto 队列与现行
-    /// 臂队列并行消费；表面逐会话重捕获
-    /// （臂切换旧面回收，onAppear 登记新面
-    /// 入 pending，落定拍认 pending 不认
-    /// 会话起捕获的陈旧面）。
-    private var singleHostMode = false
-    private var protoQueue: [Bool] = []
-    private var currentProto = false
-    private var seenProto: Set<Bool> = []
-    private weak var pendingSurface: UIScrollView?
-    private weak var pendingHost: UIView?
-    private var rebuilds0 = 0
 
     func maybeStart(host: UIView, seedKind: String,
                     matRows: @escaping () -> Int,
                     blocks: Int) {
-        if running {
-            // 臂切换后新面 onAppear 登记：
-            // 逐会话重捕获的表面来源（原型面
-            // 直认 UIScrollView、现行面认宿主
-            // 沿链找 SwiftUI 滚动面）。
-            if singleHostMode {
-                noteSurface(host: host)
-            }
-            return
-        }
-        guard UserDefaults.standard.bool(
+        guard !running,
+              UserDefaults.standard.bool(
                   forKey: ScrollArmGate.measureKey)
         else { return }
         running = true
@@ -322,44 +294,7 @@ final class ScrollArmMeasure: NSObject {
         blocksN = blocks
         mode2x2 = UserDefaults.standard.bool(
             forKey: ScrollArmGate.mode2x2Key)
-        singleHostMode = !mode2x2
-            && SingleHostGate.measureOn
-        if singleHostMode,
-           !SingleHostGate.seedEligible(seedKind) {
-            // 非种子永不入原型：量帧不启动，
-            // 键保留待进种子篇（logOnce 防
-            // onAppear 逐行刷账）。
-            singleHostMode = false
-            running = false
-            DiagLog.shared.logOnce(
-                "single-host-measure-skip-"
-                    + seedKind, .info,
-                "SINGLEHOST measure-skip "
-                + "seedKind=\(seedKind) "
-                + "src=single-host-proto")
-            return
-        }
-        if singleHostMode {
-            // ABBA：[现行,原型,原型,现行]×
-            // cycles（缺省 3 = 12 会话/篇，
-            // 冷热分账：首现行/首原型 cold）。
-            let cyclesRaw = UserDefaults.standard
-                .object(forKey: ScrollArmGate.cyclesKey)
-                as? Int
-            let cycles = max(1, cyclesRaw ?? 3)
-            protoQueue = Array(
-                repeating: [false, true, true, false],
-                count: cycles).flatMap { $0 }
-            queue = Array(
-                repeating: ScrollArm.current,
-                count: protoQueue.count)
-            seenProto = []
-            DiagLog.shared.log(.info,
-                "SCROLLARM beginSingleHost "
-                + "seedKind=\(seedKind) "
-                + "sessions=\(queue.count) "
-                + "src=scroll-arm")
-        } else if mode2x2 {
+        if mode2x2 {
             // 阶段一：臂0 固定，条件键已由
             // 篇外/上会话末置好（首会话 A
             // 双关默认），本会话只跑一轮，
@@ -403,26 +338,7 @@ final class ScrollArmMeasure: NSObject {
         nextSession()
     }
 
-    /// 表面登记（noteSurface）：原型承载/
-    /// 现行预览 onAppear 经 maybeStart 转入
-    /// 本点，落定拍逐会话重捕获认最新登记。
-    func noteSurface(host: UIView) {
-        if let sv = host as? UIScrollView {
-            pendingSurface = sv
-        } else {
-            pendingHost = host
-        }
-    }
-
     private func finishAll() {
-        if singleHostMode {
-            // 跑完强制关 proto+measure 双键，
-            // 不留原型面在生产路径。
-            SingleHostGate.setProto(false)
-            SingleHostGate.setMeasure(false)
-            singleHostMode = false
-            protoQueue = []
-        }
         ScrollArmGate.set(.current)
         UserDefaults.standard.set(
             false, forKey: ScrollArmGate.measureKey)
@@ -447,21 +363,6 @@ final class ScrollArmMeasure: NSObject {
         }
         let arm = queue.removeFirst()
         ScrollArmGate.set(arm)
-        if singleHostMode {
-            currentProto = protoQueue.isEmpty
-                ? false : protoQueue.removeFirst()
-            // 臂0 恢复窗口化生产默认：现行
-            // 会话恒 LazyVStack+臂0，原型会话
-            // 同关三臂开关只翻 proto 键。
-            ScrollLazyGate.set(false)
-            SingleHostGate.setProto(currentProto)
-            rebuilds0 = SingleHostCompile.rebuilds
-            DiagLog.shared.log(.info,
-                "SCROLLARM session-arm proto="
-                + "\(currentProto ? 1 : 0) "
-                + "seedKind=\(seedKind) "
-                + "src=scroll-arm")
-        }
         dts = []
         dir = 1
         flips = 0
@@ -470,8 +371,7 @@ final class ScrollArmMeasure: NSObject {
         // 1.5s 外+余量），三臂认 0.6s；
         // 实际延迟超落定量=进入阻塞成本
         // （resident 臂同报防成本搬移）。
-        let settle = (mode2x2 || singleHostMode)
-            ? 1.8 : 0.6
+        let settle = mode2x2 ? 1.8 : 0.6
         settleStart = CFAbsoluteTimeGetCurrent()
         DispatchQueue.main.asyncAfter(
             deadline: .now() + settle) { [weak self] in
@@ -484,34 +384,11 @@ final class ScrollArmMeasure: NSObject {
                 .cumulative("blockRowAppear")
             appearMd0 = ScrollPerfBuckets
                 .cumulative("mdPreviewAppear")
-            if singleHostMode {
-                // 逐会话重捕获：认落定期内
-                // onAppear 登记的新面（原型面
-                // 直认登记表/pending，现行面认
-                // pending 宿主沿链），陈旧面不
-                // 跨臂复用。
-                scrollView = currentProto
-                    ? (SingleHostRegistry.shared
-                           .surface ?? pendingSurface)
-                    : (HostScroll.view(
-                           from: pendingHost)
-                       ?? HostScroll.view(from: host))
-            } else if scrollView == nil {
+            if scrollView == nil {
                 scrollView =
                     HostScroll.view(from: host)
             }
             if let sv = scrollView {
-                if singleHostMode {
-                    // 起滚归一顶：两臂同起位，
-                    // startY 入账认归一后顶位。
-                    let lo = -sv.adjustedContentInset
-                        .top
-                    sv.setContentOffset(
-                        CGPoint(
-                            x: sv.contentOffset.x,
-                            y: lo),
-                        animated: false)
-                }
                 startY = Int(sv.contentOffset.y)
             }
             svWaitFrames = 0
@@ -543,19 +420,6 @@ final class ScrollArmMeasure: NSObject {
         link?.invalidate()
         link = nil
         running = false
-        if singleHostMode {
-            // abort 强制关 proto 键；measure
-            // 双键同清——翻回现行面触发预览
-            // onAppear，若键保留即同篇自重启
-            // 成环，重试认桥重新置键。
-            SingleHostGate.setProto(false)
-            SingleHostGate.setMeasure(false)
-            UserDefaults.standard.set(
-                false,
-                forKey: ScrollArmGate.measureKey)
-            singleHostMode = false
-            protoQueue = []
-        }
         DiagLog.shared.log(.info,
             "SCROLLARM abort cond="
             + "\(mode2x2 ? condName : "-") "
@@ -663,41 +527,8 @@ final class ScrollArmMeasure: NSObject {
             + "src=scroll-arm")
     }
 
-    /// 单宿主会话行扩字段（非单宿主模式
-    /// 空串、现行会话行逐字不变）：proto/
-    /// hostKind/tk2/viewportLen/contentH/
-    /// faceN/attrLen/mathPending/rebuilds
-    /// （本会话增量）/fallback。现行臂
-    /// hostKind=swiftui、面账零值。
-    private func singleHostFields(
-        range: CGFloat) -> String {
-        guard singleHostMode else { return "" }
-        if currentProto {
-            let snap = SingleHostRegistry.shared
-                .snapshot()
-            return "proto=1 "
-                + "hostKind=\(snap.hostKind) "
-                + "tk2=\(snap.tk2) "
-                + "viewportLen=\(snap.viewportLen) "
-                + "contentH=\(snap.contentH) "
-                + "faceN=\(snap.faceN) "
-                + "attrLen=\(snap.attrLen) "
-                + "mathPending=\(snap.mathPending) "
-                + "rebuilds="
-                + "\(SingleHostCompile.rebuilds - rebuilds0) "
-                + "fallback=\(snap.fallback) "
-        }
-        return "proto=0 hostKind=swiftui tk2=0 "
-            + "viewportLen=-1 "
-            + "contentH=\(Int(range + viewHCache)) "
-            + "faceN=0 attrLen=0 mathPending=0 "
-            + "rebuilds=0 fallback=- "
-    }
-    private var viewHCache: CGFloat = 0
-
     private func report(range: CGFloat,
                         viewH: CGFloat) {
-        viewHCache = viewH
         let sorted = dts.sorted()
         let p95 = sorted.isEmpty ? 0
             : sorted[min(sorted.count - 1,
@@ -707,12 +538,8 @@ final class ScrollArmMeasure: NSObject {
         let gt83 = dts.filter { $0 > 8.3 }.count
         let cold = mode2x2
             ? condIdx < 4
-            : singleHostMode
-                ? !seenProto.contains(currentProto)
-                : !seenArms.contains(
-                    currentArm.rawValue)
+            : !seenArms.contains(currentArm.rawValue)
         seenArms.insert(currentArm.rawValue)
-        seenProto.insert(currentProto)
         let appearBlk = ScrollPerfBuckets
             .cumulative("blockRowAppear") - appearBlk0
         let appearMd = ScrollPerfBuckets
@@ -723,9 +550,7 @@ final class ScrollArmMeasure: NSObject {
         // 记未测不记无效。C/D resident
         // 全物化为预期，门记 na。
         let lazy = ScrollLazyGate.off
-        let gate = singleHostMode && currentProto
-            ? "na-proto"
-            : lazy ? "na"
+        let gate = lazy ? "na"
             : (range >= 0.8 * viewH
                && appearBlk + appearMd >= blocksN
                && matRows0 < blocksN)
@@ -754,7 +579,6 @@ final class ScrollArmMeasure: NSObject {
             + "appearMd=\(appearMd) "
             + "entryBlockMs=\(entryBlockMs) "
             + "churnGate=\(gate) "
-            + singleHostFields(range: range)
             + "src=scroll-arm")
     }
 }

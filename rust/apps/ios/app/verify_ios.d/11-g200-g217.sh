@@ -4760,12 +4760,7 @@ need("SEL238-2 text-no-assignment",
 # 改判（线 X 项5 拆分，2026-12-17）：文本组
 # 承载自 MdViews 拆至 MdTextGroupView，赋值单
 # 源随迁、MdViews 零残留（stray 普查同守）。
-# 改判（波0 单宿主判别原型，2026-12-29）：
-# 只读判别面 isSelectable=false 为原型构造
-# （非编辑面选区仲裁），赋值单源扩本文件，
-# 编辑器文本面零赋值不变量不变。
-allowed = {"MomentMdTextGroupView.swift",
-           "MomentSingleHostProto.swift"}
+allowed = {"MomentMdTextGroupView.swift"}
 stray = []
 assign_re = re.compile(r"isSelectable\s*=[^=]")
 for p in glob.glob("*.swift"):
