@@ -620,7 +620,7 @@ enum SettingsSkeletonPage: String {
 
 enum SettingsRowKind: String {
     case nav, status, segmented, textSize
-    case choice, choiceList, action, permRows
+    case choice, choiceList, action
     case version, contact, hero, history
     case autopurge, list
 }
@@ -701,16 +701,15 @@ enum SettingsSkeleton {
                   titleKey: "settings.bridge",
                   glyph: .hub, tone: .connect,
                   status: .bridge, route: .bridge),
+            // 应用权限双端同行（Web 独立权限页
+            // 对齐后 platform both，旧 Web 内嵌
+            // permRows 行退役）。
             .init(key: "appPermissions",
                   kind: .nav,
                   titleKey: "perm.app_title",
                   glyph: .shield, tone: .data,
                   status: .permSummary,
-                  route: .permissions,
-                  platform: .ios),
-            .init(key: "permRows", kind: .permRows,
-                  titleKey: "perm.app_title",
-                  platform: .web),
+                  route: .permissions),
         ]),
         .init(key: "data", page: .root,
               column: "right", rows: [

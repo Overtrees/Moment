@@ -10,15 +10,17 @@
 //! 浏览器真权限面（Notification.permission /
 //! permissions.query + geolocation 请求），其余
 //! 12 项平台无对应物：表内标注 NoCounterpart、
-//! 渲染不假行（设置页只呈 supported_rows，
-//! 行为/文案/顺序与骨架化前逐字不变）。新增
+//! 渲染不假行（独立应用权限页只呈
+//! supported_rows、设置根页应用权限行摘要
+//! 计数同认支持行集，与 iOS 独立权限页+
+//! 摘要 hero+互链句同构）。新增
 //! 权限项只加表行（双端同加、PU60-9 对账），
 //! Web 新获浏览器权限面时把该行 support 改
 //! Supported 并补 icon 与请求分发，不改渲染。
 
 /// 分组（iOS PermGroup 基准组：授权组 request、
-/// 已声明 declared；Web 无摘要卡分组渲染，
-/// 只作跨端对账字段）。
+/// 已声明 declared；Web 已声明两行无对应物
+/// 不呈组，只作跨端对账字段）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PermGroup {
     Request,
@@ -51,8 +53,9 @@ impl PermTone {
 }
 
 /// 请求钮状态门（iOS PermRequestGate 同名同义；
-/// Web 两支持行恒可点按请求、无门控渲染，
-/// 只作跨端对账字段）。
+/// Web 请求组行恒可点按请求、已授权行移入
+/// 摘要 hero 正在被使用无动作，只作跨端
+/// 对账字段）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PermGate {
     NotDetermined,
@@ -61,7 +64,8 @@ pub(crate) enum PermGate {
 }
 
 /// 行注显示规则（iOS PermNoteRule 同名同义；
-/// Web 设置行不呈行注，只作跨端对账字段）。
+/// Web 两支持行恒显行注、已拒绝换后果句，
+/// 只作跨端对账字段）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PermNoteRule {
     Always,
@@ -82,7 +86,7 @@ pub(crate) enum PermSupport {
 // 的 id/title_key/icon/tone，余字段由 PU60-9
 // 与本文件单测对账，不逐字段进渲染。
 #[allow(dead_code)]
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub(crate) struct PermRow {
     pub(crate) id: &'static str,
     pub(crate) title_key: &'static str,
@@ -322,7 +326,7 @@ pub(crate) const PERM_TABLE: [PermRow; 14] = [
     },
 ];
 
-/// 设置页渲染行集：表序内只取有浏览器真权限
+/// 权限页渲染行集：表序内只取有浏览器真权限
 /// 面的支持行（现通知/定位两行），无对应物
 /// 行跳过不假行。
 pub(crate) fn supported_rows(
@@ -330,6 +334,56 @@ pub(crate) fn supported_rows(
     PERM_TABLE
         .iter()
         .filter(|r| r.support == PermSupport::Supported)
+}
+
+/// 正在被使用判定单点（iOS PermStatus.isInUse
+/// 同义）：浏览器真状态 granted 才入摘要
+/// hero，余状态（denied/default/prompt/
+/// unavailable/unknown）留权限请求组。
+pub(crate) fn is_in_use(state: &str) -> bool {
+    state == "granted"
+}
+
+/// 摘要计数单点（权限页摘要 hero 与设置根页
+/// 应用权限行共用，iOS summaryCounts 同义）：
+/// 总数只认支持行集——无对应物 12 项不入
+/// 分母假充；已开启认 granted、已拒绝认
+/// denied，未请求/不可用两不沾。
+pub(crate) fn summary_counts<'a>(
+    states: impl Iterator<Item = &'a str>,
+) -> (usize, usize, usize) {
+    let (mut ok, mut total, mut denied) = (0, 0, 0);
+    for state in states {
+        total += 1;
+        if is_in_use(state) {
+            ok += 1;
+        } else if state == "denied" {
+            denied += 1;
+        }
+    }
+    (ok, total, denied)
+}
+
+/// 互链句分段单点（iOS CrossLinkLine 同义）：
+/// 整句认一键、链接段认目标面名键为句内
+/// 子串；子串不成立退化整句纯文字不假链。
+/// 返回 (链前, 链接段, 链后)，无链时链接段
+/// 与链后为空。
+pub(crate) fn crosslink_parts<'a>(
+    line: &'a str,
+    link: &'a str,
+) -> (&'a str, &'a str, &'a str) {
+    if link.is_empty() {
+        return (line, "", "");
+    }
+    match line.find(link) {
+        Some(i) => (
+            &line[..i],
+            &line[i..i + link.len()],
+            &line[i + link.len()..],
+        ),
+        None => (line, "", ""),
+    }
 }
 
 #[cfg(test)]
@@ -408,5 +462,57 @@ mod tests {
                 "reminders",
             ]
         );
+    }
+
+    /// 摘要/分组行为锁：计数分母只认支持行集
+    /// （2），granted 入正在被使用、denied 计
+    /// 拒绝，未请求/不可用/未知两不沾且留请求
+    /// 组；任一态误计或无对应物入分母即红。
+    #[test]
+    fn summary_counts_supported_only() {
+        let states = ["granted", "denied"];
+        assert_eq!(
+            summary_counts(states.into_iter()),
+            (1, 2, 1)
+        );
+        assert_eq!(
+            summary_counts(
+                ["default", "unavailable"].into_iter()
+            ),
+            (0, 2, 0)
+        );
+        assert_eq!(
+            summary_counts(
+                ["granted", "granted"].into_iter()
+            ),
+            (2, 2, 0)
+        );
+        assert!(is_in_use("granted"));
+        for state in [
+            "denied", "default", "prompt",
+            "unavailable", "unknown", "",
+        ] {
+            assert!(!is_in_use(state), "{state}");
+        }
+        // 分母与支持行集同源：表内 12 项无对应
+        // 物永不入计数。
+        assert_eq!(supported_rows().count(), 2);
+    }
+
+    /// 互链句行为锁：链接段为句内子串时三段
+    /// 拼回整句且链接段逐字，子串不成立/空链
+    /// 退化整句不假链。
+    #[test]
+    fn crosslink_parts_split_or_plain() {
+        let line = "AI 与插件的授权在 Moment 扩展中管理";
+        let (pre, link, post) =
+            crosslink_parts(line, "Moment 扩展");
+        assert_eq!(link, "Moment 扩展");
+        assert_eq!(format!("{pre}{link}{post}"), line);
+        assert_eq!(
+            crosslink_parts(line, "不存在的面"),
+            (line, "", "")
+        );
+        assert_eq!(crosslink_parts(line, ""), (line, "", ""));
     }
 }

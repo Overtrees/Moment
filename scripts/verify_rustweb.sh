@@ -1740,9 +1740,10 @@ PYEOF
 # --- 25) 设置页分区锁（2026-12-27 十二条重构改判，
 # 取代同日扩展融合五组形态）：无分组标题标签、无副
 # 标题描述，只留状态文本；四卡 界面视觉+语言→扩展
-# +应用权限（通知/定位在扩展项下方）→数据→指南+
-# 版本号+联系；编辑卡/通知卡/诊断入口/应用权限入
-# 口去除，关于改版本号，界面视觉二级页背景色三项
+# +应用权限（入口行在扩展项下方、摘要认支持
+# 行计数）→数据→指南+版本号+联系；编辑卡/
+# 通知卡/诊断入口去除，关于改版本号，界面
+# 视觉二级页背景色三项
 # +文字大小各自独立卡。判据锁行序位与旧形态负对照，
 # 不锁行号；语言键精确匹配（键名+闭引号）。
 SET="$WEB/src/settings.rs"
@@ -1752,10 +1753,11 @@ sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
 sp_vis=$(sp_ln '"settings\.visual"')
 sp_lang=$(sp_ln '"settings\.language"')
 sp_ext=$(sp_ln '"settings\.extensions"')
-# 权限行认渲染循环序（2026-12-28 改判：supported_rows
-# 是渲染前数据准备恒在扩展行前，旧锚认准备点属锁滞后；
-# 准备点在位由下方计数守，通知<定位认表序）
-sp_perm=$(sp_ln '"permRows","permRows"')
+# 应用权限入口行认骨架表序（2026-12-30 独立
+# 权限页对齐改判：内嵌 permRows 退役，入口行
+# appPermissions nav 在扩展行下；通知<定位认
+# 声明表序，独立页细锁认 §173）
+sp_perm=$(sp_ln '"appPermissions","nav"')
 perm_notif=$(grep -n 'item_notifications' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
 perm_loc=$(grep -n 'item_location' "$WEB/src/permissions.rs" | head -1 | cut -d: -f1)
 sp_bak=$(sp_ln '"settings\.backup"')
@@ -1772,7 +1774,8 @@ if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
    && [ "$sp_lang" -lt "$sp_ext" ] \
    && [ "$sp_ext" -lt "$sp_perm" ] \
    && [ "$sp_perm" -lt "$sp_bak" ] \
-   && [ "$(sp_cnt 'supported_rows')" = 1 ] \
+   && [ "$(sp_cnt 'supported_rows')" -ge 1 ] \
+   && [ "$(sp_cnt 'permRows')" = 0 ] \
    && [ -n "$perm_notif" ] && [ -n "$perm_loc" ] \
    && [ "$perm_notif" -lt "$perm_loc" ] \
    && [ "$sp_bak" -lt "$sp_guide" ] \
@@ -1785,16 +1788,16 @@ if [ -n "$sp_vis" ] && [ -n "$sp_lang" ] && [ -n "$sp_ext" ] \
    && [ "$(sp_cnt 'settings\.edit_group\\"')" = 0 ] \
    && [ "$(sp_cnt 'settings\.data\\"')" = 0 ] \
    && [ "$(sp_cnt 'settings\.other\\"')" = 0 ] \
-   && [ "$(sp_cnt 'perm\.title\\"')" = 0 ] \
+   && [ "$(sp_cnt 'perm\.title\\"')" = 1 ] \
    && [ "$(sp_cnt 'settings\.about\\"')" = 0 ] \
    && [ "$(sp_cnt 'settings\.weather\\"')" = 0 ] \
-   && [ "$(awk '/fn SettingsView/,/fn VisualView/' "$SET" | grep -c 'section-header')" = 0 ] \
+   && [ "$(awk '/fn SettingsView/,/fn PermStateRow/' "$SET" | grep -c 'section-header')" = 0 ] \
    && [ "$(sp_cnt 'on_diag')" = 0 ] \
    && [ "$(sp_cnt 'on_visual')" = 2 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ]; then
-  ok "设置十二条锁：界面视觉<语言<扩展<通知<定位<备份<指南<版本号+视觉页背景色<文字大小（分组标题/编辑卡/通知卡/诊断入口/应用权限入口/关于旧形态零残留）"
+  ok "设置十二条锁：界面视觉<语言<扩展<应用权限入口<备份<指南<版本号+视觉页背景色<文字大小（分组标题/编辑卡/通知卡/诊断入口/内嵌权限行/关于旧形态零残留）"
 else
-  bad "设置分区漂移：视觉=$sp_vis 语言=$sp_lang 扩展=$sp_ext 权限循环=$sp_perm 备份=$sp_bak 指南=$sp_guide 版本=$sp_ver 背景=$sp_bg 字号=$sp_font"
+  bad "设置分区漂移：视觉=$sp_vis 语言=$sp_lang 扩展=$sp_ext 权限入口=$sp_perm 备份=$sp_bak 指南=$sp_guide 版本=$sp_ver 背景=$sp_bg 字号=$sp_font"
 fi
 # §24 附 手势三级命名值锁（与原生 SR-4 同账）：行键
 # settings.gesture_quick_view 五语 = 手势速览组、页标题键
@@ -9670,7 +9673,7 @@ print('✓ §150 文案符号棘轮')
 PYEOF150
 [ $? -ne 0 ] && FAIL=1
 
-echo "§153 设置/扩展十二条重构 Web（2026-12-27 用户裁定与 iOS 同值：无分组标题副标题/编辑卡删/应用权限入扩展卡/通知卡删/关于改版本号/诊断入口删/应用权限入口删/扩展无标签副标题/商店已安装分入口删/自动化删高级改后台任务/插件三专属页+开发模式归开发者页/界面视觉合并；双列覆盖账同锁）"
+echo "§153 设置/扩展十二条重构 Web（2026-12-27 用户裁定与 iOS 同值：无分组标题副标题/编辑卡删/应用权限入口行入扩展卡/通知卡删/关于改版本号/诊断入口删/扩展无标签副标题/商店已安装分入口删/自动化删高级改后台任务/插件三专属页+开发模式归开发者页/界面视觉合并；双列覆盖账同锁）"
 python3 - <<'PYEOF153'
 import json, re, sys
 from pathlib import Path
@@ -9699,27 +9702,29 @@ _vspan = settings
 if not (0 <= _vspan.find("settings.background")
         < _vspan.find("settings.font_size")):
     fail.append("视觉页两卡行序不符")
-# 入口：扩展面板单一、诊断入口去除、视觉入口单一
-if settings.count("plugin_host::open") != 1:
-    fail.append("扩展面板入口非单一")
+# 入口：扩展面板两处（设置根页扩展行+权限页
+# 摘要 hero 互链句，2026-12-30 独立页对齐）、
+# 诊断入口去除、视觉入口单一
+if settings.count("plugin_host::open") != 2:
+    fail.append("扩展面板入口非根页+互链两处")
 if "on_diag" in settings or "on_diag" in main:
     fail.append("诊断入口残留（条6）")
 if settings.count("on_visual.call") != 1 \
         or '"visual"' not in main:
     fail.append("界面视觉入口/路由缺失")
-# 应用权限在扩展卡扩展项下方（条3/4/7）：认渲染
-# 序扩展卡<扩展行<权限行循环<数据卡（2026-12-28
-# 改判：supported_rows 是渲染前数据准备、恒在
-# 扩展行之前，旧锚认准备点非渲染点属锁滞后；
-# 准备点在位由下方 needle 单独守）
+# 应用权限入口行在扩展卡扩展项下方：认骨架
+# 表序扩展段<入口行<数据卡（2026-12-30 独立
+# 权限页对齐改判，内嵌 permRows 退役；独立页
+# 细锁认 §173）
 _seq = [settings.find(k) for k in
-        ('"extensions","root"', '"permRows","permRows"',
+        ('"extensions","root"', '"appPermissions","nav"',
          '"backup","nav"')]
 if any(x < 0 for x in _seq) or _seq != sorted(_seq):
     fail.append(f"应用权限未在扩展项下方 {_seq}")
 for needle in ("notification_permission",
                "supported_rows",
-               "for (prow, label) in perm_view"):
+               "perm_summary_text",
+               "fn PermissionsView"):
     if needle not in settings:
         fail.append("设置权限面缺 " + needle)
 # AI 四层只在扩展面板 2x2 格、只呈授予状态
@@ -9867,14 +9872,14 @@ for bad in ("AdvancedView", "advanced-page",
             "settings.extensions_group\\\"",
             "settings.appearance_group\\\"",
             "settings.about\\\"", "settings.theme\\\"",
-            "guide.settings_sub", "perm.split_line",
+            "guide.settings_sub",
             "perm.web_note", "perm.notify_source_sub",
             "settings.extensions_sub_connected",
             "settings.font_note"):
     if bad in settings or bad in main or bad in panels:
         fail.append("十二条旧形态残留 " + bad)
 _setspan = settings.split("fn SettingsView")[1].split(
-    "fn GesturesView")[0]
+    "fn PermStateRow")[0]
 if "section-header" in _setspan:
     fail.append("设置分组标题标签残留（条1）")
 # 双列覆盖账（追加裁定）：设置/界面视觉认
@@ -11207,7 +11212,7 @@ fail=[]
 wseg=web[web.index("SETTINGS_ROWS"):web.index("settings_rows(page")]
 keys=re.findall(r'srow\("[A-Za-z]+","[a-z]+","[a-z]+","([A-Za-z]+)"|key: "([A-Za-z]+)", kind: "action"',wseg)
 keys=[a or b for a,b in keys]
-expect="visual,language,extensions,appPermissions,permRows,backup,recycle,lockManage,storage,guide,version,contact,background,textSize,followSystem,languageChoices,backupHero,export,import,mdImport,history,autopurge,recycleList".split(",")
+expect="visual,language,extensions,appPermissions,backup,recycle,lockManage,storage,guide,version,contact,background,textSize,followSystem,languageChoices,backupHero,export,import,mdImport,history,autopurge,recycleList".split(",")
 if keys!=expect: fail.append(f"表行序漂移 {keys}")
 for needle,src in [('settings_sections("root")',web),('settings_sections("visual")',web),
   ('settings_rows("backup", "backupActions")',web),
@@ -11367,6 +11372,81 @@ if fail:
     print("§172 FAIL: "+"; ".join(fail)); sys.exit(1)
 print("✓ §172 运行状态页队列展开/失败筛选/调用详情/通知真门控/灵动岛诚实标注/diag真供数+负对照")
 PYEOF172
+[ $? -ne 0 ] && FAIL=1
+
+echo "§173 Web 独立应用权限页对齐 iOS（2026-12-30：根页入口行摘要认支持行计数/摘要 hero+互链句+正在被使用/请求组只留未授权真行/12 项无对应物不假行不入分母/已声明组不呈/反向互链直达本页）"
+python3 - <<'PYEOF173'
+import sys
+settings=open("rust/apps/web/src/settings.rs").read()
+perms=open("rust/apps/web/src/permissions.rs").read()
+main=open("rust/apps/web/src/main.rs").read()
+panel=open("rust/apps/web/plugin-host/panel.js").read()
+panels=open("rust/apps/web/styles/panels.css").read()
+def audit(settings,perms,main,panel,panels):
+    fail=[]
+    # 根页入口行：骨架表 both+shield+permSummary，
+    # 内嵌 permRows 零残留
+    if '"appPermissions","nav","perm.app_title","shield","data","permSummary","both"' not in settings:
+        fail.append("根页应用权限入口行骨架漂移")
+    if "permRows" in settings or "permRows" in main:
+        fail.append("内嵌 permRows 残留")
+    if "on_permissions" not in settings or 'nav.go("permissions")' not in main:
+        fail.append("权限页路由缺失")
+    # 独立页：摘要 hero+互链+正在被使用+请求组，
+    # 行集认 supported_rows、分组认 is_in_use
+    for needle in ("fn PermissionsView","perm-hero",
+                   "perm_summary_text","perm.split_line",
+                   "crosslink_parts","perm.in_use_title",
+                   "perm.in_use_none","perm.group_request",
+                   "supported_rows()","is_in_use",
+                   "perm.title"):
+        if needle not in settings:
+            fail.append("权限页缺 "+needle)
+    # 无对应物不假行：已声明组不呈、摘要分母
+    # 认 summary_counts 支持行集单点
+    if "perm.group_declared" in settings:
+        fail.append("已声明组假呈")
+    for needle in ("fn summary_counts","fn is_in_use",
+                   "fn crosslink_parts",
+                   "summary_counts_supported_only",
+                   "crosslink_parts_split_or_plain"):
+        if needle not in perms:
+            fail.append("权限逻辑/行为锁缺 "+needle)
+    # 互链双向：hero 开扩展面板、面板反向派事件
+    # 直达本页、main 监听单点
+    if settings.count("plugin_host::open") != 2:
+        fail.append("互链正向开面板非根页+hero 两处")
+    if "moment-open-permissions" not in panel \
+            or "data-act=app-perm" not in panel:
+        fail.append("反向互链派事件缺失")
+    if "moment-open-permissions" not in main:
+        fail.append("反向互链监听缺失")
+    for needle in (".perm-hero {",".perm-crosslink-link",
+                   ".perm-state-on",".perm-state-denied"):
+        if needle not in panels:
+            fail.append("权限页样式缺 "+needle)
+    return fail
+fail=audit(settings,perms,main,panel,panels)
+muts=[
+  (settings.replace("fn PermissionsView","fn PermPageGone",1),
+   perms,main,panel,panels),
+  (settings.replace('"appPermissions","nav"','"permRows","permRows"',1),
+   perms,main,panel,panels),
+  (settings.replace("perm.split_line","perm.split_gone",1),
+   perms,main,panel,panels),
+  (settings.replace("perm.group_request","perm.group_declared",1),
+   perms,main,panel,panels),
+  (settings,perms,main,
+   panel.replace("moment-open-permissions","moment-open-gone"),
+   panels),
+]
+for i,m in enumerate(muts):
+    if not audit(*m):
+        fail.append(f"负对照变异{i}未红")
+if fail:
+    print("§173 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §173 独立权限页入口摘要/hero互链/真行分组/无假行/反向直达+负对照")
+PYEOF173
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"

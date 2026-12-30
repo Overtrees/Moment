@@ -252,6 +252,21 @@
 .set-row-icon { flex: 0 0 var(--icon-row-slot); width: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; }
 .set-row .item-left, .list-item .item-left { flex: 1; min-width: 0; }
 .set-row-state { color: var(--text-secondary); font-size: var(--font-13); white-space: nowrap; margin-left: 8px; }
+/* 独立应用权限页（对齐 iOS PermissionsView）：
+   摘要 hero 玻璃卡同 backup-hero 语言，计数句
+   粗体、互链句次级小字整行成钮（链接段 accent
+   下划线粗体，CrossLinkLine 同义），正在被使用
+   节标题/空态与行注/状态着色（已开启 success、
+   已拒绝 warning，iOS statusTint 同义）。 */
+.perm-hero { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-30); corner-shape: round; padding: 14px 0 6px; }
+.perm-hero-summary { font-size: var(--font-16); font-weight: var(--font-weight-bold); color: var(--text-main); padding: 0 16px; }
+.perm-crosslink { display: block; margin-top: 2px; padding: 0 16px; border: 0; background: none; font: inherit; font-size: var(--font-12); line-height: 1.55; text-align: left; cursor: pointer; color: var(--glass-label-color); min-height: 28px; }
+.perm-crosslink-link { color: var(--color-accent-fg); text-decoration: underline; font-weight: var(--font-weight-bold); }
+.perm-inuse-head { padding-left: 16px; padding-right: 16px; margin-top: 12px; }
+.perm-inuse-none { font-size: var(--font-12); color: var(--text-secondary); padding: 12px 16px; }
+.perm-row-note { line-height: 1.55; }
+.perm-state-on { color: var(--color-success); }
+.perm-state-denied { color: var(--color-warning); }
 /* 备份页导出/导入行首的蓝色描边图标（原版 BackupView） */
 .backup-row-icon { flex-shrink: 0; width: var(--icon-row-slot); color: var(--icon-data); display: flex; align-items: center; justify-content: flex-start; }
 .about-div { height: 0.5px; background: var(--border-color); margin-left: 16px; margin-right: 16px; }

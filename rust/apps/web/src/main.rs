@@ -3307,6 +3307,43 @@ fn App() -> Element {
         list_restore: list_scroll_restore,
         img_restore,
     };
+    // 扩展面板反向互链直达宿主页（面板 JS 派
+    // moment-open-permissions / moment-open-diag
+    // 事件，监听单点同 weather 配置变更形态）：
+    // 应用权限与记录与诊断（DiagView，同 iOS
+    // 扩展主页 .diag）只在设置族页面响应，其余
+    // 页面事件弃置记行不误跳；后台任务保留面
+    // 板运行状态面不经此链。
+    use_hook(move || {
+        spawn(async move {
+            let mut eval = document::eval(
+                "for (const n of ['moment-open-permissions',\
+                 'moment-open-diag'])\
+                 window.addEventListener(n,\
+                 () => dioxus.send(n))",
+            );
+            loop {
+                let Ok(event) = eval.recv::<String>().await else {
+                    break;
+                };
+                let target = if event == "moment-open-diag" {
+                    "diag"
+                } else {
+                    "permissions"
+                };
+                match *page.peek() {
+                    "settings" => nav.go(target),
+                    cur if cur == target => {}
+                    other => diag::log(
+                        "APP",
+                        &format!(
+                            "open-{target} ignored page={other} src=plugin-panel"
+                        ),
+                    ),
+                }
+            }
+        })
+    });
     // 折叠展开的子组集合（键 "{label}-img" / "{label}-txt"，原版口径）
     let mut expanded = use_signal(HashSet::<String>::new);
     // 网格形态（线 CW）：≥600/横屏矮窗为网格，折叠机制
@@ -4751,6 +4788,13 @@ fn App() -> Element {
                     closing: closing_name == Some("guide"),
                     on_back: move |_| nav.go_back("settings"),
                 }
+            } else if *page.read() == "permissions" {
+                settings::PermissionsView {
+                    data,
+                    manifest,
+                    closing: closing_name == Some("permissions"),
+                    on_back: move |_| nav.go_back("settings"),
+                }
             } else if *page.read() == "settings" {
                 settings::SettingsView {
                     data,
@@ -4763,6 +4807,7 @@ fn App() -> Element {
                     on_language: move |_| nav.go("language"),
                     on_visual: move |_| nav.go("visual"),
                     on_guide: move |_| nav.go("guide"),
+                    on_permissions: move |_| nav.go("permissions"),
                 }
             } else if *page.read() == "image" {
                 // 图片页（与设置等页同级）：内容取当前请

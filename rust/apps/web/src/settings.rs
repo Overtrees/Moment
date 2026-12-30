@@ -7,10 +7,10 @@ use moment_core::{
 };
 
 // 应用权限声明表（分期二骨架化）：与 iOS
-// PermItem.table 同表同序，设置页只呈有浏
-// 览器真权限面的支持行（通知/定位），平台
-// 无对应物行表内标注不假行。表为设置面子模
-// 块（唯一消费方在本文件）。
+// PermItem.table 同表同序，独立应用权限页
+// 只呈有浏览器真权限面的支持行（通知/
+// 定位），平台无对应物行表内标注不假行。
+// 表为设置面子模块（唯一消费方在本文件）。
 #[path = "permissions.rs"]
 pub(crate) mod permissions;
 
@@ -268,13 +268,14 @@ fn push_history(kind: &str, ok: bool, title: &str, detail: &str) {
 /// 设置页（2026-12-27 十二条重构，用户裁定与 iOS 同值）：
 /// 无分组标题标签、无副标题描述，只保留卡片状态文本
 /// （标题标签只用于二级子页）。四卡：界面视觉+语言 /
-/// 扩展+应用权限（通知/定位浏览器真状态在扩展项下方，
-/// 无独立通知卡、无应用权限入口行）/ 数据 / 指南+版本
-/// 号+联系。编辑分组卡片去除（双栏开关只在编辑页更多
-/// 菜单、窄屏隐藏，设置不重复放，功能不丢）；诊断日志
-/// 入口去除（诊断页本体保留，扩展面板记录面承接调用
-/// 记录）；AI 四层授权只在扩展面板 2×2 格。Web 无照片/
-/// 相机等系统权限面，不假行（与 iOS 差异登记）。
+/// 扩展+应用权限（应用权限入口行在扩展项下方、行尾
+/// 摘要认支持行真状态计数，点入独立权限页）/ 数据 /
+/// 指南+版本号+联系。编辑分组卡片去除（双栏开关只在
+/// 编辑页更多菜单、窄屏隐藏，设置不重复放，功能不
+/// 丢）；诊断日志入口去除（诊断页本体保留，扩展面板
+/// 记录面承接调用记录）；AI 四层授权只在扩展面板
+/// 2×2 格。Web 无照片/相机等系统权限面，权限页不
+/// 假行（与 iOS 差异登记）。
 /// 浏览器通知权限现值：granted/denied/default/
 /// unavailable（无 Notification API 如实标注）。
 fn notification_permission() -> String {
@@ -294,6 +295,58 @@ fn perm_state_label(state: &str) -> String {
         "unavailable" => "perm.status_unavailable_word",
         _ => "perm.status_not_requested",
     })
+}
+
+/// 权限摘要句单点（设置根页应用权限行状态与
+/// 权限页摘要 hero 共用，iOS permSummary/
+/// summaryCard 同口径）：计数认
+/// permissions::summary_counts 支持行集，
+/// 有拒绝换 denied 句。
+fn perm_summary_text<'a>(
+    states: impl Iterator<Item = &'a str>,
+) -> String {
+    let (ok, total, denied) =
+        permissions::summary_counts(states);
+    if denied > 0 {
+        i18n::tf(
+            "perm.summary_denied",
+            &[
+                ("ok", &ok.to_string()),
+                ("total", &total.to_string()),
+                ("denied", &denied.to_string()),
+            ],
+        )
+    } else {
+        i18n::tf(
+            "perm.summary_ok",
+            &[
+                ("ok", &ok.to_string()),
+                ("total", &total.to_string()),
+            ],
+        )
+    }
+}
+
+/// 支持行真状态单点（设置根页摘要与权限页
+/// 共用）：通知认 Notification.permission
+/// 同步现读；定位认 permissions.query 异步
+/// 现读（无 API 回 unavailable 如实呈现）。
+/// 返回 (通知, 定位) 信号，表序同
+/// supported_rows。
+fn use_perm_states() -> (Signal<String>, Signal<String>) {
+    let notif_state = use_signal(notification_permission);
+    let mut geo_state = use_signal(|| "unknown".to_string());
+    use_hook(move || {
+        spawn(async move {
+            let mut eval = document::eval(
+                "(async()=>{try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(e){dioxus.send('unavailable')}})()",
+            );
+            if let Ok(v) = eval.recv::<String>().await {
+                geo_state.set(v);
+            }
+        });
+    });
+    (notif_state, geo_state)
 }
 
 /// 设置子页行骨架声明表 settingsRows（骨架分期四，
@@ -329,8 +382,7 @@ pub(crate) const SETTINGS_ROWS: &[SettingsRowDecl] = &[
     srow("visual","root","left","visual","nav","settings.visual","eye","create","background","both"),
     srow("visual","root","left","language","nav","settings.language","globe","connect","language","both"),
     srow("extensions","root","left","extensions","nav","settings.extensions","hub","connect","bridge","both"),
-    srow("extensions","root","left","appPermissions","nav","perm.app_title","","data","permSummary","ios"),
-    srow("extensions","root","left","permRows","permRows","perm.app_title","","connect","none","web"),
+    srow("extensions","root","left","appPermissions","nav","perm.app_title","shield","data","permSummary","both"),
     srow("data","root","right","backup","nav","settings.backup","export","data","backupFresh","both"),
     srow("data","root","right","recycle","nav","recycle.title","del","diag","recycleMeta","both"),
     srow("data","root","right","lockManage","nav","lock.manage_title","lock","safe","lockStatus","web"),
@@ -416,6 +468,7 @@ pub(crate) fn SettingsView(
     on_language: EventHandler<()>,
     on_visual: EventHandler<()>,
     on_guide: EventHandler<()>,
+    on_permissions: EventHandler<()>,
 ) -> Element {
     let cur_lang_native = i18n::LANGS
         .iter()
@@ -455,36 +508,15 @@ pub(crate) fn SettingsView(
             &format!("freshness stale shown: {backup_fresh_label} src=settings"),
         );
     }
-    // 应用权限真状态（扩展卡扩展项下方）：通知认 Notification.
-    // permission 同步现读；定位认 permissions.query
-    // 异步现读（无 API 回 unavailable 如实呈现）。
-    let mut notif_state = use_signal(notification_permission);
-    let mut geo_state = use_signal(|| "unknown".to_string());
-    use_hook(move || {
-        spawn(async move {
-            let mut eval = document::eval(
-                "(async()=>{try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(e){dioxus.send('unavailable')}})()",
-            );
-            if let Ok(v) = eval.recv::<String>().await {
-                geo_state.set(v);
-            }
-        });
-    });
-    let notif_label = perm_state_label(&notif_state.read());
-    let geo_label = perm_state_label(&geo_state.read());
-    // 权限行渲染认声明表支持行（表序通知→定
-    // 位，状态词按行 id 取现读标签；无对应物
-    // 行不入渲染、不假行）。
-    let perm_view: Vec<(&'static permissions::PermRow, String)> =
-        permissions::supported_rows()
-            .map(|row| {
-                let label = match row.id {
-                    "notifications" => notif_label.clone(),
-                    _ => geo_label.clone(),
-                };
-                (row, label)
-            })
-            .collect();
+    // 应用权限行状态摘要（扩展项下方入口行）：
+    // 真状态认 use_perm_states 单点，摘要句认
+    // perm_summary_text（与权限页 hero 同源，
+    // 分母只认支持行集不假充 12 项）。
+    let (notif_state, geo_state) = use_perm_states();
+    let perm_summary = perm_summary_text(
+        [notif_state.read().as_str(), geo_state.read().as_str()]
+            .into_iter(),
+    );
     // 存储占用（数据卡）：笔记载荷 JSON 字节
     // 合计 + 篇数；附件 IDB 字节不在设置页同
     // 步读（回收页占用认异步尺寸单源）。
@@ -535,6 +567,7 @@ pub(crate) fn SettingsView(
             "backupFresh" => backup_fresh_label.clone(),
             "recycleMeta" => recycle_sub.clone(),
             "lockStatus" => lock_status.clone(),
+            "permSummary" => perm_summary.clone(),
             "storage" => storage_sub.clone(),
             _ => String::new(),
         }
@@ -549,7 +582,7 @@ pub(crate) fn SettingsView(
         };
         let mut row_elements: Vec<Element> = Vec::new();
         for (idx, row) in settings_rows("root", section).into_iter().enumerate() {
-            if idx > 0 && row.key != "permRows" {
+            if idx > 0 {
                 row_elements.push(rsx! { div { class: "about-div" } });
             }
             let title = i18n::t(row.title_key);
@@ -558,7 +591,8 @@ pub(crate) fn SettingsView(
             let color = settings_tone_color(row.tone);
             match row.key {
                 "visual" | "language" | "extensions" | "backup"
-                | "recycle" | "guide" | "lockManage" => {
+                | "recycle" | "guide" | "lockManage"
+                | "appPermissions" => {
                     let key = row.key;
                     row_elements.push(rsx! {
                         div { class: "set-row",
@@ -569,6 +603,7 @@ pub(crate) fn SettingsView(
                                 "backup" => on_backup.call(()),
                                 "recycle" => on_recycle.call(()),
                                 "guide" => on_guide.call(()),
+                                "appPermissions" => on_permissions.call(()),
                                 _ => lock_manage_open.set(true),
                             },
                             SetRowIcon { name: icon, color }
@@ -589,52 +624,6 @@ pub(crate) fn SettingsView(
                             crate::icons::RowChevron {}
                         }
                     });
-                }
-                "permRows" => {
-                    for (prow, label) in perm_view.iter() {
-                        let prow = *prow;
-                        let label = label.clone();
-                        row_elements.push(rsx! {
-                            div { class: "about-div" }
-                            div { class: "set-row",
-                                onclick: move |_| {
-                                    match prow.id {
-                                        "notifications" => {
-                                            spawn(async move {
-                                                let mut eval = document::eval(
-                                                    "(async()=>{try{if(!('Notification' in window)){dioxus.send('unavailable');return}dioxus.send(await Notification.requestPermission())}catch(e){dioxus.send('unavailable')}})()",
-                                                );
-                                                if let Ok(v) = eval.recv::<String>().await {
-                                                    diag::log("SET", &format!("notification permission {v} src=settings"));
-                                                    notif_state.set(v);
-                                                }
-                                            });
-                                        }
-                                        "location" => {
-                                            spawn(async move {
-                                                let mut eval = document::eval(
-                                                    "(async()=>{try{await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));dioxus.send('granted')}catch(e){try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(_){dioxus.send('unavailable')}}})()",
-                                                );
-                                                if let Ok(v) = eval.recv::<String>().await {
-                                                    diag::log("SET", &format!("geolocation permission {v} src=settings"));
-                                                    geo_state.set(v);
-                                                }
-                                            });
-                                        }
-                                        _ => {}
-                                    }
-                                },
-                                SetRowIcon { name: prow.icon.unwrap_or_default(), color: prow.tone.icon_color() }
-                                div { class: "item-left",
-                                    div { class: "item-title",
-                                        span { class: "item-title-text", "{i18n::t(prow.title_key)}" }
-                                    }
-                                }
-                                span { class: "set-row-state", "{label}" }
-                                crate::icons::RowChevron {}
-                            }
-                        });
-                    }
                 }
                 "storage" => {
                     row_elements.push(rsx! {
@@ -702,6 +691,207 @@ pub(crate) fn SettingsView(
             if *lock_manage_open.read() {
                 crate::note_lock_admin::CredentialManage {
                     on_close: move |_| lock_manage_open.set(false),
+                }
+            }
+        }
+    }
+}
+
+/// 权限行（独立权限页行形态，与 iOS row 同义）：
+/// 图标+标题+行注（已拒绝换后果句）+状态词；
+/// 请求组行整行可点请求并带 chevron，正在被
+/// 使用行静态无动作。
+#[component]
+fn PermStateRow(
+    prow: &'static permissions::PermRow,
+    state: String,
+    actionable: bool,
+    on_request: EventHandler<&'static str>,
+) -> Element {
+    let note = i18n::t(if state == "denied" {
+        prow.consequence_key
+    } else {
+        prow.note_key
+    });
+    let label = perm_state_label(&state);
+    let state_class = match state.as_str() {
+        "granted" => "set-row-state perm-state-on",
+        "denied" => "set-row-state perm-state-denied",
+        _ => "set-row-state",
+    };
+    let row_class = if actionable {
+        "set-row"
+    } else {
+        "set-row list-item-static"
+    };
+    rsx! {
+        div { class: "{row_class}",
+            onclick: move |_| {
+                if actionable {
+                    on_request.call(prow.id);
+                }
+            },
+            SetRowIcon { name: prow.icon.unwrap_or_default(), color: prow.tone.icon_color() }
+            div { class: "item-left",
+                div { class: "item-title",
+                    span { class: "item-title-text", "{i18n::t(prow.title_key)}" }
+                }
+                div { class: "item-meta perm-row-note", "{note}" }
+            }
+            span { class: "{state_class}", "{label}" }
+            if actionable {
+                crate::icons::RowChevron {}
+            }
+        }
+    }
+}
+
+/// 独立应用权限页（对齐 iOS PermissionsView）：
+/// 摘要 hero（计数句+互链句+正在被使用）+
+/// 权限请求组（只留未授权支持行）；已声明组
+/// 两行与余 10 项平台无对应物，不呈组不假行。
+/// 互链句内「Moment 扩展」成链开扩展面板，
+/// 反向句在扩展面板 AI 权限卡底直达本页。
+/// 请求点按才索取（通知 requestPermission、
+/// 定位 getCurrentPosition），进页只真读状态。
+#[component]
+pub(crate) fn PermissionsView(
+    data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    closing: bool,
+    on_back: EventHandler<()>,
+) -> Element {
+    let (mut notif_state, mut geo_state) = use_perm_states();
+    use_hook(move || {
+        if !closing {
+            diag::trace("SET", "permissions enter slideIn");
+        }
+    });
+    // 行集认声明表支持行（表序通知→定位，状态
+    // 按行 id 取现读真值；无对应物不入渲染）。
+    let perm_view: Vec<(&'static permissions::PermRow, String)> =
+        permissions::supported_rows()
+            .map(|row| {
+                let state = match row.id {
+                    "notifications" => notif_state.read().clone(),
+                    _ => geo_state.read().clone(),
+                };
+                (row, state)
+            })
+            .collect();
+    let summary = perm_summary_text(
+        perm_view.iter().map(|(_, state)| state.as_str()),
+    );
+    let in_use: Vec<_> = perm_view
+        .iter()
+        .filter(|(_, state)| permissions::is_in_use(state))
+        .collect();
+    let requesting: Vec<_> = perm_view
+        .iter()
+        .filter(|(_, state)| !permissions::is_in_use(state))
+        .collect();
+    // 互链句分段认 crosslink_parts 单点：链接段
+    // 为句内子串才成链，不成立整句纯文字。
+    let split_line = i18n::t("perm.split_line");
+    let bridge_name = i18n::t("settings.bridge");
+    let (link_pre, link_mid, link_post) =
+        permissions::crosslink_parts(&split_line, &bridge_name);
+    let (link_pre, link_mid, link_post) = (
+        link_pre.to_string(),
+        link_mid.to_string(),
+        link_post.to_string(),
+    );
+    let on_request = move |id: &'static str| match id {
+        "notifications" => {
+            spawn(async move {
+                let mut eval = document::eval(
+                    "(async()=>{try{if(!('Notification' in window)){dioxus.send('unavailable');return}dioxus.send(await Notification.requestPermission())}catch(e){dioxus.send('unavailable')}})()",
+                );
+                if let Ok(v) = eval.recv::<String>().await {
+                    diag::log("SET", &format!("notification permission {v} src=settings-perm"));
+                    notif_state.set(v);
+                }
+            });
+        }
+        "location" => {
+            spawn(async move {
+                let mut eval = document::eval(
+                    "(async()=>{try{await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));dioxus.send('granted')}catch(e){try{const r=await navigator.permissions.query({name:'geolocation'});dioxus.send(r.state)}catch(_){dioxus.send('unavailable')}}})()",
+                );
+                if let Ok(v) = eval.recv::<String>().await {
+                    diag::log("SET", &format!("geolocation permission {v} src=settings-perm"));
+                    geo_state.set(v);
+                }
+            });
+        }
+        _ => {}
+    };
+    let content_class = if closing {
+        "page-content page-slide-out"
+    } else {
+        "page-content page-slide-in"
+    };
+    rsx! {
+        div { class: "page-root",
+            button {
+                class: "editor-fab left",
+                aria_label: "{i18n::t(\"editor.back_aria\")}",
+                onclick: move |_| on_back.call(()),
+                span { dangerous_inner_html: "{icons::back_markup()}" }
+            }
+            div {
+                class: "page-title compact page-title-static",
+                "{i18n::t(\"perm.title\")}"
+            }
+            div { class: "{content_class} cq",
+                div { class: "perm-hero",
+                    div { class: "perm-hero-summary", "{summary}" }
+                    if link_mid.is_empty() {
+                        div { class: "perm-crosslink", "{split_line}" }
+                    } else {
+                        button {
+                            class: "perm-crosslink",
+                            aria_label: "{split_line}",
+                            onclick: move |_| crate::plugin_host::open(data, manifest),
+                            "{link_pre}"
+                            span { class: "perm-crosslink-link", "{link_mid}" }
+                            "{link_post}"
+                        }
+                    }
+                    div { class: "section-header section-head-tight perm-inuse-head",
+                        "{i18n::t(\"perm.in_use_title\")}"
+                    }
+                    if in_use.is_empty() {
+                        div { class: "perm-inuse-none", "{i18n::t(\"perm.in_use_none\")}" }
+                    } else {
+                        for (idx, (prow, state)) in in_use.iter().enumerate() {
+                            if idx > 0 {
+                                div { class: "about-div" }
+                            }
+                            PermStateRow {
+                                prow: *prow,
+                                state: state.clone(),
+                                actionable: false,
+                                on_request,
+                            }
+                        }
+                    }
+                }
+                if !requesting.is_empty() {
+                    div { class: "section-header", "{i18n::t(\"perm.group_request\")}" }
+                    div { class: "backup-card",
+                        for (idx, (prow, state)) in requesting.iter().enumerate() {
+                            if idx > 0 {
+                                div { class: "about-div" }
+                            }
+                            PermStateRow {
+                                prow: *prow,
+                                state: state.clone(),
+                                actionable: true,
+                                on_request,
+                            }
+                        }
+                    }
                 }
             }
         }
