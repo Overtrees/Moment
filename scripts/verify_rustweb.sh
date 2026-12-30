@@ -1401,7 +1401,7 @@ grep -q 'repair=' "$WEB/index.html" || bad "修复启动重载须带缓存击穿
 for pair in "SPLASH_COLOR_LIGHT 浅" "SPLASH_COLOR_DARK 深"; do
   set -- $pair
   C=$(grep -oE "$1: &str = \"#[0-9A-Fa-f]+\"" "$WEB/src/splash.rs" | grep -oE '#[0-9A-Fa-f]+')
-  [ -n "$C" ] && grep -q "body { background-color: $C; }" "$WEB/index.html" \
+  [ -n "$C" ] && grep -q ":where(body) { background-color: $C; }" "$WEB/index.html" \
     || bad "index 根段 body 背景色应与 splash.rs $1 单源恒等（$2，现 $C）"
 done
 NFIELD=$(grep -c 'mn-splash-field' "$WEB/index.html")
@@ -1409,7 +1409,7 @@ NFIELD=$(grep -c 'mn-splash-field' "$WEB/index.html")
 grep -q 'data-mn-chrome' "$WEB/index.html" && bad "data-mn-chrome 状态规则应已退役（交接改 apply_root_bg 内联 background-image:none 同拍，feat_web_splash_rust_page）"
 grep -q 'set_property("background-image", "none")' "$WEB/src/main.rs" || bad "apply_root_bg 应同拍写内联 background-image:none（claim 交接面）"
 grep -q 'name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"' "$WEB/index.html" || bad "viewport-fit=cover 声明缺失（fixed 视口锚前提）"
-NBODYBG=$(grep -c 'body { background-color' "$WEB/index.html")
+NBODYBG=$(grep -c ':where(body) { background-color' "$WEB/index.html")
 # 深浅三档改判：浅 + 守卫深 + 强制深恰 3 处。
 [ "$NBODYBG" -eq 3 ] || bad "根段 body background-color 应恰 3 处（浅 + 守卫深 + 强制深、持有者 = body；现 $NBODYBG 处）"
 NHTMLBG=$(grep -c 'html {[^}]*background' "$WEB/index.html")
