@@ -614,24 +614,24 @@ struct BridgeSettingsView: View {
                 : "bridge.plugin_scope_not_granted"))
     }
 
-    /// 插件单入口卡，只留可更新胶囊。
+    /// 插件入口卡：只留插件行（可更新胶囊）；
+    /// 卡片样式选择归样式插件详情注入段。
     private var pluginSection: some View {
-        VStack(spacing: 0) {
-            SetRow(
-                title: Lang.t(
-                    Sub.plugins.pageTitleKey),
-                statusBadge: pluginsUpdateBadge,
-                icon: Icons.puzzlePiece,
-                iconColor: T.iconPlugin,
-                chevron: !masterDetail,
-                selected: masterDetail
-                    && nav.route == .plugins) {
-                openSub(.plugins)
-            }
+        SetRow(
+            title: Lang.t(
+                Sub.plugins.pageTitleKey),
+            statusBadge: pluginsUpdateBadge,
+            icon: Icons.puzzlePiece,
+            iconColor: T.iconPlugin,
+            chevron: !masterDetail,
+            selected: masterDetail
+                && nav.route == .plugins) {
+            openSub(.plugins)
         }
         .glassCard(radius: Radius.panel)
         .padding(.top, 12)
     }
+
     /// 后台任务 + 记录与诊断入口卡。
     private var advancedSection: some View {
         VStack(spacing: 0) {
@@ -942,9 +942,8 @@ private func openSub(_ sub: Sub) {
         }
     }
 
-    /// 子页：插件/后台任务/诊断（天气独立
-    /// 页已删、归天气插件详情；配对子页
-    /// 已撤、路由零残留）。
+    /// 子页：插件/后台任务/诊断（天气/卡片
+    /// 样式归插件详情，配对子页已撤）。
     enum Sub: Identifiable, Hashable {
         case plugins
         case status

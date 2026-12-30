@@ -800,15 +800,21 @@ enum SubpageTransition {
 /// 逐值不变。等宽两栏、槽距 groupGutter、
 /// 栏内独立滚动，无分隔线；内容顶/底认子页
 /// 令牌，页眉由消费方浮层同账对齐。窄档回
-/// 落单列滚动，内距/顶距认消费方账。
+/// 落单列滚动，内距/顶距认消费方账。主从
+/// 对比消费方（卡片样式详情）可传
+/// leftWidthForContainer 按容器内容宽定左栏
+/// 宽（右栏弹性），builder 认 dual 参分形态；
+/// 未传者等宽逐值不变。
 struct SheetDualColumn<Left: View,
                        Right: View>: View {
     var padH: CGFloat = SubpageTier.sheetPadH
     var topPad: CGFloat = 74
     var bottomPad: CGFloat = 24
     var containerTier: Bool = false
-    @ViewBuilder var left: () -> Left
-    @ViewBuilder var right: () -> Right
+    var leftWidthForContainer:
+        ((CGFloat) -> CGFloat?)? = nil
+    @ViewBuilder var left: (Bool) -> Left
+    @ViewBuilder var right: (Bool) -> Right
     @ObservedObject private var duo = DuoChrome.shared
 
     static var dual: Bool {
@@ -826,7 +832,11 @@ struct SheetDualColumn<Left: View,
                     containerW: geo.size.width
                         - padL - padR,
                     containerH: geo.size.height)
-                content(dual: tier.featureTwoColumn)
+                content(
+                    dual: tier.featureTwoColumn,
+                    leftWidth: leftWidthForContainer?(
+                        geo.size.width
+                            - padL - padR))
                     .onAppear {
                         SubpageLayout.logDecision(
                             column: .wide,
@@ -843,12 +853,16 @@ struct SheetDualColumn<Left: View,
     }
 
     @ViewBuilder
-    private func content(dual: Bool) -> some View {
+    private func content(
+        dual: Bool, leftWidth: CGFloat? = nil
+    ) -> some View {
         if dual {
             HStack(alignment: .top,
                    spacing: SubpageTier.groupGutter) {
-                column { left() }
-                column { right() }
+                column(width: leftWidth) {
+                    left(true)
+                }
+                column { right(true) }
             }
             .padding(.leading,
                 LandscapeContentEdge.leadingPad(
@@ -863,8 +877,8 @@ struct SheetDualColumn<Left: View,
             ScrollView {
                 VStack(alignment: .leading,
                        spacing: 14) {
-                    left()
-                    right()
+                    left(false)
+                    right(false)
                 }
                 .padding(.horizontal, padH)
                 .padding(.top, topPad)
@@ -875,6 +889,7 @@ struct SheetDualColumn<Left: View,
 
     @ViewBuilder
     private func column<Content: View>(
+        width: CGFloat? = nil,
         @ViewBuilder _ content: () -> Content
     ) -> some View {
         ScrollView {
@@ -888,7 +903,9 @@ struct SheetDualColumn<Left: View,
             .frame(maxWidth: .infinity,
                    alignment: .leading)
         }
-        .frame(maxWidth: .infinity)
+        .frame(width: width)
+        .frame(maxWidth: width == nil
+               ? .infinity : nil)
         .scrollIndicators(.hidden)
     }
 }

@@ -98,6 +98,8 @@ checks = {
       and "hostGateSatisfied" in index_sw
       and "minHost" in conf,
   # 插件降级探针 + 半拟真明示 + 格账
+  # （索引 42→43：官方卡片样式·经典入册，
+  # cardLayout 声明型样本件，2026-12-30）
   "plugin_degrade_semireal":
       'typeof moment.ui.compose' in plugin
       and "semiReal: true" in plugin
@@ -106,7 +108,7 @@ checks = {
       and "reason=new-marked" in plugin
       and "folds" in plugin
       and manifest.get("version") == entry.get("version")
-      and len(index["plugins"]) == 42
+      and len(index["plugins"]) == 43
       and entry.get("sha256") == hashlib.sha256(
           plugin.encode()).hexdigest()
       and entry.get("publicKey")

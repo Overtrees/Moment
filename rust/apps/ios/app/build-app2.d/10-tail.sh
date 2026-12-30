@@ -17,7 +17,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
   "$OUT/bridge_protocol.o" "$OUT/bridge_transport.o" \
   "$OUT/bridge.o" "$OUT/bridge_tools.o" \
   "$OUT/bridge_readtools.o" "$OUT/bridge_writesupport.o" "$OUT/bridge_editortools.o" "$OUT/bridge_writetools.o" "$OUT/bridge_crypto.o" "$OUT/bridge_bodytools.o" "$OUT/bridge_batch.o" "$OUT/bridge_plugin.o" "$OUT/bridge_pluginconfig.o" "$OUT/bridge_pluginconfigform.o" "$OUT/bridge_pluginconfiglayout.o" "$OUT/bridge_pluginnet.o" "$OUT/bridge_pluginnettransport.o" "$OUT/bridge_plugintriggers.o" "$OUT/bridge_plugintriggerui.o" "$OUT/bridge_plugincommands.o" "$OUT/bridge_pluginai.o" "$OUT/bridge_pluginaiui.o" "$OUT/bridge_pluginhost.o" "$OUT/bridge_pluginhostops.o" "$OUT/bridge_uidrive.o" "$OUT/bridge_uidrivetools.o" "$OUT/bridge_pluginsettings.o" "$OUT/bridge_pluginstorefilter.o" "$OUT/bridge_plugintools.o" "$OUT/home_group.o" "$OUT/editor_runenter.o" "$OUT/editor_slashestimate.o" "$OUT/editor_hotzone.o" "$OUT/notelock_face.o" "$OUT/home_multiselectactions.o" "$OUT/editor_headeractions.o" "$OUT/editor_scrollstate.o" "$OUT/editor_selectall.o" "$OUT/editor_compose.o" "$OUT/bridge_pluginattachments.o" "$OUT/bridge_events.o" "$OUT/bridge_pluginindex.o" "$OUT/bridge_settingstools.o" \
-  "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" "$OUT/bridge_extux.o" "$OUT/bridge_plugin_detail.o" "$OUT/bridge_pluginskeleton.o" "$OUT/bridge_advanced.o" "$OUT/permissions_view.o" \
+  "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" "$OUT/bridge_extux.o" "$OUT/card_style_core.o" "$OUT/card_style_settings.o" "$OUT/bridge_plugin_detail.o" "$OUT/bridge_pluginskeleton.o" "$OUT/bridge_advanced.o" "$OUT/permissions_view.o" \
   "$OUT/bridge_scope_editor.o" "$OUT/bridge_toolsets.o" "$OUT/editor_findbar.o" "$OUT/home_grid_view.o" "$OUT/multiselect_store.o" "$OUT/note_ai.o" \
   "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_tapfocus.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
@@ -259,6 +259,21 @@ for th in light dark; do
     echo "splash vector injected ($th)"
   else
     echo "splash vector NOT found ($th)"
+  fi
+done
+
+# 卡片样式预览风景照封面（单源 Web
+# plugin-host/card-cover-*.jpg，Web 同图）：
+# 原样拷入 bundle 根，预览段 Bundle 读取，
+# 缺失回落平台渐变不白屏（verify [438]
+# 对账源在位）。
+for cover in music link; do
+  CSRC="$HERE/../../web/plugin-host/card-cover-$cover.jpg"
+  if [ -f "$CSRC" ]; then
+    cp "$CSRC" "$APP/"
+    echo "card cover injected ($cover)"
+  else
+    echo "card cover NOT found ($cover)"
   fi
 done
 

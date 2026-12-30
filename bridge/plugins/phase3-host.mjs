@@ -428,8 +428,10 @@ export function aiGateDecision(ctx, args) {
 // configLayout 规范 JSON、商店呈现认
 // config 镜像；凭据槽指向 secret 仍由
 // manifest 侧全核）。configLayout 只排
-// 呈现结构、不扩权限，不进 permissionDiff
-// （改排版不触发重勾授权）。索引专属字段
+// 呈现结构、cardLayout 只声明样式/预览
+// 样本，均不扩权限，不进 permissionDiff
+// （改排版/样式不触发重勾授权，插件更新
+// 走索引独立发布即生效）。索引专属字段
 // （minHost/nameI18n/descriptionI18n，
 // manifest 本体不承载）认携带清单：opts
 // 明示优先、manifest 次之、opts.prev 旧
@@ -454,7 +456,8 @@ export function indexEntry(manifest, opts) {
     sha256: o.sha256 || "",
   };
   for (const f of ["icon", "uiDrive", "network",
-      "net", "config", "configLayout", "share",
+      "net", "config", "configLayout", "cardLayout",
+      "share",
       "contributes", "triggers", "ai",
       "minHost", "nameI18n",
       "descriptionI18n"]) {

@@ -328,3 +328,23 @@ minHost/apiVersion 仍 1.1，index 独立
 cardLayout v1 首件官方样式插件：音乐卡方图+角标、链接卡横排，
 纯声明。索引随 main 发布、宿主 cardLayout 解释器随汇合包；
 新钥签名、私钥丢弃。
+卡片样式·经典（2026-12-30 用户定调：配置
+页面/卡片预览/卡片样式调整直接动插件，不用
+动 app 侧等出包）：索引四十三件。
+`app.moment.official.card-style-classic`
+声明型样本件——样式变体认 manifest
+cardLayout、预览样本认 cardLayout.preview
+（标题/副题/来源/封面形态）、配置页结构认
+configLayout（note-only 样式说明五语），宿主
+详情段只做解释器渲染（预览+设为当前/恢复
+默认），选择键宿主存
+`moment.cardStyle.selectedPluginId.v1`，
+停用/卸载回落默认。改变体/样本/配置结构只
+发本插件新版走索引独立发布即生效，宿主零
+改动；索引条目镜像 cardLayout/configLayout
+（publish 产出、conformance 对账），
+minHost=1.1。诚实边界：宿主 manifest 校验
+要求 tools 非空，声明只读 notes_list 但脚本
+不调用、不读笔记；cardLayout 尚未进签名载荷
+段（索引 sha256 绑全文件，签名段待一期
+schema 线定版）。新钥签名、私钥丢弃。

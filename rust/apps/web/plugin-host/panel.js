@@ -748,6 +748,11 @@
     let capAdjusting = false;
     let capShown = false;
     let detailId = null;
+    // 卡片样式横屏对比预览目标（主人 id +
+    // 目标键：""=默认骨架；点列表只换预览
+    // 不写选择键，同 iOS）。
+    let cardStylePreviewOwner = null;
+    let cardStylePreviewKey = null;
     // 坐标自动预填账：进详情读一次系统定位
     // 只填空字段（已填不覆盖），详情关/换
     // 插件重置；不另设插件定位开关，认已
@@ -944,6 +949,41 @@
         #mn-plugin-panel .mn-entry-grid{
           grid-template-columns:1fr 1fr;
           column-gap:var(--subpage-gap,28px)}}
+      /* 卡片样式横屏主从对比（同 iOS 令牌）：
+         容器≥432 左列表190/右预览弹性，
+         ≥892 左300；窄档列表隐藏、单列逐个
+         详情。风景照封面深色压暗协调。 */
+      #mn-plugin-panel .mn-card-style-list{
+        display:none}
+      @container (min-width:432px){
+        #mn-plugin-panel .mn-detail-cols.mn-compare{
+          grid-template-columns:190px 1fr}
+        #mn-plugin-panel .mn-card-style-list{
+          display:block}}
+      @container (min-width:892px){
+        #mn-plugin-panel .mn-detail-cols.mn-compare{
+          grid-template-columns:300px 1fr}}
+      @media (prefers-color-scheme:dark){
+        #mn-plugin-panel .mn-card-cover{
+          filter:brightness(.82)}}
+      /* 封面类型玻璃圆徽章（同 iOS 系统玻璃
+         圆面）：面/滤镜/描边/前景全认
+         glass-control 令牌随深浅与降低透明
+         度翻转，几何（位置/直径/图标比）在
+         card-style.js 与 iOS 同表。 */
+      #mn-plugin-panel .mn-card-cover-disc{
+        display:flex;align-items:center;
+        justify-content:center;border-radius:50%;
+        background:var(--glass-control-bg,
+          rgba(255,255,255,.6));
+        backdrop-filter:var(--glass-control-filter);
+        -webkit-backdrop-filter:
+          var(--glass-control-filter);
+        border:.5px solid var(--glass-control-border,
+          rgba(128,128,128,.35));
+        color:var(--glass-control-fg,
+          var(--text-main,#1a1a1a));
+        box-shadow:0 3px 10px rgba(0,0,0,.18)}
       /* 无容器查询降级：视口宽派生 472=
          容器432+双侧内距40（旧700谓词退役），
          与容器段同体。 */
@@ -957,7 +997,14 @@
             column-gap:var(--subpage-gap,28px)}
           #mn-plugin-panel .mn-entry-grid{
             grid-template-columns:1fr 1fr;
-            column-gap:var(--subpage-gap,28px)}}}
+            column-gap:var(--subpage-gap,28px)}
+          #mn-plugin-panel .mn-detail-cols.mn-compare{
+            grid-template-columns:190px 1fr}
+          #mn-plugin-panel .mn-card-style-list{
+            display:block}}
+        @media (min-width:932px){
+          #mn-plugin-panel .mn-detail-cols.mn-compare{
+            grid-template-columns:300px 1fr}}}
       @media (orientation:landscape) and (max-height:560px)
           and (pointer:coarse){
         #mn-plugin-panel .mn-sheet{
@@ -1085,6 +1132,16 @@
       if (!pagePanel.contains(ev.target)
           && ev.target !== pageMenuBtn)
         closePageMenu();
+    });
+    // 旋转/缩放跨对比宽窄档时重渲染详情
+    // （预览目标随形态：窄档回本插件）。
+    let cardStyleWideBucket = null;
+    global.addEventListener("resize", () => {
+      if (view !== "detail" || !detailId) return;
+      const wide = cardStyleCompareWide();
+      if (cardStyleWideBucket === wide) return;
+      cardStyleWideBucket = wide;
+      render();
     });
     const showResult = (v) => {
       resultEl.textContent = t.result + "\n"
@@ -2183,6 +2240,262 @@
         return build ? build(decl)
           : skeletonSkip(kind, decl.key);
       }).join("");
+    // 卡片样式宿主注入段（cardLayout 二期，
+    // 同 iOS）：仅已装且 manifest.cardLayout
+    // 声明有效时呈现（商店未装不注入、不可
+    // 选）。预览认本插件声明套真实样本；设
+    // 为当前单选写选择键、恢复默认清键（键
+    // 认 card-style.js 单源，不写笔记数据），
+    // 停用不可选、已选停用回落默认并提示，
+    // 重新启用自动恢复所选。
+    // 对比容器内容宽（sheet 内容盒，同 CSS
+    // @container 口径）：≥432 入主从对比，
+    // 窄档预览恒本插件逐个详情。
+    function cardStyleCompareWide() {
+      const CS = global.MomentCardStyle;
+      const sheet = root.querySelector(".mn-sheet");
+      if (!CS || !sheet) return false;
+      const cs = getComputedStyle(sheet);
+      const w = sheet.clientWidth
+        - parseFloat(cs.paddingLeft || 0)
+        - parseFloat(cs.paddingRight || 0);
+      return CS.compareListWidth(w) > 0;
+    }
+    function cardStyleDetailHtml(m, installedId) {
+      const CS = global.MomentCardStyle;
+      if (!CS || !installedId) return "";
+      const ownerDecl = CS.parseDeclaration(
+        m.cardLayout);
+      if (!ownerDecl) return "";
+      const options = CS.optionsFromInstalled(plugins);
+      const selected = CS.loadSelected();
+      const effId = CS.effectiveId(selected, options);
+      // 预览目标：宽档认对比列表所选（主人
+      // 不符回本插件），窄档恒本插件；点
+      // 列表只换预览不写键。
+      const wide = cardStyleCompareWide();
+      const targetKey = wide
+        && cardStylePreviewOwner === installedId
+        ? cardStylePreviewKey : null;
+      const isDefault = targetKey === "";
+      const targetId = isDefault ? null
+        : (targetKey || installedId);
+      const target = options.find(
+        (o) => o.id === targetId) || null;
+      const decl = isDefault
+        ? CS.parseDeclaration(
+            { version: 1, variants: [{}] })
+        : (target ? target.declaration : ownerDecl);
+      const isCurrent = effId === targetId;
+      const isSelected = !!targetId
+        && selected === targetId;
+      const enabled = isDefault
+        || (target ? target.enabled : isDefault);
+      const primaryDisabled = isDefault
+        ? selected == null
+        : (isCurrent || !enabled);
+      const sectionTitle = !wide || targetKey == null
+        ? lt("bridge.card_style_title", "卡片样式")
+        : isDefault
+          ? lt("bridge.card_style_default_skeleton",
+              "默认骨架")
+          : (target ? target.name
+            : lt("bridge.card_style_title",
+                "卡片样式"));
+      const fallen = isSelected
+        && CS.isFallenBack(selected, options);
+      const status = isCurrent
+        ? [lt("bridge.card_style_current", "当前生效"),
+           "var(--color-success)"]
+        : enabled
+          ? [lt("bridge.card_style_not_current",
+                "未设为当前"),
+             "var(--text-secondary)"]
+          : [lt("bridge.card_style_disabled", "已停用"),
+             "var(--color-warning)"];
+      const currentName = (options.find(
+        (o) => o.id === effId) || {}).name
+        || lt("bridge.card_style_default", "默认");
+      // 预览样本认插件 preview 声明（无声明
+      // 核心已回宿主默认样本）。
+      const preview = decl.samples.map((s) =>
+        CS.previewHtml(s, CS.resolveVariant(
+          decl, s.cardType, s.host), esc)).join("");
+      const warn = (text) =>
+        `<div style="font-size:12px;margin-top:10px;
+          color:var(--icon-warn,#ff9500)">
+          ${esc(text)}</div>`;
+      return card(
+        `<div style="display:flex;align-items:center;
+            gap:10px">
+          <svg viewBox="0 0 24 24" width="22"
+            height="22" fill="none"
+            stroke="var(--icon-create)" stroke-width="2"
+            stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="7.5" cy="10.5" r="1"
+              fill="var(--icon-create)"/>
+            <circle cx="12" cy="7.5" r="1"
+              fill="var(--icon-create)"/>
+            <circle cx="16.5" cy="10.5" r="1"
+              fill="var(--icon-create)"/></svg>
+          <strong style="flex:1;font-size:16px">
+            ${esc(sectionTitle)}</strong>
+          <span style="font-size:12px;font-weight:700;
+            color:${status[1]};
+            background:color-mix(in srgb,
+              ${status[1]} 14%,transparent);
+            border-radius:999px;padding:2px 10px">
+            ${esc(status[0])}</span></div>
+        <!-- 内容特性双列（同 iOS）：样本独立
+          卡预览，段内宽够 2×202+12 才并排
+          （auto-fit minmax 202 与 iOS
+          adaptive 同判）；页级双列右栏窄档
+          样本单列不硬上，Web 宽档右栏入
+          双列。选择区恒全宽在样本下。 -->
+        <div style="display:grid;gap:12px;
+          margin-top:12px;align-items:start;
+          grid-template-columns:repeat(auto-fit,
+            minmax(min(202px,100%),1fr))">
+          ${preview}</div>`
+        + (fallen
+          ? warn(lt("bridge.card_style_fallback",
+              "所选样式已停用或卸载，已回落默认"))
+          : !enabled
+            ? warn(lt(
+                "bridge.card_style_enable_to_select",
+                "已停用，启用后可设为当前样式"))
+            : "")
+        + (!isCurrent
+          ? note(lt("bridge.card_style_current_is",
+              "当前生效样式：{name}")
+              .replace("{name}", currentName))
+          : "")
+        + `<div style="display:flex;gap:12px;
+            margin-top:12px">
+          <button type="button"
+            data-card-style-set="${esc(targetId || "")}"
+            ${primaryDisabled ? "disabled" : ""}
+            aria-pressed="${isCurrent}"
+            style="flex:1;padding:12px;
+              background:var(--color-switch-on);
+              color:#fff;border:0;border-radius:999px;
+              font-weight:700;opacity:${
+                primaryDisabled ? ".45" : "1"}">
+            ${isCurrent ? "✓ " : ""}${esc(lt(
+              isDefault
+                ? "bridge.card_style_restore_default"
+                : "bridge.card_style_set_current",
+              isDefault ? "恢复默认"
+                : "设为当前样式"))}</button>`
+        + (isSelected
+          ? `<button type="button"
+              data-card-style-restore="${esc(targetId)}"
+              style="flex:1;padding:12px;
+                background:var(--card-bg);
+                color:inherit;
+                border:1px solid var(--border-color);
+                border-radius:999px;font-weight:700">
+              ${esc(lt(
+                "bridge.card_style_restore_default",
+                "恢复默认"))}</button>`
+          : "")
+        + `</div>`,
+        `data-role="card-style-detail"`,
+        "padding:14px 16px");
+    }
+    // 横屏对比左列表（同 iOS）：已装样式
+    // 插件+默认骨架末行，点行只换预览不
+    // 写键；行图标裸图标语义配色、无正方
+    // 形包裹。窄档 CSS 隐藏。
+    function cardStyleListHtml(m, installedId) {
+      const CS = global.MomentCardStyle;
+      if (!CS || !installedId
+          || !CS.parseDeclaration(m.cardLayout))
+        return "";
+      const options = CS.optionsFromInstalled(plugins);
+      const effId = CS.effectiveId(
+        CS.loadSelected(), options);
+      const previewKey =
+        cardStylePreviewOwner === installedId
+          ? cardStylePreviewKey : null;
+      const previewId = previewKey === ""
+        ? null : (previewKey || installedId);
+      const glyph = (tint, isDefault) =>
+        `<svg viewBox="0 0 24 24" width="22"
+          height="22" fill="none"
+          style="color:${catDot(tint)}"
+          stroke="${catDot(tint)}" stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round" aria-hidden="true">`
+        + (isDefault
+          ? `<rect x="3" y="5" width="18" height="6"
+              rx="2"/><rect x="3" y="13" width="18"
+              height="6" rx="2"/>`
+          : `<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="16" cy="10" r="1.3" fill="currentColor"/>`)
+        + `</svg>`;
+      const row = (key, title, tint, isDefault,
+          status, color, previewing) =>
+        `<button type="button"
+          data-card-style-preview="${esc(key)}"
+          aria-pressed="${previewing}"
+          style="display:flex;gap:10px;width:100%;
+            align-items:center;text-align:left;
+            padding:8px 10px;border-radius:14px;
+            border:1.5px solid ${previewing
+              ? "var(--color-switch-on)"
+              : "transparent"};
+            background:${previewing
+              ? "color-mix(in srgb,"
+                + "var(--color-switch-on) 12%,"
+                + "transparent)"
+              : "transparent"};
+            color:inherit;font:inherit;cursor:pointer">
+          ${glyph(tint, isDefault)}
+          <span style="min-width:0">
+            <span style="display:block;
+              font-weight:700;font-size:14px">
+              ${esc(title)}</span>
+            <span style="display:block;
+              font-size:12px;color:${color}">
+              ${esc(status)}</span></span></button>`;
+      const rows = options.map((o) => row(
+        o.id, o.name, o.iconTint, false,
+        effId === o.id
+          ? lt("bridge.card_style_current",
+              "当前生效")
+          : o.enabled
+            ? lt("bridge.card_style_not_current",
+                "未设为当前")
+            : lt("bridge.card_style_disabled",
+                "已停用"),
+        effId === o.id
+          ? "var(--color-success)"
+          : o.enabled
+            ? "var(--text-secondary)"
+            : "var(--color-warning)",
+        previewKey !== "" && previewId === o.id)
+      ).join("")
+        + row("", lt(
+            "bridge.card_style_default_skeleton",
+            "默认骨架"), "", true,
+          effId == null
+            ? lt("bridge.card_style_current",
+                "当前生效")
+            : lt("bridge.card_style_not_current",
+                "未设为当前"),
+          effId == null
+            ? "var(--color-success)"
+            : "var(--text-secondary)",
+          previewKey === "");
+      return `<div class="mn-card-style-list">`
+        + card(`<div style="display:flex;
+            flex-direction:column;gap:4px">
+            ${rows}</div>`,
+          `data-role="card-style-list"`,
+          "padding:8px")
+        + `</div>`;
+    }
     function detailHtml(m, desc, installedId) {
       // 详情 UX 定版（2026-12-28，与 iOS
       // 同构）：头部整合卡（状态胶囊+详细
@@ -2366,12 +2679,21 @@
         DETAIL_SECTIONS.sections.filter(
           (d) => (d.column || "left") === col),
         builders, "detail-section");
+      const compareList = cardStyleListHtml(
+        m, installedId);
       return `<div data-role="detail" `
         + `style="margin-top:10px;font-size:13px">`
-        + `<div class="mn-detail-cols">`
+        + `<div class="mn-detail-cols${
+            compareList ? " mn-compare" : ""}">`
         + `<div data-detail-col="left">`
+        // 横屏主从：左栏样式列表在头部·权限
+        // 前（窄档 CSS 隐藏、单列序不变）。
+        + compareList
         + colHtml("left") + `</div>`
         + `<div data-detail-col="right">`
+        // 卡片样式宿主注入段居右栏首（同 iOS
+        // 详情右栏序；无声明回空不占位）。
+        + cardStyleDetailHtml(m, installedId)
         + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
@@ -2956,6 +3278,8 @@
           // 插件行只留可更新胶囊（2026-12-28）：
           // updates 认 refreshUpdates 真源（已装
           // 版本 vs 商店索引），>0 才显、=0 隐藏。
+          // 卡片样式选择归样式插件详情注入段，
+          // 主页不设独立行（同 iOS）。
           homeRow("plugins", t.plugins, "",
               Object.keys(updates).length > 0
                 ? tf(t.pluginsUpdateBadge, {
@@ -3215,6 +3539,52 @@
           if (id === WEATHER_PLUGIN_ID)
             notifyWeatherConfigChanged();
           if (el.checked) maybeAutoRun(id);
+          rerender();
+        });
+      // 卡片样式详情段接线：写前复验声明与
+      // 启用态（不信 DOM），恢复默认只清所
+      // 选键；键认 card-style.js 单源。对比
+      // 列表点行只换预览目标、不写键。
+      colEl.querySelectorAll(
+        "[data-card-style-preview]")
+        .forEach((el) => el.onclick = () => {
+          cardStylePreviewOwner = detailId;
+          cardStylePreviewKey =
+            el.dataset.cardStylePreview;
+          rerender();
+        });
+      colEl.querySelectorAll("[data-card-style-set]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.cardStyleSet;
+          const CS = global.MomentCardStyle;
+          if (!CS) return;
+          if (!id) {
+            // 默认骨架目标主钮=恢复默认清键。
+            if (CS.loadSelected() == null) return;
+            CS.saveSelected(null);
+            log("plugin card-style select=default"
+              + " src=plugin-panel");
+            rerender();
+            return;
+          }
+          const rec = plugins[id];
+          if (!rec || rec.enabled === false
+              || !CS.parseDeclaration(
+                rec.manifest.cardLayout)) return;
+          CS.saveSelected(id);
+          log("plugin card-style select=" + id
+            + " src=plugin-panel");
+          rerender();
+        });
+      colEl.querySelectorAll(
+        "[data-card-style-restore]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.cardStyleRestore;
+          const CS = global.MomentCardStyle;
+          if (!CS || CS.loadSelected() !== id) return;
+          CS.saveSelected(null);
+          log("plugin card-style select=default"
+            + " src=plugin-panel");
           rerender();
         });
       colEl.querySelectorAll("[data-detail]")

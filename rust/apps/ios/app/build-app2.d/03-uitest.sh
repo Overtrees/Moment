@@ -97,6 +97,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest.o"
 # 桥 UITest 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -192,6 +194,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_fixture.o"
 # 桥 UITest 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -287,6 +291,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_driver.o"
 # 桥 UITest 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -382,6 +388,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_driverrun.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -476,6 +484,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_editor.o"
 # 正文行内标签胶囊景（HT236）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -571,6 +581,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_hashtag.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -666,6 +678,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_tapfocus.o"
 # 桥 UITest 编辑器拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -761,6 +775,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_title.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -855,6 +871,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_math.o"
 # 桥 UITest 数学拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -950,6 +968,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_slash.o"
 # 121 增补（fix_run_decor_carrier_20261205）：
 # EnterSplit 独立一遍（DT46-6 首 primary 唯一性）。
@@ -1047,6 +1067,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_entersplit.o"
 # MD 双态增补（fix_editor_md_dual_state_20261205）：
 # MdDualState 独立一遍（DT46-6 首 primary 唯一性）。
@@ -1144,6 +1166,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_mddualstate.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1239,6 +1263,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_mddualstatecycles.o"
 # 桥 UITest 数学拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1334,6 +1360,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_mathsteps.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1428,6 +1456,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_blocks.o"
 # 桥 UITest 块拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1523,6 +1553,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_undotail.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1617,6 +1649,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_image.o"
 # 桥 UITest 图片拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1712,6 +1746,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_gallery.o"
 # 桥 UITest 图片拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1807,6 +1843,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_probes.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1901,6 +1939,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_home.o"
 # 桥 UITest 首页拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1996,6 +2036,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_homeactions.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2090,6 +2132,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_cover.o"
 # 桥 UITest 封面拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2185,6 +2229,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_coverbucket.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2279,6 +2325,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_settings.o"
 # 桥 UITest 设置拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2374,6 +2422,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_settingsroutes.o"
 # 桥 UITest 设置拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2469,6 +2519,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_tapmatrix.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2563,6 +2615,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_chrome.o"
 # 桥 UITest 铬拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2658,6 +2712,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_bg.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2753,6 +2809,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_bgsheet.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2847,4 +2905,6 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorSlashEstimate.swift" \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
+  "$HERE/MomentCardStyleCore.swift" \
+  "$HERE/MomentCardStyleSettings.swift" \
   $COMMON -o "$OUT/bridge_uitest_media.o"

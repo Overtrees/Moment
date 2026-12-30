@@ -84,6 +84,12 @@ struct BridgePluginSectionView: View {
         /// 详情高级卡各段展开态（命令位/AI/
         /// 触发/联网行式入口，2026-12-28）。
         @Published var detailAdvanced: Set<String> = []
+        /// 卡片样式横屏对比预览目标（主人 id
+        /// + 目标键：""=默认骨架、其余=插件
+        /// id；主人不符回本插件，点列表只换
+        /// 预览不写选择键）。
+        @Published var cardStylePreviewOwner: String?
+        @Published var cardStylePreviewKey: String?
         @Published var confirmUninstallId: String?
         /// 结果横幅（状态优先批）：成功/失败
         /// 分色 + 失败重试动作标识。

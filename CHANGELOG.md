@@ -14,6 +14,7 @@
 ## 未发布
 
 - 卡片样式域名族匹配二期（feat/card-layout-hosts，未汇合一期解释器）：apply 匹配解析单点三端同算法（iOS MomentCardLayoutHosts / Web JS card-layout-hosts / Web Rust card_layout_hosts），优先级 host 精确>后缀族（长族优先、标签边界）>cardType>全局，同分认插件启用序再认变体序，坏声明 fail-safe 不扩围，无匹配回默认骨架；37 例 conformance 向量+负对照（JS 全过、Rust 单测同向量、verify_ios 分段锁）。细则 docs/CARD-LAYOUT-HOSTS.md。未验：Swift 编译/模拟器、卡面消费接线待一期汇合、真机。
+- 卡片样式选择归插件（cardLayout v1 二期线 B，分支 feat/card-layout-settings，未合 main）：扩展面无卡片样式行/子页，宿主注入段入样式插件详情（仅 manifest.cardLayout 声明在位显、真实样本预览、设为当前样式单选、当前生效状态词、恢复默认清键、停用不可选+回落提示、五语），Web 同等注入；预览样本认插件 cardLayout.preview 声明（标题/副题/来源/封面形态，宽容降级、无声明回宿主默认样本）、配置页认 configLayout、样式变体认 cardLayout，宿主只做解释器，改变体/样本/配置结构只发插件新版走索引独立发布即生效；官方「卡片样式·经典」声明型样本件入索引（43 件，条目镜像 cardLayout/configLayout）。选择键双端同字面 `moment.cardStyle.selectedPluginId.v1` 存宿主设置不写笔记数据，停用/卸载纯派生回落默认；横屏主从对比（宽屏/横屏左样式列表含默认骨架行、右预览详情，点列表只换预览不写键、设为当前才写键，手机横左 190/iPad 横与 Web 宽左 300，竖屏逐个详情不变）；预览封面认宿主风景照（双端同图、深色压暗、不用简单纯色），页面图标裸图标语义配色无正方形包裹；封面类型图标认玻璃圆徽章（大封面左上 inset 10、直径 clamp(36,封面宽 16%,56)、图标 50%，row 64 小封面左下 28/图标 14，来源角标右上对角不撞，iOS 系统玻璃圆面、Web glass-control 令牌，深浅图标随徽章翻转，裸白图标居中无底衬退役）。锁 [438] 双端行为全格+负对照（入口复活/改声明即生效/对比几何/风景照/玻璃徽章）。未验：iOS 模拟器/真机与 Web 生产端测未跑、一期卡片解释器未落地故预览自绘待改认解释器单点、cardLayout 未进签名载荷段（索引 sha256 绑全文件）。
 
 ## Web 生产终局（现行实现，线上 canopies-moment.pages.dev）
 
