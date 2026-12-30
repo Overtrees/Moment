@@ -148,6 +148,25 @@ checks = {
           .count("LiveOpRing(") >= 2
       and ".trim(from: 0, to: fraction)" in open(
           "MomentLiveOpsWidget.swift").read(),
+  # 系统岛面标题写者（2026-12-30 真机 300：
+  # 自有样式扩展未捆绑 BUNDLE_WIDGET_EXT=0，
+  # 真机岛面是持续处理系统面；从不 updateTitle
+  # +副题同词+分数≈0 呈黑条没样式。负对照：
+  # noteBridgeTask 不写岛面/心跳覆写真实计数
+  # /终态词常驻不回待命即红）
+  "island_system_title":
+      "task.updateTitle(" in cont
+      and "CONTINUED island-title" in cont
+      and "writer?(title, subtitle)" in
+          cont.split("func noteBridgeTask")[1]
+              .split("func clearBridgeTask")[0]
+      and "self.bridgeTask != nil" in
+          cont.split("func startHeartbeat")[1]
+              .split("func finish")[0]
+      and "writer?(title, title)" in
+          cont.split("func clearBridgeTask")[1]
+              .split("func cancelSession")[0]
+      and "BUNDLE_WIDGET_EXT=0" in tail,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

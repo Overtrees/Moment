@@ -164,6 +164,15 @@ final class MomentContinuedProcessing:
         var liveId: String?
         var onCancel: (() -> Void)?
         var complete: ((Bool) -> Void)?
+        /// 系统岛面标题写者（bind 时定格 task
+        /// .updateTitle）：自有 Live Activity
+        /// 样式扩展未捆绑（BUNDLE_WIDGET_EXT=0，
+        /// 装机阻因未解），真机岛面实际是持续
+        /// 处理系统面——标题/副题/进度只认此
+        /// 写者与 Progress，从不写即黑条无样式
+        /// （2026-12-30 真机 300 照片：仅 app
+        /// 图标、右侧全黑）。
+        var updateTitle: ((String, String) -> Void)?
         var progressObj: Progress?
         var heartbeat: DispatchWorkItem?
         init(core: ContinuedCore, kind: LiveOpKind,
@@ -366,6 +375,8 @@ final class MomentContinuedProcessing:
         s.progressObj = task.progress
         s.complete = { task.setTaskCompleted(
             success: $0) }
+        s.updateTitle = { task.updateTitle(
+            $0, subtitle: $1) }
         task.expirationHandler = { [weak self] in
             self?.expire(id: id)
         }
@@ -475,7 +486,28 @@ final class MomentContinuedProcessing:
             total: max(total, 1),
             finished: finished,
             success: finished && success)
+        // 系统岛面同账驱动：待命会话的持续处理
+        // 面是真机唯一岛面（自有样式扩展未捆
+        // 绑），副题认工具名+计数、终态认完成/
+        // 失败词，Progress 认真实计数——不写
+        // 即副题恒「桥连接」同词、分数恒≈0，
+        // compact 右侧全黑读作没样式。
+        let standby = bridgeSessionId
+            .flatMap { sessions[$0] }
+        let writer = standby?.updateTitle
+        let prog = standby?.progressObj
         lock.unlock()
+        let subtitle = finished
+            ? Lang.t(success
+                ? "liveops.done" : "liveops.failed")
+            : "\(detail) \(done)/\(max(total, 1))"
+        writer?(title, subtitle)
+        prog?.totalUnitCount =
+            Int64(max(total, 1))
+        prog?.completedUnitCount = Int64(done)
+        DiagLog.shared.log(.info,
+            "CONTINUED island-title "
+            + "sub=\(subtitle) src=continued")
         bump()
         if finished {
             let work = DispatchWorkItem { [weak self] in
@@ -495,8 +527,26 @@ final class MomentContinuedProcessing:
         bridgeTaskClear = nil
         let had = bridgeTask != nil
         bridgeTask = nil
+        let standby = bridgeSessionId
+            .flatMap { sessions[$0] }
+        let writer = standby?.updateTitle
+        let prog = standby?.progressObj
+        let coreDone = standby?.core.done ?? 0
+        let coreTotal = standby?.core.total ?? 1
         lock.unlock()
-        if had { bump() }
+        // 完成短驻消退后岛面回待命口径：副题
+        // 回会话词、Progress 回心跳账，不挂
+        // 终态词常驻。
+        if had {
+            let title = Lang.t(
+                "liveops.bridge_session")
+            writer?(title, title)
+            prog?.totalUnitCount =
+                Int64(coreTotal)
+            prog?.completedUnitCount =
+                Int64(coreDone)
+            bump()
+        }
     }
     /// 用户在高级页取消：走 expire 单点，
     /// 与系统取消同路恰一次。
@@ -515,7 +565,12 @@ final class MomentContinuedProcessing:
             }
             s.core.heartbeat()
             let d = s.core.done, t = s.core.total
-            let prog = s.progressObj
+            // 桥按次任务在位时待命面 Progress 认
+            // 真实计数（noteBridgeTask 写者），
+            // 心跳 86400 账不覆写打穿分数。
+            let prog = (s.isBridgeSession
+                && self.bridgeTask != nil)
+                ? nil : s.progressObj
             let liveId = s.liveId, step = s.step
             self.lock.unlock()
             prog?.completedUnitCount = Int64(d)
