@@ -144,6 +144,33 @@ extension EditorModel {
                     "CARD author-fallback \(block.id) "
                     + "ok src=editor-card")
             }
+            // B站直连：Worker 出口 WAF 412 回占位/
+            // 缺格时设备出口调 view API 只补缺格
+            // （CardAuthorFallback，失败留空）。
+            if CardAuthorFallback.needsBili(
+                url: url, meta: meta),
+               let bili = await CardAuthorFallback
+                   .fetchBiliMeta(url) {
+                if meta == nil { meta = [:] }
+                let curTitle =
+                    meta?["title"] as? String ?? ""
+                if curTitle.isEmpty
+                    || CardPlatform
+                        .isPlaceholderTitle(curTitle) {
+                    meta?["title"] = bili["title"]
+                }
+                if (meta?["subtitle"] as? String
+                    ?? "").isEmpty {
+                    meta?["subtitle"] = bili["subtitle"]
+                }
+                if (meta?["cover"] as? String
+                    ?? "").isEmpty {
+                    meta?["cover"] = bili["cover"]
+                }
+                DiagLog.shared.log(.info,
+                    "CARD bili-fallback \(block.id) "
+                    + "ok src=editor-card")
+            }
             guard (block.node["url"] as? String) == url
             else {
                 if isMusic {

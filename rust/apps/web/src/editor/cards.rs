@@ -32,7 +32,7 @@ pub(super) const CARD_PLATFORMS: &[CardPlatform] = &[
     },
     CardPlatform {
         name: "qqmusic",
-        hosts: &["y.qq.com", "i.y.qq.com"],
+        hosts: &["y.qq.com", "qqmusic.qq.com"],
         block_type: "musicCard",
         meta_type: Some("music"),
         placeholder_titles: &["QQ音乐分享"],
@@ -40,7 +40,7 @@ pub(super) const CARD_PLATFORMS: &[CardPlatform] = &[
     },
     CardPlatform {
         name: "spotify",
-        hosts: &["open.spotify.com"],
+        hosts: &["spotify.com", "spotify.app.link"],
         block_type: "musicCard",
         meta_type: Some("music"),
         placeholder_titles: &[],
@@ -56,11 +56,11 @@ pub(super) const CARD_PLATFORMS: &[CardPlatform] = &[
     },
     CardPlatform {
         name: "bilibili",
-        hosts: &["bilibili.com", "b23.tv"],
+        hosts: &["bilibili.com", "b23.tv", "b23bb.tv", "vxb23.tv", "bilibilibb.com", "vxbilibili.com"],
         block_type: "link-card",
         meta_type: Some("video"),
         placeholder_titles: &["Bilibili视频"],
-        placeholder_prefixes: &[],
+        placeholder_prefixes: &["B站视频 BV"],
     },
     CardPlatform {
         name: "xiaohongshu",
@@ -75,7 +75,7 @@ pub(super) const CARD_PLATFORMS: &[CardPlatform] = &[
         hosts: &["douyin.com", "iesdouyin.com"],
         block_type: "link-card",
         meta_type: Some("video"),
-        placeholder_titles: &["抖音视频"],
+        placeholder_titles: &["抖音视频", "抖音", "在抖音，记录美好生活"],
         placeholder_prefixes: &[],
     },
     CardPlatform {
@@ -83,7 +83,15 @@ pub(super) const CARD_PLATFORMS: &[CardPlatform] = &[
         hosts: &["mp.weixin.qq.com"],
         block_type: "link-card",
         meta_type: None,
-        placeholder_titles: &["微信公众号"],
+        placeholder_titles: &["微信公众号", "微信公众号文章", "微信文章 (需验证)"],
+        placeholder_prefixes: &[],
+    },
+    CardPlatform {
+        name: "weibo",
+        hosts: &["weibo.com", "weibo.cn", "t.cn"],
+        block_type: "link-card",
+        meta_type: None,
+        placeholder_titles: &["微博正文", "微博"],
         placeholder_prefixes: &[],
     },
     // 无域名归属的通用占位（Worker 兜底标题，iOS
@@ -541,6 +549,34 @@ mod card_registry_tests {
         // userinfo/端口不串域名。
         assert_eq!(card_block_type_for_url("https://music.163.com@evil.com/"), "link-card");
         assert_eq!(card_block_type_for_url("https://music.163.com:443/song"), "musicCard");
+    }
+
+    #[test]
+    fn canvas_hosts_match_registry() {
+        // canvas.js CARD_HOSTS 与注册表逐 host 对账：
+        // 新增平台只加注册表一行时本锁恰红提醒同步
+        // canvas；旧子串正则形态回潮恰红。
+        let js = include_str!("js/canvas.js");
+        assert!(!js.contains("MEDIA_RE"), "MEDIA_RE 回潮");
+        for p in CARD_PLATFORMS {
+            for h in p.hosts {
+                assert!(
+                    js.contains(&format!("'{h}'")),
+                    "canvas 缺 host {h}"
+                );
+            }
+        }
+        // 负对照：微博/抖音内嵌分享成卡分流在位。
+        assert_eq!(
+            card_platform_of("https://v.douyin.com/abc/")
+                .map(|p| p.name),
+            Some("douyin")
+        );
+        assert_eq!(
+            card_platform_of("https://t.cn/abc")
+                .map(|p| p.name),
+            Some("weibo")
+        );
     }
 
     #[test]

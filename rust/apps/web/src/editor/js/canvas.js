@@ -1267,7 +1267,18 @@
     const trimmed = (text || '').trim();
     const URL_RE = /^https?:\/\/(www\.)?[-\u4e00-\u9fa5a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-\u4e00-\u9fa5a-zA-Z0-9()@:%_+.~#?&\/=]*)$/i;
     const URL_INLINE_RE = /https?:\/\/[-\u4e00-\u9fa5a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b[-a-zA-Z0-9()@:%_+.~#?&\/=]*/i;
-    const MEDIA_RE = /music\.163\.com|163cn\.tv|y\.qq\.com|i\.y\.qq\.com|open\.spotify\.com|music\.apple\.com|b23\.tv|xiaohongshu\.com|xhslink\.com/i;
+    // 注册表 host 集（与 cards.rs CARD_PLATFORMS
+    // 同源，Rust 锁逐 host 对账）：内嵌分享文案
+    // 成卡判定认 host 精确/子域后缀，旧子串正则
+    // 子串正则漏抖音/微信/微博/B站长链且路径含
+    // 域名串误判，退役。
+    const CARD_HOSTS = ['music.163.com','163cn.tv','y.qq.com','qqmusic.qq.com','music.apple.com','spotify.com','spotify.app.link','bilibili.com','b23.tv','b23bb.tv','vxb23.tv','bilibilibb.com','vxbilibili.com','xiaohongshu.com','xhslink.com','xhslink.cn','rednote.com','douyin.com','iesdouyin.com','mp.weixin.qq.com','weibo.com','weibo.cn','t.cn'];
+    const isCardHost = (u) => {
+      try {
+        const h = new URL(u).hostname.toLowerCase();
+        return CARD_HOSTS.some((d) => h === d || h.endsWith('.' + d));
+      } catch (e) { return false; }
+    };
     const looksMd = (t) => /(^|\n)#{1,6}\s|(^|\n)[-*+]\s|(^|\n)\d+\.\s|(^|\n)>\s|`{1,3}|\*\*[^*]+\*\*|(^|[^*])\*[^*\n]+\*($|[^*])|__[^_]+__|~~[^~]+~~|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|(^|\n)---+($|\n)|==[^=]+==|\[\[[^\]]+\]\]|\$\$[\s\S]+?\$\$|\$[^$\n]+\$/m.test(t);
     const inlineM = trimmed.match(URL_INLINE_RE);
     const embeddedUrl = inlineM ? inlineM[0] : null;
@@ -1305,7 +1316,7 @@
       sendCard(trimmed, '');
       return;
     }
-    if (trimmed && embeddedUrl && MEDIA_RE.test(embeddedUrl)) {
+    if (trimmed && embeddedUrl && isCardHost(embeddedUrl)) {
       e.preventDefault();
       sendCard(embeddedUrl, '');
       return;

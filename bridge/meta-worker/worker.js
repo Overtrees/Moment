@@ -887,6 +887,29 @@ async function parseDouyin(url, originalUrl, ctx) {
     title = cleanDouyinTitle(getMeta(html, "og:title") || getTitle(html));
     cover = getMeta(html, "og:image") || "";
     author = extractDouyinAuthor(html);
+    // 分享页实测无 OG（2026-12-30 真样本
+    // v.douyin.com/zrK5WwnPbIE）：文案在内嵌
+    // JSON desc、封面在 cover.url_list，OG 路
+    // 恒空标题。desc 首行认标题、url_list 首
+    // 项认封面（\u002F 转义先还原）。
+    if (!title) {
+      var dm = html.match(/"desc"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+      if (dm) {
+        try {
+          title = cleanDouyinTitle(
+            JSON.parse('"' + dm[1] + '"')
+              .split("\n")[0]);
+        } catch (e) {}
+      }
+    }
+    if (!cover) {
+      var cm = html.match(
+        /"cover"\s*:\s*\{[^}]*"url_list"\s*:\s*\[\s*"([^"]+)"/);
+      if (cm) {
+        cover = cm[1].replace(/\\u002[fF]/g, "/")
+                     .replace(/\\\//g, "/");
+      }
+    }
   } catch (e) {}
   // 2) 第三方 API 回落补缺（作者字段多名尝试）
   if ((!title || !author || !cover) && remaining(ctx) > 300) {
