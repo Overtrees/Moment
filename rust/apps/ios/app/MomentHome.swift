@@ -978,3 +978,8 @@ struct ListView: View {
 
 }
 
+extension ListView {
+    func openBackgroundTasksFromDeeplink() {
+        nav.openBackgroundTasks()
+    }
+}

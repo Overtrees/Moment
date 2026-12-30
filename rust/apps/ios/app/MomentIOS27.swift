@@ -897,7 +897,7 @@ extension ListView {
                 DiagLog.shared.log(.info,
                     "SYS27 open background-tasks "
                     + "src=deeplink")
-                nav.openBackgroundTasks()
+                openBackgroundTasksFromDeeplink()
             case .create(let text):
                 DiagLog.shared.log(.info,
                     "SYS27 create chars="
