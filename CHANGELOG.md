@@ -13,7 +13,7 @@
 
 ## 未发布
 
-（暂无）
+- B 线 MD 预览单宿主（方案 §10/波 2，2026-12-30）：开关 `moment.mdSingleHost` 默认关隔离，关态现行逐块子树逐字不变；开态 MD 块内编译单串单承载（Heading/Para/List 原生串、Quote/Callout/Code/Table/Math/Divider 面附件），Image/Footnotes/folding callout/超宽面整块分型回退旧子树，点按认 TapSeg 路由（segs 同路映射/待办勾选/公式区间/wiki 跳转），数据零迁移。锁 [431]；真机帧账与视觉保真未验，不记达标。
 
 ## Web 生产终局（现行实现，线上 canopies-moment.pages.dev）
 
