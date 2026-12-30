@@ -625,6 +625,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .music-card-error-url:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     .editor-body .music-card-retry { box-sizing: border-box; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-999); background: var(--fill-hover-strong); color: var(--color-accent-fg); font: inherit; font-size: var(--font-13); font-weight: var(--font-weight-bold); cursor: pointer; }
     .editor-body .music-card-retry:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
+    /* 链接 err 卡 error 态重试钮（与音乐 error 卡同钮同写者）：文区弹性、钮尾随居中 */
+    .editor-body .link-card-err { display: flex; align-items: center; }
+    .editor-body .link-card-err .lkc-body { flex: 1 1 auto; width: auto; }
+    .editor-body .link-card-retry { margin-right: 14px; }
     /* 骨架屏（原版 cards.css 移植，加载动效按现行口径改脉冲）：
        封面 2.4/1 + 三行骨架。供色沿革：初代封面与三行同走
        呼吸脉冲（--border-color 静息端 ↔ --glass-content-

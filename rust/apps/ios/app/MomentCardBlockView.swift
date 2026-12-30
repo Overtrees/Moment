@@ -239,36 +239,70 @@ struct CardBlockView: View {
         .foregroundStyle(T.textSecondary)
     }
 
+    // ── 卡重试钮单点（音乐 error 卡与链接 err 卡
+    // 共用同一写者：置 loading→保存→公共解析链；
+    // 旧形态只音乐面有钮、链接 error 面无入口，
+    // 占位判 error 后永挂无重试，不对称根治）。
+    private var retryButton: some View {
+        Button {
+            var n = block.node
+            n["status"] = "loading"
+            block.node = n
+            block.nodeVersion += 1
+            editor.scheduleSave()
+            editor.startResolveCard(block)
+        } label: {
+            Text(Lang.t("media.retry"))
+                .font(FontFactory.font(size: f13, weight: .bold))
+                .foregroundStyle(T.accentFg)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(T.fillHoverStrong,
+                            in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
     // ── link-card 无标题 err 卡（Web 口径） ────────
+    // error 态并列重试钮（认 retryButton 单点）；
+    // loading/无状态只显卡面不给钮（解析在飞不
+    // 重复触发）。文区自成点按开链面、钮独立，
+    // 不再整卡 combine 吞钮。
     private var errCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(host.isEmpty ? cardURL : host)
-                .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(T.textMain)
-                .lineLimit(2)
-            HStack(spacing: 5) {
-                Image(systemName: Icons.link)
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                Circle()
-                    .fill(T.textSecondary.opacity(0.4))
-                    .frame(width: 3, height: 3)
-                Text(cardURL)
-                    .font(FontFactory.font(size: f11, weight: .regular))
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(host.isEmpty ? cardURL : host)
+                    .font(FontFactory.font(size: f14, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                    .lineLimit(2)
+                HStack(spacing: 5) {
+                    Image(systemName: Icons.link)
+                        .font(FontFactory.font(size: f12, weight: .regular))
+                    Circle()
+                        .fill(T.textSecondary.opacity(0.4))
+                        .frame(width: 3, height: 3)
+                    Text(cardURL)
+                        .font(FontFactory.font(size: f11, weight: .regular))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(T.textSecondary)
+                .padding(.top, 4)
             }
-            .foregroundStyle(T.textSecondary)
-            .padding(.top, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .onTapGesture { openCard() }
+            if status == "error", !cardURL.isEmpty {
+                retryButton
+            }
         }
         .padding(.horizontal, 14)
         .padding(.top, 10)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentCard(radius: Radius.cardL)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .onTapGesture { openCard() }
     }
 
     // ── 音乐 loading 骨架（封面 + 三行，整体脉冲） ──
@@ -360,23 +394,7 @@ struct CardBlockView: View {
                 // P-06：URL 文自成按钮元素。
                 .accessibilityAddTraits(.isButton)
                 .onTapGesture { openCard() }
-            Button {
-                var n = block.node
-                n["status"] = "loading"
-                block.node = n
-                block.nodeVersion += 1
-                editor.scheduleSave()
-                editor.startResolveCard(block)
-            } label: {
-                Text(Lang.t("media.retry"))
-                    .font(FontFactory.font(size: f13, weight: .bold))
-                    .foregroundStyle(T.accentFg)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .background(T.fillHoverStrong,
-                                in: Capsule())
-            }
-            .buttonStyle(.plain)
+            retryButton
         }
         // 卡内距收敛 14 + 满宽帧（与 ready 卡
         // 同构造：帧在 contentCard 前、面恒满

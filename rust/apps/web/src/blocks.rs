@@ -1515,6 +1515,18 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
             // 类名规则留待样式批次处置，本批只删渲染分支）。
             if title.is_empty() {
                 let shown = if host.is_empty() { url.clone() } else { host.clone() };
+                // error 态并列重试钮（认 CardRetry 同一
+                // 写者，与音乐 error 卡同机制；旧形态
+                // 链接 err 面无入口、占位判 error 后
+                // 永挂，不对称根治）。loading/无状态
+                // 不给钮（解析在飞不重复触发）。
+                let status = node.status.as_deref().unwrap_or("");
+                let retry = if status == "error" && !url.is_empty() {
+                    try_use_context::<CardRetry>()
+                } else {
+                    None
+                };
+                let bid = node.id.clone().unwrap_or_default();
                 // C-11：容器恒为 div + data-url（值过 C-30
                 // 白名单，被拦为空串，与原版 data-url=
                 // safeHttpUrl(url) 同形态）；打开动作由桥的
@@ -1530,7 +1542,23 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                         }
                     }
                 };
-                rsx! { div { class: "atomic link-card-err", "data-url": "{safe_url}", {inner} } }
+                rsx! {
+                    div { class: "atomic link-card-err", "data-url": "{safe_url}",
+                        {inner}
+                        if let Some(rt) = retry {
+                            button {
+                                class: "music-card-retry link-card-retry",
+                                onclick: move |e| {
+                                    // 钮不冒泡整卡委托开链。
+                                    e.stop_propagation();
+                                    let mut s = rt.0;
+                                    s.set(Some(bid.clone()));
+                                },
+                                "{crate::i18n::t(\"media.retry\")}"
+                            }
+                        }
+                    }
+                }
             } else {
                 // 副标题只认 meta.subtitle：原版渲染器从不读
                 // description，此前用它兜底 subtitle 会让带描述
