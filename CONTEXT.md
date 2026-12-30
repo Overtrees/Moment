@@ -7,7 +7,7 @@
 | 项 | 现行状态 |
 |---|---|
 | iOS 现行包 | 2.2.0/299（源码 build；已交付包 299，真机终判未报） |
-| Web 生产戳 | `bdaf337e16` |
+| Web 生产戳 | `7b1cb89b71` |
 | L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
 
@@ -98,7 +98,7 @@ iOS 第三、四章）；入口：构建
 
 
 - **iOS**：现行包 2.2.0/299 已交付（真机终判未报；CI ios+rust-web 双绿，kb-reveal 假红已根治复证）。288–294 为横屏点击定位/组字光标/闪退修复链与滚动判别臂；系统行为整替重构方案已敲定（单宿主主轴、全选与光标揭示系统化、内容层先去玻璃实测无关加回、补丁冻结收编），波0 判别原型五件（单宿主/scrollPosition 落位/去玻璃开关/组字零写/transform 补桶）默认关开关隔离随 295 入包，判读过门（warm p95 中位 ≤16.7 且优于现行臂）才进波1；2026-12-30 用户并行裁定 scrollPosition 落位正式接入（未置键默认开、桥置 false 回退重试环、锚格式不变），已落码未出包，真机五格 err≤2pt 待置键重测（清单见待办大项）；callout 底角平角与插件详情权限卡实心栏已修（过渡修，整替时收编）。官方插件索引 42 件全官方，输入态自检 1.2.1 index 独立发布；宿主二三期真源认 `docs/HOST-API-UPGRADE.md`。包账见 `docs/reports/v2.2.md`，交付口径见 `docs/WORKFLOW.md` 3.8。
-- **Web**：生产戳 `bdaf337e16`（2026-12-29 部署：G2 面整批同步至头 `cdfa6672` Web 面，含宿主 65 件 Web 面、plugin-host/relay、五语新键、core md/slash_spec 骨架直打；verify_rustweb ALL PASS 517 ✓、§68 锁随 `#tag` 改判、体积预算按 §8 公式重定），部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/GATES.md` 5.3，云端浏览器+app 内置浏览器双路端测待主线实跑未验。
+- **Web**：生产戳 `7b1cb89b71`（2026-12-30 部署：双栏底部实心栏+深色双色+运行状态/应用权限/诊断入口三批，头 `f72fb68d`；verify_rustweb ALL PASS、体积预算按实测续更），部署账见 `CHANGELOG.md`；部署后自验口径见 `docs/GATES.md` 5.3，云端浏览器+app 内置浏览器双路端测待主线实跑未验。
 - **天气根治口径（2026-12-28）**：天气为官方插件、插件页单一入口，独立天气页与扩展页独立行退役；坐标/单位/密钥（secret）归天气插件配置，首页天气卡认插件配置、未配置走内置来源。插件联网文案如实分档：有 net 声明为单独授权逐次确认，仅 legacy network 为未声明联网权限。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
 

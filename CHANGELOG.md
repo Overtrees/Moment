@@ -19,6 +19,10 @@
 
 只留现行生产戳与近两戳终局；更早逐戳迭代账见 `docs/reports/v1.4.md`「CHANGELOG 迭代账迁入」节。
 
+### 2026-12-30 · Web 生产戳 7b1cb89b71
+
+- 双栏底部实心栏根治（6c1291b0）+深色双色根治（e4d0cf24/40faa35c）+运行状态（869b4275）/应用权限（cd1a221f）/诊断入口孤儿收口（22db24f6）三批上线，verify 红收口 f72fb68d（dist 8,854,229 B/wasm 4,464,742 B 预算按实测+3,000 续更、§38 panels 粗体 19→21 登记、§97 令牌文件改指 MomentMdFaceTokens、§143 负对照相对化 css_num 18≤19），verify_rustweb ALL PASS。归档 `~/workspace/moment-releases/7b1cb89b71`，staging br11+天气双 key 注入部署 production（d96a8f74）；verify_live 字节面 files ok=38 bad=0、sw 戳一致、双 key True，deploy 档探针 900s 超时未跑满（已跑段 2 FAIL：probe_char_md_transitions AL-4 有序续项、smoke-rustweb-w3，待分诊），不记 LIVE 全绿。未验：云端+内置双路生产端测待主线实跑。
+
 ### 2026-12-29 · Web 生产戳 bdaf337e16
 
 - 自 `7fdfc62e69`（头 `b18a0c21`）以来 G2 面整批上线，构建源头 `cdfa6672`（宿主缺口补齐 65 件 Web 面、plugin-host/relay-client、五语新键、core md/slash_spec 骨架直打 26 项、统一机制与左滑三钮 Web 面）。verify_rustweb 首跑 504 ✓ 仅 3 红：§68 锁守旧 `shortcut: "#"` 随 b11a1c9f 产品改判 `"#tag"` 注血统（负对照变异回旧字面恰红）、dist 8,818,319 B 超旧帽 37,028 B 与 wasm 4,449,099 B 超旧预算 2,242 B 按 §8 公式重定（`DIST_BUDGET=6455783`、`WASM_BUDGET=4452099`，增量归因 G2 面），复跑 ALL PASS（517 ✓）；§51 cargo 不在 PATH 为环境假红，补 PATH 后绿。归档 `~/workspace/moment-releases/bdaf337e16`，staging br11 预压缩+天气双 key 仓外注入后部署 production、staging 已销毁；verify_live deploy 档 46/46 PASS（probe_idb_split 首跑红、串行复跑 FLAKY-PASS）、字节核对 files ok=38 bad=0、天气双 key 核值 True，LIVE == ARCHIVE `bdaf337e16`。未验：云端浏览器+app 内置浏览器双路生产端测待主线实跑；iOS 286 已交付、真机终判未报、L1 判定 failure 未过不记已过。
