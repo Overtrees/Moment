@@ -14,6 +14,7 @@ vc = code("MomentEditorViewContent.swift")
 hz = code("MomentEditorHotZone.swift")
 md = code("MomentEditorModel.swift") + code("MomentEditorScrollState.swift")
 sr = code("MomentEditorScrollRestore.swift")
+pf = code("MomentEditorPanelFocus.swift") # 301 面板锚单源
 mn = code("MomentEditorMenus.swift")
 hd = code("MomentEditorHeader.swift")
 duo = code("MomentDuoRail.swift")
@@ -54,7 +55,7 @@ checks = {
       and "geo.safeAreaInsets.leading" in mn
       and slash_left(300, 852 - 118, 100, 59) + 59
           == slash_left(300, 852 - 118, 100, 0),
-  "anchor_refresh": "refreshPanelAnchorAfterResize" in sr
+  "anchor_refresh": "refreshPanelAnchorAfterResize" in pf
       and "editor.refreshPanelAnchorAfterResize()" in vc,
   "rail_button_flush": "phoneRailCenterFromTrailing" in duo
       and "insets.trailing" in duo
