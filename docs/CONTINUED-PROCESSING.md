@@ -5,10 +5,10 @@ iOS 26 `BGContinuedProcessingTask` 接入（2026-12-26 裁定）：MCP 长操作
 ## 机制
 
 - 登记单点 `MomentContinuedProcessing.begin`（长操作/插件）与 `beginBridgeSession`（桥会话，幂等至多一枚、不另起实况）：动态 register + submit（strategy=.fail，拒即降级）。identifier 前缀按实际 Bundle ID 运行时派生，Info.plist `BGTaskSchedulerPermittedIdentifiers` 双前缀通配登记（原包名 + 全能签改名 `app.tiger4240.lychee1720`，bg processing/refresh 同式）。
-- 进度：插件认调用计数/配额，长操作认心跳推进（90% 封顶，终态满格）；无进度更新的任务会被系统过期回收，心跳 2s 驱动。
+- 进度：插件认调用计数/配额，长操作与桥会话认心跳推进（90% 封顶，终态满格）；心跳步进认总量比例（每拍约 0.2%，桥会话总量 86400 固定 +1 时仅 0.001%/拍肉眼恒停初值，2026-12-30 真机照片后改），心跳同拍 bump 刷新行内快照并调 `MomentLiveOps.update` 驱动灵动岛/锁屏进度（只写系统 Progress 时实况 done 恒停 0）；无进度更新的任务会被系统过期回收，心跳 2s 驱动。
 - 取消/过期：`expirationHandler` 单点断执行面——插件 session 取消置位，后续 `moment.call`/`moment.ui` 全拒 `plugin_cancelled`；实况 aborted 收口；取消后 finish 不翻成功（纯核心 `ContinuedCore`，锁 [316]）。
 - 完成：`setTaskCompleted` + 实况终态 + 后台完成通知（尊重桥通知偏好）同源恰一次。
-- 呈现：实况 kind=plugin（插件名标题）/bridgeOp（MCP 长操作），五语 `liveops.continued_plugin`/`liveops.cancelled`。
+- 呈现（2026-12-30 用户定版按次）：桥任务按次显示本次处理进度细节（已完成/已发起计数+步名，后台任务页与灵动岛/锁屏同账）与完成态提示，完成短驻 5s 消退不挂着，下次桥任务发出同理重新调起显示（窗内到达同条转回进行中、计数续增）；待命保活会话不入任务行（保活登记本身不变，系统持续处理 UI 仍由系统呈现）；失败态同短驻消退（原失败实况留 10min、启动清扫闪失败相位、待命过期发失败通知三处整替：失败计数认真实成败、清扫认完成态、待命过期不发任务通知）；灵动岛 compact/minimal 认进度环+中心图标（黑圆内仅小图标无进度未适配整替），compact trailing 认计数。实况 kind=plugin（插件名标题）/bridgeOp（MCP 长操作）/bridge（按次桥任务），五语 `liveops.continued_plugin`/`liveops.cancelled`。
 
 ## 诚实边界与签名保留性登记
 

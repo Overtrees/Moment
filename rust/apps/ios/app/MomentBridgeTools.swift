@@ -118,7 +118,8 @@ final class BridgeDispatcher {
                     tool: name, code: code,
                     ms: ms, source: source)
             }
-            MomentLiveOps.shared.bridgeWorkEnded()
+            MomentLiveOps.shared.bridgeWorkEnded(
+                success: code == "ok")
             if let liveOpId {
                 MomentContinuedProcessing.shared.finish(
                     id: liveOpId,

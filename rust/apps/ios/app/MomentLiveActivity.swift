@@ -22,6 +22,13 @@ import Foundation
 // 调用间短间隙的合并由静默窗承担：workEnded 只
 // 记账不收口，收口由 tick 在窗到期时下达——突发
 // 调用串不闪烁重建。
+//
+// 按次呈现（2026-12-30 用户定版）：桥任务按次
+// 显示本次处理进度细节（已完成/已发起计数）+
+// 完成态提示，完成不挂着——在飞归零即完成态、
+// 静默窗到期消退；下次桥任务发出同理重新调起
+// 显示（窗内到达则同条转回进行中、计数续增）。
+// 待命保活会话不作呈现条（呈现只认实际任务）。
 
 /// 调度命令（壳层执行面）：start 恰一次于首个
 /// 工作到达；refresh 为活跃期后续工作（步进刷
@@ -58,6 +65,20 @@ struct BridgeLiveScheduler {
     /// 在飞工作计数（三源合计，只增减于成对钩
     /// 子；workEnded 钳零防未配对出口打穿）。
     private(set) var inFlight = 0
+    /// 本次呈现已发起/已完成计数（进度细节单
+    /// 源：done=completed、total=begun；新一轮
+    /// start 重置，窗内续来计数续增）。
+    private(set) var begun = 0
+    private(set) var completed = 0
+    /// 本次呈现失败计数（失败态判据：归零且有
+    /// 失败显失败提示，同短驻消退不挂着）。
+    private(set) var failed = 0
+    /// 完成态：在飞归零且活动在位（静默窗内显
+    /// 完成/失败提示，窗到消退不挂着）。
+    var isCompleted: Bool {
+        active && inFlight == 0 && completed > 0
+    }
+    var isFailed: Bool { isCompleted && failed > 0 }
     /// 末次工作结束时刻（inFlight 归零且活动在
     /// 位时落定；静默窗自此起算）。
     private(set) var lastWorkEndAt: Date?
@@ -66,7 +87,15 @@ struct BridgeLiveScheduler {
     /// 次），活跃期后续工作只 refresh。
     mutating func workBegan(label: String)
         -> BridgeLiveCommand {
+        if !active {
+            // 新一轮呈现：计数重置（系统侧结束保
+            // 留的在飞一并计入总量，不丢账）。
+            begun = inFlight
+            completed = 0
+            failed = 0
+        }
         inFlight += 1
+        begun += 1
         if !active {
             active = true
             lastWorkEndAt = nil
@@ -77,9 +106,14 @@ struct BridgeLiveScheduler {
 
     /// 工作结束：只记账不收口——收口由 tick 在
     /// 静默窗到期时下达（合并口径见文件头）。
-    mutating func workEnded(now: Date)
+    mutating func workEnded(now: Date,
+                            success: Bool = true)
         -> BridgeLiveCommand {
-        if inFlight > 0 { inFlight -= 1 }
+        if inFlight > 0 {
+            inFlight -= 1
+            completed += 1
+            if !success { failed += 1 }
+        }
         if inFlight == 0 && active {
             lastWorkEndAt = now
         }
@@ -99,6 +133,9 @@ struct BridgeLiveScheduler {
                 >= Self.idleTimeout
         else { return .none }
         active = false
+        begun = 0
+        completed = 0
+        failed = 0
         lastWorkEndAt = nil
         return .end(reason: .idleTimeout)
     }
@@ -111,6 +148,9 @@ struct BridgeLiveScheduler {
         guard active else { return .none }
         active = false
         inFlight = 0
+        begun = 0
+        completed = 0
+        failed = 0
         lastWorkEndAt = nil
         return .end(reason: .sessionEnd)
     }

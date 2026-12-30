@@ -15,9 +15,11 @@ import ActivityKit
 // 与状态（stepLabel），本文件零硬编码语言串。
 // 呈现按 kind 分形态（图标/主题色单点 LiveOp
 // Style）、phase 参与渲染（终态/等待态以图标
-// 与色态覆盖 kind 本体），桥会话（长驻、无确
-// 定进度）与一次性操作（有 done/total）分开
-// 布局。部署目标 17.0（2026-11-30 裁定）：
+// 与色态覆盖 kind 本体），桥任务按次呈现
+// （已完成/已发起计数+完成态短驻消退，
+// 2026-12-30 定版）与一次性操作同认
+// done/total 进度条。部署目标 17.0
+// （2026-11-30 裁定）：
 // ActivityKit 恒可用，WidgetBundle 直纳；
 // 原 #available 条件纳入（16 期扩展空束形
 // 态）随 target 抬升退役。
@@ -185,6 +187,54 @@ private extension View {
     }
 }
 
+/// 灵动岛 compact/minimal 进度环（2026-12-30
+/// 真机照片：黑圆圈内仅小图标、进度无呈现读
+/// 作未适配）：环认 done/total 分数、中心认
+/// kind/阶段图标，完成满环、失败停在实测分
+/// 数；无总数运行态认四分之一弧示进行中。
+private struct LiveOpRing: View {
+    let kind: LiveOpKind
+    let phase: LiveOpPhase
+    var icon: String = ""
+    var tintName: String = ""
+    let done: Int
+    let total: Int?
+    var size: CGFloat = 20
+
+    private var fraction: Double {
+        if phase == .done { return 1 }
+        guard let total, total > 0 else { return 0.25 }
+        return min(1, max(0,
+            Double(done) / Double(total)))
+    }
+
+    var body: some View {
+        let tint = LiveOpStyle.tint(
+            kind: kind, phase: phase,
+            tint: tintName)
+        ZStack {
+            Circle()
+                .stroke(tint.opacity(0.25),
+                        lineWidth: 2.5)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(
+                    tint,
+                    style: StrokeStyle(
+                        lineWidth: 2.5,
+                        lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Image(systemName: LiveOpStyle.symbol(
+                kind: kind, phase: phase,
+                icon: icon))
+                .font(.system(size: size * 0.45,
+                              weight: .bold))
+                .foregroundStyle(tint)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 struct MomentLiveOpsWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(
@@ -192,9 +242,8 @@ struct MomentLiveOpsWidget: Widget {
         ) { context in
             // 锁屏 / 横幅呈现：徽章锚 + 标题行
             // （右侧：指纹短记优先、否则计数）+
-            // 步名 + 进度（确定进度走条、一次性
-            // 操作无总数时走不确定条；桥会话无
-            // 进度条，状态词即内容）。
+            // 步名 + 进度（确定进度走条+计数；
+            // 无总数时走不确定条）。
             let a = context.attributes
             let s = context.state
             let tint = LiveOpStyle.tint(
@@ -317,31 +366,35 @@ struct MomentLiveOpsWidget: Widget {
                     .padding(.top, 4)
                 }
             } compactLeading: {
-                Image(systemName: LiveOpStyle.symbol(
+                LiveOpRing(
                     kind: a.opKind, phase: s.phase,
-                    icon: a.opIcon))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(tint)
+                    icon: a.opIcon,
+                    tintName: a.opTint,
+                    done: s.done, total: s.total,
+                    size: 18)
             } compactTrailing: {
                 if let total = s.total, total > 0 {
                     Text("\(s.done)/\(total)")
-                        .font(.caption2.monospacedDigit())
+                        .font(.caption
+                            .weight(.bold)
+                            .monospacedDigit())
                         .foregroundStyle(tint)
                 } else if s.phase != .running {
                     Image(systemName: LiveOpStyle.symbol(
                         kind: a.opKind, phase: s.phase,
                     icon: a.opIcon))
-                        .font(.caption2.weight(.bold))
+                        .font(.caption.weight(.bold))
                         .foregroundStyle(tint)
                 } else {
                     EmptyView()
                 }
             } minimal: {
-                Image(systemName: LiveOpStyle.symbol(
+                LiveOpRing(
                     kind: a.opKind, phase: s.phase,
-                    icon: a.opIcon))
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(tint)
+                    icon: a.opIcon,
+                    tintName: a.opTint,
+                    done: s.done, total: s.total,
+                    size: 20)
             }
             .keylineTint(tint)
         }

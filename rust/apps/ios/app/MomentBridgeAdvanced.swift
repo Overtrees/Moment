@@ -168,19 +168,47 @@ struct BridgeStatusView: View {
         _ op: ContinuedSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                Text(Lang.tf("bridge.adv_running",
-                             ["name": op.title]))
+                Text(op.finished
+                    ? Lang.t(op.success
+                        ? "liveops.done"
+                        : "liveops.failed")
+                        + "：" + op.title
+                    : Lang.tf("bridge.adv_running",
+                              ["name": op.title]))
                     .font(FontFactory.font(
                         size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
-                Button(Lang.t("bridge.adv_cancel")) {
-                    continued.cancelSession(id: op.id)
+                if !op.finished
+                    && op.id != "bridge-task" {
+                    Button(Lang.t("bridge.adv_cancel")) {
+                        continued.cancelSession(
+                            id: op.id)
+                    }
+                    .font(FontFactory.font(
+                        size: f13, weight: .bold))
+                    .foregroundStyle(T.warning)
+                    .bridgeHitTarget()
                 }
-                .font(FontFactory.font(
-                    size: f13, weight: .bold))
-                .foregroundStyle(T.warning)
-                .bridgeHitTarget()
+            }
+            // 进度细节：步名+已完成/已发起计数，
+            // 与实况同账（按次呈现定版）。
+            HStack(spacing: 8) {
+                if !op.detail.isEmpty {
+                    Text(op.detail)
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Text("\(op.done)/\(op.total)")
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular)
+                        .monospacedDigit())
+                    .foregroundStyle(T.textSecondary)
             }
             ProgressView(
                 value: Double(op.done),

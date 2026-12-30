@@ -61,11 +61,17 @@ struct ContinuedCore {
     }
 
     /// 心跳推进：无真实进度源时缓慢推进至 90%
-    /// 封顶，终态才满格——呈现不冒充完成。
+    /// 封顶，终态才满格——呈现不冒充完成。步
+    /// 进认总量比例（每拍约 0.2%）：桥会话总量
+    /// 86400 时固定 +1 仅 0.001%/拍、肉眼恒停
+    /// 初值（2026-12-30 真机照片）；小总量（长
+    /// 操作 100/插件配额）步进恒 1 不变。
     mutating func heartbeat() {
         guard state == .running else { return }
         let cap = total * 9 / 10
-        if done < cap { done += 1 }
+        if done < cap {
+            done = min(cap, done + max(1, total / 500))
+        }
     }
 
     /// 用户取消/系统过期：恰一次迁移，返回是否
@@ -92,11 +98,17 @@ struct ContinuedCore {
     }
 }
 
+/// 按次任务呈现快照：进行中带进度细节
+/// （detail 步名+done/total），完成态短驻提示
+/// 后消退不挂着（finished/success 定格终态）。
 struct ContinuedSnapshot: Identifiable {
     let id: String
     let title: String
+    let detail: String
     let done: Int
     let total: Int
+    let finished: Bool
+    let success: Bool
 }
 
 final class MomentContinuedProcessing:
@@ -124,20 +136,37 @@ final class MomentContinuedProcessing:
         var core: ContinuedCore
         let kind: LiveOpKind
         let title: String
+        /// 实况步名（begin 的 subtitle 定格）：心
+        /// 跳驱动实况更新时沿用，不另造文案。
+        let step: String
+        /// 待命保活会话标记（呈现退场判据认此，
+        /// 不认 bridgeSessionId 时序——终局收口
+        /// 先清 id 后 finish）。
+        var isBridgeSession = false
         var liveId: String?
         var onCancel: (() -> Void)?
         var complete: ((Bool) -> Void)?
         var progressObj: Progress?
         var heartbeat: DispatchWorkItem?
         init(core: ContinuedCore, kind: LiveOpKind,
-             title: String) {
+             title: String, step: String) {
             self.core = core
             self.kind = kind
             self.title = title
+            self.step = step
         }
     }
 
     private var sessions: [String: Session] = [:]
+    /// 完成态短驻快照（按次任务 finish 后留
+    /// 5s 提示再消退，与桥实况静默窗同口径）。
+    private var finishedSnapshots:
+        [String: ContinuedSnapshot] = [:]
+    /// 桥按次任务行（普通调用不登记持续任务，
+    /// 呈现认 LiveOps 调度计数单源转记于此，
+    /// 后台任务页与实况同账）。
+    private var bridgeTask: ContinuedSnapshot?
+    private var bridgeTaskClear: DispatchWorkItem?
     private let lock = NSLock()
     private init() {}
 
@@ -153,7 +182,8 @@ final class MomentContinuedProcessing:
         let id = Self.identifierPrefix
             + UUID().uuidString.lowercased()
         let s = Session(core: ContinuedCore(total: total),
-                        kind: kind, title: title)
+                        kind: kind, title: title,
+                        step: subtitle)
         s.onCancel = onCancel
         lock.lock(); sessions[id] = s; lock.unlock()
         bump()
@@ -192,7 +222,8 @@ final class MomentContinuedProcessing:
             + UUID().uuidString.lowercased()
         let s = Session(
             core: ContinuedCore(total: 86400),
-            kind: .bridge, title: title)
+            kind: .bridge, title: title, step: title)
+        s.isBridgeSession = true
         s.onCancel = { [weak self] in
             self?.clearBridgeSession(id: id)
         }
@@ -365,18 +396,71 @@ final class MomentContinuedProcessing:
         bump()
     }
 
-    /// 带 id 快照：取消动作认会话 id。
+    /// 按次任务快照：桥按次行+进行中持续任务
+    /// +完成短驻。待命保活会话不入行（呈现只
+    /// 认实际任务，2026-12-30 用户定版；保活
+    /// 登记本身不变）。取消动作认会话 id。
     var runningSessions: [ContinuedSnapshot] {
         lock.lock(); defer { lock.unlock() }
-        return sessions
-            .filter { $0.value.core.state == .running }
+        var out: [ContinuedSnapshot] = []
+        if let bridgeTask { out.append(bridgeTask) }
+        out += sessions
+            .filter {
+                !$0.value.isBridgeSession
+                    && $0.value.core.state == .running
+            }
             .map {
                 ContinuedSnapshot(
                     id: $0.key, title: $0.value.title,
+                    detail: $0.value.step,
                     done: $0.value.core.done,
-                    total: $0.value.core.total)
+                    total: $0.value.core.total,
+                    finished: false, success: false)
             }
             .sorted { $0.title < $1.title }
+        out += finishedSnapshots.values
+            .sorted { $0.title < $1.title }
+        return out
+    }
+
+    /// 桥按次任务呈现转记（LiveOps 调度单源）：
+    /// 进行中带计数细节，完成态短驻 5s 后消退
+    /// （与实况静默窗同拍，endBridgeLive 亦清）。
+    func noteBridgeTask(title: String, detail: String,
+                        done: Int, total: Int,
+                        finished: Bool,
+                        success: Bool = true) {
+        lock.lock()
+        bridgeTaskClear?.cancel()
+        bridgeTaskClear = nil
+        bridgeTask = ContinuedSnapshot(
+            id: "bridge-task", title: title,
+            detail: detail, done: done,
+            total: max(total, 1),
+            finished: finished,
+            success: finished && success)
+        lock.unlock()
+        bump()
+        if finished {
+            let work = DispatchWorkItem { [weak self] in
+                self?.clearBridgeTask()
+            }
+            lock.lock()
+            bridgeTaskClear = work
+            lock.unlock()
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 5, execute: work)
+        }
+    }
+
+    func clearBridgeTask() {
+        lock.lock()
+        bridgeTaskClear?.cancel()
+        bridgeTaskClear = nil
+        let had = bridgeTask != nil
+        bridgeTask = nil
+        lock.unlock()
+        if had { bump() }
     }
     /// 用户在高级页取消：走 expire 单点，
     /// 与系统取消同路恰一次。
@@ -396,9 +480,22 @@ final class MomentContinuedProcessing:
             s.core.heartbeat()
             let d = s.core.done, t = s.core.total
             let prog = s.progressObj
+            let liveId = s.liveId, step = s.step
             self.lock.unlock()
             prog?.completedUnitCount = Int64(d)
-            _ = t
+            // 实况同拍驱动：心跳只写系统 Progress
+            // 不调 LiveOps.update 时，灵动岛/锁屏
+            // done 恒停 0（2026-12-30 真机报）。
+            // 5s 节流合并在 LiveOps 内，心跳 2s
+            // 调用只留最新帧。桥会话 liveId 为
+            // nil 恒空转（不另起实况口径不变）。
+            MomentLiveOps.shared.update(
+                id: liveId, step: step, done: d,
+                total: t)
+            // 行内进度认 revision 刷新：心跳不 bump
+            // 则 SwiftUI 快照恒停初值（系统面已动、
+            // app 内不动，2026-12-30 真机照片）。
+            self.bump()
             self.startHeartbeat(id: id)
         }
         lock.lock()
@@ -421,6 +518,23 @@ final class MomentContinuedProcessing:
         let complete = s.complete
         let title = s.title
         sessions[id] = nil
+        // 完成态短驻提示（待命会话除外）：5s 后
+        // 消退不挂着，下次任务同理调起新行。
+        if !s.isBridgeSession {
+            finishedSnapshots[id] = ContinuedSnapshot(
+                id: id, title: title, detail: step,
+                done: s.core.done,
+                total: s.core.total,
+                finished: true, success: ok)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 5) { [weak self] in
+                guard let self else { return }
+                self.lock.lock()
+                self.finishedSnapshots[id] = nil
+                self.lock.unlock()
+                self.bump()
+            }
+        }
         lock.unlock()
         if let complete {
             complete(ok)
@@ -437,7 +551,12 @@ final class MomentContinuedProcessing:
             "CONTINUED finish id="
             + "\(String(id.suffix(8))) ok=\(ok) "
             + "src=continued")
-        notifyIfBackground(title: title, ok: ok)
+        // 待命会话过期/收口非任务终局：不发完成
+        // /失败通知（误读任务失败根源），回前台
+        // 由协调器补登记。
+        if !s.isBridgeSession {
+            notifyIfBackground(title: title, ok: ok)
+        }
         bump()
     }
 

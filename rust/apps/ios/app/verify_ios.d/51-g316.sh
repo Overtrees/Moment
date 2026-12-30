@@ -88,6 +88,54 @@ checks = {
       and "CONTINUED bridge-session begin" in cont
       and open("MomentBridge.swift").read()
           .count("bridgeLinkChanged") >= 3,
+  # 心跳进度可见：步进认总量比例、每拍占比
+  # ≥0.1%（负对照：86400 总量固定 +1 的
+  # 0.001%/拍恒停初值即红）+心跳 bump 刷
+  # 新行内快照（负对照：只写系统 Progress
+  # 不 bump，app 内进度恒停初值即红）
+  "heartbeat_visible":
+      __import__("re").search(
+          r"done = min\(cap, done \+ max\(1, "
+          r"total / (\d+)\)\)", cont) is not None
+      and 1 / int(__import__("re").search(
+          r"done = min\(cap, done \+ max\(1, "
+          r"total / (\d+)\)\)", cont).group(1))
+          >= 0.001
+      and "self.bump()" in cont.split(
+          "func startHeartbeat")[1].split(
+          "func finish")[0]
+      # 实况同拍：心跳段须调 LiveOps.update
+      # 携 done/total（负对照：只写系统
+      # Progress，灵动岛/锁屏 done 恒 0 即红）
+      and "MomentLiveOps.shared.update(" in
+          cont.split("func startHeartbeat")[1]
+              .split("func finish")[0],
+  # 按次呈现定版：待命会话不入任务行、完成
+  # 短驻、桥按次行转记（负对照：会话行挂着
+  # 或完成即消失无提示即红）
+  "per_task_presentation":
+      "!$0.value.isBridgeSession" in cont
+      and "finishedSnapshots" in cont
+      and "func noteBridgeTask" in cont
+      and "func clearBridgeTask" in cont
+      and "noteBridgeTask" in open(
+          "MomentLiveOps.swift").read(),
+  # 失败态整替：清扫不闪失败、待命过期不发
+  # 失败通知、失败短驻（负对照：aborted 清扫
+  # /会话失败通知/失败留 600s 即红）
+  "failure_presentation":
+      "result: .aborted" not in open(
+          "MomentLiveOps.swift").read()
+      and "if !s.isBridgeSession" in cont
+      and "bridgeScheduler.isFailed" in open(
+          "MomentLiveOps.swift").read(),
+  # 灵动岛黑圆适配：compact/minimal 认进度环
+  # （负对照：黑圆内仅小图标无进度即红）
+  "island_ring":
+      open("MomentLiveOpsWidget.swift").read()
+          .count("LiveOpRing(") >= 2
+      and ".trim(from: 0, to: fraction)" in open(
+          "MomentLiveOpsWidget.swift").read(),
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

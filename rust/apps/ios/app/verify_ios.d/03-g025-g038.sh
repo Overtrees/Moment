@@ -2579,7 +2579,7 @@ fi
 SEG38A=$(awk '/func setState/,/^    }/' "$BRIDGEALL")
 SEG38B=$(awk '/func dispatch/,/let ctx/' "$BTOOLSALL")
 if census @e SEG38A "$SEG38A" 'bridgeSessionEnded()' =1 @e SEG38B "$SEG38B" 'bridgeWorkBegan' =1 \
-   'bridgeWorkEnded()' =1 \
+   'bridgeWorkEnded(' =1 \
    && [ "$(grep -c 'syncBridgeLive(' "$BRIDGEALL" "$LIVEOPS" | awk -F: '{s+=$2} END {print s}')" = 0 ]; then
   ok "B38-3 桥实况起落单点（终局收口 + 分发入出钩子 + 旧收敛零残留）"
 else

@@ -1988,6 +1988,11 @@ check(s.workEnded(now: t0) == .none
 check(s.workEnded(now: t0) == .none
       && s.lastWorkEndAt == t0,
       "last end opens window")
+// 按次进度细节+完成态：计数 2/2、归零完成
+// 态在位（负对照：无计数/完成态恒挂运行即红）
+check(s.begun == 2 && s.completed == 2
+      && s.isCompleted,
+      "per-task counts and completed state")
 // 窗前 tick 不收口；窗到收口恰一次
 check(s.tick(now: t0.addingTimeInterval(4.9))
       == .none, "tick before window none")
@@ -1997,6 +2002,24 @@ check(s.tick(now: t0.addingTimeInterval(5.0))
 check(s.tick(now: t0.addingTimeInterval(6.0))
       == .none, "end exactly once")
 check(!s.active, "inactive after end")
+// 完成不挂着+下次同理调起：消退计数清零，
+// 下次任务重新 start 且计数自 1 起
+check(s.begun == 0 && s.completed == 0
+      && !s.isCompleted,
+      "counts reset after dismissal")
+check(s.workBegan(label: "app_state")
+      == .start(trigger: "app_state")
+      && s.begun == 1 && s.completed == 0,
+      "next task re-starts presentation")
+// 失败态：失败计数入账、归零 isFailed、消退
+// 清零（负对照：失败冒充完成/常驻即红）
+_ = s.workEnded(now: t0, success: false)
+check(s.failed == 1 && s.isFailed
+      && s.isCompleted,
+      "failed state counted")
+_ = s.tick(now: t0.addingTimeInterval(5.0))
+check(s.failed == 0 && !s.isFailed,
+      "failed state dismisses")
 
 // 突发串合并：结束后窗内再来工作 → refresh
 // （不重建），再结束重新起窗

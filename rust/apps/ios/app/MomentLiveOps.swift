@@ -31,7 +31,7 @@ import UserNotifications
 //
 // 节制口径（§5.5）：步进更新最小间隔 5s、间隔内只留
 // 最新一帧；终态与 phase 翻转不节流；staleDate =
-// start +10min；成功 15s 消退、失败留 10min。
+// start +10min；完成/失败同 15s 短驻消退。
 // Diag 五式：OPS live start/update/end/skip/grace。
 
 enum LiveOpResult {
@@ -293,8 +293,8 @@ final class MomentLiveOps {
             + (frame.total.map(String.init) ?? "-"))
     }
 
-    /// 终态收口（不节流）：成功 15s 消退、失败留
-    /// 10min（§5.5 结束策略）。linger 非空时覆盖
+    /// 终态收口（不节流）：完成/失败同 15s 短驻
+    /// 消退不挂着。linger 非空时覆盖
     /// 消退时长。immediate 时以 .immediate 即刻
     /// 消退（桥实况收口专用：end 后系统默认口径
     /// 可把终态滞留至多 4h，用户「停调后数秒内
@@ -318,9 +318,11 @@ final class MomentLiveOps {
             immediate ? .immediate
             : linger.map {
                 .after(Date().addingTimeInterval($0))
-            } ?? (result == .ok
-            ? .after(Date().addingTimeInterval(15))
-            : .after(Date().addingTimeInterval(600)))
+            } ?? .after(
+                // 完成/失败同短驻消退不挂着
+                // （2026-12-30 定版；原失败留
+                // 10min 读作任务失败常驻）。
+                Date().addingTimeInterval(15))
         Task {
             for activity in Activity<
                 OpsActivityAttributes
@@ -473,11 +475,18 @@ final class MomentLiveOps {
         case .start:
             stopBridgeIdleTimer()
             bridgeLiveStep = label
+            // 按次呈现：进度细节认调度计数
+            // （已完成/已发起），不认待命会话。
             if let id = start(
                 kind: .bridge, title: title,
-                step: label, total: nil,
+                step: label,
+                total: bridgeScheduler.begun,
                 detail: detail) {
                 bridgeLiveId = id
+                update(id: id, step: label,
+                       done: bridgeScheduler.completed,
+                       total: bridgeScheduler.begun,
+                       phase: .running)
                 DiagLog.shared.log(.info,
                     "BRIDGE live start tool=\(label)")
                 DiagLog.shared.flushNow()
@@ -492,23 +501,59 @@ final class MomentLiveOps {
         case .refresh:
             bridgeLiveStep = label
             update(id: bridgeLiveId, step: label,
-                   done: 0, total: nil, phase: .running)
+                   done: bridgeScheduler.completed,
+                   total: bridgeScheduler.begun,
+                   phase: .running)
         case .none, .end:
             break
         }
+        MomentContinuedProcessing.shared
+            .noteBridgeTask(
+                title: title, detail: label,
+                done: bridgeScheduler.completed,
+                total: bridgeScheduler.begun,
+                finished: false)
     }
 
     /// 工作结束（三源单点出口）：只记账不收口；
     /// 在飞归零且活动在位时起 1s tick 巡检静默
     /// 窗（突发工作串的间隙在窗内合并）。
-    func bridgeWorkEnded() {
+    func bridgeWorkEnded(success: Bool = true) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
-                self?.bridgeWorkEnded()
+                self?.bridgeWorkEnded(success: success)
             }
             return
         }
-        _ = bridgeScheduler.workEnded(now: Date())
+        _ = bridgeScheduler.workEnded(
+            now: Date(), success: success)
+        // 按次进度/完成态：部分结束刷计数，归零
+        // 转完成/失败态提示（phase 翻转不节流），
+        // 静默窗到期消退不挂着；下次同理调起。
+        let terminal = bridgeScheduler.isCompleted
+        update(
+            id: bridgeLiveId,
+            step: terminal
+                ? Lang.t(bridgeScheduler.isFailed
+                    ? "liveops.failed" : "liveops.done")
+                : bridgeLiveStep,
+            done: bridgeScheduler.completed,
+            total: bridgeScheduler.begun,
+            phase: terminal
+                ? (bridgeScheduler.isFailed
+                    ? .failed : .done)
+                : .running)
+        MomentContinuedProcessing.shared
+            .noteBridgeTask(
+                title: Lang.t(
+                    "liveops.bridge_session"),
+                detail: bridgeLiveStep,
+                done: bridgeScheduler.completed,
+                total: bridgeScheduler.begun,
+                finished: bridgeScheduler
+                    .inFlight == 0
+                    && bridgeScheduler.completed > 0,
+                success: !bridgeScheduler.isFailed)
         if bridgeScheduler.active,
            bridgeScheduler.inFlight == 0 {
             startBridgeIdleTimerIfNeeded()
@@ -525,9 +570,11 @@ final class MomentLiveOps {
             }
             return
         }
+        let failed = bridgeScheduler.failed > 0
         if case .end(let reason) =
             bridgeScheduler.sessionEnded() {
-            endBridgeLive(reason: reason)
+            endBridgeLive(reason: reason,
+                          failed: failed)
         }
     }
 
@@ -546,9 +593,11 @@ final class MomentLiveOps {
     }
 
     private func bridgeIdleTick() {
+        let failed = bridgeScheduler.failed > 0
         if case .end(let reason) =
             bridgeScheduler.tick(now: Date()) {
-            endBridgeLive(reason: reason)
+            endBridgeLive(reason: reason,
+                          failed: failed)
         } else if !bridgeScheduler.active {
             stopBridgeIdleTimer()
         }
@@ -558,12 +607,18 @@ final class MomentLiveOps {
     /// 后终态默认可滞留至多 4h 的系统口径），
     /// Diag 记原因并 flushNow 出节流面。
     private func endBridgeLive(
-        reason: BridgeLiveEndReason) {
+        reason: BridgeLiveEndReason,
+        failed: Bool = false) {
         stopBridgeIdleTimer()
         let id = bridgeLiveId
         bridgeLiveId = nil
-        end(id: id, result: .ok,
-            step: bridgeLiveStep, immediate: true)
+        MomentContinuedProcessing.shared
+            .clearBridgeTask()
+        end(id: id,
+            result: failed ? .failed : .ok,
+            step: Lang.t(failed
+                ? "liveops.failed" : "liveops.done"),
+            immediate: true)
         DiagLog.shared.log(.info,
             "BRIDGE live end reason=\(reason.rawValue)")
         DiagLog.shared.flushNow()
@@ -599,7 +654,10 @@ final class MomentLiveOps {
                     lastSentState: nil, pending: nil,
                     flushWork: nil)
             }
-            end(id: id, result: .aborted, step: "",
+            // 启动清扫遗留非任务失败：完成态即刻
+            // 消退，不闪失败相位（重进误读根源）。
+            end(id: id, result: .ok,
+                step: Lang.t("liveops.done"),
                 immediate: true)
             DiagLog.shared.log(.info,
                 "BRIDGE live end reason=sweep")
