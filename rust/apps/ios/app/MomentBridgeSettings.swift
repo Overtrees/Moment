@@ -504,7 +504,7 @@ struct BridgeSettingsView: View {
             .frame(height: 0.5)
             .padding(.horizontal, 16)
     }
-    /// AI 权限卡 D 方案：2×2 状态词+除外小字。
+    /// AI 权限卡 D 方案：2×2 圆勾+除外小字。
     private var permissionGrid: some View {
         VStack(alignment: .leading, spacing: 12) {
             // 未配对空态常驻；配对调整钮在底行。
@@ -590,16 +590,8 @@ struct BridgeSettingsView: View {
                     .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 4)
-            HStack(spacing: 6) {
-                Text(Lang.t(granted ? "bridge.scope_on"
-                    : "bridge.scope_off"))
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(granted
-                        ? T.success : T.textSecondary)
-                    .lineLimit(1)
-                PermGrantCheck(granted: granted)
-            }
+            // 状态只认圆勾，不加状态词（21:04）。
+            PermGrantCheck(granted: granted)
         }
         .frame(maxWidth: .infinity, minHeight: 64,
                alignment: .leading)
