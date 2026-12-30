@@ -203,6 +203,24 @@ enum TodoGeom {
         font.lineHeight * (multiple - 1)
             + (font.ascender - font.descender) / 2
     }
+
+    /// 待办标记附件 bounds.y（B 面 MD 单
+    /// 宿主 compileList 附件面，2026-12-30
+    /// 301 真机文本下沉根治）：附件与正文
+    /// 共基线，圆心须锚首行字形中心（同
+    /// 上规范，多行亦锚首行不锚整段）。
+    /// 字形中心在基线之上 (asc+desc)/2
+    /// （desc 为负），附件高 icon、圆心在
+    /// 图中心，故 bounds.y = 字形中心 −
+    /// icon/2。旧账 y=−descender 把附件底
+    /// 抬到基线之上 |desc|，圆心高出字形
+    /// 中心约 icon/2−asc/2+|desc|/2 ≈ 9pt，
+    /// 文本相对图标下沉。
+    static func markerAttachmentY(
+        font: UIFont) -> CGFloat {
+        (font.ascender + font.descender) / 2
+            - icon / 2
+    }
 }
 
 /// 图标令牌六档（图标令牌批，用户 2026-12-26

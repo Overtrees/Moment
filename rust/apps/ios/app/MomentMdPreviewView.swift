@@ -857,7 +857,13 @@ enum MdSingleHost {
                     .todoMarker(checked: checked, dark: ctx.dark)
                 let att = NSTextAttachment()
                 att.image = marker.image
-                att.bounds = CGRect( x: 0, y: -base.descender,
+                // 圆心锚首行字形中心认
+                // TodoGeom 单源（旧
+                // y=−descender 圆心高约
+                // 9pt、文本下沉，301 真机）。
+                att.bounds = CGRect( x: 0,
+                    y: TodoGeom.markerAttachmentY(
+                        font: base),
                     width: marker.size.width,
                     height: marker.size.height)
                 seg.attr.append(NSAttributedString( attachment: att))

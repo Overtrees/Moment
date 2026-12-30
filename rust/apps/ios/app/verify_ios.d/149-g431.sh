@@ -15,6 +15,9 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 prev = code("MomentMdPreviewView.swift")
 bridge = code("MomentBridgeSettingsTools.swift")
+icons = code("MomentIcons.swift")
+mdviews = code("MomentMdBlockViews.swift")
+blockrow = code("MomentEditorBlockRow.swift")
 
 # ── 行为模型：分型回退 ──
 # 镜像 MdSingleHost.compileRaw：原生
@@ -85,10 +88,45 @@ tab_ok = (tab_after(True) is False
 tab_neg = any(True != tab_after(c)
               for c in (True, False, None))
 
+# ── 行为模型：待办圆心锚首行字形中心 ──
+# 规范 2026-12-09 d8c16b2b：单行圆心=
+# 文本字形中心，多行锚首行不锚整段。
+# 附件面与正文共基线：字形中心在基线
+# 上 (asc+desc)/2（desc<0），附件圆心
+# = bounds.y + icon/2，须逐值相等。
+# 负对照：旧 y=-descender 圆心高出约
+# 9pt（301 真机文本下沉）必异。
+def marker_center(asc, desc, icon, y):
+    return y + icon / 2
+def glyph_center(asc, desc):
+    return (asc + desc) / 2
+align_ok = all(
+    abs(marker_center(a, d, i,
+                      glyph_center(a, d) - i / 2)
+        - glyph_center(a, d)) < 1e-9
+    for a, d, i in [(17.0, -4.0, 22.0),
+                    (20.0, -5.0, 22.0),
+                    (14.0, -3.5, 22.0)])
+align_neg = all(
+    marker_center(a, d, i, -d)
+    - glyph_center(a, d) > 5
+    for a, d, i in [(17.0, -4.0, 22.0),
+                    (20.0, -5.0, 22.0)])
+
 checks = [
     fb_ok and fb_neg and tap_ok and tap_neg,
     tab_ok and tab_neg
     and "if checked == nil {" in prev,
+    # 圆心对齐三面一致：B 附件面认
+    # TodoGeom.markerAttachmentY 单源、
+    # 旧 -descender 账零残留；SwiftUI
+    # 两面认 firstLineCenterOffset 同规范
+    align_ok and align_neg
+    and "markerAttachmentY" in icons
+    and "TodoGeom.markerAttachmentY(" in prev
+    and "-base.descender" not in prev
+    and "firstLineCenterOffset" in mdviews
+    and "firstLineCenterOffset" in blockrow,
     # 开关默认关：键单源 + @AppStorage
     # 默认 false + 量帧臂优先于本开关
     '"moment.mdSingleHost"' in prev
