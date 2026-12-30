@@ -21,6 +21,7 @@ menus = code("MomentEditorMenus.swift")
 text = code("MomentEditorText.swift")
 runview = code("MomentEditorRunView.swift")
 follow = code("MomentEditorCaretFollow.swift")
+bridge = code("MomentBridgeSettingsTools.swift")
 def decide(gate, kind, eligible):
     if not gate:
         return "none"
@@ -126,6 +127,16 @@ checks = [
     all(height_cells),
     all(full),
     all(not all(legs(*m)) for m in mutants),
+    # 桥白名单入册：注册表+case 认
+    # EditorAccessoryGate 单源（负对照：
+    # 键改名即不在注册表必异）
+    '"moment.editorAccessoryProto",' in bridge
+    and 'case "moment.editorAccessoryProto":'
+        in bridge
+    and "EditorAccessoryGate.set(value)" in bridge
+    and '"moment.editorAccessoryProto",'
+        not in bridge.replace(
+            "moment.editorAccessoryProto", "x"),
     len(open("MomentEditorMdBar.swift")
         .read().split("\n")) <= 1001,
 ]

@@ -105,7 +105,11 @@ enum BridgeSettingsTools {
     /// 系统整替：零写正式化/删下扩/全选
     /// 系统，默认关）+
     /// moment.statusBarDataFirst（E 线状态栏
-    /// 数据判定优先，默认关）。各键认现行
+    /// 数据判定优先，默认关）+
+    /// moment.mdSingleHost（B 线 MD 预览
+    /// 单宿主，默认关）+
+    /// moment.editorAccessoryProto（G 线
+    /// accessory 化，默认关）。各键认现行
     /// 真源写点。
     static let toggleRegistry: Set<String> = [
         "diagAutodel",
@@ -123,6 +127,8 @@ enum BridgeSettingsTools {
         "moment.systemUndoGestureProto",
         "moment.systemBehaviorProto",
         "moment.statusBarDataFirst",
+        "moment.mdSingleHost",
+        "moment.editorAccessoryProto",
     ]
 
     static func setToggle(
@@ -173,7 +179,9 @@ enum BridgeSettingsTools {
                 + "moment.composeZeroWriteProto, "
                 + "moment.systemUndoGestureProto, "
                 + "moment.systemBehaviorProto, "
-                + "moment.statusBarDataFirst)"))
+                + "moment.statusBarDataFirst, "
+                + "moment.mdSingleHost, "
+                + "moment.editorAccessoryProto)"))
         }
         switch key {
         case "diagAutodel":
@@ -285,10 +293,6 @@ enum BridgeSettingsTools {
             ComposeZeroWriteGate.set(intValue ?? 0)
         case "moment.systemUndoGestureProto":
             SystemUndoGestureGate.set(value)
-        case "moment.systemBehaviorProto":
-            // D 线系统整替认 SystemBehavior
-            // Gate 单源，@AppStorage 整树重建。
-            SystemBehaviorGate.set(value)
         case "moment.statusBarDataFirst":
             // E 线状态栏数据判定优先认
             // StatusBarDataFirstGate.key 单源，
@@ -301,6 +305,24 @@ enum BridgeSettingsTools {
                 "STATUSBAR datafirst toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
+        case "moment.systemBehaviorProto":
+            // D 线系统整替认 SystemBehavior
+            // Gate 单源，@AppStorage 整树重建。
+            SystemBehaviorGate.set(value)
+        case "moment.mdSingleHost":
+            // B 线 MD 预览单宿主认
+            // MdSingleHostGate.key 单源，
+            // @AppStorage 观察切承载。
+            MdSingleHostGate.set(value)
+            DiagLog.shared.log(.info,
+                "SINGLEHOST md-preview toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.editorAccessoryProto":
+            // G 线 accessory 化认
+            // EditorAccessoryGate.key 单源，
+            // 写者行在 Gate.set 内同收口。
+            EditorAccessoryGate.set(value)
         default: // diagTrace
             // 认 DiagLog.setTraceEnabled 单点
             // （内存缓存+偏好+决策行同收口）。

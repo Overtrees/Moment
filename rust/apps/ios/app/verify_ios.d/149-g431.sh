@@ -14,6 +14,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 prev = code("MomentMdPreviewView.swift")
+bridge = code("MomentBridgeSettingsTools.swift")
 
 # ── 行为模型：分型回退 ──
 # 镜像 MdSingleHost.compileRaw：原生
@@ -109,6 +110,15 @@ checks = [
     # 签名缓存上限整清 + 公式版本失效
     "cache.count > 96" in prev
     and "cacheMathVersion" in prev,
+    # 桥白名单入册：注册表+case 认
+    # MdSingleHostGate 单源（负对照：
+    # 键改名即不在注册表必异）
+    '"moment.mdSingleHost",' in bridge
+    and 'case "moment.mdSingleHost":' in bridge
+    and "MdSingleHostGate.set(value)" in bridge
+    and '"moment.mdSingleHost",'
+        not in bridge.replace(
+            "moment.mdSingleHost", "x"),
     # 单文件 ≤1000 行
     len(open("MomentMdPreviewView.swift")
         .read().split("\n")) <= 1001,
