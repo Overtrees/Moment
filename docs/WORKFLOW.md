@@ -295,7 +295,12 @@ bash rust/apps/ios/tools/doctor_ios_native.sh
   hook 对 agent 不触发，`scripts/git-hooks/pre-commit`
   只拦普通 shell），回退形态提交（树与祖先逐字相同、
   或删除 >40 文件且净删 >3000 行无 `[mass-delete-ok]`
-  标记）在 CI 红。陈旧 worktree 定期清：已合入且
+  标记）在 CI 红。有意 revert 豁免须三证齐（信息明示
+  `revert <哈希>`、该提交为祖先、本树==其父树且 diff
+  ==其反向 diff），冒称 revert 与非 revert 反向暂存
+  仍红，行为锁 `scripts/worktree_guard_test.sh` 随 CI
+  守卫步同跑（2026-12-30 301 回退链假红根治）。陈旧
+  worktree 定期清：已合入且
   干净且无在跑线即 `git worktree remove`（分支保留），
   未合入或 dirty 的只登记不删。
 - **改坏单向恢复后根治**：某批改动改坏既有

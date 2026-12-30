@@ -22,6 +22,7 @@ on:
       - 'scripts/verify_docs.sh'
       - 'scripts/verify_gate_hygiene.py'
       - 'scripts/worktree_guard.sh'
+      - 'scripts/worktree_guard_test.sh'
       - 'scripts/gen_docs_index.py'
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
@@ -48,6 +49,7 @@ on:
       - 'scripts/verify_docs.sh'
       - 'scripts/verify_gate_hygiene.py'
       - 'scripts/worktree_guard.sh'
+      - 'scripts/worktree_guard_test.sh'
       - 'scripts/gen_docs_index.py'
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
@@ -125,6 +127,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
+          bash scripts/worktree_guard_test.sh
           if [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE" 2>/dev/null; then
             bash scripts/worktree_guard.sh ci "$BEFORE..HEAD"
           else

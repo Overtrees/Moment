@@ -16,12 +16,40 @@
 #              [mass-delete-ok] 标记，即红。agent 运行时注入
 #              core.hooksPath=/dev/null 使本地 hook 对 agent 不触发，
 #              CI 步是不可绕的后盾，hook 只拦普通 shell。
+# 有意 revert 豁免（2026-12-30 301 回退链假红根治）：回退到祖先
+# 形态本身不是污染，污染是无意。豁免须三证齐：提交信息明示
+# revert <哈希>（含 git 默认 This reverts commit <哈希>）、该哈希
+# 解析为本笔之前已在历史中的提交、本笔树逐字等于被 revert 提交
+# 的父树且本笔 diff 逐字等于该提交的反向 diff（patch-id 对账，
+# 多删/少删文件冒称 revert 过不了）。只写 revert 词、哈希不存在/
+# 非祖先、或树/diff 与所称不符一律不豁免，仍红。pre-commit
+# 同判据认 git revert 写入的 MERGE_MSG；check 无提交信息不豁免。
 set -u
 MODE="${1:-check}"
 MAX_DEL_FILES=40
 MAX_NET_DEL=3000
 
 common_dir() { git rev-parse --git-common-dir 2>/dev/null; }
+
+# 有意 revert 三证：$1 提交信息 $2 本笔/暂存树 $3 祖先判定基线
+# （ci 传 $c^、pre-commit 传 HEAD）。任一候选哈希全证成立即豁免。
+verified_revert() {
+  local msg="$1" tree="$2" base="$3" cand target parent_tree actual expect
+  actual=$(git diff --binary "$base" "$tree" 2>/dev/null \
+    | git patch-id --stable 2>/dev/null | cut -d' ' -f1)
+  [ -n "$actual" ] || return 1
+  for cand in $(printf '%s' "$msg" | grep -i 'revert' \
+      | grep -oiE '\b[0-9a-f]{7,40}\b'); do
+    target=$(git rev-parse --verify --quiet "$cand^{commit}" 2>/dev/null) || continue
+    git merge-base --is-ancestor "$target" "$base" 2>/dev/null || continue
+    parent_tree=$(git rev-parse --verify --quiet "$target^^{tree}" 2>/dev/null) || continue
+    [ "$tree" = "$parent_tree" ] || continue
+    expect=$(git diff --binary "$target" "$target^" 2>/dev/null \
+      | git patch-id --stable 2>/dev/null | cut -d' ' -f1)
+    [ "$actual" = "$expect" ] && return 0
+  done
+  return 1
+}
 
 # 暂存是否呈回退形态：输出原因或空
 staged_revert_reason() {
@@ -61,6 +89,16 @@ pre-commit)
   fi
   if [ "${MOMENT_ALLOW_MASS_DELETE:-}" != "1" ]; then
     reason=$(staged_revert_reason)
+    # git revert 进行中：MERGE_MSG 明示 revert 且暂存树==被
+    # revert 提交父树，三证齐放行（判据与 ci 同源）。
+    if [ -n "$reason" ]; then
+      git_dir=$(git rev-parse --git-dir 2>/dev/null)
+      if [ -f "$git_dir/MERGE_MSG" ] \
+          && verified_revert "$(cat "$git_dir/MERGE_MSG")" \
+               "$(git write-tree 2>/dev/null)" HEAD; then
+        reason=""
+      fi
+    fi
     if [ -n "$reason" ]; then
       echo "worktree_guard: $reason，疑似污染暂存，拒绝提交。合法大批清理设 MOMENT_ALLOW_MASS_DELETE=1 并在提交信息说明。" >&2
       exit 1
@@ -110,6 +148,9 @@ ci)
     del=$(git diff-tree --no-commit-id --diff-filter=D --name-only -r "$c" | wc -l | tr -d ' ')
     net=$(git diff-tree --no-commit-id --numstat -r "$c" | awk '{a+=$1; d+=$2} END{print d-a}')
     case "$msg" in *"[mass-delete-ok]"*) continue ;; esac
+    # 有意 revert 三证齐豁免（树等祖先与大批删除两判据同免：
+    # 真 revert 大提交必然大批删除，父树逐字相等即意图实证）。
+    if verified_revert "$msg" "$tree" "$c^"; then continue; fi
     if [ -n "$anc" ]; then
       echo "worktree_guard ci: $c 树与祖先 $anc 逐字相同，疑似污染暂存误提交" >&2; fail=1
     elif [ "$del" -gt "$MAX_DEL_FILES" ] && [ "${net:-0}" -gt "$MAX_NET_DEL" ]; then
