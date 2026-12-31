@@ -418,7 +418,6 @@
   "export.pdf_detail": "固定版式，列印存檔",
   "export.pdf_note": "PDF 會開啟瀏覽器列印視窗，可在其中儲存為 PDF。",
   "export.pdf_file_note": "PDF 將產生檔案，可透過分享儲存或列印。",
-  "export.pdf_blocked": "瀏覽器阻止了 PDF 導出視窗，請允許彈出視窗後重試。",
   "export.pdf_failed": "PDF 導出失敗，請重試。",
   "export.title": "匯出筆記",
   "export.card": "內容卡",

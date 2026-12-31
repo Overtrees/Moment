@@ -2662,7 +2662,8 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 40},
        "styles/panels.css": {B: 24, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
+       "src/settings.rs": {}, "src/editor/export.rs": {B: 12},  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
+       "src/plugin_host.rs": {B: 1}}  # 扩展加载壳标题粗体一处入册（2026-12-31 首点即时壳）
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -6038,8 +6039,11 @@ if "break-inside:avoid" not in seg or "Math.min(h, maxH)" not in seg: bad("超�
 if "mn-print-fit" not in seg or "Math.min(1, w.innerWidth / 816)" not in seg: bad("预览等比缩放适配缺失（移动视口右溢裁切回归）")
 if "transform:none!important" not in seg or "height:auto!important" not in seg: bad("打印面摘除预览缩放缺失（612pt 口径漂移）")
 if "querySelectorAll('.moment-export-shell')" not in seg: bad("合并分段多 shell 未同钉 816")
-if lay.count("print_onepage_js") != 1 or lst.count("print_onepage_js") != 1: bad("单篇/多选打印消费方未全走单点")
+if lay.count("print_onepage_js(") != 1 or lst.count("print_onepage_js(") != 1: bad("单篇/多选打印消费方未全走单点")
 if "w.print()" in lay or "w.print()" in lst: bad("旧直打残留")
+# 同页 iframe 承载（2026-12-31 整替 window.open 打印窗：内置浏览器拦弹窗无路）
+if "mn-print-frame" not in seg or "contentWindow" not in seg: bad("同页打印帧承载缺失")
+if "window.open" in seg or "__mnPrintWin" in exp or "__mnPrintWin" in lay or "__mnPrintWin" in lst: bad("弹窗打印窗残留")
 if not fail: print(f"✓ §73b PDF 单长页：注入单点+上限 {_maxh.group(1) if _maxh else '?'}+超限块边界分割+双消费方")
 sys.exit(1 if fail else 0)
 PYEOF

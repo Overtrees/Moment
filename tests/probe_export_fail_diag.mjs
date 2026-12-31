@@ -1,7 +1,8 @@
 // 专用探针：Web PDF/导出失败决策支（诊断残 gap S3，
 // plan_diag_gap_bridge_web_dd211_20261206 §三 S3）。
 // 受控激发并断言 Diag（localStorage moment_diag_v1）：
-//  ① 负对照：成功开窗写入路径不得出现 blocked/gone/
+//  ① 负对照：弹窗全拦成功同页打印不得出现失败前缀；
+//  ②③④ 帧承载不可用受控激发记行（2026-12-31 整替弹窗链）
 // 用法：node probe_export_fail_diag.mjs [baseURL]
 import { chromium } from 'playwright-core';
 import { makeChecker } from './lib/harness.mjs';
@@ -30,10 +31,15 @@ async function waitDiag(page, pred, timeout = 20000) {
 }
 
 const FAIL_EDIT = [
-  'export pdf blocked by popup blocker',
-  'export pdf window gone before write',
-  'export pdf collect failed, window closed',
+  'export pdf frame unavailable',
+  'export pdf collect failed',
 ];
+const sabotageFrame = () => {
+  const orig = document.createElement.bind(document);
+  document.createElement = (tag, opts) =>
+    String(tag).toLowerCase() === 'iframe'
+      ? orig('div', opts) : orig(tag, opts);
+};
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const rows = (page) => page.locator('.swipe-wrapper:has(.swipe-actions)');
@@ -115,126 +121,65 @@ async function multiExportPdf(page) {
   await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
   const page = await ctx.newPage();
   await page.addInitScript(() => {
-    window.__seq = [];
-    window.open = () => {
-      window.__seq.push('open');
-      return {
-        closed: false,
-        focus() {},
-        print() { window.__seq.push('print'); },
-        document: {
-          open() { window.__seq.push('doc.open'); },
-          write() { window.__seq.push('write'); },
-          close() { window.__seq.push('doc.close'); },
-          images: [],
-        },
-      };
-    };
+    window.open = () => null;
+    window.__printed = 0;
+    new MutationObserver((recs) => {
+      for (const r of recs) for (const n of r.addedNodes) {
+        if (n && n.id === 'mn-print-frame') {
+          n.contentWindow.print = () => { window.__printed++; };
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
   });
   await readyHome(page);
   const before = await diagLines(page);
   await openEditorExportPdf(page);
   const lines = await waitDiag(page, (l) =>
-    l.some((x) => x.includes('export pdf window opened') || x.includes('export pdf doc') || x.includes('export pdf blocked')),
+    l.some((x) => x.includes('export pdf ok') || x.includes('export pdf frame unavailable')),
   20000);
   const fresh = lines.filter((x) => !before.includes(x));
-  ok('NEG 成功路径无编辑页失败前缀', !FAIL_EDIT.some((p) => fresh.some((x) => x.includes(p))),
+  ok('NEG 弹窗全拦成功路径无编辑页失败前缀', !FAIL_EDIT.some((p) => fresh.some((x) => x.includes(p))),
     fresh.filter((x) => FAIL_EDIT.some((p) => x.includes(p))).join(' | '));
-  ok('NEG 成功路径见到开窗或 doc 行',
-    fresh.some((x) => x.includes('export pdf window opened') || x.includes('export pdf doc')),
+  ok('NEG 成功路径见到 ok 行且帧已打印',
+    fresh.some((x) => x.includes('export pdf ok'))
+      && await page.evaluate(() => window.__printed > 0),
     fresh.filter((x) => x.includes('export pdf')).join(' | '));
   await ctx.close();
 }
 
-// ---------- ② 编辑页 popup blocked ----------
+// ---------- ② 编辑页帧承载不可用 ----------
 {
-  L('--- POS editor pdf blocked ---');
+  L('--- POS editor pdf frame unavailable ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
   const page = await ctx.newPage();
-  await page.addInitScript(() => { window.open = () => null; });
+  await page.addInitScript(sabotageFrame);
   await readyHome(page);
   const before = await diagLines(page);
   await openEditorExportPdf(page);
-  const lines = await waitDiag(page, (l) => l.some((x) => x.includes('export pdf blocked by popup blocker')), 20000);
+  const lines = await waitDiag(page, (l) => l.some((x) => x.includes('export pdf frame unavailable')), 20000);
   const fresh = lines.filter((x) => !before.includes(x));
-  ok('编辑页 blocked 记行', fresh.some((x) => x.includes('export pdf blocked by popup blocker')),
+  ok('编辑页 frame unavailable 记行', fresh.some((x) => x.includes('export pdf frame unavailable')),
     fresh.filter((x) => x.includes('export pdf')).join(' | '));
-  ok('编辑页 blocked 负对照：无 gone/collect',
-    !fresh.some((x) => x.includes('window gone before write') || x.includes('collect failed')),
-    fresh.filter((x) => x.includes('export pdf')).join(' | '));
-  await ctx.close();
-}
-
-// ---------- ③ 编辑页 window gone before write ----------
-{
-  L('--- POS editor pdf window gone ---');
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
-  const page = await ctx.newPage();
-  await page.addInitScript(() => {
-    window.open = () => ({
-      closed: true,
-      focus() {},
-      print() {},
-      document: { open() {}, write() {}, close() {}, images: [] },
-    });
-  });
-  await readyHome(page);
-  const before = await diagLines(page);
-  await openEditorExportPdf(page);
-  const lines = await waitDiag(page, (l) =>
-    l.some((x) => x.includes('export pdf window gone before write') || x.includes('export pdf blocked') || x.includes('collect failed')),
-  25000);
-  const fresh = lines.filter((x) => !before.includes(x));
-  ok('编辑页 window gone 记行', fresh.some((x) => x.includes('export pdf window gone before write')),
-    fresh.filter((x) => x.includes('export pdf')).join(' | '));
-  ok('编辑页 gone 负对照：无 blocked',
-    !fresh.some((x) => x.includes('export pdf blocked by popup blocker')),
+  ok('编辑页 frame 负对照：无 ok/collect',
+    !fresh.some((x) => x.includes('export pdf ok') || x.includes('collect failed')),
     fresh.filter((x) => x.includes('export pdf')).join(' | '));
   await ctx.close();
 }
 
-// ---------- ④ 多选 PDF blocked / gone ----------
+// ---------- ④ 多选 PDF 帧承载不可用 ----------
 {
-  L('--- POS multi pdf blocked ---');
+  L('--- POS multi pdf frame unavailable ---');
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
+  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1'));
   const page = await ctx.newPage();
-  await page.addInitScript(() => { window.open = () => null; });
+  await page.addInitScript(sabotageFrame);
   await readyHome(page);
   const before = await diagLines(page);
   await multiExportPdf(page);
-  const lines = await waitDiag(page, (l) => l.some((x) => x.includes('multi export pdf blocked by popup blocker')), 20000);
+  const lines = await waitDiag(page, (l) => l.some((x) => x.includes('multi export pdf frame unavailable')), 20000);
   const fresh = lines.filter((x) => !before.includes(x));
-  ok('多选 blocked 记行', fresh.some((x) => x.includes('multi export pdf blocked by popup blocker')),
-    fresh.filter((x) => x.includes('multi export')).join(' | '));
-  await ctx.close();
-}
-{
-  L('--- POS multi pdf window gone ---');
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('moment_diag_trace_v1', '1')); // Diag trace 档：本探针断言流水行（IMGPAGE/CENSUS/SPLASH 等），显式开 trace
-  const page = await ctx.newPage();
-  await page.addInitScript(() => {
-    window.open = () => ({
-      closed: true,
-      focus() {},
-      print() {},
-      document: { open() {}, write() {}, close() {}, images: [] },
-    });
-  });
-  await readyHome(page);
-  const before = await diagLines(page);
-  await multiExportPdf(page);
-  const lines = await waitDiag(page, (l) =>
-    l.some((x) => x.includes('multi export pdf window gone before write') || x.includes('multi export pdf blocked')),
-  25000);
-  const fresh = lines.filter((x) => !before.includes(x));
-  ok('多选 window gone 记行', fresh.some((x) => x.includes('multi export pdf window gone before write')),
-    fresh.filter((x) => x.includes('multi export')).join(' | '));
-  ok('多选 gone 负对照：无 blocked',
-    !fresh.some((x) => x.includes('multi export pdf blocked by popup blocker')),
+  ok('多选 frame unavailable 记行', fresh.some((x) => x.includes('multi export pdf frame unavailable')),
     fresh.filter((x) => x.includes('multi export')).join(' | '));
   await ctx.close();
 }

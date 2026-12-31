@@ -1922,10 +1922,10 @@ fn multi_export_toast(toast: crate::settings::Toast, msg: String) {
     toast.show("success", msg);
 }
 
-/// 多选导出管线（impl_list_multiselect；面板行点
-/// 击同步段进入——PDF 打印窗的 window.open 必须
-/// 在本同步段内建 eval，同 editor export_pdf 口
-/// 径）：目标集 = 库序实存勾选篇；逐篇原料与编辑
+/// 多选导出管线（impl_list_multiselect；PDF 承
+/// 载认同页 iframe 打印，同 editor export_pdf
+/// 口径，不依赖弹窗）：目标集 = 库序实存勾选
+/// 篇；逐篇原料与编辑
 /// 页导出同派生（副行 time_ago + 字数、per-note
 /// 头像、effective_bg、附件表 collect_export_
 /// files），生成走 editor::export 同出口（doc_to_
@@ -1974,13 +1974,6 @@ pub(crate) fn multi_export_go(
     toast.show_progress(i18n::t("export.exporting"));
     let manifest_raw = manifest.read().clone();
     let avatars = backup.avatars.clone();
-    let mut open_eval = if format == "pdf" {
-        Some(document::eval(
-            "const w = window.open('', '_blank'); window.__mnPrintWin = w || null; window.__mnPrintOpenOk = w ? 1 : 0; dioxus.send(w ? 1 : 0);",
-        ))
-    } else {
-        None
-    };
     spawn(async move {
         // 进行中条先落帧再进生成（线 BP）。
         crate::settings::yield_frame().await;
@@ -2262,31 +2255,16 @@ pub(crate) fn multi_export_go(
                         &assets,
                     )
                 };
-                let mut opened = -1i64;
-                if let Some(ev) = open_eval.as_mut() {
-                    opened = ev.recv::<i64>().await.unwrap_or(-1);
-                }
-                if opened < 0 {
-                    let mut flag_eval =
-                        document::eval("dioxus.send(window.__mnPrintOpenOk ? 1 : 0);");
-                    opened = flag_eval.recv::<i64>().await.unwrap_or(0);
-                }
-                if opened == 0 {
-                    toast.dismiss();
-                    crate::failtoast::notice_warn(&i18n::t("export.pdf_blocked"), None);
-                    diag::log("APP", "multi export pdf blocked by popup blocker src=home-multi");
-                    return;
-                }
                 let js = ex::print_onepage_js(&serde_json::to_string(&html).unwrap_or_default());
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
                     toast.dismiss();
                     crate::failtoast::notice_warn(&i18n::t("export.pdf_failed"), None);
-                    diag::log("APP", "multi export pdf window gone before write src=home-multi");
+                    diag::log("APP", "multi export pdf frame unavailable src=home-multi");
                     return;
                 }
-                // 打印窗已写入 = 完成反馈本体，进行中条收起。
+                // 打印帧已写入 = 完成反馈本体，进行中条收起。
                 toast.dismiss();
                 diag::log(
                     "APP",

@@ -5696,8 +5696,7 @@ fn App() -> Element {
                     onclick: move |_| {
                         // 多选导出先验证（feat_note_lock）：
                         // 勾选含锁定篇先过验证门，通过才进
-                        // 格式面板（PDF 打印窗在面板内点击
-                        // 同步段开，激活不受门影响）。
+                        // 格式面板（PDF 同页打印帧不依赖弹窗激活）。
                         let needs_auth = note_lock::selection_needs_auth(
                             data.read().memos.iter(),
                             &multi_sel.read(),
@@ -5736,7 +5735,7 @@ fn App() -> Element {
         // 表形态，进出过渡在 base.css .multi-sheet 系
         // （250ms 系，与现行底表同族）；打包段仅多篇
         // 到达（单篇选格式即直出）。Web 平台分叉：
-        // PDF 经打印窗生成、无文件产物，ZIP 打包对
+        // PDF 经同页打印帧生成、无文件产物，ZIP 打包对
         // PDF 不成立——打包段 PDF 时 ZIP 行禁用并以
         // export.pdf_note 说明（合并打印为 PDF 多篇
         // 的 Web 口径，报告登记）。

@@ -418,7 +418,6 @@
   "export.pdf_detail": "고정 레이아웃, 인쇄·보관용",
   "export.pdf_note": "PDF는 브라우저 인쇄 창을 엽니다. 거기에서 PDF로 저장할 수 있습니다.",
   "export.pdf_file_note": "PDF 파일이 생성되며, 공유를 통해 저장하거나 인쇄할 수 있습니다.",
-  "export.pdf_blocked": "브라우저가 PDF 내보내기 창을 차단했습니다. 팝업을 허용한 뒤 다시 시도하세요.",
   "export.pdf_failed": "PDF 내보내기에 실패했습니다. 다시 시도해 주세요.",
   "export.title": "메모 내보내기",
   "export.card": "콘텐츠 카드",

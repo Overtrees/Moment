@@ -738,57 +738,25 @@ pub(super) fn MenuLayer(
             let page_bg = effective_bg(&bgc);
             let manifest_raw = manifest.read().clone();
             diag::log("EDIT", &format!("export pdf memo={memo_id}"));
-            // 原版 handleExportFormat 口径：window.open 必须在点击
-            // 处理函数的同步执行段内调用。WebKit 的用户激活在任何
-            // 异步跳跃（spawn/await）之后即失效——旧实现把开窗 eval
-            // 放在 spawn 的 future 里、等 collect 之前才执行，真机
-            // （iPhone 内置浏览器）实测被弹窗拦截直接失败（Diag 只
-            // 有 memo= 与 blocked 两行、无 doc 行）。dioxus-web
-            // 0.7.10 的 document::eval 在创建瞬间同步执行 JS
-            // （WebEvaluator::create 直接 call1，JS 无 await 时
-            // 同步跑完），故开窗 eval 在此同步创建、句柄存
-            // window.__mnPrintWin；recv 留到 spawn 内等待（Channel
-            // 内部有 pending 缓冲，send 先于 recv 不丢消息）。
-            let mut open_eval = document::eval(
-                "const w = window.open('', '_blank'); window.__mnPrintWin = w || null; window.__mnPrintOpenOk = w ? 1 : 0; dioxus.send(w ? 1 : 0);",
-            );
+            // 承载认同页 iframe 打印（export::print_onepage_js
+            // 单点）：不依赖 window.open 与用户激活时序，app
+            // 内置浏览器无新窗亦可达打印面（2026-12-31 根治）。
             let layout_anchor = layout_sig.read().clone();
             let ed_status2 = ed_status;
             ed_status2.show_progress(crate::i18n::t("export.exporting"));
             spawn(async move {
                 // 进行中条先落帧再进生成（线 BP）。
                 crate::settings::yield_frame().await;
-                let mut opened = open_eval.recv::<i64>().await.unwrap_or(-1);
-                if opened < 0 {
-                    // 通道异常时以同步 eval 留下的窗口标志为准，
-                    // 不把通道故障误报成弹窗拦截
-                    let mut flag_eval = document::eval(
-                        "dioxus.send(window.__mnPrintOpenOk ? 1 : 0);",
-                    );
-                    opened = flag_eval.recv::<i64>().await.unwrap_or(0);
-                }
-                if opened == 0 {
-                    ed_status2.dismiss();
-                    crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_blocked"), None);
-                    diag::log("EDIT", "export pdf blocked by popup blocker src=editor-layers");
-                    return;
-                }
-                diag::log("EDIT", "export pdf window opened");
                 let assets = collect_export_assets(&subtitle, &t).await;
                 // 收集失败（快照 eval 无回传时 css/快照/chrome 全
-                // 空）：关掉已开的空白窗并提示，不留空白页签、
-                // 不写残缺文档
+                // 空）：提示失败，不写残缺文档
                 if assets.css.is_empty()
                     && assets.snapshot_html.is_none()
                     && assets.chrome_html.is_none()
                 {
-                    let mut close_eval = document::eval(
-                        "const w = window.__mnPrintWin; if (w && !w.closed) w.close(); window.__mnPrintWin = null; dioxus.send(null);",
-                    );
-                    let _ = close_eval.recv::<Value>().await;
                     ed_status2.dismiss();
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
-                    diag::log("EDIT", "export pdf collect failed, window closed src=editor-layers");
+                    diag::log("EDIT", "export pdf collect failed src=editor-layers");
                     return;
                 }
                 let files = if assets.snapshot_html.is_none() {
@@ -810,20 +778,19 @@ pub(super) fn MenuLayer(
                     moment_core::ExportImageOptions::default(),
                 );
                 diag::log("EDIT", &format!("export pdf doc {}B", html.len()));
-                // 原版 printAfterImages 口径：document.open 后
-                // 写入，等全部图片就绪（单图 2.5s 上限）再隔
-                // 120ms 聚焦并打印，不用固定延时赌图片加载。
-                // 回传 wrote：收集期间用户把空白页签关掉时写入
-                // 目标已消失，要提示而不是静默无声。
+                // 原版 printAfterImages 口径：iframe 文档写入后
+                // 等全部图片就绪（单图 2.5s 上限）再隔 120ms
+                // 聚焦并打印，不用固定延时赌图片加载。回传
+                // wrote：帧承载建不起来时要提示而不是静默无声。
                 let js = super::export::print_onepage_js(&serde_json::to_string(&html).unwrap_or_default());
                 let mut eval = document::eval(&js);
                 let wrote = eval.recv::<i64>().await.unwrap_or(0);
                 if wrote == 0 {
                     ed_status2.dismiss();
                     crate::failtoast::notice_warn(&crate::i18n::t("export.pdf_failed"), None);
-                    diag::log("EDIT", "export pdf window gone before write src=editor-layers");
+                    diag::log("EDIT", "export pdf frame unavailable src=editor-layers");
                 } else {
-                    // 打印窗已写入 = 完成反馈本体，进行
+                    // 打印帧已写入 = 完成反馈本体，进行
                     // 中条收起（不冒充已保存 PDF）。
                     ed_status2.dismiss();
                     diag::log("EDIT", "export pdf ok src=editor-layers");

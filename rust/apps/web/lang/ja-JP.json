@@ -418,7 +418,6 @@
   "export.pdf_detail": "固定レイアウト、印刷・保存用",
   "export.pdf_note": "PDF はブラウザの印刷ウィンドウを開きます。そこで PDF として保存できます。",
   "export.pdf_file_note": "PDF ファイルを生成します。共有から保存または印刷できます。",
-  "export.pdf_blocked": "ブラウザが PDF 書き出しウィンドウをブロックしました。ポップアップを許可して再試行してください。",
   "export.pdf_failed": "PDF の書き出しに失敗しました。もう一度お試しください。",
   "export.title": "メモをエクスポート",
   "export.card": "コンテンツカード",

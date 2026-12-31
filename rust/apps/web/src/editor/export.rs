@@ -241,23 +241,36 @@ pub(super) fn begin_export_open(
 /// 限保留篇间分页（逐篇起页、篇内块边界
 /// 分割）。旧 Safari（<18.2）忽略 @page
 /// size 时回落默认纸分页，为平台限制登记。
-/// 预览呈现面（2026-12-09 真机缺陷根治）：打印窗
-/// 在移动视口即预览标签页，shell 钉 816px 布局宽
-/// 不缩放致右溢裁切、胶囊/头像被切。布局恒按
-/// 816px 量高（@page 口径不变），呈现面以
-/// .mn-print-fit 包裹整文档 transform 等比缩放
-/// 至视口宽（桌面 s=1 不动），body 高随缩放收口
-/// 无横滚无大片空白；打印面 @media print 摘除
-/// 缩放与定位、body 高回 auto，输出仍 612pt
-/// 单长页。页眉屏面宽收回 shell 内容宽（原
-/// 100vw 在 816 布局内错位切胶囊），打印面
-/// 共享 CSS 本就 100% 不动。合并分段多 shell
-/// 同钉（旧实现只钉首个）。
+/// 承载面（2026-12-31 根治）：同页隐藏 iframe
+/// 打印，整替 window.open 打印窗——app 内置
+/// 浏览器（WKWebView 类宿主）不给新窗，同步段
+/// 开窗亦被拦、用户无路（双路生产实跑实证）；
+/// iframe 同源文档 contentWindow.print() 不依
+/// 赖弹窗与用户激活时序，桌面打印对话框口径
+/// 不变。iframe 宽钉 816px 布局（不 display:
+/// none，免浏览器跳过渲染量高为零），opacity
+/// 0 + pointer-events none 不呈现不拦截；
+/// .mn-print-fit 包裹与缩放口径沿旧（帧宽恒
+/// 816 故 s=1，量高与 @page 不变）。打印面
+/// @media print 摘除缩放与定位、body 高回
+/// auto，输出仍 612pt 单长页。页眉屏面宽收
+/// 回 shell 内容宽（原 100vw 在 816 布局内
+/// 错位切胶囊），打印面共享 CSS 本就 100%
+/// 不动。合并分段多 shell 同钉。帧在
+/// afterprint 或 120s 后自摘（代际守卫防摘
+/// 新帧），常驻不留整篇文档驻留内存。
 pub(crate) fn print_onepage_js(html_json: &str) -> String {
     format!(
-        "const w = window.__mnPrintWin; \
-         let wrote = 0; \
-         if (w && !w.closed) {{ \
+        "let wrote = 0; \
+         const oldFrame = document.getElementById('mn-print-frame'); \
+         if (oldFrame) oldFrame.remove(); \
+         const frame = document.createElement('iframe'); \
+         frame.id = 'mn-print-frame'; \
+         frame.setAttribute('aria-hidden', 'true'); \
+         frame.style.cssText = 'position:fixed;right:0;bottom:0;width:816px;height:1px;opacity:0;pointer-events:none;border:0;'; \
+         document.body.appendChild(frame); \
+         const w = frame.contentWindow; \
+         if (w) {{ \
            w.document.open(); \
            w.document.write({html_json}); \
            w.document.close(); \
@@ -278,9 +291,12 @@ pub(crate) fn print_onepage_js(html_json: &str) -> String {
            const imgs = Array.prototype.slice.call(d.images || []); \
            const imgP = Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => {{ const tm = setTimeout(res, 2500); im.onload = im.onerror = () => {{ clearTimeout(tm); res(); }}; }}))); \
            const fontP = (d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve(); \
-           Promise.all([imgP, fontP]).then(() => new Promise((r) => w.requestAnimationFrame(() => w.requestAnimationFrame(r)))) \
+           const cleanup = () => {{ if (frame.isConnected) frame.remove(); }}; \
+           w.addEventListener('afterprint', () => setTimeout(cleanup, 0)); \
+           setTimeout(cleanup, 120000); \
+           Promise.all([imgP, fontP]).then(() => new Promise((r) => {{ let done = false; const fin = () => {{ if (!done) {{ done = true; r(); }} }}; w.requestAnimationFrame(() => w.requestAnimationFrame(fin)); setTimeout(fin, 300); }})) \
              .then(() => setTimeout(() => {{ \
-               if (w.closed) return; \
+               if (!frame.isConnected) return; \
                fit(); \
                let h = Math.ceil(wrap.offsetHeight) + 8; \
                const maxH = 18666; \
@@ -311,7 +327,7 @@ pub(crate) fn export_char_count(doc: &[Node]) -> usize {
 /// esc_attr 两份已删，勿再复刻。
 
 /// 导出 HTML：独立网页（原版导出面板的 HTML 路径），PDF 导出
-/// 复用同一份 HTML 走打印窗。
+/// 复用同一份 HTML 走同页打印帧。
 /// 导出资产（原版 captureEditorSnapshot + captureEditorChrome +
 /// collectStyleText + 主题变量的等价物，一次 eval 收齐）：
 /// 样式表全文、正文实时 DOM 快照（所见即所得，含 md 预览渲染
@@ -1060,7 +1076,7 @@ fn manual_header_html(name: &str, subtitle: &str, avatar_url: Option<&str>) -> S
 
 /// 合并分段的定位与分隔口径（merged_doc_to_html
 /// 注入）：section 自成块、篇间分隔线 + 间距；打印
-/// 时逐篇起新页（首篇不分页，PDF 合并经打印窗同
+/// 时逐篇起新页（首篇不分页，PDF 合并经同页打印帧同
 /// 文档直用）。
 const EXPORT_SECTION_CSS: &str = ".export-section{position:relative;overflow:hidden}.export-section+.export-section{border-top:1px solid var(--border-color,GrayText);margin-top:8px}@media print{.export-section{page-break-before:always}.export-section:first-child{page-break-before:auto}}";
 
