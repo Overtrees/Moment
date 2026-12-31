@@ -171,6 +171,9 @@ pub(crate) fn AuthGate(
     };
     use_hook(move || spawn_gate_trap(cancel));
     use_drop(remove_gate_trap);
+    // 键盘避让（批三）：PIN 聚焦键盘上抬底表。
+    use_hook(move || crate::settings::kb_watch(true));
+    use_drop(move || crate::settings::kb_watch(false));
     let mut use_platform = use_signal(|| true);
     let mut platform_avail = use_signal(|| Option::<bool>::None);
     use_hook(|| {

@@ -221,6 +221,20 @@
   --color-danger-dark: #ff453a;
   --color-warning: #ff9500;
   --color-success: #34c759;
+  /* 前景档（2026-12-31 设置审计批三）：warning/
+     success 本体是填充/图形色，作 12px 小字前景
+     压白卡仅 2.20/2.22:1、压玻璃卡合成底约
+     1.9，均不达 AA；与 accent/danger -fg 同分工，
+     文字/小字形前景认 -fg、实心填充认本体。
+     浅色加深至压白卡 6.50/6.61、玻璃卡 5.78/
+     5.87、14% 同色 tint chip 面 4.72/4.79 全过
+     AA；深色本体压深玻璃 7.38/7.31、chip 面
+     5.77/5.72 已达标，-fg 深色同本体（dark 块）。
+     消费面：备份横幅/风险注、权限状态词、设置
+     超期注、扩展状态词/chip、连接面提示字、
+     --icon-warn/--icon-safe。锁 §175。 */
+  --color-warning-fg: #8f4d00;
+  --color-success-fg: #176b2d;
   --color-purple: #af52de;
   /* 占位符色（fix_web_placeholder_aa，2026-12-01 用户
      裁定改判）：旧值系 iOS 系统占位符灰同值复刻（值
@@ -521,8 +535,10 @@
   --icon-connect: var(--cat-connector);
   --icon-plugin: var(--panel-icon-purple);
   --icon-weather: var(--color-warning);
-  --icon-safe: var(--color-success);
-  --icon-warn: var(--color-warning);
+  /* 安全/警告图标认前景档：本体压白卡 2.2 低于
+     图形 3:1 下限，-fg 浅色加深、深色同本体。 */
+  --icon-safe: var(--color-success-fg);
+  --icon-warn: var(--color-warning-fg);
   /* 危险图标认面板提亮档（深色排查同 iOS）。 */
   --icon-danger: var(--panel-icon-danger);
   /* 语言代码字标国旗色（2026-12-28 深色可辨性，
@@ -637,6 +653,10 @@
        danger 3.04，与 iOS T.accentFg/dangerFg 同值） */
     --color-accent-fg: #409cff;
     --color-danger-fg: #ff453a;
+    /* warning/success 前景深色同本体（压深玻璃
+       7.3+ 已达 AA，见浅色 -fg 注）。 */
+    --color-warning-fg: #ff9500;
+    --color-success-fg: #34c759;
     --color-danger-bright-fg: #ff453a;
     /* chevron 字形深色提亮：次级灰叠小圆弱底后
        仅 2.76，提至 placeholder-strong 档达 3.58 */

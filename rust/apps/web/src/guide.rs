@@ -128,6 +128,10 @@ pub(crate) fn GuideView(
             diag::log("SET", "guide enter src=settings");
         }
     });
+    // 键盘避让（批三）：搜索聚焦软键盘覆盖结果
+    // 区，装键盘高监听写 --mn-kb-h 撑底距。
+    use_hook(move || crate::settings::kb_watch(true));
+    use_drop(move || crate::settings::kb_watch(false));
     let content_class = if closing {
         "page-content page-slide-out"
     } else {
@@ -162,6 +166,8 @@ pub(crate) fn GuideView(
             div { class: "{content_class} cq",
                 div { class: "guide-search",
                     input {
+                        r#type: "search",
+                        aria_label: "{i18n::t(\"guide.search_placeholder\")}",
                         placeholder: "{i18n::t(\"guide.search_placeholder\")}",
                         value: "{query()}",
                         oninput: move |e| query.set(e.value()),

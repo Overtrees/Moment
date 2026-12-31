@@ -47,6 +47,9 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
     };
     use_hook(move || crate::note_lock_gate::spawn_gate_trap(cancel));
     use_drop(crate::note_lock_gate::remove_gate_trap);
+    // 键盘避让（批三）：改 PIN 聚焦键盘上抬底表。
+    use_hook(move || crate::settings::kb_watch(true));
+    use_drop(move || crate::settings::kb_watch(false));
 
     // 验证通过后按 action 执行：改 PIN 进新 PIN 形；
     // 重登记直接调平台登记同笔写；移除清仓+全重锁。

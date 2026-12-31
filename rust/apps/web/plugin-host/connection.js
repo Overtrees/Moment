@@ -507,12 +507,12 @@
         + `<div style="font-size:12px;opacity:.65;margin:8px 0">`
         + `${esc(t("bridge.pair_plugin_note"))}</div>`
         + (st.pairConfirmError
-          ? `<div style="color:var(--color-warning,#b26a00);`
+          ? `<div style="color:var(--color-warning-fg,#8f4d00);`
             + `font-size:13px;margin:8px 0">`
             + `${esc(t("bridge.pair_confirm_failed",
               { error: st.pairConfirmError }))}</div>` : "")
         + (expired
-          ? `<div style="color:var(--color-warning,#b26a00);`
+          ? `<div style="color:var(--color-warning-fg,#8f4d00);`
             + `font-size:13px;margin:8px 0">`
             + `${esc(t("bridge.pair_expired"))}</div>`
             + primaryBtn("pair-restart",
@@ -541,9 +541,9 @@
     function heroHtml(st) {
       const dot = st.state === "connected" && st.enabled
           && st.paired
-        ? "var(--color-success,#248a3d)"
+        ? "var(--color-success-fg,#176b2d)"
         : ["backoff", "revoked"].includes(st.state)
-          ? "var(--color-warning,#b26a00)"
+          ? "var(--color-warning-fg,#8f4d00)"
           : "var(--text-secondary)";
       let body = "";
       if (st.pending && !st.paired) {
@@ -554,7 +554,7 @@
           + `<div style="font-size:12px;opacity:.65;margin:4px 0 10px">`
           + `${esc(t("bridge.hero_connect_note"))}</div>`
           + (st.pairStartFailed
-            ? `<div style="color:var(--color-warning,#b26a00);`
+            ? `<div style="color:var(--color-warning-fg,#8f4d00);`
               + `font-size:13px;margin:8px 0">`
               + `${esc(t("bridge.pair_start_failed_note"))}</div>`
             : "")
@@ -564,7 +564,7 @@
         body = `<div style="font-size:12px;opacity:.65;margin-top:8px">`
           + `${esc(t("bridge.hero_enable_note"))}</div>`
           + (reason
-            ? `<div style="color:var(--color-warning,#b26a00);`
+            ? `<div style="color:var(--color-warning-fg,#8f4d00);`
               + `font-size:13px;margin-top:6px">${esc(reason)}</div>`
             : "");
       }
@@ -616,7 +616,7 @@
           + `${esc(t("bridge.disconnect_note"))}</div>`
           + `<button data-act="revoke" data-moment-safety="revoke" `
           + `style="min-height:44px;background:none;border:0;`
-          + `font-weight:700;color:var(--color-warning,#b26a00)">`
+          + `font-weight:700;color:var(--color-warning-fg,#8f4d00)">`
           + `${esc(t(confirmRevoke
             ? "bridge.disconnect_confirm"
             : "bridge.disconnect"))}</button>`;
@@ -629,7 +629,7 @@
         if (key) inner += `<div data-role="revoke-outcome" `
           + `style="font-size:13px;margin-top:8px;`
           + (st.revokeOutcome === "unconfirmed"
-            ? "color:var(--color-warning,#b26a00)" : "opacity:.75")
+            ? "color:var(--color-warning-fg,#8f4d00)" : "opacity:.75")
           + `">${esc(t(key))}</div>`;
       }
       return card(inner);

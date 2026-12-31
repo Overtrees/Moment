@@ -28,7 +28,9 @@
     margin-bottom: 18px;
     font-size: 0.8125rem;
     line-height: 1.5;
-    color: var(--color-warning);
+    /* 小字前景认 -fg 档（本体 2.2:1 不达 AA，
+       tokens.css 前景档注）；描边仍认本体。 */
+    color: var(--color-warning-fg);
 }
 .backup-hero {
     background: var(--glass-content-bg);
@@ -59,10 +61,10 @@
     padding: 0 4px;
     margin-top: 10px;
 }
-/* P-04 常驻风险提示变体：与超期横幅同警示色（--color-warning），
-   只换文字色、不另起卡面形态。 */
+/* P-04 常驻风险提示变体：与超期横幅同警示前景
+   档（--color-warning-fg），只换文字色。 */
 .backup-note.warn {
-    color: var(--color-warning);
+    color: var(--color-warning-fg);
 }
 .backup-section-title {
     font-size: 0.8125rem;
@@ -265,8 +267,8 @@
 .perm-inuse-head { padding-left: 16px; padding-right: 16px; margin-top: 12px; }
 .perm-inuse-none { font-size: var(--font-12); color: var(--text-secondary); padding: 12px 16px; }
 .perm-row-note { line-height: 1.55; }
-.perm-state-on { color: var(--color-success); }
-.perm-state-denied { color: var(--color-warning); }
+.perm-state-on { color: var(--color-success-fg); }
+.perm-state-denied { color: var(--color-warning-fg); }
 /* 备份页导出/导入行首的蓝色描边图标（原版 BackupView） */
 .backup-row-icon { flex-shrink: 0; width: var(--icon-row-slot); color: var(--icon-data); display: flex; align-items: center; justify-content: flex-start; }
 .about-div { height: 0.5px; background: var(--border-color); margin-left: 16px; margin-right: 16px; }
@@ -314,7 +316,12 @@
    1:1 为由删除）；时长/曲线走浮层动效令牌。2026-11-23 按用户
    指示去掉进场位移（原 translateY(20px)），仅保留淡入，250ms
    时长不变。 */
-.backup-modal { width: 100%; max-width: var(--sheet-cap); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
+/* 横屏限高滚动（批三）：手机横屏高 375 下标题+
+   说明+三钮超高、flex-end 锚底使顶部裁出屏外
+   且不可滚；限高认 dvh 扣双安全区与遮罩底距，
+   超高在表内滚、钮随滚可达。竖屏内容未超限高
+   逐值不变。 */
+.backup-modal { width: 100%; max-width: var(--sheet-cap); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px); overflow-y: auto; overscroll-behavior: contain; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
 @keyframes sheetIn { from { opacity: 0; } to { opacity: 1; } }
 .backup-modal-title { font-size: var(--font-18); font-weight: var(--font-weight-bold); text-align: center; margin-bottom: 12px; }
 .backup-modal-msg { font-size: var(--font-13); line-height: 1.45; color: var(--text-secondary); text-align: center; margin-bottom: 12px; }
@@ -344,7 +351,15 @@
 .guide-page { background: var(--primary-bg); min-height: 100vh; }
 .guide-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
 .guide-search { padding: 4px 0 8px; }
-.guide-search input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: var(--radius-999); border: 0.5px solid var(--glass-content-border); background: var(--glass-content-bg); color: var(--text-main); font: inherit; }
+/* 字号恒 16：小于 16 时 iOS Safari 聚焦自动缩放
+   且不回缩（与 PIN 输入同口径）；键盘避让认
+   --mn-kb-h（guide.rs 装 visualViewport 监听
+   写同编辑器变量）：内容底距随键盘高增长，末
+   条结果可滚至键盘上方，收键盘变量撤除逐值
+   回落。 */
+.guide-search input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: var(--radius-999); border: 0.5px solid var(--glass-content-border); background: var(--glass-content-bg); color: var(--text-main); font: inherit; font-size: var(--font-16); }
+.guide-search input:focus-visible { outline: 3px solid var(--glass-focus-ring); outline-offset: 2px; }
+.guide-page .page-content { padding-bottom: calc(40px + env(safe-area-inset-bottom) + var(--mn-kb-h, 0px)); }
 .guide-count { margin-left: 8px; color: var(--color-accent-fg); }
 .guide-icon-frameless { background: transparent; border: none; border-radius: 0; width: var(--icon-row-slot); height: var(--icon-row-slot); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .guide-gesture-marker { margin-left: 8px; font-size: var(--font-11); color: var(--color-accent-fg); }
@@ -541,22 +556,31 @@
 .diag-export-btn svg { width: calc(20px * var(--chrome-scale)); height: calc(20px * var(--chrome-scale)); }
 /* 子页固定铬面与内容列同轴：≥600 档返回钮
    左缘 = 容器左缘 + 36（列内距 24 + 12），
-   容器认 --subpage-cap 单轴；terminal/
-   standard 页以 :where 低特异性覆写同式
-   （横屏竖栏段后写同特异性仍胜出入栏）。
-   回收多选胶囊/底部动作对、日志导出钮、子
-   页 toast 同轴派生。窄档无此段、逐值回落
-   手机框（负对照）。 */
+   容器认 --subpage-cap 单轴。terminal/
+   standard 页覆写认各自 cap——批三根治特异
+   性：旧 :where 零特异性被通用
+   body:has(.page-content) 规则（0,3,1）压过，
+   终端/图片页返回钮实际认 subpage 轴与内容
+   列错轴（≥1000 档差 (1020−800)/2=110）；
+   现去 :where 以 (0,4,1) 胜通用式，横屏竖
+   栏段同列此二选择器保入栏胜出。回收站是
+   网格页认 --grid-cap 轴（卡宽连续，见回收
+   节注），其铬面同认 grid 轴。回收多选胶
+   囊/底部动作对、日志导出钮、子页 toast
+   同轴派生。窄档无此段、逐值回落手机框
+   （负对照）。 */
 @media (min-width: 600px) {
     body:has(.page-content) .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
-    body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
-    body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-right)); }
-    .recycle-head-capsule { left: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
-    .recycle-actions { padding-inline: calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 36px); }
+    body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
+    body:has(.page-content) .editor-fab.right { right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-right)); }
+    body .recycle-page .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
+    body .recycle-page .editor-fab.right { right: max(calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-right)); }
+    .recycle-head-capsule { left: max(calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
+    .recycle-actions { padding-inline: calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + 36px); }
     .diag-export-btn { right: max(calc((var(--axis-w) - min(var(--subpage-cap-terminal), var(--axis-w))) / 2 + 36px), env(safe-area-inset-right)); }
     body:has(.page-content) .backup-toast { left: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 20px), env(safe-area-inset-left)); right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + 20px), env(safe-area-inset-right)); }
-    body:where(:has(.diag-page .page-content-terminal, .diag-log-page .page-content-terminal)) .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--subpage-cap-terminal), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
-    body:where(:has(.img-page .page-content-standard)) .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--subpage-cap-standard), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
+    body:has(.diag-page .page-content-terminal, .diag-log-page .page-content-terminal) .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--subpage-cap-terminal), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
+    body:has(.img-page .page-content-standard) .editor-fab.left { left: max(calc((var(--axis-w) - min(var(--subpage-cap-standard), var(--axis-w))) / 2 + 36px), env(safe-area-inset-left)); }
 }
 /* 横屏竖栏子页/编辑页头入栏（线 AD，2026-12-18 横屏
    全页面统一）：与首页竖栏同一媒体谓词（横屏+高≤560+
@@ -569,7 +593,7 @@
    .page-title.compact 规则承接不变；底部动作对/toast
    非页头钮、不入栏。非横屏逐值不变（本段仅媒体内）。 */
 @media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
-    body .editor-fab.left, body:has(.page-content) .editor-fab.left, body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left { left: auto; right: var(--rail-btn-right); top: 20px; }
+    body .editor-fab.left, body:has(.page-content) .editor-fab.left, body .recycle-page .editor-fab.left, body .img-page .editor-fab.left, body .diag-log-page .editor-fab.left, body:has(.diag-page .page-content-terminal, .diag-log-page .page-content-terminal) .editor-fab.left, body:has(.img-page .page-content-standard) .editor-fab.left { left: auto; right: var(--rail-btn-right); top: 20px; }
     body .editor-fab.right, body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right { right: var(--rail-btn-right); top: calc(20px + var(--chrome-fab) + 14px); }
     .recycle-head-capsule { left: auto; right: var(--rail-btn-right); top: 20px; width: var(--chrome-fab); padding: 0; border-radius: 50%; justify-content: center; }
     .recycle-head-capsule .recycle-head-text { display: none; }
@@ -690,3 +714,64 @@
 }
 
 .backup-danger-note { color: var(--color-danger-fg); font-size: var(--font-12); text-align: center; padding-top: 10px; }
+
+/* ── 设置审计批三（2026-12-31）：形态细分/键盘
+   可达/焦点环 ──────────────────────────
+   回收站卡宽跳变根治：列数认首页公式（600 三/
+   1130 四/1600 五）但内容封顶旧认 subpage 档
+   （600→760、1000→1020），两档错位致卡宽在
+   1000 窗 228→315（+38%）、1130 窗 315→233、
+   1600 窗 233→183 跳变；回收站是网格页，封顶
+   整替认首页 --grid-cap（856/1240/1560，档位
+   与列数阈值同源设计），卡宽逐界连续（1130
+   界 260→260、1600 界 287→291，同首页账）。
+   --page-cap 同步供横屏缘距折算，铬面轴式见
+   上方同轴段。手机两档 cap 大于窗宽逐值不变。 */
+.recycle-page .page-content { --page-cap: var(--grid-cap); max-width: var(--grid-cap); }
+/* 导入文件输入键盘可达：旧 display:none 输入
+   不入 Tab 序、label 不可聚焦，键盘全不可达；
+   改视觉隐藏但可聚焦（1px 透明、行内绝对定位
+   不占流），聚焦环经 label :focus-within 呈在
+   整行，Enter/Space 认原生 file 输入激活。 */
+.backup-set-row { position: relative; }
+.file-input-kb { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.backup-set-row:focus-within { outline: 3px solid var(--glass-focus-ring); outline-offset: -3px; }
+/* 设置族焦点环补齐（批三）：可点 div 行（role=
+   button+tabindex）与此前无环的钮/卡统一认
+   --glass-focus-ring，与 base.css 玻璃控件环
+   同令牌；仅 :focus-visible 呈现、点按不显。 */
+.set-row[role="button"]:focus-visible,
+.backup-set-row[role="button"]:focus-visible,
+.diag-today:focus-visible,
+.diag-archive-card:focus-visible,
+.perm-crosslink:focus-visible,
+.recycle-head-capsule:focus-visible,
+.recycle-action-btn:focus-visible,
+.diag-export-btn:focus-visible {
+    outline: 3px solid var(--glass-focus-ring);
+    outline-offset: -3px;
+}
+.recycle-card-wrap[role="button"]:focus-visible {
+    outline: 3px solid var(--glass-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-26);
+}
+/* 手机横屏形态细分（批三）：432 容器阈值在
+   667 横（内容 527）硬上双列致条目/详情列
+   250、对比预览 309 挤压。形态谓词认手机横
+   屏（横+高≤560+粗指针）且窗宽 <768（852 横
+   内容 712、列 342 不挤压保双列）：子页内网
+   格（备份/诊断/指南）回单列整页，设置根/
+   视觉当页特性双列与语言短行双列保留（02
+   宽屏分档：当页特性双列、子页 push 整页）。
+   本段后写于容器段与降级段，同特异性胜出；
+   非此形态逐值不变（负对照）。扩展面板同
+   谓词在 panel.js 注入样式。 */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) and (max-width: 767px) {
+    .backup-groups, .diag-groups, .guide-grid { grid-template-columns: 1fr; }
+    .diag-main, .diag-side { grid-column: 1; }
+    .diag-side .page-gap { display: block; }
+    .backup-history .backup-section-title { margin-top: 8px; }
+    .guide-search, .guide-empty-card, .empty-tip { max-width: none; }
+    .guide-page .page-content { padding-bottom: calc(var(--landscape-bottom-pad) + env(safe-area-inset-bottom) + var(--mn-kb-h, 0px)); }
+}

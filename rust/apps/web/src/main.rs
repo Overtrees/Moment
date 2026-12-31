@@ -5636,7 +5636,7 @@ fn App() -> Element {
                 if *multi_toast.kind.read() == "info" {
                     span { class: "backup-toast-spinner" }
                 } else if *multi_toast.kind.read() == "success" {
-                    span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"check-circle\", 19, \"2.5\", \"var(--color-success)\")}" }
+                    span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"check-circle\", 19, \"2.5\", \"var(--color-success-fg)\")}" }
                 } else {
                     span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"x-circle\", 19, \"2.5\", \"var(--color-danger-fg)\")}" }
                 }
@@ -6370,9 +6370,19 @@ fn DiagView(
                     div { class: "about-div" }
                     div {
                         class: "set-row",
+                        role: "button",
+                        tabindex: "0",
+                        aria_expanded: if *category_open.read() { "true" } else { "false" },
                         onclick: move |_| {
                             let open = *category_open.read();
                             category_open.set(!open);
+                        },
+                        onkeydown: move |e: Event<KeyboardData>| {
+                            if crate::settings::is_activate_key(&e) {
+                                e.prevent_default();
+                                let open = *category_open.read();
+                                category_open.set(!open);
+                            }
                         },
                         div { class: "item-left",
                             div { class: "item-title",
@@ -6384,11 +6394,12 @@ fn DiagView(
                     }
                     if *category_open.read() {
                         div { class: "diag-category-opts",
-                            div { class: "seg-row",
+                            div { class: "seg-row", role: "group", aria_label: "{i18n::t(\"diag.category\")}",
                                 for f in diag::CategoryFilter::all() {
                                     button {
                                         class: if cur_category == f { "seg-btn sel" } else { "seg-btn" },
                                         key: "{f.key()}",
+                                        aria_pressed: if cur_category == f { "true" } else { "false" },
                                         onclick: move |_| {
                                             diag::set_category_filter(f);
                                             category.set(f);
@@ -6430,7 +6441,15 @@ fn DiagView(
                     // 并入自动删除同卡、详细日志项下方；
                     // 导出恒全量不认分类（diag::export_all）。
                     div { class: "set-row",
+                        role: "button",
+                        tabindex: "0",
                         onclick: move |_| diag::export_all(),
+                        onkeydown: move |e: Event<KeyboardData>| {
+                            if crate::settings::is_activate_key(&e) {
+                                e.prevent_default();
+                                diag::export_all();
+                            }
+                        },
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"diag.export_all\")}" }
@@ -6479,6 +6498,17 @@ fn DiagView(
                             stamp: diag::now_stamp(),
                             lines: diag::lines(),
                         });
+                    },
+                    // 旧有 role/tabindex 无键盘动作
+                    // （批三补）：Enter/Space 同点按。
+                    onkeydown: move |e: Event<KeyboardData>| {
+                        if crate::settings::is_activate_key(&e) {
+                            e.prevent_default();
+                            on_open_log.call(diag::LogViewReq {
+                                stamp: diag::now_stamp(),
+                                lines: diag::lines(),
+                            });
+                        }
                     },
                     "{today_text}"
                 }
@@ -6628,33 +6658,48 @@ fn LanguageView(
                             } else {
                                 i18n::t("lang.download")
                             };
+                            // 键盘可达（批三）：整行
+                            // role=button 入 Tab 序，
+                            // Enter/Space 与点按同动作；
+                            // 当前语言 aria-current。
+                            let activate = {
+                                let code = code.clone();
+                                move || {
+                                    if i18n::current() == code {
+                                        // 同语言跳过记行（feat_web_diag_decision_coverage）。
+                                        diag::log("LANG", &format!("apply {code} skipped: already current src=i18n"));
+                                        return;
+                                    }
+                                    failed.set(false);
+                                    busy.set(Some(code.clone()));
+                                    let code2 = code.clone();
+                                    spawn(async move {
+                                        match i18n::apply_lang(&code2).await {
+                                            Ok(()) => busy.set(None),
+                                            Err(_) => {
+                                                // 失败记行在 apply_lang
+                                                // 单点（i18n.rs），此处
+                                                // 只管 UI 态，不双写。
+                                                busy.set(None);
+                                                failed.set(true);
+                                            }
+                                        }
+                                    });
+                                }
+                            };
+                            let act_click = activate.clone();
                             rsx! {
                                 div {
                                     class: "list-item",
                                     key: "{code}",
-                                    onclick: {
-                                        let code = code.clone();
-                                        move |_| {
-                                            if i18n::current() == code {
-                                                // 同语言跳过记行（feat_web_diag_decision_coverage）。
-                                                diag::log("LANG", &format!("apply {code} skipped: already current src=i18n"));
-                                                return;
-                                            }
-                                            failed.set(false);
-                                            busy.set(Some(code.clone()));
-                                            let code2 = code.clone();
-                                            spawn(async move {
-                                                match i18n::apply_lang(&code2).await {
-                                                    Ok(()) => busy.set(None),
-                                                    Err(_) => {
-                                                        // 失败记行在 apply_lang
-                                                        // 单点（i18n.rs），此处
-                                                        // 只管 UI 态，不双写。
-                                                        busy.set(None);
-                                                        failed.set(true);
-                                                    }
-                                                }
-                                            });
+                                    role: "button",
+                                    tabindex: "0",
+                                    aria_current: if is_cur { "true" } else { "false" },
+                                    onclick: move |_| { let mut a = act_click.clone(); a(); },
+                                    onkeydown: move |e: Event<KeyboardData>| {
+                                        if crate::settings::is_activate_key(&e) {
+                                            e.prevent_default();
+                                            let mut a = activate.clone(); a();
                                         }
                                     },
                                     span { class: "lang-badge lang-badge-{lang.badge}", aria_hidden: "true", "{lang.badge}" }

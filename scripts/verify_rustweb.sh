@@ -2878,7 +2878,7 @@ for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
              # 备份双列网格拉伸（右栏空洞根治）+ 高级单卡入格
              ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
              ".backup-history .backup-card { flex: 1; }",
-             f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
+             f"body .recycle-page .editor-fab.right {{ right: max(calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + {AXIS}), env(safe-area-inset-right)); }}",
              ".diag-body::-webkit-scrollbar { display: none; }",
              f".set-groups .seg-row, .diag-groups .seg-row {{ flex-wrap: wrap; max-width: {FULL39}; }}",
              f".about-contact {{ flex-direction: column; align-items: flex-start; gap: {_len(CARD_GAP[0])}; }}",
@@ -4570,8 +4570,8 @@ settings = (web / "src/settings.rs").read_text(encoding="utf-8")
 panels = (web / "styles/panels.css").read_text(encoding="utf-8")
 if 'class: "backup-note warn"' not in settings or 'backup.data_risk_note' not in settings:
     bad("Web 备份页常驻风险提示渲染点缺失（backup-note warn + backup.data_risk_note）")
-if ".backup-note.warn" not in panels or "color: var(--color-warning)" not in panels:
-    bad(".backup-note.warn 警示色变体缺失（应走 --color-warning 令牌）")
+if ".backup-note.warn" not in panels or "color: var(--color-warning-fg)" not in panels:
+    bad(".backup-note.warn 警示色变体缺失（应走 --color-warning-fg 前景档令牌（批三改判））")
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     pack = json.loads((web / f"lang/{code}.json").read_text(encoding="utf-8"))
     for k in ("backup.data_risk_note", "backup.data_risk_note_app"):
@@ -7518,7 +7518,7 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           ".empty-tip { margin-top: 0;",
           f".backup-modal {{ width: {os.environ['CSS_FULL']}; max-width: var(--sheet-cap);",
           ".backup-history .backup-card { flex: 1; }",
-          f"body:has(.page-content) .editor-fab.right, body .recycle-page .editor-fab.right {{ right: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
+          f"body .recycle-page .editor-fab.right {{ right: max(calc((var(--axis-w) - min(var(--grid-cap), var(--axis-w))) / 2 + {_axis97}), env(safe-area-inset-right)); }}",
           "@supports not (container-type: inline-size) {",
           "width: var(--chrome-fab); height: var(--chrome-fab);"):
     if n not in pan: fail.append(f"panels 缺 {n}")
@@ -11537,6 +11537,150 @@ if fail:
     print("§174 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §174 快照体积门首篇同门/估算+实量双门/MD门/决策行+负对照")
 PYEOF174
+[ $? -ne 0 ] && FAIL=1
+
+echo "§175 Web 设置审计批三形态与可达（2026-12-31：手机横屏<768子页/条目/详情/对比回单列不硬上双列、键盘焦点aria全面、warning/success小字前景档AA、终端同轴特异性、回收站grid-cap卡宽连续、备份弹窗限高滚动、指南/PIN键盘避让、PIN16px防Safari缩放）"
+python3 - <<'PYEOF175'
+import pathlib, re, sys
+root = pathlib.Path('.')
+paths = {
+ 'tok': 'rust/apps/web/styles/tokens.css',
+ 'pan': 'rust/apps/web/styles/panels.css',
+ 'base': 'rust/apps/web/styles/base.css',
+ 'set': 'rust/apps/web/src/settings.rs',
+ 'main': 'rust/apps/web/src/main.rs',
+ 'guide': 'rust/apps/web/src/guide.rs',
+ 'rec': 'rust/apps/web/src/recycle.rs',
+ 'gate': 'rust/apps/web/src/note_lock_gate.rs',
+ 'admin': 'rust/apps/web/src/note_lock_admin.rs',
+ 'panel': 'rust/apps/web/plugin-host/panel.js',
+ 'conn': 'rust/apps/web/plugin-host/connection.js',
+}
+src = {k: (root / v).read_text() for k, v in paths.items()}
+def _lum(rgb):
+    def f(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+def _hx(h):
+    h = h.lstrip('#')
+    return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+def _cr(a, b):
+    x, y = _lum(a), _lum(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+def audit(t):
+    fail = []
+    # 前景档：浅深双定义 + 对比实算（白卡/玻璃卡
+    # 合成底近似/14% tint chip 面全过 AA 4.5）
+    for name in ('--color-warning-fg', '--color-success-fg'):
+        vals = re.findall(re.escape(name) + r':\s*(#[0-9a-fA-F]{6})', t['tok'])
+        if len(vals) < 2:
+            fail.append(f"{name} 浅深双定义缺失")
+            continue
+        fg = _hx(vals[0])
+        card = (235, 242, 253)
+        tint = tuple(round(0.14 * c + 0.86 * d)
+                     for c, d in zip(fg, card))
+        for bg, lab in (((255, 255, 255), '白卡'),
+                        (card, '玻璃卡'), (tint, 'chip面')):
+            if _cr(fg, bg) < 4.5:
+                fail.append(f"{name} 压{lab}对比 {_cr(fg, bg):.2f} < AA")
+    # 小字消费面认 -fg，本体裸前景零残留
+    for k in ('panel', 'conn'):
+        if 'var(--color-warning)' in t[k] or 'var(--color-success)' in t[k]:
+            fail.append(f"{k} 残留 warning/success 本体小字前景")
+    for n in ('.perm-state-on { color: var(--color-success-fg); }',
+              '.perm-state-denied { color: var(--color-warning-fg); }',
+              'color: var(--color-warning-fg);'):
+        if n not in t['pan']:
+            fail.append(f"panels 缺前景档消费 {n}")
+    if 'color:var(--color-warning-fg);' not in t['set']:
+        fail.append("settings 超期注未认前景档")
+    # 手机横屏形态细分：panels 子页单列 + panel
+    # 条目/详情/对比单列 + JS 谓词镜像
+    if '(max-width: 767px)' not in t['pan'] \
+            or '.backup-groups, .diag-groups, .guide-grid { grid-template-columns: 1fr; }' not in t['pan']:
+        fail.append("panels 手机横屏子页单列细分缺失")
+    if '(max-width:767px)' not in t['panel'] \
+            or '.mn-entry-grid,' not in t['panel'] \
+            or 'and (max-width:767px)").matches' not in t['panel']:
+        fail.append("panel 手机横屏单列/CSS-JS谓词镜像缺失")
+    # 键盘/焦点/aria：可点行 role+tabindex+激活键、
+    # 导入可聚焦、分段 aria-pressed、弹窗 dialog
+    for k, n in (('set', 'fn is_activate_key'),
+                 ('set', 'class: "file-input-kb"'),
+                 ('set', 'aria_pressed: if theme_now == key'),
+                 ('set', 'aria_pressed: if fs == key'),
+                 ('main', 'aria_pressed: if cur_category == f'),
+                 ('main', 'aria_current: if is_cur'),
+                 ('rec', 'tabindex: if selecting'),
+                 ('guide', 'aria_label: "{i18n::t(\\"guide.search_placeholder\\")}"')):
+        if n not in t[k]:
+            fail.append(f"{k} 缺键盘/aria 接线 {n}")
+    if t['set'].count('class: "file-input-kb"') != 2:
+        fail.append("导入两输入须同认 file-input-kb")
+    if 'display:none' in t['set'].split('file-import')[1][:200]:
+        fail.append("导入输入回 display:none 不可达")
+    if t['set'].count('role: "dialog"') < 1 \
+            or t['rec'].count('role: "dialog"') < 1:
+        fail.append("备份/定删弹窗 dialog 语义缺失")
+    for n in ('.set-row[role="button"]:focus-visible',
+              '.recycle-card-wrap[role="button"]:focus-visible',
+              '.file-input-kb {', '.backup-set-row:focus-within'):
+        if n not in t['pan']:
+            fail.append(f"panels 缺焦点环 {n}")
+    if 'button:focus-visible' not in t['panel']:
+        fail.append("panel 焦点环缺失")
+    # 终端同轴特异性 + 回收 grid-cap 轴
+    if 'body:has(.diag-page .page-content-terminal' not in t['pan'] \
+            or 'body:where(:has(.diag-page' in t['pan']:
+        fail.append("终端返回钮特异性未根治（:where 残留/高特异性缺失）")
+    if '.recycle-page .page-content { --page-cap: var(--grid-cap); max-width: var(--grid-cap); }' not in t['pan']:
+        fail.append("回收站未认 grid-cap 卡宽连续轴")
+    # 备份弹窗限高滚动
+    if 'max-height: calc(100dvh' not in t['pan'] \
+            or 'overflow-y: auto; overscroll-behavior: contain; background: var(--glass-overlay-bg)' not in t['pan']:
+        fail.append("备份弹窗横屏限高滚动缺失")
+    # 指南/PIN 键盘避让 + 16px 防缩放
+    if 'kb_watch(true)' not in t['guide'] \
+            or 'kb_watch(true)' not in t['gate'] \
+            or 'kb_watch(true)' not in t['admin'] \
+            or 'fn kb_watch' not in t['set']:
+        fail.append("键盘高监听接线缺失（指南/门/管理）")
+    if 'font-size: var(--font-16); }' not in t['pan'] \
+            or '.lock-pin-input {' not in t['base'] \
+            or 'font-size: var(--font-15); font-family: inherit; letter-spacing' in t['base']:
+        fail.append("指南搜索/PIN 未恒 16px 防 Safari 缩放")
+    if '--mn-kb-h' not in t['pan'] or '.lock-gate-scrim { padding-bottom:' not in t['base']:
+        fail.append("键盘避让消费面缺失")
+    return fail
+fail = audit(src)
+def mut(k, old, new):
+    t = dict(src)
+    t[k] = t[k].replace(old, new, 1)
+    return t
+muts = [
+    mut('tok', '--color-warning-fg: #8f4d00', '--color-warning-fg: #ff9500'),
+    mut('pan', '(max-width: 767px)', '(max-width: 320px)'),
+    mut('panel', 'and (max-width:767px)").matches', 'and (max-width:320px)").matches'),
+    mut('set', 'class: "file-input-kb"', 'class: "hidden-input"'),
+    mut('set', 'aria_pressed: if theme_now == key', 'data-pressed: if theme_now == key'),
+    mut('pan', 'body:has(.diag-page .page-content-terminal',
+        'body:where(:has(.diag-page .page-content-terminal'),
+    mut('pan', '--page-cap: var(--grid-cap); max-width: var(--grid-cap)',
+        '--page-cap: var(--subpage-cap); max-width: var(--subpage-cap)'),
+    mut('guide', 'kb_watch(true)', 'kb_watch(false)'),
+    mut('base', 'font-size: var(--font-16); font-family: inherit; letter-spacing',
+        'font-size: var(--font-15); font-family: inherit; letter-spacing'),
+]
+for i, m in enumerate(muts):
+    if not audit(m):
+        fail.append(f"负对照变异{i}未红")
+if fail:
+    print("§175 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §175 设置批三形态细分/键盘aria/前景档AA实算/终端同轴/回收站卡宽/弹窗限高/键盘避让/PIN16px+九负对照")
+PYEOF175
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"
