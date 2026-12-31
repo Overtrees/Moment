@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Overtrees/Moment/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/iOS%20%E4%B8%8B%E8%BD%BD-2.2.0%20%28303%29-brightgreen?logo=apple&logoColor=white" alt="下载 iOS"></a>
+  <a href="https://github.com/Overtrees/Moment/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/iOS%20%E4%B8%8B%E8%BD%BD-2.2.0%20%28304%29-brightgreen?logo=apple&logoColor=white" alt="下载 iOS"></a>
   <a href="https://canopies-moment.pages.dev"><img src="https://img.shields.io/badge/%E6%89%93%E5%BC%80-Web%20%E7%89%88-blue?logo=safari&logoColor=white" alt="打开 Web 版"></a>
   <a href="./docs/user/guide.md"><img src="https://img.shields.io/badge/%E4%BD%BF%E7%94%A8-%E8%AF%B4%E6%98%8E-blue?logo=readthedocs&logoColor=white" alt="使用说明"></a>
   <a href="./README.en.md"><img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-English-blue?logo=googletranslate&logoColor=white" alt="English"></a>
@@ -24,7 +24,7 @@
 
 音乐链接贴进去自动变卡片——这种顺手的小惊喜，用着用着还会发现更多。
 
-**大版本**：此刻从单机笔记跃迁为可被 AI 与插件调用的笔记——配对后 AI 经端到端加密通道读写、官方插件商店现收 **47 件**全官方插件、声明式界面操控、离线指令队列与后台持续处理、分享内容卡；同时笔记锁定双端落地，扩展、设置、权限与使用指南全面状态优先重构，首页按更新时间分组，编辑页新增页内查找。下载徽章认已交付包（build 303）；宿主 API 二期（插件配置与密钥、网络、系统分享、附件句柄）与三期（斜杠命令位、触发调度、应用内 AI、作者工具链）已合入主线、随 build 276 交付，下文分开标注，不与现行包已装内容混报。
+**大版本**：此刻从单机笔记跃迁为可被 AI 与插件调用的笔记——配对后 AI 经端到端加密通道读写、官方插件商店现收 **61 件**全官方插件、声明式界面操控、离线指令队列与后台持续处理、分享内容卡；同时笔记锁定双端落地，扩展、设置、权限与使用指南全面状态优先重构，首页按更新时间分组，编辑页新增页内查找。下载徽章认已交付包（build 304）；宿主 API 二期（插件配置与密钥、网络、系统分享、附件句柄）与三期（斜杠命令位、触发调度、应用内 AI、作者工具链）已合入主线、随 build 276 交付，下文分开标注，不与现行包已装内容混报。
 
 - 🚇 地铁上突然想到一个点子，想马上记下
 - 🎵 刷到一首歌，想留个卡片以后再听
