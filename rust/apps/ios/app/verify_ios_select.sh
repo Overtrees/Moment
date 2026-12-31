@@ -70,6 +70,14 @@ HOIST = [
     "WF266=../../../../.github/workflows/ios-simulator.yml",
     "LIB266=../../../../scripts/sim_ci_lib.sh",
     "REG266=../../../../scripts/sim_scenes.tsv",
+    # 2026-12-31 汇合定向：[18]/[46]/[60] 等消费
+    # CODE/PERMF（定义真源 [13]/04 段），原文提升。
+    "CODE=$(grep -v '^[[:space:]]*//' \"$SRC\")",
+    "PERMF=MomentPermissions.swift",
+    "LIVEWIDGET=MomentLiveOpsWidget.swift",
+    "cntF() { grep -cF -- \"$1\" \"$2\" 2>/dev/null || true; }",
+    "cntT() { printf '%s\\n' \"$2\" | grep -cF -- \"$1\" || true; }",
+    'allIn() { local _f=$1; shift; local _x; for _x in "$@"; do grep -qF -- "$_x" "$_f" || return 1; done; }',
 ]
 
 found = set()

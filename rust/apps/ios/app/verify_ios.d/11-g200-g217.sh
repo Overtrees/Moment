@@ -428,7 +428,9 @@ need("GM220-1 native-row", ims >= 0
 need("GM220-1 native-order",
      isw >= 0 and ilp >= 0 and isw < ims < ilp)
 need("GM220-1 icon-source",
-     'static let checklist = "checklist"' in icons)
+     'static var checklist: String' in icons
+     and '("checklist", "checklist")'
+     in rd("MomentIconPack.swift"))
 langdir = os.path.join("..", "..", "web", "lang")
 counts = []
 for name in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
@@ -4054,17 +4056,21 @@ ltail = multi.split("struct MultiListRowTail")[1] \
     .split("struct MultiGridCardTail")[0] \
     if "struct MultiListRowTail" in multi else ""
 gtail = rd("MomentHomeGridSwipe.swift")
+# 改判血统（2026-12-31 noteCardLayout）：高亮半径
+# 改认样式令牌 rowRadius/squareRadius（缺省
+# cardL/grid），与宿主卡面同令牌同值。
 need("SH223-2 list", ".selectionTint(" in ltail
-     and "radius: Radius.cardL" in ltail)
+     and ".rowRadius" in ltail)
 need("SH223-2 grid", ".selectionTint(" in gtail
-     and "radius: Radius.grid" in gtail)
+     and ".squareRadius" in gtail)
 # SH223-3 半径同值对账：宿主面本体半径与高亮
 # 半径同令牌（行卡 glassCard 默认 cardL、方卡
-# glassCard(radius: Radius.grid)）。
+# glassCard(radius: noteStyle.squareRadius)）。
 need("SH223-3 face-list",
      "var radius: CGFloat = Radius.cardL" in tokens)
 need("SH223-3 face-grid",
-     ".glassCard(radius: Radius.grid)" in grid)
+     ".glassCard(radius: noteStyle.squareRadius)"
+     in grid)
 # SH223-4 负对照：旧裸 Color 选中底全仓零残
 # 留——色值字面全仓恰一处（单点本体）、多选
 # 文件内无三元裸色 background 形态。
@@ -4119,7 +4125,7 @@ else
   bad "HT224-2 hashtag 分发或执行臂缺失"
 fi
 # HT224-3 图标单源：number 符号名只在MomentIcons.swift 定义（GS113 单源口径）。
-if census @f MomentIcons.swift 'static let number = "number"' P; then
+if census @f MomentIcons.swift 'static var number: String' P @f MomentIconPack.swift '("tag", "number")' P; then
   ok "HT224-3 Icons.number 单源在位"
 else
   bad "HT224-3 Icons.number 缺失"
@@ -7955,8 +7961,12 @@ def need(name, cond):
 need("MD39-1 radius18", "mdFaceRadius: CGFloat = 18" in face
      and "Radius.quote" not in allswift
      and "Radius.block" not in allswift)
+# 改判血统（2026-12-31 blockLayout）：边饰认
+# quoteEdge 令牌 MdQuoteEdge（缺省 mark 引号标）。
 need("MD39-2 quote-no-bar", "quoteBar" not in allswift
-     and "MdQuoteMark()" in md and "mdFaceQuoteMarkUI" in decor)
+     and "MdQuoteEdge(" in md
+     and "MdQuoteMark()" in face
+     and "mdFaceQuoteMarkUI" in decor)
 need("MD39-3 heading-ladder",
      "level <= 1 ? 26 : level == 2 ? 21" in face)
 # MD39-4 改判（fix_ios_formula_edit_box）：编辑面
@@ -8205,12 +8215,20 @@ need("MID4-1 kb-changeframe",
      and "EDIT kb frame via=" in (eview + rd("MomentEditorUI.swift")))
 # 290 系统整替改判：胶囊升降认键盘帧动画
 # 同步，reveal 落定复检拍删、系统动画承接。
+# 改判血统（2026-12-31 287W11+避让单账汇合）：
+# 胶囊停靠退 safeAreaInset（横屏落键盘后已证伪），
+# 改认键盘帧底距 kbHeight+kbCapsuleGap + 忽略底
+# 安全区，动画认 kbAnimDuration 同拍。
 need("MID4-2 kb-anim-sync",
      "kbAnimDuration" in eview
      and "keyboardAnimationDurationUserInfoKey"
          in eview
      and "followScrollUntilByKey" in content
-     and ".safeAreaInset(edge: .bottom" in eview
+     and ".safeAreaInset(edge: .bottom" not in eview
+     and "ui.kbHeight" in menus
+     and "kbCapsuleGap" in menus
+     and ".ignoresSafeArea(.all, edges: .bottom)"
+         in menus
      and "value: ui.kbHeight" in menus)
 need("MID4-3 caret-line-midy",
      "func caretLineIndex" in nav

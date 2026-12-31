@@ -79,10 +79,14 @@ checks = {
   # （用户裁定回退染白：中性浮层裸系统玻璃、
   # 回退罩层恢复 0.60/0.543，tint 染层回潮
   # 即红，负对照）。
+  # 改判血统（2026-12-31 themeLayout）：浮层罩
+  # alpha 认调色板缺省 0.60/0.543，底色不变。
   "readable": all(k in tokens for k in (
       "dynA(0x000000, 0.12, 0xFFFFFF, 0.16)",
       "dyn(0x48494F, 0xD1D1D6)",
-      "dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)"))
+      "0x1C1C1E, a.dark)"))
+      and "default: return (0.60, 0.543)" in \
+          code("MomentThemeLayout.swift")
       and "if let tint { g = g.tint(tint) }" in
           allswift.get("MomentGlass.swift", "")
       and "tint ?? T.glassOverlayTint" not in

@@ -14,7 +14,7 @@ def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-plugin = code("MomentBridgePlugin.swift")
+plugin = code("MomentBridgePlugin.swift") + code("MomentBridgePluginData.swift")  # SZ216 拆分合读
 # 取材面随拆分迁移：confirm/net/share/config/
 # data 原生侧在 HostOps（守单文件 1000 行拆出），
 # capabilities 在 Index；host 合读三件，漏读

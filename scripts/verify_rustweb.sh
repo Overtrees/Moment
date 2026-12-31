@@ -8,6 +8,10 @@
 # 文案变更须五语言包同提交。用法：bash scripts/verify_rustweb.sh [dist 目录]
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# cargo 自带 PATH（与 revyl-sim-build/build-app2/smoke_ios
+# 同口径）：§51 构建 moment-gen-index 不认调用方 PATH，
+# 非登录 shell 无 ~/.cargo/bin 时不 Traceback 假红。
+export PATH="$HOME/.cargo/bin:$PATH"
 WEB="$ROOT/rust/apps/web"
 DIST="${1:-$WEB/dist}"
 FAIL=0
@@ -2643,7 +2647,9 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # editor.css bold 38→39：来源角标胶囊白字粗体一处入册（2026-12-31 胶囊可读性根治）
 # base.css bold 18→19：保存 toast 标题 .saved-toast-title 粗体一处入册（2026-12-31 保存提示改）
 # panels.css bold 21→24、settings.rs bold 2→0：批四历史徽章/指南清除/联系链粗体迁 panels 类（2026-12-31）
-REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 39},
+# editor.css bold 39→40：blockLayout 详情预览 .bls-preview .callout-header
+# 粗体一处入册（2026-12-31 美观扩围 6/6，8cf406b98 落码未随笔登记）
+REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 40},
        "styles/panels.css": {B: 24, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
@@ -2996,10 +3002,14 @@ for frag in ('div { class: "diag-groups"', 'div { class: "diag-main"', 'div { cl
 # 单源、分组认 core recycle_group。卡面派生 2026-12-27
 # 改判认 list::card_face 单源（feat_note_lock 遮蔽
 # 收敛：摘要/封面直派生退役，§155 负对照锁直派生
-# 不回潮）。
+# 不回潮）。2026-12-31 笔记卡样式容器类缀入网格类名
+# （0ead197932，认 note_card_layout 单点派生与首页
+# 同式），锚随迁新形态并锁派生单点。
 _rec = read("src/recycle.rs")
 for frag in ('"recycle-body empty"', 'recycle-slimbar',
-             '"recycle-group-head"', '"recycle-grid"',
+             '"recycle-group-head"',
+             '"recycle-grid {note_card_cls}"',
+             "note_card_layout::classes_from_storage()",
              "count_label(entry_count", "recycle_group(",
              "recycle.deleted_at", "crate::list::card_face"):
     if frag not in _rec:
@@ -3887,9 +3897,17 @@ else:
         bad("呼吸标语峰位纵移应为负（上移）")
 # ① 生成溯源：构建 Rust 生成器并 --check（index 产
 # 物逐字节 + 色码形态 + 渐变单源对账，生成器内断言）。
-b = subprocess.run(["cargo", "build", "--quiet", "-p", "moment-gen-index"],
-                   cwd=root / "rust", capture_output=True, text=True)
-if b.returncode != 0:
+try:
+    b = subprocess.run(["cargo", "build", "--quiet", "-p", "moment-gen-index"],
+                       cwd=root / "rust", capture_output=True, text=True)
+except OSError as e:
+    # cargo 真缺失显式红、不 Traceback 吞整节余检
+    # （PATH 口径见脚本头自带导出）。
+    bad(f"cargo 不可执行（{e}），生成溯源未验")
+    b = None
+if b is None:
+    pass
+elif b.returncode != 0:
     bad("moment-gen-index 构建失败: " + (b.stdout + b.stderr).strip()[-200:])
 else:
     r = subprocess.run([str(root / "rust/target/debug/moment-gen-index"), "--check"],
@@ -6082,9 +6100,13 @@ for anchor in ("todoGeo", "打印 待办文字起点=内距+槽+gap", "specPadL"
     if anchor not in probe:
         bad(f"导出探针待办量测锚缺失: {anchor}")
 # MD 任务行同构件锁（2026-12-09）：/ 插入待办与种子真型 todo
-# 同一渲染构件，平行原生方框规格复活即红
+# 同一渲染构件，平行原生方框规格复活即红。2026-12-31
+# blockLayout 块样式类缀入类名尾（{bls} 插值，
+# 8cf406b98），锚随迁 format! 新形态、类名本体不放松。
 blocks = (web / "src/blocks.rs").read_text(encoding="utf-8")
-for anchor in ('"todo-row md-task done"', '"todo-row md-task"', 'class: "todo-checkbox"'):
+for anchor in ('format!("todo-row md-task done{bls}")',
+               'format!("todo-row md-task{bls}")',
+               'class: "todo-checkbox"'):
     if anchor not in blocks:
         bad(f"MD 任务行同构件锚缺失: {anchor}")
 if '.md-hit input[type="checkbox"]' in ed:
@@ -7711,7 +7733,11 @@ for needle in ('"--md-table-line-height"',
                "margin:var(--md-table-margin-v) 0"):
     if needle not in iexp:
         fail.append(f"MomentExportStyles.swift 导出壳未同步 {needle}")
-if 'div { class: "md-table-wrap",' not in wblk:
+# 面框 wrap 类名后可缀块样式类（§181 blockLayout
+# block_style_class("table") 插值），锁类名本体注入、
+# 不锁引号紧邻（2026-12-31 改判注血统）；类名被改名
+# 或 wrap 整删仍红（负对照）。
+if not re.search(r'div \{ class: "md-table-wrap(?:"|\{)', wblk):
     fail.append("blocks.rs 表格面框 wrap 注入缺失")
 if fail:
     print("§97 FAIL: " + "; ".join(fail)); sys.exit(1)
@@ -8575,9 +8601,18 @@ def blend(fg, bg, a):
 tok = strip_css((web / "styles/tokens.css").read_text(encoding="utf-8"))
 dark_at = tok.find("@media (prefers-color-scheme: dark)")
 dark_tok = tok[dark_at:]
-def dark_hex(name):
-    m = re.search(re.escape(name) + r":\s*#([0-9a-fA-F]{6})", dark_tok)
-    return hx(m.group(1)) if m else None
+def dark_hex(name, depth=0):
+    # 深值可认 var(--x) 单源链（如菜单图标认
+    # --color-accent-fg，主题 accent 档同随），
+    # 递归解析到字面；环/断链显式 None 红。
+    if depth > 4:
+        return None
+    m = re.search(re.escape(name) + r":\s*(#[0-9a-fA-F]{6}|var\((--[\w-]+)\))", dark_tok)
+    if not m:
+        return None
+    if m.group(2):
+        return dark_hex(m.group(2), depth + 1)
+    return hx(m.group(1)[1:])
 # 最坏界合成底：深色浮层 rgba(28,28,30,0.84) 压白背板
 worst = blend(hx("1c1c1e"), (255, 255, 255), 0.84)
 for name in ("--editor-menu-icon-color", "--panel-icon-purple", "--panel-icon-danger",
@@ -8595,10 +8630,35 @@ else:
     fg = blend((int(m.group(1)), int(m.group(2)), int(m.group(3))), worst, float(m.group(4)))
     if cr(fg, worst) < 3.0:
         fail.append(f"--panel-glyph-muted 深色最差合成对比 {cr(fg, worst):.2f} < 3.0")
-# 双端同账：iOS 令牌深值与 Web 同值（区间判据的跨端锚）
+# 双端同账：iOS 令牌深值与 Web 同值（区间判据的跨端锚）。
+# panelIcon 自主题令牌包（themeLayout v1）起认
+# ThemePalette.accentFg(effective) 动态对，不再字面
+# dyn（2026-12-31 改判注血统）：缺省档深值与 Web
+# --editor-menu-icon-color（认 --color-accent-fg 链）
+# 同账，三 accent 档深值与 tokens.css data-theme-layout
+# 深段 --color-accent-fg 覆写逐档同账；任一档漂移/
+# 覆写缺失仍红（负对照）。
 swift = (root / "rust/apps/ios/app/MomentTokens.swift").read_text(encoding="utf-8")
-for sname, cname in (("panelIcon", "--editor-menu-icon-color"),
-                     ("panelIconPurple", "--panel-icon-purple"),
+if "ThemePalette.accentFg(" not in swift.split("panelIcon: Color {", 1)[-1].split("}", 1)[0]:
+    fail.append("iOS panelIcon 未认 ThemePalette.accentFg 动态对")
+palette = (root / "rust/apps/ios/app/MomentThemeLayout.swift").read_text(encoding="utf-8")
+_fg = palette.split("static func accentFg(", 1)[-1].split("static func switchOn(", 1)[0] \
+    if "static func accentFg(" in palette else ""
+def _fg_dark(case):
+    m = re.search(case + r".*?return \(0x[0-9A-Fa-f]+, 0x([0-9A-Fa-f]{6})\)", _fg, re.S)
+    return hx(m.group(1)) if m else None
+_cv = dark_hex("--editor-menu-icon-color")
+if _fg_dark(r"default:") is None or _cv is None or _fg_dark(r"default:") != _cv:
+    fail.append("iOS panelIcon 缺省档深值与 Web --editor-menu-icon-color 不同账")
+for _case, _attr in (('"warmAmber"', "accent-warm-amber"),
+                     ('"inkGreen"', "accent-ink-green"),
+                     ('"deepViolet"', "accent-deep-violet")):
+    _web = re.findall(r':root\[data-theme-layout~="' + _attr +
+                      r'"\] \{\s*--color-accent-fg: #([0-9a-fA-F]{6})', tok)
+    # 浅段在前、深段在后，取末条为深值。
+    if not _web or _fg_dark("case " + _case + ":") != hx(_web[-1]):
+        fail.append(f"iOS accentFg {_case} 深值与 Web {_attr} 覆写不同账")
+for sname, cname in (("panelIconPurple", "--panel-icon-purple"),
                      ("panelIconDanger", "--panel-icon-danger")):
     sm = re.search(sname + r": Color \{ dyn\(0x[0-9A-Fa-f]+, 0x([0-9A-Fa-f]{6})\) \}", swift)
     if not sm:
@@ -8902,7 +8962,10 @@ if any(l.strip().startswith("//") for l in index.splitlines()):
 # 帽取实测+869；增量须同笔按实测重定并注归因（§8 同规）。
 # 2026-12-28 sbw 全局脚本（--mn-sbw 全页实测，8104eafe）
 # 增至 69,147 B 超帽，同笔等价瘦身脚本 -183 B 实测
-# 68,964 B 回棘轮内，帽不变。
+# 68,964 B 回棘轮内，帽不变。2026-12-31 主题令牌包
+# 首帧 data-theme-layout 预置 +170 B 至 69,158 B 超帽，
+# 同笔等价瘦身（首帧读键别名 + 外壳 JS 空 catch 去
+# 绑定 35 处）实测 68,976 B 回棘轮内，帽不变。
 if len(index.encode()) > 69000:
     fail.append(f"index 原始字节 {len(index.encode())} 超瘦身棘轮 69000")
 gen = (web.parent.parent / "tools/gen-index/src/main.rs").read_text(encoding="utf-8")
@@ -9460,12 +9523,22 @@ for needle in ("expand_dark_theme", ':where(:not([data-theme=\\"light\\"]))',
 editor_css = rd("rust/apps/web/styles/editor.css")
 if "body.mn-banner-present .editor-find-bar" not in editor_css or "--mn-banner-h" not in editor_css.split("body.mn-banner-present .editor-find-bar")[1][:220]:
     fail.append("查找栏横幅避让缺失（须认 --mn-banner-h 量测单源）")
-# 负对照：源 CSS 不手工复制暗值——data-theme 只许
-# 出现在 color-scheme 规则，暗块恒 media 单源。
+# 负对照：源 CSS 不手工复制暗值——data-theme（深浅
+# 档）只许出现在 color-scheme 规则，暗块恒 media
+# 单源、build 展开。data-theme-layout 是主题令牌包
+# （themeLayout v1）合法面、非暗值复制（2026-12-31
+# 改判注血统）：只许 tokens.css 令牌面承载、其余
+# 样式表出现即红；手工 data-theme="dark/light"
+# 规则仍红（负对照）。
+import re as _re147
 for css in ("tokens", "base", "splash", "panels", "editor"):
     for line in rd(f"rust/apps/web/styles/{css}.css").splitlines():
-        if "data-theme" in line and "color-scheme" not in line:
+        if line.strip().startswith(("/*", "*")):
+            continue
+        if _re147.search(r"data-theme(?![-\w])", line) and "color-scheme" not in line:
             fail.append(f"{css}.css 手工 data-theme 规则（暗值须 build 展开）: {line.strip()[:60]}")
+        if "data-theme-layout" in line and css != "tokens":
+            fail.append(f"{css}.css data-theme-layout 越出令牌面: {line.strip()[:60]}")
 index = rd("rust/apps/web/index.html")
 for needle in ("moment_theme_v1", 'html:where([data-theme="dark"]) :where(body)',
                'html:where(:not([data-theme="light"])) :where(body)'):
@@ -9725,7 +9798,10 @@ PYEOF151
 echo "§150 文案符号棘轮（2026-12-27 全页面符号审计：确认标题无问号、菜单无箭头、无三点省略、间隔号只减不增）"
 python3 - <<'PYEOF150'
 import json,sys
-base={'en-US':31,'ja-JP':34,'ko-KR':44,'zh-CN':30,'zh-TW':30}
+# 2026-12-31 plugin_ai_usage 五语间隔号改逗号/顿号
+# + ko 坐标短语三处同改，实测 en30/ja31/ko40/zh29/
+# tw29，基线随实测下调（棘轮只减不增）。
+base={'en-US':30,'ja-JP':31,'ko-KR':40,'zh-CN':29,'zh-TW':29}
 titles=['bridge.permission_adjust_title','bridge.adv_dev_confirm_title','recycle.purge_batch_title','bridge.plugin_uninstall_confirm']
 fail=[]
 for lang,b in base.items():
@@ -12185,8 +12261,10 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
                           "noteMenu", "home")):
         fail.append(code + " 位名键缺失")
 if fail:
-    print("§180 FAIL: " + "; ".join(fail)); sys.exit(1)
+    print("§179 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §179 命令位四位可见集/锁定分位/三面接线/授权五语+负对照")
+PYEOF179
+[ $? -ne 0 ] && FAIL=1
 echo "§180 导出主题 exportTheme v1（2026-12-31 美观扩围：色板/字阶/页边距档声明照 cardLayout 签名 expT/校验/镜像/conformance/选择键/回落，官方三件，HTML/PDF 同认）"
 python3 - <<'PYEOF179'
 import json, re, sys
@@ -12241,6 +12319,8 @@ for k, old in [("host", "expT:"), ("js", key),
 if fail:
     print("§180 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §180 导出主题选择键/expT签名/色板同表/导出消费/详情选择/资产接线/官方三件+负对照")
+PYEOF179
+[ $? -ne 0 ] && FAIL=1
 echo "§181 blockLayout块样式（2026-12-31美观扩围6/6：五令牌逐型apply/选择键独立仅安装不生效/blockL签名段/缓存零解析/五型令牌类+CSS/详情段/官方两件）"
 python3 - <<'PYEOF179'
 import json, pathlib

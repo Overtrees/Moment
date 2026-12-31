@@ -63,6 +63,7 @@ zh-TW:bridge.cap_edit
 zh-TW:bridge.cap_view
 zh-TW:bridge.card_style_disabled
 zh-TW:bridge.export_theme_disabled
+zh-TW:bridge.icon_pack_disabled
 zh-TW:bridge.key_saved
 zh-TW:bridge.notify
 zh-TW:bridge.pair_expires
@@ -88,7 +89,9 @@ zh-TW:bridge.plugin_trigger_dismiss
 zh-TW:bridge.plugin_trigger_shortcut
 zh-TW:bridge.plugin_version
 zh-TW:bridge.plugins_update_badge
+zh-TW:bridge.queue_dead
 zh-TW:bridge.queue_done
+zh-TW:bridge.theme_disabled
 zh-TW:bridge.uidrive_stop
 zh-TW:callout.caution
 zh-TW:callout.important

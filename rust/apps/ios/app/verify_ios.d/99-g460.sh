@@ -58,7 +58,9 @@ def judge(src, langs):
     except Exception:
         plugins = []
     by_id = {e.get("id"): e for e in plugins}
-    official_ok = len(plugins) == 50 and all(
+    # 改判血统（2026-12-31 美观扩围六线汇合）：
+    # 官方索引 50→61 件，计数认 61。
+    official_ok = len(plugins) == 61 and all(
         (lambda d, want: d is not None and (
             d.get("radius"), d.get("density"),
             d.get("coverRatio"), d.get("meta"),
@@ -92,7 +94,7 @@ def judge(src, langs):
           and "noteCardLayout" in src["phase3"],
       "vectors_11_default":
           vec_ok,
-      "official_three_index_50":
+      "official_three_index_61":
           official_ok,
       "ios_cached_value_only":
           "NoteCardStyleStore.shared" in src["swift_grid"]

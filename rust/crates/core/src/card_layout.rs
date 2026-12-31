@@ -517,9 +517,7 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-tone-dark .lkc-body{background:#1c1c1e}\
 .note-link-card.lkc-tone-dark .lkc-title{color:#fff}\
 .note-link-card.lkc-tone-dark .lkc-subtitle{color:rgba(255,255,255,.8)}\
-.note-link-card.lkc-tone-dark:not(.lkc-source-badge) .lkc-source{color:rgba(255,255,255,.8)}\
-.note-link-card .lkc-cover-disc,.note-link-card .mn-card-cover-disc{display:none}\
-.note-link-card.lkc-disc-on .lkc-cover-disc,.note-link-card.lkc-disc-on .mn-card-cover-disc{display:flex}";
+.note-link-card.lkc-tone-dark:not(.lkc-source-badge) .lkc-source{color:rgba(255,255,255,.8)}";
 
 #[cfg(test)]
 mod tests {

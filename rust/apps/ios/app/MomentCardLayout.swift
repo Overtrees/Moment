@@ -780,6 +780,7 @@ struct NoteCardStyleDetailSection: View {
 /// 与 Web previewHtml 同表）。
 struct NoteCardStylePreview: View {
     let style: NoteCardStyle
+    @EnvironmentObject private var langStore: LangStore
 
     private var pinDot: some View {
         Circle().fill(T.warning)

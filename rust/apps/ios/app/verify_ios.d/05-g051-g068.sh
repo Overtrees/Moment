@@ -809,7 +809,7 @@ echo "[59] 日志视窗页页头图标钮 + 间距同源（用户 2026-11-28 实
 DL59SEG=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
 if census @e DL59SEG "$DL59SEG" 'Image(systemName: Icons.squareAndArrowUp)' PF \
    '.accessibilityLabel(Lang.t("diag.export"))' PF 'Text(Lang.t("diag.export"))' AF 'frame(minHeight: 46)' \
-   AF @f "$ICONS" 'static let squareAndArrowUp = "square.and.arrow.up"' P; then
+   AF @f "$ICONS" 'static var squareAndArrowUp: String' P @f MomentIconPack.swift '("share", "square.and.arrow.up")' P; then
   ok "DL59-1 导出图标钮在位（统一符号 + 无障碍标签，文字胶囊零残留）"
 else
   bad "DL59-1 导出钮形态漂移（图标缺失或文字胶囊回潮）"
@@ -840,7 +840,7 @@ ha_permicon=$(grep -c 'PermItem(kind:' "$PERMF")
 if census @f "$PERMF" 'static let table: \[PermItem\]' =1 'var icon: String' =0 @e PU60ICON "$PU60ICON" 'icon: Icons\.' "=$ha_permicon" 'Icons.bellBadge' \
    PF 'Icons.photoOnRectangleAngled' PF 'Icons.photoBadgePlus' PF 'Icons.arrowTriangle2Circlepath' PF \
    'Icons.paperplane' PF @f "$ICONS" 'static let bellBadge = "bell.badge"' P \
-   'static let photoOnRectangleAngled = "photo.on.rectangle.angled"' P \
+   'static var photoOnRectangleAngled: String' P @f MomentIconPack.swift '("gallery", "photo.on.rectangle.angled")' P @f "$ICONS" \
    'static let photoBadgePlus = "photo.badge.plus"' P \
    'static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"' P \
    'static let paperplane = "paperplane"' P && [ "$ha_permicon" -gt 1 ]; then
@@ -1488,9 +1488,11 @@ fi
 # HM65-2 页眉命中阈值（AUD-A-04）：< 1 恰两处（头像/搜索胶囊）、< 0.5 零处（死区口径回潮即红）；
 # Sanitizer 门带由 F30-21 锚 30。
 # 硬编清理 A 路：认头像/搜索胶囊双面派生。
-ha_hit=$(partA eq "$HHDR" 'allowsHitTesting(compactP < 1)' '命中阈值对齐 Web' 'searchCapsule')
+# 改判血统（2026-12-31 命令位汇合）：home 位插件命令胶囊入页眉
+# 同阈值第三面（BridgePluginHomeCommandsView），面集三面派生。
+ha_hit=$(partA eq "$HHDR" 'allowsHitTesting(compactP < 1)' '命中阈值对齐 Web' 'BridgePluginHomeCommandsView()' 'searchCapsule')
 if census @f "$HHDR" 'allowsHitTesting(compactP < 1)' "=${ha_hit}F" 'allowsHitTesting(compactP < 0.5)' =0F && [ "$ha_hit" -gt 1 ]; then
-  ok "HM65-2 页眉命中阈值 p<1 ×2、死区阈值零回潮（改读 \$HHDR，fix_home_scroll_perf）"
+  ok "HM65-2 页眉命中阈值 p<1 三面、死区阈值零回潮（改读 \$HHDR，fix_home_scroll_perf）"
 else
   bad "HM65-2 页眉命中阈值漂移（AUD-A-04）"
 fi

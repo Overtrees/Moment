@@ -32,7 +32,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 // net 声明校验/规范段认契约单源（NET.md
 // §2），作者工具不另抄判定防三端漂移；
-// 签名段序 ui/net/share/cfg/cfgL/cardL/iconP/att/p3/icon/net2。
+// 签名段序 ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/att/p3/icon/net2。
 import { validateNetDeclaration,
   canonicalNetSegment }
   from "../contract/net-contract.mjs";
@@ -70,7 +70,7 @@ function parse(source) {
 // 规范形；三端同式同回码。schema 哈希 =
 // sha256(规范形 UTF-8) 小写 hex，载荷 cfg 段
 // 在 share 后、att/p3/icon/net2 前（段序
-// ui/net/share/cfg/cfgL/cardL/iconP/att/p3/icon/net2）；
+// ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/att/p3/icon/net2）；
 // 缺省载荷逐字节不变。
 // 可选 min/max/placeholder（2026-12-28 天气
 // 根治，与 iOS/Web 同形）：min/max 仅
@@ -558,7 +558,7 @@ function validateCardLayout(manifest) {
 // 工具严：version 只认 1、字段集只认四词+version、
 // 四词只认宿主预置色板枚举（裸色值/未知令牌拒）；
 // 宿主宽：逐字段降级缺省四档、永不拒包。
-// themeL 段紧随 cardL，认规范 JSON 全量哈希。
+// themeL 段认签名全序（见文件头段序），规范 JSON 全量哈希。
 const THEME_TOKENS = {
   accent: ["classicBlue", "warmAmber",
     "inkGreen", "deepViolet"],
@@ -624,7 +624,7 @@ function validateNoteCardLayout(manifest) {
 // ── exportTheme 导出主题（docs/EXPORT-THEME.md）──
 // 工具严：未知键/令牌、version≠1 拒；宿主宽：
 // 未知令牌逐字段降级默认文档、未知 version
-// 整表默认，永不拒包。expT 段紧随 cardL，认
+// 整表默认，永不拒包。expT 段认签名全序，认
 // 规范 JSON 全量哈希（含未知字段）。
 const EXPORT_THEME_TOKENS = {
   palette: ["paper", "sepia", "ink", "forest"],

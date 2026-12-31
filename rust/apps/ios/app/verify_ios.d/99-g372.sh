@@ -259,7 +259,8 @@ checks = {
           and "background(T.accent" not in d
           and "plugin_scope_relation" not in d
           and 'Lang.t("tool." + $0)' in d)(
-          code("MomentBridgePluginDetail.swift"))
+          code("MomentBridgePluginDetail.swift")
+          + code("MomentBridgePluginDetailScope.swift"))
       and "function permParts" in panel
       and "bridge.plugin_advanced" in panel
       and "var(--color-switch-on)" in panel[

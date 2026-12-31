@@ -333,8 +333,7 @@ struct SlotIcon: View {
 /// 停用回落默认并提示，重新启用恢复所选。
 struct IconPackDetailSection: View {
     let pluginId: String
-    @EnvironmentObject private var langStore:
-        LangStore
+    @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var pluginStore =
         BridgePluginStore.shared
     @ObservedObject private var packStore =

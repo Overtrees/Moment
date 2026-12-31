@@ -869,6 +869,9 @@
       "rectangle.compress.vertical": "columns",
       "rectangle.ratio.16.to.9": "image",
       "doc.richtext": "paragraph",
+      "list.bullet": "paragraph",
+      "photo": "image",
+      "rectangle.expand.vertical": "columns",
     };
     const pluginIconHtml = (icon) => {
       const glyph = PLUGIN_SYMBOL_GLYPH[
@@ -1135,6 +1138,9 @@
       #mn-plugin-panel .mn-config-inline{margin-top:10px;display:flex;gap:12px;align-items:center}
       #mn-plugin-panel .mn-config-control{display:flex;gap:8px;align-items:center;margin-top:4px}
       #mn-plugin-panel .mn-flex-input{flex:1;min-width:160px}
+      #mn-plugin-panel .mn-grow{flex:1}
+      #mn-plugin-panel .mn-dim70{opacity:.7}
+      #mn-plugin-panel .mn-strong600{font-weight:600}
       #mn-plugin-panel .mn-empty-card{padding:16px 0;color:var(--glass-label-color)}
       #mn-plugin-panel .mn-ceiling{opacity:.65;font-size:12px;margin-top:4px}
       #mn-plugin-panel .mn-decl-line{padding:8px 0;border-top:.5px solid var(--border-color);font-size:12px;opacity:.75}
@@ -1274,24 +1280,6 @@
       @media (prefers-color-scheme:dark){
         #mn-plugin-panel .mn-card-cover{
           filter:brightness(.82)}}
-      /* 封面类型玻璃圆徽章（同 iOS 系统玻璃
-         圆面）：面/滤镜/描边/前景全认
-         glass-control 令牌随深浅与降低透明
-         度翻转，几何（位置/直径/图标比）在
-         card-style.js 与 iOS 同表。 */
-      #mn-plugin-panel .mn-card-cover-disc{
-        display:flex;align-items:center;
-        justify-content:center;border-radius:50%;
-        background:var(--glass-control-bg,
-          var(--glass-control-bg));
-        backdrop-filter:var(--glass-control-filter);
-        -webkit-backdrop-filter:
-          var(--glass-control-filter);
-        border:.5px solid var(--glass-control-border,
-          var(--glass-control-border));
-        color:var(--glass-control-fg,
-          var(--text-main));
-        box-shadow:0 3px 10px var(--glass-shadow-color)}
       /* 导出主题详情段（exportTheme v1）：
          呈现走类不走内联（棘轮只减不增）。 */
       #mn-plugin-panel .mn-export-theme-head{
@@ -3820,10 +3808,10 @@
       // 展开/dailyLimit/usage），行显隐与
       // 安全标记仍宿主；行间空白认现行字节。
       const capabilityBuilders = {
-        note: () => `\n        <div style="opacity:.7">`
+        note: () => `\n        <div class="mn-dim70">`
           + `${esc(at.note)}</div>`,
         target: () => `\n        `
-          + (target ? `<div style="opacity:.7">`
+          + (target ? `<div class="mn-dim70">`
               + `${esc(target)}</div>` : ""),
         modeSwitch: () => `\n        ` + rows,
         dailyLimit: () => `\n        <label `
@@ -3848,7 +3836,7 @@
       return `<div data-role="plugin-ai"
         data-safety="moment.safety.ai-grant"
         style="margin-top:10px">
-        <div style="font-weight:600">${esc(
+        <div class="mn-strong600">${esc(
           at.title)}</div>`
         + skeletonJoin(CAPABILITY_ROWS,
             capabilityBuilders, "capability-row")
@@ -3876,7 +3864,7 @@
           data-plugin="${esc(m.id)}"
           data-safety="moment.safety.commands"
           style="margin-top:12px">
-        <div style="font-weight:600">`
+        <div class="mn-strong600">`
         + `${esc(lt("bridge.plugin_commands",
             ct.title))}</div>` + rows
         + `<label style="display:flex;gap:8px;
@@ -3911,7 +3899,7 @@
           .join("");
         return `<div style="display:flex;gap:8px;
           align-items:center;margin-top:6px">
-          <span style="flex:1">${esc(trg.id)}（${esc(
+          <span class="mn-grow">${esc(trg.id)}（${esc(
             tt[trg.kind] || trg.kind)}${trg.dailyAt
             ? " " + esc(trg.dailyAt) : ""}${trg
             .everyMinutes ? " " + trg.everyMinutes
@@ -3925,7 +3913,7 @@
       const pendHtml = pending.map((pd) =>
         `<div style="display:flex;gap:8px;
           align-items:center;margin-top:6px">
-          <span style="flex:1">${esc(tt.pending)}：${esc(
+          <span class="mn-grow">${esc(tt.pending)}：${esc(
             pd.triggerId)}</span>
           <button data-trigger-run="${esc(pd.runId)}"
             data-safety="moment.safety.config">${esc(
@@ -3934,14 +3922,14 @@
             data-safety="moment.safety.config">${esc(
             tt.dismiss)}</button></div>`).join("");
       const ledHtml = ledger.map((e) =>
-        `<div style="opacity:.7">${esc(e.triggerId)}
+        `<div class="mn-dim70">${esc(e.triggerId)}
           · ${esc(e.status)}${e.reason
           ? " · " + esc(e.reason) : ""}${e.catchUp
           ? " · catch-up" : ""}</div>`).join("");
       return `<div data-role="plugin-triggers"
         style="margin-top:10px">
-        <div style="font-weight:600">${esc(tt.title)}</div>
-        <div style="opacity:.7">${esc(tt.note)}</div>
+        <div class="mn-strong600">${esc(tt.title)}</div>
+        <div class="mn-dim70">${esc(tt.note)}</div>
         <label style="display:flex;gap:8px;
           align-items:center;margin-top:6px">
           <input type="checkbox"
@@ -3983,7 +3971,7 @@
           <span><b>${esc(e.host)}</b>
             ${esc(e.methods.join("/"))}
             ${esc(e.paths.join(" "))}<br>
-            <span style="opacity:.7">${esc(
+            <span class="mn-dim70">${esc(
               nt.purpose + e.purpose)}${e.credentialSlot
               ? "<br>" + esc(nt.slot
                 + e.credentialSlot) : ""}</span>
@@ -3993,9 +3981,9 @@
           data-plugin="${esc(m.id)}"
           data-safety="moment.safety.net-grant"
           style="margin-top:12px">
-        <div style="font-weight:600">${esc(
+        <div class="mn-strong600">${esc(
           nt.title)}</div>
-        <div style="opacity:.7">${esc(nt.note)}</div>
+        <div class="mn-dim70">${esc(nt.note)}</div>
         <label style="display:flex;gap:8px;
             align-items:center;margin-top:6px">
           <input type="checkbox"
@@ -4273,7 +4261,7 @@
                 : paired ? "var(--icon-warn)" : "var(--text-secondary)"}">
             </span>
             <strong data-role="status">${esc(status)}</strong>
-            <span style="flex:1"></span>
+            <span class="mn-grow"></span>
             ${st ? `<button data-act="relay-toggle"
               data-safety="${paired
                 ? "moment.safety.revoke"
@@ -4299,7 +4287,7 @@
         + (paired ? card(
             `<div style="display:flex;align-items:center;
                 margin-bottom:12px">
-              <span style="flex:1"></span>
+              <span class="mn-grow"></span>
               <button type="button" data-act="cap-adjust"
                 ${canAdjust ? "" : "disabled"}
                 aria-pressed="${capAdjusting}">
@@ -4484,7 +4472,7 @@
       colEl.innerHTML = card(`<div data-role="dev-mode"
             style="display:flex;align-items:center;gap:10px;
             padding-bottom:14px">
-            <span style="flex:1"><strong>${esc(t.devMode)}</strong>
+            <span class="mn-grow"><strong>${esc(t.devMode)}</strong>
             ${note((devMode ? t.enabled : t.disabled)
               + (unsignedN
                 ? " · " + esc(lt(
@@ -4501,7 +4489,7 @@
             style="display:flex;align-items:center;gap:10px;
             padding-top:14px;border-top:.5px solid
             var(--border-color)">
-            <span style="flex:1"><strong>${esc(lt(
+            <span class="mn-grow"><strong>${esc(lt(
               "bridge.plugin_share", t.shareMode))}</strong>
             ${note(shareOn() ? t.enabled : t.disabled)}</span>
             <input type="checkbox" data-act="share-mode"
@@ -5854,7 +5842,7 @@
             <span style="width:10px;height:10px;
               border-radius:50%;flex:none;
               background:${catDot(category)}"></span>
-            <strong style="flex:1">${esc(
+            <strong class="mn-grow">${esc(
               catName(category))}</strong>
             <span style="opacity:.65">${esc(
               countLabel(catCount(category)))}</span>
@@ -6122,7 +6110,7 @@
       const countRow = (key, fallback, n) =>
         `<div style="display:flex;padding:6px 0;
             border-bottom:.5px solid var(--border-color)">
-          <span style="flex:1">${esc(lt(key, fallback))}</span>
+          <span class="mn-grow">${esc(lt(key, fallback))}</span>
           <strong>${n}</strong></div>`;
       const queueDetail = !advQueueOpen ? ""
         : `<div data-role="queue-detail"
@@ -6200,7 +6188,7 @@
       const detailHtml = !dc ? ""
         : card(`<div data-role="call-detail">
             <div style="display:flex;align-items:center">
-              <span style="flex:1">${head(lt(
+              <span class="mn-grow">${head(lt(
                 "bridge.adv_call_detail", t.callDetail))}</span>
               <button type="button"
                   data-act="call-detail-close">
@@ -6245,7 +6233,7 @@
           + `<div data-role="notify-row"
               style="display:flex;align-items:center;
                 gap:10px;padding:12px 0">
-            <span style="flex:1">
+            <span class="mn-grow">
               <strong>${esc(lt("bridge.notify",
                 t.notifyTitle))}</strong>
               ${note(lt("bridge.adv_notify_note",

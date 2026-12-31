@@ -4,7 +4,7 @@
 <!-- 本文件由 moment-gen-index 生成，禁手改：维护源 = rust/tools/gen-index（.rs），重生成 cargo run -p moment-gen-index -- --apply，--check 逐字节锁（verify_rustweb §51）。 -->
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
-<script>try{var t=localStorage.getItem('moment_theme_v1');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var th=localStorage.getItem('moment.themeLayout.effectiveAttr.v1');if(th&&/^[a-z-]+( [a-z-]+){3}$/.test(th))document.documentElement.setAttribute('data-theme-layout',th);}catch(e){}</script>
+<script>try{var d=document.documentElement,g=k=>localStorage.getItem(k),t=g('moment_theme_v1');if(t=='light'||t=='dark')d.setAttribute('data-theme',t);t=g('moment.themeLayout.effectiveAttr.v1');if(t&&/^[a-z-]+( [a-z-]+){3}$/.test(t))d.setAttribute('data-theme-layout',t)}catch{}</script>
 <script>(()=>{let e=document.documentElement,w=()=>e.style.setProperty('--mn-sbw',Math.max(0,innerWidth-e.clientWidth)+'px');w();for(let n of['resize','orientationchange','DOMContentLoaded'])addEventListener(n,w);visualViewport?.addEventListener('resize',w);try{new ResizeObserver(w).observe(e)}catch(_){}})();</script>
 <!-- MN-ROOT-GEN:BEGIN -->
 <style>
@@ -160,7 +160,7 @@ st.textContent = '@keyframes mnSplashBreathTagDyn { 0% { transform: translateY(0
 document.head.appendChild(st);
 tag.style.animationName = 'mnSplashBreathTagDyn';
 }
-} catch (e) {}
+} catch {}
 })();
 </script><script>(function () {
 try {
@@ -178,9 +178,9 @@ localStorage.setItem(nk, v);
 if (v === null || localStorage.getItem(nk) !== null) {
 localStorage.removeItem(k);
 }
-} catch (e) {}
+} catch {}
 }
-} catch (e) {}
+} catch {}
 })();
 </script>
 <script>(function () {
@@ -188,7 +188,7 @@ try {
 if (location.search.indexOf('__mnupd=') >= 0) {
 history.replaceState(null, '', location.pathname + location.hash);
 }
-} catch (e) {}
+} catch {}
 if (!('serviceWorker' in navigator)) return;
 var PENDING_KEY = 'moment_swupd_pending_v1';
 var DISMISS_KEY = 'moment_swupd_dismissed_v1';
@@ -201,7 +201,7 @@ var I18N = {
 };
 function strings() {
 var v = null;
-try { v = localStorage.getItem('moment_lang'); } catch (e) {}
+try { v = localStorage.getItem('moment_lang'); } catch {}
 return I18N[v] || I18N['zh-CN'];
 }
 function stage(kind, ver) {
@@ -211,7 +211,7 @@ if (!Array.isArray(arr)) arr = [];
 arr.push({ e: kind, v: ver || '', t: new Date().toTimeString().slice(0, 8) });
 if (arr.length > 10) arr = arr.slice(arr.length - 10);
 localStorage.setItem(PENDING_KEY, JSON.stringify(arr));
-} catch (e) {}
+} catch {}
 }
 function fetchVersion() {
 return fetch('./sw.js', { cache: 'no-store' })
@@ -228,9 +228,9 @@ if (shown && document.getElementById('mn-swupd')) return;
 shown = false;
 try {
 if (ver && sessionStorage.getItem('mn_swupd_reloaded') === ver) return;
-} catch (e) {}
+} catch {}
 var dismissed = null;
-try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) {}
+try { dismissed = localStorage.getItem(DISMISS_KEY); } catch {}
 if (ver && dismissed === ver) return;
 shown = true;
 var s = strings();
@@ -248,11 +248,11 @@ stage('clicked', ver);
 try {
 var ctl = navigator.serviceWorker.controller;
 if (ctl) ctl.postMessage({ type: 'PRECACHE_ABORT' });
-} catch (e) {}
+} catch {}
 var done = false;
 var oldCtl = navigator.serviceWorker.controller;
 function mark() {
-try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch {}
 }
 function goPlain() {
 if (done) return;
@@ -277,7 +277,7 @@ btn.disabled = false;
 if (navigator.onLine) {
 navigator.serviceWorker.getRegistration().then(function (reg) {
 var w = reg && (reg.waiting || reg.installing);
-if (w) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+if (w) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch {} }
 }).catch(function () {});
 goDirect('direct');
 return;
@@ -290,7 +290,7 @@ if (done) return;
 navigator.serviceWorker.getRegistration().then(function (reg) {
 if (done) return;
 var w = reg && (reg.waiting || reg.installing);
-if (w && w !== skipSent) { skipSent = w; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+if (w && w !== skipSent) { skipSent = w; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch {} }
 var act = reg && reg.active;
 if (act && act !== oldCtl && act.state === 'activated'
 && !(reg && reg.waiting)) { goPlain(); return; }
@@ -306,7 +306,7 @@ close.textContent = '×';
 close.setAttribute('aria-label', s.close);
 close.addEventListener('click', function () {
 if (ver) {
-try { localStorage.setItem(DISMISS_KEY, ver); } catch (e) {}
+try { localStorage.setItem(DISMISS_KEY, ver); } catch {}
 }
 if (bar.parentNode) bar.parentNode.removeChild(bar);
 });
@@ -337,7 +337,7 @@ if (reg.waiting && isUpdate(reg.waiting)) onUpdateReady();
 reg.addEventListener('updatefound', function () {
 try {
 if (reg.active) reg.active.postMessage({ type: 'PRECACHE_ABORT' });
-} catch (e) {}
+} catch {}
 var nw = reg.installing;
 if (!nw) return;
 if (reg.active && reg.active !== nw) activeAtRegister = reg.active;
@@ -352,7 +352,7 @@ if (document.visibilityState !== 'visible') return;
 try {
 var p = reg.update();
 if (p && p.catch) p.catch(function () {});
-} catch (e) {}
+} catch {}
 });
 var precacheSent = false;
 var precacheTries = 0;
@@ -362,9 +362,9 @@ clearInterval(precachePoll);
 return;
 }
 var boot = null;
-try { boot = localStorage.getItem('moment_boot_ok'); } catch (e) {}
+try { boot = localStorage.getItem('moment_boot_ok'); } catch {}
 var ready = false;
-try { ready = !!boot && JSON.parse(boot).s === 'ready'; } catch (e) {}
+try { ready = !!boot && JSON.parse(boot).s === 'ready'; } catch {}
 var splashOn = !!(document.getElementById('mn-splash-static')
 || document.getElementById('mn-splash'));
 if (!ready || splashOn) return;
@@ -382,7 +382,7 @@ return caches.open('moment-runtime')
 }).catch(function () {});
 return;
 }
-try { w.postMessage({ type: 'PRECACHE_BIG' }); } catch (e) {}
+try { w.postMessage({ type: 'PRECACHE_BIG' }); } catch {}
 };
 if (window.requestIdleCallback) requestIdleCallback(send, { timeout: 5000 });
 else setTimeout(send, 1000);
@@ -404,14 +404,14 @@ var I18N = {
 };
 function strings() {
 var v = null;
-try { v = localStorage.getItem('moment_lang'); } catch (e) {}
+try { v = localStorage.getItem('moment_lang'); } catch {}
 return I18N[v] || I18N['zh-CN'];
 }
 function loadLog() {
 try {
 var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
 return Array.isArray(a) ? a : [];
-} catch (e) { return []; }
+} catch { return []; }
 }
 function pushEntry(e) {
 try {
@@ -419,10 +419,10 @@ var a = loadLog();
 a.push(e);
 if (a.length > RING) a = a.slice(a.length - RING);
 localStorage.setItem(LOG_KEY, JSON.stringify(a));
-} catch (e) {}
+} catch {}
 }
 function bootVal() {
-try { return localStorage.getItem(BOOT_KEY); } catch (e) { return null; }
+try { return localStorage.getItem(BOOT_KEY); } catch { return null; }
 }
 var bootAtLoad = bootVal();
 function collectSnapshot() {
@@ -439,13 +439,13 @@ var lines = -1;
 try {
 var arr = JSON.parse(v);
 if (Array.isArray(arr)) lines = arr.length;
-} catch (e) {}
+} catch {}
 snap.ls.push({ k: k, len: v.length, lines: lines });
 } else {
 snap.ls.push({ k: k, len: v.length });
 }
 }
-} catch (e) {}
+} catch {}
 try {
 var dwRaw = localStorage.getItem('moment_dualwatch_v1');
 if (dwRaw) {
@@ -463,7 +463,7 @@ ready: dwDays >= 14 && dwRemaining === 0 && !dw.drift && !dw.fail
 };
 }
 }
-} catch (e) {}
+} catch {}
 var jobs = [];
 if ('serviceWorker' in navigator) {
 jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -492,13 +492,13 @@ var req = indexedDB.open(d.name, d.version);
 req.onsuccess = function () {
 clearTimeout(timer);
 var stores = null;
-try { stores = Array.prototype.slice.call(req.result.objectStoreNames); } catch (e) {}
-try { req.result.close(); } catch (e) {}
+try { stores = Array.prototype.slice.call(req.result.objectStoreNames); } catch {}
+try { req.result.close(); } catch {}
 fin(stores);
 };
 req.onerror = function () { clearTimeout(timer); fin(null); };
 req.onblocked = function () { clearTimeout(timer); fin(null); };
-} catch (e) { clearTimeout(timer); fin(null); }
+} catch { clearTimeout(timer); fin(null); }
 });
 })).then(function (list) { snap.idb = list; });
 }).catch(function () {}));
@@ -530,18 +530,18 @@ parts.push('ua: ' + navigator.userAgent);
 parts.push('');
 parts.push('== Diag (' + DIAG_KEY + ') ==');
 var raw = null;
-try { raw = localStorage.getItem(DIAG_KEY); } catch (e) {}
+try { raw = localStorage.getItem(DIAG_KEY); } catch {}
 if (raw) {
 try {
 var arr = JSON.parse(raw);
 parts.push(Array.isArray(arr) ? arr.join('\n') : raw);
-} catch (e) { parts.push(raw); }
+} catch { parts.push(raw); }
 } else {
 parts.push('(none)');
 }
 parts.push('');
 parts.push('== Rescue log (' + LOG_KEY + ') ==');
-try { parts.push(JSON.stringify(loadLog(), null, 2)); } catch (e) { parts.push('(unavailable)'); }
+try { parts.push(JSON.stringify(loadLog(), null, 2)); } catch { parts.push('(unavailable)'); }
 var fname = 'moment-diagnostics-' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
 var file = new File([parts.join('\n')], fname, { type: 'text/plain' });
 if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -632,20 +632,20 @@ actions.appendChild(repair);
 actions.appendChild(exp);
 actions.appendChild(close);
 var backendVal = null;
-try { backendVal = localStorage.getItem('moment_backend_v1'); } catch (e) {}
+try { backendVal = localStorage.getItem('moment_backend_v1'); } catch {}
 var backendBtn = document.createElement('button');
 backendBtn.className = 'mn-rescue-export';
 if (backendVal === 'idb') {
 backendBtn.textContent = s.backendAuto;
 backendBtn.addEventListener('click', function () {
-try { localStorage.setItem('moment_backend_v1', 'auto'); } catch (e) {}
+try { localStorage.setItem('moment_backend_v1', 'auto'); } catch {}
 pushEntry({ kind: 'backend', t: new Date().toISOString(), v: 'auto' });
 location.replace(location.pathname);
 });
 } else {
 backendBtn.textContent = s.backendCompat;
 backendBtn.addEventListener('click', function () {
-try { localStorage.setItem('moment_backend_v1', 'idb'); } catch (e) {}
+try { localStorage.setItem('moment_backend_v1', 'idb'); } catch {}
 pushEntry({ kind: 'backend', t: new Date().toISOString(), v: 'idb' });
 location.replace(location.pathname);
 });
@@ -678,7 +678,7 @@ if (v === bootAtLoad || !v) return null;
 try {
 var o = JSON.parse(v);
 if (o && typeof o.t === 'number') return { s: o.s || 'ready', t: o.t };
-} catch (e) {}
+} catch {}
 return { s: 'ready', t: loadAt };
 }
 function booted() {

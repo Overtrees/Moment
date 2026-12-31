@@ -1192,9 +1192,10 @@ fi
 echo "[113] 图标集单源（refactor/icons-single-source：SF Symbol 名收编 MomentIcons.swift 全局单源，消费面全量引单源；总图见 docs/archive/godfile-split/refactor_icons_single_source.md）"
 # GS113-1 单源定义点 + 消费面零残留：enum Icons 定义恰一（$ICONS）；76
 # 个符号名定义逐值在位（抽钉六值跨族：photo/chevron.left.forwardslash.chevron.right/rectangle.split.
-if census @f "$ICONS" 'enum Icons' =1 'static let photo = "photo"' P \
+if census @f "$ICONS" 'enum Icons' =1 'static var photo: String' P \
    'static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"' P \
-   'static let rectangleSplit2x1 = "rectangle.split.2x1"' P \
+   'static var rectangleSplit2x1: String' P @f MomentIconPack.swift '("photo", "photo")' P \
+   '("columns", "rectangle.split.2x1")' P @f "$ICONS" \
    'static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"' P \
    'static let bellBadge = "bell.badge"' P 'static let handDraw = "hand.draw"' P; then
   ok "GS113-1a 图标单源定义点 + 抽钉六值逐值在位"

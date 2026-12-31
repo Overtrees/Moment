@@ -1436,10 +1436,13 @@ fi
 # R21-8 首页方卡单源：26 写死零残留、Radius.grid覆盖主卡/图卡裁切（2026-12-22
 # 网格不折叠改判：幽灵层退役，锚集去幽灵形）。
 # 硬编清理 A 路：下限认形态集派生（主卡/图区裁切/图卡裁切/左滑面逐形在位）。
-ha_r218=$(partA ge "$HOMEALL" 'Radius.grid' 'glassCard(radius: Radius.grid' 'clipShape(CornerRect(tl: Radius.grid' 'RoundedRectangle(cornerRadius: Radius.grid' 'radius: Radius.grid')
-if census @f "$SRC" '(corner)?[Rr]adius: 26\)' AE @f "$HOMEALL" '(corner)?[Rr]adius: 26\)' AE 'Radius.grid' \
-   ">=$ha_r218" && [ "$ha_r218" -gt 1 ]; then
-  ok "R21-8 首页方卡半径全走 Radius.grid"
+# 改判血统（2026-12-31 noteCardLayout 汇合）：方卡半径改认样式令牌
+# noteStyle.squareRadius（缺省档 = Radius.grid 26，CardLayout 映射表
+# 单点），形态集认 squareRadius 各面 + 映射缺省值，写死 26 仍零残留。
+ha_r218=$(partA ge "$HOMEALL" 'squareRadius' 'glassCard(radius: noteStyle.squareRadius' 'tl: noteStyle.squareRadius' 'cornerRadius: noteStyle.squareRadius' 'squareRadius))')
+if census @f "$SRC" '(corner)?[Rr]adius: 26\)' AE @f "$HOMEALL" '(corner)?[Rr]adius: 26\)' AE 'squareRadius' \
+   ">=$ha_r218" @f MomentCardLayout.swift 'var squareRadius: CGFloat' P 'default: return 26' P && [ "$ha_r218" -gt 1 ]; then
+  ok "R21-8 首页方卡半径全走 squareRadius 令牌（缺省 grid）"
 else
   bad "R21-8 首页方卡仍有写死 26"
 fi
@@ -1603,7 +1606,9 @@ else
 fi
 # S23-3 引用文内缩单源：行 leading 17（引号标带 3 +padding 14）、引号标挂面左上 overlay
 # （任务39 去左条，quoteBar 零残留）。
-if census @e BR "$BR" 'T.mdFaceQuoteTextX' P '.overlay(alignment: .topLeading)' P 'MdQuoteMark()' P 'T.quoteBar' =0; then
+# 改判血统（2026-12-31 blockLayout 汇合）：边饰改认 quoteEdge 令牌
+# MdQuoteEdge（缺省 mark = 引号标，bar/none 为声明档），文起点不变。
+if census @e BR "$BR" 'T.mdFaceQuoteTextX' P '.overlay(alignment: .topLeading)' P 'MdQuoteEdge(' P '.tokens.quote.quoteEdge' P 'T.quoteBar' =0 @f MomentBlockLayout.swift 'var quoteEdge: String = "mark"' P; then
   ok "S23-3 引用引号标面缘化（任务39 去左条）、文内缩令牌 21/14 与 MD 同口径"
 else
   bad "S23-3 引用行内条回潮或文内缩漂移"
@@ -1621,7 +1626,7 @@ ha_s234i=$(printf '%s' "$IT" | partA ge - 'CornerRect(' 'else if block.fileId !=
 ha_s234c=$(printf '%s' "$CB" | partA ge - 'CornerRect(' 'private func coverView' 'private var skeleton')
 if census @f "$TOKENS" 'struct CornerRect: Shape' P @e IT "$IT" 'CornerRect(' ">=$ha_s234i" @e CB "$CB" \
    'CornerRect(' ">=$ha_s234c" @e GB "$GB" '.clipShape(tileCorners(ix, items.count))' P 'tileCorners(ix, 2)' P @f \
-   "$HOMEALL" 'clipShape(CornerRect(tl: Radius.grid,' P && [ "$ha_s234i" -gt 1 ] && [ "$ha_s234c" -gt 1 ]; then
+   "$HOMEALL" 'tl: noteStyle.squareRadius,' P && [ "$ha_s234i" -gt 1 ] && [ "$ha_s234c" -gt 1 ]; then
   ok "S23-4 复合卡子面按位取角全点位（外圆内直）"
 else
   bad "S23-4 子面按位取角缺失或回退全角裁切"

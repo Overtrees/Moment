@@ -194,7 +194,7 @@ cat MomentBridgeToolSets.swift MomentBridgeTools.swift MomentBridgeReadTools.swi
 # 单文件变量直读的断言面统一改读各合读面，段锚跨册按旧序成立、
 # 计数守恒）：桥本体/桥运维/编辑器文本/MD 视图/图片视图。
 BRIDGEALL=$(mktemp /tmp/moment_bridge_family.XXXXXX)
-cat MomentBridge.swift MomentBridgePairing.swift > "$BRIDGEALL"
+cat MomentBridgeIdentity.swift MomentBridge.swift MomentBridgePairing.swift > "$BRIDGEALL"  # SZ216 拆分合读（Identity 旧序在协调器前）
 BOPSALL=$(mktemp /tmp/moment_bridgeops_family.XXXXXX)
 cat MomentBridgeOps.swift MomentBridgeOpsCommand.swift > "$BOPSALL"
 ETEXTALL=$(mktemp /tmp/moment_editortext_family.XXXXXX)

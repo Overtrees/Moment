@@ -16,7 +16,7 @@ def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-live = code("MomentLiveOps.swift")
+live = code("MomentLiveOps.swift") + code("MomentLiveOpsNotify.swift")  # 改判血统（2026-12-31 汇合拆分）：setNotifyEnabled 迁 LiveOpsNotify 分册，读面随迁
 adv = code("MomentBridgeAdvanced.swift")
 ext = code("MomentBridgeExtUX.swift")
 # 融合批删高级页：权限摘要迁设置根页，

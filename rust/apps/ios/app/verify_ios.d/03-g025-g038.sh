@@ -1663,7 +1663,11 @@ fi
 ha_capsule=$(( $(cntAF 'Capsule()' MomentCardLayout.swift) + $(cntAF 'Capsule()' MomentCardBlockView.swift) + $(partA eqf - 'Capsule()' MomentAttachmentBlocks.swift MomentEditorMenus.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift) ))
 # 改判血统（2026-12-31 v2）：胶囊圆点+来源行圆点随共用组件迁 MomentCardLayout，
 # 派生认 Layout 全文件计数 + 正文 errCard 圆点，其余面集不变。
-ha_circle=$(( $(cntAF 'Circle()' MomentCardLayout.swift) + $(cntAF 'Circle()' MomentCardBlockView.swift) + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(partA eq MomentHomeAvatar.swift 'Circle()' 'Image(uiImage: custom)' '} else {' 'struct ProfileAvatarFace') + $(partA eq MomentHomeGrid.swift 'Circle()' 'private var squareTextCard' 'private func titleRow(') + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
+# 改判血统（2026-12-31 noteCardLayout 汇合）：置顶圆点按 pinPosition
+# 四位（corner/leading/trailing×图文行卡）入 HomeGrid 六面、头像圆裁
+# 三面、预览 pinDot 入 Layout；派生认 HomeGrid/Avatar 全文件计数
+# （同 Layout 口径），增殖仍破恒等红。Circle 12→18。
+ha_circle=$(( $(cntAF 'Circle()' MomentCardLayout.swift) + $(cntAF 'Circle()' MomentCardBlockView.swift) + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(cntAF 'Circle()' MomentHomeAvatar.swift) + $(cntAF 'Circle()' MomentHomeGrid.swift) + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
 if census @+ "=$ha_capsule" 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @f MomentCardLayout.swift @. @+ "=$ha_circle" \
    'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @f MomentCardLayout.swift @. && [ "$ha_capsule" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
   ok "R31-8 Capsule/Circle 面集计数锚（来源徽章+重试钮双面、弹窗钮玻璃单点退役字面+网格左滑圆钮）"

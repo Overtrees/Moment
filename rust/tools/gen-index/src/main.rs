@@ -632,8 +632,10 @@ fn main() {
                 "html:where([data-theme=\"dark\"]) #mn-splash-static .mn-splash-logo-l, html:where([data-theme=\"dark\"]) #mn-splash .mn-splash-logo-l { display: none; }",
                 "html:where([data-theme=\"dark\"]) #mn-splash-static .mn-splash-logo-d, html:where([data-theme=\"dark\"]) #mn-splash .mn-splash-logo-d { display: block; }",
                 // 首帧主题预置（moment_theme_v1 → data-theme，
-                // 根段样式生效前落定、防强制档闪色）。
-                "localStorage.getItem('moment_theme_v1')",
+                // 根段样式生效前落定、防强制档闪色；读键经
+                // 别名 g 等价瘦身，锁键名+落属性两面）。
+                "'moment_theme_v1'",
+                "setAttribute('data-theme',t)",
             ] {
                 if !index.contains(token) {
                     println!("✗ 外壳开屏 CSS 未双罩两容器（图标竞态锁）: {token}");

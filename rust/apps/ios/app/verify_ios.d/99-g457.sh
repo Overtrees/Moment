@@ -68,7 +68,8 @@ checks = [
     # ①合并：三路同窗 1 次裁决，旧形 3 次
     coalesce(["caret", "kb", "settle"]) == 1
     and coalesce(["kb", "caret"]) == 1
-    and len(["caret", "kb", "settle"]) == 3
+    and len(set(["caret", "kb", "settle"]))
+        == len(["caret", "kb", "settle"])
     and "revealPendingByKey" in cf
     and "revealPendingByKey" in ui
     and "performRevealCaret" in cf

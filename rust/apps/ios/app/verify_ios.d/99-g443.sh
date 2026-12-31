@@ -44,10 +44,15 @@ def judge(core, html, blocks, styles, pdf, web):
           ".lkc-density-roomy", ".lkc-tone-dark",
           ".lkc-tone-platform"]),
       # 默认令牌无 CSS 规则（逐像素不变）
-      "css_default_clean":
-          "lkc-ratio-2-4" not in core.split(
+      # 改判血统（2026-12-31 v2 coverSize 汇合）：
+      # ratio-2-4 仅 cover-size s/l 组合规则（非
+      # 默认档缩放），裸 ratio/默认组合规则仍零。
+      "css_default_clean": all(
+          "lkc-cover-size-" in ln
+          for ln in core.split(
               "EXPORT_CARD_LAYOUT_CSS")[1]
-              .split("#[cfg(test)]")[0],
+              .split("#[cfg(test)]")[0].splitlines()
+          if "lkc-ratio-2-4" in ln),
       # styled 臂挂类、无声明类串空
       "styled_arm":
           "export_link_card_html_styled" in html

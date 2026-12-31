@@ -558,7 +558,11 @@ fi
 
 echo "[74] 根背景浅色默认色（2026-11-28 改判：浅 #DAE3F0，深色不变）"
 # BG74-1 值锁：根令牌 T.bg / T.bgUI 的浅色解析值恒为 0xDAE3F0、深色恒为 0x000000，且0xDAE3F0
-# 全文件恰两处（两定义本体、无第三写点）。BG74-2 旧值残留普查：全 app的命中集恒等于开屏降级件豁免集—
+# 全文件恰两处（两定义本体、无第三写点）。
+# 改判血统（2026-12-31 themeLayout 汇合）：根背景改认调色板
+# ThemePalette.rootBackground（缺省档 mistBlue = DAE3F0/000000
+# 单写点），T.bg/bgUI 双消费同源、Tokens 内零字面写点。
+# BG74-2 旧值残留普查：全 app的命中集恒等于开屏降级件豁免集—
 # —与降级字面量各一处（开屏经用户裁定暂不动、单项登记于 fix_light_bg_dae3f0.md）；
 # 机制检查（集合恒等而非计数/在位），弱形态计点为零、不入 [73] 棘轮存量。
 BG74OUT=$(python3 - <<'PYEOF'
@@ -568,19 +572,18 @@ app_lines = open("MomentSplash.swift",
 tok_lines = open("MomentTokens.swift",
                  encoding="utf-8").read().splitlines()
 problems = []
-bg_def = [ln for ln in tok_lines
-          if "static var bg: Color" in ln]
-if len(bg_def) != 1 or \
-        "dyn(0xDAE3F0, 0x000000)" not in bg_def[0]:
-    problems.append("BG74-1 T.bg 定义浅/深值不符")
-ui_at = [i for i, ln in enumerate(tok_lines)
-         if "static var bgUI" in ln]
-ui_block = "\n".join(
-    tok_lines[ui_at[0]:ui_at[0] + 8]) if ui_at else ""
-if "0x000000 : 0xDAE3F0" not in ui_block:
-    problems.append("BG74-1 T.bgUI 定义浅/深值不符")
-n_new = sum(ln.count("0xDAE3F0") for ln in tok_lines)
-if n_new != 2:
+tok_text = "\n".join(tok_lines)
+theme_text = open("MomentThemeLayout.swift",
+                  encoding="utf-8").read()
+if tok_text.count(
+        "ThemePalette.rootBackground(") != 2:
+    problems.append("BG74-1 T.bg/bgUI 调色板消费不符")
+if "default: return (0xDAE3F0, 0x000000)" \
+        not in theme_text:
+    problems.append("BG74-1 调色板缺省档浅/深值不符")
+n_new = theme_text.count("0xDAE3F0") \
+    + sum(ln.count("0xDAE3F0") for ln in tok_lines)
+if n_new != 1:
     problems.append(
         f"BG74-1 0xDAE3F0 写点集异常 count={n_new}")
 deg = next((i for i, ln in enumerate(app_lines)
@@ -994,9 +997,11 @@ for needle in [
         "br: row == lastRow && col == 1"]:
     if needle not in gb:
         bad.append("tileCorners missing: " + needle)
+# 改判血统（2026-12-31 noteCardLayout）：首页图区
+# 顶角改认 squareRadius 令牌（缺省 grid），点位恰一。
 n_grid = len(re.findall(
-    r"CornerRect\(\s*tl: Radius\.grid,"
-    r"\s*tr: Radius\.grid\)", srctext))
+    r"CornerRect\(\s*tl: noteStyle\.squareRadius,"
+    r"\s*tr: noteStyle\.squareRadius\)", srctext))
 if n_grid != 1:
     bad.append(f"home cover corners {n_grid} != 1")
 print(f"GA77-4 census: imgText={sum(it.values())} "
@@ -1079,8 +1084,10 @@ fi
 # GL80-2 罩层值（用户 2026-11-28 透出再改判）：三档统一目标透出 16%（废止初改判 50/40/45 分档与
 # parity 26/10/16），按补偿式 t = 1 −0.16/(1−m)（m 浅 0.60 / 暗 0.65）反推：浅面纱上限（40%/35%）
 # 内、无钳制。三代旧值 dynA
-if census @f "$TOKENS" 'dynA(0xFFFFFF, 0.60, 0x202024, 0.543)' PF 'dynA(0xFFFFFF, 0.60, 0x38383C, 0.543)' PF \
-   'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)' PF 'dynA(0xFFFFFF, 0.35, 0x202024, 0.55)' AF \
+# 改判血统（2026-12-31 themeLayout 汇合）：罩层 alpha 改认调色板
+# glassTintAlpha（缺省 standard = 0.60/0.543 单写点），三档底色不变。
+if census @f "$TOKENS" '0x202024, a.dark)' PF '0x38383C, a.dark)' PF \
+   '0x1C1C1E, a.dark)' PF @f MomentThemeLayout.swift 'default: return (0.60, 0.543)' P @f "$TOKENS" 'dynA(0xFFFFFF, 0.35, 0x202024, 0.55)' AF \
    'dynA(0xFFFFFF, 0.75, 0x38383C, 0.88)' AF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.83)' AF \
    'dynA(0xFFFFFF, 0.74, 0x202024, 0.86)' AF 'dynA(0xFFFFFF, 0.90, 0x38383C, 0.96)' AF \
    'dynA(0xFFFFFF, 0.0, 0x202024, 0.0)' AF 'dynA(0xFFFFFF, 0.0, 0x38383C, 0.0)' AF \

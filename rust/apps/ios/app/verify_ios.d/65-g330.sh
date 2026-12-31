@@ -20,7 +20,7 @@ store = strip("MomentBridgePlugin.swift")
 guide = strip("MomentUserGuide.swift")
 perm = strip("MomentPermissions.swift")
 permv = strip("MomentPermissionsView.swift")
-live = strip("MomentLiveOps.swift")
+live = strip("MomentLiveOps.swift") + strip("MomentLiveOpsNotify.swift")  # 改判血统（2026-12-31 汇合拆分）：通知偏好/授权迁 LiveOpsNotify 分册，读面随迁
 cont = strip("MomentContinuedProcessing.swift")
 checks = {
   "status_synth": "BridgeStatusSummary" in ext

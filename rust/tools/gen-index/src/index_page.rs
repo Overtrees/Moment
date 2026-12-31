@@ -7,7 +7,7 @@ pub const HEAD_A: &str = r####"<!DOCTYPE html>
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
-<script>try{var t=localStorage.getItem('moment_theme_v1');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);var th=localStorage.getItem('moment.themeLayout.effectiveAttr.v1');if(th&&/^[a-z-]+( [a-z-]+){3}$/.test(th))document.documentElement.setAttribute('data-theme-layout',th);}catch(e){}</script>
+<script>try{var d=document.documentElement,g=k=>localStorage.getItem(k),t=g('moment_theme_v1');if(t=='light'||t=='dark')d.setAttribute('data-theme',t);t=g('moment.themeLayout.effectiveAttr.v1');if(t&&/^[a-z-]+( [a-z-]+){3}$/.test(t))d.setAttribute('data-theme-layout',t)}catch{}</script>
 <script>(()=>{let e=document.documentElement,w=()=>e.style.setProperty('--mn-sbw',Math.max(0,innerWidth-e.clientWidth)+'px');w();for(let n of['resize','orientationchange','DOMContentLoaded'])addEventListener(n,w);visualViewport?.addEventListener('resize',w);try{new ResizeObserver(w).observe(e)}catch(_){}})();</script>
 "####;
 pub const HEAD_B: &str = r####"

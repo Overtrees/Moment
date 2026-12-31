@@ -1531,10 +1531,11 @@ _outlet_want = {
     "MomentAttachmentBlocks.swift": 1, "MomentBridgeSettings.swift": 10, "MomentBridgeExtUX.swift": 7, "MomentBridgeScopeEditor.swift": 3, "MomentBridgeAdvanced.swift": 8,
     "MomentBridgePluginSettings.swift": 10,
     "MomentBridgePluginStoreFilter.swift": 3,  # 筛选卡拆分迁移（总数不变）
-    "MomentBridgePluginAIUI.swift": 1, "MomentBridgePluginCommands.swift": 3,
+    "MomentBridgePluginAIUI.swift": 1, "MomentBridgePluginCommands.swift": 4,  # 改判血统（2026-12-31 命令位汇合）：命令段标题粗体出口 +1，旁路零判据不变
+    "MomentBlockLayout.swift": 4, "MomentIconPack.swift": 3, "MomentThemeLayoutDetail.swift": 3,  # 改判血统（2026-12-31 美观扩围汇合）：blockLayout/iconPack/themeLayout 详情段题/设为当前/恢复默认/预览题粗体出口入册，旁路零判据不变
     "MomentBridgePluginConfigForm.swift": 7, "MomentBridgePluginTriggerUI.swift": 2,
     "MomentCardBlockView.swift": 2,  # 改判血统（2026-12-31 v2 几何单点）：标题粗体出口随文区组件迁 MomentCardLayout 共用单点，旁路零判据不变
-    "MomentCardLayout.swift": 3,  # 改判血统（2026-12-31 disc退役）：圆徽章图标粗体出口随封面叠加图标删除，余文区标题+来源胶囊图标/文本三出口（正文/预览同认一份）
+    "MomentCardLayout.swift": 7,  # 改判血统（2026-12-31 disc退役+noteCardLayout 汇合）：圆徽章出口删除、笔记卡预览/详情粗体出口入册，余文区标题+来源胶囊+预览面七出口（正文/预览同认一份）
     "MomentDiagView.swift": 12,  # 诊断分类/导出行粗体+2（2026-12-27 改判；此前条目被行尾注释吞没致 KeyError，逗号/换行修复）
     "MomentCardStyleSettings.swift": 4,  # 改判血统（2026-12-31 v2 几何单点）：预览标题/圆徽章粗体出口随共用组件迁 MomentCardLayout，余段题/设为当前/恢复默认/变体行题四出口；旁路零判据不变
     "MomentExportThemeSettings.swift": 4,  # exportTheme 详情段题/设为当前/恢复默认/预览题四粗体出口（2026-12-31 入册）；旁路零判据不变

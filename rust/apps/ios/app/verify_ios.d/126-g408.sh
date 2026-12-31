@@ -47,7 +47,15 @@ def audit(t):
         if gone in allswift:
             bad.append("a-gone:" + gone)
     ev = t.get("MomentEditorView.swift", "")
-    if ".safeAreaInset(edge: .bottom" not in ev:
+    # 改判血统（2026-12-31 287W11+避让单账汇合）：
+    # 胶囊停靠退 safeAreaInset（横屏落键盘后证伪），
+    # 改认 MdBar 键盘帧底距+忽略底安全区；inset
+    # 回潮即红。
+    mdbar = t.get("MomentEditorMdBar.swift", "")
+    if ".safeAreaInset(edge: .bottom" in ev \
+            or "+ duoChrome.kbCapsuleGap)" not in mdbar \
+            or ".ignoresSafeArea(.all, edges: .bottom)" \
+            not in mdbar:
         bad.append("a-capsule-inset")
     if ".ignoresSafeArea(.keyboard" not in ev:
         bad.append("a-measure-fullscreen")
@@ -166,9 +174,9 @@ texts[WEB] = code(
     "../../web/src/editor/js/md-session.js")
 problems = audit(texts)
 muts = [
-    ("MomentEditorView.swift",
-     ".safeAreaInset(edge: .bottom",
-     ".overlay(edge: .bottom"),
+    ("MomentEditorMdBar.swift",
+     "+ duoChrome.kbCapsuleGap)",
+     "+ duoChrome.kbCapsuleGone)"),
     ("MomentEditorCaretFollow.swift",
      "scrollRectToVisible", "scrollTo"),
     ("MomentEditorModelMdEnter.swift",

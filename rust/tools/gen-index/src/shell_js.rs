@@ -36,7 +36,7 @@ pub const SPLASH_ANCHOR_JS: &str = r#"
         document.head.appendChild(st);
         tag.style.animationName = 'mnSplashBreathTagDyn';
       }
-    } catch (e) {}
+    } catch {}
   })();
 "#;
 
@@ -63,9 +63,9 @@ pub const MIGRATION_JS: &str = r#"
           if (v === null || localStorage.getItem(nk) !== null) {
             localStorage.removeItem(k);
           }
-        } catch (e) {}
+        } catch {}
       }
-    } catch (e) {}
+    } catch {}
   })();
 "#;
 
@@ -91,7 +91,7 @@ pub const SWUPD_JS: &str = r#"
       if (location.search.indexOf('__mnupd=') >= 0) {
         history.replaceState(null, '', location.pathname + location.hash);
       }
-    } catch (e) {}
+    } catch {}
     if (!('serviceWorker' in navigator)) return;
     var PENDING_KEY = 'moment_swupd_pending_v1';
     var DISMISS_KEY = 'moment_swupd_dismissed_v1';
@@ -104,7 +104,7 @@ pub const SWUPD_JS: &str = r#"
     };
     function strings() {
       var v = null;
-      try { v = localStorage.getItem('moment_lang'); } catch (e) {}
+      try { v = localStorage.getItem('moment_lang'); } catch {}
       return I18N[v] || I18N['zh-CN'];
     }
     function stage(kind, ver) {
@@ -114,7 +114,7 @@ pub const SWUPD_JS: &str = r#"
         arr.push({ e: kind, v: ver || '', t: new Date().toTimeString().slice(0, 8) });
         if (arr.length > 10) arr = arr.slice(arr.length - 10);
         localStorage.setItem(PENDING_KEY, JSON.stringify(arr));
-      } catch (e) {}
+      } catch {}
     }
     // 新代版本号 = sw.js 的 VERSION 戳（与应用读戳同法：
     // 取 sw.js 文本解析），用作「关闭后同版不再弹」的键。
@@ -136,9 +136,9 @@ pub const SWUPD_JS: &str = r#"
       shown = false;
       try {
         if (ver && sessionStorage.getItem('mn_swupd_reloaded') === ver) return;
-      } catch (e) {}
+      } catch {}
       var dismissed = null;
-      try { dismissed = localStorage.getItem(DISMISS_KEY); } catch (e) {}
+      try { dismissed = localStorage.getItem(DISMISS_KEY); } catch {}
       if (ver && dismissed === ver) return;
       shown = true;
       var s = strings();
@@ -159,7 +159,7 @@ pub const SWUPD_JS: &str = r#"
         try {
           var ctl = navigator.serviceWorker.controller;
           if (ctl) ctl.postMessage({ type: 'PRECACHE_ABORT' });
-        } catch (e) {}
+        } catch {}
         // 接管链（2026-12-27 连升定因整替）：导航与激活
         // 重叠时旧代 respondWith 供体管道随退役终止而挂
         // 死（见 sw.js __mnupd 注），故在线点击走 __mnupd
@@ -178,7 +178,7 @@ pub const SWUPD_JS: &str = r#"
         var done = false;
         var oldCtl = navigator.serviceWorker.controller;
         function mark() {
-          try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch (e) {}
+          try { sessionStorage.setItem('mn_swupd_reloaded', ver || '1'); } catch {}
         }
         function goPlain() {
           if (done) return;
@@ -203,7 +203,7 @@ pub const SWUPD_JS: &str = r#"
         if (navigator.onLine) {
           navigator.serviceWorker.getRegistration().then(function (reg) {
             var w = reg && (reg.waiting || reg.installing);
-            if (w) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+            if (w) { try { w.postMessage({ type: 'SKIP_WAITING' }); } catch {} }
           }).catch(function () {});
           goDirect('direct');
           return;
@@ -216,7 +216,7 @@ pub const SWUPD_JS: &str = r#"
           navigator.serviceWorker.getRegistration().then(function (reg) {
             if (done) return;
             var w = reg && (reg.waiting || reg.installing);
-            if (w && w !== skipSent) { skipSent = w; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+            if (w && w !== skipSent) { skipSent = w; try { w.postMessage({ type: 'SKIP_WAITING' }); } catch {} }
             var act = reg && reg.active;
             if (act && act !== oldCtl && act.state === 'activated'
               && !(reg && reg.waiting)) { goPlain(); return; }
@@ -232,7 +232,7 @@ pub const SWUPD_JS: &str = r#"
       close.setAttribute('aria-label', s.close);
       close.addEventListener('click', function () {
         if (ver) {
-          try { localStorage.setItem(DISMISS_KEY, ver); } catch (e) {}
+          try { localStorage.setItem(DISMISS_KEY, ver); } catch {}
         }
         if (bar.parentNode) bar.parentNode.removeChild(bar);
       });
@@ -285,7 +285,7 @@ pub const SWUPD_JS: &str = r#"
       reg.addEventListener('updatefound', function () {
         try {
           if (reg.active) reg.active.postMessage({ type: 'PRECACHE_ABORT' });
-        } catch (e) {}
+        } catch {}
         var nw = reg.installing;
         if (!nw) return;
         // updatefound 时 active 仍是旧代（新代未激活）：
@@ -302,7 +302,7 @@ pub const SWUPD_JS: &str = r#"
         try {
           var p = reg.update();
           if (p && p.catch) p.catch(function () {});
-        } catch (e) {}
+        } catch {}
       });
       // 大资产后台预缓存触发（2026-12-23 无痕冷启慢
       // 根治）：双 wasm 不再随 SW install addAll 与首启
@@ -318,9 +318,9 @@ pub const SWUPD_JS: &str = r#"
           return;
         }
         var boot = null;
-        try { boot = localStorage.getItem('moment_boot_ok'); } catch (e) {}
+        try { boot = localStorage.getItem('moment_boot_ok'); } catch {}
         var ready = false;
-        try { ready = !!boot && JSON.parse(boot).s === 'ready'; } catch (e) {}
+        try { ready = !!boot && JSON.parse(boot).s === 'ready'; } catch {}
         var splashOn = !!(document.getElementById('mn-splash-static')
           || document.getElementById('mn-splash'));
         if (!ready || splashOn) return;
@@ -342,7 +342,7 @@ pub const SWUPD_JS: &str = r#"
               }).catch(function () {});
             return;
           }
-          try { w.postMessage({ type: 'PRECACHE_BIG' }); } catch (e) {}
+          try { w.postMessage({ type: 'PRECACHE_BIG' }); } catch {}
         };
         if (window.requestIdleCallback) requestIdleCallback(send, { timeout: 5000 });
         else setTimeout(send, 1000);
@@ -393,14 +393,14 @@ pub const RESCUE_JS: &str = r#"
     };
     function strings() {
       var v = null;
-      try { v = localStorage.getItem('moment_lang'); } catch (e) {}
+      try { v = localStorage.getItem('moment_lang'); } catch {}
       return I18N[v] || I18N['zh-CN'];
     }
     function loadLog() {
       try {
         var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
         return Array.isArray(a) ? a : [];
-      } catch (e) { return []; }
+      } catch { return []; }
     }
     function pushEntry(e) {
       try {
@@ -408,10 +408,10 @@ pub const RESCUE_JS: &str = r#"
         a.push(e);
         if (a.length > RING) a = a.slice(a.length - RING);
         localStorage.setItem(LOG_KEY, JSON.stringify(a));
-      } catch (e) {}
+      } catch {}
     }
     function bootVal() {
-      try { return localStorage.getItem(BOOT_KEY); } catch (e) { return null; }
+      try { return localStorage.getItem(BOOT_KEY); } catch { return null; }
     }
     var bootAtLoad = bootVal();
 
@@ -430,13 +430,13 @@ pub const RESCUE_JS: &str = r#"
             try {
               var arr = JSON.parse(v);
               if (Array.isArray(arr)) lines = arr.length;
-            } catch (e) {}
+            } catch {}
             snap.ls.push({ k: k, len: v.length, lines: lines });
           } else {
             snap.ls.push({ k: k, len: v.length });
           }
         }
-      } catch (e) {}
+      } catch {}
       // 双写观察期计数直读（dualwatch.rs 落盘面）：出
       // 口距离在此算出（还差几次全等 / 天数 / 是否全
       // 等链未断）；常数 30/14 与 dualwatch.rs 的
@@ -459,7 +459,7 @@ pub const RESCUE_JS: &str = r#"
             };
           }
         }
-      } catch (e) {}
+      } catch {}
       var jobs = [];
       if ('serviceWorker' in navigator) {
         jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -488,13 +488,13 @@ pub const RESCUE_JS: &str = r#"
                 req.onsuccess = function () {
                   clearTimeout(timer);
                   var stores = null;
-                  try { stores = Array.prototype.slice.call(req.result.objectStoreNames); } catch (e) {}
-                  try { req.result.close(); } catch (e) {}
+                  try { stores = Array.prototype.slice.call(req.result.objectStoreNames); } catch {}
+                  try { req.result.close(); } catch {}
                   fin(stores);
                 };
                 req.onerror = function () { clearTimeout(timer); fin(null); };
                 req.onblocked = function () { clearTimeout(timer); fin(null); };
-              } catch (e) { clearTimeout(timer); fin(null); }
+              } catch { clearTimeout(timer); fin(null); }
             });
           })).then(function (list) { snap.idb = list; });
         }).catch(function () {}));
@@ -528,18 +528,18 @@ pub const RESCUE_JS: &str = r#"
       parts.push('');
       parts.push('== Diag (' + DIAG_KEY + ') ==');
       var raw = null;
-      try { raw = localStorage.getItem(DIAG_KEY); } catch (e) {}
+      try { raw = localStorage.getItem(DIAG_KEY); } catch {}
       if (raw) {
         try {
           var arr = JSON.parse(raw);
           parts.push(Array.isArray(arr) ? arr.join('\n') : raw);
-        } catch (e) { parts.push(raw); }
+        } catch { parts.push(raw); }
       } else {
         parts.push('(none)');
       }
       parts.push('');
       parts.push('== Rescue log (' + LOG_KEY + ') ==');
-      try { parts.push(JSON.stringify(loadLog(), null, 2)); } catch (e) { parts.push('(unavailable)'); }
+      try { parts.push(JSON.stringify(loadLog(), null, 2)); } catch { parts.push('(unavailable)'); }
       var fname = 'moment-diagnostics-' + new Date().toISOString().replace(/[:.]/g, '-') + '.txt';
       var file = new File([parts.join('\n')], fname, { type: 'text/plain' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -642,20 +642,20 @@ pub const RESCUE_JS: &str = r#"
       // 回滚不需重新部署，重启即生效。当前为 idb 时按
       // 钮转为「恢复自动」。与救援层「只动开关」边界同口径。
       var backendVal = null;
-      try { backendVal = localStorage.getItem('moment_backend_v1'); } catch (e) {}
+      try { backendVal = localStorage.getItem('moment_backend_v1'); } catch {}
       var backendBtn = document.createElement('button');
       backendBtn.className = 'mn-rescue-export';
       if (backendVal === 'idb') {
         backendBtn.textContent = s.backendAuto;
         backendBtn.addEventListener('click', function () {
-          try { localStorage.setItem('moment_backend_v1', 'auto'); } catch (e) {}
+          try { localStorage.setItem('moment_backend_v1', 'auto'); } catch {}
           pushEntry({ kind: 'backend', t: new Date().toISOString(), v: 'auto' });
           location.replace(location.pathname);
         });
       } else {
         backendBtn.textContent = s.backendCompat;
         backendBtn.addEventListener('click', function () {
-          try { localStorage.setItem('moment_backend_v1', 'idb'); } catch (e) {}
+          try { localStorage.setItem('moment_backend_v1', 'idb'); } catch {}
           pushEntry({ kind: 'backend', t: new Date().toISOString(), v: 'idb' });
           location.replace(location.pathname);
         });
@@ -694,7 +694,7 @@ pub const RESCUE_JS: &str = r#"
       try {
         var o = JSON.parse(v);
         if (o && typeof o.t === 'number') return { s: o.s || 'ready', t: o.t };
-      } catch (e) {}
+      } catch {}
       return { s: 'ready', t: loadAt };
     }
     function booted() {

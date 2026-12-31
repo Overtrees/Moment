@@ -58,6 +58,14 @@
 #  D10 成员 *Key 计算属性：Lang.t(x.titleKey) 值域
 #     取同名计算属性声明体 return 字面量（枚举
 #     NotifySource.titleKey，2026-12-28）。
+#  D11 字符串插值拼接：Lang.t("前缀\(值)") 与 D2
+#     同守卫认领（前缀+语料后缀恰为包内键，
+#     bridge.plugin_placement_* 四位，2026-12-31
+#     汇合补解析）。
+#  D12 switch 赋值绑定：let key: String 后 switch
+#     各支 key = "键"、Lang.t(key)——值域取同函数
+#     体内该变量全部赋值字面量（plugin_link_err_*
+#     九键，2026-12-31 汇合补解析）。
 # Web JS 消费面：plugin-host 等 JS 以 lt("键", 回落)
 # 查表（panel.js lt 单源），字面量实参认领；只认
 # lt( 实参不认全文巧合串（2026-12-28 补面，旧口径
@@ -411,6 +419,13 @@ def _lang_calls(text):
         if s.startswith('"'):
             lit, ni = read_swift_string(s, 0)
             rest = s[ni:].strip()
+            if lit is None:
+                # D11 插值拼接："前缀\(值)" 前缀认领
+                _im = re.match(
+                    r'"([A-Za-z0-9_.]*[_.])\\\(', s)
+                if _im:
+                    out.append(("interp", _im.group(1),
+                                "", m.start()))
             if lit is not None and rest.startswith("+"):
                 rest2 = rest[1:].strip()
                 im = re.match(r"([A-Za-z_][A-Za-z0-9_.]*)", rest2)
@@ -507,6 +522,18 @@ for _path, _text in swift_sources:
                     _lit, _ = read_swift_string(_fbody, _bm.end() - 1)
                     if _lit and KEY_RE.fullmatch(_lit):
                         _note(_lit, f"D1 {_name} 同域绑定字面量（{_fname}）")
+                # D12 switch 赋值绑定：同函数体内
+                # 变量全部 `name = "键"` 赋值字面量
+                # 认领（let key: String + switch 各支）。
+                for _am in re.finditer(
+                        r"(?<![A-Za-z0-9_.])"
+                        + re.escape(_name)
+                        + r"\s*=\s*\"", _fbody):
+                    _alit, _ = read_swift_string(
+                        _fbody, _am.end() - 1)
+                    if _alit and KEY_RE.fullmatch(_alit):
+                        _resolved = True
+                        _note(_alit, f"D12 {_name} 同域赋值字面量（{_fname}）")
             if not _resolved:
                 # D6：let/if let 绑定自成员访问（reasonKey =
                 # bridge.stateReasonKey）→ 溯源该成员声明体。
@@ -561,10 +588,11 @@ for _path, _text in swift_sources:
                     for _lit, _cpath in _callsite_literals(_fname, _label, _idx):
                         _note(_prefix + _lit, f"D2 \"{_prefix}\" + 调用点实参 \"{_lit}\"（{_cpath.name}）")
             if _prefix.endswith(("_", ".")):
+                _via = "D11" if _call[0] == "interp" else "D2"
                 for _suf, (_spath, _sline) in _suffixes.items():
                     _cand = _prefix + _suf
                     if _cand in base:
-                        _note(_cand, f"D2 \"{_prefix}\" + \"{_suf}\"（{_spath.name}:{_sline}）")
+                        _note(_cand, f"{_via} \"{_prefix}\" + \"{_suf}\"（{_spath.name}:{_sline}）")
 # D7：数据表 *Key 字段认领——字面量恰为包内键、且作标
 # 签以 Key 结尾的实参值出现时认领（_note 内过滤非包内
 # 键；逐条 log 供复核，与 D2/D4 语料法同守卫）。

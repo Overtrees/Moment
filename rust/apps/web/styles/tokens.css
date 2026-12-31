@@ -681,7 +681,11 @@
     /* 面板图标深色提亮档（最差合成/常态深底对比）：
        图标 #409cff 3.7/6.0、紫 #c77dff 3.9/6.3、
        危险 #ff453a 3.0/5.0、弱字形 4.6/6.8。 */
-    --editor-menu-icon-color: #409cff;
+    /* 菜单图标深值认 accent 前景档单源：主题令牌包
+       accent 三档覆写 --color-accent-fg 时图标同随
+       （iOS T.panelIcon 认 ThemePalette.accentFg
+       同账，§123 锁）；缺省档解析 #409cff 不变。 */
+    --editor-menu-icon-color: var(--color-accent-fg);
     --panel-icon-purple: #c77dff;
     --panel-icon-danger: #ff453a;
     /* 前景提亮档（压最差合成底 accent 3.65 /

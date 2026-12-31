@@ -18,8 +18,14 @@ recycle = code("../../web/src/recycle.rs")
 css = open("../../web/styles/base.css").read()
 checks = {
   # 单锁：overlay 锁零残留，内联徽标三卡型在位。
-  "single_lock": "overlay(alignment: .topTrailing)"
-      not in grid
+  # 改判血统（2026-12-31 noteCardLayout）：右上角
+  # overlay 现为置顶 corner 圆点（非锁），判据收窄
+  # 为 overlay 段内无锁徽标/锁图标，单锁判据不变。
+  "single_lock": all(
+      "NoteLockBadge" not in seg
+      and "Icons.lock" not in seg
+      for seg in [s[:400] for s in grid.split(
+          "overlay(alignment: .topTrailing)")[1:]])
       and grid.count("NoteLockBadge(masked: masked)")
           >= 3
       and "struct NoteLockBadge" in lock,
