@@ -131,15 +131,17 @@ extension BridgeExportProbe {
         minRun: Int)
         -> (left: Int, right: Int,
             bottom: Int)? {
-        // 合格还须带色密度 ≥85%：整宽碎色行
+        // 合格还须带色密度 ≥65%：整宽碎色行
         // （他块浅底/字形散点）总数可过 minRun
         // 但外延整宽、密度低，误选段把双栏窄
-        // 带与无带负对照全吞（308 实证）。
+        // 带与无带负对照全吞（308 实证；双栏
+        // 窄带 count242/外延>284 密度<85%、
+        // 85% 门误杀，65% 分隔碎色 36%）。
         let qual = rows.indices.filter {
             let r = rows[$0]
             return r.count >= minRun
                 && r.count * 100
-                    >= (r.right - r.left + 1) * 85
+                    >= (r.right - r.left + 1) * 65
         }
         guard let widest = qual.map({
             rows[$0].count

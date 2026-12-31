@@ -114,14 +114,29 @@ extension AuditMdRunner {
             self.ed.editingBlockId = nil
             self.ed.focusBlockId = nil
         }
+        // 坐标帧稳 8 拍（2s）再发布：入场
+        // reveal/键盘滚动中坐标陈旧、真 tap
+        // 落空区（308 y287 vs 实位392 实证）。
+        var stablePt: CGPoint? = nil
+        var stableTicks = 0
         stepWait(12, {
             guard let tv = self.ed
                 .tvForBlock("xc1-target"),
                   let rc = tv.delegate
-                    as? RunCoordinator
+                    as? RunCoordinator,
+                  rc.segmentFrames["xc1-target"]
+                    != nil, tv.window != nil,
+                  let pt = self.xc1AtomPoint(tv)
             else { return false }
-            return rc.segmentFrames["xc1-target"]
-                != nil && tv.window != nil
+            if let sp = stablePt,
+               abs(sp.x - pt.x) <= 1,
+               abs(sp.y - pt.y) <= 1 {
+                stableTicks += 1
+            } else {
+                stablePt = pt
+                stableTicks = 0
+            }
+            return stableTicks >= 8
         }) { ok in
             guard ok,
                   let tv = self.ed
