@@ -18,11 +18,13 @@ def read(p):
 def judge(core_rs, css, media, blocks, flow):
     return {
       "anchor_block": '[class*=\\"lkc-layout-\\"] .lkc-card{display:block;position:relative}' in core_rs,
-      # 2026-12-31 改判：overlay absolute 整替
-      # grid 同格叠放（WK 打印分片失效根治，
-      # 锁474），absolute 回潮即红。
-      "overlay_gate": ".lkc-layout-overlay.lkc-has-cover .lkc-card{display:grid}" in core_rs
-          and ".lkc-layout-overlay.lkc-has-cover .lkc-body{grid-area:1/1;align-self:end" in core_rs
+      # 2026-12-31 三轮改判：absolute/grid
+      # 叠放均在 WK 打印分片面失效（306 真机
+      # 实证），整替普通流负边距叠放（锁474），
+      # absolute/grid 回潮即红。
+      "overlay_gate": ".lkc-layout-overlay.lkc-has-cover .lkc-body{display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;aspect-ratio:var(--cl-ratio-eff,2.4);margin-top:calc(-100% / var(--cl-ratio-eff,2.4))" in core_rs
+          and "display:grid" not in core_rs
+          and "grid-area" not in core_rs
           and ".lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute" not in core_rs
           and ":has(.lkc-cover) .lkc-body" not in core_rs,
       "badge_white": ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source" in core_rs

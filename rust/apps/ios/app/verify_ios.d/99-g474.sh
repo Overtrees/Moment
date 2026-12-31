@@ -14,8 +14,13 @@ def read(p):
 def judge(core_rs, html_rs, css, media):
     return {
       "has_cover_class": "lkc-has-cover" in html_rs and "!tokens.is_default()" in html_rs,
-      "overlay_explicit": ".lkc-layout-overlay.lkc-has-cover .lkc-body{grid-area:1/1;align-self:end" in core_rs
-          and "linear-gradient(transparent,rgba(0,0,0,.65))" in core_rs
+      # 2026-12-31 三轮改判：普通流负边距叠放
+      # （absolute/grid 打印分片失效，306 实证），
+      # 渐变认下半幅；grid/absolute 回潮即红。
+      "overlay_explicit": ".lkc-layout-overlay.lkc-has-cover .lkc-body{display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;aspect-ratio:var(--cl-ratio-eff,2.4);margin-top:calc(-100% / var(--cl-ratio-eff,2.4))" in core_rs
+          and "linear-gradient(transparent 50%,rgba(0,0,0,.65))" in core_rs
+          and "display:grid" not in core_rs
+          and "grid-area" not in core_rs
           and ":has(.lkc-cover) .lkc-body" not in core_rs,
       "tone_excludes_overlay": ".lkc-tone-dark:not(.lkc-layout-overlay) .lkc-body" in core_rs
           and ".lkc-tone-dark .lkc-body{" not in core_rs
