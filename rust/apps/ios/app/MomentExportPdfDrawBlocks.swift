@@ -968,3 +968,30 @@ extension PdfDrawFlow {
     }
 
 }
+
+extension PdfDrawFlow {
+    /// 来源胶囊自绘（封面/尾胶囊共用）：恒白字
+    /// 黑 .55 底+白描边，宽随文本、超 maxW 单行
+    /// 截断，定高内距认几何形态档。
+    func drawSourcePill(label: String, x: CGFloat,
+                        y: CGFloat, maxW: CGFloat,
+                        height: CGFloat, pad: CGFloat) {
+        guard let c = pageCtx else { return }
+        let lw = PdfDrawFlow.lineWidth(text: label, font: smallFont)
+        let pill = CGRect(x: x, y: y,
+            width: min(lw + pad * 2, maxW), height: height)
+        UIColor.black.withAlphaComponent(0.55).setFill()
+        c.addPath(UIBezierPath(roundedRect: pill,
+            cornerRadius: height / 2).cgPath)
+        c.fillPath()
+        UIColor.white.withAlphaComponent(0.18).setStroke()
+        c.addPath(UIBezierPath(roundedRect:
+            pill.insetBy(dx: 0.25, dy: 0.25),
+            cornerRadius: height / 2).cgPath)
+        c.setLineWidth(0.5)
+        c.strokePath()
+        drawLine(label, font: smallFont, color: .white,
+            x: pill.minX + pad, topY: pill.minY + (height - 14) / 2,
+            width: pill.width - pad * 2, lineHeight: 14)
+    }
+}

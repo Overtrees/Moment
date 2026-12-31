@@ -325,49 +325,99 @@ extension PdfDrawFlow {
             cardType: isMusic
                 ? "musicCard" : "link-card",
             url: url)
+        // 令牌含 titleLines 数字：认 [String: Any]
+        // 逐键取（旧 [String: String] 整表 cast 必败、
+        // 自绘变体全回默认，2026-12-31 定因）。
         let tok = (try? JSONSerialization
             .jsonObject(
                 with: Data(tokJson.utf8)))
-            as? [String: String] ?? [:]
-        let layout = tok["layout"] ?? "top"
-        let ratio: CGFloat =
-            tok["coverRatio"] == "16:9"
+            as? [String: Any] ?? [:]
+        func ts(_ key: String,
+                _ fallback: String) -> String {
+            tok[key] as? String ?? fallback
+        }
+        let layout = ts("layout", "top")
+        let coverSize = ts("coverSize", "m")
+        let baseRatio: CGFloat =
+            ts("coverRatio", "2.4") == "16:9"
             ? 16.0 / 9.0
-            : tok["coverRatio"] == "1:1" ? 1 : 2.4
-        let sourceMode = tok["source"] ?? "tail"
-        let tone = tok["tone"] ?? "neutral"
+            : ts("coverRatio", "2.4") == "1:1"
+            ? 1 : 2.4
+        // coverSize：顶图/叠字比例缩放、row 宽档。
+        let ratio = layout == "row"
+            ? baseRatio
+            : baseRatio
+            * (coverSize == "s" ? 1.25
+               : coverSize == "l" ? 0.8 : 1)
+        let sourceMode = ts("source", "tail")
+        let badgeStyle = ts("badgeStyle", "full")
+        let badgePos = ts("badgePosition",
+                          "coverTopLeading")
+        let subPos = ts("subtitlePosition",
+                        "belowTitle")
+        let spacing = ts("spacing", "regular")
+        let titleLines = min(max(
+            (tok["titleLines"] as? NSNumber)?
+                .intValue ?? 2, 1), 3)
+        let tone = ts("tone", "neutral")
         let hasCover = !cover.isEmpty
         let isRow = layout == "row" && hasCover
         let isOverlay = layout == "overlay"
             && hasCover
         let showCover = hasCover
             && layout != "compact"
-        // 来源行位：badge 认封面角标（无封面
-        // 回尾行保来源不丢）、hidden 隐藏。
+        // 来源落位认几何：尾行/尾胶囊/封面胶囊
+        // （无封面/compact 封面胶囊不渲染）。
+        let isTailCapsule = sourceMode == "badge"
+            && badgeStyle != "hidden"
+            && badgePos == "tail"
+        let isCoverCapsule = sourceMode == "badge"
+            && badgeStyle != "hidden"
+            && badgePos != "tail" && showCover
         let sourceInBody = sourceMode == "tail"
-            || (sourceMode == "badge" && !showCover)
         let onDark = isOverlay || tone == "dark"
+        if subPos == "hidden" { subtitle = "" }
         advance(8)
         let k = scaleK
         let padH: CGFloat =
-            tok["density"] == "compact" ? 10 * k
-            : tok["density"] == "roomy" ? 18 * k
-            : 14 * k
-        let padTop: CGFloat =
-            tok["density"] == "compact" ? 8
-            : tok["density"] == "roomy" ? 14 : 10
+            ts("density", "regular") == "compact"
+            ? 10 * k
+            : ts("density", "regular") == "roomy"
+            ? 18 * k : 14 * k
         let padBottom: CGFloat =
-            tok["density"] == "compact" ? 8
-            : tok["density"] == "roomy" ? 16 : 12
+            ts("density", "regular") == "compact"
+            ? 8
+            : ts("density", "regular") == "roomy"
+            ? 16 : 12
+        let gapTS: CGFloat = spacing == "compact"
+            ? 2 : spacing == "roomy" ? 5 : 3
+        let gapSS: CGFloat = spacing == "compact"
+            ? 3 : spacing == "roomy" ? 6 : 4
+        let gapTSO: CGFloat = spacing == "compact"
+            ? 5 : spacing == "roomy" ? 9 : 7
+        let rowGap: CGFloat = spacing == "compact"
+            ? 8 * k : spacing == "roomy"
+            ? 16 * k : 12 * k
+        let rowCoverW: CGFloat =
+            coverSize == "s" ? 64 * k
+            : coverSize == "l" ? 128 * k : 96 * k
+        let padTop: CGFloat = isOverlay ? 0
+            : isRow ? padH
+            : layout == "compact" ? 10
+            : showCover && !subtitle.isEmpty
+            ? (spacing == "compact" ? 4
+               : spacing == "roomy" ? 8 : 6)
+            : (spacing == "compact" ? 8
+               : spacing == "roomy" ? 12 : 10)
         let cardRadius: CGFloat =
-            tok["radius"] == "s"
+            ts("radius", "l") == "s"
             ? Radius.mdImage * k
-            : tok["radius"] == "m"
+            : ts("radius", "l") == "m"
             ? theme.radiusCard : radiusCardL
         let textX = colX + padH
-            + (isRow ? 96 * k + 14 * k : 0)
+            + (isRow ? rowCoverW + rowGap : 0)
         let innerW = colW - padH * 2
-            - (isRow ? 96 * k + 14 * k : 0)
+            - (isRow ? rowCoverW + rowGap : 0)
         let titleColor = onDark
             ? UIColor.white : theme.textMain
         let subColor = onDark
@@ -381,12 +431,19 @@ extension PdfDrawFlow {
             .boldVariant(of: quoteFont)
         // CSS line-height 1.4（乘字号）→ 节奏
         // 倍数（乘自然行高）等效换算。
-        let titleAttr = attr(
+        let titleAttr = clampedCardText(attr(
             title, titleFont, titleColor,
             lineMultiple: 1.4 * titleFont.pointSize
-                / titleFont.lineHeight)
+                / titleFont.lineHeight),
+            lines: titleLines,
+            lineH: titleFont.pointSize * 1.4,
+            width: innerW)
         let subAttr = subtitle.isEmpty ? nil
-            : attr(subtitle, smallFont, subColor)
+            : clampedCardText(
+                attr(subtitle, smallFont, subColor),
+                lines: 2,
+                lineH: smallFont.lineHeight,
+                width: innerW)
         let titleH = measureText(titleAttr,
                                  width: innerW)
         let subH = subAttr.map {
@@ -404,21 +461,30 @@ extension PdfDrawFlow {
                 $0, width: colX + colW - padH
                     - srcX)
         } ?? 0
+        let pillH: CGFloat =
+            badgeStyle == "compact" ? 22 : 24
+        let srcGap = subtitle.isEmpty
+            ? gapTSO : gapSS
         let srcRowH = sourceInBody
-            ? max(smallFont.lineHeight, srcH) : 0
-        let srcPart = sourceInBody
-            ? 2 + srcRowH : 0
-        let textH = padTop + titleH + subH
-            + srcPart + padBottom
+            ? max(smallFont.lineHeight, srcH)
+            : isTailCapsule ? pillH : 0
+        let srcPart = srcRowH > 0
+            ? srcGap + srcRowH : 0
+        let contentH = titleH
+            + (subAttr == nil ? 0 : gapTS + subH)
+            + srcPart
+        let textH = padTop + contentH
+            + (isRow ? padH : padBottom)
         let coverH: CGFloat = !showCover ? 0
-            : isRow ? 96 * k / ratio
+            : isRow ? rowCoverW / ratio
             : colW / ratio
         // overlay 文叠封面底：总高认封面与文
-        // 区大者；row 认缩略图与文区大者。
+        // 区大者；row 认缩略图与文区大者
+        // （四边垫 padH）。
         let total = isOverlay
             ? max(coverH, textH)
             : isRow
-            ? max(coverH + 28 * k, textH)
+            ? max(coverH + padH * 2, textH)
             : coverH + textH
         keepTogether(height: total)
         guard let c = pageCtx else { return }
@@ -475,8 +541,8 @@ extension PdfDrawFlow {
             // 高、top 封面整幅（默认旧形）。
             let rect = isRow
                 ? CGRect(x: colX + padH,
-                         y: cardTop + 14 * k,
-                         width: 96 * k,
+                         y: cardTop + padH,
+                         width: rowCoverW,
                          height: coverH)
                 : CGRect(x: colX, y: cardTop,
                          width: colW,
@@ -527,35 +593,31 @@ extension PdfDrawFlow {
                 }
             }
             c.restoreGState()
-            if sourceMode == "badge" && showCover {
-                // 来源角标胶囊（封面左上、黑 .45
-                // 底白字，与编辑/CSS 同面）。
+            if isCoverCapsule {
+                // 封面胶囊认几何（白字深底/形态档/
+                // 小封面隐图标/贴底位 overlay 强制顶）。
+                let showIcon = !isRow
+                    && badgeStyle != "textOnly"
                 let label = source.isEmpty
-                    ? icon : icon + " " + source
-                let lw = PdfDrawFlow.lineWidth(
-                    text: label, font: smallFont)
-                let pill = CGRect(
-                    x: rect.minX + 8 * k,
-                    y: rect.minY + 8 * k,
-                    width: lw + 16 * k,
-                    height: smallFont.lineHeight
-                        + 8)
-                UIColor.black
-                    .withAlphaComponent(0.45)
-                    .setFill()
-                c.addPath(UIBezierPath(
-                    roundedRect: pill,
-                    cornerRadius: pill.height / 2)
-                    .cgPath)
-                c.fillPath()
-                drawLine(
-                    label, font: smallFont,
-                    color: .white,
-                    x: pill.minX + 8 * k,
-                    topY: pill.minY + 4,
-                    width: lw + 4,
-                    lineHeight:
-                        smallFont.lineHeight)
+                    ? icon
+                    : showIcon
+                    ? icon
+                    + (badgeStyle == "full"
+                       ? " · " : " ") + source
+                    : source
+                let pillPad: CGFloat =
+                    badgeStyle == "compact"
+                    || isRow ? 7 : 10
+                let effH = isRow ? 22 : pillH
+                drawSourcePill(
+                    label: label, x: rect.minX + 8,
+                    y: badgePos
+                        == "coverBottomLeading"
+                        && !isOverlay
+                        ? rect.maxY - 8 - effH
+                        : rect.minY + 8,
+                    maxW: rect.width - 16,
+                    height: effH, pad: pillPad)
             }
             if !fitsPage, !url.isEmpty,
                !isRow, !isOverlay {
@@ -569,23 +631,56 @@ extension PdfDrawFlow {
         // 卡顶齐、overlay 贴卡底。
         if isOverlay {
             cursorYReset(
-                to: cardTop + total - textH
-                    + padTop)
+                to: cardTop + total - textH)
         } else if isRow {
-            cursorYReset(to: cardTop + padTop)
+            // 无副题文区垂直居中对封面。
+            cursorYReset(to: subtitle.isEmpty
+                ? cardTop
+                    + max(padH,
+                          (total - contentH) / 2)
+                : cardTop + padH)
         } else {
             advance(padTop)
         }
+        if subPos == "aboveTitle",
+           let subAttr {
+            flowText(subAttr, x: textX,
+                     width: innerW,
+                     decorate: decorate)
+            advance(gapTS)
+        }
         flowText(titleAttr, x: textX,
                  width: innerW, decorate: decorate)
-        if let subAttr {
+        if subPos != "aboveTitle",
+           let subAttr {
+            advance(gapTS)
             flowText(subAttr, x: textX,
                      width: innerW,
                      decorate: decorate)
         }
         var srcY = cursor
+        if isTailCapsule {
+            advance(srcGap)
+            srcY = cursor
+            let showIcon =
+                badgeStyle != "textOnly"
+            let label = source.isEmpty
+                ? icon
+                : showIcon
+                ? icon
+                + (badgeStyle == "full"
+                   ? " · " : " ") + source
+                : source
+            let pillPad: CGFloat =
+                badgeStyle == "compact" ? 7 : 10
+            drawSourcePill(
+                label: label, x: textX, y: srcY,
+                maxW: innerW, height: pillH,
+                pad: pillPad)
+            advance(pillH)
+        }
         if sourceInBody {
-            advance(2)
+            advance(srcGap)
             srcY = cursor
             drawLine(icon, font: smallFont,
                      color: srcColor,
