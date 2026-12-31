@@ -2087,8 +2087,284 @@
         "ja-JP": "16:9 ワイドカバーのカードスタイル：上部カバーとテキスト、ソースは末尾。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
         "ko-KR": "16:9 와이드 커버 카드 스타일: 상단 커버와 텍스트, 출처는 끝줄. 플러그인 상세에서 현재 스타일로 설정하고 끄면 기본으로 돌아갑니다."
       }
+    },
+    {
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "configLayout": {
+        "sections": [
+          {
+            "id": "theme",
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                "textI18n": {
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
+                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
+                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
+                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
+                }
+              }
+            ],
+            "title": "主题说明",
+            "titleI18n": {
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내",
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明"
+            }
+          }
+        ],
+        "version": 1
+      },
+      "description": "经典蓝主题：现行默认配色。在插件详情里设为当前主题，停用即回落默认。",
+      "descriptionI18n": {
+        "en-US": "Classic blue theme: the current default palette. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·クラシックブルー。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·클래식 블루. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "经典蓝主题：现行默认配色。在插件详情里设为当前主题，停用即回落默认。",
+        "zh-TW": "经典蓝主題：现行默认配色。在插件详情里設為目前主題，停用即回復預設。"
+      },
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "id": "app.moment.official.theme-classic-blue",
+      "minHost": "1.1",
+      "name": "主题·经典蓝",
+      "nameI18n": {
+        "en-US": "Theme · Classic Blue",
+        "ja-JP": "テーマ·クラシックブルー",
+        "ko-KR": "테마·클래식 블루",
+        "zh-CN": "主题·经典蓝",
+        "zh-TW": "主題·經典藍"
+      },
+      "publicKey": "kQm6ui75Cs7oKL0yvDPN7D8OTxjgMv8hIImSFg7+ICE=",
+      "sha256": "f33702307b29a5f4cc2f090eafd5dc881f302d4b9fd8037bd0d560a7d90fbd9f",
+      "themeLayout": {
+        "accent": "classicBlue",
+        "glass": "standard",
+        "iconPalette": "classic",
+        "rootBackground": "mistBlue",
+        "version": 1
+      },
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-classic-blue.mplugin",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "configLayout": {
+        "sections": [
+          {
+            "id": "theme",
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                "textI18n": {
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
+                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
+                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
+                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
+                }
+              }
+            ],
+            "title": "主题说明",
+            "titleI18n": {
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내",
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明"
+            }
+          }
+        ],
+        "version": 1
+      },
+      "description": "暖纸主题：暖琥珀强调、暖纸底、磨砂玻璃。在插件详情里设为当前主题，停用即回落默认。",
+      "descriptionI18n": {
+        "en-US": "Warm paper theme: amber accent, warm paper background, frosted glass. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·ウォームペーパー。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·웜 페이퍼. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "暖纸主题：暖琥珀强调、暖纸底、磨砂玻璃。在插件详情里设为当前主题，停用即回落默认。",
+        "zh-TW": "暖纸主題：暖琥珀强调、暖纸底、磨砂玻璃。在插件详情里設為目前主題，停用即回復預設。"
+      },
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "id": "app.moment.official.theme-warm-paper",
+      "minHost": "1.1",
+      "name": "主题·暖纸",
+      "nameI18n": {
+        "en-US": "Theme · Warm Paper",
+        "ja-JP": "テーマ·ウォームペーパー",
+        "ko-KR": "테마·웜 페이퍼",
+        "zh-CN": "主题·暖纸",
+        "zh-TW": "主題·暖紙"
+      },
+      "publicKey": "vMeHYQfxeO7vj3CKiR3ioj2LFuDF8l5nLCRvl6uX5oo=",
+      "sha256": "320128098ee16faf0260432b922e3b925c434c883356d2e23f5503e6cfe45aaf",
+      "themeLayout": {
+        "accent": "warmAmber",
+        "glass": "frosted",
+        "iconPalette": "warm",
+        "rootBackground": "warmPaper",
+        "version": 1
+      },
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-warm-paper.mplugin",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "configLayout": {
+        "sections": [
+          {
+            "id": "theme",
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                "textI18n": {
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
+                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
+                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
+                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
+                }
+              }
+            ],
+            "title": "主题说明",
+            "titleI18n": {
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내",
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明"
+            }
+          }
+        ],
+        "version": 1
+      },
+      "description": "墨绿主题：墨绿强调、青雾底、墨绿色板。在插件详情里设为当前主题，停用即回落默认。",
+      "descriptionI18n": {
+        "en-US": "Ink green theme: deep green accent, mist background, green icon palette. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·インクグリーン。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·잉크 그린. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "墨绿主题：墨绿强调、青雾底、墨绿色板。在插件详情里设为当前主题，停用即回落默认。",
+        "zh-TW": "墨绿主題：墨绿强调、青雾底、墨绿色板。在插件详情里設為目前主題，停用即回復預設。"
+      },
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "id": "app.moment.official.theme-ink-green",
+      "minHost": "1.1",
+      "name": "主题·墨绿",
+      "nameI18n": {
+        "en-US": "Theme · Ink Green",
+        "ja-JP": "テーマ·インクグリーン",
+        "ko-KR": "테마·잉크 그린",
+        "zh-CN": "主题·墨绿",
+        "zh-TW": "主題·墨綠"
+      },
+      "publicKey": "Kag0uHS+yeXtlSsuWti8He+KyUNA3gofvoYXMEdmvEM=",
+      "sha256": "0527843a449db5f6ecdc8d410ffd429a2a9730ab37834edd687d005975d6b611",
+      "themeLayout": {
+        "accent": "inkGreen",
+        "glass": "standard",
+        "iconPalette": "inkGreen",
+        "rootBackground": "inkMist",
+        "version": 1
+      },
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-ink-green.mplugin",
+      "version": "1.0.0"
+    },
+    {
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "configLayout": {
+        "sections": [
+          {
+            "id": "theme",
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                "textI18n": {
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
+                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
+                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
+                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
+                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
+                }
+              }
+            ],
+            "title": "主题说明",
+            "titleI18n": {
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내",
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明"
+            }
+          }
+        ],
+        "version": 1
+      },
+      "description": "深空主题：深空紫强调、深空底、清透玻璃。在插件详情里设为当前主题，停用即回落默认。",
+      "descriptionI18n": {
+        "en-US": "Deep space theme: violet accent, deep background, clear glass. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·ディープスペース。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·딥 스페이스. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "深空主题：深空紫强调、深空底、清透玻璃。在插件详情里设为当前主题，停用即回落默认。",
+        "zh-TW": "深空主題：深空紫强调、深空底、清透玻璃。在插件详情里設為目前主題，停用即回復預設。"
+      },
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "id": "app.moment.official.theme-deep-space",
+      "minHost": "1.1",
+      "name": "主题·深空",
+      "nameI18n": {
+        "en-US": "Theme · Deep Space",
+        "ja-JP": "テーマ·ディープスペース",
+        "ko-KR": "테마·딥 스페이스",
+        "zh-CN": "主题·深空",
+        "zh-TW": "主題·深空"
+      },
+      "publicKey": "vxcTsX6dwbDexAVg3GswfXmuxzJb2DtyN5C9NFp5sO4=",
+      "sha256": "faab51aaea4a38ee0533360b661f8989c89a3379575a954c9bbb547a35211789",
+      "themeLayout": {
+        "accent": "deepViolet",
+        "glass": "clear",
+        "iconPalette": "deepSpace",
+        "rootBackground": "deepSpace",
+        "version": 1
+      },
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-deep-space.mplugin",
+      "version": "1.0.0"
     }
   ],
-  "updatedAt": "2026-12-31T01:21:13+00:00",
+  "updatedAt": "2026-12-31T04:45:08+00:00",
   "version": 1
 }

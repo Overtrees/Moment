@@ -820,3 +820,97 @@
    （高 <560）保持 20 逐值不变（用户 2026-12-21
    收窄：手机两档只回归不改动）。 */
 @media (min-width: 600px) and (min-height: 560px) { :root { --page-padding-x: 24px; } }
+
+/* 主题令牌包（themeLayout v1，docs/THEME-LAYOUT.md）：
+   根属性 data-theme-layout 认四档词表（accent
+   rootBackground glass iconPalette 的 kebab 形），
+   宿主只在非缺省组合挂属性；缺省档（accent-classic-blue/
+   root-mist-blue/glass-standard/palette-classic）无规则，摘属性逐像素
+   不变。色板为宿主预置、声明只认枚举不带裸色值；
+   安全语义色（danger/warning/success）不随主题。 */
+:root[data-theme-layout~="accent-warm-amber"] {
+  --color-accent: #a85b00; --color-accent-fg: #a85b00;
+  --color-accent-strong: #c26d00;
+  --color-switch-on: #c26d00;
+}
+:root[data-theme-layout~="accent-ink-green"] {
+  --color-accent: #0b6e4f; --color-accent-fg: #0b6e4f;
+  --color-accent-strong: #0e8560;
+  --color-switch-on: #0e8560;
+}
+:root[data-theme-layout~="accent-deep-violet"] {
+  --color-accent: #5e5ce6; --color-accent-fg: #5e5ce6;
+  --color-accent-strong: #6e6cf0;
+  --color-switch-on: #6e6cf0;
+}
+:root[data-theme-layout~="root-warm-paper"] {
+  --primary-bg: #f3ead9;
+}
+:root[data-theme-layout~="root-ink-mist"] {
+  --primary-bg: #dce8df;
+}
+:root[data-theme-layout~="root-deep-space"] {
+  --primary-bg: #dde1f2;
+}
+:root[data-theme-layout~="glass-clear"] {
+  --glass-content-bg-live: rgba(255, 255, 255, 0.36);
+  --glass-content-filter-live: blur(18px) saturate(1.7);
+  --glass-blur: 18px;
+}
+:root[data-theme-layout~="glass-frosted"] {
+  --glass-content-bg-live: rgba(255, 255, 255, 0.72);
+  --glass-content-filter-live: blur(32px) saturate(1.7);
+  --glass-blur: 32px;
+}
+:root[data-theme-layout~="palette-warm"] {
+  --cat-ops: #8a5a00; --cat-diag: #0f766e;
+  --cat-create: #c2410c; --cat-connector: #a16207;
+}
+:root[data-theme-layout~="palette-ink-green"] {
+  --cat-ops: #166534; --cat-diag: #0f766e;
+  --cat-create: #15803d; --cat-connector: #854d0e;
+}
+:root[data-theme-layout~="palette-deep-space"] {
+  --cat-ops: #5e5ce6; --cat-diag: #0a84ff;
+  --cat-create: #bf5af2; --cat-connector: #ff375f;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme-layout~="accent-warm-amber"] {
+    --color-accent-fg: #ffb340;
+  }
+  :root[data-theme-layout~="accent-ink-green"] {
+    --color-accent-fg: #4ade80;
+  }
+  :root[data-theme-layout~="palette-ink-green"] {
+    --cat-ops: #4ade80; --cat-diag: #2dd4bf;
+    --cat-create: #86efac; --cat-connector: #fde047;
+  }
+  :root[data-theme-layout~="accent-deep-violet"] {
+    --color-accent-fg: #8e8bff;
+  }
+  :root[data-theme-layout~="root-warm-paper"] {
+    --primary-bg: #171310;
+  }
+  :root[data-theme-layout~="root-ink-mist"] {
+    --primary-bg: #0b1512;
+  }
+  :root[data-theme-layout~="root-deep-space"] {
+    --primary-bg: #070812;
+  }
+  :root[data-theme-layout~="palette-deep-space"] {
+    --cat-ops: #8e8bff; --cat-diag: #64d2ff;
+    --cat-create: #da8fff; --cat-connector: #ff6482;
+  }
+  :root[data-theme-layout~="glass-clear"] {
+    --glass-content-bg-live: rgba(32, 32, 36, 0.40);
+    --glass-content-filter-live: blur(18px) saturate(1.35);
+  }
+  :root[data-theme-layout~="glass-frosted"] {
+    --glass-content-bg-live: rgba(32, 32, 36, 0.78);
+    --glass-content-filter-live: blur(32px) saturate(1.35);
+  }
+  :root[data-theme-layout~="palette-warm"] {
+    --cat-ops: #ffb340; --cat-diag: #5eead4;
+    --cat-create: #fb923c; --cat-connector: #facc15;
+  }
+}

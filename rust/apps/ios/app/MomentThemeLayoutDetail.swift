@@ -1,0 +1,220 @@
+// ── 主题令牌包详情宿主注入段（themeLayout
+// v1，同卡片样式）：仅已装且 themeLayout
+// 声明有效时呈现；设为当前主题单选写选择
+// 键、恢复默认清键，生效派生认
+// ThemeLayoutSelection（停用不可选、已选
+// 停用回落默认并提示、重新启用自动恢复）。
+// 色板预览认宿主预置色点（声明只认枚举）。
+import SwiftUI
+
+extension BridgePluginSectionView {
+    /// 右栏主题段（无声明回空不占位）。
+    @ViewBuilder
+    func themeDetailSectionView(
+        _ target: DetailTarget
+    ) -> some View {
+        if case .installed(let pid) = target {
+            ThemeDetailSection(pluginId: pid)
+        }
+    }
+}
+
+struct ThemeDetailSection: View {
+    let pluginId: String
+    @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var pluginStore =
+        BridgePluginStore.shared
+    @ObservedObject private var themeStore =
+        ThemeLayoutStore.shared
+    @ObservedObject private var fontHub = FontHub.shared
+
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+
+    private var item: BridgePluginInstalled? {
+        pluginStore.installed.first {
+            $0.id == pluginId
+        }
+    }
+    private var tokens: ThemeLayoutTokens? {
+        guard let item else { return nil }
+        return ThemeLayoutSchema.parseDeclaration(
+            raw: item.package.manifest.themeLayoutRaw)
+    }
+    private var options: [ThemeLayoutOption] {
+        ThemeLayoutStore.options(
+            installed: pluginStore.installed)
+    }
+    private var effectiveId: String? {
+        ThemeLayoutSelection.effectiveOption(
+            selected: themeStore.selectedId,
+            options: options)?.id
+    }
+    private var isCurrent: Bool {
+        effectiveId == pluginId
+    }
+    private var isSelected: Bool {
+        themeStore.selectedId == pluginId
+    }
+    private var enabled: Bool {
+        item?.enabled ?? false
+    }
+    private var fallenBack: Bool {
+        isSelected && ThemeLayoutSelection
+            .isFallenBack(
+                selected: themeStore.selectedId,
+                options: options)
+    }
+    private var statusText: String {
+        if isCurrent {
+            return Lang.t("bridge.theme_current")
+        }
+        return Lang.t(enabled
+            ? "bridge.theme_not_current"
+            : "bridge.theme_disabled")
+    }
+    private var statusColor: Color {
+        if isCurrent { return T.success }
+        return enabled ? T.textSecondary : T.warning
+    }
+    private var currentName: String {
+        options.first { $0.id == effectiveId }?.name
+            ?? Lang.t("bridge.theme_default")
+    }
+
+    var body: some View {
+        if let tokens {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    Image(systemName:
+                        Icons.paintpalette)
+                        .iconToken(.row,
+                                   color: T.iconCreate)
+                    Text(Lang.t("bridge.theme_title"))
+                        .font(FontFactory.font(
+                            size: f16, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    Spacer()
+                    BridgeCapsule(text: statusText,
+                                  color: statusColor)
+                }
+                // 色板预览：本件四档宿主预置色点
+                // （accent/根背景/分类四色）。
+                HStack(spacing: 8) {
+                    swatch(ThemePalette.accent(tokens))
+                    swatch(ThemePalette
+                        .rootBackground(tokens))
+                    ForEach(["ops", "diag",
+                             "create", "connector"],
+                            id: \.self) { slot in
+                        swatch(ThemePalette.category(
+                            tokens, slot))
+                    }
+                    Spacer()
+                }
+                if fallenBack {
+                    hint("bridge.theme_fallback")
+                } else if !enabled {
+                    hint("bridge.theme_enable_to_select")
+                }
+                if !isCurrent {
+                    Text(Lang.tf(
+                        "bridge.theme_current_is",
+                        ["name": currentName]))
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                }
+                HStack(spacing: 12) {
+                    Button {
+                        themeStore.select(
+                            pluginId,
+                            installed:
+                                pluginStore.installed)
+                    } label: {
+                        HStack(spacing: 6) {
+                            if isCurrent {
+                                Image(systemName:
+                                    Icons.checkmark)
+                            }
+                            Text(Lang.t(
+                                "bridge.theme_set_current"))
+                        }
+                        .font(FontFactory.font(
+                            size: f14, weight: .bold))
+                        .foregroundStyle(T.onAccent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(T.switchOn,
+                                    in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isCurrent || !enabled)
+                    .opacity(isCurrent || !enabled
+                             ? 0.45 : 1)
+                    .accessibilityIdentifier(
+                        "moment.theme.set-current")
+                    if isSelected {
+                        Button {
+                            themeStore.select(
+                                nil,
+                                installed:
+                                    pluginStore.installed)
+                        } label: {
+                            Text(Lang.t(
+                                "bridge.theme_restore_default"))
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.textMain)
+                                .frame(
+                                    maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(
+                                    T.cardBg,
+                                    in: Capsule())
+                                .overlay(Capsule()
+                                    .stroke(T.borderSoft,
+                                            lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier(
+                            "moment.theme.restore-default")
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
+        }
+    }
+
+    private func swatch(
+        _ pair: (light: UInt32, dark: UInt32)
+    ) -> some View {
+        Circle()
+            .fill(T.dyn(pair.light, pair.dark))
+            .frame(width: 22, height: 22)
+            .overlay(Circle().stroke(
+                T.borderSoft, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+
+    private func hint(_ key: String) -> some View {
+        Text(Lang.t(key))
+            .font(FontFactory.font(
+                size: f12, weight: .regular))
+            .foregroundStyle(T.warning)
+    }
+}

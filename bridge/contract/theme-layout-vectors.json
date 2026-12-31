@@ -1,0 +1,212 @@
+{
+ "version": 1,
+ "default": {
+  "accent": "classicBlue",
+  "rootBackground": "mistBlue",
+  "glass": "standard",
+  "iconPalette": "classic"
+ },
+ "cases": [
+  {
+   "name": "absent-default",
+   "themeLayout": null,
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   }
+  },
+  {
+   "name": "empty-default",
+   "themeLayout": {
+    "version": 1
+   },
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   }
+  },
+  {
+   "name": "classic-blue-explicit",
+   "themeLayout": {
+    "version": 1,
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   }
+  },
+  {
+   "name": "warm-paper",
+   "themeLayout": {
+    "version": 1,
+    "accent": "warmAmber",
+    "rootBackground": "warmPaper",
+    "glass": "frosted",
+    "iconPalette": "warm"
+   },
+   "expect": {
+    "accent": "warmAmber",
+    "rootBackground": "warmPaper",
+    "glass": "frosted",
+    "iconPalette": "warm"
+   }
+  },
+  {
+   "name": "ink-green",
+   "themeLayout": {
+    "version": 1,
+    "accent": "inkGreen",
+    "rootBackground": "inkMist",
+    "glass": "standard",
+    "iconPalette": "inkGreen"
+   },
+   "expect": {
+    "accent": "inkGreen",
+    "rootBackground": "inkMist",
+    "glass": "standard",
+    "iconPalette": "inkGreen"
+   }
+  },
+  {
+   "name": "deep-space",
+   "themeLayout": {
+    "version": 1,
+    "accent": "deepViolet",
+    "rootBackground": "deepSpace",
+    "glass": "clear",
+    "iconPalette": "deepSpace"
+   },
+   "expect": {
+    "accent": "deepViolet",
+    "rootBackground": "deepSpace",
+    "glass": "clear",
+    "iconPalette": "deepSpace"
+   }
+  },
+  {
+   "name": "partial-accent-only",
+   "themeLayout": {
+    "version": 1,
+    "accent": "inkGreen"
+   },
+   "expect": {
+    "accent": "inkGreen",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   }
+  },
+  {
+   "name": "unknown-token-degrades-field",
+   "themeLayout": {
+    "version": 1,
+    "accent": "neon",
+    "rootBackground": "warmPaper",
+    "glass": "mirror",
+    "iconPalette": "rainbow"
+   },
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "warmPaper",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "bare-color-degrades",
+   "themeLayout": {
+    "version": 1,
+    "accent": "#ff0000",
+    "rootBackground": "#000000"
+   },
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "unknown-field-ignored-host",
+   "themeLayout": {
+    "version": 1,
+    "accent": "warmAmber",
+    "font": "serif"
+   },
+   "expect": {
+    "accent": "warmAmber",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "bad-version-default",
+   "themeLayout": {
+    "version": 2,
+    "accent": "warmAmber"
+   },
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "version-string-default",
+   "themeLayout": {
+    "version": "1",
+    "accent": "warmAmber"
+   },
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "non-object-default",
+   "themeLayout": "warm",
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "non-string-token-degrades",
+   "themeLayout": {
+    "version": 1,
+    "accent": 7,
+    "glass": true,
+    "iconPalette": null
+   },
+   "expect": {
+    "accent": "classicBlue",
+    "rootBackground": "mistBlue",
+    "glass": "standard",
+    "iconPalette": "classic"
+   },
+   "tool": "reject"
+  }
+ ]
+}

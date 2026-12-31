@@ -95,6 +95,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/moment_ffi.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -190,6 +192,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/app.o"
 # 开屏拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -287,6 +291,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/splash.o"
 # 0.9.45 自救批拆分文件（拒绝上帝文件）：各自以
 # -primary-file 出一个 .o，其余全部 Swift 文件作
@@ -389,6 +395,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/launch.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -484,6 +492,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/ops.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -580,6 +590,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/rescue.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -676,6 +688,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/drag.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -771,6 +785,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/drag_lift.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -866,6 +882,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/duorail.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -961,4 +979,6 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/subpage_layout.o"

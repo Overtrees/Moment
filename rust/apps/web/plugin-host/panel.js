@@ -672,6 +672,15 @@
       || t[H.toolLayer ? H.toolLayer(name) : "read"]
       || t.read;
     let plugins = load(LS_PLUGINS, {});
+    // 主题令牌包 refresh 单点（themeLayout v1）：
+    // 面板打开/启停/卸载/选择变更后重派生生效
+    // 令牌（仅安装不生效、停用回落缺省），认
+    // theme-layout.js 单源；缺席不呈现不报错。
+    const refreshTheme = () => {
+      const TH = global.MomentThemeLayout;
+      if (TH) TH.refresh(plugins);
+    };
+    refreshTheme();
     // 旧独立 grants 账退役：授权只认配对勾选，
     // 存量勾选不继承（注销重配算首次、同 iOS）。
     try {
@@ -2896,6 +2905,94 @@
         `data-role="card-style-detail"`,
         "padding:14px 16px");
     }
+    // 主题令牌包详情段（themeLayout v1，同
+    // iOS）：仅声明在位显，设为当前主题单选、
+    // 当前生效状态词、恢复默认清键、停用不可
+    // 选+回落提示；仅安装不生效。
+    function themeDetailHtml(m, installedId) {
+      const TH = global.MomentThemeLayout;
+      if (!TH || !installedId) return "";
+      const decl = TH.parseDeclaration(m.themeLayout);
+      if (!decl) return "";
+      const options = TH.optionsFromInstalled(plugins);
+      const selected = TH.loadSelected();
+      const effId = TH.effectiveId(selected, options);
+      const isCurrent = effId === installedId;
+      const isSelected = selected === installedId;
+      const rec = plugins[installedId];
+      const enabled = !rec || rec.enabled !== false;
+      const fallen = isSelected
+        && TH.isFallenBack(selected, options);
+      const status = isCurrent
+        ? [lt("bridge.theme_current", "当前生效"),
+           "var(--color-success-fg)"]
+        : enabled
+          ? [lt("bridge.theme_not_current",
+                "未设为当前"),
+             "var(--text-secondary)"]
+          : [lt("bridge.theme_disabled", "已停用"),
+             "var(--color-warning-fg)"];
+      const currentName = (options.find(
+        (o) => o.id === effId) || {}).name
+        || lt("bridge.theme_default", "默认");
+      const warn = (text) =>
+        `<div style="font-size:12px;margin-top:10px;
+          color:var(--icon-warn)">
+          ${esc(text)}</div>`;
+      return card(
+        `<div style="display:flex;align-items:center;
+            gap:10px">
+          <strong style="flex:1;font-size:16px">
+            ${esc(lt("bridge.theme_title",
+              "主题"))}</strong>
+          <span style="font-size:12px;font-weight:700;
+            color:${status[1]};
+            background:color-mix(in srgb,
+              ${status[1]} 14%,transparent);
+            border-radius:999px;padding:2px 10px">
+            ${esc(status[0])}</span></div>`
+        + (fallen
+          ? warn(lt("bridge.theme_fallback",
+              "所选主题已停用或卸载，已回落默认"))
+          : !enabled
+            ? warn(lt("bridge.theme_enable_to_select",
+                "已停用，启用后可设为当前主题"))
+            : "")
+        + (!isCurrent
+          ? note(lt("bridge.theme_current_is",
+              "当前生效主题：{name}")
+              .replace("{name}", currentName))
+          : "")
+        + `<div style="display:flex;gap:12px;
+            margin-top:12px">
+          <button type="button"
+            data-theme-set="${esc(installedId)}"
+            ${isCurrent || !enabled ? "disabled" : ""}
+            aria-pressed="${isCurrent}"
+            style="flex:1;padding:12px;
+              background:var(--color-switch-on);
+              color:var(--color-white);border:0;
+              border-radius:999px;font-weight:700;
+              opacity:${isCurrent || !enabled
+                ? ".45" : "1"}">
+            ${isCurrent ? "✓ " : ""}${esc(lt(
+              "bridge.theme_set_current",
+              "设为当前主题"))}</button>`
+        + (isSelected
+          ? `<button type="button"
+              data-theme-restore="${esc(installedId)}"
+              style="flex:1;padding:12px;
+                background:var(--card-bg);
+                color:inherit;
+                border:1px solid var(--border-color);
+                border-radius:999px;font-weight:700">
+              ${esc(lt("bridge.theme_restore_default",
+                "恢复默认"))}</button>`
+          : "")
+        + `</div>`,
+        `data-role="theme-detail"`,
+        "padding:14px 16px");
+    }
     // 横屏对比左列表（同 iOS）：已装样式
     // 插件+默认骨架末行，点行只换预览不
     // 写键；行图标裸图标语义配色、无正方
@@ -3188,6 +3285,7 @@
         // 卡片样式宿主注入段居右栏首（同 iOS
         // 详情右栏序；无声明回空不占位）。
         + cardStyleDetailHtml(m, installedId)
+        + themeDetailHtml(m, installedId)
         + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
@@ -4049,6 +4147,7 @@
             + " id=" + id + " src=plugin-panel");
           if (id === WEATHER_PLUGIN_ID)
             notifyWeatherConfigChanged();
+          refreshTheme();
           if (el.checked) maybeAutoRun(id);
           rerender();
         });
@@ -4098,6 +4197,35 @@
             + " src=plugin-panel");
           rerender();
         });
+      // 主题详情段接线：写前复验声明与启用态
+      // （不信 DOM），恢复默认只清所选键；
+      // 写后 refreshTheme 即时生效/回落。
+      colEl.querySelectorAll("[data-theme-set]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.themeSet;
+          const TH = global.MomentThemeLayout;
+          if (!TH) return;
+          const rec = plugins[id];
+          if (!rec || rec.enabled === false
+              || !TH.parseDeclaration(
+                rec.manifest.themeLayout)) return;
+          TH.saveSelected(id);
+          refreshTheme();
+          log("plugin theme select=" + id
+            + " src=plugin-panel");
+          rerender();
+        });
+      colEl.querySelectorAll("[data-theme-restore]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.themeRestore;
+          const TH = global.MomentThemeLayout;
+          if (!TH || TH.loadSelected() !== id) return;
+          TH.saveSelected(null);
+          refreshTheme();
+          log("plugin theme select=default"
+            + " src=plugin-panel");
+          rerender();
+        });
       colEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
           detailId = el.dataset.detail;
@@ -4137,6 +4265,7 @@
           showResult(name + " · " + t.opDone);
           if (id === WEATHER_PLUGIN_ID)
             notifyWeatherConfigChanged();
+          refreshTheme();
           if (view === "detail") {
             view = "plugins"; detailId = null;
             render();

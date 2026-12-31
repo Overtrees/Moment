@@ -97,6 +97,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_protocol.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -192,6 +194,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_transport.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -288,6 +292,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge.o"
 # 桥拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -385,6 +391,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pairing.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -481,6 +489,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_tools.o"
 # 桥工具拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -578,6 +588,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_readtools.o"
 # 桥工具拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -675,6 +687,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_writesupport.o"
 # 桥工具拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -772,6 +786,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_editortools.o"
 # 桥工具拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -869,6 +885,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_writetools.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -965,6 +983,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_crypto.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1061,6 +1081,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_bodytools.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1157,6 +1179,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_batch.o"
 # 插件宿主拆分文件（阶段四）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1254,6 +1278,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_plugin.o"
 # 配置声明契约文件（二期契约段）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1351,6 +1377,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginconfig.o"
 # 配置表单文件（天气根治拆分）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1448,6 +1476,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginconfigform.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1544,6 +1574,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginconfiglayout.o"
 # 插件宿主拆分文件（阶段四）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1641,6 +1673,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginnet.o"
 # 插件宿主拆分文件（阶段四）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1738,6 +1772,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginnettransport.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1834,6 +1870,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_plugintriggers.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1930,6 +1968,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_plugincommands.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2026,6 +2066,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_plugintriggerui.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2122,6 +2164,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginai.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2218,6 +2262,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginaiui.o"
 # 插件宿主拆分文件（阶段四）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2315,6 +2361,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginhost.o"
 # 界面操控引擎拆分文件（2.0.0 整批）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2412,6 +2460,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginhostops.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2508,6 +2558,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_uidrive.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2604,6 +2656,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_uidrivetools.o"
 # 插件宿主拆分文件（阶段四）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2701,6 +2755,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginsettings.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2797,6 +2853,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginstorefilter.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2893,6 +2951,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_plugintools.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2989,6 +3049,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_events.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3085,6 +3147,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginindex.o"
 # 桥工具拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3182,6 +3246,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_settingstools.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3277,6 +3343,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_ops.o"
 # 桥运维拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3374,6 +3442,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_opscommand.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3469,6 +3539,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_settings.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3564,6 +3636,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorRunEnter.swift" \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   "$HERE/MomentCardAuthorFallback.swift" \
   "$HERE/MomentCardLayout.swift" \
   "$HERE/MomentCardLayoutHosts.swift" \
@@ -3580,6 +3654,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentInputLatency.swift" \
   -primary-file "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentBridgeExtUX.swift" \
   "$HERE/MomentBridgePluginDetail.swift" \
@@ -3763,6 +3839,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardLayout.swift" \
   "$HERE/MomentCardLayoutHosts.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/card_author_fallback.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3861,6 +3939,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardAuthorFallback.swift" \
   "$HERE/MomentCardLayoutHosts.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/card_layout.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3959,6 +4039,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardAuthorFallback.swift" \
   "$HERE/MomentCardLayout.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/card_layout_hosts.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4054,6 +4136,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_extux.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4149,6 +4233,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_plugin_detail.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4244,6 +4330,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginskeleton.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4339,6 +4427,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_advanced.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4434,6 +4524,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/permissions_view.o"
 # 编辑器转场宿主（0.9.50 呈现重构）：同拆分例，
 # 以 -primary-file 出 transition.o。
@@ -4531,6 +4623,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/transition.o"
 # 编辑器转场拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -4628,6 +4722,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/editor_seatnav.o"
 # 编辑器转场拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -4725,6 +4821,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/editor_transitionhost.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -4821,6 +4919,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/nav_swipeback.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -4916,4 +5016,6 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentThemeLayout.swift" \
+  "$HERE/MomentThemeLayoutDetail.swift" \
   $COMMON -o "$OUT/bridge_pluginattachments.o"

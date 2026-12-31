@@ -46,14 +46,20 @@ enum T {
     /// 根背景（背景层级模型单源）：浅色默认底色
     /// 2026-11-28 改判为 #DAE3F0（原为 iOS 系统
     /// 灰）；深色纯黑不变。bgUI 与本值恒同。
-    static var bg: Color { dyn(0xDAE3F0, 0x000000) }
+    static var bg: Color {
+        let pair = ThemePalette.rootBackground(
+            ThemeLayoutStore.shared.effective)
+        return dyn(pair.light, pair.dark)
+    }
     /// 根背景 UIColor 变体（与 bg 同值）：根色是
     /// 全应用唯一背景色源（背景层级模型）；本变
     /// 体供 memoBgUI 无底色时回落与 UIKit 侧取色。
     static var bgUI: UIColor {
-        UIColor { tc in
+        let pair = ThemePalette.rootBackground(
+            ThemeLayoutStore.shared.effective)
+        return UIColor { tc in
             UIColor(rgb: tc.userInterfaceStyle == .dark
-                ? 0x000000 : 0xDAE3F0)
+                ? pair.dark : pair.light)
         }
     }
     static var textMain: Color { dyn(0x1A1A1A, 0xFFFFFF) }
@@ -77,7 +83,11 @@ enum T {
     static var glassLabelAccent: Color {
         dyn(0x005BBB, 0x72B7FF)
     }
-    static var accent: Color { dyn(0x007AFF, 0x007AFF) }
+    static var accent: Color {
+        let pair = ThemePalette.accent(
+            ThemeLayoutStore.shared.effective)
+        return dyn(pair.light, pair.dark)
+    }
     /// 开关开态浅蓝（2026-12-28 用户裁定接近
     /// App 图标色）：图标渐变实测频色 #2697F8
     /// （深 #0864E9→浅 #38B6FC 中段），明暗同值；
@@ -86,14 +96,20 @@ enum T {
     /// 仍认主动作/滑杆/进度。Web
     /// --color-switch-on 同值。
     static var switchOn: Color {
-        dyn(0x2697F8, 0x2697F8)
+        let v = ThemePalette.switchOn(
+            ThemeLayoutStore.shared.effective)
+        return dyn(v, v)
     }
     /// 面板图标族（线 AT，更多/斜杠/卡菜单/导出徽章）：
     /// accent/purple/danger 明暗同值在深色玻璃亮透出合成
     /// （约 #404042）对比 2.5–2.6:1 低于图形 3:1 下限，
     /// 深色提亮一档（同色相族）；accent 本体不动（填充面
     /// 白字对比分工）。量测账见线 AT 报告。
-    static var panelIcon: Color { dyn(0x007AFF, 0x409CFF) }
+    static var panelIcon: Color {
+        let pair = ThemePalette.accentFg(
+            ThemeLayoutStore.shared.effective)
+        return dyn(pair.light, pair.dark)
+    }
     static var panelIconPurple: Color { dyn(0xAF52DE, 0xC77DFF) }
     static var panelIconDanger: Color { dyn(0xE0433A, 0xFF453A) }
     /// 前景/填充分工（2026-12-28 深色排查，与 Web
@@ -139,10 +155,30 @@ enum T {
     /// 数据靛深色 8582FF（2026-12-28 裕量：旧
     /// 7D7AFF 压最差合成底恰 3.00 贴线，提一档
     /// 达 3.27，与 Web --cat-ops 同值）。
-    static var catOps: Color { dyn(0x5856D6, 0x8582FF) }
-    static var catDiag: Color { dyn(0x008080, 0x64D2FF) }
-    static var catCreate: Color { dyn(0xD6336C, 0xFF6482) }
-    static var catConnector: Color { dyn(0xC93400, 0xFF9F0A) }
+    static var catOps: Color {
+        let pair = ThemePalette.category(
+            ThemeLayoutStore.shared.effective,
+            "ops")
+        return dyn(pair.light, pair.dark)
+    }
+    static var catDiag: Color {
+        let pair = ThemePalette.category(
+            ThemeLayoutStore.shared.effective,
+            "diag")
+        return dyn(pair.light, pair.dark)
+    }
+    static var catCreate: Color {
+        let pair = ThemePalette.category(
+            ThemeLayoutStore.shared.effective,
+            "create")
+        return dyn(pair.light, pair.dark)
+    }
+    static var catConnector: Color {
+        let pair = ThemePalette.category(
+            ThemeLayoutStore.shared.effective,
+            "connector")
+        return dyn(pair.light, pair.dark)
+    }
     /// 子页功能项图标语义色表单源（2026-12-27 用户裁定按功能/模块/语义适配，
     /// 与 Web --icon-* 同名同值）：创作粉/数据靛/诊断青/连接橙/插件紫/天气黄/
     /// 安全绿/警告黄/危险红；accent 只表查看/选中/主动作，次级灰只表空态弱项。
@@ -192,12 +228,18 @@ enum T {
     /// 2026-11-28 再改判），t = 1 − 0.16/(1−m)
     /// （m 浅 0.60/暗 0.65）反推 0.60/0.543，GL80 锁。
     static var glassTint: Color {
-        dynA(0xFFFFFF, 0.60, 0x202024, 0.543)
+        let a = ThemePalette.glassTintAlpha(
+            ThemeLayoutStore.shared.effective)
+        return dynA(0xFFFFFF, a.light,
+                    0x202024, a.dark)
     }
     /// 玻璃罩层（控件档）：同补偿口径透出 16%
     /// （标签 chip parity 面消费；控件回退另档）。
     static var glassControlTint: Color {
-        dynA(0xFFFFFF, 0.60, 0x38383C, 0.543)
+        let a = ThemePalette.glassTintAlpha(
+            ThemeLayoutStore.shared.effective)
+        return dynA(0xFFFFFF, a.light,
+                    0x38383C, a.dark)
     }
     /// 控件实色面（降低透明度整替，2026-12-22）：与控件罩层底色逐值
     /// 同源的不透明档，RT 时面不走 Material（trait 变更不失效滞后）。
@@ -217,7 +259,10 @@ enum T {
     /// 浮层不染（2026-12-28 用户裁定回退染层，
     /// 染层曾把所有弹窗染白）。
     static var glassOverlayTint: Color {
-        dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)
+        let a = ThemePalette.glassTintAlpha(
+            ThemeLayoutStore.shared.effective)
+        return dynA(0xFFFFFF, a.light,
+                    0x1C1C1E, a.dark)
     }
     static var glassBorder: Color {
         dynA(0x000000, 0.16, 0xFFFFFF, 0.16)
