@@ -80,7 +80,11 @@ struct BridgePluginSectionView: View {
         /// 摘要，呈现层只映射不造数）。
         @Published var notice: String?
         @Published var runningId: String?
-        @Published var detail: DetailTarget?
+        /// 详情切换清预览暂态防状态分叉。
+        @Published var detail: DetailTarget? {
+            didSet { resetCardStylePreview(
+                ifChangedFrom: oldValue) }
+        }
         /// 详情高级卡各段展开态（命令位/AI/
         /// 触发/联网行式入口，2026-12-28）。
         @Published var detailAdvanced: Set<String> = []

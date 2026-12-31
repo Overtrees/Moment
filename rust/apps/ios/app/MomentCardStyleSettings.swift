@@ -83,6 +83,23 @@ final class CardStyleStore: ObservableObject {
     }
 }
 
+extension BridgePluginSectionView.PluginUI {
+    /// 详情目标切换（含关后重开同插件）清
+    /// 对比预览暂态：跨会话残留会使未设为
+    /// 当前的插件详情仍呈上次预览的默认骨
+    /// 架/他件样式，状态词与选择键单源派
+    /// 生分叉。清后详情恒认本插件+effective
+    /// 派生（当前/未设为当前/当前生效名）。
+    func resetCardStylePreview(
+        ifChangedFrom old: BridgePluginSectionView
+            .DetailTarget?
+    ) {
+        guard old?.id != detail?.id else { return }
+        cardStylePreviewOwner = nil
+        cardStylePreviewKey = nil
+    }
+}
+
 /// 详情面对比派生（主人门/预览目标）。
 extension BridgePluginSectionView {
     /// 样式插件主人 id（已装且 cardLayout

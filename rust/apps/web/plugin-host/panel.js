@@ -870,6 +870,17 @@
     // 不写选择键，同 iOS）。
     let cardStylePreviewOwner = null;
     let cardStylePreviewKey = null;
+    // 对比预览是本次详情会话暂态：详情
+    // 开/关/换插件即清（同 iOS PluginUI
+    // detail didSet），跨会话残留会使未
+    // 设为当前的插件详情仍呈上次预览的
+    // 默认骨架/他件样式，状态词与选择键
+    // 单源派生分叉。清后详情恒认本插件+
+    // 当前生效派生实时共享。
+    const resetCardStylePreview = () => {
+      cardStylePreviewOwner = null;
+      cardStylePreviewKey = null;
+    };
     // 坐标自动预填账：进详情读一次系统定位
     // 只填空字段（已填不覆盖），详情关/换
     // 插件重置；不另设插件定位开关，认已
@@ -4100,6 +4111,7 @@
         });
       colEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
+          resetCardStylePreview();
           detailId = el.dataset.detail;
           autoLocatedFor = null;
           view = "detail"; render();
@@ -4139,6 +4151,7 @@
             notifyWeatherConfigChanged();
           if (view === "detail") {
             view = "plugins"; detailId = null;
+            resetCardStylePreview();
             render();
           } else {
             rerender();
@@ -5263,6 +5276,7 @@
           category = el.dataset.cat;
           categoryOpen = false;
           detailId = null;
+          resetCardStylePreview();
           renderStore();
         });
       const showAllBtn = listEl.querySelector(
@@ -5274,12 +5288,14 @@
       };
       listEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
+          resetCardStylePreview();
           detailId = el.dataset.detail;
           autoLocatedFor = null;
           view = "detail"; render();
         });
       listEl.querySelectorAll("[data-view-installed]")
         .forEach((el) => el.onclick = () => {
+          resetCardStylePreview();
           detailId = el.dataset.viewInstalled;
           autoLocatedFor = null;
           pluginPage = "installed";
@@ -5600,6 +5616,7 @@
       () => {
         if (view === "detail") {
           view = "plugins"; detailId = null;
+          resetCardStylePreview();
           render(); return;
         }
         if (view !== "home") {
