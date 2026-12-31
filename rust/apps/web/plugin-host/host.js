@@ -323,7 +323,7 @@
   // triggers.js，features.triggers 随模块在
   // 位翻开；AI 启用段认 ai.js（独立授权+
   // 提供商注入+用量账），features.ai 认声
-  // 明∩授权；命令位 slash 一面双端已启用
+  // 明∩授权；命令位四位双端已启用
   // （commands.js 判定单源，features 认
   // 声明∩授权），存
   // 量包零行为变更。校验与规范形

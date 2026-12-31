@@ -5073,6 +5073,15 @@ fn App() -> Element {
                                 }
                             }
                         }
+                        // home 位插件命令胶囊
+                        // （PHASE3 §3，页眉内；
+                        // 无可见命令不呈现）。
+                        plugin_host::PluginCommandBar {
+                            data, manifest,
+                            placement: "home".to_string(),
+                            memo_id: String::new(),
+                            locked: false,
+                        }
                         SearchCapsule { scheme_tick, search_open, query, compact: is_compact }
                     }
                     div { class: "container",

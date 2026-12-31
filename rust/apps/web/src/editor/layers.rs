@@ -927,6 +927,14 @@ pub(super) fn MenuLayer(
     // 验证取消零副作用、菜单保持原样。
     let mut auth_purpose = use_signal(|| Option::<u8>::None);
     let locked_state = *locked.read();
+    // noteMenu 位插件命令（PHASE3 §3）：声明
+    // ∩授权∩启用，锁定未解锁恒空；可见集
+    // 单点 plugin_host::command_rows。
+    let plugin_menu_rows = crate::plugin_host::command_rows(
+        "noteMenu", "",
+        locked_state
+            && !crate::note_lock::session_unlocked(
+                &memo_id));
     let apply_lock_toggle = {
         let memo_id = memo_id.clone();
         move || {
@@ -1351,6 +1359,35 @@ pub(super) fn MenuLayer(
                                 span { class: "menu-copy",
                                     span { class: "menu-title", "{crate::i18n::t(\"lock.menu_lock_now\")}" }
                                     span { class: "menu-sub", "{crate::i18n::t(\"lock.menu_lock_now_sub\")}" }
+                                }
+                            }
+                        }
+                        // noteMenu 位插件命令
+                        // 行（宿主原生行，安全面
+                        // 标记不可代点）。
+                        for (pid, pname, cid, ctitle) in plugin_menu_rows {
+                            button {
+                                class: "menu-item menu-item-spaced",
+                                "data-safety": "moment.safety.commands",
+                                "data-plugin-command": "{pid}:{cid}",
+                                onclick: {
+                                    let memo_id = memo_id.clone();
+                                    move |_| {
+                                        animate_menu_close(menu_open, menu_closing, menu_gen, MenuAfter::None, show_export, export_closing, export_gen, export_anim, bg_open);
+                                        diag::log("PLUGIN", &format!("command click plugin={pid} command={cid} placement=noteMenu note={memo_id} src=editor-menu"));
+                                        crate::plugin_host::run_command(
+                                            data, manifest,
+                                            pid.clone(), cid.clone(),
+                                            "noteMenu".to_string(),
+                                            memo_id.clone(),
+                                            String::new(),
+                                            String::new(), false);
+                                    }
+                                },
+                                span { class: "menu-icon", crate::icons::Icon { name: "hub".to_string(), size: 20, stroke_width: "2.2".to_string(), stroke: "var(--icon-plugin)".to_string() } }
+                                span { class: "menu-copy",
+                                    span { class: "menu-title", "{ctitle}" }
+                                    span { class: "menu-sub", "{pname}" }
                                 }
                             }
                         }

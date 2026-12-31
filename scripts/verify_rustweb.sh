@@ -12122,6 +12122,65 @@ if fail:
 print("✓ §178 设置批四状态/行高/联系/tone/备份同形/间距单令牌/空态双列/指南搜索/历史明示/警示单面/插件图标/锤子当前页/热区44/配置本地化/术语用户话/导出本地化/双列column/spinner防并发/页脚极简/JS图标对账/内联硬编棘轮+负对照")
 PYEOF178
 [ $? -ne 0 ] && FAIL=1
+echo "§179 命令位三位渲染补齐（toolbar/noteMenu/home 双端四位：可见集单点/锁定分位/胶囊与菜单行接线/授权位名五语）"
+python3 - <<'PYEOF179'
+import pathlib, sys, json
+def read(p):
+    return pathlib.Path(p).read_text()
+cmd = read("rust/apps/web/plugin-host/commands.js")
+panel = read("rust/apps/web/plugin-host/panel.js")
+ph = read("rust/apps/web/src/plugin_host.rs")
+layers = read("rust/apps/web/src/editor/layers.rs")
+editor = read("rust/apps/web/src/editor.rs")
+main = read("rust/apps/web/src/main.rs")
+css = read("rust/apps/web/styles/editor.css")
+def audit(c, pa, h, la, ed, ma, cs):
+    fail = []
+    if '["slash", "toolbar", "noteMenu", "home"]' not in c:
+        fail.append("可达集非四位")
+    if 'placement === "noteMenu"' not in c:
+        fail.append("锁定分位缺失")
+    if "fn command_rows" not in h or "PluginCommandBar" not in h:
+        fail.append("可见集单点/胶囊面缺失")
+    if '"noteMenu"' not in la or "data-plugin-command" not in la:
+        fail.append("noteMenu 菜单行未接线")
+    if '"toolbar"' not in ed:
+        fail.append("toolbar 未挂载")
+    if '"home"' not in ma:
+        fail.append("home 未挂载")
+    if ".plugin-toolbar" not in cs or ".plugin-command-capsule" not in cs:
+        fail.append("胶囊样式缺失")
+    if "places:" not in pa:
+        fail.append("授权位名本地化缺失")
+    return fail
+fail = audit(cmd, panel, ph, layers, editor, main, css)
+muts = [
+    audit(cmd.replace('"noteMenu", "home"', '"home"'),
+          panel, ph, layers, editor, main, css),
+    audit(cmd, panel, ph,
+          layers.replace('"noteMenu"', '"noteGone"'),
+          editor, main, css),
+    audit(cmd, panel, ph, layers,
+          editor.replace('"toolbar"', '"toolGone"'),
+          main, css),
+    audit(cmd, panel, ph, layers, editor,
+          main.replace('"home"', '"homeGone"'), css),
+]
+for i, m in enumerate(muts):
+    if not m:
+        fail.append(f"负对照变异{i}未红")
+for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    pack = json.loads(read(
+        "rust/apps/web/lang/" + code + ".json"))
+    if not all(pack.get("bridge.plugin_placement_" + pl)
+               for pl in ("slash", "toolbar",
+                          "noteMenu", "home")):
+        fail.append(code + " 位名键缺失")
+if fail:
+    print("§179 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §179 命令位四位可见集/锁定分位/三面接线/授权五语+负对照")
+PYEOF179
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

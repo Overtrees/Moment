@@ -568,20 +568,31 @@
   // 共享键 bridge.plugin_commands 同文。
   const CMD_STR = {
     "zh-CN": { title: "命令位",
-      grant: "在斜杠菜单显示此插件命令（默认关）",
-      note: "勾选后，声明为斜杠位的命令会出现在编辑斜杠菜单中，点击即运行此插件。" },
+      grant: "在斜杠菜单、工具栏、笔记菜单与首页显示此插件命令（默认关）",
+      note: "勾选后，声明的命令会出现在对应位置，点击即运行此插件。",
+      places: { slash: "斜杠菜单", toolbar: "工具栏",
+        noteMenu: "笔记菜单", home: "首页" } },
     "zh-TW": { title: "命令位",
-      grant: "在斜線選單顯示此外掛命令（預設關）",
-      note: "勾選後，宣告為斜線位的命令會出現在編輯斜線選單中，點按即執行此外掛。" },
+      grant: "在斜線選單、工具列、筆記選單與首頁顯示此外掛命令（預設關）",
+      note: "勾選後，宣告的命令會出現在對應位置，點按即執行此外掛。",
+      places: { slash: "斜線選單", toolbar: "工具列",
+        noteMenu: "筆記選單", home: "首頁" } },
     "en-US": { title: "Commands",
-      grant: "Show this plugin's commands in the slash menu (off by default)",
-      note: "When on, commands declared for the slash placement appear in the editor slash menu; tapping one runs this plugin." },
+      grant: "Show this plugin's commands in the slash menu, toolbar, note menu and home (off by default)",
+      note: "When on, declared commands appear at their placements; tapping one runs this plugin.",
+      places: { slash: "Slash menu", toolbar: "Toolbar",
+        noteMenu: "Note menu", home: "Home" } },
     "ja-JP": { title: "コマンド",
-      grant: "スラッシュメニューにこのプラグインのコマンドを表示（既定オフ）",
-      note: "オンにすると、スラッシュ配置で宣言されたコマンドが編集スラッシュメニューに表示され、タップでこのプラグインを実行します。" },
+      grant: "スラッシュメニュー、ツールバー、ノートメニュー、ホームにこのプラグインのコマンドを表示（既定オフ）",
+      note: "オンにすると、宣言されたコマンドが各配置に表示され、タップでこのプラグインを実行します。",
+      places: { slash: "スラッシュメニュー",
+        toolbar: "ツールバー",
+        noteMenu: "ノートメニュー", home: "ホーム" } },
     "ko-KR": { title: "명령",
-      grant: "슬래시 메뉴에 이 플러그인 명령 표시(기본 꺼짐)",
-      note: "켜면 슬래시 위치로 선언된 명령이 편집 슬래시 메뉴에 나타나며, 누르면 이 플러그인이 실행됩니다." },
+      grant: "슬래시 메뉴, 도구 모음, 노트 메뉴, 홈에 이 플러그인 명령 표시(기본 꺼짐)",
+      note: "켜면 선언된 명령이 각 위치에 나타나며, 누르면 이 플러그인이 실행됩니다.",
+      places: { slash: "슬래시 메뉴", toolbar: "도구 모음",
+        noteMenu: "노트 메뉴", home: "홈" } },
   };
   // net 启用段文案（第五维授权总开关+逐
   // 条目勾选，默认关）五语，面板专属串；
@@ -3278,7 +3289,9 @@
       const grant = C.loadGrant(m.id);
       const rows = declared.map((c) =>
         `<div style="opacity:.8">${esc(c.title)}`
-        + `（${esc(c.placements.join("/"))}）</div>`)
+        + `（${esc(c.placements.map((pl) =>
+            (ct.places && ct.places[pl]) || pl)
+            .join("/"))}）</div>`)
         .join("");
       return `<div data-role="plugin-commands"
           data-plugin="${esc(m.id)}"

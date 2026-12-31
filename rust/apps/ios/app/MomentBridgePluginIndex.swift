@@ -777,7 +777,7 @@ enum BridgePluginCapabilities {
                 // secret 明文永不回脚本。ai 启用段
                 // 认声明∩独立授权（形态明细 ai 键）。
                 "config": true, "ai": aiCap.featuresAi,
-                // 命令位启用段翻开 slash 一面：
+                // 命令位启用段翻开四位：
                 // 认声明∩逐插件授权（默认关），
                 // 形态明细 commands 键。
                 "commands": BridgePluginCommands

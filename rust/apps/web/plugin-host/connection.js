@@ -977,7 +977,7 @@
     else if (st0.enabled && st0.pending)
       global.MomentRelayClient.revalidatePairing();
   }
-  // 斜杠命令无头运行（PHASE3 §3）：同 env、
+  // 命令位点击无头运行（PHASE3 §3 四位）：同 env、
   // 面板 headless 只跑不呈现，门在面板复核。
   async function runCommand(opts) {
     const strings = await loadStrings(opts.lang);
@@ -993,8 +993,10 @@
       : { kind: "command",
           commandId: opts.commandId,
           placement: opts.placement || "slash",
-          noteId: opts.noteId,
-          blockId: opts.blockId };
+          ...(opts.noteId
+            ? { noteId: opts.noteId } : {}),
+          ...(opts.blockId
+            ? { blockId: opts.blockId } : {}) };
     global.MomentPluginPanel.openPanel({
       ...makeEnv(opts, strings),
       headless: true,

@@ -50,7 +50,7 @@ moment.data               // 双端隔离区同语义同配额
   ∩ 本端实现）排序数组，`declaredTools` 回声明
   全集、`layers` 按 read/write/ops 拆有效集；
   `features` 缺面回 `false` 不缺键（commands
-  认声明∩逐插件授权、只开 slash 一面并带
+  认声明∩逐插件授权、四位全开并带
   `capabilities.commands` 形态明细；
   net/share/config/attachments 认声明∩
   开关/模块/钩子）；
@@ -663,7 +663,7 @@ bridge 面）。
 | 13 | relay 队列 | isError 记 failed 不记 done；无回包退避不堵 FIFO；attempts 封顶 5 转 dead 死信 |
 | 14 | 双端同脚本 | core-subset 同一脚本双端跑、结果摘要逐项一致（平台字段除外）；未跑腿如实标注层级 |
 
-| 15 | 计划面不冒充 | 三期三面启用段已落（命令位 slash 一面、触发调度、AI 注入），features 认声明∩授权/模块在位带形态明细，未开面（toolbar/noteMenu/home、shortcut 本端）不虚报；连接器只回待发载荷不冒充直发 |
+| 15 | 计划面不冒充 | 三期三面启用段已落（命令位四位、触发调度、AI 注入），features 认声明∩授权/模块在位带形态明细，未开面（shortcut 本端）不虚报；连接器只回待发载荷不冒充直发 |
 | 16 | config 契约 | 带 config 声明签名包 Web 解析+验签过、换序同哈希；篡改 schema/整段增删验签拒；secret 带 default/key 重复/未知键/select options 缺失/label 与 option 含竖线/text default 含换行或竖线等负例同拒 `invalid_params`（作者工具同文案拒）；缺省 config 存量载荷逐字节不变；iOS cfg 段位置序、文案与竖线禁入源码静态对账（非 iOS 实跑）；`features.config` 实现段落地后双端回 true（Web 认模块在位） |
 | 17 | config 实现 | Web config.js 实跑：非密存读/default 预填、secret AES-GCM 密文落盘无明文、脚本 get secret 恒 null/未声明 undefined、has/missingRequired、required 未填运行拒 `plugin_config_missing`、值校验负例（超 8192/select 越界/number 非有限/未声明 key 整批拒）、更新对账（type 变更删/换钥清 secret 非密保留）、卸载清全部、凭据槽绑定（单 secret 默认绑/多字段无绑 `net_credential_missing`/未填同码）、面板表单安全标记与同源风险注文案静态在位；iOS Keychain ThisDeviceOnly/表单标记/脚本面源码静态对账（非 iOS 实跑） |
 | 18 | 三期契约 | 带命令位/触发/AI 声明签名包 Web 解析+验签过、换序同哈希；篡改任一面/整段增删验签拒、删 contributes 悬空引用声明拒；命令位未知位/触发隐私主题/预授权 shortcut/AI byok 缺槽或域名未声明等负例同拒 `invalid_params`（作者工具同文案拒）；缺省三面存量载荷逐字节不变；索引三面漂移点名；iOS p3 段位置序与值域字面源码静态对账（非 iOS 实跑）；启用段向量见 PHASE3 §3/§4/§5（命令位 slash 双端、触发调度、AI 注入，含负对照） |

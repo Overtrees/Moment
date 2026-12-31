@@ -4,7 +4,7 @@
 // （features.triggers 认调度模块在位，形态
 // 明细 capabilities.triggers，授权默认关逐
 // 插件勾选），moment.invocation 已注入；
-// 命令位已启用 slash 一面（features.commands
+// 命令位已启用四位（features.commands
 // 认声明∩逐插件授权，授权默认关，形态明细
 // capabilities.commands）；AI 已启用
 // （features.ai 认声明∩独立授权，授权默认

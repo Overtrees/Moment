@@ -158,6 +158,10 @@ struct HomeFloatingHeader: View {
                 }
                 .accessibilityLabel(
                     Lang.t("search.trigger"))
+                // home 位插件命令圆钮
+                // （竖栏同径竖排）。
+                BridgePluginHomeCommandsView(
+                    railSize: railButtonSize)
             }
             .frame(width: duo.railColumnWidth)
             .padding(.top, duo.railTopPad)
@@ -175,7 +179,15 @@ struct HomeFloatingHeader: View {
         // 系统簇下方（用户 2026-12-09 实报）。
         .frame(height: duo.railTopPad
                + railButtonSize
-               + DuoChrome.railSpacing + railButtonSize,
+               + DuoChrome.railSpacing + railButtonSize
+               // home 位插件圆钮逐个增高
+               // （钮径+竖栏间距）。
+               + CGFloat(BridgePluginCommands.visible(
+                   installed: BridgePluginStore.shared
+                       .installed,
+                   placement: "home").count)
+                   * (railButtonSize
+                       + DuoChrome.railSpacing),
                alignment: .top)
     }
 
@@ -215,6 +227,12 @@ struct HomeFloatingHeader: View {
                 // （两处同值联动，见彼处注）。
                 .allowsHitTesting(compactP < 1)
                 Spacer()
+                // home 位插件命令胶囊
+                // （头像与搜索之间横排，
+                // 无可见命令不占位）。
+                BridgePluginHomeCommandsView()
+                    .opacity(1 - compactP)
+                    .allowsHitTesting(compactP < 1)
                 searchCapsule
                     .opacity(1 - compactP)
                     .allowsHitTesting(compactP < 1)

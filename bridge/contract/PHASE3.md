@@ -16,13 +16,12 @@ confirmPolicy 三选执行、后台预授权只许非
 `moment.ai.generate`、独立授权默认关逐
 mode 勾选绑声明指纹、端侧优先/byok 自带
 密钥、用量账，`features.ai` 认声明∩授
-权）；命令位启用段已落 slash 一面双端
-（宿主原生渲染斜杠行、点击运行对应
-commandId、逐插件授权默认关，
-`features.commands` 认声明∩授权并带形态
-明细 `capabilities.commands`，toolbar/
-noteMenu/home 声明可装但本批不渲染、
-placements 如实只回 `["slash"]`）**；存量包（无三面
+权）；命令位启用段已落四位双端（宿主原
+生渲染斜杠行/工具栏胶囊/笔记菜单行/首
+页胶囊、点击运行对应 commandId、逐插件
+授权默认关，`features.commands` 认声明∩
+授权并带形态明细 `capabilities.commands`，
+placements 如实回四位）**；存量包（无三面
 声明）签名载荷逐字节不变、零行为变更。
 
 ## 1 分段开关
@@ -32,7 +31,7 @@ features 恒 `false`：
 
 | 面 | 契约段（本批） | 启用段（下一批） |
 |---|---|---|
-| 命令位 | 声明校验+签名+索引对账 | 宿主渲染+点击运行+授权页呈现（slash 已落） |
+| 命令位 | 声明校验+签名+索引对账 | 宿主渲染+点击运行+授权页呈现（四位已落） |
 | 触发 | 声明校验+签名+索引对账 | 调度器+运行账+确认策略执行（已落） |
 | AI | 声明校验+签名+索引对账 | 独立授权+提供商注入+用量账（已落） |
 
@@ -143,17 +142,25 @@ moment.invocation // 冻结，只读
   后台触发运行永不带选区与正文，插件经
   工具面按授权自取。`runId` 宿主铸造、
   同一触发槽位重试同值（§4 幂等）。
-- 现行形态（启用段首批）：只开 slash 一面
-  双端（Web 斜杠面板插件组 / iOS 斜杠面板
-  插件段，组头与授权文案五语走 lang 单
-  源）；toolbar/noteMenu/home 声明可装但
-  不渲染。授权逐插件勾选默认关（插件详情
+- 现行形态：四位双端（slash 斜杠面板插件
+  组/段、toolbar 工具栏胶囊（iOS mdBar
+  选中态横滑行与光标态圆钮 / Web 编辑页
+  底部悬浮胶囊行）、noteMenu 笔记菜单行
+  （••• 菜单）、home 首页页眉胶囊（竖栏
+  形态圆钮竖排），组头与授权文案五语走
+  lang 单源、位名本地化呈现）。锁定篇
+  slash/noteMenu 不呈现，toolbar/home 照
+  常呈现但运行不带选区。授权逐插件勾选
+  默认关（插件详情
   原生勾选，安全面 `moment.safety.commands`
   登记、界面操控不可代点代勾），本机账
   Web `moment_web_command_grants_v1` /
   iOS `bridgePluginCommandGrantsV1` 同形；
-  卸载清授权、更新改声明清授权重勾。点击
-  剥斜杠令牌落盘后运行，执行前复核声明∩
+  卸载清授权、更新改声明清授权重勾。slash
+  点击剥令牌落盘后运行，toolbar 点击现取
+  活选区与所在块，noteMenu 带当前篇，
+  home 无当前篇不带 noteId；执行前复核
+  声明∩
   授权∩启用：未声明/位不可达回
   `command_not_declared`，未授权/已停用回
   `command_not_granted`（双端同码登记，
@@ -276,7 +283,7 @@ moment.ai.generate({
 
 ## 6 capabilities
 
-`features.commands` 已翻开 slash 一面，
+`features.commands` 已翻开四位，
 认声明（可达位）∩逐插件授权（缺面回
 false 不缺键，双端同形），同批带形态明细
 `capabilities.commands`
@@ -297,7 +304,7 @@ credentialSlot/dailyLimit/usageToday/
 onDeviceAvailable/limits）与
 `grants.ai`；命令位启用段翻 true 须同批
 带形态明细（四位本端可达集，现行
-placements 只回 `["slash"]`）。
+placements 回四位）。
 
 ## 7 作者工具链
 
@@ -319,14 +326,17 @@ placements 只回 `["slash"]`）。
 ## 8 集成清单（启用段逐项核）
 
 宿主渲染四位与安全面登记（命令位点击面
-不可被界面操控代点；slash 一面双端已落：
-Web plugin-host/commands.js + 斜杠面板
-插件组、iOS MomentBridgePluginCommands.swift
-+ 斜杠面板插件段，授权勾选默认关、安全面
+不可被界面操控代点；四位双端已落：Web
+plugin-host/commands.js + 斜杠面板插件组
+/工具栏胶囊行/笔记菜单行/首页胶囊、iOS
+MomentBridgePluginCommands.swift + 斜杠
+面板插件段/mdBar 胶囊/••• 菜单行/首页
+页眉胶囊，授权勾选默认关、安全面
 `moment.safety.commands` 双端登记，
-conformance 命令位向量含未授权/停用/锁定/
-非可达位负对照，iOS 静态对账、实跑证据归
-模拟器/真机；toolbar/noteMenu/home 未开）、触发调度器与运行账
+conformance 命令位向量含未授权/停用/锁定
+分位/伪造位负对照与官方件声明位对账，
+iOS 静态对账、实跑证据归模拟器/真机）、
+触发调度器与运行账
 （已落：Web triggers.js / iOS
 MomentBridgePluginTriggers.swift，确认策略
 动作类判定双端同名单单源、conformance
