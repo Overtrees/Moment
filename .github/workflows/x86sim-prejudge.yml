@@ -291,6 +291,17 @@ jobs:
             || echo "screenshot 失败（设备未就绪或已停）"
           ls -la evidence || true
 
+      # 设备不停则 jc 文件持续变动，actions/cache post
+      # 步 tar 保存必失败（首跑实证 Failed to save）；
+      # 证据收集后停设备静默 jc 再落缓存。
+      - name: 停设备（jc 静默供缓存保存）
+        if: always()
+        timeout-minutes: 3
+        run: |
+          timeout 120 x86sim stop prejudge || echo "stop 失败或设备未运行"
+          sync
+          echo "PHASE stop elapsed=$(( $(date +%s) - ${T0:-$(date +%s)} ))s"
+
       - name: 上传证据 artifact
         if: always()
         uses: actions/upload-artifact@v4
