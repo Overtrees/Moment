@@ -14,7 +14,7 @@
 // 用法：node probe_flush_window.mjs [baseURL|distDir]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { L, makeChecker, launchBrowser, mobilePage, serveArg, waitSplash, zipStore } from './lib/harness.mjs';
+import { L, makeChecker, launchBrowser, mobilePage, serveArg, waitSplash, zipStore, waitImportDone } from './lib/harness.mjs';
 import { enableTruth, readTruth, settleTruth } from './lib/truth.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -95,7 +95,7 @@ try {
   await page.setInputFiles('#file-import', { name: 'flush_window.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 15000 });
   await page.click('.backup-modal .backup-btn.danger');
-  await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+  await waitImportDone(page, 30000);
   ok('夹具导入成功', true);
 
   // ⑥ localStorage 同步写单价（量测打印）

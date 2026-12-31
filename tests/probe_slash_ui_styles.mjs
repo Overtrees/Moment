@@ -4,7 +4,7 @@
 // 用法：node probe_slash_ui_styles.mjs [base] [webkit|chromium]
 import { webkit, chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8097/';
@@ -72,7 +72,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'su.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 ok('夹具导入成功', true);
 
 const measure = (sel) => page.evaluate((s) => {

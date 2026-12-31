@@ -4,7 +4,7 @@
 // （md-hit 在位、mdsrc 消失）；codeBlock 两节 2026-12-14
 // D 空段原子化改判（注血统，见节内）；负对照同块移动
 // 用法：node probe_md_blur_commit.mjs [base]
-import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore } from './lib/harness.mjs';
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, waitSplash, zipStore, waitImportDone } from './lib/harness.mjs';
 
 const base = baseArg();
 const browser = await launchBrowser();
@@ -36,7 +36,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'md_blur_commit.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.click('.backup-modal .backup-btn.danger');
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 ok('夹具导入成功', true);
 
 const openMemo = async (id) => {

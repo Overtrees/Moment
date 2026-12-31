@@ -22,7 +22,7 @@ import { webkit } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { zipStore, serveDist } from './lib/harness.mjs';
+import { zipStore, serveDist, waitImportDone } from './lib/harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const arg = process.argv[2] || '';
@@ -610,7 +610,7 @@ if (!arg) {
   await page.setInputFiles('#file-import', { name: 'kb.zip', mimeType: 'application/zip', buffer: zip });
   await page.waitForSelector('.backup-modal');
   await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-  await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+  await waitImportDone(page, 30000);
   await page.goto(base + '?open=kb-note', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-bid="kb-target"]');
   await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });

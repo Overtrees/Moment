@@ -12,8 +12,7 @@
 // node probe_long_url_typing.mjs [base]
 import { chromium } from 'playwright-core';
 import {
-  makeChecker, zipStore, serveDist, mobilePage, waitSplash, sleep,
-} from './lib/harness.mjs';
+  makeChecker, zipStore, serveDist, mobilePage, waitSplash, sleep, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const chk = makeChecker();
@@ -45,7 +44,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'long_url.zip', mimeType: 'application/zip', buffer: zip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.click('.backup-modal .backup-btn.danger');
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 ok('夹具导入成功', true);
 
 const snap = (bid) => page.evaluate((b) => {

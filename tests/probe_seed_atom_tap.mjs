@@ -2,7 +2,7 @@
 // demo_studio st3/st4 同形载入节点（quote/callout/code），
 // 单击直开子编辑浮层（不整选文本），逐型断言。用法同其他探针。
 import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -36,7 +36,7 @@ await page.waitForSelector('#file-import', { state: 'attached' });
 await page.setInputFiles('#file-import', { name: 's.zip', mimeType: 'application/zip', buffer: zip });
 await page.waitForSelector('.backup-modal');
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 await page.goto(base + '?open=seed1', { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('[data-bid="st3"]', { timeout: 20000 });
 await page.waitForTimeout(2000);

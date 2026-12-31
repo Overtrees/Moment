@@ -28,7 +28,7 @@
 // 输出：OUTDIR（缺省 ~/workspace/your_files/slash-all）下
 //       mix-matrix-<group>.json；merge 汇总 mix-matrix.{md,json}
 import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -139,7 +139,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'mm.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 chk.ok(`夹具导入 ${cases.length} 对`, true);
 
 // 渲染面查找（页内）：返回 {desc,text,x,y,w,h} 或 null。

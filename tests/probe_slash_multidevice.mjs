@@ -17,7 +17,7 @@
 // 用法：node probe_slash_multidevice.mjs [base] [webkit|chromium]
 // 环境：SIZES=344,1280 只跑子集宽（调试）；DEBUG=1 打印构造账。
 import { webkit, chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -80,7 +80,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'md.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 await page.goto(base + '?open=md-note', { waitUntil: 'load' });
 await page.waitForSelector('[data-bid="md-label"]', { timeout: 30000 });
 await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 30000 });

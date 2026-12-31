@@ -13,7 +13,7 @@
 // 码往返后盒高稳定。负对照：定向失效（orient 恒等）时
 // EXIF 面盒高与无 EXIF 面分叉判红（单测同锁）。
 // 用法：node probe_imgcard_exif.mjs [base]
-import { L, baseArg, makeChecker, launchBrowser, mobilePage, zipStore, sleep } from './lib/harness.mjs';
+import { L, baseArg, makeChecker, launchBrowser, mobilePage, zipStore, sleep, waitImportDone } from './lib/harness.mjs';
 
 const base = baseArg();
 const browser = await launchBrowser();
@@ -89,7 +89,7 @@ await page.waitForSelector('#file-import', { state: 'attached' });
 await page.setInputFiles('#file-import', { name: 'ih.zip', mimeType: 'application/zip', buffer: zip });
 await page.waitForSelector('.backup-modal');
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 L('IMPORT ok');
 
 await page.goto(base + '?open=ih-note', { waitUntil: 'domcontentloaded' });

@@ -12496,6 +12496,38 @@ print("✓ §182 页眉弹性三栏/商店单行/筛选刷新同高/根色单源
 PYEOF180
 [ $? -ne 0 ] && FAIL=1
 
+echo "§183 导入完成门单源（2026-12-31 Web308 部署回归：.backup-toast 进度/完成同类名，存在性等待在落盘提交前放行、goto ?open= 中止在飞导入回滚种子库、深链 miss；完成判据只认 harness waitImportDone 成功文案）"
+python3 - "$ROOT" <<'PYEOF183'
+import glob, os, re, sys
+root = sys.argv[1]
+fail = []
+harness = open(os.path.join(root, "tests/lib/harness.mjs"), encoding="utf-8").read()
+if "export function waitImportDone" not in harness:
+    fail.append("harness waitImportDone 缺失")
+if "innerText.includes('已导入')" not in harness:
+    fail.append("waitImportDone 未认成功文案")
+# 负对照：存在性等待形（进度 toast 即放行）在全仓探针零残留
+exist = re.compile(r"!!document\.querySelector\('\.backup-toast'\)")
+users = 0
+for f in sorted(glob.glob(os.path.join(root, "tests/*.mjs"))):
+    text = open(f, encoding="utf-8").read()
+    if exist.search(text):
+        fail.append("存在性导入等待残留 " + os.path.basename(f))
+    if "waitImportDone(page" in text:
+        users += 1
+        if "waitImportDone" not in text.split("from './lib/harness.mjs'")[0]:
+            fail.append("waitImportDone 未导入 " + os.path.basename(f))
+if users == 0:
+    fail.append("waitImportDone 无消费方")
+# 变异负对照：存在性形样本必须被判红
+if not exist.search("await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });"):
+    fail.append("负对照样本未命中存在性判据")
+if fail:
+    print("§183 FAIL: " + "; ".join(fail)); sys.exit(1)
+print(f"✓ §183 导入完成门单源 waitImportDone 消费方 {users} 支+存在性等待零残留负对照")
+PYEOF183
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

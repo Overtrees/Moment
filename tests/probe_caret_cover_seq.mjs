@@ -2,7 +2,7 @@
 // 逐拍量选区落点节点/偏移与折叠矩形（光标几何）。
 // 用法: node tests/probe_caret_cover_seq.mjs [base]
 import { webkit } from 'playwright-core';
-import { zipStore } from './lib/harness.mjs';
+import { zipStore, waitImportDone } from './lib/harness.mjs';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 const base = process.argv[2] || 'http://localhost:8097/';
@@ -51,7 +51,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'cv.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 await page.goto(base + '?open=cv-quote', { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('[data-bid="cv-quote-p"]', { timeout: 20000 });
 await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 20000 });

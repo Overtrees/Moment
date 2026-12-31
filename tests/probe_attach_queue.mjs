@@ -13,7 +13,7 @@
 // save_gen 转移测试锁，本支锁用户可见终态。
 // 用法：node probe_attach_queue.mjs [baseURL|distDir]
 import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -151,7 +151,7 @@ try {
   await page.setInputFiles('#file-import', { name: 'attach_queue.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 15000 });
   await page.click('.backup-modal .backup-btn.danger');
-  await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+  await waitImportDone(page, 30000);
   ok('夹具导入成功', true);
 
   // ---- ① 并发双插入 ----

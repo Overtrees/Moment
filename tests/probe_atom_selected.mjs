@@ -4,7 +4,7 @@
 // 字符 / 须被消费不残留。真按键 chromium。
 // 用法：node tests/probe_atom_selected.mjs [base]
 import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -100,7 +100,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'as.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 chk.ok('夹具导入', true);
 
 // typing：整选后打 Q9 进子编辑，提交后胶囊在、内文 Q9

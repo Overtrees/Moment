@@ -9,7 +9,7 @@
 // 改判，见节内血统）；全程零 pageerror。
 // 用法：node probe_slash_enter_webkit.mjs [base] [webkit|chromium]
 import { webkit, chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -49,7 +49,7 @@ await page.setInputFiles('#file-import', { name: 'slash_enter.zip', mimeType: 'a
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 // WebKit 无痕横幅可能拦截点按，JS click 直达（行为等价）
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 ok('夹具导入成功', true);
 
 const openMemo = async (id) => {

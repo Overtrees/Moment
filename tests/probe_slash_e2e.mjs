@@ -20,7 +20,7 @@
 // 用法：node probe_slash_e2e.mjs [base] [webkit|chromium]
 // 环境：ACTS=todo,quote 只跑子集（调试用，门禁跑全集）。
 import { webkit, chromium } from 'playwright-core';
-import { makeChecker, zipStore, readDiag } from './lib/harness.mjs';
+import { makeChecker, zipStore, readDiag, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -105,7 +105,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'se.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 chk.ok('夹具导入成功', true);
 
 // DOM 快照：编辑态/渲染态/焦点/选区/正文（行为判读面）
