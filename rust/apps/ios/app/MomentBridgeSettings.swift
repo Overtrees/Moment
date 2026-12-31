@@ -827,11 +827,13 @@ private func openSub(_ sub: Sub) {
         var queue: (text: String, atMs: Int64)?
         if let q = bridge.queueStatus,
            q.pending + q.done + q.failed
-               + q.expired > 0 {
+               + q.expired + q.dead > 0 {
             queue = (Lang.tf("bridge.queue_status", [
                 "pending": "\(q.pending)",
                 "done": "\(q.done)",
-                "failed": "\(q.failed)"]),
+                "failed": "\(q.failed)",
+                 "expired": "\(q.expired)",
+                 "dead": "\(q.dead)"]),
                 bridge.queueStatusAt.map {
                     Int64($0.timeIntervalSince1970
                           * 1000)

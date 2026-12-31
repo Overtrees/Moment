@@ -744,6 +744,7 @@
         queueStatus = {
           pending: obj.pending | 0, done: obj.done | 0,
           failed: obj.failed | 0, expired: obj.expired | 0,
+          dead: obj.dead | 0,
           atMs: Date.now(),
         };
         if (onState) { try { onState(getState()); }
