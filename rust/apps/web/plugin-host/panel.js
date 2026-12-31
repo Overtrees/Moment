@@ -92,6 +92,9 @@
       opDone: "已执行", opUnavailable: "此能力在 Web 端不可用",
       opFailed: "执行失败", opQueued: "已排队，等待执行",
       confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
+      autodelTitle: "自动删除日志",
+      autodelConfirm: "开启后将立即删除超过 30 天的 {n} 份日志归档，之后也会自动删除超过 30 天的归档，无法恢复。",
+      autodelConfirmBtn: "开启并删除",
       uiDrive: "点触声明：",
       back: "返回", plugins: "插件",
       fingerprint: "设备指纹",
@@ -134,7 +137,7 @@
       callDetail: "调用详情", callsShowAll: "全部 {count} 条",
       recordsGroup: "记录", liveUnavailable: "灵动岛 / 锁屏进度",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", shareMode: "系统分享", sharePerm: "系统分享（由你选择去向）", attPerm: "附件读写（锁定笔记不可读）", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起",  config: "插件配置", configSave: "保存配置", configSaved: "配置已保存", configClear: "清除", configSet: "已设置", configUnset: "未设置", configRequired: "必填", configSecretNote: "密钥只存本机并加密保存，永不同步；同源脚本理论上可读取，请只安装可信插件。插件脚本看不到密钥明文。", configMissing: "必填配置未填写，请先在插件详情中补填。", configInvalid: "配置值不合规，未保存。", cancel: "取消", confirmAction: "确认", keyChanged: "签名钥已变更：此包与已安装版不是同一签名者。继续将清除该插件已保存的密钥，请只在确认来源可信时继续。", removeScope: "将清除：插件本体、隔离数据、配置与密钥、联网、AI、命令与触发授权、待执行队列和事件订阅。笔记数据不受影响。", resultCount: "已完成 {n} 项", netSend: "确认发送", },
+      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", shareMode: "系统分享", sharePerm: "系统分享（由你选择去向）", attPerm: "附件读写（锁定笔记不可读）", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起",  config: "插件配置", configSave: "保存配置", configSaved: "配置已保存", configClear: "清除", configSet: "已设置", configUnset: "未设置", configRequired: "必填", configSecretNote: "密钥只存本机并加密保存，永不同步；同源脚本理论上可读取，请只安装可信插件。插件脚本看不到密钥明文。", configMissing: "必填配置未填写，请先在插件详情中补填。", configInvalid: "配置值不合规，未保存。", cancel: "取消", confirmAction: "确认", keyChanged: "签名钥已变更：此包与已安装版不是同一签名者。继续将清除该插件已保存的密钥，请只在确认来源可信时继续。", removeScope: "将清除：插件本体、保存的数据、配置与密钥、联网、AI、命令与触发授权、待执行队列和事件订阅。笔记数据不受影响。", resultCount: "已完成 {n} 项", netSend: "确认发送", },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
@@ -173,6 +176,9 @@
       opDone: "已執行", opUnavailable: "此能力在 Web 端不可用",
       opFailed: "執行失敗", opQueued: "已排隊，等待執行",
       confirmDeletePermanent: "永久刪除此筆記？此操作不可復原。",
+      autodelTitle: "自動刪除日誌",
+      autodelConfirm: "開啟後將立即刪除超過 30 天的 {n} 份日誌歸檔，之後也會自動刪除超過 30 天的歸檔，無法復原。",
+      autodelConfirmBtn: "開啟並刪除",
       uiDrive: "介面操控宣告：",
       back: "返回", plugins: "外掛",
       fingerprint: "裝置指紋",
@@ -215,7 +221,7 @@
       callDetail: "呼叫詳情", callsShowAll: "全部 {count} 條",
       recordsGroup: "記錄", liveUnavailable: "靈動島 / 鎖屏進度",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", shareMode: "系統分享", sharePerm: "系統分享（由你選擇去向）", attPerm: "附件讀寫（鎖定筆記不可讀）", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起",  config: "外掛設定", configSave: "儲存設定", configSaved: "設定已儲存", configClear: "清除", configSet: "已設定", configUnset: "未設定", configRequired: "必填", configSecretNote: "密鑰只存本機並加密保存，永不同步；同源腳本理論上可讀取，請只安裝可信外掛。外掛腳本看不到密鑰明文。", configMissing: "必填設定未填寫，請先在外掛詳情中補填。", configInvalid: "設定值不合規，未儲存。", cancel: "取消", confirmAction: "確認", keyChanged: "簽名金鑰已變更：此包與已安裝版不是同一簽名者。繼續將清除該外掛已儲存的密鑰，請只在確認來源可信時繼續。", removeScope: "將清除：外掛本體、隔離資料、設定與密鑰、聯網、AI、命令與觸發授權、待執行佇列和事件訂閱。筆記資料不受影響。", resultCount: "已完成 {n} 項", netSend: "確認傳送", },
+      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", shareMode: "系統分享", sharePerm: "系統分享（由你選擇去向）", attPerm: "附件讀寫（鎖定筆記不可讀）", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起",  config: "外掛設定", configSave: "儲存設定", configSaved: "設定已儲存", configClear: "清除", configSet: "已設定", configUnset: "未設定", configRequired: "必填", configSecretNote: "密鑰只存本機並加密保存，永不同步；同源腳本理論上可讀取，請只安裝可信外掛。外掛腳本看不到密鑰明文。", configMissing: "必填設定未填寫，請先在外掛詳情中補填。", configInvalid: "設定值不合規，未儲存。", cancel: "取消", confirmAction: "確認", keyChanged: "簽名金鑰已變更：此包與已安裝版不是同一簽名者。繼續將清除該外掛已儲存的密鑰，請只在確認來源可信時繼續。", removeScope: "將清除：外掛本體、儲存的資料、設定與密鑰、聯網、AI、命令與觸發授權、待執行佇列和事件訂閱。筆記資料不受影響。", resultCount: "已完成 {n} 項", netSend: "確認傳送", },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
@@ -266,6 +272,9 @@
       opFailed: "Failed", opQueued: "Queued, waiting to run",
       confirmDeletePermanent:
         "Permanently delete this note? This cannot be undone.",
+      autodelTitle: "Auto-delete logs",
+      autodelConfirm: "Turning this on immediately deletes {n} log archives older than 30 days, and archives older than 30 days will be deleted automatically from then on. This cannot be undone.",
+      autodelConfirmBtn: "Turn on and delete",
       uiDrive: "UI-control declaration: ",
       back: "Back", plugins: "Plugins",
       fingerprint: "Device fingerprint",
@@ -311,7 +320,7 @@
       recordsGroup: "Records",
       liveUnavailable: "Dynamic Island / Lock Screen progress",
       firstCall: "Latest: {source} · {tool} · {result}",
-      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", shareMode: "System share", sharePerm: "System share (you pick the destination)", attPerm: "Attachment read/write (locked notes unreadable)", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less",  config: "Plugin settings", configSave: "Save settings", configSaved: "Settings saved", configClear: "Clear", configSet: "Set", configUnset: "Not set", configRequired: "Required", configSecretNote: "Secrets are encrypted on this device and never sync. Same-origin scripts could theoretically read them, so only install plugins you trust. Plugin scripts never see secret values.", configMissing: "Required settings are missing. Fill them in the plugin details first.", configInvalid: "Invalid setting value; not saved.", cancel: "Cancel", confirmAction: "Confirm", keyChanged: "Signing key changed: this package is not from the same signer as the installed version. Continuing clears this plugin's saved secrets. Only continue if you trust the source.", removeScope: "This removes the plugin, its isolated data, settings and secrets, network, AI, command and trigger permissions, queued jobs and event subscriptions. Your notes are not affected.", resultCount: "Done: {n} items", netSend: "Send", },
+      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", shareMode: "System share", sharePerm: "System share (you pick the destination)", attPerm: "Attachment read/write (locked notes unreadable)", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less",  config: "Plugin settings", configSave: "Save settings", configSaved: "Settings saved", configClear: "Clear", configSet: "Set", configUnset: "Not set", configRequired: "Required", configSecretNote: "Secrets are encrypted on this device and never sync. Same-origin scripts could theoretically read them, so only install plugins you trust. Plugin scripts never see secret values.", configMissing: "Required settings are missing. Fill them in the plugin details first.", configInvalid: "Invalid setting value; not saved.", cancel: "Cancel", confirmAction: "Confirm", keyChanged: "Signing key changed: this package is not from the same signer as the installed version. Continuing clears this plugin's saved secrets. Only continue if you trust the source.", removeScope: "This removes the plugin, its saved data, settings and secrets, network, AI, command and trigger permissions, queued jobs and event subscriptions. Your notes are not affected.", resultCount: "Done: {n} items", netSend: "Send", },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
@@ -355,6 +364,9 @@
       opFailed: "実行失敗", opQueued: "順番待ちです",
       confirmDeletePermanent:
         "このノートを完全に削除しますか？取り消せません。",
+      autodelTitle: "ログを自動削除",
+      autodelConfirm: "オンにすると、30日より古いログアーカイブ {n} 件をすぐに削除し、今後も30日より古いアーカイブを自動削除します。復元できません。",
+      autodelConfirmBtn: "オンにして削除",
       uiDrive: "UI 操作宣言：",
       back: "戻る", plugins: "プラグイン",
       fingerprint: "デバイス指紋",
@@ -400,7 +412,7 @@
       recordsGroup: "記録",
       liveUnavailable: "ダイナミックアイランド / ロック画面の進捗",
       firstCall: "最新：{source} · {tool} · {result}",
-      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", shareMode: "システム共有", sharePerm: "システム共有（送信先はあなたが選択）", attPerm: "添付ファイルの読み書き（ロック中のノートは不可）", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる",  config: "プラグイン設定", configSave: "設定を保存", configSaved: "設定を保存しました", configClear: "消去", configSet: "設定済み", configUnset: "未設定", configRequired: "必須", configSecretNote: "シークレットはこの端末に暗号化保存され同期されません。同一オリジンのスクリプトからは理論上読めるため、信頼できるプラグインのみ入れてください。プラグインスクリプトは値を参照できません。", configMissing: "必須設定が未入力です。プラグイン詳細で入力してください。", configInvalid: "設定値が不正なため保存しませんでした。", cancel: "キャンセル", confirmAction: "確認", keyChanged: "署名キーが変更されています：このパッケージはインストール済み版と同じ署名者ではありません。続けるとこのプラグインの保存済みシークレットが消去されます。入手元を信頼できる場合のみ続けてください。", removeScope: "プラグイン本体、隔離データ、設定とシークレット、ネットワーク、AI、コマンド、トリガーの許可、待機キュー、イベント購読を消去します。ノートには影響しません。", resultCount: "{n} 件完了", netSend: "送信する", },
+      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", shareMode: "システム共有", sharePerm: "システム共有（送信先はあなたが選択）", attPerm: "添付ファイルの読み書き（ロック中のノートは不可）", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる",  config: "プラグイン設定", configSave: "設定を保存", configSaved: "設定を保存しました", configClear: "消去", configSet: "設定済み", configUnset: "未設定", configRequired: "必須", configSecretNote: "シークレットはこの端末に暗号化保存され同期されません。同一オリジンのスクリプトからは理論上読めるため、信頼できるプラグインのみ入れてください。プラグインスクリプトは値を参照できません。", configMissing: "必須設定が未入力です。プラグイン詳細で入力してください。", configInvalid: "設定値が不正なため保存しませんでした。", cancel: "キャンセル", confirmAction: "確認", keyChanged: "署名キーが変更されています：このパッケージはインストール済み版と同じ署名者ではありません。続けるとこのプラグインの保存済みシークレットが消去されます。入手元を信頼できる場合のみ続けてください。", removeScope: "プラグイン本体、保存データ、設定とシークレット、ネットワーク、AI、コマンド、トリガーの許可、待機キュー、イベント購読を消去します。ノートには影響しません。", resultCount: "{n} 件完了", netSend: "送信する", },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
@@ -441,6 +453,9 @@
       opFailed: "실행 실패", opQueued: "실행 대기 중",
       confirmDeletePermanent:
         "이 노트를 영구 삭제할까요? 되돌릴 수 없습니다.",
+      autodelTitle: "로그 자동 삭제",
+      autodelConfirm: "켜면 30일이 지난 로그 보관본 {n}개를 즉시 삭제하고, 이후에도 30일이 지난 보관본을 자동 삭제합니다. 복구할 수 없습니다.",
+      autodelConfirmBtn: "켜고 삭제",
       uiDrive: "UI 조작 선언: ",
       back: "뒤로", plugins: "플러그인",
       fingerprint: "기기 지문",
@@ -486,7 +501,7 @@
       recordsGroup: "기록",
       liveUnavailable: "다이내믹 아일랜드 / 잠금 화면 진행",
       firstCall: "최근: {source} · {tool} · {result}",
-      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", shareMode: "시스템 공유", sharePerm: "시스템 공유(대상은 직접 선택)", attPerm: "첨부 파일 읽기/쓰기(잠긴 노트는 불가)", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기",  config: "플러그인 설정", configSave: "설정 저장", configSaved: "설정이 저장되었습니다", configClear: "지우기", configSet: "설정됨", configUnset: "설정 안 됨", configRequired: "필수", configSecretNote: "비밀 값은 이 기기에 암호화되어 저장되며 동기화되지 않습니다. 동일 출처 스크립트가 이론상 읽을 수 있으니 신뢰할 수 있는 플러그인만 설치하세요. 플러그인 스크립트는 비밀 값을 볼 수 없습니다.", configMissing: "필수 설정이 비어 있습니다. 플러그인 상세에서 먼저 입력하세요.", configInvalid: "설정 값이 올바르지 않아 저장하지 않았습니다.", cancel: "취소", confirmAction: "확인", keyChanged: "서명 키가 바뀌었습니다: 이 패키지는 설치된 버전과 같은 서명자가 아닙니다. 계속하면 이 플러그인의 저장된 비밀 값이 지워집니다. 출처를 신뢰할 때만 계속하세요.", removeScope: "플러그인 본체, 격리 데이터, 설정과 비밀 값, 네트워크, AI, 명령, 트리거 권한, 대기열, 이벤트 구독을 지웁니다. 노트 데이터에는 영향이 없습니다.", resultCount: "{n}개 완료", netSend: "전송", },
+      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", shareMode: "시스템 공유", sharePerm: "시스템 공유(대상은 직접 선택)", attPerm: "첨부 파일 읽기/쓰기(잠긴 노트는 불가)", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기",  config: "플러그인 설정", configSave: "설정 저장", configSaved: "설정이 저장되었습니다", configClear: "지우기", configSet: "설정됨", configUnset: "설정 안 됨", configRequired: "필수", configSecretNote: "비밀 값은 이 기기에 암호화되어 저장되며 동기화되지 않습니다. 동일 출처 스크립트가 이론상 읽을 수 있으니 신뢰할 수 있는 플러그인만 설치하세요. 플러그인 스크립트는 비밀 값을 볼 수 없습니다.", configMissing: "필수 설정이 비어 있습니다. 플러그인 상세에서 먼저 입력하세요.", configInvalid: "설정 값이 올바르지 않아 저장하지 않았습니다.", cancel: "취소", confirmAction: "확인", keyChanged: "서명 키가 바뀌었습니다: 이 패키지는 설치된 버전과 같은 서명자가 아닙니다. 계속하면 이 플러그인의 저장된 비밀 값이 지워집니다. 출처를 신뢰할 때만 계속하세요.", removeScope: "플러그인 본체, 저장된 데이터, 설정과 비밀 값, 네트워크, AI, 명령, 트리거 권한, 대기열, 이벤트 구독을 지웁니다. 노트 데이터에는 영향이 없습니다.", resultCount: "{n}개 완료", netSend: "전송", },
   };
   // 触发启用段文案（PHASE3 §4）：授权勾选/
   // 确认策略/待跑/运行账五语，面板专属串。
@@ -1072,7 +1087,6 @@
       #mn-plugin-panel .mn-perm-row.divided{border-top:.5px solid var(--border-color)}
       #mn-plugin-panel .mn-perm-tools{color:var(--glass-label-color);margin-top:4px;padding-left:50px}
       #mn-plugin-panel .mn-cap-slot{position:relative;flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center}
-      #mn-plugin-panel .mn-decl-line{padding:8px 0;border-top:.5px solid var(--border-color);color:var(--color-warning);font-size:12px}
       #mn-plugin-panel input[type=checkbox]{accent-color:var(--color-switch-on)}
       #mn-plugin-panel input[type=url],
       #mn-plugin-panel input[type=text],
@@ -1274,7 +1288,7 @@
           data-role="panel-title">${esc(t.title)}</strong>
         <button class="mn-chrome-btn mn-hammer"
           data-act="plugin-page-menu" aria-haspopup="menu"
-          aria-expanded="false" style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 0)"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning)" stroke-width="1.5" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></g></svg><span data-role="plugin-page-current"></span></button>
+          aria-expanded="false" style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 0)"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning-fg)" stroke-width="1.5" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></g></svg><span data-role="plugin-page-current"></span></button>
         <span data-role="chrome-spacer"></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;
@@ -2072,6 +2086,18 @@
       }
       return cleared;
     }
+    // 无快照供数时过期归档份数兜底：归档仓
+    // moment_diag_archives_v1 同截止判据
+    // （冻结时刻早于 30 天前，diag.rs 同口径）。
+    function autodelExpiredFallback() {
+      try {
+        const arch = JSON.parse(localStorage.getItem(
+          "moment_diag_archives_v1") || "[]");
+        const cutoff = Date.now() - 30 * 86400000;
+        return Array.isArray(arch) ? arch.filter(
+          (a) => a && a.at < cutoff).length : 0;
+      } catch (_) { return 0; }
+    }
     async function processSideOps(out) {
       let memos = out.memos || [];
       const forward = [];
@@ -2120,8 +2146,30 @@
               || typeof op.value !== "boolean") {
             notes.push(toolLabel(name) + ": " + t.opFailed
               + " (" + (op.key || "") + ")");
+          } else if (op.value
+              && localStorage.getItem(
+                "moment_diag_autodel_v1") !== "1"
+              && !await confirmDialog({
+                // 同门根治：插件开启自动删除与诊断
+                // 页 UI 同确认面（报将删过期份数、
+                // 危险实红、安全面防界面操控驱动）；
+                // 份数认快照供数（Rust 同判据），
+                // 无快照认归档仓同截止兜底。
+                title: t.autodelTitle,
+                body: t.autodelConfirm.replace("{n}",
+                  String(opts.snapshot?.settings
+                    ?.diagAutodelExpired
+                    ?? autodelExpiredFallback())),
+                confirmLabel: t.autodelConfirmBtn,
+                tone: "danger",
+              })) {
+            notes.push(toolLabel(name) + ": "
+              + t.opFailed + " (cancelled)");
           } else if (opts.onApply) {
-            forward.push(op);
+            // 确认后转发带 confirmed，Rust apply
+            // 侧同门认此才执行关→开。
+            forward.push(op.value
+              ? { ...op, confirmed: true } : op);
             note(name, "queued");
           } else {
             localStorage.setItem("moment_diag_autodel_v1",

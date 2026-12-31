@@ -375,8 +375,16 @@ fi
 # 五语新键入 wasm 与 panel），非编译器漂移。
 # DIST 基数=总-津贴2,365,536+3,000，
 # WASM=实测+3,000。
-DIST_BUDGET=6693182
-WASM_BUDGET=4520578
+# 2026-12-31 Web 设置四批汇合本地构建实测
+# dist 总 9,137,140 B、主 wasm 4,563,194 B；
+# 较批四单支 +81,422/+45,616，增量归因批一
+# 确认弹窗/toast/备份进度、批二权限存储商店
+# 空态与诊断搜索、批三形态 aria/前景档 CSS、
+# 五语新键并集与插件自动删除同门入 wasm/
+# panel，非编译器漂移。DIST 基数=总-津贴
+# 2,365,536+3,000，WASM=实测+3,000。
+DIST_BUDGET=6774604
+WASM_BUDGET=4566194
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -10966,7 +10974,8 @@ for needle in ("layoutSections","data-config-pair",
 # 定位钮只认 action 行（data-config-action 同现）
 if "hasCoords" in panel:
     fail.append("天气 hasCoords 排版特判回潮")
-if panel.count("data-config-locate") != 2:
+if panel.count('data-config-locate="') != 1 \
+        or panel.count("[data-config-locate]") != 2:
     fail.append("定位钮非 action 行单源")
 # 行为锁：node 实跑解释器降级/条件/截断/签名段，
 # 期望值认独立规范 JSON 字面哈希（node:crypto 对账）
@@ -11310,7 +11319,11 @@ for needle in ("mn-chrome","mn-title-capsule","mn-card",
   "HOME_ICONS",'view !== "home"'):
     if needle not in panel: fail.append("panel 缺 "+needle)
 if "glass-content-bg" not in conn: fail.append("connection 卡未认玻璃令牌")
-for bad in ("align-items:flex-end","max-height:88vh",
+if panel.count("align-items:flex-end") != 1 \
+        or "moment.safety.confirm" not in panel:
+    fail.append("旧 sheet 形态残留 align-items:flex-end"
+                "（仅确认底表一处合法）")
+for bad in ("max-height:88vh",
   "+ homeRow(\"plugins\"",'ui: "界面操控"',
   "border-radius:24px 24px 0 0","← ${esc(t.back)}",
   'data-act="close">${esc(t.close)}'):
@@ -11572,6 +11585,7 @@ src = {
  "gate": read("src/note_lock_gate.rs"),
  "base": read("styles/base.css"),
  "panels": read("styles/panels.css"),
+ "phost": read("src/plugin_host.rs"),
 }
 langs = {c: json.loads(read(f"lang/{c}.json"))
          for c in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR")}
@@ -11586,7 +11600,7 @@ def audit(s, lg):
         if k not in st: f.append("备份进度键缺失 " + k)
     if st.count("disabled: backup_busy") < 5:
         f.append("备份忙碌禁用面不足")
-    if st.count("close_backup_modal(") < 4:
+    if st.count("close_backup_modal(") < 5:
         f.append("备份关表单点调用不足（取消/Esc/点外）")
     if "Key::Escape" not in st or "stop_propagation" not in st:
         f.append("备份底表Esc/点外关闭缺失")
@@ -11634,6 +11648,26 @@ def audit(s, lg):
     if ".lock-danger {" not in s["base"] \
             or ".backup-btn:disabled" not in s["panels"]:
         f.append("危险/禁用样式缺失")
+    # 插件 side-op 同门（汇合残留根治）：host
+    # 关→开不先写账本/LS 只排待确认 op、panel
+    # 同确认面报份数、Rust apply 认 confirmed
+    # 才执行，三写者无一绕 UI 确认。
+    if "pendingConfirm: true" not in s["host"] \
+            or 'confirmRequired: "diagAutodel"' \
+                not in s["host"]:
+        f.append("host自动删除确认门缺失（先写绕确认）")
+    if "t.autodelConfirm.replace" not in pa \
+            or "diagAutodelExpired" not in pa \
+            or "confirmed: true" not in pa:
+        f.append("panel自动删除同确认面缺失")
+    if pa.count("autodelConfirm:") < 5 \
+            or pa.count("autodelConfirmBtn:") < 5:
+        f.append("panel自动删除确认五语不足")
+    if '"diagAutodelExpired"' not in s["phost"] \
+            or "(confirm required)" not in s["phost"] \
+            or "autodel_expired_count()" \
+                not in s["phost"]:
+        f.append("Rust apply自动删除确认门/供数缺失")
     # 诊断自动删除确认报份数
     if "autodel_expired_count" not in s["diag"] \
             or "autodel_confirm" not in s["main"] \
@@ -11665,6 +11699,9 @@ muts = [
      '{ id: "confirm", kind: "native"'),
  mut("admin", "lock-danger\"", "lock-primary\""),
  mut("main", 'tf(\\"diag.autodel_confirm\\"', 'tf(\\"diag.gone\\"'),
+ mut("host", "pendingConfirm: true", "pendingGone: true"),
+ mut("panel", "t.autodelConfirm.replace", "t.gone"),
+ mut("phost", "(confirm required)", "(gone)"),
 ]
 for i, m in enumerate(muts):
     if not audit(m, langs):
@@ -11844,7 +11881,9 @@ def audit(t):
               'color: var(--color-warning-fg);'):
         if n not in t['pan']:
             fail.append(f"panels 缺前景档消费 {n}")
-    if 'color:var(--color-warning-fg);' not in t['set']:
+    if 'class: "backup-stale-inline"' not in t['set'] \
+            or '.backup-stale-inline { color: var(--color-warning-fg); }' \
+                not in t['pan']:
         fail.append("settings 超期注未认前景档")
     # 手机横屏形态细分：panels 子页单列 + panel
     # 条目/详情/对比单列 + JS 谓词镜像
@@ -12069,7 +12108,7 @@ muts=[mut("panels","min-height: var(--set-row-min-h)","min-height: 48px",99),
       mut("guide",'entry("shortcuts", "zap"','entry("shortcuts", "clock"'),
       mut("panel","pluginIconHtml(p.icon)","catDot(p.icon && p.icon.tint)"),
       mut("panel","syncPageMenuBtn","syncGone",99),
-      mut("panel",'class="mn-enable"','style="font-size:13px"'),
+      mut("panel",'class="mn-enable"','style="font-size:13px"',99),
       mut("panel","configOptionLabel(s, o)","o",99),
       mut("main","lang-spinner","lang-static"),
       mut("settings","backup.history_more","backup.history_gone")]

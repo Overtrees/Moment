@@ -3764,9 +3764,11 @@
         }
         return {
           language: { preference, resolved },
+          // diagAutodel 现值只认快照/LS 真源：
+          // 账本影子值确认门后不写、陈旧值会
+          // 报假状态或绕确认门，不入判据。
           toggles: { diagAutodel:
-            settingsLedger.toggles?.diagAutodel
-            ?? snap.toggles?.diagAutodel
+            snap.toggles?.diagAutodel
             ?? lsRaw("moment_diag_autodel_v1") === "1",
             // 两键扩读（2026-12-28）：真源键
             // moment_recycle_autopurge_v1 缺
@@ -4436,6 +4438,23 @@
             + args.key + " (registry: diagAutodel, "
             + "recycleAutopurge, diagTrace)");
         if (idemOnce(args)) return { deduped: true };
+        // 同门根治：diagAutodel 关→开即刻删过期
+        // 归档，与诊断页 UI 同确认门。工具层是最
+        // 早写者——确认前不写账本/LS（旧形先写
+        // 后转发，panel 无从拦、下次启动即 purge
+        // 绕确认），只排 op 待 panel 确认面裁定；
+        // 回执如实 pendingConfirm 不假报已生效。
+        const autodelCur =
+          snapshot.settings?.toggles?.diagAutodel
+          ?? lsRaw("moment_diag_autodel_v1") === "1";
+        if (args.key === "diagAutodel" && args.value
+            && !autodelCur) {
+          ops.push({ op: "settings_set_toggle",
+            key: args.key, value: args.value,
+            confirmRequired: "diagAutodel" });
+          return { key: args.key, value: args.value,
+            pendingConfirm: true };
+        }
         settingsLedger.toggles = {
           ...(settingsLedger.toggles || {}),
           [args.key]: args.value };

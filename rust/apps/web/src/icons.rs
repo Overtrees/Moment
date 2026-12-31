@@ -30,7 +30,6 @@
 //! - 专用函数（非 paths 表）：dino_avatar_markup 恐龙头像（DINO_PATHS 与
 //!   导出文档共用同一份 path 数据）/ search_markup 搜索胶囊 /
 //!   dots_markup ••• 菜单 / back_markup 返回箭头 /
-//!   export_icon_markup / import_icon_markup 备份行 /
 //!   callout_icon_markup MD 与独立块共用的 Callout 五变体 /
 //!   export_back_markup / export_dots_markup 导出 HTML 文档专用形态
 //!   （无 xmlns、显式闭合标签，与导出快照口径逐字一致，勿与应用内
@@ -321,16 +320,7 @@ pub(crate) fn dots_markup() -> String {
     "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><circle cx=\"19\" cy=\"12\" r=\"2\"/></svg>".to_string()
 }
 
-/// 导出图标（原版 BackupView 内联 SVG 逐字：上箭头 + 托盘，
-/// 28px，stroke accent，strokeWidth 2）。
-pub(crate) fn export_icon_markup() -> String {
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"17 8 12 3 7 8\"/><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"15\"/></svg>".to_string()
-}
 
-/// 导入图标（同上，下箭头 + 托盘）。
-pub(crate) fn import_icon_markup() -> String {
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"3\"/></svg>".to_string()
-}
 
 /// Callout 图标（五变体与 iOS SF Symbol 同语义，
 /// fix_seed_web_parity：tip 灯泡 lightbulb.fill、

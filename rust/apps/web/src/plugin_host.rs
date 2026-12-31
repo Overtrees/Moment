@@ -274,6 +274,11 @@ async fn snapshot_json(data: &BackupFile) -> String {
                     crate::recycle::autopurge_enabled(),
                 "diagTrace": diag::trace_enabled(),
             },
+            // 开启自动删除确认面报数供数（与诊断页
+            // UI 确认同判据 diag::autodel_expired_count，
+            // panel 插件面确认同门同数）。
+            "diagAutodelExpired":
+                diag::autodel_expired_count(),
             "fontSize": local_get("sj_fontsize"),
             "weather": {
                 "qweather": weather_state("QWEATHER_API_KEY"),
@@ -355,6 +360,25 @@ async fn apply_side_ops(
                     .and_then(|v| v.as_bool());
                 match (key, value) {
                     ("diagAutodel", Some(on)) => {
+                        // 同门根治：开启（关→开）即刻
+                        // purge 过期归档，与诊断页 UI
+                        // 同确认门——panel 确认后 op 带
+                        // confirmed:true 才执行；直注
+                        // op 绕 panel 无确认恒拒。关闭
+                        // 与已开重设不确认（UI 同口径）。
+                        let confirmed = op.get("confirmed")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false);
+                        if on && !diag::autodel_enabled()
+                            && !confirmed
+                        {
+                            diag::log_warn("PLUGIN",
+                                "op settings_set_toggle \
+                                 rejected key=diagAutodel \
+                                 (confirm required) \
+                                 src=plugin");
+                            continue;
+                        }
                         diag::set_autodel(on);
                         diag::log("PLUGIN", &format!(
                             "op settings_set_toggle ok \
