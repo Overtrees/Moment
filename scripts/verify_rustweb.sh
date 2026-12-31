@@ -361,7 +361,15 @@ fi
 # MD 总量门+体积决策行入 wasm，非编译器
 # 漂移。DIST 基数=总-津贴2,365,536+3,000，
 # WASM=实测+3,000。
-DIST_BUDGET=6598235
+# 2026-12-31 a7e5c9b2 CI 实测（rust轮52879327094）：
+# dist 总 8,986,881 B、主 wasm 4,467,314 B（预算内）；
+# 较 c906 +26,110 B，增量归因 cardLayout v2 七词/
+# 保存 toast/样式生效单源 Web 面入 wasm；其后指南
+# 同步五语 lang 净增 7,965 B（dist 压缩形实测）+
+# guide 条目入 wasm 约 300 B，估算现头总约
+# 8,995,146 B。DIST 基数=估算总-津贴2,365,536
+# +3,000，WASM 不变；下轮 CI 实测再对账。
+DIST_BUDGET=6632610
 WASM_BUDGET=4471052
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
@@ -2611,7 +2619,8 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 19→18：线I 左滑三钮去文字（0ca9ed42）删一处粗体消费，登记随实测下调（线C 部署门核）
 # panels.css bold 19→21：独立应用权限页 hero 摘要/互链两处粗体入册（2026-12-30 差项B）
 # editor.css bold 38→39：来源角标胶囊白字粗体一处入册（2026-12-31 胶囊可读性根治）
-REG = {"styles/base.css": {B: 18, N: 3}, "styles/editor.css": {B: 39},
+# base.css bold 18→19：保存 toast 标题 .saved-toast-title 粗体一处入册（2026-12-31 保存提示改）
+REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 39},
        "styles/panels.css": {B: 21, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
@@ -2745,7 +2754,9 @@ ceil = {
 for p in sorted(glob.glob(
         os.path.join(web, "src/**/*.rs"), recursive=True)):
     rel = os.path.relpath(p, web)
-    n = read(rel).count('style: "')
+    # 词界判据：只认 rsx 内联 style 属性，badge_style 等
+    # 字段名子串不计（2026-12-31 v2 badge_style 误计假红根治）
+    n = len(_re.findall(r'(?<![\w])style: "', read(rel)))
     if n > ceil.get(rel, 0):
         bad("F-2 内联样式普查增长: %s %d > %d"
             % (rel, n, ceil.get(rel, 0)))
