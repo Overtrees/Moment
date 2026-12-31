@@ -58,10 +58,14 @@ def judge(card, settings, css, core_rs, webjs,
               " .lkc-source { top: calc" in css
           and "max-width: 80px; height: 22px;"
               " padding: 4px 7px" in css,
+      # 改判血统（2026-12-31 导出变体三面同账）：
+      # row 胶囊落位认 density padH+8（经典
+      # compact 18），旧固定 22 退役。
       "export_small_compact":
           "lkc-layout-row.lkc-source-badge"
-              " .lkc-source{top:22px;left:22px;"
-              "max-width:80px;height:22px;"
+              " .lkc-source{top:calc(var(--cl-padh)"
+              " + 8px);left:calc(var(--cl-padh)"
+              " + 8px);max-width:80px;height:22px;"
               "padding:4px 7px}" in core_rs,
       "ios_badge_readable": ".white" in b
           and "opacity(0.55)" in b

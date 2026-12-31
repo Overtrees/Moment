@@ -925,3 +925,25 @@ private final class PdfPrefetchSession:
         finishIfDone()
     }
 }
+
+extension PdfDrawFlow {
+    /// 卡标题/副题行数截断（几何 titleLines/2）：
+    /// 超行以省略号收尾，与编辑面 lineLimit 同账。
+    func clampedCardText(_ a: NSAttributedString,
+                         lines: Int, lineH: CGFloat,
+                         width: CGFloat)
+        -> NSAttributedString {
+        let setter = CTFramesetterCreateWithAttributedString(a as CFAttributedString)
+        var fit = CFRangeMake(0, 0)
+        _ = CTFramesetterSuggestFrameSizeWithConstraints(
+            setter, CFRangeMake(0, 0), nil,
+            CGSize(width: width, height: lineH * CGFloat(lines)), &fit)
+        if fit.length >= a.length { return a }
+        let cut = max(fit.length - 1, 0)
+        let out = NSMutableAttributedString(attributedString:
+            a.attributedSubstring(from: NSRange(location: 0, length: cut)))
+        out.append(NSAttributedString(string: "…", attributes:
+            a.attributes(at: max(cut - 1, 0), effectiveRange: nil)))
+        return out
+    }
+}
