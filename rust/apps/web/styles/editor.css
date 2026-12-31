@@ -2040,3 +2040,12 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
    （同特异性、后置复位）。 */
 .editor-body .lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source { margin-top: 0; }
 .editor-body .lkc-subtitle-pos-above-title .lkc-subtitle { margin-top: 0; }
+
+/* 插件命令位 toolbar/home 胶囊行（PHASE3 §3）：
+   宿主原生胶囊认玻璃控件令牌，toolbar 底部悬浮
+   居中横滑，home 页眉内横排横滑；无命令不渲染。 */
+.plugin-toolbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: var(--z-capsule); display: flex; gap: 8px; max-width: calc(100vw - 24px); overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.plugin-toolbar::-webkit-scrollbar { display: none; }
+.plugin-home-commands { display: flex; gap: 8px; max-width: min(320px, 60vw); overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.plugin-home-commands::-webkit-scrollbar { display: none; }
+.plugin-command-capsule { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 40px; padding: 0 14px; border: 0.5px solid var(--glass-control-border); border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); color: var(--text-main); font: var(--font-weight-bold) var(--font-13)/1 var(--font-family-base); cursor: pointer; white-space: nowrap; }

@@ -154,6 +154,12 @@ extension EditorView {
                                         .buttonStyle(
                                             .plain)
                                     }
+                                    // toolbar 位插件
+                                    // 命令胶囊（声明∩
+                                    // 授权∩启用，内置
+                                    // 套用项之后横滑）。
+                                    pluginToolbarCapsules(
+                                        slotW: slotW)
                                 }
                                 .padding(.horizontal,
                                          0)
@@ -171,6 +177,9 @@ extension EditorView {
                             // mdBarSlash* 单源。
                             HStack(spacing: 0) {
                                 Spacer()
+                                // toolbar 位插件命令
+                                // 圆钮（斜杠胶囊旁）。
+                                pluginToolbarButtons
                                 Button {
                                     editor
                                         .openSlashBrowse()

@@ -1,15 +1,18 @@
 // ── Moment 命令位启用段（宿主 API 三期，
 // 规格 bridge/contract/PHASE3.md §3/§6）：
 // 宿主渲染声明命令、点击运行对应 commandId、
-// 授权默认关逐插件勾选。本批只开 slash 一面
-// （编辑中检索 title+keywords），toolbar/
-// noteMenu/home 声明可装但本端不渲染，
-// capabilities.commands.placements 如实只回
-// ["slash"] 不虚报四位。可见集 = 声明 ∩
-// 逐插件授权 ∩ 插件启用 ∩ 本端可达位，锁定
-// 篇恒空；features.commands 认同一交集。
-// 插件禁自绘：行面认编辑器斜杠面板原生渲染
-// （MomentEditorMenus 钩子），授权勾选认插件
+// 授权默认关逐插件勾选。四位全开：slash
+// （编辑中检索 title+keywords）、toolbar
+// （mdBar 胶囊）、noteMenu（••• 菜单行）、
+// home（首页页眉胶囊），capabilities.
+// commands.placements 如实回四位。可见集
+// = 声明 ∩ 逐插件授权 ∩ 插件启用 ∩ 本端
+// 可达位；锁定篇 slash/noteMenu 恒空，
+// toolbar/home 照常但不带选区（phase3-
+// host 契约参照同口径）；features.
+// commands 认同一交集。插件禁自绘：行面
+// 认宿主原生渲染（斜杠面板/mdBar/菜单/
+// 页眉钩子），授权勾选认插件
 // 详情原生 Toggle。点击/勾选面安全标记
 // moment.safety.commands，界面操控不可代点
 // （BridgeSafetySurface 登记）。触发/AI 面
@@ -21,7 +24,8 @@ import UIKit
 enum BridgePluginCommands {
     /// 本端可达位（启用段逐面开，扩面同批改
     /// 双端 + capabilities 形态明细）。
-    static let reachable = ["slash"]
+    static let reachable = ["slash", "toolbar",
+        "noteMenu", "home"]
     static let safetySurface =
         "moment.safety.commands"
     static let selectionMaxBytes = 8192
@@ -101,15 +105,17 @@ enum BridgePluginCommands {
     }
 
     /// 可见集单点：声明 ∩ 授权 ∩ 启用 ∩
-    /// 可达位 ∩ 检索；锁定篇恒空（不泄标题
-    /// 与选区），未授权/已停用不呈现。
+    /// 可达位 ∩ 检索；锁定篇 slash/noteMenu
+    /// 恒空（不泄标题与选区），toolbar/home
+    /// 照常；未授权/已停用不呈现。
     static func visible(
         installed: [BridgePluginInstalled],
         placement: String = "slash",
         query: String = "",
         locked: Bool = false) -> [Entry] {
-        if locked
-            || !reachable.contains(placement) {
+        if !reachable.contains(placement)
+            || (locked && (placement == "slash"
+                || placement == "noteMenu")) {
             return []
         }
         var out: [Entry] = []
@@ -201,6 +207,7 @@ enum BridgePluginCommands {
     /// 纵深再守）。
     static func run(
         entry: Entry,
+        placement: String = "slash",
         noteId: String,
         blockId: String,
         selectionText: String,
@@ -219,7 +226,7 @@ enum BridgePluginCommands {
         if let code = assertRun(
             item: item,
             commandId: entry.command.id,
-            placement: "slash") {
+            placement: placement) {
             DiagLog.shared.log(.warn,
                 "PLUGIN command run_rejected "
                 + "id=\(entry.pluginId) "
@@ -234,7 +241,7 @@ enum BridgePluginCommands {
                 Int(Date().timeIntervalSince1970),
                 radix: 36))
         invocation.commandId = entry.command.id
-        invocation.placement = "slash"
+        invocation.placement = placement
         invocation.noteId = noteId
         invocation.blockId = blockId
         if !locked, !selectionText.isEmpty {
@@ -309,8 +316,9 @@ struct BridgePluginCommandGrantView: View {
                 ForEach(manifest.phase3.commands) {
                     command in
                     Text(command.title + "（"
-                        + command.placements
-                            .joined(separator: "/")
+                        + command.placements.map {
+Lang.t("bridge.plugin_placement_\($0)")
+                        }.joined(separator: "/")
                         + "）")
                         .font(FontFactory.font(
                             size: f13,
@@ -511,5 +519,274 @@ extension EditorView {
             return icon
         }
         return "puzzlepiece.extension"
+    }
+}
+
+extension EditorView {
+    /// 当前篇有效锁定（与斜杠段同口径：锁
+    /// 定且本会话未解锁）。
+    var pluginCommandLocked: Bool {
+        editor.locked
+            && !NoteLockSession.shared
+                .isUnlocked(editor.item.id)
+    }
+
+    /// toolbar 位可见集（mdBar 消费）：锁定
+    /// 篇照常呈现、运行不带选区。
+    var pluginToolbarEntries:
+        [BridgePluginCommands.Entry] {
+        BridgePluginCommands.visible(
+            installed: BridgePluginStore.shared
+                .installed,
+            placement: "toolbar",
+            locked: pluginCommandLocked)
+    }
+
+    /// toolbar 点击运行：活选区现取（块 id +
+    /// 选区文本，锁定不带），认 run 单点复核
+    /// 声明∩授权∩启用。
+    func runPluginToolbarCommand(
+        _ entry: BridgePluginCommands.Entry) {
+        var blockId = editor.focusBlockId
+            ?? editor.editingBlockId ?? ""
+        var selection = ""
+        if let sel = editor.liveTextSelection() {
+            blockId = sel.block.id
+            if sel.len > 0 {
+                let chars = Array(sel.block.text)
+                let lo = max(0, min(sel.start,
+                                    chars.count))
+                let hi = max(lo, min(
+                    lo + sel.len, chars.count))
+                selection = String(chars[lo..<hi])
+            }
+        }
+        BridgePluginCommands.run(
+            entry: entry, placement: "toolbar",
+            noteId: editor.item.id,
+            blockId: blockId,
+            selectionText: selection,
+            locked: pluginCommandLocked)
+    }
+
+    /// 选中态工具栏插件胶囊（mdBar 横滑行
+    /// 内，内置套用项之后）：图标+标题定宽
+    /// 槽与内置同几何，安全面标记不可代点。
+    @ViewBuilder
+    func pluginToolbarCapsules(
+        slotW: CGFloat) -> some View {
+        ForEach(pluginToolbarEntries) { entry in
+            Button {
+                runPluginToolbarCommand(entry)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName:
+                        pluginCommandIcon(
+                            entry.command.icon))
+                        .font(FontFactory.font(
+                            size: f13
+                                * duoChrome
+                                    .chromeScale,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.iconPlugin)
+                    Text(entry.command.title)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .font(FontFactory.font(
+                    size: f13
+                        * duoChrome.chromeScale,
+                    weight: .regular))
+                .foregroundStyle(T.textMain)
+                .padding(.horizontal, 10)
+                .padding(.vertical,
+                         6 * duoChrome.chromeScale)
+                .frame(width: slotW)
+                .glassControl(radius: Radius.pill)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                entry.command.title + "，"
+                + entry.pluginName)
+            .accessibilityIdentifier(
+                BridgePluginCommands.safetySurface)
+        }
+    }
+
+    /// 光标态工具栏插件圆钮（mdBar 斜杠胶
+    /// 囊旁）：纯图标圆钮同胶囊高，标题认
+    /// 无障碍标签。
+    @ViewBuilder
+    var pluginToolbarButtons: some View {
+        ForEach(pluginToolbarEntries) { entry in
+            Button {
+                runPluginToolbarCommand(entry)
+            } label: {
+                Image(systemName:
+                    pluginCommandIcon(
+                        entry.command.icon))
+                    .font(FontFactory.font(
+                        size: f13
+                            * duoChrome.chromeScale,
+                        weight: .regular))
+                    .foregroundStyle(T.iconPlugin)
+                    .frame(
+                        width: 40
+                            * duoChrome.chromeScale,
+                        height: duoChrome
+                            .mdBarCapsuleH)
+                    .glassControl(
+                        radius: Radius.pill)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                entry.command.title + "，"
+                + entry.pluginName)
+            .accessibilityIdentifier(
+                BridgePluginCommands.safetySurface)
+            .padding(.trailing, 8)
+        }
+    }
+
+    /// noteMenu 位可见集（••• 菜单消费）：
+    /// 锁定篇恒空。
+    var pluginNoteMenuEntries:
+        [BridgePluginCommands.Entry] {
+        BridgePluginCommands.visible(
+            installed: BridgePluginStore.shared
+                .installed,
+            placement: "noteMenu",
+            locked: pluginCommandLocked)
+    }
+
+    /// noteMenu 菜单行（宿主 menuItem 原生
+    /// 行）：标题+插件名副文，点击关菜单后
+    /// 运行；安全面标记不可代点。
+    @ViewBuilder
+    var pluginNoteMenuRows: some View {
+        ForEach(pluginNoteMenuEntries) { entry in
+            menuItem(
+                icon: pluginCommandIcon(
+                    entry.command.icon),
+                title: entry.command.title,
+                sub: entry.pluginName,
+                iconColor: T.iconPlugin) {
+                ui.showMenu = false
+                BridgePluginCommands.run(
+                    entry: entry,
+                    placement: "noteMenu",
+                    noteId: editor.item.id,
+                    blockId: editor.focusBlockId
+                        ?? editor.editingBlockId
+                        ?? "",
+                    selectionText: "",
+                    locked: pluginCommandLocked)
+            }
+            .accessibilityIdentifier(
+                BridgePluginCommands.safetySurface)
+        }
+    }
+}
+
+/// home 位插件命令面（首页页眉消费）：inline
+/// 形态横排图标+标题胶囊，竖栏形态圆钮竖
+/// 排（与头像/搜索钮同径由调用方给 size）。
+/// 无可见命令整面不呈现；点击运行认 run
+/// 单点，无当前篇不带 noteId/选区。安全面
+/// 标记 moment.safety.commands 不可代点。
+struct BridgePluginHomeCommandsView: View {
+    var railSize: CGFloat? = nil
+    @ObservedObject private var store =
+        BridgePluginStore.shared
+    private var entries:
+        [BridgePluginCommands.Entry] {
+        BridgePluginCommands.visible(
+            installed: store.installed,
+            placement: "home")
+    }
+    private func iconName(_ icon: String) -> String {
+        if !icon.isEmpty,
+           UIImage(systemName: icon) != nil {
+            return icon
+        }
+        return "puzzlepiece.extension"
+    }
+    private func run(
+        _ entry: BridgePluginCommands.Entry) {
+        BridgePluginCommands.run(
+            entry: entry, placement: "home",
+            noteId: "", blockId: "",
+            selectionText: "", locked: false)
+    }
+    var body: some View {
+        if let size = railSize {
+            VStack(spacing: DuoChrome.railSpacing) {
+                ForEach(entries) { entry in
+                    Button {
+                        run(entry)
+                    } label: {
+                        Image(systemName: iconName(
+                            entry.command.icon))
+                            .font(FontFactory.font(
+                                size: size * 0.36,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.iconPlugin)
+                            .frame(width: size,
+                                   height: size)
+                            .glassControl(
+                                radius: Radius.pill)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        entry.command.title + "，"
+                        + entry.pluginName)
+                    .accessibilityIdentifier(
+                        BridgePluginCommands
+                            .safetySurface)
+                }
+            }
+        } else if !entries.isEmpty {
+            ScrollView(.horizontal,
+                       showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(entries) { entry in
+                        Button {
+                            run(entry)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName:
+                                    iconName(entry
+                                        .command.icon))
+                                    .foregroundStyle(
+                                        T.iconPlugin)
+                                Text(entry.command.title)
+                                    .lineLimit(1)
+                            }
+                            .font(FontFactory.font(
+                                size: FontFactory
+                                    .scaledSize(
+                                        13,
+                                        style: .footnote),
+                                weight: .bold))
+                            .foregroundStyle(T.textMain)
+                            .padding(.horizontal, 12)
+                            .frame(height: 40)
+                            .glassControl(
+                                radius: Radius.pill)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            entry.command.title + "，"
+                            + entry.pluginName)
+                        .accessibilityIdentifier(
+                            BridgePluginCommands
+                                .safetySurface)
+                    }
+                }
+            }
+            .frame(maxWidth: 320)
+        }
     }
 }

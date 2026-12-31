@@ -1107,6 +1107,16 @@ fn EditorInner(
             }
             CardMenuLayer { card_menu, card_edit, sel_block, doc, title, data, persist: persist.clone() }
             MenuLayer { memo_id: memo_id.clone(), memo_updated: updated_sig.read().clone(), doc, title, data, manifest, persist: persist.clone(), menu_open, menu_closing, menu_gen, show_export, export_closing, export_gen, export_anim, export_to_menu, bg_open, twopane, hist, hist_idx, hist_clock, epoch, avatar_url, bg, focus_req, focus_hint, ed_msg: ed_status.msg, ed_seq: ed_status.seq, ed_kind: ed_status.kind, layout_sig, find_open, locked: locked_sig }
+            // toolbar 位插件命令胶囊行
+            // （PHASE3 §3，底部悬浮；无
+            // 可见命令不呈现）。
+            crate::plugin_host::PluginCommandBar {
+                data, manifest,
+                placement: "toolbar".to_string(),
+                memo_id: memo_id.clone(),
+                locked: *locked_sig.read()
+                    && !crate::note_lock::session_unlocked(&memo_id),
+            }
             BgSheetLayer { bg_open, bg_closing, bg_gen, bg_staged, bg, bg_state: bg_state.clone(), data, memo_id: memo_id.clone() }
             FindBar { open: find_open }
             // A-3 登记（批 14，2026-11-25 判定不做）：编辑页根

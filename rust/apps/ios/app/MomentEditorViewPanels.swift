@@ -445,8 +445,10 @@ extension EditorView {
     /// 首帧裁切后跳高）。双栏判据与行呈现同
     /// 谓词同尺寸。
     var menuItemCount: Int {
-        // 批二：已锁定多「立即锁定」一行。
+        // 批二：已锁定多「立即锁定」一行；
+        // noteMenu 位插件行按可见集计。
         7 + (editor.locked ? 1 : 0)
+            + pluginNoteMenuEntries.count
             + (duoChrome.twoPaneVisibleNow(
                 CGSize(width: ui.viewW,
                        height: ui.viewH)) ? 1 : 0)
@@ -575,6 +577,10 @@ extension EditorView {
                     .modifier(FrameMeasure {
                         ui.bgRowFrame = $0
                     })
+                    // noteMenu 位插件命令
+                    // 行（声明∩授权∩启用，
+                    // 锁定篇恒空）。
+                    pluginNoteMenuRows
                 }
                 .padding(7)
                 .frame(width: 246)

@@ -1,17 +1,20 @@
 // moment 命令位 Web 同形面（宿主 API 三期
 // 启用段，规格 bridge/contract/PHASE3.md
 // §3/§6）：宿主渲染声明命令、点击运行对应
-// commandId、授权默认关逐插件勾选。本批只
-// 开 slash 一面（编辑中检索 title+keywords），
-// toolbar/noteMenu/home 声明可装但本端不
-// 渲染，capabilities.commands.placements
-// 如实只回 ["slash"] 不虚报四位。判定单源
-// 在本文件：可见集 = 声明 ∩ 逐插件授权 ∩
-// 插件启用 ∩ 本端可达位，锁定篇恒空；
+// commandId、授权默认关逐插件勾选。四位
+// 全开：slash（编辑中检索 title+keywords）、
+// toolbar（编辑工具栏胶囊）、noteMenu
+// （笔记菜单行）、home（首页页眉胶囊），
+// capabilities.commands.placements 如实
+// 回四位。判定单源在本文件：可见集 = 声
+// 明 ∩ 逐插件授权 ∩ 插件启用 ∩ 本端可达
+// 位，锁定篇 slash/noteMenu 恒空、
+// toolbar/home 照常不带选区；
 // features.commands 认同一交集（声明在位
 // 不构成授权，授权默认关）。插件禁自绘
-// HTML：行面由宿主（Web 斜杠面板 / iOS
-// 斜杠面板）原生渲染，本文件只供数据与
+// HTML：行面由宿主（斜杠面板/工具栏胶囊/
+// 笔记菜单行/首页胶囊）原生渲染，本文件
+// 只供数据与
 // 判定。点击面安全标记
 // moment.safety.commands，界面操控不可
 // 代点（host.js SAFETY_SURFACES 登记）。
@@ -19,7 +22,8 @@
   "use strict";
   // 本端可达位（启用段逐面开，扩面时同批
   // 改双端 + capabilities 形态明细）。
-  const REACHABLE = Object.freeze(["slash"]);
+  const REACHABLE = Object.freeze(
+    ["slash", "toolbar", "noteMenu", "home"]);
   const SAFETY_SURFACE = "moment.safety.commands";
   const SELECTION_MAX_BYTES = 8192;
   const LS_GRANTS = "moment_web_command_grants_v1";
@@ -114,12 +118,17 @@
   // {id:{manifest,enabled}}（面板 LS_PLUGINS
   // 同形）；opts.grants 可注入授权表
   // {id:{commands}}（conformance/面板现读），
-  // 缺省现读本机账。锁定篇恒空（不泄标题
-  // 与选区），未授权/已停用不呈现不留死钮。
+  // 缺省现读本机账。锁定篇 slash/noteMenu
+  // 恒空（不泄标题与选区，phase3-host 契约
+  // 参照同口径），toolbar/home 与当前篇无
+  // 关照常认授权、运行不带选区（buildInvo-
+  // cation 锁定门）；未授权/已停用不呈现。
   function visibleCommands(plugins, opts) {
     opts = opts || {};
-    if (opts.locked === true) return [];
     const placement = opts.placement || "slash";
+    if (opts.locked === true
+        && (placement === "slash"
+          || placement === "noteMenu")) return [];
     if (!REACHABLE.includes(placement)) return [];
     const out = [];
     for (const id of Object.keys(plugins || {})

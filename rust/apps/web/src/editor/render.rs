@@ -1280,95 +1280,6 @@ pub(super) fn md_source_painted_html(src: &str) -> String {
     out
 }
 
-/// 插件斜杠命令可见集（PHASE3 §3）：读已
-/// 安装账与逐插件授权账（commands.js 同键
-/// 同形），声明 slash 位 ∩ 授权开 ∩ 插件
-/// 启用 ∩ title/keywords 检索；锁定篇恒空。
-/// 回 (pluginId, pluginName, commandId, title)。
-fn plugin_slash_rows(
-    filter: &str,
-    locked: bool,
-) -> Vec<(String, String, String, String)> {
-    if locked {
-        return Vec::new();
-    }
-    let ls = |key: &str| -> Option<Value> {
-        let raw = web_sys::window()?
-            .local_storage().ok()??
-            .get_item(key).ok()??;
-        serde_json::from_str(&raw).ok()
-    };
-    let (Some(plugins), grants) = (
-        ls("moment_web_plugins_v1"),
-        ls("moment_web_command_grants_v1")
-            .unwrap_or(Value::Null),
-    ) else {
-        return Vec::new();
-    };
-    let q = filter.trim().to_lowercase();
-    let mut out = Vec::new();
-    let Some(plugins) = plugins.as_object() else {
-        return out;
-    };
-    let mut ids: Vec<&String> = plugins.keys().collect();
-    ids.sort();
-    for id in ids {
-        let rec = &plugins[id];
-        if rec.get("enabled").and_then(|v| v.as_bool())
-            == Some(false)
-        {
-            continue;
-        }
-        if grants.get(id)
-            .and_then(|g| g.get("commands"))
-            .and_then(|v| v.as_bool()) != Some(true)
-        {
-            continue;
-        }
-        let manifest = &rec["manifest"];
-        let pname = manifest.get("name")
-            .and_then(|v| v.as_str())
-            .unwrap_or(id.as_str()).to_string();
-        let Some(cmds) = manifest
-            .pointer("/contributes/commands")
-            .and_then(|v| v.as_array())
-        else {
-            continue;
-        };
-        for c in cmds {
-            let (Some(cid), Some(title)) = (
-                c.get("id").and_then(|v| v.as_str()),
-                c.get("title").and_then(|v| v.as_str()),
-            ) else {
-                continue;
-            };
-            let slash = c.get("placements")
-                .and_then(|v| v.as_array())
-                .map(|ps| ps.iter().any(
-                    |p| p.as_str() == Some("slash")))
-                .unwrap_or(false);
-            if !slash {
-                continue;
-            }
-            let hit = q.is_empty()
-                || title.to_lowercase().contains(&q)
-                || c.get("keywords")
-                    .and_then(|v| v.as_array())
-                    .map(|ks| ks.iter().any(|k| {
-                        k.as_str().map(|k| {
-                            k.to_lowercase().contains(&q)
-                        }).unwrap_or(false)
-                    }))
-                    .unwrap_or(false);
-            if hit {
-                out.push((id.clone(), pname.clone(),
-                    cid.to_string(), title.to_string()));
-            }
-        }
-    }
-    out
-}
-
 /// 斜杠面板：21 条命令（基础/媒体两组）+ 链接表单态。定位用
 /// 桥传来的光标矩形（fixed），靠下时上翻避免溢出屏幕。
 #[component]
@@ -1658,12 +1569,12 @@ pub(super) fn SlashPanel(
             }
         }
     }
-    // 插件命令位（PHASE3 §3 启用段）：声明
-    // ∩逐插件授权（默认关）∩启用∩slash 位，
-    // 锁定篇恒空；判定单源 commands.js
-    // visibleCommands，本层读同一本机账镜像
-    // 渲染（宿主原生行，插件禁自绘）。
-    let plugin_rows = plugin_slash_rows(&filter, locked);
+    // 插件命令位（PHASE3 §3）：声明∩逐插件
+    // 授权（默认关）∩启用∩slash 位，锁定篇
+    // 恒空；可见集单点 plugin_host::
+    // command_rows（commands.js 同口径）。
+    let plugin_rows = crate::plugin_host::command_rows(
+        "slash", &filter, locked);
     let any = rows.iter().any(|r| r.cmd.is_some())
         || !plugin_rows.is_empty();
     rsx! {

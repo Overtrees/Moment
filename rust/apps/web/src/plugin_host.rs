@@ -677,27 +677,136 @@ pub(crate) fn open(
     launch(data, manifest, None);
 }
 
-/// 斜杠命令点击运行（PHASE3 §3）：同懒加载
-/// + env 通道，面板 headless 只跑不呈现；
-/// 命令门（声明∩授权∩启用）在面板
-/// runInstalled 执行前复核。
+/// 插件命令可见集单点（PHASE3 §3 四位）：
+/// 读已安装账与逐插件授权账（commands.js
+/// 同键同形），声明位 ∩ 授权开 ∩ 插件启用
+/// ∩ title/keywords 检索（slash 检索、余位
+/// 空查询全显）；锁定篇 slash/noteMenu 恒
+/// 空、toolbar/home 照常（phase3-host 契约
+/// 参照同口径）。判定单源 commands.js
+/// visibleCommands，本层读同一本机账镜像
+/// 渲染（宿主原生行，插件禁自绘）。
+/// 回 (pluginId, pluginName, commandId, title)。
+pub(crate) fn command_rows(
+    placement: &str,
+    filter: &str,
+    locked: bool,
+) -> Vec<(String, String, String, String)> {
+    if locked
+        && (placement == "slash"
+            || placement == "noteMenu")
+    {
+        return Vec::new();
+    }
+    let ls = |key: &str| -> Option<serde_json::Value> {
+        let raw = web_sys::window()?
+            .local_storage().ok()??
+            .get_item(key).ok()??;
+        serde_json::from_str(&raw).ok()
+    };
+    let (Some(plugins), grants) = (
+        ls("moment_web_plugins_v1"),
+        ls("moment_web_command_grants_v1")
+            .unwrap_or(serde_json::Value::Null),
+    ) else {
+        return Vec::new();
+    };
+    let q = filter.trim().to_lowercase();
+    let mut out = Vec::new();
+    let Some(plugins) = plugins.as_object() else {
+        return out;
+    };
+    let mut ids: Vec<&String> = plugins.keys().collect();
+    ids.sort();
+    for id in ids {
+        let rec = &plugins[id];
+        if rec.get("enabled")
+            .and_then(|v| v.as_bool()) == Some(false)
+        {
+            continue;
+        }
+        if grants.get(id)
+            .and_then(|g| g.get("commands"))
+            .and_then(|v| v.as_bool()) != Some(true)
+        {
+            continue;
+        }
+        let manifest = &rec["manifest"];
+        let pname = manifest.get("name")
+            .and_then(|v| v.as_str())
+            .unwrap_or(id.as_str()).to_string();
+        let Some(cmds) = manifest
+            .pointer("/contributes/commands")
+            .and_then(|v| v.as_array())
+        else {
+            continue;
+        };
+        for c in cmds {
+            let (Some(cid), Some(title)) = (
+                c.get("id").and_then(|v| v.as_str()),
+                c.get("title").and_then(|v| v.as_str()),
+            ) else {
+                continue;
+            };
+            let placed = c.get("placements")
+                .and_then(|v| v.as_array())
+                .map(|ps| ps.iter().any(
+                    |p| p.as_str() == Some(placement)))
+                .unwrap_or(false);
+            if !placed {
+                continue;
+            }
+            let hit = q.is_empty()
+                || title.to_lowercase().contains(&q)
+                || c.get("keywords")
+                    .and_then(|v| v.as_array())
+                    .map(|ks| ks.iter().any(|k| {
+                        k.as_str().map(|k| {
+                            k.to_lowercase().contains(&q)
+                        }).unwrap_or(false)
+                    }))
+                    .unwrap_or(false);
+            if hit {
+                out.push((id.clone(), pname.clone(),
+                    cid.to_string(), title.to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// 命令位点击运行（PHASE3 §3 四位）：同懒
+/// 加载 + env 通道，面板 headless 只跑不
+/// 呈现；命令门（声明∩授权∩启用）在面板
+/// runInstalled 执行前复核。placement 认
+/// 点击面，home 无当前篇 note/block 空串，
+/// 锁定篇不带选区（connection 建 invocation
+/// 时锁定门再守）。
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run_command(
     data: Signal<BackupFile>,
     manifest: Signal<String>,
     plugin_id: String,
     command_id: String,
+    placement: String,
     note_id: String,
     block_id: String,
+    selection_text: String,
+    locked: bool,
 ) {
     launch(data, manifest,
-        Some((plugin_id, command_id,
-            note_id, block_id)));
+        Some((plugin_id, command_id, placement,
+            note_id, block_id, selection_text,
+            locked)));
 }
 
+#[allow(clippy::type_complexity)]
 fn launch(
     mut data: Signal<BackupFile>,
     manifest: Signal<String>,
-    command: Option<(String, String, String, String)>,
+    command: Option<(
+        String, String, String, String, String,
+        String, bool)>,
 ) {
     let lang = crate::i18n::current();
     diag::log("PLUGIN",
@@ -713,17 +822,25 @@ fn launch(
     };
     let cmd_args = match &command {
         None => String::new(),
-        Some((pid, cid, nid, bid)) => format!(
+        Some((pid, cid, place, nid, bid, sel,
+              locked)) => format!(
             ", pluginId: {}, commandId: {}, \
-             noteId: {}, blockId: {}",
+             placement: {}, noteId: {}, \
+             blockId: {}, selectionText: {}, \
+             locked: {}",
             serde_json::to_string(pid)
                 .unwrap_or_default(),
             serde_json::to_string(cid)
                 .unwrap_or_default(),
+            serde_json::to_string(place)
+                .unwrap_or_default(),
             serde_json::to_string(nid)
                 .unwrap_or_default(),
             serde_json::to_string(bid)
-                .unwrap_or_default()),
+                .unwrap_or_default(),
+            serde_json::to_string(sel)
+                .unwrap_or_default(),
+            locked),
     };
     spawn(async move {
         let snapshot = snapshot_json(&data.read().clone()).await;
@@ -963,5 +1080,112 @@ mod tests {
         // 溢出不回绕误供。
         assert!(!snapshot_fits(usize::MAX, 1,
                                usize::MAX));
+    }
+}
+
+/// toolbar/home 位插件命令面（PHASE3 §3）：
+/// 宿主原生胶囊行（图标+标题），无可见命
+/// 令整面不呈现；toolbar 挂编辑页底部悬浮
+/// （Web 无 mdBar 对应物，本面即工具栏
+/// 位），home 挂首页页眉。点击现取选区与
+/// 所在块（toolbar，锁定不带选区），运行
+/// 认 run_command 单点、面板复核门。安全
+/// 面标记 moment.safety.commands 不可代点。
+#[component]
+pub(crate) fn PluginCommandBar(
+    data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    placement: String,
+    memo_id: String,
+    locked: bool,
+) -> Element {
+    let rows = command_rows(&placement, "", locked);
+    if rows.is_empty() {
+        return rsx! {};
+    }
+    let cls = if placement == "toolbar" {
+        "plugin-toolbar"
+    } else {
+        "plugin-home-commands"
+    };
+    rsx! {
+        div { class: "{cls}",
+            role: "toolbar",
+            "aria-label": "{crate::i18n::t(\"bridge.plugin_commands\")}",
+            for (pid, pname, cid, ctitle) in rows {
+                button {
+                    class: "plugin-command-capsule",
+                    "data-safety": "moment.safety.commands",
+                    "data-plugin-command": "{pid}:{cid}",
+                    "aria-label": "{ctitle}，{pname}",
+                    onclick: {
+                        let placement = placement.clone();
+                        let memo_id = memo_id.clone();
+                        move |_| {
+                            // 选区/块现取（toolbar
+                            // 用户手势面）：选区认
+                            // window.getSelection，
+                            // 块认锚点最近 data-bid；
+                            // home 无当前篇恒空。
+                            let (mut block_id, mut sel) =
+                                (String::new(),
+                                 String::new());
+                            if placement == "toolbar"
+                                && !locked
+                            {
+                                if let Some(win) =
+                                    web_sys::window()
+                                {
+                                    if let Ok(Some(s)) =
+                                        win.get_selection()
+                                    {
+                                        sel = s
+                                            .to_string()
+                                            .as_string()
+                                            .unwrap_or_default();
+                                        if let Some(node) =
+                                            s.anchor_node()
+                                        {
+                                            use wasm_bindgen::JsCast;
+                                            let el = node
+                                                .dyn_into::<web_sys::Element>()
+                                                .ok()
+                                                .or_else(|| node
+                                                    .parent_element());
+                                            if let Some(el) = el {
+                                                if let Ok(Some(host)) =
+                                                    el.closest("[data-bid]")
+                                                {
+                                                    block_id = host
+                                                        .get_attribute("data-bid")
+                                                        .unwrap_or_default();
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            diag::log("PLUGIN",
+                                &format!(
+                                "command click plugin={pid} \
+                                 command={cid} \
+                                 placement={placement} \
+                                 note={memo_id} \
+                                 src=plugin-{placement}"));
+                            run_command(
+                                data, manifest,
+                                pid.clone(), cid.clone(),
+                                placement.clone(),
+                                memo_id.clone(),
+                                block_id, sel, locked);
+                        }
+                    },
+                    span { class: "icon-tone-plugin",
+                        crate::icons::Icon { name: "hub".to_string(), size: 16, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
+                    }
+                    span { "{ctitle}" }
+                }
+            }
+        }
     }
 }

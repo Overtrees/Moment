@@ -4291,8 +4291,8 @@ check("Web 宿主可直载且导出一期面",
 // 以源码静态对账 p3 段序/值域字面/错误文案
 // （证据层如实标注，不冒充 iOS 实跑）。
 // 触发/AI/命令位启用段已翻开（见各向量
-// 块）；命令位只开 slash 一面双端，
-// features.commands 认声明∩逐插件授权。
+// 块）；命令位四位双端，features.commands
+// 认声明∩逐插件授权。
 {
   const { publicKey, privateKey } =
     generateKeyPairSync("ed25519");
@@ -4639,19 +4639,20 @@ check("Web 宿主可直载且导出一期面",
 
 // ---------- 命令位启用段向量（PHASE3 §3）----------
 // Web commands.js 实跑：可见集声明∩授权∩
-// 启用∩slash 位、锁定恒空、检索、运行门
-// 三码、invocation 冻结/选区截断、授权账
-// 默认关；host capabilities 注入授权翻开
-// 带形态明细（负对照无授权/模块缺席恒
-// false 见三期块）。iOS 以源码静态对账
-// （证据层如实标注，不冒充实跑）。
+// 启用∩四位、锁定 slash/noteMenu 恒空而
+// toolbar/home 照常、检索、运行门三码、
+// invocation 冻结/选区截断、授权账默认
+// 关；host capabilities 注入授权翻开带形
+// 态明细（负对照无授权/模块缺席恒 false
+// 见三期块）。iOS 以源码静态对账（证据层
+// 如实标注，不冒充实跑）。
 {
   (0, eval)(read(
     "rust/apps/web/plugin-host/commands.js"));
   const C = globalThis.MomentPluginCommands;
-  check("命令位 模块在位只开 slash 一面",
+  check("命令位 模块在位四位全开",
     !!C && JSON.stringify(C.REACHABLE)
-      === '["slash"]'
+      === '["slash","toolbar","noteMenu","home"]'
     && C.SAFETY_SURFACE
       === "moment.safety.commands");
   const cmdMan = { id: "x.cmd", name: "cmd",
@@ -4661,6 +4662,8 @@ check("Web 宿主可直载且导出一期面",
         keywords: ["摘要"] },
       { id: "daily", title: "今日回顾",
         placements: ["home"] },
+      { id: "polish", title: "润色选区",
+        placements: ["toolbar"] },
     ] } };
   const plugins = { "x.cmd":
     { manifest: cmdMan, enabled: true } };
@@ -4675,7 +4678,20 @@ check("Web 宿主可直载且导出一期面",
     && C.visibleCommands(plugins,
       { grants: { "x.cmd": { commands: false } } })
       .length === 0);
-  check("命令位 停用/锁定/非可达位不呈现（负对照）",
+  check("命令位 四位可见集各认声明位",
+    C.visibleCommands(plugins,
+      { grants: granted, placement: "noteMenu" })
+      .map((x) => x.commandId).join(",")
+      === "summarize"
+    && C.visibleCommands(plugins,
+      { grants: granted, placement: "toolbar" })
+      .map((x) => x.commandId).join(",")
+      === "polish"
+    && C.visibleCommands(plugins,
+      { grants: granted, placement: "home" })
+      .map((x) => x.commandId).join(",")
+      === "daily");
+  check("命令位 停用/锁定分位不呈现（负对照）",
     C.visibleCommands(
       { "x.cmd": { manifest: cmdMan,
           enabled: false } },
@@ -4684,7 +4700,16 @@ check("Web 宿主可直载且导出一期面",
       { grants: granted, locked: true })
       .length === 0
     && C.visibleCommands(plugins,
-      { grants: granted, placement: "home" })
+      { grants: granted, locked: true,
+        placement: "noteMenu" }).length === 0
+    && C.visibleCommands(plugins,
+      { grants: granted, locked: true,
+        placement: "toolbar" }).length === 1
+    && C.visibleCommands(plugins,
+      { grants: granted, locked: true,
+        placement: "home" }).length === 1
+    && C.visibleCommands(plugins,
+      { grants: granted, placement: "bogus" })
       .length === 0);
   check("命令位 检索 title/keywords 命中与不中",
     C.visibleCommands(plugins,
@@ -4709,14 +4734,20 @@ check("Web 宿主可直载且导出一期面",
             { id: "daily", title: "今日",
               placements: ["home"] }] } },
         { commands: true })
+        .featuresCommands === true
+    && C.capability({ id: "x.home",
+          contributes: { commands: [
+            { id: "daily", title: "今日",
+              placements: ["home"] }] } },
+        { commands: false })
         .featuresCommands === false);
   const capShape = C.capability(cmdMan,
     { commands: true }).commands;
   check("命令位 capability 形态明细如实",
     JSON.stringify(capShape.placements)
-      === '["slash"]'
+      === '["slash","toolbar","noteMenu","home"]'
     && capShape.declared.join(",")
-      === "summarize,daily"
+      === "summarize,daily,polish"
     && capShape.granted === true);
   const gateCode = (fn) => {
     try { fn(); return "ok"; }
@@ -4732,6 +4763,12 @@ check("Web 宿主可直载且导出一期面",
       === "command_not_declared"
     && gateCode(() => C.assertCommandRun(
       cmdMan, "daily", "home",
+      { commands: true }, true)) === "ok"
+    && gateCode(() => C.assertCommandRun(
+      cmdMan, "polish", "toolbar",
+      { commands: true }, true)) === "ok"
+    && gateCode(() => C.assertCommandRun(
+      cmdMan, "daily", "toolbar",
       { commands: true }, true))
       === "command_not_declared"
     && gateCode(() => C.assertCommandRun(
@@ -4789,7 +4826,8 @@ check("Web 宿主可直载且导出一期面",
     capsOn.features.commands === true
     && capsOn.grants.commands === true
     && JSON.stringify(
-        capsOn.commands.placements) === '["slash"]'
+        capsOn.commands.placements)
+      === '["slash","toolbar","noteMenu","home"]'
     && capsOff.features.commands === false
     && capsOff.commands.granted === false);
   // Web 接线静态对账：斜杠行面/点击运行/
@@ -4805,17 +4843,28 @@ check("Web 宿主可直载且导出一期面",
   const pluginHostRs = read(
     "rust/apps/web/src/plugin_host.rs");
   const buildSh = read("rust/apps/web/build.sh");
+  const layersSrc = read(
+    "rust/apps/web/src/editor/layers.rs");
+  const editorRs = read(
+    "rust/apps/web/src/editor.rs");
+  const mainRs = read("rust/apps/web/src/main.rs");
   const webMissing = [
     [panelSrc2, "data-command-grant"],
     [panelSrc2, "moment.safety.commands"],
     [panelSrc2, "assertCommandRun"],
     [connSrc, "runCommand"],
     [connSrc, "headless"],
-    [renderSrc, "plugin_slash_rows"],
+    [renderSrc, "command_rows"],
     [renderSrc, "data-plugin-command"],
     [renderSrc, "moment.safety.commands"],
     [slashSrc, "run_command"],
     [pluginHostRs, "plugin-commands.js"],
+    [pluginHostRs, "PluginCommandBar"],
+    [pluginHostRs, '"noteMenu"'],
+    [layersSrc, '"noteMenu"'],
+    [layersSrc, "data-plugin-command"],
+    [editorRs, '"toolbar"'],
+    [mainRs, '"home"'],
     [buildSh, "plugin-host/commands.js"],
   ].filter(([src, k]) => !src.includes(k))
     .map(([, k]) => k);
@@ -4841,12 +4890,29 @@ check("Web 宿主可直载且导出一期面",
     .map((f) => read(
       "rust/apps/ios/app/build-app2.d/" + f))
     .join("\n");
+  const iosMdBar = read(
+    "rust/apps/ios/app/MomentEditorMdBar.swift");
+  const iosPanels = read(
+    "rust/apps/ios/app/"
+    + "MomentEditorViewPanels.swift");
+  const iosHome = read(
+    "rust/apps/ios/app/MomentHomeHeader.swift");
   const iosMissing2 = [
     [iosCmd, "bridgePluginCommandGrantsV1"],
     [iosCmd, "pluginSlashSection"],
+    [iosCmd, "pluginToolbarCapsules"],
+    [iosCmd, "pluginNoteMenuRows"],
+    [iosCmd, "BridgePluginHomeCommandsView"],
+    [iosCmd, '"toolbar"'],
+    [iosCmd, '"noteMenu"'],
+    [iosCmd, '"home"'],
     [iosCmd, "BridgePluginCommandGrantView"],
     [iosCmd, "command_not_granted"],
     [iosMenus, "pluginSlashSection"],
+    [iosMdBar, "pluginToolbarCapsules"],
+    [iosMdBar, "pluginToolbarButtons"],
+    [iosPanels, "pluginNoteMenuRows"],
+    [iosHome, "BridgePluginHomeCommandsView"],
     [iosExtUx, "BridgePluginCommandGrantView"],
     [iosDrive, '"moment.safety.commands"'],
     [iosLists,
@@ -4864,8 +4930,43 @@ check("Web 宿主可直载且导出一期面",
         const pack = JSON.parse(read(
           "rust/apps/web/lang/" + code + ".json"));
         return !!pack["bridge.plugin_commands"]
-          && !!pack["bridge.plugin_commands_note"];
+          && !!pack["bridge.plugin_commands_note"]
+          && ["slash", "toolbar", "noteMenu",
+              "home"].every((pl) =>
+            !!pack["bridge.plugin_placement_"
+              + pl]);
       }));
+  // 官方件同批验证：examples 全件声明位
+  // 皆在可达集（无声明件零行为变更，验签
+  // 全过见 Web 宿主块）；负对照伪造位必拒。
+  const officialFiles = readdirSync(join(ROOT,
+    "bridge/plugins/examples"))
+    .filter((f) => f.endsWith(".mplugin"));
+  let officialDeclared = 0;
+  const officialBad = [];
+  for (const f of officialFiles) {
+    const man = H.parsePackage(read(
+      "bridge/plugins/examples/" + f)).manifest;
+    for (const c of C.declaredCommands(man)) {
+      officialDeclared++;
+      if (!c.placements.every((pl) =>
+          C.REACHABLE.includes(pl)))
+        officialBad.push(f + ":" + c.id);
+    }
+  }
+  check("命令位 官方件声明位皆可达",
+    officialFiles.length > 0
+    && officialBad.length === 0,
+    officialBad.join(", "));
+  check("命令位 官方件伪造位负对照",
+    C.visibleCommands(
+      { "x.bogus": { enabled: true, manifest:
+        { id: "x.bogus", name: "bogus",
+          contributes: { commands: [
+            { id: "evil", title: "伪造",
+              placements: ["bogus"] }] } } } },
+      { grants: { "x.bogus": { commands: true } },
+        placement: "bogus" }).length === 0);
 }
 
 // ---------- 触发启用段向量（PHASE3 §4）----------

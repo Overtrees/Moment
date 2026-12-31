@@ -90,7 +90,9 @@ pub(in crate::editor) fn use_slash_click(
                              block={bid} src=editor-slash"));
                         crate::plugin_host::run_command(
                             data, manifest, pid, cid,
-                            memo_id, bid);
+                            "slash".to_string(),
+                            memo_id, bid,
+                            String::new(), false);
                     });
                 }
                 return;
