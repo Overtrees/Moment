@@ -242,6 +242,16 @@ final class TitleField: UITextField {
             markedText: markedText,
             src: "editor-title")
     }
+    override func setAttributedMarkedText(
+        _ markedText: NSAttributedString?,
+        selectedRange: NSRange) {
+        super.setAttributedMarkedText(
+            markedText, selectedRange: selectedRange)
+        fixMarkedCaretEnd(
+            intent: selectedRange,
+            markedText: markedText?.string,
+            src: "editor-title")
+    }
 
     // 空文本插入点不设覆盖（fix_title_
     // caret_start，用户 2026-11-28 18:28

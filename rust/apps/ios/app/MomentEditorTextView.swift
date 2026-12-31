@@ -258,6 +258,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// lag/高桶，src=editor-caret。
     private var lastGeoBucket = -1
     private var lastGeoLag = Int.min
+    private var prevGeoMarkedLen = -1
     func noteComposeGeo() {
         guard let mr = markedTextRange else { return }
         let mStart = offset(
@@ -266,6 +267,13 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             from: beginningOfDocument, to: mr.end)
         let lag = mEnd - selectedRange.location
         compose.noteLag(lag)
+        // 增长拍 lag 校正（判据单点 growthLag-
+        // Target）：入口方法无关，横竖同机制。
+        if let t = ComposeSession.growthLagTarget(prevMarkedLen: prevGeoMarkedLen, markedStart: mStart, markedLen: mEnd - mStart, selLoc: selectedRange.location, selLen: selectedRange.length) {
+            selectedRange = NSRange(location: t, length: 0)
+            DiagLog.shared.logOnce("caret-marked-fix-growth-\(lag)", .info, "EDIT caret marked-fix via=sel-growth lag=\(lag) marked=\(mStart)+\(mEnd - mStart) src=editor-caret")
+        }
+        prevGeoMarkedLen = mEnd - mStart
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
         // 231：常态拍（lag=0 且帧高足两行）零
@@ -311,11 +319,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             height: super.intrinsicContentSize.height)
     }
     override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
-        // 写者点入口行（292：marked-entry
-        // 今日零行无法分校正未触发与日志被
-        // 吞）：super 前恒记 intent/marked
-        // 长真值，logOnce 按十位档分桶防刷
-        // 环；零行即 override 未被 IME 调用。
+        // 入口行：零行即本入口未被 IME 调用。
         DiagLog.shared.logOnce(
             "caret-marked-call-\((markedText?.utf16.count ?? -1) / 10)"
                 + "-\(selectedRange.location + selectedRange.length)",
@@ -332,28 +336,24 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.setMarkedText(markedText, selectedRange: selectedRange)
         stripMarkedClampStyle(markedText,
                                phase: "marked")
-        // 组字期 caret 末位（284）：IME 意图
-        // 末位而实际选区 lag（末倒数第二字
-        // 左侧）同拍校正至 marked 末，判别
-        // 单点 ComposeSession.markedCaret-
-        // Target，意图非末位零写入。
-        fixMarkedCaretEnd(
-            intent: selectedRange,
-            markedText: markedText,
-            src: "editor-caret")
+        fixMarkedCaretEnd(intent: selectedRange, markedText: markedText, src: "editor-caret")
         runCoordinator?.msMarked += (CFAbsoluteTimeGetCurrent()-t0)*1000
-        // 末态账写者点：marked 在途逐拍刷新
-        // （连换/部分上屏同账），提交拍以存储
-        // 长差派生上屏末位；清 marked 不清账，
-        // 提交消费后由校正单点清零。
+        noteMarkedEnd()
+    }
+    // 系统组字双入口（2026-12-31 真机零
+    // marked-call 行定因）：IME 实际走
+    // attributed 入口，同校正同末态账。
+    override func setAttributedMarkedText(_ markedText: NSAttributedString?, selectedRange: NSRange) {
+        DiagLog.shared.logOnce("caret-marked-call-attr-\((markedText?.length ?? -1) / 10)-\(selectedRange.location + selectedRange.length)", .info, "EDIT caret marked-call via=attr intent=\(selectedRange.location)+\(selectedRange.length) markedTextLen=\(markedText?.length ?? -1) src=editor-caret")
+        stripMarkedClampStyle(markedText?.string, phase: "typing")
+        super.setAttributedMarkedText(markedText, selectedRange: selectedRange)
+        stripMarkedClampStyle(markedText?.string, phase: "marked")
+        fixMarkedCaretEnd(intent: selectedRange, markedText: markedText?.string, src: "editor-caret")
+        noteMarkedEnd()
+    }
+    private func noteMarkedEnd() {
         if let mr = markedTextRange {
-            compose.noteMarked(
-                start: offset(
-                    from: beginningOfDocument,
-                    to: mr.start),
-                len: offset(from: mr.start,
-                            to: mr.end),
-                storageLen: textStorage.length)
+            compose.noteMarked(start: offset(from: beginningOfDocument, to: mr.start), len: offset(from: mr.start, to: mr.end), storageLen: textStorage.length)
         }
     }
     override func draw(_ rect: CGRect) {

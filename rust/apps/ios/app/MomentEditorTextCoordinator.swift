@@ -604,6 +604,8 @@ extension BlockTextView {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            // 组字增长拍 lag 校正同游程面单点。
+            (tv as? EditorTextView)?.noteComposeGeo()
             parent.editor?.noteNativeSelection(
                 length: tv.selectedRange.length)
             // 输入属性按标记继承派生（Marks.typing-

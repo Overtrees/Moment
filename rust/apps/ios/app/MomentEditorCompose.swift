@@ -101,6 +101,28 @@ struct ComposeSession {
             && selLoc >= markedStart
             && selLoc < commitEnd
     }
+    /// 增长拍 lag 校正（2026-12-31 横屏双栏
+    /// 真机：compose-geo lag=1/2 逐拍而
+    /// marked-call/entry/fix 全零行——系统
+    /// 组字走 setAttributedMarkedText 入口、
+    /// 校正只挂 setMarkedText 永不触发，竖
+    /// 屏同机制潜在同病）。选区回调拍判别：
+    /// marked 较上拍增长（打字事实）且折叠
+    /// 选区落在 marked 内未抵末 = 系统选区
+    /// 滞后，校正至末；marked 未增长（段内
+    /// 移位/选字）与区间选区恒拒不抢。
+    static func growthLagTarget(
+        prevMarkedLen: Int, markedStart: Int,
+        markedLen: Int, selLoc: Int,
+        selLen: Int) -> Int? {
+        guard prevMarkedLen >= 0,
+              markedLen > prevMarkedLen,
+              selLen == 0,
+              selLoc >= markedStart,
+              selLoc < markedStart + markedLen
+        else { return nil }
+        return markedStart + markedLen
+    }
     /// 提交拍重断言判据：sel 精确落上屏末位
     /// 恒重断言，不认 lag/折行门（281 实证
     /// 显示帧与 sel 数值分叉不可观测、门控
@@ -573,6 +595,17 @@ final class ComposeField: UITextField {
             markedText: markedText,
             src: "editor-field")
     }
+    // 系统组字双入口同校正（2026-12-31）。
+    override func setAttributedMarkedText(
+        _ markedText: NSAttributedString?,
+        selectedRange: NSRange) {
+        super.setAttributedMarkedText(
+            markedText, selectedRange: selectedRange)
+        fixMarkedCaretEnd(
+            intent: selectedRange,
+            markedText: markedText?.string,
+            src: "editor-field")
+    }
 }
 final class ComposeDraftView: UITextView {
     override func setMarkedText(
@@ -583,6 +616,16 @@ final class ComposeDraftView: UITextView {
         fixMarkedCaretEnd(
             intent: selectedRange,
             markedText: markedText,
+            src: "editor-draft")
+    }
+    override func setAttributedMarkedText(
+        _ markedText: NSAttributedString?,
+        selectedRange: NSRange) {
+        super.setAttributedMarkedText(
+            markedText, selectedRange: selectedRange)
+        fixMarkedCaretEnd(
+            intent: selectedRange,
+            markedText: markedText?.string,
             src: "editor-draft")
     }
 }
