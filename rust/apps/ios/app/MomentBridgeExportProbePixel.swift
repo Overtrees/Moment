@@ -885,4 +885,114 @@ final class DrawGeoStageRunner {
                 data: data, ctx: ctx, ck: ck)
     }
 }
+
+extension BridgeExportProbe {
+    /// 叠字封面像素面（2026-12-31 307 真机
+    /// 照片：文区叠进框、封面整面纯黑）：叠字
+    /// 声明 + 纯红封面 data URI 经真 PdfMaker
+    /// 打印链制 PDF，逐像素判红封面在位（上
+    /// 半幅红像素占比）与白字落图下半——CSS
+    /// 渐变 alpha 打印丢弃盖图/远程图未载两
+    /// 失效形态在此同红，构造路径绿不算、认
+    /// 真实打印产物像素。
+    static func overlayProbeHtml() -> String {
+        let decl = "[{\"version\":1,\"variants\":"
+            + "[{\"layout\":\"overlay\"}]}]"
+        let red = "data:image/png;base64,"
+            + "iVBORw0KGgoAAAANSUhEUgAAAeAAAADICAIAAAC/PqUtAAACMklEQVR42u3UMQEAMAjAsDEh3PjXgxhkwJFI6NHorAfAPV8CAIMGwKABDBoAgwYwaAAMGgCDBjBoAAwawKABMGgADBrAoAEwaACDBsCgAQwaAIMGwKABDBoAgwYwaAAMGgCDBjBoAAwawKABMGgAgwbAoAEwaACDBsCgAQwaAIMGwKABDBoAgwYwaAAMGsCgATBoAAwawKABMGgAgwbAoAEwaACDBsCgAQwaAIMGwKABDBoAgwYwaAAMGsCgATBoAIMGwKABMGgADBoAgwYwaAAMGsCgATBoAAwawKABMGgAgwbAoAEMGgCDBsCgAQwaAIMGMGgADBoAgwYwaAAMGsCgATBoAIMGwKABMGgAgwbAoAEMGgCDBsCgAQwaAIMGMGgADBoAgwYwaAAMGsCgATBoAIMGwKABMGgAgwbAoAEMGgCDBsCgAQwaAIMGMGgADBoAgwYwaAAMGsCgATBoAIMGwKABDBqALQOziQKymQMxlgAAAABJRU5ErkJggg=="
+        let card = exportLinkCardHtmlStyled(
+            isMusic: true,
+            url: "https://music.example.com/s/1",
+            metaTitle: "OverlayTitle",
+            metaName: "", subtitle: "Singer",
+            source: "ExampleMusic", metaType: "",
+            cover: red, musicLabel: "Music",
+            webLabel: "Web", cardLayoutsJson: decl)
+        return "<!doctype html><html><head>"
+            + "<meta charset=\"utf-8\"><style>"
+            + ExportTheme.css
+            + "</style></head><body>"
+            + "<div class=\"moment-export-page\">"
+            + "<main class=\"moment-export-shell\">"
+            + "<div class=\"editor-body\">"
+            + card
+            + "</div></main></div></body></html>"
+    }
+
+    static func pdfOverlayCoverChecks(
+        data: Data?,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let page = doc.page(at: 0)
+        else {
+            ck("pdf_overlay_cover_visible", false,
+               "no-pdf")
+            ck("pdf_overlay_text_on_cover", false,
+               "no-pdf")
+            return
+        }
+        let bounds = page.bounds(for: .mediaBox)
+        let img = page.thumbnail(
+            of: CGSize(width: max(bounds.width, 1),
+                       height: max(bounds.height, 1)),
+            for: .mediaBox)
+        guard let (w, h, px) = rgbaPixels(img)
+        else {
+            ck("pdf_overlay_cover_visible", false,
+               "no-render")
+            ck("pdf_overlay_text_on_cover", false,
+               "no-render")
+            return
+        }
+        // 红像素包围盒：封面红 (220,30,40)
+        // 渐变压暗后仍红主导；纯黑盖图时红盒
+        // 为空。白字像素须落在红盒下半内。
+        var minX = w, maxX = -1, minY = h, maxY = -1
+        var red = 0
+        for y in 0..<h {
+            for x in 0..<w {
+                let o = (y * w + x) * 4
+                let r = Int(px[o]), g = Int(px[o + 1])
+                let b = Int(px[o + 2])
+                if r > 90, r > g * 2, r > b * 2 {
+                    red += 1
+                    minX = min(minX, x)
+                    maxX = max(maxX, x)
+                    minY = min(minY, y)
+                    maxY = max(maxY, y)
+                }
+            }
+        }
+        let boxW = maxX - minX + 1
+        let boxH = maxY - minY + 1
+        let coverOK = maxX >= 0
+            && boxW > w / 2 && boxH > 40
+            && red * 2 > boxW * boxH / 2
+        ck("pdf_overlay_cover_visible", coverOK,
+           "red=\(red) box=\(boxW)x\(boxH)"
+               + " page=\(w)x\(h)")
+        var white = 0
+        if maxX >= 0 {
+            let y0 = minY + boxH / 2
+            for y in y0...maxY {
+                for x in minX...maxX {
+                    let o = (y * w + x) * 4
+                    if px[o] > 235, px[o + 1] > 235,
+                       px[o + 2] > 235 {
+                        white += 1
+                    }
+                }
+            }
+        }
+        ck("pdf_overlay_text_on_cover",
+           coverOK && white >= 20,
+           "white=\(white)")
+        DiagLog.shared.log(
+            coverOK && white >= 20 ? .info : .error,
+            "EXPORT pdf overlay red=\(red)"
+                + " white=\(white)"
+                + " src=export-probe")
+    }
+}
 #endif

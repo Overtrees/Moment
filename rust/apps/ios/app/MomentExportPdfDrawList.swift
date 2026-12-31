@@ -106,3 +106,146 @@ extension PdfDrawFlow {
         advance(base.pointSize * 0.65)
     }
 }
+
+// ── 行内原子 PDF 占位面（体量锁 [216] 自
+// PdfDrawFlow 迁出，机制注见 pdfAtomified）──
+/// 行内原子 run 载荷（正文衬底 + 面图度量）。
+final class PdfAtomRunBox {
+    let plain: String
+    let render: PdfMathRender
+    init(plain: String, render: PdfMathRender) {
+        self.plain = plain
+        self.render = render
+    }
+}
+
+
+extension PdfDrawFlow {
+    /// 行内原子 run 归因键（占位 run 载
+    /// PdfAtomRunBox，drawRunDecorations 同
+    /// 遍绘面图+正文衬底）。
+    static var atomRunKey: NSAttributedString.Key {
+        NSAttributedString.Key("moment.pdf.atomRun")
+    }
+
+    /// 字阶缩放：逐 run 字体 pointSize 同乘
+    /// 主题倍率（段落行高倍数相对字号不变）。
+    func pdfTypeScaled(
+        _ attr: NSAttributedString
+    ) -> NSAttributedString {
+        let factor = theme.tokens.typeFactor
+        guard factor != 1 else { return attr }
+        let out = NSMutableAttributedString(
+            attributedString: attr)
+        let full = NSRange(location: 0,
+                           length: attr.length)
+        attr.enumerateAttribute(
+            .font, in: full
+        ) { value, range, _ in
+            guard let font = value as? UIFont
+            else { return }
+            out.addAttribute(
+                .font,
+                value: font.withSize(
+                    font.pointSize * factor),
+                range: range)
+        }
+        return out
+    }
+
+    /// PDF 原子占位变换单点：Marks.attributed
+    /// 的 attachment 面 CoreText 不渲——含原
+    /// 子段时整串复制、原子格换 CTRunDelegate
+    /// 度量（面图按导出主题外观重渲）+ 透明
+    /// 前景；无原子原样返回零成本。flowText/
+    /// measureText 共用，量测与绘制同账。
+    func pdfAtomified(_ attr: NSAttributedString,
+                      width: CGFloat = 0)
+        -> NSAttributedString {
+        // 字阶档（exportTheme typeScale）：文本
+        // 量测/绘制共用漏斗同乘字体倍率，默认
+        // 档零成本原样返回。
+        let attr = pdfTypeScaled(attr)
+        let full = NSRange(location: 0,
+                           length: attr.length)
+        var hits: [(NSRange, [String: Any])] = []
+        attr.enumerateAttribute(
+            Marks.atomKey, in: full
+        ) { value, range, _ in
+            guard let json = value as? String,
+                  let data = json.data(using: .utf8),
+                  let atom = try? JSONSerialization
+                    .jsonObject(with: data)
+                    as? [String: Any],
+                  BlockState.isInlineAtom(atom)
+            else { return }
+            hits.append((range, atom))
+        }
+        guard !hits.isEmpty else { return attr }
+        let out = NSMutableAttributedString(
+            attributedString: attr)
+        for (range, atom) in hits {
+            let base = attr.attribute(
+                .font, at: range.location,
+                effectiveRange: nil) as? UIFont
+                ?? Marks.dynFont(size: 16)
+            let face = InlineAtomFace.render(
+                node: atom, baseFont: base,
+                dark: theme.dark, textWidth: width)
+            let box = PdfAtomRunBox(
+                plain: BlockState.atomPlainText(atom),
+                render: PdfMathRender(
+                    image: face.image,
+                    size: face.size,
+                    descent: face.descent))
+            out.removeAttribute(.attachment,
+                                range: range)
+            out.removeAttribute(.backgroundColor,
+                                range: range)
+            out.addAttributes([
+                .foregroundColor: UIColor.clear,
+                Self.atomRunKey: box,
+                NSAttributedString.Key(rawValue:
+                    kCTRunDelegateAttributeName
+                        as String):
+                    Self.atomDelegate(box),
+            ], range: range)
+        }
+        return out
+    }
+
+    /// 原子 CTRunDelegate（度量读 box.render，
+    /// 与 mathDelegate 同构分立类型）。
+    static func atomDelegate(
+        _ box: PdfAtomRunBox) -> CTRunDelegate {
+        var callbacks = CTRunDelegateCallbacks(
+            version: kCTRunDelegateVersion1,
+            dealloc: { ptr in
+                Unmanaged<PdfAtomRunBox>
+                    .fromOpaque(ptr).release()
+            },
+            getAscent: { ptr in
+                let r = Unmanaged<PdfAtomRunBox>
+                    .fromOpaque(ptr)
+                    .takeUnretainedValue().render
+                return r.size.height - r.descent
+            },
+            getDescent: { ptr in
+                Unmanaged<PdfAtomRunBox>
+                    .fromOpaque(ptr)
+                    .takeUnretainedValue()
+                    .render.descent
+            },
+            getWidth: { ptr in
+                Unmanaged<PdfAtomRunBox>
+                    .fromOpaque(ptr)
+                    .takeUnretainedValue()
+                    .render.size.width
+            })
+        return CTRunDelegateCreate(
+            &callbacks,
+            Unmanaged.passRetained(box)
+                .toOpaque())!
+    }
+
+}

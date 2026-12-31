@@ -124,11 +124,23 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     /// 单页跨轮不定）。落定须尺寸稳定且文
     /// 档就绪（readyState complete、图片全
     /// complete、字体 loaded）同立。
+    /// 就绪读数带图片账（2026-12-31 307
+    /// 叠字封面纯黑定责缺口：complete 含加载
+    /// 失败、超时抢跑无账，图缺失与图被盖
+    /// 无从判别）：回 [就绪, naturalWidth>0
+    /// 数, 失败数]，渲染决策行 info 级带账。
     private static let settleReadyJS =
-        "document.readyState==='complete'"
-        + "&&Array.from(document.images)"
-        + ".every(i=>i.complete)"
+        "(function(){var im=Array.from("
+        + "document.images);var ok=im.filter("
+        + "i=>i.complete&&i.naturalWidth>0)"
+        + ".length;var bad=im.filter(i=>"
+        + "i.complete&&i.naturalWidth===0)"
+        + ".length;return [document.readyState"
+        + "==='complete'&&ok+bad===im.length"
         + "&&document.fonts.status==='loaded'"
+        + "?1:0,ok,bad]})()"
+    private var settleImgOk = -1
+    private var settleImgBad = -1
     /// 落定轮询单拍时长与总上限（拍数）：56
     /// 拍 × 90ms ≈ 5s——探针 15s 兜底内留足
     /// 生成余量，用户面导出亦不至久等。
@@ -249,6 +261,22 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                     "inject"]))
             return
         }
+        // 远程图预取内嵌（2026-12-31 307 叠字
+        // 封面纯黑双堵之一）：封面/远程图 img
+        // src 为平台 CDN 远程串，打印面子资源
+        // 加载与落定竞态/防盗链失败均静默成黑
+        // 框且无账。打印前原生有界预取整替为
+        // data URI（与文件图同形），失败保留原
+        // 串续行、决策行记 ok/fail 计数。
+        Self.inlineRemoteImages(html) {
+            [weak self] inlined in
+            guard let self, self.done != nil
+            else { return }
+            self.beginLoad(html: inlined)
+        }
+    }
+
+    private func beginLoad(html: String) {
         hasBgLayer = html.contains(
             "class=\"export-bg\"")
         let wv = WKWebView(frame: CGRect(
@@ -280,6 +308,87 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         wv.loadHTMLString(singlePageHtml, baseURL: nil)
     }
 
+    /// 远程 img 预取内嵌单点：src http(s) 串
+    /// 去重并发有界拉取（总界 8s、单图 6MB），
+    /// 成功整替 data URI、失败保留原串；无远
+    /// 程图同步直回零成本。完成恒主队列回调。
+    private static func inlineRemoteImages(
+        _ html: String,
+        done: @escaping (String) -> Void) {
+        let pattern =
+            "<img[^>]*src=\"(https?://[^\"]+)\""
+        guard let re = try? NSRegularExpression(
+            pattern: pattern) else {
+            done(html); return
+        }
+        let ns = html as NSString
+        var urls: [String] = []
+        for m in re.matches(
+            in: html,
+            range: NSRange(location: 0,
+                           length: ns.length)) {
+            let u = ns.substring(
+                with: m.range(at: 1))
+                .replacingOccurrences(
+                    of: "&amp;", with: "&")
+            if !urls.contains(u) { urls.append(u) }
+        }
+        guard !urls.isEmpty else {
+            done(html); return
+        }
+        let lock = NSLock()
+        var fetched: [String: String] = [:]
+        var fail = 0
+        let group = DispatchGroup()
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 8
+        let session = URLSession(configuration: cfg)
+        for u in urls {
+            guard let url = URL(string: u) else {
+                lock.lock(); fail += 1; lock.unlock()
+                continue
+            }
+            group.enter()
+            session.dataTask(with: url) {
+                data, resp, _ in
+                defer { group.leave() }
+                let mime = resp?.mimeType ?? ""
+                guard let data, !data.isEmpty,
+                      data.count <= 6_000_000,
+                      mime.hasPrefix("image/")
+                else {
+                    lock.lock(); fail += 1
+                    lock.unlock(); return
+                }
+                let uri = "data:\(mime);base64,"
+                    + data.base64EncodedString()
+                lock.lock(); fetched[u] = uri
+                lock.unlock()
+            }.resume()
+        }
+        group.notify(queue: .main) {
+            var out = html
+            for (u, uri) in fetched {
+                out = out.replacingOccurrences(
+                    of: "src=\"\(u)\"",
+                    with: "src=\"\(uri)\"")
+                let esc = u.replacingOccurrences(
+                    of: "&", with: "&amp;")
+                if esc != u {
+                    out = out.replacingOccurrences(
+                        of: "src=\"\(esc)\"",
+                        with: "src=\"\(uri)\"")
+                }
+            }
+            DiagLog.shared.log(
+                fail == 0 ? .info : .error,
+                "EXPORT pdf imginline"
+                    + " ok=\(fetched.count)"
+                    + " fail=\(fail) src=export-pdf")
+            done(out)
+        }
+    }
+
     func webView(_ wv: WKWebView,
                  didFinish navigation: WKNavigation!) {
         beginSettle(wv)
@@ -302,6 +411,8 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         settleTicks = 0
         settleJsInFlight = false
         settleReady = false
+        settleImgOk = -1
+        settleImgBad = -1
         scheduleSettlePoll(wv)
     }
 
@@ -351,7 +462,13 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                           self.done != nil
                     else { return }
                     self.settleJsInFlight = false
-                    if (result as? Bool) == true {
+                    let vals = (result as? [NSNumber])?
+                        .map { $0.intValue } ?? []
+                    if vals.count == 3 {
+                        self.settleImgOk = vals[1]
+                        self.settleImgBad = vals[2]
+                    }
+                    if vals.first == 1 {
                         self.settleReady = true
                         self.settleWork = nil
                         self.settled(
@@ -445,6 +562,8 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         settleTicks = 0
         settleJsInFlight = false
         settleReady = false
+        settleImgOk = -1
+        settleImgBad = -1
         wv.loadHTMLString(next.html, baseURL: nil)
     }
 
@@ -506,7 +625,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             failCreate(reason: r.reason ?? "render")
             return
         }
-        DiagLog.shared.log(.trace,
+        DiagLog.shared.log(.info,
             "EXPORT pdf render path=print"
                 + " pages=\(r.pages)"
                 + " rawpages=\(r.rawPages)"
@@ -514,7 +633,10 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                 + " bg=\(hasBgLayer ? 1 : 0)"
                 + " size=\(Int(content.width))x"
                 + "\(Int(content.height))"
-                + " ready=\(settleReady ? 1 : 0)")
+                + " ready=\(settleReady ? 1 : 0)"
+                + " imgOk=\(settleImgOk)"
+                + " imgBad=\(settleImgBad)"
+                + " src=export-pdf")
         onRenderInfo?(r.pages, settleTicks)
         writeAndFinish(data)
     }
@@ -754,148 +876,4 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
             "PDF make nav failed: \(error) src=export-pdf")
         finish(nil)
     }
-}
-
-
-// ── 行内原子 PDF 占位面（体量锁 [216] 自
-// PdfDrawFlow 迁出，机制注见 pdfAtomified）──
-/// 行内原子 run 载荷（正文衬底 + 面图度量）。
-final class PdfAtomRunBox {
-    let plain: String
-    let render: PdfMathRender
-    init(plain: String, render: PdfMathRender) {
-        self.plain = plain
-        self.render = render
-    }
-}
-
-
-extension PdfDrawFlow {
-    /// 行内原子 run 归因键（占位 run 载
-    /// PdfAtomRunBox，drawRunDecorations 同
-    /// 遍绘面图+正文衬底）。
-    static var atomRunKey: NSAttributedString.Key {
-        NSAttributedString.Key("moment.pdf.atomRun")
-    }
-
-    /// 字阶缩放：逐 run 字体 pointSize 同乘
-    /// 主题倍率（段落行高倍数相对字号不变）。
-    func pdfTypeScaled(
-        _ attr: NSAttributedString
-    ) -> NSAttributedString {
-        let factor = theme.tokens.typeFactor
-        guard factor != 1 else { return attr }
-        let out = NSMutableAttributedString(
-            attributedString: attr)
-        let full = NSRange(location: 0,
-                           length: attr.length)
-        attr.enumerateAttribute(
-            .font, in: full
-        ) { value, range, _ in
-            guard let font = value as? UIFont
-            else { return }
-            out.addAttribute(
-                .font,
-                value: font.withSize(
-                    font.pointSize * factor),
-                range: range)
-        }
-        return out
-    }
-
-    /// PDF 原子占位变换单点：Marks.attributed
-    /// 的 attachment 面 CoreText 不渲——含原
-    /// 子段时整串复制、原子格换 CTRunDelegate
-    /// 度量（面图按导出主题外观重渲）+ 透明
-    /// 前景；无原子原样返回零成本。flowText/
-    /// measureText 共用，量测与绘制同账。
-    func pdfAtomified(_ attr: NSAttributedString,
-                      width: CGFloat = 0)
-        -> NSAttributedString {
-        // 字阶档（exportTheme typeScale）：文本
-        // 量测/绘制共用漏斗同乘字体倍率，默认
-        // 档零成本原样返回。
-        let attr = pdfTypeScaled(attr)
-        let full = NSRange(location: 0,
-                           length: attr.length)
-        var hits: [(NSRange, [String: Any])] = []
-        attr.enumerateAttribute(
-            Marks.atomKey, in: full
-        ) { value, range, _ in
-            guard let json = value as? String,
-                  let data = json.data(using: .utf8),
-                  let atom = try? JSONSerialization
-                    .jsonObject(with: data)
-                    as? [String: Any],
-                  BlockState.isInlineAtom(atom)
-            else { return }
-            hits.append((range, atom))
-        }
-        guard !hits.isEmpty else { return attr }
-        let out = NSMutableAttributedString(
-            attributedString: attr)
-        for (range, atom) in hits {
-            let base = attr.attribute(
-                .font, at: range.location,
-                effectiveRange: nil) as? UIFont
-                ?? Marks.dynFont(size: 16)
-            let face = InlineAtomFace.render(
-                node: atom, baseFont: base,
-                dark: theme.dark, textWidth: width)
-            let box = PdfAtomRunBox(
-                plain: BlockState.atomPlainText(atom),
-                render: PdfMathRender(
-                    image: face.image,
-                    size: face.size,
-                    descent: face.descent))
-            out.removeAttribute(.attachment,
-                                range: range)
-            out.removeAttribute(.backgroundColor,
-                                range: range)
-            out.addAttributes([
-                .foregroundColor: UIColor.clear,
-                Self.atomRunKey: box,
-                NSAttributedString.Key(rawValue:
-                    kCTRunDelegateAttributeName
-                        as String):
-                    Self.atomDelegate(box),
-            ], range: range)
-        }
-        return out
-    }
-
-    /// 原子 CTRunDelegate（度量读 box.render，
-    /// 与 mathDelegate 同构分立类型）。
-    static func atomDelegate(
-        _ box: PdfAtomRunBox) -> CTRunDelegate {
-        var callbacks = CTRunDelegateCallbacks(
-            version: kCTRunDelegateVersion1,
-            dealloc: { ptr in
-                Unmanaged<PdfAtomRunBox>
-                    .fromOpaque(ptr).release()
-            },
-            getAscent: { ptr in
-                let r = Unmanaged<PdfAtomRunBox>
-                    .fromOpaque(ptr)
-                    .takeUnretainedValue().render
-                return r.size.height - r.descent
-            },
-            getDescent: { ptr in
-                Unmanaged<PdfAtomRunBox>
-                    .fromOpaque(ptr)
-                    .takeUnretainedValue()
-                    .render.descent
-            },
-            getWidth: { ptr in
-                Unmanaged<PdfAtomRunBox>
-                    .fromOpaque(ptr)
-                    .takeUnretainedValue()
-                    .render.size.width
-            })
-        return CTRunDelegateCreate(
-            &callbacks,
-            Unmanaged.passRetained(box)
-                .toOpaque())!
-    }
-
 }

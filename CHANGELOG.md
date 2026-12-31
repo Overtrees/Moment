@@ -13,6 +13,7 @@
 
 ## 未发布
 
+- PDF 叠字四轮根治（2026-12-31 307 真机照片：文区叠进框、封面整面纯黑，21:37 导出 route=print）：三轮文区全高盒 CSS linear-gradient 在 WKWebView 打印 formatter 面 transparent 段 alpha 丢弃成实黑盖图（306 grid 文区仅文高图可见、只差盒全高+渐变满幅；macOS 打印渐变 transparent 变实色公开缺陷同族），整替渐变载体为同形 alpha PNG data URI 拉伸满盒（图片 alpha 走 PDF SMask，屏面打印同形）；远程封面图打印前原生有界预取内嵌 data URI（子资源竞态/防盗链静默黑框双堵，失败保留原串），落定就绪带图片 ok/fail 账、渲染决策行升 info 带 imgOk/imgBad，导出探针新增叠字红封面真打印链像素判读（pdf_overlay_cover_visible/text_on_cover）。锁 [474] 改判 alpha PNG+CSS 渐变负对照。未验：308 真机叠字 PDF 目视、bridge-export-probe L1 像素项。
 - PDF 叠字三轮根治（2026-12-31 306 真机 route=print 实证 grid 同格仍落图下）：absolute 与 grid 叠放均在 WKWebView 打印 formatter 分片面失效（WebKit 打印 absolute 已知缺陷 bug 268687 同族），整替普通流负边距叠放——文区 aspect-ratio 认 --cl-ratio-eff 与封面同高、margin-top:-100%/ratio-eff 按包含块宽百分比精确上拉与封面同盒，flex 列 justify-end 文案贴底、渐变认下半幅；不认 absolute/grid/:has，HTML/PDF 同一份 CSS，卡高恒封面高。锁 [474] 改判负边距判据+grid/absolute 双负对照。未验：307 真机 PDF 目视。
 - 点击/组字可视区底账三轮根治（2026-12-31 306 真机）：任意点击光标行键盘上方一行可视失效、组字中长超长换行越长越下不自然上推。最后一轮拍 marginBottom=64/adjBottom=98/带底 754（kbTop478），反推捕获式 deviceSafeBottom=343 被入页/键盘过渡拍污染恒驻。底基底整替 UIWindow 安全区现读单源（键盘不污染、无捕获时序，窗缺失回 0 安全侧），决策行加 base 分责；预言带底回 445，点击下方 1 行与组字逐折行上推同账恢复。锁 [472] 改判窗源+捕获污染负对照。未验：307 真机点击靠下行/快速短组字+超长组字+双栏左右栏同轮。
 
