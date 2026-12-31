@@ -222,11 +222,13 @@ extension BridgePluginSectionView {
             ZStack(alignment: .top) {
                 // 分档归栏认模式滚动面内容（骨架
                 // column(for:) 单源）：已装左头部·
-                // 权限、右配置·高级；商店/待装动作
-                // 全入底栏、权限入右栏。底栏认系统
-                // safeAreaInset 悬浮（294 实心栏
-                // 根治）：内容滚入栏下、末卡认
-                // inset 账可滚至栏上完整显形。
+                // 权限、右配置·高级·运行卸载（随
+                // 页面滚动不悬浮，2026-12-31 用户
+                // 裁定）；商店/待装动作入底栏、权
+                // 限入右栏。底栏认系统 safeAreaInset
+                // 悬浮（294 实心栏根治）：内容滚入
+                // 栏下、末卡认 inset 账可滚至栏上
+                // 完整显形。
                 // 窄档单列序不变，未知段留 Diag。
                 // 横屏主从对比（左列表190/300+头部·权限，右预览认目标；窄档单列）。
                 SheetDualColumn(
@@ -253,6 +255,9 @@ extension BridgePluginSectionView {
                     detailActions(target, data, part: .scroll)
                 }
                 .safeAreaInset(edge: .bottom) {
+                    // 已装无悬浮底栏（运行/卸载随
+                    // 滚动），空 inset 不占位。
+                    if detailMode(target) != .installed {
                     detailActions(target, data, part: .bar)
                         .padding(.leading, LandscapeContentEdge
                             .leadingPad(fallback: SubpageTier.sheetPadH))
@@ -260,6 +265,7 @@ extension BridgePluginSectionView {
                             .trailingPad(fallback: SubpageTier.sheetPadH))
                         .padding(.top, 10)
                         .padding(.bottom, 8)
+                    }
                 }
                 detailChrome()
             }
@@ -675,9 +681,11 @@ extension BridgePluginSectionView {
     /// 动作段：子段序认骨架 actions 声明表
     /// 按模式迭代（三期）；容器/安全标记与
     /// 各子段显隐判定仍宿主，行为不变。
-    /// 动作段分面：scroll=配置·高级入右栏/
-    /// 单列滚动，bar=运行卸载/安装/确认入
-    /// 粘性底栏。骨架子段序不变、只分面过滤。
+    /// 动作段分面：scroll=配置·高级·运行
+    /// 卸载入右栏/单列随页面滚动（不悬浮，
+    /// 2026-12-31 用户裁定），bar=商店安装/
+    /// 待装确认入粘性底栏。骨架子段序不变、
+    /// 只分面过滤。
     enum DetailActionPart { case scroll, bar }
     func detailActionKeys(
         _ mode: BridgePluginDetailMode,
@@ -686,8 +694,7 @@ extension BridgePluginSectionView {
         BridgePluginSkeleton
             .actionSubsections(for: mode)
             .filter { decl in
-                let bar = ["actionBar", "primary",
-                           "confirm"]
+                let bar = ["primary", "confirm"]
                     .contains(decl.key)
                 return part == .bar ? bar : !bar
             }
@@ -790,10 +797,11 @@ extension BridgePluginSectionView {
         case "advanced":
             detailAdvanced(item)
         case "actionBar":
-            // 底部动作栏：运行占 7、卸载描边
-            // 胶囊占 3 同行间距 16；安装即生效
-            // 无运行钮时不留多余文本，卸载同宽
-            // 居中（2026-12-31 真机判读）。
+            // 页尾动作行随页面滚动不悬浮：
+            // 运行占 7、卸载描边胶囊占 3 同行
+            // 间距 16；安装即生效无运行钮时不
+            // 留多余文本，卸载同宽居中
+            // （2026-12-31 真机判读）。
             GeometryReader { geo in
                 HStack(spacing: 16) {
                     if item.package.needsManualRun {

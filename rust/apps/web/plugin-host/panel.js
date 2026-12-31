@@ -2156,7 +2156,7 @@
     // 详情段声明表 detailSections
     // skeletonVersion=1，段键序 header/
     // permissions/enableConfig/advanced/
-    // actionBar（运行/卸载同行底部动作栏，
+    // actionBar（运行/卸载同行页尾动作行随滚动，
     // 与 iOS 同键同序）；advanced 子段序
     // commands/ai/triggers/net，各
     // collapsible=true（details 原生）。
@@ -2589,11 +2589,13 @@
         ? configFormHtml(m) : "";
       const enableCard = installedId
         && configHtml ? card(configHtml) : "";
-      // 底部动作栏：运行 flex 7、卸载描边
-      // 胶囊 flex 3 同行间距 16；安装即生效
-      // 无运行钮时不留多余文本，卸载同宽
-      // 居中（2026-12-31 真机判读）。卸载认
-      // 既有 data-remove 接线+确认面。
+      // 页尾动作行随页面滚动不悬浮（右栏
+      // 流内、无 sticky/fixed，2026-12-31
+      // 用户裁定同 iOS）：运行 flex 7、卸载
+      // 描边胶囊 flex 3 同行间距 16；安装即
+      // 生效无运行钮时不留多余文本，卸载同
+      // 宽居中。卸载认既有 data-remove 接线
+      // +确认面。
       const actionBar = installedId
         ? `<div style="display:flex;gap:16px;`
           + `align-items:center`

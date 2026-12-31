@@ -152,7 +152,7 @@ enum BridgePluginSkeleton {
     /// 详情段序：header/permissions/actions；
     /// actions 已装子段 enableConfig/
     /// advanced/actionBar（运行/卸载同行
-    /// 底部动作栏），商店 primary，
+    /// 页尾动作行随滚动），商店 primary，
     /// 待装 confirm；advanced 子段 commands/
     /// ai/triggers/net 皆 collapsible。
     static let detailSections:
