@@ -1,7 +1,7 @@
 // 卡片骨架插件样式 Web 解释器（cardLayout
 // v1/v2，docs/CARD-LAYOUT.md）：解析单点与
 // core card_layout.rs 同口径（version 认 1|2、
-// v2 七令牌缺省回 v1 骨架、未知逐字段降级）；
+// v2 六令牌缺省回 v1 骨架、未知逐字段降级）；
 // DOM 面给 ready 卡挂令牌类，CSS 认类渲染。
 // 无声明/未知令牌回默认骨架逐像素不变。
 (function (global) {
@@ -11,7 +11,7 @@
   var DEFAULT = { layout: "top", coverRatio: "2.4",
     source: "tail", radius: "l", density: "regular",
     tone: "neutral", badgeStyle: "full",
-    badgePosition: "coverTopLeading", disc: "off",
+    badgePosition: "coverTopLeading",
     coverSize: "m", titleLines: 2,
     subtitlePosition: "belowTitle",
     spacing: "regular" };
@@ -26,7 +26,6 @@
       "hidden"],
     badgePosition: ["coverTopLeading",
       "coverBottomLeading", "tail"],
-    disc: ["on", "off"],
     coverSize: ["s", "m", "l"],
     titleLines: [1, 2, 3],
     subtitlePosition: ["belowTitle", "aboveTitle",
@@ -82,7 +81,6 @@
       "lkc-tone-" + t.tone,
       "lkc-badge-style-" + kebab(t.badgeStyle),
       "lkc-badge-pos-" + kebab(t.badgePosition),
-      "lkc-disc-" + t.disc,
       "lkc-cover-size-" + t.coverSize,
       "lkc-title-lines-" + t.titleLines,
       "lkc-subtitle-pos-" + kebab(t.subtitlePosition),
@@ -105,7 +103,7 @@
           ? "musicCard" : "link-card";
         var t = resolve(raw, type, host);
         el.className = el.className
-          .replace(/\blkc-(layout|ratio|source|radius|density|tone|badge-style|badge-pos|disc|cover-size|title-lines|subtitle-pos|spacing)-[\w-]+/g, "")
+          .replace(/\blkc-(layout|ratio|source|radius|density|tone|badge-style|badge-pos|cover-size|title-lines|subtitle-pos|spacing)-[\w-]+/g, "")
           .trim() + " " + classes(t);
         n++;
       });

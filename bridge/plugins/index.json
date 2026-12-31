@@ -1555,16 +1555,16 @@
     {
       "id": "app.moment.official.card-style-square",
       "name": "卡片样式·方图",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
       "description": "音乐卡方图封面、链接卡左缩略横排。只改卡片样式，停用即恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "aiPss9nEqowpUGKuHXhF9M3zg8yquqruqNcV/R8Dn5s=",
+      "publicKey": "DqoEiob0rDnqlfgf2RFhBW+qN8cd9ihpea1jle/TTtI=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-square.mplugin",
-      "sha256": "124be1a4fb09b207430acaa1dfed1df4077e778b860e0e95f44f84ce53f9c03e",
+      "sha256": "ecef049fea1a56a94b89a7f42cb381a4a5fe87e8959f6c9634d620ac7ebf64fe",
       "icon": {
         "symbol": "square.on.square",
         "tint": "create"
@@ -1615,7 +1615,6 @@
             "tone": "platform",
             "badgeStyle": "textOnly",
             "badgePosition": "tail",
-            "disc": "on",
             "coverSize": "l",
             "titleLines": 2,
             "subtitlePosition": "belowTitle",
@@ -1635,7 +1634,6 @@
             "tone": "neutral",
             "badgeStyle": "textOnly",
             "badgePosition": "tail",
-            "disc": "off",
             "coverSize": "m",
             "titleLines": 2,
             "subtitlePosition": "belowTitle",
@@ -1682,16 +1680,16 @@
     {
       "id": "app.moment.official.card-style-classic",
       "name": "卡片样式·经典",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
       "description": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "O6PEBYe7qQgGktuA29eO+nP9XxsLOGIfGFLcIbvGdvY=",
+      "publicKey": "uD0D7Q6Z4t6t5z0w+9wImT8AEioS3Wi8U0JnN72Xn1w=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-classic.mplugin",
-      "sha256": "80975b9404a8d231c1f29919fc360e33d72c5288d6a33c09eae74b0b5ee96019",
+      "sha256": "651ffd928979c355fb984d0a2ca7e1e0dcc4a936d913e7dd4f003b12fe0dc4f5",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
@@ -1737,7 +1735,6 @@
             "tone": "platform",
             "badgeStyle": "compact",
             "badgePosition": "coverTopLeading",
-            "disc": "off",
             "coverSize": "m",
             "titleLines": 2,
             "subtitlePosition": "belowTitle",
@@ -1785,16 +1782,16 @@
     {
       "id": "app.moment.official.card-style-compact",
       "name": "卡片样式·紧凑",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
       "description": "紧凑无封面卡片样式：标题与作者单行区、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "aWnfqgALkn3SjIYwh9hGMO8qLHMGvGcJD1vHbYQ5P/U=",
+      "publicKey": "y2dpgO+u6blpvh3u7kr0ukqO1yDD1FyZsUKaHJFsaIQ=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-compact.mplugin",
-      "sha256": "f3a0b1559ca55d093bd76f3519925477ae56ad253f7a0b7589fe33fd76509f0d",
+      "sha256": "fe3998b27bb1fa603393f338b039043fc490af59cf58bfd5010d879d061b1f84",
       "icon": {
         "symbol": "rectangle.compress.vertical",
         "tint": "create"
@@ -1840,7 +1837,6 @@
             "tone": "neutral",
             "badgeStyle": "hidden",
             "badgePosition": "tail",
-            "disc": "off",
             "coverSize": "s",
             "titleLines": 1,
             "subtitlePosition": "belowTitle",
@@ -1887,16 +1883,16 @@
     {
       "id": "app.moment.official.card-style-overlay",
       "name": "卡片样式·叠字",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
       "description": "封面叠字卡片样式：标题与作者压封面底部、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "KC/hvnBZGiP5WhRDF/4lhZQaKSZB92TS5HKJ3LAnYfw=",
+      "publicKey": "PE/Sv9sQXErwaRWtOXjvFNn6skf5EF+OAw32RpA8pbY=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-overlay.mplugin",
-      "sha256": "da4a1f544e5a5fdd742913042069f62ca8b29833a74d369c5f54ee74fe6afe1e",
+      "sha256": "7c8227e1771066e05f508d06ed54aa218d4878e9be21faeaa6646a15afc028cc",
       "icon": {
         "symbol": "photo.on.rectangle.angled",
         "tint": "create"
@@ -1942,7 +1938,6 @@
             "tone": "dark",
             "badgeStyle": "hidden",
             "badgePosition": "tail",
-            "disc": "off",
             "coverSize": "l",
             "titleLines": 2,
             "subtitlePosition": "belowTitle",
@@ -1989,16 +1984,16 @@
     {
       "id": "app.moment.official.card-style-wide",
       "name": "卡片样式·宽图",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
       "description": "16:9 宽图卡片样式：顶图加文区、来源在文区尾。在插件详情里设为当前样式，停用即回落默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "DYs1BAzC0PeOFpaSoyj6pVJ3qzwKYX1DMMwQ2Ix2qMg=",
+      "publicKey": "kcrr3nFq51SQdLz5cfnlUWxN3RhcRtviDBIlTdFR+mg=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-wide.mplugin",
-      "sha256": "28f007f1c15851a47c6cc5dc6128e3247e4d624f89810ea4a3d872a8b27795e4",
+      "sha256": "9d3ea620d549b393d126c3cb7f5746beed5c10762f33bfe32169e50e3fe77dbb",
       "icon": {
         "symbol": "rectangle.ratio.16.to.9",
         "tint": "create"
@@ -2044,7 +2039,6 @@
             "tone": "neutral",
             "badgeStyle": "textOnly",
             "badgePosition": "tail",
-            "disc": "off",
             "coverSize": "l",
             "titleLines": 2,
             "subtitlePosition": "belowTitle",

@@ -45,13 +45,16 @@ F top+16:9。只认宿主令牌枚举，不带裸颜色/字体/尺寸；深浅�
 ## v2 增词（2026-12-31，version:2）
 
 v1 声明照旧有效，v2 字段全认缺省；v1 声明带 v2 词
-工具严格拒、宿主按版本门忽略不生效。
+工具严格拒、宿主按版本门忽略不生效。封面不叠
+类型图标（来源项已体现，2026-12-31 用户裁定）：
+disc 令牌退役，新声明携 disc 工具严格拒，存量
+声明宿主忽略、不拒包，正文/预览/Web/导出均不
+渲染圆徽章。
 
 | 字段 | 值域 | 缺省 |
 |---|---|---|
 | badgeStyle | full 全形胶囊 / compact 紧凑胶囊 / textOnly 纯文本 / hidden 隐藏 | full |
 | badgePosition | coverTopLeading / coverBottomLeading / tail 文区尾 | coverTopLeading |
-| disc | on / off（封面碟面装饰） | off |
 | coverSize | s / m / l | m |
 | titleLines | 数字 1 / 2 / 3（字符串拒） | 2 |
 | subtitlePosition | belowTitle / aboveTitle / hidden | belowTitle |
@@ -74,7 +77,7 @@ badgeStyle textOnly，与来源位同账不双轨。
   宿主宽容降级：坏声明/未知令牌逐字段回默认骨架，
   永不拒包不白屏。
 - conformance 向量：`bridge/contract/card-layout-vectors.json`
-  （v2 向量集 21 格：v2 七词全值域+未知降级+
+  （v2 向量集 21 格：v2 六词全值域+未知降级+
   v1 兼容+版本门），`conformance.mjs` 宿主宽容
   参考解析与工具严格面同判，iOS/Web 宿主同向量。
 
@@ -99,11 +102,16 @@ C/D 隐藏。锁 [450] 锁覆盖与来源位。
 左上/coverSize m/titleLines 2/spacing compact；
 紧凑 badgeStyle hidden/titleLines 1/coverSize s/
 spacing compact；叠字 hidden/coverSize l/spacing
-regular；方图音乐 disc on/coverSize l/spacing
-compact、链接 disc off/coverSize m/spacing
+regular；方图音乐 coverSize l/spacing
+compact、链接 coverSize m/spacing
 regular（两变体均 textOnly+tail）；宽图
 textOnly+tail/coverSize l/spacing roomy。默认
 骨架 A 无件不变。各件新钥重签、私钥丢弃，
 索引 version/sha256/publicKey/updatedAt 同步；
 换钥更新须全量确认、不沿用旧授权静默更新。
 真机安装待宿主 v2 解释器汇合后验。
+
+2026-12-31 disc 退役：五件升 1.1.1 去 disc
+声明、新钥重签、索引同步（47 件不变，换钥
+更新须全量确认）；插件预览与正文同去封面
+圆徽章，来源胶囊/尾行不变。

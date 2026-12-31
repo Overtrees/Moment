@@ -1,6 +1,6 @@
 //! 卡片样式域名族匹配解析单点（cardLayout
 //! v1/v2 二期，docs/CARD-LAYOUT-HOSTS.md）：
-//! version 认 1|2、v2 七令牌缺省回 v1 骨架
+//! version 认 1|2、v2 六令牌缺省回 v1 骨架
 //! （与 core card_layout.rs 同口径）；纯数据声明
 //! 的 apply 命中与优先级裁定，iOS
 //! MomentCardLayoutHosts.swift / Web JS
@@ -136,7 +136,6 @@ pub struct CardLayoutTokens {
     pub tone: &'static str,
     pub badge_style: &'static str,
     pub badge_position: &'static str,
-    pub disc: &'static str,
     pub cover_size: &'static str,
     pub title_lines: u8,
     pub subtitle_position: &'static str,
@@ -150,7 +149,7 @@ impl Default for CardLayoutTokens {
                density: "regular", tone: "neutral",
                badge_style: "full",
                badge_position: "coverTopLeading",
-               disc: "off", cover_size: "m",
+               cover_size: "m",
                title_lines: 2,
                subtitle_position: "belowTitle",
                spacing: "regular" }
@@ -285,9 +284,6 @@ fn tokens_of(v: &Value, version: f64)
                   "coverBottomLeading", "tail"],
                 d.badge_position)
         } else { d.badge_position },
-        disc: if v2 {
-            pick(v, "disc", &["on", "off"], d.disc)
-        } else { d.disc },
         cover_size: if v2 { pick(v, "coverSize",
             &["s", "m", "l"], d.cover_size)
         } else { d.cover_size },
@@ -506,12 +502,12 @@ mod tests {
                  "layout": "row"}]}})];
         assert!(resolve(&bad, "musicCard", None,
             Some("y.qq.com")).is_none());
-        // v2 声明参选、七令牌解析；未知值逐字段
+        // v2 声明参选、六令牌解析；未知值逐字段
         // 降级；version 3 不参选（负对照）。
         let v2 = vec![serde_json::json!({
             "cardLayout": {"version": 2, "variants": [
                 {"layout": "row", "badgeStyle": "hidden",
-                 "badgePosition": "tail", "disc": "on",
+                 "badgePosition": "tail",
                  "coverSize": "l", "titleLines": 3,
                  "subtitlePosition": "aboveTitle",
                  "spacing": "compact"}]}})];
@@ -519,27 +515,20 @@ mod tests {
             Some("y.qq.com")).unwrap();
         assert_eq!(m.tokens.badge_style, "hidden");
         assert_eq!(m.tokens.badge_position, "tail");
-        assert_eq!(m.tokens.disc, "on");
         assert_eq!(m.tokens.cover_size, "l");
         assert_eq!(m.tokens.title_lines, 3);
         assert_eq!(m.tokens.subtitle_position,
                    "aboveTitle");
         assert_eq!(m.tokens.spacing, "compact");
-        // disc 缺省 off：v1 携 disc:on 忽略、
-        // v2 未声明回 off（向量同口径）。
-        for raw in [
-            serde_json::json!({"version": 1, "variants": [
-                {"layout": "row", "disc": "on"}]}),
-            serde_json::json!({"version": 2, "variants": [
-                {"layout": "row"}]}),
-        ] {
-            let plugins = vec![serde_json::json!({
-                "cardLayout": raw})];
-            let m = resolve(&plugins, "musicCard", None,
-                Some("y.qq.com")).unwrap();
-            assert_eq!(m.tokens.disc, "off");
-        }
-        assert_eq!(CardLayoutTokens::default().disc, "off");
+        // 存量 disc:on 退役忽略：声明仍参选、
+        // 其余令牌照常解析（负对照）。
+        let legacy = vec![serde_json::json!({
+            "cardLayout": {"version": 2, "variants": [
+                {"layout": "row", "disc": "on"}]}})];
+        let m = resolve(&legacy, "musicCard", None,
+            Some("y.qq.com")).unwrap();
+        assert_eq!(m.tokens.layout, "row");
+        assert_eq!(m.tokens.cover_size, "m");
         let v3 = vec![serde_json::json!({
             "cardLayout": {"version": 3, "variants": [
                 {"layout": "row"}]}})];
@@ -548,7 +537,7 @@ mod tests {
         // 生效声明认 v2（选择键所指件）。
         let installed = r#"{"a.style":{"enabled":true,
           "manifest":{"id":"a.style","cardLayout":
-          {"version":2,"variants":[{"disc":"on"}]}}}}"#;
+          {"version":2,"variants":[{"layout":"row"}]}}}}"#;
         assert!(effective_declaration(
             installed, Some("a.style")).is_some());
     }

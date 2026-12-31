@@ -8,6 +8,7 @@
 // 预览声明同认），本文件持正文/预览共用
 // 胶囊/圆徽章/文区组件，两面不再各绘一份。
 import Combine
+// 胶囊/文区组件，两面不再各绘一份。
 import Foundation
 import SwiftUI
 
@@ -148,18 +149,15 @@ struct CardSourceBadgeView: View {
     }
 }
 
-/// 封面叠层共用组件：圆徽章与来源胶囊认
-/// 几何落位/避让同绘（正文与预览同认，不再
-/// 各持一份坐标）。圆徽章认系统玻璃圆面
-/// glassCircleBadge、图标 T.textMain 随深浅
-/// 翻转（对比认徽章不认照片亮部），装饰性
-/// 无障碍隐藏；叠层不自成命中目标，整卡
-/// 点按穿透（命中区不变量）。
+/// 封面叠层共用组件：只绘来源胶囊认几何
+/// 落位（正文与预览同认，不再各持一份
+/// 坐标）；封面不叠类型图标，来源项已体现
+/// （2026-12-31 用户裁定）。叠层不自成命中
+/// 目标，整卡点按穿透（命中区不变量）。
 struct CardCoverOverlayView: View {
     let geometry: CardLayoutGeometry
     let sourceText: String
     let sourceIcon: String
-    let discIcon: String
     let badgeTextSize: CGFloat
     let badgeIconSize: CGFloat
 
@@ -168,31 +166,6 @@ struct CardCoverOverlayView: View {
             let w = geo.size.width
             let h = geo.size.height
             ZStack(alignment: .topLeading) {
-                if geometry.discVisible(
-                    coverWidth: w, coverHeight: h,
-                    hasCover: true) {
-                    let d = geometry.discDiameter(
-                        coverWidth: w, coverHeight: h)
-                    Image(systemName: discIcon)
-                        .font(FontFactory.font(
-                            size: d / 2,
-                            weight: .bold))
-                        .foregroundStyle(T.textMain)
-                        .frame(width: d, height: d)
-                        .glassCircleBadge()
-                        .shadow(color: .black
-                                    .opacity(0.18),
-                                radius: 5, y: 3)
-                        .accessibilityHidden(true)
-                        .padding(geometry.discInset)
-                        .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity,
-                            alignment: geometry
-                                .discBottom
-                                ? .bottomLeading
-                                : .topLeading)
-                }
                 if geometry.sourcePlacement(
                     hasCover: true) == .coverCapsule {
                     CardSourceBadgeView(

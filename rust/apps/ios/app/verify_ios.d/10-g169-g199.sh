@@ -1534,10 +1534,11 @@ _outlet_want = {
     "MomentBridgePluginAIUI.swift": 1, "MomentBridgePluginCommands.swift": 3,
     "MomentBridgePluginConfigForm.swift": 7, "MomentBridgePluginTriggerUI.swift": 2,
     "MomentCardBlockView.swift": 2,  # 改判血统（2026-12-31 v2 几何单点）：标题粗体出口随文区组件迁 MomentCardLayout 共用单点，旁路零判据不变
-    "MomentCardLayout.swift": 4,  # 改判血统（2026-12-31 v2+FW94两档）：文区标题+圆徽章图标+来源胶囊图标/文本（semibold 改 bold）四粗体出口入册（正文/预览同认一份）
+    "MomentCardLayout.swift": 3,  # 改判血统（2026-12-31 disc退役）：圆徽章图标粗体出口随封面叠加图标删除，余文区标题+来源胶囊图标/文本三出口（正文/预览同认一份）
     "MomentDiagView.swift": 12,  # 诊断分类/导出行粗体+2（2026-12-27 改判；此前条目被行尾注释吞没致 KeyError，逗号/换行修复）
     "MomentCardStyleSettings.swift": 4,  # 改判血统（2026-12-31 v2 几何单点）：预览标题/圆徽章粗体出口随共用组件迁 MomentCardLayout，余段题/设为当前/恢复默认/变体行题四出口；旁路零判据不变
     "MomentExportThemeSettings.swift": 4,  # exportTheme 详情段题/设为当前/恢复默认/预览题四粗体出口（2026-12-31 入册）；旁路零判据不变
+    "MomentCardStyleSettings.swift": 4,  # 改判血统（2026-12-31 v2 几何单点）：预览标题粗体出口随共用组件迁 MomentCardLayout，余段题/设为当前/恢复默认/变体行题四出口；旁路零判据不变
     "MomentEditorBlockRow.swift": 1, "MomentEditorHeader.swift": 2,
     "MomentEditorHeaderCapsule.swift": 1, "MomentEditorMenus.swift": 8,
     "MomentEditorViewContent.swift": 2, "MomentEditorViewPanels.swift": 11,

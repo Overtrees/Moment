@@ -4,7 +4,7 @@
 // 数据，无选择/停用/卸载/坏声明回默认骨架。本文件认令牌
 // 值域、归一与回落派生，并持正文/预览共用几何单点
 // CardLayoutGeometry（纯量派生、不引 SwiftUI，正文与
-// 预览两面同认，不再各绘一份）；胶囊/圆徽章/文区组件
+// 预览两面同认，不再各绘一份）；胶囊/文区组件
 // 在 MomentCardLayout.swift 同认本几何。
 // 选择键双端同字面单源：Web plugin-host/card-style.js
 // SELECTION_KEY 逐字同值，改键须双端同改并过 [438] 锁。
@@ -13,7 +13,7 @@ import Foundation
 
 /// 已归一的样式变体令牌（未知令牌逐字段回缺省，
 /// conformance 向量 unknown-token-degrades-field）。
-/// v2 令牌（badgeStyle/badgePosition/disc/
+/// v2 令牌（badgeStyle/badgePosition/
 /// coverSize/titleLines/subtitlePosition/spacing）
 /// 只认 version=2 声明，v1 声明逐字兼容（v1 变体
 /// 携 v2 字段恒忽略、回缺省）；未知 version 整表
@@ -34,7 +34,7 @@ struct CardStyleVariant: Equatable {
     /// 非胶囊不受影响，全隐来源认
     /// source=hidden）。只认胶囊面
     /// （source=badge），小封面宿主封顶 compact
-    /// 且隐图标圆点（装不下且避让圆徽章）。
+    /// 且隐图标圆点（装不下长来源名）。
     var badgeStyle: String = "full"
     /// 胶囊位：coverTopLeading /
     /// coverBottomLeading / tail（文区尾胶囊），
@@ -42,12 +42,6 @@ struct CardStyleVariant: Equatable {
     /// source=badge 的落位，source=tail 恒
     /// 文区尾行、source=hidden 恒隐。
     var badgePosition: String = "coverTopLeading"
-    /// 封面圆徽章开关 on/off（缺省 off，
-    /// 与 docs/向量/Web/core 同表）。正文
-    /// 只认 v2 disc:on（v1/默认骨架正文
-    /// 逐像素不变、无圆徽章），预览 v1
-    /// 恒显保逐像素、v2 认 disc:on。
-    var disc: String = "off"
     /// 封面档 s/m/l（缺省 m 现值）：row 认
     /// 缩略宽档（正文 64/96/128、预览
     /// 48/64/80），顶图/叠字认整宽比例缩放
@@ -253,8 +247,6 @@ struct CardStyleDeclaration: Equatable {
                 ["coverTopLeading",
                  "coverBottomLeading", "tail"],
                 out.badgePosition)
-            out.disc = pick(v, "disc",
-                ["on", "off"], out.disc)
             out.coverSize = pick(v, "coverSize",
                 ["s", "m", "l"], out.coverSize)
             out.titleLines = titleLines(v)
@@ -468,19 +460,17 @@ struct CardStyleSample: Equatable {
 
 // ── 正文/预览共用几何单点（cardLayout v2）──
 // 两面只供面别（body/preview）与封面实测尺寸，
-// 圆角/体垫/元素间距/封面档/胶囊形态与落位/
-// 圆徽章尺寸与避让全认本派生，不再各持一份。
-// 宿主不变量在此收口：不重叠（胶囊避让圆徽章、
-// 圆徽章让位胶囊、overlay 底部胶囊强制顶部避
-// 文区）、单行截断（胶囊宽上限认封面实测宽）、
-// 对比度下限（胶囊恒白字深底、形态只改构成
-// 不改色）、命中区（整卡点按、胶囊/圆徽章
-// 不自成目标）、无障碍（圆徽章装饰隐藏、
-// 来源文本恒可读）。
+// 圆角/体垫/元素间距/封面档/胶囊形态与落位
+// 全认本派生，不再各持一份。封面不叠类型
+// 图标（来源项已体现，2026-12-31 用户裁定）。
+// 宿主不变量在此收口：不重叠（overlay 底部
+// 胶囊强制顶部避文区）、单行截断（胶囊宽
+// 上限认封面实测宽）、对比度下限（胶囊恒
+// 白字深底、形态只改构成不改色）、命中区
+// （整卡点按、胶囊不自成目标）、无障碍
+// （来源文本恒可读）。
 
-/// 呈现面别：只影响 row 封面档位基准与
-/// 圆徽章门（预览 v1 恒显/正文认 v2
-/// disc:on，见 disc 令牌注）。
+/// 呈现面别：只影响 row 封面档位基准。
 enum CardLayoutFace: Equatable {
     case body
     case preview
@@ -667,7 +657,7 @@ struct CardLayoutGeometry: Equatable {
 
     /// 胶囊有效形态：小封面（宽 <160，含 row
     /// 全档）宿主封顶 compact（全形装不下长
-    /// 来源名且须避让圆徽章，认小封面现行
+    /// 来源名，认小封面现行
     /// 紧凑档）；尾胶囊无封顶。
     func badgeStyle(coverWidth: CGFloat?)
         -> String {
@@ -677,8 +667,8 @@ struct CardLayoutGeometry: Equatable {
         return variant.badgeStyle
     }
     /// 胶囊图标圆点构成：full/compact 显，
-    /// textOnly 隐；小封面恒隐（圆徽章已表
-    /// 类型、不重复且避让，宿主不变量）。
+    /// textOnly 隐；小封面恒隐（装不下长
+    /// 来源名，宿主不变量）。
     func badgeShowsIcon(coverWidth: CGFloat?)
         -> Bool {
         if let coverWidth, coverWidth < 160 {
@@ -716,82 +706,15 @@ struct CardLayoutGeometry: Equatable {
                    max(2, (coverHeight - h) / 2))
     }
 
-    /// 圆徽章请求态：预览 v1 恒显（保预览
-    /// 逐像素，disc 缺省 off 不关它），其余
-    /// 只认 v2 disc:on（正文 v1/默认骨架与
-    /// v2 未声明 disc 恒隐，保正文逐像素）。
-    var discRequested: Bool {
-        (face == .preview
-            && variant.version < 2)
-            || (variant.version >= 2
-                && variant.disc == "on")
-    }
-    /// 圆徽章贴底：row 小封面左下（避顶部
-    /// 胶囊），其余左上（预览现值）。
-    var discBottom: Bool { variant.layout == "row" }
-    var discInset: CGFloat {
-        variant.layout == "row" ? 5 : 10
-    }
-    /// 圆徽章直径：row 认 28 且不超封面短边
-    /// 44%，大封面 clamp(36, 封面宽 16%, 56)
-    /// （预览现值）。
-    func discDiameter(coverWidth: CGFloat,
-                      coverHeight: CGFloat)
-        -> CGFloat {
-        if variant.layout == "row" {
-            return min(28, min(coverWidth,
-                               coverHeight) * 0.44)
-        }
-        return min(max(coverWidth * 0.16, 36), 56)
-    }
-    /// 圆徽章可见：请求态且封面在位、尺寸够，
-    /// 且与封面胶囊不重叠——同侧须横向留够
-    /// 胶囊最小宽 40，异侧须纵向分离；不够
-    /// 时装饰圆徽章让位来源胶囊（不重叠
-    /// 不变量优先于 disc=on）。
-    func discVisible(coverWidth: CGFloat,
-                     coverHeight: CGFloat,
-                     hasCover: Bool) -> Bool {
-        guard discRequested, hasCover,
-              coverWidth >= 44, coverHeight >= 36
-        else { return false }
-        let d = discDiameter(
-            coverWidth: coverWidth,
-            coverHeight: coverHeight)
-        guard d >= 16 else { return false }
-        guard sourcePlacement(hasCover: true)
-                == .coverCapsule
-        else { return true }
-        let inset = badgeInset(
-            coverWidth: coverWidth)
-        if discBottom == badgeBottom {
-            return discInset + d + 6 + 40 + inset
-                <= coverWidth
-        }
-        let bh = badgeHeight(
-            style: badgeStyle(
-                coverWidth: coverWidth))
-        return discInset + d + 4 + inset + bh
-            <= coverHeight
-    }
-    /// 胶囊左距：与圆徽章同角时右移避让
-    /// （圆徽章边距+直径+6），否则认边距档。
+    /// 胶囊左距认边距档（封面无叠加图标
+    /// 避让，来源项已体现类型）。
     func badgeLeadingInset(coverWidth: CGFloat,
                            coverHeight: CGFloat)
         -> CGFloat {
-        if discVisible(coverWidth: coverWidth,
-                       coverHeight: coverHeight,
-                       hasCover: true),
-           discBottom == badgeBottom {
-            return discInset
-                + discDiameter(
-                    coverWidth: coverWidth,
-                    coverHeight: coverHeight) + 6
-        }
-        return badgeInset(coverWidth: coverWidth)
+        badgeInset(coverWidth: coverWidth)
     }
     /// 胶囊宽上限：封面宽减左距与右距，单行
-    /// 截断不溢出、不挤压圆徽章。
+    /// 截断不溢出。
     func badgeMaxWidth(coverWidth: CGFloat,
                        coverHeight: CGFloat)
         -> CGFloat {

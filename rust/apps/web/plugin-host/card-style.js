@@ -1,5 +1,5 @@
 // ── 卡片样式选择（cardLayout v1/v2 二期，Web）──
-// version 认 1|2、v2 七令牌缺省回 v1 骨架
+// version 认 1|2、v2 六令牌缺省回 v1 骨架
 // （与 core card_layout.rs 同口径）。
 // 选择归样式插件详情宿主注入段（panel.js），
 // 扩展面无独立行/子页。
@@ -19,12 +19,11 @@
     layout: "top", coverRatio: "2.4", source: "tail",
     radius: "l", density: "regular", tone: "neutral",
     badgeStyle: "full",
-    badgePosition: "coverTopLeading", disc: "off",
+    badgePosition: "coverTopLeading",
     coverSize: "m", titleLines: 2,
     subtitlePosition: "belowTitle",
     spacing: "regular",
-    // 声明版本（默认骨架认 1，同 iOS fallback）：
-    // 预览圆徽章 v1 恒显保逐像素，见 previewHtml。
+    // 声明版本（默认骨架认 1，同 iOS fallback）。
     version: 1,
     cardTypes: [], hosts: [],
   });
@@ -112,11 +111,6 @@
           ["coverTopLeading", "coverBottomLeading",
             "tail"], "coverTopLeading")
           : "coverTopLeading",
-        // disc 缺省 off（正文现无圆徽章、v2
-        // disc:on 才加）；v1 携 disc 忽略回 off，
-        // 预览恒显认 version 门（previewHtml）。
-        disc: v2 ? pick(v, "disc", ["on", "off"], "off")
-          : "off",
         coverSize: v2 ? pick(v, "coverSize",
           ["s", "m", "l"], "m") : "m",
         // titleLines 数字 1/2/3、缺省 2 认现行
@@ -247,7 +241,7 @@
   // 预览卡 HTML：几何映射与 iOS CardStylePreviewCard
   // 同表（radius s14/m22/l32、density 8/12/16）。
   // 颜色认宿主 CSS 变量随深浅，tone=dark 例外。
-  // v2 同步：badgeStyle/Position、disc、
+  // v2 同步：badgeStyle/Position、
   // coverSize（只认 row 48/64/80，顶图认整宽
   // 比例）、titleLines clamp、subtitlePosition
   // 序/隐、spacing gap；缺省全回现行预览形
@@ -274,14 +268,13 @@
     const fg = dark ? "#fff" : "var(--text-main,#1a1a1a)";
     const sub = dark ? "rgba(255,255,255,.75)"
       : "var(--text-secondary,#626267)";
-    // 来源角标恒右上，与类型徽章对角不撞
-    // 位（与 iOS 预览同表）：64 小封面认
-    // 紧凑档纯文本（圆徽章已表类型），
-    // inset 4、左右 7/上下 4、定高 22，
-    // nowrap 单行截断不换行、宽上限封面
-    // 减 8，纵向避让左下圆徽章；大封面
+    // 来源角标恒右上（与 iOS 预览同表；
+    // 封面不叠类型图标，来源项已体现）：
+    // 64 小封面认紧凑档纯文本，inset 4、
+    // 左右 7/上下 4、定高 22，nowrap 单行
+    // 截断不换行、宽上限封面减 8；大封面
     // inset 8、左右 10/上下 5、定高 24，
-    // 宽上限避让左上圆徽章。底衬深玻璃
+    // 宽上限封面减 16。底衬深玻璃
     // .55+描边投影与正文同值。
     // v2：badgeStyle hidden 隐、badgePosition
     // tail 回文区尾（text 段渲染胶囊）、
@@ -303,7 +296,7 @@
           right:${small ? 4 : 8}px;
           max-width:${small
             ? "calc(100% - 8px)"
-            : "calc(100% - 96px)"};
+            : "calc(100% - 16px)"};
           height:${variant.badgeStyle === "full"
             ? (small ? 22 : 24) : 22}px;
           box-sizing:border-box;white-space:nowrap;
@@ -325,25 +318,12 @@
     // 原色、solid 叠平台色洗，深色压暗认
     // mn-card-cover 类（panel 样式表），
     // 不用简单纯色；图缺失时平台渐变垫底。
-    // 类型图标认玻璃圆徽章（mn-card-cover-disc
-    // 类认 glass-control 令牌随深浅/降低透明
-    // 度翻转，非正方形包裹）：大封面左上
-    // inset 10、直径 clamp(36px,封面宽 16%,
-    // 56px)、图标直径 50%；row 64 小封面
-    // 自适应档左下 inset 5、直径 28、图标 14
-    // （来源角标右上纵向错开）。几何与 iOS
-    // CardStylePreviewCard.cover 同表。
+    // 封面不叠类型图标（来源项已体现，
+    // 2026-12-31 用户裁定，同 iOS 预览）。
     const coverBg = `linear-gradient(135deg,`
       + `${platform},${platform}8c)`;
     const photo = COVER_PHOTO[sample.cardType]
       || COVER_PHOTO["link-card"];
-    const glyph = sample.cardType === "musicCard"
-      ? `<svg viewBox="0 0 24 24" width="50%" height="50%"
-          fill="currentColor"><path d="M9 18.6A3.4 3.4 0 1 1 5.6 15.2c.5 0 .98.12 1.4.33V5.2l11-2v11.4a3.4 3.4 0 1 1-2-3.07V6.15L9 7.55z"/></svg>`
-      : `<svg viewBox="0 0 24 24" width="50%" height="50%"
-          fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
-          <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>`;
     const cover = (extra, small) =>
       `<div style="position:relative;overflow:hidden;
         ${extra};background:${coverBg}" aria-hidden="true">`
@@ -354,17 +334,6 @@
         ? `<span style="position:absolute;inset:0;
             background:${platform};opacity:.28"></span>`
         : "")
-      // 预览圆徽章：v1 声明恒显保逐像素
-      // （disc 令牌缺省 off 只认正文/导出面），
-      // v2 认 disc:on 才显（同 iOS 预览面门）。
-      + (!(variant.version === 1
-            || variant.disc === "on") ? ""
-        : `<span class="mn-card-cover-disc" style="position:absolute;
-          ${small
-            ? "left:5px;bottom:5px;width:28px;height:28px"
-            : "left:10px;top:10px;width:clamp(36px,16%,56px);"
-              + "aspect-ratio:1"}">`
-          + glyph + `</span>`)
       + badge(small) + `</div>`;
     const titleHtml =
       `<div style="font-size:15px;font-weight:700;

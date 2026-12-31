@@ -464,3 +464,9 @@ manifest.blockLayout、签名 blockL 段绑定
 签名、私钥丢弃；宿主解释器汇合前旧宿主
 不认 blockL 段将验签失败（不降级放行），
 真机安装待汇合后验。
+2026-12-31 disc 退役：五件样式件去 disc
+声明统一升 1.1.1（封面不叠类型图标，来源
+项已体现），逐件新钥重签、私钥丢弃，索引
+version/sha256/publicKey/cardLayout 镜像与
+updatedAt 同步（47 件不变）；换钥更新须
+全量确认。插件预览与正文同去圆徽章。

@@ -1,6 +1,6 @@
 // ── 卡片样式域名族匹配解析单点（cardLayout
 // v1/v2 二期，docs/CARD-LAYOUT-HOSTS.md）：
-// version 认 1|2、v2 七令牌缺省回 v1 骨架
+// version 认 1|2、v2 六令牌缺省回 v1 骨架
 // （与 core card_layout.rs 同口径）；纯数据声明
 // 的 apply 命中与优先级裁定，iOS
 // MomentCardLayoutHosts.swift / Web Rust
@@ -22,7 +22,7 @@
     source: "tail", radius: "l",
     density: "regular", tone: "neutral",
     badgeStyle: "full",
-    badgePosition: "coverTopLeading", disc: "off",
+    badgePosition: "coverTopLeading",
     coverSize: "m", titleLines: 2,
     subtitlePosition: "belowTitle",
     spacing: "regular",
@@ -38,7 +38,6 @@
       "hidden"],
     badgePosition: ["coverTopLeading",
       "coverBottomLeading", "tail"],
-    disc: ["on", "off"],
     coverSize: ["s", "m", "l"],
     titleLines: [1, 2, 3],
     subtitlePosition: ["belowTitle", "aboveTitle",
