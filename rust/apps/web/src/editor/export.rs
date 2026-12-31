@@ -1109,6 +1109,16 @@ fn card_layouts_from_installed(installed_json: &str) -> String {
 }
 
 fn active_card_layouts_json() -> String {
+    // 宿主 localStorage 只在 wasm 面存在：原生
+    // cargo test 走此纯导出链时 web_sys::window
+    // 触 js-sys imported statics 必 panic 并毒化
+    // LazyCell 连带同进程后续卡测（CI f492 两红
+    // 根因）。非 wasm 回默认骨架，与缺失/坏账同形。
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        return "[]".to_string();
+    }
+    #[cfg(target_arch = "wasm32")]
     web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
         .and_then(|st| {
@@ -1643,6 +1653,11 @@ pub(crate) fn manifest_att_names(
 /// 编辑面板与多选面板同源读写；缺省/非法回关。
 pub(crate) fn load_export_image_options(
 ) -> moment_core::ExportImageOptions {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        return moment_core::ExportImageOptions::default();
+    }
+    #[cfg(target_arch = "wasm32")]
     web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
         .and_then(|st| {
@@ -1655,6 +1670,9 @@ pub(crate) fn load_export_image_options(
 pub(crate) fn store_export_image_options(
     opts: moment_core::ExportImageOptions,
 ) {
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = opts;
+    #[cfg(target_arch = "wasm32")]
     if let Some(st) = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
     {
