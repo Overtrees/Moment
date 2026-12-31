@@ -842,13 +842,66 @@ fn launch(
                 .unwrap_or_default(),
             locked),
     };
+    // 首点即时反馈 + 防重入（2026-12-31 双路实证
+    // 首点延迟/未跳转、次点才进）：旧链先生成全库
+    // 快照、再串行 fetch 19 脚本（约 870KB）才挂
+    // 面板，首点全程无任何呈现。现点击同步段即挂
+    // 加载壳（同 id，openPanel 挂载时整替），脚本
+    // 并行 fetch 后按声明序 eval，快照生成与脚本
+    // 加载并发（见 spawn 内）；在飞重入直接拒，
+    // 不叠开两轮 bootstrap。
+    let mut shell_eval = if command.is_none() {
+        let title = serde_json::to_string(
+            &crate::i18n::t("settings.extensions"))
+            .unwrap_or_default();
+        let loading = serde_json::to_string(
+            &crate::i18n::t("media.loading"))
+            .unwrap_or_default();
+        Some(document::eval(&format!(
+            "if (window.__mnPanelLaunching \
+               || document.getElementById('mn-plugin-panel')) \
+               {{ dioxus.send(0); }} else {{ \
+               window.__mnPanelLaunching = true; \
+               const root = document.createElement('div'); \
+               root.id = 'mn-plugin-panel'; \
+               root.setAttribute('role', 'dialog'); \
+               root.setAttribute('aria-busy', 'true'); \
+               root.dataset.mnLoading = '1'; \
+               root.style.cssText = 'position:fixed;inset:0;' \
+                 + 'z-index:var(--z-plugin-panel);' \
+                 + 'background:var(--mn-root-bg,var(--primary-bg));' \
+                 + 'display:flex;flex-direction:column;' \
+                 + 'align-items:center;justify-content:center;' \
+                 + 'gap:12px;color:var(--glass-label-color);'; \
+               const titleEl = document.createElement('div'); \
+               titleEl.textContent = {title}; \
+               titleEl.style.cssText = 'font-size:16px;' \
+                 + 'font-weight:var(--font-weight-bold);'; \
+               const loadEl = document.createElement('div'); \
+               loadEl.textContent = {loading}; \
+               loadEl.style.cssText = 'font-size:13px;'; \
+               root.append(titleEl, loadEl); \
+               document.body.appendChild(root); \
+               dioxus.send(1); }}"
+        )))
+    } else {
+        None
+    };
     spawn(async move {
-        let snapshot = snapshot_json(&data.read().clone()).await;
+        if let Some(ev) = shell_eval.as_mut() {
+            if ev.recv::<i64>().await.unwrap_or(0) == 0 {
+                diag::log("PLUGIN",
+                    "panel open deduped in-flight src=plugin");
+                return;
+            }
+        }
         let script = format!(
             r#"(async () => {{
+              window.__mnLaunchSnapshot = new Promise(
+                (r) => {{ window.__mnLaunchSnapshotResolve = r; }});
               try {{
                 if (!window.MomentPluginHost) {{
-                  for (const name of ['plugin-share.js',
+                  const names = ['plugin-share.js',
                       'plugin-config.js',
                       'plugin-card-layout-hosts.js',
                       'plugin-net.js',
@@ -866,11 +919,11 @@ fn launch(
                       'plugin-icon-pack.js',
                       'plugin-block-layout.js',
                       'plugin-panel.js',
-                      'plugin-relay-client.js']) {{
-                    const code = await (await fetch(
-                      './' + name)).text();
-                    (0, eval)(code);
-                  }}
+                      'plugin-relay-client.js'];
+                  const codes = await Promise.all(names.map(
+                    async (name) => await (await fetch(
+                      './' + name)).text()));
+                  for (const code of codes) (0, eval)(code);
                   dioxus.send({{type:'log',
                     msg:'panel scripts loaded'}});
                 }}
@@ -918,20 +971,35 @@ fn launch(
                 }}
                 dioxus.send({{type:'log',
                   msg:'panel bootstrap dispatch'}});
+                const snapshot =
+                  await window.__mnLaunchSnapshot;
                 {entry}({{
-                  snapshot: {snapshot},
+                  snapshot,
                   lang: {lang:?},
                   send: (m) => dioxus.send(m){cmd_args},
                 }});
               }} catch (e) {{
+                const shell = document
+                  .getElementById('mn-plugin-panel');
+                if (shell && shell.dataset.mnLoading)
+                  shell.remove();
                 dioxus.send({{type:'log',
                   msg:'panel load failed '
                     + (e && e.message || e)}});
                 dioxus.send({{type:'closed'}});
+              }} finally {{
+                window.__mnPanelLaunching = false;
               }}
             }})();"#
         );
+        // 脚本加载与快照生成并发：eval 创建即起 fetch，
+        // 快照随后生成并 resolve 注入，不再串行排队。
         let mut eval = document::eval(&script);
+        let snapshot = snapshot_json(&data.read().clone()).await;
+        let _ = document::eval(&format!(
+            "window.__mnLaunchSnapshotResolve({snapshot}); \
+             dioxus.send(null);"
+        ));
         loop {
             let Ok(msg) = eval.recv::<serde_json::Value>().await
             else { break };

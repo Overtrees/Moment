@@ -418,7 +418,6 @@
   "export.pdf_detail": "Fixed layout, for print and archive",
   "export.pdf_note": "PDF opens the browser print dialog, where you can save it as a PDF file.",
   "export.pdf_file_note": "A PDF file will be generated; save or print it via Share.",
-  "export.pdf_blocked": "The browser blocked the PDF export window. Allow pop-ups and try again.",
   "export.pdf_failed": "PDF export failed. Please try again.",
   "export.title": "Export Note",
   "export.card": "Content card",

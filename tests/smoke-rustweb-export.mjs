@@ -224,32 +224,23 @@ for (const format of ['pdf', 'markdown', 'html']) {
       for (const r of recs) for (const n of r.addedNodes) {
         if (n && n.tagName === 'A' && n.getAttribute('download')) window.__dlNames.push(n.getAttribute('download'));
         if (n && n.querySelectorAll) n.querySelectorAll('a[download]').forEach(a => window.__dlNames.push(a.getAttribute('download')));
+        // PDF 认同页 iframe 打印（2026-12-31 根治）：
+        // 帧挂载即截 print，捕获帧文档供断言。
+        if (n && n.id === 'mn-print-frame') {
+          window.__seq.push('frame');
+          n.contentWindow.print = () => {
+            window.__seq.push('print');
+            window.__exportHtml = n.contentDocument.documentElement.outerHTML;
+          };
+        }
       }
     });
     mo.observe(document, { childList: true, subtree: true });
     const oc = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (b) => { try { window.__blobs.push(b); } catch (e) {} return oc(b); };
-    window.open = () => {
-      window.__seq.push('open');
-      return {
-        closed: false,
-        focus() {},
-        requestAnimationFrame(cb) { return setTimeout(cb, 16); },
-        addEventListener() {},
-        innerWidth: 816,
-        print() { window.__seq.push('print'); },
-        document: {
-          open() { window.__seq.push('doc.open'); },
-          write(s) { window.__seq.push('write'); window.__exportHtml = s; },
-          close() { window.__seq.push('doc.close'); },
-          images: [],
-          querySelectorAll() { return []; },
-          createElement() { return { style: {}, className: '', textContent: '', offsetHeight: 100, appendChild() {} }; },
-          body: { firstChild: null, style: {}, appendChild() {} },
-          head: { appendChild() {} },
-        },
-      };
-    };
+    // 负对照：弹窗全拦（内置浏览器形态）PDF 仍须可达
+    window.__openCalls = 0;
+    window.open = () => { window.__openCalls++; return null; };
   });
   await importAndOpen(page);
   const s0 = await page.evaluate(SNAP);
@@ -267,8 +258,8 @@ for (const format of ['pdf', 'markdown', 'html']) {
   }
   await page.waitForTimeout(1800);
   if (format === 'pdf') {
-    const cap = await page.evaluate(() => ({ seq: window.__seq, html: window.__exportHtml }));
-    ok('pdf 调用序 open→doc.open→write→print', JSON.stringify(cap.seq) === JSON.stringify(['open', 'doc.open', 'write', 'doc.close', 'print']), cap.seq.join('>'));
+    const cap = await page.evaluate(() => ({ seq: window.__seq, html: window.__exportHtml, openCalls: window.__openCalls }));
+    ok('pdf 同页帧调用序 frame→print 且零弹窗', JSON.stringify(cap.seq) === JSON.stringify(['frame', 'print']) && cap.openCalls === 0, cap.seq.join('>') + ' open=' + cap.openCalls);
     ok('pdf 导出文档已生成', !!cap.html && cap.html.length > 50000, cap.html ? cap.html.length : 0);
     captured.pdfHtml = cap.html;
     if (cap.html) checkExportDoc(cap.html, 'pdf文档');
@@ -321,24 +312,17 @@ for (const format of ['pdf', 'markdown', 'html']) {
     window.__blobs = [];
     const oc = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (b) => { try { window.__blobs.push(b); } catch (e) {} return oc(b); };
-    window.open = () => ({
-      closed: false,
-      focus() {},
-      requestAnimationFrame(cb) { return setTimeout(cb, 16); },
-      addEventListener() {},
-      innerWidth: 816,
-      print() {},
-      document: {
-        open() {},
-        write(s) { window.__exportHtml = s; },
-        close() {},
-        images: [],
-        querySelectorAll() { return []; },
-        createElement() { return { style: {}, className: '', textContent: '', offsetHeight: 100, appendChild() {} }; },
-        body: { firstChild: null, style: {}, appendChild() {} },
-        head: { appendChild() {} },
-      },
-    });
+    window.open = () => null;
+    new MutationObserver((recs) => {
+      for (const r of recs) for (const n of r.addedNodes) {
+        if (n && n.id === 'mn-print-frame') {
+          n.contentWindow.print = () => {
+            window.__exportHtml =
+              n.contentDocument.documentElement.outerHTML;
+          };
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
   });
   // AS 夹具：大图 PNG（35KB 截图类）专用导入，
   // 1×1 小图无损转码不更小、锁不出 WebP 路径。
@@ -414,11 +398,26 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await ctx.close();
 }
 
-// ---------- PDF 被拦截时的提示与健康 ----------
+// ---------- PDF 弹窗全拦仍可导出（内置浏览器回归锁） ----------
+// 2026-12-31 双路实证：app 内置浏览器拦 window.open，
+// 旧链点 PDF 只剩「弹窗被阻止」无路。现认同页 iframe
+// 打印：弹窗全拦下仍须建帧、写文档、调 print，且无
+// 失败 toast、无浮点残留。
 {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
   const page = await ctx.newPage();
-  await page.addInitScript(() => { window.open = () => null; });
+  await page.addInitScript(() => {
+    window.__openCalls = 0;
+    window.open = () => { window.__openCalls++; return null; };
+    window.__printed = 0;
+    new MutationObserver((recs) => {
+      for (const r of recs) for (const n of r.addedNodes) {
+        if (n && n.id === 'mn-print-frame') {
+          n.contentWindow.print = () => { window.__printed++; };
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
   await importAndOpen(page);
   const s0 = await page.evaluate(SNAP);
   await page.click('.editor-fab.right');
@@ -427,18 +426,22 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await page.waitForSelector('.editor-export-panel', { timeout: 8000 });
   await page.waitForTimeout(400);
   await page.click('[data-export-format="pdf"]');
-  // PDF 失败投失败 toast（failtoast，用户 2026-12-08
-  // 裁定去除原错误徽章浮点）——等 toast 出现，断言文案
-  // 对应 export.pdf_blocked，且无浮点残留。
-  let toastMsg = '';
-  try {
-    await page.waitForFunction(() => (document.querySelector('.fail-toast')?.innerText || '').includes('阻止了 PDF 导出窗口'), null, { timeout: 6000 });
-    toastMsg = await page.evaluate(() => document.querySelector('.fail-toast')?.innerText || '');
-  } catch (e) {}
-  ok('pdf 被拦截时给出明确提示', toastMsg.includes('阻止了 PDF 导出窗口'), toastMsg);
-  ok('pdf 失败无诊断浮点残留', await page.evaluate(() => !document.querySelector('.eb-badge')));
+  let printed = false;
+  for (let i = 0; i < 40 && !printed; i++) {
+    printed = await page.evaluate(() => window.__printed > 0);
+    if (!printed) await page.waitForTimeout(250);
+  }
+  const blockedState = await page.evaluate(() => ({
+    openCalls: window.__openCalls,
+    toast: document.querySelector('.fail-toast')?.innerText || '',
+  }));
+  ok('pdf 弹窗全拦仍同页打印', printed && blockedState.openCalls === 0,
+    `printed=${printed} open=${blockedState.openCalls}`);
+  ok('pdf 弹窗全拦无失败 toast', !blockedState.toast.includes('阻止'),
+    blockedState.toast);
+  ok('pdf 无诊断浮点残留', await page.evaluate(() => !document.querySelector('.eb-badge')));
   await page.waitForTimeout(900);
-  await healthCheck(page, 'pdf-blocked', s0);
+  await healthCheck(page, 'pdf-popup-blocked', s0);
   await ctx.close();
 }
 
@@ -454,27 +457,17 @@ for (const format of ['pdf', 'markdown', 'html']) {
   await page.addInitScript(() => {
     window.requestAnimationFrame = () => 0; // rAF 饥饿：回调永不触发
     window.__seq = [];
-    window.open = () => {
-      window.__seq.push('open');
-      return {
-        closed: false,
-        focus() {},
-        requestAnimationFrame(cb) { return setTimeout(cb, 16); },
-        addEventListener() {},
-        innerWidth: 816,
-        print() { window.__seq.push('print'); },
-        document: {
-          open() { window.__seq.push('doc.open'); },
-          write(s) { window.__seq.push('write'); window.__exportHtml = s; },
-          close() { window.__seq.push('doc.close'); },
-          images: [],
-          querySelectorAll() { return []; },
-          createElement() { return { style: {}, className: '', textContent: '', offsetHeight: 100, appendChild() {} }; },
-          body: { firstChild: null, style: {}, appendChild() {} },
-          head: { appendChild() {} },
-        },
-      };
-    };
+    window.open = () => null;
+    new MutationObserver((recs) => {
+      for (const r of recs) for (const n of r.addedNodes) {
+        if (n && n.id === 'mn-print-frame') {
+          window.__seq.push('frame');
+          n.contentWindow.print = () => {
+            window.__seq.push('print');
+          };
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
   });
   // 导入流程本地复刻 importAndOpen：rAF 饥饿下
   // waitForFunction 的默认 rAF 轮询永不触发（实测导入 2s
@@ -509,7 +502,7 @@ for (const format of ['pdf', 'markdown', 'html']) {
     printed = await page.evaluate(() => (window.__seq || []).includes('print'));
     if (!printed) await page.waitForTimeout(250);
   }
-  ok('pdf-raf-starved 导出流程走完（open→write→print）', printed, (await page.evaluate(() => window.__seq || [])).join('>'));
+  ok('pdf-raf-starved 导出流程走完（frame→print）', printed, (await page.evaluate(() => window.__seq || [])).join('>'));
   await page.waitForTimeout(1200);
   const s1 = await page.evaluate(SNAP);
   ok('pdf-raf-starved 导出后无残留遮罩/面板', s1.overlays.length === 0, JSON.stringify(s1.overlays));
@@ -544,7 +537,13 @@ for (const format of ['pdf', 'markdown', 'html']) {
     ok('打印 文档无编辑器残留（根节点/遮罩/面板）', rustM.junk === 0, rustM.junk);
     ok('打印 FAB 仅出现在页眉快照内', rustM.fabsOutsideHeader === 0, rustM.fabsOutsideHeader);
     ok('打印 页眉含标题与副行', rustM.headerText.includes('打印测试') && rustM.headerText.includes('字'), rustM.headerText.replace(/\n/g, ' ').slice(0, 60));
-    ok('打印 壳层 print 边距归零', rustM.shellPadTop === '0px', rustM.shellPadTop);
+    // 改判（2026-12-31 同页帧）：捕获面由原始 write 串
+    // 改为帧文档 outerHTML（print_onepage_js 已钉
+    // shell 内联页边距，@page margin:0 下顶距认
+    // 16mm 等值不归零）；旧断言测原始文档层
+    // @media print padding:0，非真打印面。负对照：
+    // print 规则清零钉定边距即红。
+    ok('打印 壳层钉定页边距在位', parseFloat(rustM.shellPadTop) > 40, rustM.shellPadTop);
     ok('打印 正文图齐全', rustM.imgs >= 4, rustM.imgs);
     ok('打印 待办复选框齐全', rustM.todoBoxes === 2, rustM.todoBoxes);
     // §74 待办行几何收敛编辑页 .todo-row 规格（iOS 对齐）：44 槽贴左内距 6、
@@ -588,7 +587,9 @@ for (const format of ['pdf', 'markdown', 'html']) {
   }
   if (rustM && origM) {
     ok('对照 正文字号一致', rustM.bodyFont === origM.bodyFont, `${rustM.bodyFont} vs ${origM.bodyFont}`);
-    ok('对照 壳层 print 边距一致', rustM.shellPadTop === origM.shellPadTop, `${rustM.shellPadTop} vs ${origM.shellPadTop}`);
+    // 层差注：Rust 捕获为钉边距后帧文档、原版为
+    // 原始文档（print 规则归零），只断言各自口径。
+    ok('对照 壳层边距各认其层', parseFloat(rustM.shellPadTop) > 40 && origM.shellPadTop === '0px', `${rustM.shellPadTop} vs ${origM.shellPadTop}`);
     ok('对照 页眉高度近似（±26px）', Math.abs(rustM.headerH - origM.headerH) <= 26, `${rustM.headerH} vs ${origM.headerH}`);
     ok('对照 图片数一致', rustM.imgs === origM.imgs, `${rustM.imgs} vs ${origM.imgs}`);
     ok('对照 待办复选框数一致', rustM.todoBoxes === origM.todoBoxes, `${rustM.todoBoxes} vs ${origM.todoBoxes}`);

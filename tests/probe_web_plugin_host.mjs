@@ -33,9 +33,28 @@ await page.waitForSelector('h1.page-title, .list-item',
 await page.$eval('h1.page-title', (e) => e.click())
   .catch(() => {});
 await page.waitForSelector('.set-row', { timeout: 10000 });
+// 首点即时壳（2026-12-31 根治）：脚本 fetch 人为
+// 延迟 900ms，单次点击须立刻呈现加载壳（旧链
+// 快照+串行 fetch 全程无呈现、像未跳转），脚本
+// 落定后真面板整替且恒单根。负对照：壳不算
+// 已加载，真面板关闭钮须随后出现。
+await page.route('**/plugin-*.js', async (route) => {
+  await new Promise((r) => setTimeout(r, 900));
+  await route.continue();
+});
 await page.click('.set-row:has-text("Moment 扩展")');
-await page.waitForSelector('#mn-plugin-panel',
-  { timeout: 10000 });
+await page.waitForSelector(
+  '#mn-plugin-panel[data-mn-loading="1"]',
+  { timeout: 3000 });
+ok('扩展首点即时加载壳（脚本延迟中已呈现）', true);
+await page.waitForSelector(
+  '#mn-plugin-panel [data-act=close]',
+  { timeout: 15000 });
+const panelRoots = await page.$$eval(
+  '#mn-plugin-panel', (els) => els.length);
+ok(`真面板整替加载壳单根 roots=${panelRoots}`,
+  panelRoots === 1);
+await page.unroute('**/plugin-*.js');
 let diagText = '';
 for (let i = 0; i < 20 && !diagText.includes('panel open'); i++) {
   diagText = JSON.stringify(await readDiag(page));
