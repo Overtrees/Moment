@@ -410,12 +410,22 @@ pub fn card_subtitle_author_only(
 /// tone-dark 深底排除 overlay（渐变恒胜）、封面胶囊无封面/compact 不渲染
 /// （几何 sourcePlacement 同账，尾胶囊除
 /// 外）。封面图 height:100% 满幅裁切。
+/// 几何比例制（2026-12-31 真机经典 PDF
+/// 未达标：文区相对小/胶囊截断、HTML 正常
+/// 定因）：横向与 chrome 几何（体横垫/row
+/// 封面宽/row 间距/胶囊高内距边距宽上限）
+/// 以 cqw 发出（编辑页值/393），393 宽逐
+/// 值相等、612 打印面同构放大；px 字面在
+/// 打印面相对缩水至 64% 属导出几何漏网
+/// （半径/页眉胶囊已 cqw 同账）。纵向间距
+/// 与字号沿字体流保持 px（与自绘 padB/gap
+/// 绝对、padH/封面宽 ×k 同账）。
 pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
-.note-link-card[class*=\"lkc-layout-\"]{--cl-padh:14px;--cl-padb:12px;--cl-gap-ts:3px;--cl-gap-ss:4px;--cl-gap-tso:7px;--cl-rowgap:12px;--cl-covergap:6px;--cl-covergap-big:10px}\
-.note-link-card.lkc-density-compact{--cl-padh:10px;--cl-padb:8px}\
-.note-link-card.lkc-density-roomy{--cl-padh:18px;--cl-padb:16px}\
-.note-link-card.lkc-spacing-compact{--cl-gap-ts:2px;--cl-gap-ss:3px;--cl-gap-tso:5px;--cl-rowgap:8px;--cl-covergap:4px;--cl-covergap-big:8px}\
-.note-link-card.lkc-spacing-roomy{--cl-gap-ts:5px;--cl-gap-ss:6px;--cl-gap-tso:9px;--cl-rowgap:16px;--cl-covergap:8px;--cl-covergap-big:12px}\
+.note-link-card[class*=\"lkc-layout-\"]{--cl-padh:3.5623cqw;--cl-padb:12px;--cl-gap-ts:3px;--cl-gap-ss:4px;--cl-gap-tso:7px;--cl-rowgap:3.0534cqw;--cl-covergap:6px;--cl-covergap-big:10px}\
+.note-link-card.lkc-density-compact{--cl-padh:2.5445cqw;--cl-padb:8px}\
+.note-link-card.lkc-density-roomy{--cl-padh:4.5802cqw;--cl-padb:16px}\
+.note-link-card.lkc-spacing-compact{--cl-gap-ts:2px;--cl-gap-ss:3px;--cl-gap-tso:5px;--cl-rowgap:2.0356cqw;--cl-covergap:4px;--cl-covergap-big:8px}\
+.note-link-card.lkc-spacing-roomy{--cl-gap-ts:5px;--cl-gap-ss:6px;--cl-gap-tso:9px;--cl-rowgap:4.0712cqw;--cl-covergap:8px;--cl-covergap-big:12px}\
 .note-link-card[class*=\"lkc-layout-\"] .lkc-card{display:block;position:relative}\
 .note-link-card[class*=\"lkc-layout-\"] .lkc-cover img{height:100%}\
 .note-link-card.lkc-ratio-16-9 .lkc-cover{aspect-ratio:16/9}\
@@ -455,9 +465,9 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-layout-row .lkc-card{display:flex;align-items:flex-start;padding:var(--cl-padh)}\
 .note-link-card.lkc-layout-row:not(:has(.lkc-subtitle)) .lkc-card{align-items:center}\
 .note-link-card.lkc-layout-row.lkc-subtitle-pos-hidden .lkc-card{align-items:center}\
-.note-link-card.lkc-layout-row .lkc-cover{flex:0 0 96px;width:96px;border-radius:var(--radius-10);margin:0}\
-.note-link-card.lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:64px;width:64px}\
-.note-link-card.lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:128px;width:128px}\
+.note-link-card.lkc-layout-row .lkc-cover{flex:0 0 24.4275cqw;width:24.4275cqw;border-radius:var(--radius-10);margin:0}\
+.note-link-card.lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:16.2850cqw;width:16.2850cqw}\
+.note-link-card.lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:32.5700cqw;width:32.5700cqw}\
 .note-link-card.lkc-layout-row .lkc-body{flex:1 1 auto;min-width:0;padding:0 0 0 var(--cl-rowgap)}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute;left:0;right:0;bottom:0;padding:0 var(--cl-padh) var(--cl-padb);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-title{color:#fff}\
@@ -473,28 +483,28 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-subtitle-pos-above-title .lkc-title{order:0;margin-top:var(--cl-gap-ts)}\
 .note-link-card.lkc-subtitle-pos-above-title:not(:has(.lkc-subtitle)) .lkc-title{margin-top:0}\
 .note-link-card.lkc-subtitle-pos-above-title .lkc-source{order:1}\
-.note-link-card[class*=\"lkc-layout-\"] .lkc-source{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%;margin-top:var(--cl-gap-tso)}\
+.note-link-card[class*=\"lkc-layout-\"] .lkc-source{display:flex;align-items:center;gap:1.2723cqw;min-width:0;max-width:100%;margin-top:var(--cl-gap-tso)}\
 .note-link-card[class*=\"lkc-layout-\"]:has(.lkc-subtitle):not(.lkc-subtitle-pos-hidden) .lkc-source{margin-top:var(--cl-gap-ss)}\
 .note-link-card[class*=\"lkc-layout-\"] .lkc-source-icon{display:inline-flex;align-items:center;flex:none}\
-.note-link-card[class*=\"lkc-layout-\"] .lkc-source-dot{width:3px;height:3px;border-radius:50%;background:var(--text-secondary,#888);opacity:.4;flex:none}\
+.note-link-card[class*=\"lkc-layout-\"] .lkc-source-dot{width:0.7634cqw;height:0.7634cqw;border-radius:50%;background:var(--text-secondary,#888);opacity:.4;flex:none}\
 .note-link-card[class*=\"lkc-layout-\"] .lkc-source-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
 .note-link-card.lkc-source-hidden .lkc-source{display:none}\
-.note-link-card.lkc-source-badge .lkc-source{position:absolute;top:8px;left:8px;width:fit-content;max-width:calc(100% - 16px);height:24px;box-sizing:border-box;gap:4px;margin:0;padding:5px 10px;line-height:14px;border-radius:999px;background:rgba(0,0,0,.55);border:.5px solid rgba(255,255,255,.18);box-shadow:0 2px 5px rgba(0,0,0,.18);color:#fff;font-weight:700}\
-.note-link-card.lkc-source-badge .lkc-source-icon{width:14px;height:14px;justify-content:center}\
+.note-link-card.lkc-source-badge .lkc-source{position:absolute;top:2.0356cqw;left:2.0356cqw;width:fit-content;max-width:calc(100% - 4.0712cqw);height:6.1069cqw;box-sizing:border-box;gap:1.0178cqw;margin:0;padding:1.2723cqw 2.5445cqw;line-height:3.5623cqw;border-radius:999px;background:rgba(0,0,0,.55);border:.5px solid rgba(255,255,255,.18);box-shadow:0 2px 5px rgba(0,0,0,.18);color:#fff;font-weight:700}\
+.note-link-card.lkc-source-badge .lkc-source-icon{width:3.5623cqw;height:3.5623cqw;justify-content:center}\
 .note-link-card.lkc-source-badge .lkc-source-dot{background:#fff;opacity:.6}\
-.note-link-card.lkc-source-badge .lkc-source-text{flex:0 1 auto;line-height:14px}\
-.note-link-card.lkc-layout-row.lkc-source-badge .lkc-source{top:calc(var(--cl-padh) + 8px);left:calc(var(--cl-padh) + 8px);max-width:80px;height:22px;padding:4px 7px}\
-.note-link-card.lkc-layout-row.lkc-cover-size-s.lkc-source-badge .lkc-source{max-width:48px}\
-.note-link-card.lkc-layout-row.lkc-cover-size-l.lkc-source-badge .lkc-source{max-width:112px}\
+.note-link-card.lkc-source-badge .lkc-source-text{flex:0 1 auto;line-height:3.5623cqw}\
+.note-link-card.lkc-layout-row.lkc-source-badge .lkc-source{top:calc(var(--cl-padh) + 2.0356cqw);left:calc(var(--cl-padh) + 2.0356cqw);max-width:20.3562cqw;height:5.5980cqw;padding:1.0178cqw 1.7812cqw}\
+.note-link-card.lkc-layout-row.lkc-cover-size-s.lkc-source-badge .lkc-source{max-width:12.2137cqw}\
+.note-link-card.lkc-layout-row.lkc-cover-size-l.lkc-source-badge .lkc-source{max-width:28.4987cqw}\
 .note-link-card.lkc-layout-row.lkc-source-badge .lkc-source-icon,.note-link-card.lkc-layout-row.lkc-source-badge .lkc-source-dot{display:none}\
 .note-link-card.lkc-badge-pos-cover-bottom-leading{container-type:inline-size}\
-.note-link-card.lkc-source-badge.lkc-badge-pos-cover-bottom-leading:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw / var(--cl-ratio-eff,2.4) - 32px)}\
-.note-link-card.lkc-source-badge.lkc-badge-pos-cover-bottom-leading.lkc-badge-style-compact:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw / var(--cl-ratio-eff,2.4) - 30px)}\
-.note-link-card.lkc-source-badge.lkc-badge-pos-tail .lkc-source{position:static;margin-top:var(--cl-gap-tso);max-width:100%;height:24px;padding:5px 10px}\
+.note-link-card.lkc-source-badge.lkc-badge-pos-cover-bottom-leading:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw / var(--cl-ratio-eff,2.4) - 8.1425cqw)}\
+.note-link-card.lkc-source-badge.lkc-badge-pos-cover-bottom-leading.lkc-badge-style-compact:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw / var(--cl-ratio-eff,2.4) - 7.6336cqw)}\
+.note-link-card.lkc-source-badge.lkc-badge-pos-tail .lkc-source{position:static;margin-top:var(--cl-gap-tso);max-width:100%;height:6.1069cqw;padding:1.2723cqw 2.5445cqw}\
 .note-link-card.lkc-source-badge.lkc-badge-pos-tail:has(.lkc-subtitle):not(.lkc-subtitle-pos-hidden) .lkc-source{margin-top:var(--cl-gap-ss)}\
-.note-link-card.lkc-source-badge.lkc-badge-style-compact .lkc-source{height:22px;padding:4px 7px}\
+.note-link-card.lkc-source-badge.lkc-badge-style-compact .lkc-source{height:5.5980cqw;padding:1.0178cqw 1.7812cqw}\
 .note-link-card.lkc-source-badge.lkc-badge-style-compact .lkc-source-dot{display:none}\
-.note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source{height:24px;padding:5px 10px}\
+.note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source{height:6.1069cqw;padding:1.2723cqw 2.5445cqw}\
 .note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source-icon,.note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source-dot{display:none}\
 .note-link-card.lkc-source-badge.lkc-badge-style-hidden .lkc-source{display:none}\
 .note-link-card.lkc-title-lines-1 .lkc-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}\
@@ -509,8 +519,8 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-spacing-roomy .lkc-source{margin-top:6px}\
 .note-link-card.lkc-badge-pos-tail.lkc-spacing-compact .lkc-source{margin-top:2px}\
 .note-link-card.lkc-badge-pos-tail.lkc-spacing-roomy .lkc-source{margin-top:6px}\
-.note-link-card.lkc-layout-row.lkc-spacing-compact .lkc-body{padding-left:8px}\
-.note-link-card.lkc-layout-row.lkc-spacing-roomy .lkc-body{padding-left:16px}\
+.note-link-card.lkc-layout-row.lkc-spacing-compact .lkc-body{padding-left:2.0356cqw}\
+.note-link-card.lkc-layout-row.lkc-spacing-roomy .lkc-body{padding-left:4.0712cqw}\
 .note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{margin-top:0}\
 .note-link-card.lkc-subtitle-pos-above-title .lkc-subtitle{margin-top:0}\
 .note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail):not(.lkc-has-cover) .lkc-source{display:none}\
@@ -799,8 +809,8 @@ mod tests {
             ".lkc-ratio-1-1 .lkc-cover{aspect-ratio:1/1}",
             ".lkc-radius-s{border-radius:var(--radius-10)}",
             ".lkc-radius-m{border-radius:var(--radius-22)}",
-            ".lkc-density-compact{--cl-padh:10px;--cl-padb:8px}",
-            ".lkc-density-roomy{--cl-padh:18px;--cl-padb:16px}",
+            ".lkc-density-compact{--cl-padh:2.5445cqw;--cl-padb:8px}",
+            ".lkc-density-roomy{--cl-padh:4.5802cqw;--cl-padb:16px}",
             ".lkc-source-hidden .lkc-source{display:none}",
             ".lkc-source-badge .lkc-source{position:absolute",
             ".lkc-layout-compact .lkc-cover{display:none}",
@@ -810,12 +820,12 @@ mod tests {
             "[class*=\"lkc-layout-\"] .lkc-source{display:flex",
             ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source{color:var(--color-accent)}",
             ".lkc-tone-dark:not(.lkc-layout-overlay) .lkc-body{background:#1c1c1e}",
-            ".lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:64px",
-            ".lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:128px",
+            ".lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:16.2850cqw",
+            ".lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:32.5700cqw",
             ".lkc-badge-pos-cover-bottom-leading:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw",
             ".lkc-badge-pos-tail .lkc-source{position:static",
-            ".lkc-badge-style-compact .lkc-source{height:22px;padding:4px 7px}",
-            ".lkc-badge-style-text-only .lkc-source{height:24px;padding:5px 10px}",
+            ".lkc-badge-style-compact .lkc-source{height:5.5980cqw;padding:1.0178cqw 1.7812cqw}",
+            ".lkc-badge-style-text-only .lkc-source{height:6.1069cqw;padding:1.2723cqw 2.5445cqw}",
             ".lkc-source-badge:not(.lkc-badge-pos-tail):not(.lkc-has-cover) .lkc-source{display:none}",
             ".lkc-layout-overlay.lkc-ratio-2-4.lkc-cover-size-l .lkc-cover{aspect-ratio:1.92/1}",
             ".lkc-badge-style-compact .lkc-source-dot{display:none}",
@@ -860,6 +870,13 @@ mod tests {
             ".lkc-tone-dark .lkc-body{",
             "flex-basis:72px",
             "flex-basis:120px",
+            // 经典 PDF 几何缩水负对照：横向/chrome
+            // 几何 px 字面回潮即红（cqw 比例制）。
+            "--cl-padh:14px",
+            "--cl-rowgap:12px",
+            "flex:0 0 96px",
+            "max-width:80px",
+            "height:22px;padding:4px 7px",
         ] {
             assert!(
                 !EXPORT_CARD_LAYOUT_CSS.contains(banned),

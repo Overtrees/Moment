@@ -751,7 +751,7 @@ const EXPORT_FALLBACK_CSS: &str = r#":root{color-scheme:light dark;--primary-bg:
 /// 标题胶囊 -webkit- 滤镜字面量前置（fix_web_glass_frost：
 /// WebKit 前缀版对 var() 静默失效，字面量 = control 档
 /// 浅色首定义，verify §24 锁）。
-const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;width:min(100%,1120px);margin:0 auto;padding:24px 16px 40px;color:var(--text-main,CanvasText)}
+const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;container-type:inline-size;width:min(100%,1120px);margin:0 auto;padding:24px 16px 40px;color:var(--text-main,CanvasText)}
 .moment-export-shell math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans Math",math,serif}
 .moment-export-header{position:relative;box-sizing:border-box;display:block;width:100vw;height:185px;margin:0 0 28px calc(50% - 50vw);padding:0}
 .moment-export-header>.editor-fab,.moment-export-header>.editor-title-dock{position:absolute!important;top:calc(env(safe-area-inset-top) + 7px)!important}

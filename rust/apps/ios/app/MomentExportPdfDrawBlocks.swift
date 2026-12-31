@@ -991,7 +991,10 @@ extension PdfDrawFlow {
         c.setLineWidth(0.5)
         c.strokePath()
         drawLine(label, font: smallFont, color: .white,
-            x: pill.minX + pad, topY: pill.minY + (height - 14) / 2,
-            width: pill.width - pad * 2, lineHeight: 14)
+            x: pill.minX + pad,
+            topY: pill.minY
+                + (height - 14 * scaleK) / 2,
+            width: pill.width - pad * 2,
+            lineHeight: 14 * scaleK)
     }
 }

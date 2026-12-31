@@ -515,7 +515,7 @@ mark.moment-highlight{background:var(--fill-highlight);color:var(--text-main);bo
 .itr-img img{width:100%;height:100%;object-fit:cover;display:block}
 .itr-text{flex:1;overflow:hidden}
 .note-link-card{overflow:hidden;border:1px solid var(--glass-content-border);border-radius:var(--radius-32);background:var(--glass-content-bg)}
-.lkc-link{display:block;text-decoration:none;color:inherit}
+.editor-body .lkc-link{display:block;text-decoration:none;color:inherit}
 .lkc-cover{display:block;width:100%;aspect-ratio:2.4/1;overflow:hidden}
 .lkc-cover img{display:block;width:100%;height:100%;object-fit:cover}
 .lkc-body{display:block;padding:10px 3.8781% 12px}

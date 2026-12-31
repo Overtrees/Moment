@@ -485,8 +485,11 @@ extension PdfDrawFlow {
                 $0, width: colX + colW - padH
                     - srcX)
         } ?? 0
+        // 胶囊 chrome 几何随页宽比例（与导出
+        // CSS cqw 同账，2026-12-31 经典 PDF
+        // 胶囊截断根治）；字号沿字体流绝对。
         let pillH: CGFloat =
-            badgeStyle == "compact" ? 22 : 24
+            (badgeStyle == "compact" ? 22 : 24) * k
         let srcGap = subtitle.isEmpty
             ? gapTSO : gapSS
         let srcRowH = sourceInBody
@@ -633,17 +636,18 @@ extension PdfDrawFlow {
                        ? " · " : " ") + source
                     : source
                 let pillPad: CGFloat =
-                    badgeStyle == "compact"
-                    || isRow ? 7 : 10
-                let effH = isRow ? 22 : pillH
+                    (badgeStyle == "compact"
+                    || isRow ? 7 : 10) * k
+                let effH = isRow ? 22 * k : pillH
                 drawSourcePill(
-                    label: label, x: rect.minX + 8,
+                    label: label,
+                    x: rect.minX + 8 * k,
                     y: badgePos
                         == "coverBottomLeading"
                         && !isOverlay
-                        ? rect.maxY - 8 - effH
-                        : rect.minY + 8,
-                    maxW: rect.width - 16,
+                        ? rect.maxY - 8 * k - effH
+                        : rect.minY + 8 * k,
+                    maxW: rect.width - 16 * k,
                     height: effH, pad: pillPad)
             }
             if !fitsPage, !url.isEmpty,
@@ -699,7 +703,8 @@ extension PdfDrawFlow {
                    ? " · " : " ") + source
                 : source
             let pillPad: CGFloat =
-                badgeStyle == "compact" ? 7 : 10
+                (badgeStyle == "compact"
+                 ? 7 : 10) * k
             drawSourcePill(
                 label: label, x: textX, y: srcY,
                 maxW: innerW, height: pillH,

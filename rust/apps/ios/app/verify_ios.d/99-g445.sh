@@ -61,12 +61,16 @@ def judge(card, settings, css, core_rs, webjs,
       # 改判血统（2026-12-31 导出变体三面同账）：
       # row 胶囊落位认 density padH+8（经典
       # compact 18），旧固定 22 退役。
+      # 改判血统（2026-12-31 经典 PDF 几何
+      # 比例制，锁476）：导出胶囊几何 cqw
+      # （值/393），393 逐值同旧 px。
       "export_small_compact":
           "lkc-layout-row.lkc-source-badge"
               " .lkc-source{top:calc(var(--cl-padh)"
-              " + 8px);left:calc(var(--cl-padh)"
-              " + 8px);max-width:80px;height:22px;"
-              "padding:4px 7px}" in core_rs,
+              " + 2.0356cqw);left:calc(var(--cl-padh)"
+              " + 2.0356cqw);max-width:20.3562cqw;"
+              "height:5.5980cqw;"
+              "padding:1.0178cqw 1.7812cqw}" in core_rs,
       "ios_badge_readable": ".white" in b
           and "opacity(0.55)" in b
           and "textSecondary" not in b
@@ -95,10 +99,10 @@ def judge(card, settings, css, core_rs, webjs,
               "lkc-source-badge .lkc-source {")[1]
               .split("}")[0],
       "export_badge_inset":
-          "height:24px" in core_rs
-          and "gap:4px" in core_rs
-          and "padding:5px 10px" in core_rs
-          and "line-height:14px" in core_rs,
+          "height:6.1069cqw" in core_rs
+          and "gap:1.0178cqw" in core_rs
+          and "padding:1.2723cqw 2.5445cqw" in core_rs
+          and "line-height:3.5623cqw" in core_rs,
     }
 
 checks = judge(card, settings, css, core_rs, webjs, layout, core)

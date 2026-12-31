@@ -25,13 +25,16 @@ def judge(core_rs, css, media, blocks, flow):
           and ".lkc-tone-platform .lkc-source{" not in core_rs
           and ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source" in css,
       "source_flex": '[class*=\\"lkc-layout-\\"] .lkc-source{display:flex' in core_rs,
-      "row_widths": "flex-basis:64px" in core_rs and "flex-basis:128px" in core_rs
-          and "flex-basis:72px" not in core_rs and "flex-basis:120px" not in core_rs
+      # 2026-12-31 改判：导出几何 cqw 比例制
+      # （经典 PDF 缩水根治，锁476），editor
+      # 面 px 现值不变。
+      "row_widths": "flex-basis:16.2850cqw" in core_rs and "flex-basis:32.5700cqw" in core_rs
+          and "flex-basis:64px" not in core_rs and "flex-basis:128px" not in core_rs
           and "flex-basis: 64px" in css and "flex-basis: 128px" in css,
       "cover_scale": ".lkc-layout-overlay.lkc-ratio-2-4.lkc-cover-size-l .lkc-cover{aspect-ratio:1.92/1}" in core_rs
           and ".lkc-layout-overlay.lkc-ratio-2-4.lkc-cover-size-l .lkc-cover { aspect-ratio: 1.92/1; }" in css,
-      "badge_forms": ".lkc-badge-style-compact .lkc-source{height:22px;padding:4px 7px}" in core_rs
-          and ".lkc-badge-style-text-only .lkc-source{height:24px;padding:5px 10px}" in core_rs,
+      "badge_forms": ".lkc-badge-style-compact .lkc-source{height:5.5980cqw;padding:1.0178cqw 1.7812cqw}" in core_rs
+          and ".lkc-badge-style-text-only .lkc-source{height:6.1069cqw;padding:1.2723cqw 2.5445cqw}" in core_rs,
       "no_cover_badge_hidden": ".lkc-source-badge:not(.lkc-badge-pos-tail):not(.lkc-has-cover) .lkc-source{display:none}" in core_rs,
       "pdf_token_any": "as? [String: Any]" in media
           and "as? [String: String]" not in media
@@ -52,7 +55,7 @@ bad = [k for k, v in base.items() if not v]
 mutants = [
     judge(core_rs.replace(".lkc-layout-overlay.lkc-has-cover .lkc-body", ".lkc-layout-overlay .lkc-body"), css, media, blocks, flow),
     judge(core_rs.replace("not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source", ".lkc-source"), css, media, blocks, flow),
-    judge(core_rs.replace("flex-basis:64px", "flex-basis:72px"), css, media, blocks, flow),
+    judge(core_rs.replace("flex-basis:16.2850cqw", "flex-basis:64px"), css, media, blocks, flow),
     judge(core_rs, css, media.replace("as? [String: Any]", "as? [String: String]"), blocks, flow),
 ]
 neg_ok = all(not all(m.values()) for m in mutants)
