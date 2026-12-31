@@ -265,10 +265,19 @@ extension RunCoordinator {
             layer.borderWidth = face.stroke ? 0.5 : 0
             layer.borderColor = T.mdFaceBorderUI
                 .resolvedColor(with: traits).cgColor
-            // 引号标子层（仅引用面，差分增删）。
+            // 引用边饰子层（仅引用面，差分增删；
+            // blockLayout quoteEdge：mark 引号标
+            // / bar 左边线 / none 无边饰）。
             let mark = layer.sublayers?.first
-            if face.kind == .quote {
-                let m = (mark as? CATextLayer) ?? {
+            let edge = face.kind == .quote
+                ? BlockStyleStore.shared.tokens
+                    .quote.quoteEdge : "none"
+            if edge == "mark" {
+                if !(mark is CATextLayer) {
+                    mark?.removeFromSuperlayer()
+                }
+                let m = (layer.sublayers?.first
+                    as? CATextLayer) ?? {
                     let t = CATextLayer()
                     t.string = "\u{201C}"
                     t.contentsScale = tv.window?
@@ -286,8 +295,27 @@ extension RunCoordinator {
                     .mdFaceQuoteMarkUI
                     .resolvedColor(with: traits)
                     .cgColor
+                m.backgroundColor = nil
+                m.cornerRadius = 0
                 m.frame = CGRect(x: 6, y: 7,
                                  width: 12, height: 22)
+            } else if edge == "bar" {
+                let m = mark ?? {
+                    let t = CALayer()
+                    layer.addSublayer(t)
+                    return t
+                }()
+                if let t = m as? CATextLayer {
+                    t.string = nil
+                }
+                m.backgroundColor = T
+                    .mdFaceQuoteMarkUI
+                    .resolvedColor(with: traits)
+                    .cgColor
+                m.cornerRadius = 2
+                m.frame = CGRect(
+                    x: 8, y: 10, width: 3,
+                    height: max(0, rect.height - 20))
             } else {
                 mark?.removeFromSuperlayer()
             }

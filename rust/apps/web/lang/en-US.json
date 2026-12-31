@@ -168,6 +168,7 @@
   "bridge.note_card_preview_title": "Home note card title preview",
   "bridge.note_card_preview_cover_title": "Note title preview with cover",
   "bridge.note_card_preview_meta": "Just now  Summary preview text",
+  "bridge.block_style_title": "Block Style",
   "bridge.card_style_default": "Default",
   "bridge.card_style_default_skeleton": "Default skeleton",
   "bridge.card_style_disabled": "Disabled",

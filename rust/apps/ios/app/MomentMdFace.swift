@@ -32,6 +32,31 @@ struct MdCalloutIconChip: View {
 /// 挂面左上内距带、文起点 mdFaceQuoteTextX
 /// 不变）。预览/编辑行共用，游程面饰以
 /// UIKit 绘制同值复刻。
+/// 引用边饰（blockLayout quoteEdge）：mark=
+/// 现行引号标，bar 左边线（高随面、overlay
+/// 满高），none 无边饰。文起点恒
+/// mdFaceQuoteTextX 不随边饰变（零跳变）。
+struct MdQuoteEdge: View {
+    var edge: String
+    var body: some View {
+        switch edge {
+        case "bar":
+            RoundedRectangle(cornerRadius: 2)
+                .fill(T.mdFaceQuoteMark)
+                .frame(width: 3)
+                .frame(maxHeight: .infinity)
+                .padding(.vertical, 10)
+                .padding(.leading, 8)
+        case "none":
+            EmptyView()
+        default:
+            MdQuoteMark()
+                .padding(.leading, T.mdFaceQuoteMarkX)
+                .padding(.top, T.mdFaceQuoteMarkY)
+        }
+    }
+}
+
 struct MdQuoteMark: View {
     var body: some View {
         Text("\u{201C}")
@@ -126,6 +151,8 @@ enum InlineAtomFace {
             // 旧宽面图。
             "\(Int(capW.rounded()))",
             Lang.t(BlockState.atomTitleKey(node)),
+            // 块样式令牌入键：切换即重渲。
+            BlockStyleStore.shared.tokens.cacheKey,
         ]
         let key = keyParts.joined(separator: "|")
             as NSString
@@ -448,10 +475,17 @@ enum InlineAtomFace {
                                           dy: 0.25),
                 cornerRadius: radius)
             if isCallout {
-                T.mdFaceCalloutBgUI(variant).setFill()
+                T.mdFaceCalloutBgUI(
+                    variant,
+                    tone: BlockStyleStore.shared
+                        .tokens.callout.calloutTone)
+                    .setFill()
                 path.fill()
             } else if isCode {
-                T.mdFaceCodeBgUI.setFill()
+                T.mdFaceCodeBgUI(
+                    surface: BlockStyleStore.shared
+                        .tokens.codeBlock.codeSurface)
+                    .setFill()
                 path.fill()
                 T.mdFaceBorderUI.setStroke()
                 path.lineWidth = 0.5
@@ -581,17 +615,34 @@ enum InlineAtomFace {
                        color: T.calloutAccentUI(variant),
                        centerX: chipRect.midX)
             case "quote":
-                let mark = NSAttributedString(
-                    string: "\u{201C}",
-                    attributes: [
-                        .font: Marks.dynFont(
-                            size: T.mdFaceQuoteMarkSize
-                                * scale,
-                            weight: .bold),
-                        .foregroundColor:
-                            T.mdFaceQuoteMarkUI])
-                mark.draw(at: CGPoint(
-                    x: padH - 2, y: max(0, padV - 2)))
+                switch BlockStyleStore.shared
+                    .tokens.quote.quoteEdge {
+                case "bar":
+                    T.mdFaceQuoteMarkUI.setFill()
+                    UIBezierPath(
+                        roundedRect: CGRect(
+                            x: padH - 2, y: padV,
+                            width: 3,
+                            height: max(
+                                0, height - padV * 2)),
+                        cornerRadius: 2).fill()
+                case "none":
+                    break
+                default:
+                    let mark = NSAttributedString(
+                        string: "\u{201C}",
+                        attributes: [
+                            .font: Marks.dynFont(
+                                size:
+                                    T.mdFaceQuoteMarkSize
+                                    * scale,
+                                weight: .bold),
+                            .foregroundColor:
+                                T.mdFaceQuoteMarkUI])
+                    mark.draw(at: CGPoint(
+                        x: padH - 2,
+                        y: max(0, padV - 2)))
+                }
             case "heading":
                 leadText(
                     "H\(BlockState.atomLevel(node))",
@@ -605,9 +656,31 @@ enum InlineAtomFace {
                     x: padH, y: (height - 18 * scale) / 2,
                     width: 18 * scale,
                     height: 18 * scale)
-                let bp = UIBezierPath(
-                    roundedRect: box,
-                    cornerRadius: 5 * scale)
+                // 标记形认 blockLayout
+                // todoMarker（圆角半径表形：
+                // circle 全圆/square 小圆角/
+                // diamond 菱形路径）。
+                let marker = BlockStyleStore
+                    .shared.tokens.todo.todoMarker
+                let bp: UIBezierPath
+                if marker == "diamond" {
+                    bp = UIBezierPath()
+                    bp.move(to: CGPoint(
+                        x: box.midX, y: box.minY))
+                    bp.addLine(to: CGPoint(
+                        x: box.maxX, y: box.midY))
+                    bp.addLine(to: CGPoint(
+                        x: box.midX, y: box.maxY))
+                    bp.addLine(to: CGPoint(
+                        x: box.minX, y: box.midY))
+                    bp.close()
+                } else {
+                    bp = UIBezierPath(
+                        roundedRect: box,
+                        cornerRadius: (marker
+                            == "circle" ? 5 : 2)
+                            * scale)
+                }
                 if checked {
                     T.glassLabelAccentUI.setFill()
                     bp.fill()

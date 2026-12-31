@@ -231,7 +231,9 @@ struct MdBlockView: View {
                          ((lv["lang"] as? String)?
                              .isEmpty == false)
                              ? 56 : 0)
-                .background(T.mdFaceCodeBg,
+                .background(T.mdFaceCodeBg(
+                    surface: BlockStyleStore.shared
+                        .tokens.codeBlock.codeSurface),
                             in: RoundedRectangle(
                                 cornerRadius: T.mdFaceRadius))
                 .overlay {
@@ -309,9 +311,9 @@ struct MdBlockView: View {
                                   lineWidth: 0.5)
             }
             .overlay(alignment: .topLeading) {
-                MdQuoteMark()
-                    .padding(.leading, T.mdFaceQuoteMarkX)
-                    .padding(.top, T.mdFaceQuoteMarkY)
+                MdQuoteEdge(
+                    edge: BlockStyleStore.shared
+                        .tokens.quote.quoteEdge)
             }
         case "Callout":
             // 标题键化（core P3-3）：默认标题是
@@ -402,9 +404,14 @@ struct MdBlockView: View {
                                         .rhythmMultiple(
                                             for: block))
                             let box = Image(
-                                systemName: checked
-                                ? Icons.checkmarkCircleFill
-                                : Icons.circle)
+                                systemName: TodoGeom
+                                    .symbol(
+                                        checked: checked,
+                                        marker:
+                                            BlockStyleStore
+                                                .shared
+                                                .tokens.todo
+                                                .todoMarker))
                                 .font(FontFactory.font(
                                     size: min(f22, TodoGeom.iconCap),
                                     weight: .regular))
@@ -771,8 +778,10 @@ struct MdTableCellView: View {
         // cell 文宽 = cell 上限 − 横内距（公式
         // 超宽缩放认此宽、不认整行宽）。
         let cellTextW = T.mdTableCellMaxWidth
-            - (wide ? T.mdTableCellPadHWide
-               : T.mdTableCellPadH) * 2
+            - T.mdTableCellPadH(
+                density: BlockStyleStore.shared
+                    .tokens.table.tableDensity,
+                wide: wide) * 2
         let builtAttr = MdRender.attributed(
             cell, base: font, block: block, dark: cs == .dark,
             baseColor: T.textMainUI,
@@ -808,10 +817,16 @@ struct MdTableCellView: View {
             selectionEditor: editor)
             .frame(minHeight: font.pointSize
                        * T.mdTableLineHeight)
-            .padding(.horizontal, wide
-                ? T.mdTableCellPadHWide : T.mdTableCellPadH)
-            .padding(.vertical, wide
-                ? T.mdTableCellPadVWide : T.mdTableCellPadV)
+            .padding(.horizontal,
+                T.mdTableCellPadH(
+                    density: BlockStyleStore.shared
+                        .tokens.table.tableDensity,
+                    wide: wide))
+            .padding(.vertical,
+                T.mdTableCellPadV(
+                    density: BlockStyleStore.shared
+                        .tokens.table.tableDensity,
+                    wide: wide))
             .frame(minWidth: wide
                        ? T.mdTableCellMinWidthWide
                        : T.mdTableCellMinWidth,
@@ -922,7 +937,10 @@ struct MdCalloutView: View {
                    ? .infinity : nil,
                alignment: .leading)
         // 去描边留淡色面（任务39 融合二选一）。
-        .background(T.mdFaceCalloutBg(style),
+        .background(T.mdFaceCalloutBg(
+            style,
+            tone: BlockStyleStore.shared.tokens
+                .callout.calloutTone),
                     in: RoundedRectangle(
                         cornerRadius: T.mdFaceRadius))
     }

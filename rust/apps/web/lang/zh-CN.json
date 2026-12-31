@@ -168,6 +168,7 @@
   "bridge.note_card_preview_title": "首页笔记卡标题预览",
   "bridge.note_card_preview_cover_title": "带封面的笔记标题预览",
   "bridge.note_card_preview_meta": "刚刚  摘要预览文字",
+  "bridge.block_style_title": "块样式",
   "bridge.card_style_default": "默认",
   "bridge.card_style_default_skeleton": "默认骨架",
   "bridge.card_style_disabled": "已停用",

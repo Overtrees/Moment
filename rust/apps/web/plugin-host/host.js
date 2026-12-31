@@ -864,6 +864,11 @@
         ? "\niconP:" + sha256HexSync(enc.encode(
             canonical(manifest.iconPack)))
         : "")
+      + (manifest.blockLayout !== undefined
+            && manifest.blockLayout !== null
+        ? "\nblockL:" + sha256HexSync(enc.encode(
+            canonical(manifest.blockLayout)))
+        : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
       + (phase3Rows

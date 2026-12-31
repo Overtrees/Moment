@@ -536,9 +536,11 @@ struct BlockRow: View {
                 Button {
                     editor.toggleTodoChecked(block)
                 } label: {
-                    Image(systemName: block.checked
-                        ? Icons.checkmarkCircleFill
-                        : Icons.circle)
+                    Image(systemName: TodoGeom.symbol(
+                        checked: block.checked,
+                        marker: BlockStyleStore
+                            .shared.tokens.todo
+                            .todoMarker))
                         // 字形封顶（布局韧性批）：title2
                         // 字形在大字号档达 ≈69pt、溢出
                         // 44 命中槽压正文——封顶 30（槽
@@ -839,11 +841,9 @@ struct BlockRow: View {
             // 引用引号标（任务39 去左条）：落左
             // 内距带、文起点 mdFaceQuoteTextX。
             if block.type == "quote" {
-                MdQuoteMark()
-                    .padding(.leading,
-                             T.mdFaceQuoteMarkX)
-                    .padding(.top,
-                             T.mdFaceQuoteMarkY)
+                MdQuoteEdge(
+                    edge: BlockStyleStore.shared
+                        .tokens.quote.quoteEdge)
                     .allowsHitTesting(false)
             }
         }

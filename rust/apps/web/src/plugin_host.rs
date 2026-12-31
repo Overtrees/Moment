@@ -864,6 +864,7 @@ fn launch(
                       'plugin-note-card-style.js',
                       'plugin-export-theme.js',
                       'plugin-icon-pack.js',
+                      'plugin-block-layout.js',
                       'plugin-panel.js',
                       'plugin-relay-client.js']) {{
                     const code = await (await fetch(

@@ -445,3 +445,22 @@ minHost=1.1。诚实边界：宿主 manifest 校
 但脚本不调用、不读笔记。逐件新钥签名、
 私钥签完即丢弃不入仓；索引推送即生效不
 等出包，宿主 iconPack 解释器随汇合包。
+2026-12-31 blockLayout v1（美观扩围 6/6）：
+新增块样式·鲜明
+（`app.moment.official.block-style-vivid`，
+vivid/square/bar/contrast/compact）、
+块样式·素净
+（`app.moment.official.block-style-calm`，
+neutral/diamond/none/tinted/roomy）两件
+1.0.0，索引四十九件。声明
+manifest.blockLayout、签名 blockL 段绑定
+全量，详情段设为当前样式才生效（选择键
+`moment.blockStyle.selectedPluginId.v1` 与
+卡片样式独立），停用/卸载回落默认；索引
+条目镜像 blockLayout/configLayout
+（conformance 对账），minHost=1.1。诚实
+边界同卡片样式件：tools 只读 notes_list
+声明但脚本不调用、不读笔记。逐件新钥
+签名、私钥丢弃；宿主解释器汇合前旧宿主
+不认 blockL 段将验签失败（不降级放行），
+真机安装待汇合后验。

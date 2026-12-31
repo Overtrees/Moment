@@ -124,6 +124,32 @@ extension T {
     static let mdTableCellPadH: CGFloat = 12
     static let mdTableCellPadVWide: CGFloat = 7
     static let mdTableCellPadHWide: CGFloat = 9
+    /// 表格密度档（blockLayout tableDensity）：
+    /// regular=现值（宽档认 Wide 现值），
+    /// compact/roomy 只调 cell 内距、不动字号
+    /// 行高（Web bls-table-* 同值）。
+    static func mdTableCellPadV(
+        density: String, wide: Bool = false
+    ) -> CGFloat {
+        switch density {
+        case "compact": return wide ? 4 : 5
+        case "roomy": return wide ? 11 : 13
+        default:
+            return wide ? mdTableCellPadVWide
+                : mdTableCellPadV
+        }
+    }
+    static func mdTableCellPadH(
+        density: String, wide: Bool = false
+    ) -> CGFloat {
+        switch density {
+        case "compact": return wide ? 6 : 8
+        case "roomy": return wide ? 13 : 16
+        default:
+            return wide ? mdTableCellPadHWide
+                : mdTableCellPadH
+        }
+    }
     static let mdTableMinWidth: CGFloat = 160
     static let mdTableCellMaxWidth: CGFloat = 288
     static let mdTableCellMinWidth: CGFloat = 80
@@ -185,15 +211,49 @@ extension T {
     /// F6F6F6/0.845；深：202024 0.84 ⊕ 白
     /// 0.04 = 2A2A2E/0.846），不再实灰。
     static var mdFaceCodeBg: Color {
-        dynA(0xF6F6F6, 0.845, 0x2A2A2E, 0.846)
+        mdFaceCodeBg(surface: "subtle")
+    }
+    /// 代码底色档（blockLayout codeSurface）：
+    /// subtle=现值，contrast 加深一档（不反色、
+    /// 编辑字色 textMain 双深浅可读），tinted
+    /// 强调淡染。Web --md-face-code-bg-* 同值。
+    static func mdFaceCodeBg(
+        surface: String
+    ) -> Color {
+        switch surface {
+        case "contrast":
+            return dynA(0xE4E4EA, 0.95,
+                        0x101014, 0.92)
+        case "tinted":
+            return dynA(0x007AFF, 0.10,
+                        0x0A84FF, 0.16)
+        default:
+            return dynA(0xF6F6F6, 0.845,
+                        0x2A2A2E, 0.846)
+        }
     }
     static var mdFaceCodeBgUI: UIColor {
+        mdFaceCodeBgUI(surface: "subtle")
+    }
+    static func mdFaceCodeBgUI(
+        surface: String
+    ) -> UIColor {
         UIColor { tc in
-            tc.userInterfaceStyle == .dark
-                ? UIColor(rgb: 0x2A2A2E)
-                    .withAlphaComponent(0.846)
-                : UIColor(rgb: 0xF6F6F6)
-                    .withAlphaComponent(0.845)
+            let dark = tc.userInterfaceStyle == .dark
+            switch surface {
+            case "contrast":
+                return UIColor(rgb: dark ? 0x101014
+                    : 0xE4E4EA).withAlphaComponent(
+                        dark ? 0.92 : 0.95)
+            case "tinted":
+                return UIColor(rgb: dark ? 0x0A84FF
+                    : 0x007AFF).withAlphaComponent(
+                        dark ? 0.16 : 0.10)
+            default:
+                return UIColor(rgb: dark ? 0x2A2A2E
+                    : 0xF6F6F6).withAlphaComponent(
+                        dark ? 0.846 : 0.845)
+            }
         }
     }
     /// 块公式极淡面底（玻璃罩半档 0.45，
@@ -234,44 +294,80 @@ extension T {
     /// 留淡色面，语义靠图标 chip + 标题。
     static func mdFaceCalloutBg(_ v: String)
         -> Color {
+        mdFaceCalloutBg(v, tone: "soft")
+    }
+    /// Callout 色档（blockLayout calloutTone）：
+    /// soft=现值淡色面，vivid 语义 alpha 加深
+    /// 约 2.2 倍，neutral 中性面（语义靠图标
+    /// chip+标题）。Web --md-callout-*-bg-vivid
+    /// /-neutral-bg 同值。
+    static func mdFaceCalloutBg(
+        _ v: String, tone: String
+    ) -> Color {
+        if tone == "neutral" {
+            return dynA(0x000000, 0.05,
+                        0xFFFFFF, 0.07)
+        }
+        let vivid = tone == "vivid"
         switch v {
         case "tip":
-            return dynA(0x34C759, 0.09, 0x30D158, 0.16)
+            return dynA(0x34C759, vivid ? 0.20 : 0.09,
+                        0x30D158, vivid ? 0.34 : 0.16)
         case "warning":
-            return dynA(0xFF9500, 0.09, 0xFF9F0A, 0.16)
+            return dynA(0xFF9500, vivid ? 0.20 : 0.09,
+                        0xFF9F0A, vivid ? 0.34 : 0.16)
         case "important":
-            return dynA(0xAF52DE, 0.08, 0xBF5AF2, 0.17)
+            return dynA(0xAF52DE, vivid ? 0.18 : 0.08,
+                        0xBF5AF2, vivid ? 0.36 : 0.17)
         case "caution":
-            return dynA(0xE0433A, 0.07, 0xFF453A, 0.16)
+            return dynA(0xE0433A, vivid ? 0.16 : 0.07,
+                        0xFF453A, vivid ? 0.34 : 0.16)
         default:
-            return dynA(0x007AFF, 0.07, 0x0A84FF, 0.18)
+            return dynA(0x007AFF, vivid ? 0.16 : 0.07,
+                        0x0A84FF, vivid ? 0.38 : 0.18)
         }
     }
     static func mdFaceCalloutBgUI(_ v: String)
         -> UIColor {
+        mdFaceCalloutBgUI(v, tone: "soft")
+    }
+    static func mdFaceCalloutBgUI(
+        _ v: String, tone: String
+    ) -> UIColor {
         UIColor { tc in
             let dark = tc.userInterfaceStyle == .dark
+            if tone == "neutral" {
+                return UIColor(rgb: dark ? 0xFFFFFF
+                    : 0x000000).withAlphaComponent(
+                        dark ? 0.07 : 0.05)
+            }
+            let vivid = tone == "vivid"
             switch v {
             case "tip":
                 return UIColor(rgb: dark ? 0x30D158
                     : 0x34C759).withAlphaComponent(
-                        dark ? 0.16 : 0.09)
+                        dark ? (vivid ? 0.34 : 0.16)
+                            : (vivid ? 0.20 : 0.09))
             case "warning":
                 return UIColor(rgb: dark ? 0xFF9F0A
                     : 0xFF9500).withAlphaComponent(
-                        dark ? 0.16 : 0.09)
+                        dark ? (vivid ? 0.34 : 0.16)
+                            : (vivid ? 0.20 : 0.09))
             case "important":
                 return UIColor(rgb: dark ? 0xBF5AF2
                     : 0xAF52DE).withAlphaComponent(
-                        dark ? 0.17 : 0.08)
+                        dark ? (vivid ? 0.36 : 0.17)
+                            : (vivid ? 0.18 : 0.08))
             case "caution":
                 return UIColor(rgb: dark ? 0xFF453A
                     : 0xE0433A).withAlphaComponent(
-                        dark ? 0.16 : 0.07)
+                        dark ? (vivid ? 0.34 : 0.16)
+                            : (vivid ? 0.16 : 0.07))
             default:
                 return UIColor(rgb: dark ? 0x0A84FF
                     : 0x007AFF).withAlphaComponent(
-                        dark ? 0.18 : 0.07)
+                        dark ? (vivid ? 0.38 : 0.18)
+                            : (vivid ? 0.16 : 0.07))
             }
         }
     }

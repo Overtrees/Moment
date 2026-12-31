@@ -1790,6 +1790,35 @@ body.mn-banner-present .editor-find-bar { bottom: calc(env(safe-area-inset-botto
 .todo-checkbox.on::before, .todo-checkbox:checked::before { background: var(--md-checkbox-checked); border-color: var(--md-checkbox-checked); }
 .todo-checkbox.on::after, .todo-checkbox:checked::after { content: ""; grid-area: 1 / 1; justify-self: center; align-self: center; width: 5px; height: 9px; margin-top: -2px; border: solid var(--md-checkbox-check); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .todo-text { flex: 1; min-width: 0; }
+/* ── blockLayout 块样式令牌类（bls-，docs/
+   BLOCK-LAYOUT.md）：缺省无类逐像素不变，
+   非缺省才挂类。callout 色档/todo 标记形/
+   quote 边饰/code 底色/table 密度五面同认；
+   几何（文起点/命中槽/行高）恒不变。 */
+.bls-preview .callout { border-radius: var(--md-face-radius); padding: 12px 14px; font-size: var(--font-14); line-height: 1.6; }
+.bls-preview .callout-note { background: var(--md-callout-note-bg); }
+.bls-preview .callout-header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-weight: var(--font-weight-bold); }
+.bls-preview .md-table-wrap table { border-collapse: collapse; }
+.bls-preview .md-table-wrap th, .bls-preview .md-table-wrap td { padding: var(--md-table-cell-pad-v) var(--md-table-cell-pad-h); border-bottom: var(--md-table-separator-w) solid var(--md-table-separator); text-align: left; }
+.callout.bls-callout-vivid.callout-note { background: var(--md-callout-note-bg-vivid); }
+.callout.bls-callout-vivid.callout-warning { background: var(--md-callout-warning-bg-vivid); }
+.callout.bls-callout-vivid.callout-tip { background: var(--md-callout-tip-bg-vivid); }
+.callout.bls-callout-vivid.callout-important { background: var(--md-callout-important-bg-vivid); }
+.callout.bls-callout-vivid.callout-caution { background: var(--md-callout-caution-bg-vivid); }
+.callout.bls-callout-neutral { background: var(--md-callout-neutral-bg); }
+.todo-row.bls-todo-square .todo-checkbox::before { border-radius: 6px; }
+.todo-row.bls-todo-diamond .todo-checkbox::before { border-radius: 4px; transform: rotate(45deg) scale(0.82); }
+blockquote.bls-quote-bar::before, .blk-quote.bls-quote-bar::before { content: ""; left: 8px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--glass-label-accent); }
+blockquote.bls-quote-none::before, .blk-quote.bls-quote-none::before { content: none; }
+pre.bls-code-contrast, .blk-code.bls-code-contrast { background: var(--md-face-code-bg-contrast); }
+pre.bls-code-tinted, .blk-code.bls-code-tinted { background: var(--md-face-code-bg-tinted); }
+.md-table-wrap.bls-table-compact th, .md-table-wrap.bls-table-compact td { padding: 5px 8px; }
+.md-table-wrap.bls-table-roomy th, .md-table-wrap.bls-table-roomy td { padding: 13px 16px; }
+.editor-spread > .editor-body .md-table-wrap.bls-table-compact > table th, .editor-spread > .editor-body .md-table-wrap.bls-table-compact > table td { padding: 4px 6px; }
+.editor-spread > .editor-body .md-table-wrap.bls-table-roomy > table th, .editor-spread > .editor-body .md-table-wrap.bls-table-roomy > table td { padding: 11px 13px; }
+.bls-preview { display: grid; gap: 8px; }
+.bls-preview .callout, .bls-preview blockquote, .bls-preview pre { margin: 0; }
+
 .todo-row.done .todo-text { color: var(--md-text-muted); text-decoration: line-through; }
 /* 列表块 */
 .list-wrap { margin: 0.4em 0; }

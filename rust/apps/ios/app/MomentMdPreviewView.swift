@@ -813,7 +813,10 @@ enum MdSingleHost {
                     baseColor: T.textMainUI, lineHeightFactor:
                         T.mdTableLineHeight, textAlignment: align,
                     textWidth: T.mdTableCellMaxWidth
-                        - T.mdTableCellPadH * 2))
+                        - T.mdTableCellPadH(
+                            density: BlockStyleStore
+                                .shared.tokens.table
+                                .tableDensity) * 2))
             }
             cells.append(outRow)
         }

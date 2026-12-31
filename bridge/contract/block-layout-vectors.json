@@ -1,0 +1,366 @@
+{
+ "version": 1,
+ "default": {
+  "calloutTone": "soft",
+  "todoMarker": "circle",
+  "quoteEdge": "mark",
+  "codeSurface": "subtle",
+  "tableDensity": "regular"
+ },
+ "cases": [
+  {
+   "name": "default-no-declaration",
+   "blockLayout": null,
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "all-tokens-callout",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "calloutTone": "vivid",
+      "todoMarker": "square",
+      "quoteEdge": "bar",
+      "codeSurface": "contrast",
+      "tableDensity": "compact"
+     }
+    ]
+   },
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "vivid",
+    "todoMarker": "square",
+    "quoteEdge": "bar",
+    "codeSurface": "contrast",
+    "tableDensity": "compact"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "all-tokens-alt",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "calloutTone": "neutral",
+      "todoMarker": "diamond",
+      "quoteEdge": "none",
+      "codeSurface": "tinted",
+      "tableDensity": "roomy"
+     }
+    ]
+   },
+   "blockType": "table",
+   "expect": {
+    "calloutTone": "neutral",
+    "todoMarker": "diamond",
+    "quoteEdge": "none",
+    "codeSurface": "tinted",
+    "tableDensity": "roomy"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "explicit-defaults",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "calloutTone": "soft",
+      "todoMarker": "circle",
+      "quoteEdge": "mark",
+      "codeSurface": "subtle",
+      "tableDensity": "regular"
+     }
+    ]
+   },
+   "blockType": "todo",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "apply-per-type-hit",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "apply": {
+       "blockTypes": [
+        "todo"
+       ]
+      },
+      "todoMarker": "square",
+      "calloutTone": "vivid"
+     },
+     {
+      "calloutTone": "neutral"
+     }
+    ]
+   },
+   "blockType": "todo",
+   "expect": {
+    "calloutTone": "vivid",
+    "todoMarker": "square",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "apply-per-type-miss-falls-next",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "apply": {
+       "blockTypes": [
+        "todo"
+       ]
+      },
+      "todoMarker": "square",
+      "calloutTone": "vivid"
+     },
+     {
+      "calloutTone": "neutral"
+     }
+    ]
+   },
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "neutral",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "apply-empty-is-all",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "apply": {
+       "blockTypes": []
+      },
+      "quoteEdge": "bar"
+     }
+    ]
+   },
+   "blockType": "quote",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "bar",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "apply-no-match-default",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "apply": {
+       "blockTypes": [
+        "codeBlock"
+       ]
+      },
+      "codeSurface": "contrast"
+     }
+    ]
+   },
+   "blockType": "quote",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "first-match-wins",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "tableDensity": "compact"
+     },
+     {
+      "tableDensity": "roomy"
+     }
+    ]
+   },
+   "blockType": "table",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "compact"
+   },
+   "tool": "accept"
+  },
+  {
+   "name": "unknown-token-degrades",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "calloutTone": "neon",
+      "todoMarker": "square"
+     }
+    ]
+   },
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "square",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "unknown-field-ignored-host",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "glow": "on",
+      "quoteEdge": "none"
+     }
+    ]
+   },
+   "blockType": "quote",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "none",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "unknown-blocktype-never-matches",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "apply": {
+       "blockTypes": [
+        "heading"
+       ]
+      },
+      "calloutTone": "vivid"
+     }
+    ]
+   },
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "bad-version-default",
+   "blockLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "calloutTone": "vivid"
+     }
+    ]
+   },
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "variants-not-array",
+   "blockLayout": {
+    "version": 1,
+    "variants": {}
+   },
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "empty-variants-host-default",
+   "blockLayout": {
+    "version": 1,
+    "variants": []
+   },
+   "blockType": "callout",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "subtle",
+    "tableDensity": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "non-object-variant-skipped-host",
+   "blockLayout": {
+    "version": 1,
+    "variants": [
+     7,
+     {
+      "codeSurface": "tinted"
+     }
+    ]
+   },
+   "blockType": "codeBlock",
+   "expect": {
+    "calloutTone": "soft",
+    "todoMarker": "circle",
+    "quoteEdge": "mark",
+    "codeSurface": "tinted",
+    "tableDensity": "regular"
+   },
+   "tool": "reject"
+  }
+ ]
+}

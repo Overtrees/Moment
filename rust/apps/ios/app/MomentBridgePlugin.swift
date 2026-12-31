@@ -15,8 +15,10 @@
 //   <publicKey b64>\n<tools 排序后逗号连接>\n<正文原文>
 // 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/cardL/noteL/att/p3/icon/net2：ui/net/share 非空追加
 // 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/cardL/iconP/att/p3/icon/net2：ui/net/share 非空追加
+// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/cardL/blockL/att/p3/icon/net2：ui/net/share 非空追加
 // \n<段>:<排序逗号连接>，config 非空追加 \ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
-// configLayout 在位在 cfg 后追加 \ncfgL:<原始 layout 规范 JSON sha256>（绑定全量含未知行），attachments 为
+// configLayout 在位在 cfg 后追加 \ncfgL:<原始 layout 规范 JSON sha256>（绑定全量含未知行），cardLayout/blockLayout
+// 在位依次追加 \ncardL:/\nblockL:<规范 JSON sha256>（CARD-LAYOUT.md/BLOCK-LAYOUT.md），attachments 为
 // true 追加 \natt:1，三期声明非空追加 \np3:<规范形哈希>（BridgePluginPhase3，PHASE3.md），icon 非空追加
 // \nicon=<symbol>:<tint>，net 非空追加 \nnet2:<逐条目规范 JSON>（NET.md §2）；全缺省时载荷与上式逐字节一致。
 // 正文 = manifest 注释块 */ 后全部原文。单签名全载荷（2026-12-28 退役双签名兼容）：signature 认含 cfgL 全
@@ -65,6 +67,8 @@ struct BridgePluginManifest: Identifiable {
     var noteCardLayoutRaw: Any? = nil // 首页笔记卡样式声明原文（noteCardLayout v1，宽容降级）
     var noteCardLayoutHash: String? = nil // 原始 noteCardLayout 规范 JSON 哈希（noteL 段）
     var exportThemeRaw: Any? = nil; var exportThemeHash: String? = nil // 导出主题声明原文/规范哈希（expT 段）
+    var blockLayoutRaw: Any? = nil // 块样式声明原文（blockLayout v1，宽容降级）
+    var blockLayoutHash: String? = nil // 原始 blockLayout 规范 JSON 哈希（blockL 段）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
@@ -192,6 +196,7 @@ enum BridgePluginPackageParser {
         let noteCardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["noteCardLayout"])
         let cardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["cardLayout"]); let exportThemeHash = CardLayoutSchema.layoutHash(raw: dict["exportTheme"])
         let iconPackHash = IconPackDeclaration.packHash(raw: dict["iconPack"])
+        let blockLayoutHash = BlockLayoutSchema.layoutHash(raw: dict["blockLayout"])
         // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
         let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
@@ -214,6 +219,7 @@ enum BridgePluginPackageParser {
             themeLayoutRaw: dict["themeLayout"], themeLayoutHash: themeLayoutHash,
             noteCardLayoutRaw: dict["noteCardLayout"], noteCardLayoutHash: noteCardLayoutHash,
             exportThemeRaw: dict["exportTheme"], exportThemeHash: exportThemeHash,
+            blockLayoutRaw: dict["blockLayout"], blockLayoutHash: blockLayoutHash,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
@@ -382,6 +388,7 @@ enum BridgePluginPackageParser {
             + (m.noteCardLayoutHash.map { "\nnoteL:" + $0 } ?? "")
             + (m.exportThemeHash.map { "\nexpT:" + $0 } ?? "")
             + (m.iconPackHash.map { "\niconP:" + $0 } ?? "")
+            + (m.blockLayoutHash.map { "\nblockL:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""

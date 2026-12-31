@@ -13,6 +13,7 @@ mod blocks;
 // 卡片样式生效单点（选择键所指件，正文/导出
 // 同认）+ 二期域名族解析（docs/CARD-LAYOUT-HOSTS.md）。
 #[allow(dead_code)]
+mod block_layout_hosts;
 mod card_layout_hosts;
 mod diag;
 // 导出主题生效单点（选择键所指件，详情/导出

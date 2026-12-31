@@ -433,6 +433,7 @@ export function aiGateDecision(ctx, args) {
 // 呈现结构、cardLayout 只声明样式/预览
 // 样本、themeLayout 只声明主题令牌档，均不扩权限，不进 permissionDiff
 // 呈现结构、cardLayout/noteCardLayout 只声明样式/预览
+// 呈现结构、cardLayout/blockLayout 只声明样式/预览
 // 样本，均不扩权限，不进 permissionDiff
 // 样本、exportTheme 只声明导出主题，均不扩权限，不进 permissionDiff
 // 样本、iconPack 只声明图标槽位，均不扩
@@ -470,6 +471,7 @@ export function indexEntry(manifest, opts) {
       "noteCardLayout",
       "exportTheme",
       "iconPack",
+      "blockLayout",
       "share",
       "contributes", "triggers", "ai",
       "minHost", "nameI18n",

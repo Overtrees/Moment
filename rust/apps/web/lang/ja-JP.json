@@ -168,6 +168,7 @@
   "bridge.note_card_preview_title": "ホームノートカードのタイトルプレビュー",
   "bridge.note_card_preview_cover_title": "カバー付きノートのタイトルプレビュー",
   "bridge.note_card_preview_meta": "たった今  要約プレビュー",
+  "bridge.block_style_title": "ブロックスタイル",
   "bridge.card_style_default": "デフォルト",
   "bridge.card_style_default_skeleton": "デフォルト骨格",
   "bridge.card_style_disabled": "無効",

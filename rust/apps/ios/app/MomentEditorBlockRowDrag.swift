@@ -381,7 +381,10 @@ extension BlockRow {
         switch block.type {
         case "callout": return block.calloutBg
         case "quote": return T.mdFaceBg
-        case "codeBlock": return T.mdFaceCodeBg
+        case "codeBlock":
+            return T.mdFaceCodeBg(
+                surface: BlockStyleStore.shared
+                    .tokens.codeBlock.codeSurface)
         default: return .clear
         }
     }

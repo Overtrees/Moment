@@ -257,7 +257,12 @@ final class BlockState: ObservableObject, Identifiable {
         }
     }
     var calloutAccent: Color { T.calloutAccent(calloutVariant) }
-    var calloutBg: Color { T.calloutBg(calloutVariant) }
+    var calloutBg: Color {
+        T.mdFaceCalloutBg(
+            calloutVariant,
+            tone: BlockStyleStore.shared.tokens
+                .callout.calloutTone)
+    }
 
     init(node: [String: Any]) {
         self.node = node

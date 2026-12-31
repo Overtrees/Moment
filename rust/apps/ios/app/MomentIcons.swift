@@ -113,6 +113,10 @@ enum Icons {
     static var rectangleSplit2x1: String {
         IconPackStore.shared.symbol("columns")
     }
+    static let checkmarkSquareFill = "checkmark.square.fill"
+    static let checkmarkDiamondFill = "checkmark.diamond.fill"
+    static let diamond = "diamond"
+    static let rectangleSplit2x1 = "rectangle.split.2x1"
     static let xmark = "xmark"
     static let circle = "circle"
     static let square = "square"
@@ -280,6 +284,28 @@ enum TodoGeom {
     /// 抬到基线之上 |desc|，圆心高出字形
     /// 中心约 icon/2−asc/2+|desc|/2 ≈ 9pt，
     /// 文本相对图标下沉。
+    /// 待办标记形（blockLayout todoMarker）：
+    /// circle=现值，square/diamond 同槽同色
+    /// 只换字形（Web bls-todo-* 同形）。
+    static func symbol(
+        checked: Bool, marker: String
+    ) -> String {
+        switch marker {
+        case "square":
+            return checked
+                ? Icons.checkmarkSquareFill
+                : Icons.square
+        case "diamond":
+            return checked
+                ? Icons.checkmarkDiamondFill
+                : Icons.diamond
+        default:
+            return checked
+                ? Icons.checkmarkCircleFill
+                : Icons.circle
+        }
+    }
+
     static func markerAttachmentY(
         font: UIFont) -> CGFloat {
         (font.ascender + font.descender) / 2
