@@ -236,7 +236,8 @@ extension UITestDriver {
         // 桥实况调度钩子出口（与 run 受理点成
         // 对）：finish 是作业终局单点（两形态出
         // 口都在本函数内），工作区间到此为止。
-        MomentLiveOps.shared.bridgeWorkEnded()
+        MomentLiveOps.shared.bridgeWorkEnded(
+            success: code == "ok")
         guard let ctx else {
             job.code = code ?? "step_failed"
             job.status = "failed"

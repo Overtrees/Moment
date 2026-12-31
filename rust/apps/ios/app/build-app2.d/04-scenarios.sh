@@ -29,6 +29,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -124,6 +125,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -312,6 +314,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentInputLatency.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   -primary-file "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -406,6 +409,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentInputLatency.swift" \
@@ -510,6 +514,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -600,6 +605,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -697,6 +703,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -802,6 +809,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -892,6 +900,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -997,6 +1006,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1095,6 +1105,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1185,6 +1196,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1282,6 +1294,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1379,6 +1392,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1479,6 +1493,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1584,6 +1599,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1674,6 +1690,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -1779,6 +1796,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsNotify.swift" \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \

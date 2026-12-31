@@ -231,8 +231,20 @@ final class MomentContinuedProcessing:
             kind: kind, title: title, step: subtitle,
             total: total)
         startHeartbeat(id: id)
-        registerAndSubmit(id: id, title: title,
-                          subtitle: subtitle)
+        // 开关门控系统面同桥会话：关=不登记持续
+        // 处理（系统岛面不挂），执行/心跳/收尾
+        // 照常、降级宽限口径——旧口径长操作绕
+        // 开关挂岛，与开关呈现语义分叉（2026-
+        // 12-31 全套审计）。代价：关开关时长操作
+        // 无后台续跑登记，切后台靠宽限窗。
+        if MomentLiveOps.liveActivityEnabled {
+            registerAndSubmit(id: id, title: title,
+                              subtitle: subtitle)
+        } else {
+            DiagLog.shared.log(.info,
+                "CONTINUED skip reason=live-off "
+                + "src=continued")
+        }
         return id
     }
 

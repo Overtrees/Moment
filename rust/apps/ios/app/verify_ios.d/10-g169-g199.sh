@@ -590,10 +590,10 @@ else
 fi
 rm -rf "$LA177D"
 # LA177-2 系统侧结束接线锁：状态观察恰一处（activityStateUpdates）、收敛单点定义一
-# +调用二（观察回调 + 主线程兜底转发）、纯核心 externalEnded 定义一 + 壳层调用一、
+# +调用二（观察回调 + 主线程兜底转发）、纯核心 externalEnded 定义一 + 壳层调用二（系统侧收敛+开关关消退，2026-12-31 [461] 改判）、
 if census @f "$LIVEOPS" 'activityStateUpdates' =1 'private func reconcileSystemEnded' =1 \
    'self?.reconcileSystemEnded(' P \
-   'bridgeScheduler.externalEnded()' =1 'BRIDGE live end reason=system' P @f "$LACT" 'func externalEnded' =1 \
+   'bridgeScheduler.externalEnded()' =2 'BRIDGE live end reason=system' P @f "$LACT" 'func externalEnded' =1 \
    && [ "$(cntF 'reconcileSystemEnded' "$LIVEOPS")" -eq $(( $(cntF 'private func reconcileSystemEnded' "$LIVEOPS") + $(cntF 'self?.reconcileSystemEnded(' "$LIVEOPS") )) ]; then
   ok "LA177-2 系统侧结束观察 + 收敛单点 + 调度清账接线"
 else
