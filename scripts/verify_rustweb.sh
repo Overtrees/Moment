@@ -404,7 +404,8 @@ fi
 # 对账（上注「汇合多支取大再对账」），非编译器
 # 漂移。DIST 基数=总-津贴2,365,536+3,000，
 # WASM=实测+3,000。
-DIST_BUDGET=6929021
+# 2026-12-31 305汇合本地实测 dist总9,308,940 B、主wasm 4,629,548 B；增量归因插件分页/队列精简/Phosphor锤子/PDF渐变Web面，非编译器漂移。DIST基数=总-津贴2,365,536+3,000，WASM不变（实测低于预算）。
+DIST_BUDGET=6946404
 WASM_BUDGET=4632444
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
@@ -10234,7 +10235,7 @@ if 'let pluginPage = "store"' not in panel \
         or "data-role=\"chips\"" in panel \
         or "plugin_tab_store_count" in panel \
         or "plugin_tab_installed_count" in panel \
-        or "rotate(35 14 9)" not in panel:
+        or "data-hammer-body" not in panel or "data-hammer-spark" not in panel:
     fail.append("panel 插件专属页/锤子菜单/其他安装门控缺失")
 # 负对照：旧形态回潮即红（独立 grants 账、read
 # 恒授、静态 relay 状态、选择器驱动、安全面只认面板）
