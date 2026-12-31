@@ -844,6 +844,11 @@
         ? "\ncardL:" + sha256HexSync(enc.encode(
             canonical(manifest.cardLayout)))
         : "")
+      + (manifest.noteCardLayout !== undefined
+            && manifest.noteCardLayout !== null
+        ? "\nnoteL:" + sha256HexSync(enc.encode(
+            canonical(manifest.noteCardLayout)))
+        : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
       + (phase3Rows

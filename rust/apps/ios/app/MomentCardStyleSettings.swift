@@ -146,6 +146,9 @@ extension BridgePluginSectionView {
                 previewTarget: dual
                     ? cardStylePreviewTarget(pid)
                     : .own)
+            // 首页笔记卡样式注入段（仅已装且
+            // noteCardLayout 声明有效时呈现）。
+            NoteCardStyleDetailSection(pluginId: pid)
         }
     }
 }

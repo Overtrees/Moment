@@ -13,7 +13,7 @@
 // 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符防拼接歧义）：
 //   moment-plugin-v1\n<id>\n<name>\n<version>\n<apiVersion>\n<author>\n
 //   <publicKey b64>\n<tools 排序后逗号连接>\n<正文原文>
-// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/att/p3/icon/net2：ui/net/share 非空追加
+// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/cardL/noteL/att/p3/icon/net2：ui/net/share 非空追加
 // \n<段>:<排序逗号连接>，config 非空追加 \ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
 // configLayout 在位在 cfg 后追加 \ncfgL:<原始 layout 规范 JSON sha256>（绑定全量含未知行），attachments 为
 // true 追加 \natt:1，三期声明非空追加 \np3:<规范形哈希>（BridgePluginPhase3，PHASE3.md），icon 非空追加
@@ -57,6 +57,8 @@ struct BridgePluginManifest: Identifiable {
     var configLayoutHash: String? = nil // 原始 layout 规范 JSON 哈希（cfgL 段，缺省不追加）
     var cardLayoutRaw: Any? = nil // 卡片样式声明原文（cardLayout v1，宽容降级）
     var cardLayoutHash: String? = nil // 原始 cardLayout 规范 JSON 哈希（cardL 段）
+    var noteCardLayoutRaw: Any? = nil // 首页笔记卡样式声明原文（noteCardLayout v1，宽容降级）
+    var noteCardLayoutHash: String? = nil // 原始 noteCardLayout 规范 JSON 哈希（noteL 段）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
@@ -180,6 +182,7 @@ enum BridgePluginPackageParser {
         let configLayout = BridgePluginConfigLayoutSchema.resolve(raw: dict["configLayout"], config: configFields ?? [])
         let configLayoutHash = BridgePluginConfigLayoutSchema.layoutHash(raw: dict["configLayout"])
         let cardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["cardLayout"])
+        let noteCardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["noteCardLayout"])
         // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
         let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
@@ -198,6 +201,7 @@ enum BridgePluginPackageParser {
             iconTint: iconTint,
             config: configFields ?? [], configLayout: configLayout, configLayoutHash: configLayoutHash,
             cardLayoutRaw: dict["cardLayout"], cardLayoutHash: cardLayoutHash,
+            noteCardLayoutRaw: dict["noteCardLayout"], noteCardLayoutHash: noteCardLayoutHash,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
@@ -362,6 +366,7 @@ enum BridgePluginPackageParser {
                        .schemaHash(m.config))
             + (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "")
             + (m.cardLayoutHash.map { "\ncardL:" + $0 } ?? "")
+            + (m.noteCardLayoutHash.map { "\nnoteL:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""

@@ -272,6 +272,15 @@ struct HomeMemoCard: View {
     // （派生口现判 + 本观察驱动重演算）。
     @ObservedObject private var lockSession =
         NoteLockSession.shared
+    // 首页笔记卡样式缓存值（noteCardLayout）：
+    // 解析只在已装集/选择变更时跑，本卡只读
+    // 已解析值、滚动零解析守帧线；缺省值逐
+    // 像素贴现行卡面。
+    @ObservedObject private var noteStyleStore =
+        NoteCardStyleStore.shared
+    private var noteStyle: NoteCardStyle {
+        noteStyleStore.style
+    }
     /// 遮蔽态（锁定且未会话解锁）：同格同布局
     /// 只换遮蔽内容——封面区锁占位、摘要锁定
     /// 文案（派生口）、标签空集（派生口）、标
@@ -317,6 +326,19 @@ struct HomeMemoCard: View {
                 .aspectRatio(1, contentMode: .fit)
             } else {
                 rowCard
+            }
+        }
+        // 置顶标记 corner 位：卡右上角圆点
+        // overlay（不占布局、装饰性隐藏无障碍；
+        // leading/trailing/hidden 不经此面）。
+        .overlay(alignment: .topTrailing) {
+            if memo.pinned,
+               noteStyle.pinPosition == "corner" {
+                Circle()
+                    .fill(T.warning)
+                    .frame(width: 7, height: 7)
+                    .padding(10)
+                    .accessibilityHidden(true)
             }
         }
         // 方案 A 单锁语言：锁标标题前内联占
@@ -382,7 +404,12 @@ struct HomeMemoCard: View {
                     // 200ms crossfade（过渡批二，
                     // 驱动 animation 在卡根）。
                     .transition(.opacity)
-                    .aspectRatio(16 / 9, contentMode: .fit)
+                    // 封面比例认 noteCardLayout
+                    // coverRatio（缺省 16:9 现行；
+                    // 方卡封面填余高不认此令牌）。
+                    .aspectRatio(
+                        noteStyle.coverRatioValue,
+                        contentMode: .fit)
                     .clipped()
                     VStack(alignment: .leading, spacing: 3) {
                         // 图文行卡遮蔽态只留封面中央锁，
@@ -393,11 +420,15 @@ struct HomeMemoCard: View {
                     }
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal,
+                             noteStyle.rowImagePadH)
+                    .padding(.top,
+                             noteStyle.rowImagePadTop)
+                    .padding(.bottom,
+                             noteStyle
+                                .rowImagePadBottom)
                 }
-                .glassCard()
+                .glassCard(radius: noteStyle.rowRadius)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     // 标题字号两卡统一 15（图片卡
@@ -408,9 +439,11 @@ struct HomeMemoCard: View {
                     metaRow
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .glassCard()
+                .padding(.horizontal,
+                         noteStyle.rowTextPadH)
+                .padding(.vertical,
+                         noteStyle.rowTextPadV)
+                .glassCard(radius: noteStyle.rowRadius)
             }
         }
     }
@@ -418,7 +451,8 @@ struct HomeMemoCard: View {
     private var squareTextCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 6) {
-                if memo.pinned {
+                if memo.pinned,
+                   noteStyle.pinPosition == "leading" {
                     Circle()
                         .fill(T.warning)
                         .frame(width: 7, height: 7)
@@ -439,8 +473,16 @@ struct HomeMemoCard: View {
                         size: f16,
                         weight: .bold))
                     .foregroundStyle(T.textMain)
-                    .lineLimit(3)
+                    .lineLimit(noteStyle
+                        .titleLines(faceDefault: 3))
                     .lineSpacing(5.6)
+                if memo.pinned,
+                   noteStyle.pinPosition == "trailing" {
+                    Circle()
+                        .fill(T.warning)
+                        .frame(width: 7, height: 7)
+                        .padding(.top, 7)
+                }
             }
             if masked {
                 // 方案 A：摘要区 3 条骨架占位同高，
@@ -451,18 +493,21 @@ struct HomeMemoCard: View {
                 squareTags(small: false)
             }
             Spacer(minLength: 0)
-            // meta 行：网格不折叠、无折叠药丸。
-            Text(masked ? metaPrefix
-                 : "\(metaPrefix)  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
-                .font(FontFactory.font(size: f12, weight: .regular))
-                .foregroundStyle(T.glassLabel)
-                .lineLimit(3)
-                .lineSpacing(5.4)
+            // meta 行：网格不折叠、无折叠药丸；
+            // meta=hidden 整行不渲染。
+            if noteStyle.metaVisible {
+                Text(masked ? metaPrefix
+                     : "\(metaPrefix)  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.glassLabel)
+                    .lineLimit(3)
+                    .lineSpacing(5.4)
+            }
         }
-        .padding(14)
+        .padding(noteStyle.squarePad)
         .frame(maxWidth: .infinity, maxHeight: .infinity,
                alignment: .topLeading)
-        .glassCard(radius: Radius.grid)
+        .glassCard(radius: noteStyle.squareRadius)
     }
 
     private var squareImageCard: some View {
@@ -505,8 +550,9 @@ struct HomeMemoCard: View {
             .frame(maxHeight: .infinity)
             // 图区子面按位取角（贴顶只圆上角、与文
             // 区交界直角，内角规矩）。
-            .clipShape(CornerRect(tl: Radius.grid,
-                                  tr: Radius.grid))
+            .clipShape(CornerRect(
+                tl: noteStyle.squareRadius,
+                tr: noteStyle.squareRadius))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     // 图文方卡遮蔽态只留封面中央锁，
@@ -523,19 +569,36 @@ struct HomeMemoCard: View {
                             size: f13,
                             weight: .bold))
                         .foregroundStyle(T.textMain)
-                        .lineLimit(1)
+                        .lineLimit(noteStyle
+                            .titleLines(
+                                faceDefault: 1))
+                    // 图文卡置顶圆点现行不显，
+                    // trailing 位才显（leading
+                    // 认现行位、corner 认卡角）。
+                    if memo.pinned,
+                       noteStyle.pinPosition
+                           == "trailing" {
+                        Circle()
+                            .fill(T.warning)
+                            .frame(width: 6, height: 6)
+                    }
                 }
                 squareTags(small: true)
-                // meta 行：网格不折叠、无折叠药丸。
-                Text(masked ? metaPrefix
-                     : "\(metaPrefix) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))")
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(T.glassLabel)
-                    .lineLimit(1)
+                // meta 行：网格不折叠、无折叠药丸；
+                // meta=hidden 整行不渲染。
+                if noteStyle.metaVisible {
+                    Text(masked ? metaPrefix
+                         : "\(metaPrefix) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))")
+                        .font(FontFactory.font(size: f12, weight: .regular))
+                        .foregroundStyle(T.glassLabel)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal,
+                     noteStyle.squareImagePadH)
+            .padding(.vertical,
+                     noteStyle.squareImagePadV)
             .frame(maxWidth: .infinity, alignment: .leading)
             // 文区高改内容驱动下限（DT 韧性类 B，
             // impl_dt_home_resilience R-2）：默认
@@ -549,8 +612,9 @@ struct HomeMemoCard: View {
             // 账（22/16）均不经此帧、不受影响。
             .frame(minHeight: 78)
         }
-        .glassCard(radius: Radius.grid)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.grid))
+        .glassCard(radius: noteStyle.squareRadius)
+        .clipShape(RoundedRectangle(
+            cornerRadius: noteStyle.squareRadius))
     }
 
     /// 方卡标签行（Web 口径）：只显前 2 个 + 多余计数；
@@ -652,8 +716,17 @@ struct HomeMemoCard: View {
                 size: f10,
                 weight: FontFactory.effectiveWeight(
                     .regular, style: .body))
+            // noteCardLayout：标题行数声明才
+            // 多行（缺省 1 现行），置顶圆点认
+            // leading/trailing 位（corner 认卡
+            // 角 overlay、hidden 不显）；布局
+            // 核心只为 leading 位预留点宽。
+            let lines = noteStyle
+                .titleLines(faceDefault: 1)
+            let pinLeading = memo.pinned
+                && noteStyle.pinPosition == "leading"
             let layout = HomeTitleRowMath.layout(
-                rowWidth: w, pinned: memo.pinned,
+                rowWidth: w, pinned: pinLeading,
                 locked: memo.locked && showLockBadge,
                 tags: cardTags,
                 measure: { text in
@@ -661,14 +734,20 @@ struct HomeMemoCard: View {
                         withAttributes: [.font: chipUIFont]
                     ).width
                 })
-            HStack(spacing: HomeTitleRowMath.rowSpacing) {
-                if memo.pinned {
+            HStack(
+                alignment: lines > 1 ? .top : .center,
+                spacing: HomeTitleRowMath.rowSpacing) {
+                if pinLeading {
                     Circle()
                         .fill(T.warning)
                         .frame(width: 6, height: 6)
+                        .padding(.top,
+                                 lines > 1 ? 7 : 0)
                 }
                 if memo.locked && showLockBadge {
                     NoteLockBadge(masked: masked)
+                        .padding(.top,
+                                 lines > 1 ? 3 : 0)
                 }
                 Text(memo.title.isEmpty
                      ? Lang.t("list.untitled") : memo.title)
@@ -681,9 +760,9 @@ struct HomeMemoCard: View {
                         size: size * titleFontScale,
                         weight: .bold))
                     .foregroundStyle(T.textMain)
-                    .lineLimit(1)
+                    .lineLimit(lines)
                     .frame(width: layout.titleWidth,
-                           alignment: .leading)
+                           alignment: .topLeading)
                 if layout.tagAreaWidth > 0 {
                     // 标签区：定宽、右对齐；chip
                     // 本体（Web .glass-tag + 行卡
@@ -721,25 +800,45 @@ struct HomeMemoCard: View {
                            alignment: .trailing)
                     .clipped()
                 }
+                if memo.pinned,
+                   noteStyle.pinPosition
+                       == "trailing" {
+                    Circle()
+                        .fill(T.warning)
+                        .frame(width: 6, height: 6)
+                        .padding(.top,
+                                 lines > 1 ? 7 : 0)
+                }
             }
             // 行高随标题缩放同步（二轮微差）：标题字
             // 号经 titleFontScale 随 Dynamic Type 放
-            // 大，行盒同步 20×scale，防大字号档挤压。
-            .frame(height: 20 * titleFontScale)
+            // 大，行盒同步 20×scale×行数（缺省
+            // 1 行逐值不变），防大字号档挤压。
+            .frame(height: 20 * titleFontScale
+                   * CGFloat(lines))
             .onAppear {
                 TitleRowDiagGate.record(
                     memoId: memo.id, rowWidth: w,
                     layout: layout, tags: cardTags)
             }
         }
-        .frame(height: 20 * titleFontScale)
+        .frame(height: 20 * titleFontScale
+               * CGFloat(noteStyle
+                   .titleLines(faceDefault: 1)))
     }
 
     /// meta 行（Web 口径）：文本卡「{ago}␣␣{摘要}」双空
     /// 格同段截断；图文卡「{ago} · {摘要}」；折叠提示附尾。
     private var metaRow: some View {
         HStack(spacing: 6) {
-            if masked {
+            // meta=hidden：时间/摘要/骨架整行
+            // 不渲染，展开/收起钮为功能面恒留。
+            if !noteStyle.metaVisible {
+                if expandHint != nil
+                    || collapseHint != nil {
+                    Spacer(minLength: 8)
+                }
+            } else if masked {
                 // 方案 A 行卡：1 条骨架宽 46% +
                 // 右侧时间，与普通行卡摘要行同高。
                 NoteLockSkeleton(bars: [0.46])

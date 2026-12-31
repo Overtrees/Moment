@@ -1,0 +1,197 @@
+{
+ "cases": [
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "l",
+    "titleLines": 0
+   },
+   "name": "absent-default",
+   "noteCardLayout": null
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "l",
+    "titleLines": 0
+   },
+   "name": "empty-default",
+   "noteCardLayout": {
+    "version": 1
+   }
+  },
+  {
+   "expect": {
+    "coverRatio": "2.4",
+    "density": "compact",
+    "meta": "hidden",
+    "pinPosition": "hidden",
+    "radius": "s",
+    "titleLines": 1
+   },
+   "name": "compact-small-radius",
+   "noteCardLayout": {
+    "coverRatio": "2.4",
+    "density": "compact",
+    "meta": "hidden",
+    "pinPosition": "hidden",
+    "radius": "s",
+    "titleLines": 1,
+    "version": 1
+   }
+  },
+  {
+   "expect": {
+    "coverRatio": "1:1",
+    "density": "roomy",
+    "meta": "show",
+    "pinPosition": "trailing",
+    "radius": "m",
+    "titleLines": 2
+   },
+   "name": "roomy-medium-square-cover",
+   "noteCardLayout": {
+    "coverRatio": "1:1",
+    "density": "roomy",
+    "meta": "show",
+    "pinPosition": "trailing",
+    "radius": "m",
+    "titleLines": 2,
+    "version": 1
+   }
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "corner",
+    "radius": "l",
+    "titleLines": 3
+   },
+   "name": "corner-pin-title3",
+   "noteCardLayout": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "pinPosition": "corner",
+    "radius": "l",
+    "titleLines": 3,
+    "version": 1
+   }
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "l",
+    "titleLines": 0
+   },
+   "name": "explicit-leading-pin",
+   "noteCardLayout": {
+    "pinPosition": "leading",
+    "version": 1
+   }
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "l",
+    "titleLines": 0
+   },
+   "name": "unknown-token-degrades-field",
+   "noteCardLayout": {
+    "coverRatio": "3:2",
+    "density": "wide",
+    "meta": "dim",
+    "pinPosition": "center",
+    "radius": "xl",
+    "titleLines": 9,
+    "version": 1
+   },
+   "tool": "reject"
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "m",
+    "titleLines": 0
+   },
+   "name": "unknown-field-ignored",
+   "noteCardLayout": {
+    "glow": "on",
+    "radius": "m",
+    "version": 1
+   },
+   "tool": "reject"
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "l",
+    "titleLines": 0
+   },
+   "name": "bad-version-default",
+   "noteCardLayout": {
+    "meta": "hidden",
+    "radius": "s",
+    "version": 99
+   },
+   "tool": "reject"
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "l",
+    "titleLines": 0
+   },
+   "name": "titlelines-string-degrades",
+   "noteCardLayout": {
+    "titleLines": "2",
+    "version": 1
+   },
+   "tool": "reject"
+  },
+  {
+   "expect": {
+    "coverRatio": "16:9",
+    "density": "regular",
+    "meta": "show",
+    "pinPosition": "leading",
+    "radius": "l",
+    "titleLines": 0
+   },
+   "name": "non-object-default",
+   "noteCardLayout": "compact",
+   "tool": "reject"
+  }
+ ],
+ "default": {
+  "coverRatio": "16:9",
+  "density": "regular",
+  "meta": "show",
+  "pinPosition": "leading",
+  "radius": "l",
+  "titleLines": 0
+ },
+ "version": 1
+}

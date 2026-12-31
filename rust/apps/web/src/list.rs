@@ -1267,6 +1267,11 @@ pub(crate) fn MemoRow(
                     div { class: "img-body",
                         div { class: "img-text",
                             div { class: "t",
+                                // 置顶圆点图文卡默认不显
+                                // （现行），noteCardLayout
+                                // pinPosition trailing/corner
+                                // 才显（base.css ncl 规则）。
+                                if pinned { span { class: "pin-dot pin-dot-img" } }
                                 // 图文卡遮蔽态只留封面中央锁，
                                 // 内联锁仅会话已解锁显（单锁）。
                                 if locked && !face.masked {
@@ -1500,7 +1505,9 @@ pub(crate) fn NewCard(
     rsx! {
         div { class: "swipe-wrapper",
             div {
-                class: "list-item",
+                // new-card 标记供 noteCardLayout
+                // 样式排除新建卡（非笔记卡）。
+                class: "list-item new-card",
                 // D-21：原版 SwipeRow 新建卡同款键盘可达性——
                 // role=group、tabIndex=0、aria-label 硬编码
                 // 中文与原版一致。

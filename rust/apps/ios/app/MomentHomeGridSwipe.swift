@@ -192,6 +192,10 @@ struct MultiGridCardFace<Content: View>: View {
     /// 左滑状态由注册表单点持有（桥驱动与
     /// 本面呈现同读一份）。
     @ObservedObject var swipe: GridCardSwipeState
+    // 笔记卡样式缓存值：裁剪/选中高亮半径
+    // 与卡面 squareRadius 同值（缺省 grid）。
+    @ObservedObject private var noteStyleStore =
+        NoteCardStyleStore.shared
     @ViewBuilder let content: () -> Content
 
     private var metrics: GridSwipeMetrics {
@@ -301,7 +305,8 @@ struct MultiGridCardFace<Content: View>: View {
         // 同口径）：不溢出格外、不压相邻卡；
         // 内容卡无投影，裁剪不损卡面。
         .clipShape(RoundedRectangle(
-            cornerRadius: Radius.grid))
+            cornerRadius: noteStyleStore.style
+                .squareRadius))
         // 拖拽仲裁归 GridPanBridge（UIKit 显式
         // 失败关系：纵滚 pan 认横向 pan 失败
         // 才开始、横向占优横向 pan 捕获揭示）；
@@ -350,7 +355,8 @@ struct MultiGridCardFace<Content: View>: View {
             // 已退役，见 MultiListRowTail 同注）。
             .selectionTint(
                 store.selection.contains(memo.id),
-                radius: Radius.grid)
+                radius: noteStyleStore.style
+                    .squareRadius)
             // 勾选框改位让位（同 MultiListRowTail
             // 口径）：卡本体左内缩 32、右缘不动，
             // 勾选框居让位带内垂直居中；同弹簧。

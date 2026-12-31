@@ -2988,6 +2988,117 @@
           "padding:8px")
         + `</div>`;
     }
+    // 首页笔记卡样式宿主注入段
+    // （noteCardLayout，同 iOS）：仅已装
+    // 且 manifest.noteCardLayout 声明有效
+    // 时呈现；预览认本插件声明套文本/图
+    // 文两样本，设为当前单选写选择键、
+    // 恢复默认清键（键认 note-card-style.js
+    // 单源，不写笔记数据），停用不可选、
+    // 已选停用回落默认并提示，重新启用
+    // 自动恢复所选。仅安装不生效。
+    function noteCardStyleDetailHtml(m, installedId) {
+      const NS = global.MomentNoteCardStyle;
+      if (!NS || !installedId) return "";
+      const decl = NS.parseDeclaration(
+        m.noteCardLayout);
+      if (!decl) return "";
+      const options = NS.optionsFromInstalled(plugins);
+      const selected = NS.loadSelected();
+      const effId = NS.effectiveId(selected, options);
+      const isCurrent = effId === installedId;
+      const isSelected = selected === installedId;
+      const self = options.find(
+        (o) => o.id === installedId);
+      const enabled = !!(self && self.enabled);
+      const fallen = isSelected
+        && NS.isFallenBack(selected, options);
+      const status = isCurrent
+        ? [lt("bridge.card_style_current", "当前生效"),
+           "var(--color-success-fg)"]
+        : enabled
+          ? [lt("bridge.card_style_not_current",
+                "未设为当前"),
+             "var(--text-secondary)"]
+          : [lt("bridge.card_style_disabled", "已停用"),
+             "var(--color-warning-fg)"];
+      const currentName = (options.find(
+        (o) => o.id === effId) || {}).name
+        || lt("bridge.card_style_default", "默认");
+      const warn = (text) =>
+        `<div style="font-size:12px;margin-top:10px;
+          color:var(--icon-warn)">
+          ${esc(text)}</div>`;
+      return card(
+        `<div style="display:flex;align-items:center;
+            gap:10px">
+          <strong style="flex:1;font-size:16px">
+            ${esc(lt(
+              "bridge.note_card_style_title",
+              "首页卡片样式"))}</strong>
+          <span style="font-size:12px;font-weight:700;
+            color:${status[1]};
+            background:color-mix(in srgb,
+              ${status[1]} 14%,transparent);
+            border-radius:999px;padding:2px 10px">
+            ${esc(status[0])}</span></div>
+        <div style="display:grid;gap:12px;
+          margin-top:12px;align-items:start;
+          grid-template-columns:repeat(auto-fit,
+            minmax(min(202px,100%),1fr))">
+          ${NS.previewHtml(decl, esc, {
+            title: lt("bridge.note_card_preview_title",
+              "首页笔记卡标题预览"),
+            coverTitle: lt(
+              "bridge.note_card_preview_cover_title",
+              "带封面的笔记标题预览"),
+            meta: lt("bridge.note_card_preview_meta",
+              "刚刚  摘要预览文字"),
+          })}</div>`
+        + (fallen
+          ? warn(lt("bridge.card_style_fallback",
+              "所选样式已停用或卸载，已回落默认"))
+          : !enabled
+            ? warn(lt(
+                "bridge.card_style_enable_to_select",
+                "已停用，启用后可设为当前样式"))
+            : "")
+        + (!isCurrent
+          ? note(lt("bridge.card_style_current_is",
+              "当前生效样式：{name}")
+              .replace("{name}", currentName))
+          : "")
+        + `<div style="display:flex;gap:12px;
+            margin-top:12px">
+          <button type="button"
+            data-note-card-style-set="${esc(installedId)}"
+            ${isCurrent || !enabled ? "disabled" : ""}
+            aria-pressed="${isCurrent}"
+            style="flex:1;padding:12px;
+              background:var(--color-switch-on);
+              color:var(--color-white);border:0;
+              border-radius:999px;font-weight:700;
+              opacity:${isCurrent || !enabled
+                ? ".45" : "1"}">
+            ${isCurrent ? "✓ " : ""}${esc(lt(
+              "bridge.card_style_set_current",
+              "设为当前样式"))}</button>`
+        + (isSelected
+          ? `<button type="button"
+              data-note-card-style-restore="${esc(installedId)}"
+              style="flex:1;padding:12px;
+                background:var(--card-bg);
+                color:inherit;
+                border:1px solid var(--border-color);
+                border-radius:999px;font-weight:700">
+              ${esc(lt(
+                "bridge.card_style_restore_default",
+                "恢复默认"))}</button>`
+          : "")
+        + `</div>`,
+        `data-role="note-card-style-detail"`,
+        "padding:14px 16px");
+    }
     function detailHtml(m, desc, installedId) {
       // 详情 UX 定版（2026-12-28，与 iOS
       // 同构）：头部整合卡（状态胶囊+详细
@@ -3188,6 +3299,7 @@
         // 卡片样式宿主注入段居右栏首（同 iOS
         // 详情右栏序；无声明回空不占位）。
         + cardStyleDetailHtml(m, installedId)
+        + noteCardStyleDetailHtml(m, installedId)
         + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
@@ -4095,6 +4207,38 @@
           if (!CS || CS.loadSelected() !== id) return;
           CS.saveSelected(null);
           log("plugin card-style select=default"
+            + " src=plugin-panel");
+          rerender();
+        });
+      // 首页笔记卡样式详情段接线：写前复验
+      // 声明与启用态（不信 DOM），恢复默认
+      // 只清所选键；键认 note-card-style.js
+      // 单源。
+      colEl.querySelectorAll(
+        "[data-note-card-style-set]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.noteCardStyleSet;
+          const NS = global.MomentNoteCardStyle;
+          if (!NS) return;
+          const rec = plugins[id];
+          if (!rec || rec.enabled === false
+              || !NS.parseDeclaration(
+                rec.manifest.noteCardLayout)) return;
+          NS.saveSelected(id);
+          log("plugin note-card-style select=" + id
+            + " src=plugin-panel");
+          rerender();
+        });
+      colEl.querySelectorAll(
+        "[data-note-card-style-restore]")
+        .forEach((el) => el.onclick = () => {
+          const id =
+            el.dataset.noteCardStyleRestore;
+          const NS = global.MomentNoteCardStyle;
+          if (!NS || NS.loadSelected() !== id)
+            return;
+          NS.saveSelected(null);
+          log("plugin note-card-style select=default"
             + " src=plugin-panel");
           rerender();
         });
