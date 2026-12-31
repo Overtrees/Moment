@@ -403,8 +403,11 @@ pub fn card_subtitle_author_only(
 /// 内联锚致叠字文区落卡外被裁）、来源行恒
 /// flex（图标/圆点/文本构成与编辑面同形，
 /// 基础 CSS 的 block 形 gap/圆点全失效）、
-/// overlay 只在有封面时叠字（无封面回流式
-/// 文区）、封面胶囊无封面/compact 不渲染
+/// overlay 只在有封面时叠字（导出面显式
+/// lkc-has-cover 类门、不认 :has——打印面
+/// :has 失效致文区落图下黑带，2026-12-31
+/// 真机 PDF 定因；无封面回流式文区）、
+/// tone-dark 深底排除 overlay（渐变恒胜）、封面胶囊无封面/compact 不渲染
 /// （几何 sourcePlacement 同账，尾胶囊除
 /// 外）。封面图 height:100% 满幅裁切。
 pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
@@ -456,10 +459,10 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:64px;width:64px}\
 .note-link-card.lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:128px;width:128px}\
 .note-link-card.lkc-layout-row .lkc-body{flex:1 1 auto;min-width:0;padding:0 0 0 var(--cl-rowgap)}\
-.note-link-card.lkc-layout-overlay:has(.lkc-cover) .lkc-body{position:absolute;left:0;right:0;bottom:0;padding:0 var(--cl-padh) var(--cl-padb);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}\
-.note-link-card.lkc-layout-overlay:has(.lkc-cover) .lkc-title{color:#fff}\
-.note-link-card.lkc-layout-overlay:has(.lkc-cover) .lkc-subtitle{color:rgba(255,255,255,.8)}\
-.note-link-card.lkc-layout-overlay:has(.lkc-cover):not(.lkc-source-badge) .lkc-source{color:rgba(255,255,255,.8)}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute;left:0;right:0;bottom:0;padding:0 var(--cl-padh) var(--cl-padb);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-title{color:#fff}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-subtitle{color:rgba(255,255,255,.8)}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover:not(.lkc-source-badge) .lkc-source{color:rgba(255,255,255,.8)}\
 .note-link-card[class*=\"lkc-layout-\"] .lkc-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}\
 .note-link-card.lkc-title-lines-1 .lkc-title{-webkit-line-clamp:1}\
 .note-link-card.lkc-title-lines-3 .lkc-title{-webkit-line-clamp:3}\
@@ -510,11 +513,11 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-layout-row.lkc-spacing-roomy .lkc-body{padding-left:16px}\
 .note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{margin-top:0}\
 .note-link-card.lkc-subtitle-pos-above-title .lkc-subtitle{margin-top:0}\
-.note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail):not(:has(.lkc-cover)) .lkc-source{display:none}\
+.note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail):not(.lkc-has-cover) .lkc-source{display:none}\
 .note-link-card.lkc-layout-compact.lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{display:none}\
 .note-link-card[class*=\"lkc-layout-\"].lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{margin-top:0}\
 .note-link-card.lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source{color:var(--color-accent)}\
-.note-link-card.lkc-tone-dark .lkc-body{background:#1c1c1e}\
+.note-link-card.lkc-tone-dark:not(.lkc-layout-overlay) .lkc-body{background:#1c1c1e}\
 .note-link-card.lkc-tone-dark .lkc-title{color:#fff}\
 .note-link-card.lkc-tone-dark .lkc-subtitle{color:rgba(255,255,255,.8)}\
 .note-link-card.lkc-tone-dark:not(.lkc-source-badge) .lkc-source{color:rgba(255,255,255,.8)}";
@@ -802,18 +805,18 @@ mod tests {
             ".lkc-source-badge .lkc-source{position:absolute",
             ".lkc-layout-compact .lkc-cover{display:none}",
             ".lkc-layout-row .lkc-card{display:flex",
-            ".lkc-layout-overlay:has(.lkc-cover) .lkc-body{position:absolute",
+            ".lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute",
             "[class*=\"lkc-layout-\"] .lkc-card{display:block;position:relative}",
             "[class*=\"lkc-layout-\"] .lkc-source{display:flex",
             ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source{color:var(--color-accent)}",
-            ".lkc-tone-dark .lkc-body{background:#1c1c1e}",
+            ".lkc-tone-dark:not(.lkc-layout-overlay) .lkc-body{background:#1c1c1e}",
             ".lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:64px",
             ".lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:128px",
             ".lkc-badge-pos-cover-bottom-leading:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw",
             ".lkc-badge-pos-tail .lkc-source{position:static",
             ".lkc-badge-style-compact .lkc-source{height:22px;padding:4px 7px}",
             ".lkc-badge-style-text-only .lkc-source{height:24px;padding:5px 10px}",
-            ".lkc-source-badge:not(.lkc-badge-pos-tail):not(:has(.lkc-cover)) .lkc-source{display:none}",
+            ".lkc-source-badge:not(.lkc-badge-pos-tail):not(.lkc-has-cover) .lkc-source{display:none}",
             ".lkc-layout-overlay.lkc-ratio-2-4.lkc-cover-size-l .lkc-cover{aspect-ratio:1.92/1}",
             ".lkc-badge-style-compact .lkc-source-dot{display:none}",
             ".lkc-badge-style-text-only .lkc-source-icon",
@@ -853,6 +856,8 @@ mod tests {
             // overlay 无封面门、row 旧封面档。
             ".lkc-tone-platform .lkc-source{",
             ".lkc-layout-overlay .lkc-body{position:absolute",
+            ":has(.lkc-cover) .lkc-body",
+            ".lkc-tone-dark .lkc-body{",
             "flex-basis:72px",
             "flex-basis:120px",
         ] {

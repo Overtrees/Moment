@@ -599,8 +599,11 @@ extension PdfDrawFlow {
             if isOverlay {
                 // 叠字渐变（CSS linear-gradient
                 // transparent→black .65 同面）：
-                // 下半幅逐带 alpha 递增近似。
-                let bandH = rect.height / 2
+                // 高认文区 textH 与 HTML body 同高
+                // （下半幅渐变压暗过宽、图下黑带
+                // 感，2026-12-31 真机 PDF 定因），
+                // 逐带 alpha 递增近似。
+                let bandH = min(rect.height, textH)
                 for i in 0..<16 {
                     UIColor.black
                         .withAlphaComponent(

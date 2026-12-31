@@ -2009,7 +2009,7 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-layout-overlay .lkc-subtitle,
 .editor-body .lkc-layout-overlay .lkc-source { color: var(--color-white); }
 .editor-body .lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source { color: var(--color-accent-fg); }
-.editor-body .lkc-tone-dark .lkc-body { background: var(--surface-dark-fixed); }
+.editor-body .lkc-tone-dark:not(.lkc-layout-overlay) .lkc-body { background: var(--surface-dark-fixed); }
 .editor-body .lkc-tone-dark .lkc-title { color: var(--color-white); }
 .editor-body .lkc-tone-dark .lkc-subtitle { color: rgba(255,255,255,.8); }
 .editor-body .lkc-tone-dark:not(.lkc-source-badge) .lkc-source { color: rgba(255,255,255,.8); }

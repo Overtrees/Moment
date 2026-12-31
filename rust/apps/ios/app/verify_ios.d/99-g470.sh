@@ -18,8 +18,9 @@ def read(p):
 def judge(core_rs, css, media, blocks, flow):
     return {
       "anchor_block": '[class*=\\"lkc-layout-\\"] .lkc-card{display:block;position:relative}' in core_rs,
-      "overlay_gate": ".lkc-layout-overlay:has(.lkc-cover) .lkc-body{position:absolute" in core_rs
-          and ".lkc-layout-overlay .lkc-body{position:absolute" not in core_rs,
+      "overlay_gate": ".lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute" in core_rs
+          and ".lkc-layout-overlay .lkc-body{position:absolute" not in core_rs
+          and ":has(.lkc-cover) .lkc-body" not in core_rs,
       "badge_white": ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source" in core_rs
           and ".lkc-tone-platform .lkc-source{" not in core_rs
           and ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source" in css,
@@ -31,7 +32,7 @@ def judge(core_rs, css, media, blocks, flow):
           and ".lkc-layout-overlay.lkc-ratio-2-4.lkc-cover-size-l .lkc-cover { aspect-ratio: 1.92/1; }" in css,
       "badge_forms": ".lkc-badge-style-compact .lkc-source{height:22px;padding:4px 7px}" in core_rs
           and ".lkc-badge-style-text-only .lkc-source{height:24px;padding:5px 10px}" in core_rs,
-      "no_cover_badge_hidden": ".lkc-source-badge:not(.lkc-badge-pos-tail):not(:has(.lkc-cover)) .lkc-source{display:none}" in core_rs,
+      "no_cover_badge_hidden": ".lkc-source-badge:not(.lkc-badge-pos-tail):not(.lkc-has-cover) .lkc-source{display:none}" in core_rs,
       "pdf_token_any": "as? [String: Any]" in media
           and "as? [String: String]" not in media
           and "isCoverCapsule" in media and "isTailCapsule" in media,
@@ -49,7 +50,7 @@ base = judge(core_rs, css, media, blocks, flow)
 bad = [k for k, v in base.items() if not v]
 # 负对照：逐面回旧坏形，判据必翻红。
 mutants = [
-    judge(core_rs.replace(".lkc-layout-overlay:has(.lkc-cover) .lkc-body", ".lkc-layout-overlay .lkc-body"), css, media, blocks, flow),
+    judge(core_rs.replace(".lkc-layout-overlay.lkc-has-cover .lkc-body", ".lkc-layout-overlay .lkc-body"), css, media, blocks, flow),
     judge(core_rs.replace("not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source", ".lkc-source"), css, media, blocks, flow),
     judge(core_rs.replace("flex-basis:64px", "flex-basis:72px"), css, media, blocks, flow),
     judge(core_rs, css, media.replace("as? [String: Any]", "as? [String: String]"), blocks, flow),

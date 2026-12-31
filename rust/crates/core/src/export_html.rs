@@ -439,9 +439,17 @@ pub fn export_link_card_html_styled(
         &crate::card_layout::card_layout_host(&url),
     );
     format!(
-        "<div class=\"note-media note-link-card{}{}\">{}</div>",
+        "<div class=\"note-media note-link-card{}{}{}\">{}</div>",
         if is_music { " note-music-card" } else { "" },
         tokens.classes(),
+        // 有封面显式类门（overlay 叠字/封面胶囊
+        // 认此类不认 :has，打印面 :has 失效致
+        // 文区落图下黑带）；全默认不挂保逐字不变。
+        if !cover.is_empty() && !tokens.is_default() {
+            " lkc-has-cover"
+        } else {
+            ""
+        },
         inner
     )
 }
@@ -1574,7 +1582,7 @@ mod tests {
             "<div class=\"note-media note-link-card \
              note-music-card lkc-layout-top lkc-ratio-1-1 \
              lkc-source-badge lkc-radius-m \
-             lkc-density-compact lkc-tone-platform\">"
+             lkc-density-compact lkc-tone-platform lkc-has-cover\">"
         ), "{square}");
         assert!(square.contains("lkc-subtitle\">周杰伦<"), "{square}");
         // 负对照组：无声明/坏 JSON/未知令牌全降
