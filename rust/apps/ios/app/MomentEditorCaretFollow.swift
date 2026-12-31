@@ -177,6 +177,17 @@ extension EditorView {
     /// 恒与真带同拍（body 认 kbVisible/
     /// kbHeight/mdBarPresented 重演算）。
     /// 键盘收起差额归零、系统锚定回位。
+    /// 窗底安全区现读单源（设备基底，
+    /// 键盘不污染）；揭示底账与决策行
+    /// base 分责同认此值。
+    static var windowSafeBottom: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState
+                == .foregroundActive }?
+            .keyWindow?.safeAreaInsets.bottom
+            ?? 0
+    }
     var revealMarginTop: CGFloat {
         guard ui.kbVisible else { return 0 }
         return max(0, editorTopPadNow + 8
@@ -187,20 +198,24 @@ extension EditorView {
         let capsuleBand = mdBarPresented
             ? duoChrome.mdBarCapsuleH
                 + duoChrome.kbCapsuleGap : 0
-        // 底基底认无键盘设备安全区
-        // （deviceSafeBottom 单源），不认
-        // duoChrome.insets.bottom：根探针
-        // 不忽略键盘安全区，键盘升起时该
-        // 值即键盘高（305 真机 safeB=374
-        // =kbHeight），相减把键盘高整段
-        // 吃掉，差额只剩胶囊 33；而滚动
-        // 面忽略键盘安全区、adjusted 基
-        // 底只有设备安全区 34，带底落
-        // 785、远在 kbTop478 之下，组字
-        // 行恒被键盘压。顶基底无此病
-        // （insets.top 不含键盘）。
+        // 底基底认 UIWindow 安全区单源：
+        // 窗安全区只认设备（主屏指示条
+        // 34），键盘升降不改它。不认
+        // duoChrome.insets.bottom（根探针
+        // 含键盘，305 safeB=374=kbHeight，
+        // 相减吃掉键盘高、带底 785）；亦
+        // 不认捕获式 deviceSafeBottom：
+        // 306 真机 marginBottom=64 反推捕
+        // 获值 343——入页/键盘过渡拍
+        // kbVisible 尚未翻转时 geo 底账
+        // 已含键盘段，捕获即污染且恒驻，
+        // 带底 754、点击与组字同压键盘
+        // 下。窗事实逐拍现读、无捕获时序。
+        // 顶基底无此病（insets.top 不含
+        // 键盘）。窗缺失回 0 为安全侧
+        // （多推一基底、不压键盘）。
         return max(0, ui.kbHeight + capsuleBand
-            - ui.deviceSafeBottom)
+            - Self.windowSafeBottom)
     }
 
     /// 揭示裁决（合并后单拍）：避让账认
@@ -453,6 +468,8 @@ extension EditorView {
             + " marginTop=\(Int(revealMarginTop))"
             + " marginBottom="
             + "\(Int(revealMarginBottom))"
+            + " base="
+            + "\(Int(Self.windowSafeBottom))"
             + " below=\(Int(belowNeed))"
             + " lineH=\(Int(lineH))"
             + " comp=\(composing ? 1 : 0)"
