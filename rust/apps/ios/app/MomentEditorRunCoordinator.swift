@@ -851,10 +851,16 @@ final class RunCoordinator: NSObject,
             }
             return
         }
-        guard let lm = tv.textLayoutManager else { return }
-        let a = Self.lineIndex(lm, offset: r.location)
-        let b = Self.lineIndex(
-            lm, offset: r.location + r.length)
+        // 观察记行不依赖布局管理器在位：lm 缺
+        // 位时行序记 0，签名照常落账、collapse
+        // clear 照记（308 selection-crossline）。
+        let a = tv.textLayoutManager.map {
+            Self.lineIndex($0, offset: r.location)
+        } ?? 0
+        let b = tv.textLayoutManager.map {
+            Self.lineIndex(
+                $0, offset: r.location + r.length)
+        } ?? 0
         let sig = "\(start.block.id):\(r.location)"
             + ":\(r.length):\(a)-\(b)"
         if sig != selSpanSig {

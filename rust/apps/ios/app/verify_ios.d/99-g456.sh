@@ -26,8 +26,9 @@ checks = [
         "frame-missing")[1].split("return")[0],
     # kb：行高认行片段，belowNeed 不独认
     # caret 钳高
-    "lineFragmentRect" in cf
-    and "fr.height > lineH" in cf
+    "textLineFragments" in cf
+    and "typographicBounds.height" in cf
+    and "tv.layoutManager" not in cf
     and "lineH=" in cf,
     # 负对照模型：发布门任一腿缺不发布、
     # 齐才发布；旧 below=21 gap54<need59

@@ -209,8 +209,9 @@ checks = [
     # 片段高 26，belowNeed 短 5）；负
     # 对照旧式 lineH=rect.height 独占
     # below 账必差 5 不得冒充
-    and "lineFragmentRect" in cf
-    and "fr.height > lineH" in cf
+    and "textLineFragments" in cf
+    and "typographicBounds.height" in cf
+    and "tv.layoutManager" not in cf
     and (33 + 26 - (33 + 21) == 5),
     # 文末钳内容界+钳位幂等+三路合并账
     # （291 文末卡死面；2026-12-31 根治

@@ -531,23 +531,32 @@ enum UITestShared {
             // 臂门失守走拆块——等 editing 归本
             // 块再发回车。
             ctx.poll(timeoutMs: 5000) {
-                ed.editingBlockId == block.id
-            } done: { _ in
-            // 光标落目标段段尾（线 Y 改判：游
-            // 程 tv 的 textStorage 末是游程末段
-            // 尾、非本段尾，恒认段界）。
-            var caret = tv.textStorage.length
-            if let rc = tv.delegate
+                if ed.editingBlockId != block.id {
+                    ed.focusBlockId = block.id
+                }
+                return ed.editingBlockId == block.id
+            } done: { landed in
+            // 发射认新鲜活宿主（捕获 tv 可能已
+            // 换宿主陈旧，308 math 拆块实证）；
+            // 会话未落地如实失败不盲发。
+            guard landed,
+                  let live = ed.tvForBlock(block.id)
+            else { done(false); return }
+            if !live.isFirstResponder {
+                _ = live.becomeFirstResponder()
+            }
+            var caret = live.textStorage.length
+            if let rc = live.delegate
                 as? RunCoordinator,
                let seg = rc.runMap.segment(
                    forBlockId: block.id) {
                 caret = seg.range.location
                     + seg.range.length
             }
-            tv.selectedRange = NSRange(
+            live.selectedRange = NSRange(
                 location: caret, length: 0)
             UITestScenarioUndoRedo
-                .typeViaDelegateChain(tv, "\n")
+                .typeViaDelegateChain(live, "\n")
             done(true)
             }
             }

@@ -517,8 +517,15 @@ struct RunTextView: UIViewRepresentable {
         // 局面补量（其 sig 守卫在帧空时自放行、
         // 量到即收敛）。
         coord.refreshEdgePresentations()
-        if coord.segmentFrames.isEmpty,
-           !coord.runMap.isEmpty,
+        // 段帧自愈认覆盖缺口非仅空集：成员集
+        // 变化后旧帧残留他段、新段无帧时空集
+        // 判据恒假、永不补量（308 next-caret
+        // heading frames=1 seg 缺帧实证）。
+        if coord.runMap.segments.contains(
+            where: {
+                coord.segmentFrames[$0.block.id]
+                    == nil
+            }),
            tv.bounds.width > 0 {
             coord.handleLayout()
         }

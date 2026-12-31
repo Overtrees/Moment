@@ -131,8 +131,15 @@ extension BridgeExportProbe {
         minRun: Int)
         -> (left: Int, right: Int,
             bottom: Int)? {
+        // 合格还须带色密度 ≥85%：整宽碎色行
+        // （他块浅底/字形散点）总数可过 minRun
+        // 但外延整宽、密度低，误选段把双栏窄
+        // 带与无带负对照全吞（308 实证）。
         let qual = rows.indices.filter {
-            rows[$0].count >= minRun
+            let r = rows[$0]
+            return r.count >= minRun
+                && r.count * 100
+                    >= (r.right - r.left + 1) * 85
         }
         guard let widest = qual.map({
             rows[$0].count
@@ -227,7 +234,15 @@ extension BridgeExportProbe {
                                   minRun: 153),
               r4.left == 25, r4.right == 283
         else { return false }
-        return true
+        // 例五（308 负对照）：整宽碎色行总数
+        // 200 过 minRun、密度 36%——不合格。
+        var rows5: [(run: Int, left: Int,
+                     right: Int, count: Int)] = []
+        for _ in 0..<6 {
+            rows5.append((80, 25, 586, 200))
+        }
+        return bandRegion(rows: rows5,
+                          minRun: 153) == nil
     }
 
 

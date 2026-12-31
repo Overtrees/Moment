@@ -353,21 +353,37 @@ extension EditorView {
         // （L1 kb-reveal gap54 need59）；下方
         // 1 行语义是下一行行盒，认片段高单源。
         var lineH = max(rect.height, 1)
-        if tv.textStorage.length > 0 {
+        // 行高认 TK2 行片段：访问 tv.layoutManager
+        // 会把宿主永久降级 TextKit1、textLayout-
+        // Manager 变 nil，段帧量测/选区记行/光标
+        // 量测全线失能（308 census 四景同根）。
+        if tv.textStorage.length > 0,
+           let lm = tv.textLayoutManager {
             let off = tv.offset(
                 from: tv.beginningOfDocument,
                 to: pos)
-            let g = tv.layoutManager
-                .glyphIndexForCharacter(
-                    at: min(max(off, 0),
-                            tv.textStorage.length - 1))
-            var er = NSRange()
-            let fr = tv.layoutManager
-                .lineFragmentRect(
-                    forGlyphAt: g,
-                    effectiveRange: &er)
-            if fr.height > lineH {
-                lineH = fr.height
+            let clamped = min(max(off, 0),
+                              tv.textStorage.length - 1)
+            if let loc = lm.location(
+                lm.documentRange.location,
+                offsetBy: clamped),
+               let frag = lm.textLayoutFragment(
+                for: loc) {
+                for line in frag.textLineFragments {
+                    let s = lm.offset(
+                        from: lm.documentRange.location,
+                        to: frag.rangeInElement
+                            .location)
+                        + line.characterRange.location
+                    if clamped >= s,
+                       clamped <= s
+                        + line.characterRange.length,
+                       line.typographicBounds.height
+                        > lineH {
+                        lineH = line
+                            .typographicBounds.height
+                    }
+                }
             }
         }
         // target 分源单账（2026-12-29 291

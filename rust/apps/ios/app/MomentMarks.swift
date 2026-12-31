@@ -626,8 +626,13 @@ enum Marks {
             // 突或不可逆，runs(from:) 只认本键，
             // 打字同步/种子替换 typingAttributes
             // 采样（runs→attributed 重建）同路保。
+            // italic 同入专用键：CJK 斜体 trait/
+            // 倾斜矩阵在存储归一后双失（308
+            // mix-head-bold skew=0 trait=0 实证），
+            // 无可逆通道与四标记同列。
             let runMarks = ["highlight", "wiki",
-                            "sup", "sub"].filter {
+                            "sup", "sub",
+                            "italic"].filter {
                 r[$0] as? Bool ?? false
             }
             if !runMarks.isEmpty {
@@ -818,7 +823,8 @@ enum Marks {
                 as? String ?? "")
                 .split(separator: ",").map(String.init)
             for k in runMarks
-            where ["highlight", "wiki", "sup", "sub"]
+            where ["highlight", "wiki", "sup", "sub",
+                   "italic"]
                 .contains(k) {
                 r[k] = true
             }

@@ -5801,7 +5801,7 @@ need("RD249-3 edge-refresh",
      and "coord.refreshEdgePresentations()"
          in runview)
 need("RD249-3 layout-selfheal",
-     "coord.segmentFrames.isEmpty" in runview
+     "coord.segmentFrames[$0.block.id]" in runview
      and "coord.handleLayout()" in runview)
 # RD249-4 布局面决策记行三行（首帧/空帧/恢复）。
 # 首帧行 2026-12-25 滚动结构线改判：行体迁
