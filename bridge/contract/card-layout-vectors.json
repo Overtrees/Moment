@@ -9,7 +9,6 @@
   "tone": "neutral",
   "badgeStyle": "full",
   "badgePosition": "coverTopLeading",
-  "disc": "off",
   "coverSize": "m",
   "titleLines": 2,
   "subtitlePosition": "belowTitle",
@@ -30,7 +29,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -68,7 +66,6 @@
     "tone": "platform",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -101,7 +98,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -131,7 +127,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -163,7 +158,6 @@
     "tone": "dark",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -191,7 +185,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -225,7 +218,6 @@
     "tone": "platform",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -256,7 +248,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -288,7 +279,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -322,7 +312,6 @@
     "tone": "neutral",
     "badgeStyle": "compact",
     "badgePosition": "coverBottomLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -339,7 +328,8 @@
       "coverRatio": "16:9",
       "source": "tail",
       "badgeStyle": "textOnly",
-      "badgePosition": "tail"
+      "badgePosition": "tail",
+      "coverSize": "l"
      }
     ]
    },
@@ -354,8 +344,7 @@
     "tone": "neutral",
     "badgeStyle": "textOnly",
     "badgePosition": "tail",
-    "disc": "off",
-    "coverSize": "m",
+    "coverSize": "l",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
     "spacing": "regular"
@@ -387,7 +376,6 @@
     "tone": "neutral",
     "badgeStyle": "hidden",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "s",
     "titleLines": 1,
     "subtitlePosition": "belowTitle",
@@ -395,7 +383,7 @@
    }
   },
   {
-   "name": "v2-disc-on-cover-l",
+   "name": "v2-legacy-disc-ignored",
    "cardLayout": {
     "version": 2,
     "variants": [
@@ -421,22 +409,21 @@
     "tone": "neutral",
     "badgeStyle": "textOnly",
     "badgePosition": "tail",
-    "disc": "on",
     "coverSize": "l",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
     "spacing": "regular"
-   }
+   },
+   "tool": "reject"
   },
   {
-   "name": "v2-disc-off-cover-s",
+   "name": "v2-cover-s",
    "cardLayout": {
     "version": 2,
     "variants": [
      {
       "layout": "row",
       "source": "tail",
-      "disc": "off",
       "coverSize": "s"
      }
     ]
@@ -452,7 +439,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "s",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -482,7 +468,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 3,
     "subtitlePosition": "belowTitle",
@@ -512,7 +497,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 1,
     "subtitlePosition": "aboveTitle",
@@ -545,7 +529,6 @@
     "tone": "neutral",
     "badgeStyle": "hidden",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "hidden",
@@ -575,7 +558,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -592,7 +574,6 @@
       "source": "badge",
       "badgeStyle": "huge",
       "badgePosition": "coverCenter",
-      "disc": "spin",
       "coverSize": "xl",
       "titleLines": 9,
       "subtitlePosition": "sideways",
@@ -611,7 +592,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -643,7 +623,6 @@
     "tone": "neutral",
     "badgeStyle": "compact",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",
@@ -673,7 +652,6 @@
     "tone": "neutral",
     "badgeStyle": "full",
     "badgePosition": "coverTopLeading",
-    "disc": "off",
     "coverSize": "m",
     "titleLines": 2,
     "subtitlePosition": "belowTitle",

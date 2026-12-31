@@ -1095,7 +1095,7 @@ for (const entry of index.plugins || []) {
 // 未知字段逐字段降级默认骨架、v1 声明带 v2
 // 词按版本门忽略），并以作者工具严格口径
 // 同判 tool 标记（accept 过 validate、
-// reject 必拒）；覆盖账锁 v2 七词全值域至少
+// reject 必拒）；覆盖账锁 v2 六词全值域至少
 // 一格 + 未知降级格 + v1 兼容格在位，删格
 // 即红。cardL 段认规范 JSON 全量哈希，v2
 // 词自动入绑：合成签名后篡改任一 v2 词
@@ -1109,7 +1109,7 @@ for (const entry of index.plugins || []) {
     density: "regular", tone: "neutral",
     badgeStyle: "full",
     badgePosition: "coverTopLeading",
-    disc: "off", coverSize: "m", titleLines: 2,
+    coverSize: "m", titleLines: 2,
     subtitlePosition: "belowTitle",
     spacing: "regular",
   };
@@ -1124,7 +1124,6 @@ for (const entry of index.plugins || []) {
       "hidden"],
     badgePosition: ["coverTopLeading",
       "coverBottomLeading", "tail"],
-    disc: ["on", "off"],
     coverSize: ["s", "m", "l"],
     titleLines: [1, 2, 3],
     subtitlePosition: ["belowTitle",
@@ -1132,7 +1131,7 @@ for (const entry of index.plugins || []) {
     spacing: ["compact", "regular", "roomy"],
   };
   const V2_KEYS = ["badgeStyle", "badgePosition",
-    "disc", "coverSize", "titleLines",
+    "coverSize", "titleLines",
     "subtitlePosition", "spacing"];
   // 宿主宽容参考解析：apply 认 cardTypes/hosts
   // 子集（空=全），首个命中变体逐字段取值，
@@ -1190,7 +1189,7 @@ for (const entry of index.plugins || []) {
       + (c.tool === "reject" ? "严拒" : "放行"),
       toolOk === (c.tool !== "reject"));
   }
-  // 覆盖账：v2 七词全值域在 accept 格中至少
+  // 覆盖账：v2 六词全值域在 accept 格中至少
   // 声明一次，未知降级/v1 兼容格在位。
   const declared = {};
   for (const c of vec.cases || []) {
@@ -1207,7 +1206,7 @@ for (const entry of index.plugins || []) {
       .map((val) => k + "=" + val));
   const names = new Set(
     (vec.cases || []).map((c) => c.name));
-  check("cardLayout v2 七词全值域覆盖"
+  check("cardLayout v2 六词全值域覆盖"
     + "+未知降级+v1兼容格",
     uncovered.length === 0
       && names.has("v2-unknown-token-degrades")
@@ -1221,7 +1220,7 @@ for (const entry of index.plugins || []) {
     { version: 2, variants: [{ titleLines: 4 }] },
     { version: 2, variants: [{ titleLines: 1.5 }] },
     { version: 2, variants: [{ glow: "on" }] },
-    { version: 2, variants: [{ disc: "spin" }] },
+    { version: 2, variants: [{ disc: "on" }] },
     { version: 1, variants: [{ badgeStyle: "compact" }] },
     { version: 3, variants: [{}] },
   ];
@@ -1250,7 +1249,7 @@ for (const entry of index.plugins || []) {
       layout: "row", source: "badge",
       badgeStyle: "compact",
       badgePosition: "coverTopLeading",
-      disc: "off", coverSize: "m", titleLines: 2,
+      coverSize: "m", titleLines: 2,
       subtitlePosition: "belowTitle",
       spacing: "compact" }] },
   };

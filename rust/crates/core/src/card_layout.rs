@@ -4,8 +4,8 @@
 //! 一期双端解释器（iOS CardLayoutSchema /
 //! Web MomentCardLayout，docs/CARD-LAYOUT.md）
 //! 同口径——version 认 1|2（v2 variant 新增
-//! badgeStyle/badgePosition/disc/coverSize/
-//! titleLines/subtitlePosition/spacing 七令牌，
+//! badgeStyle/badgePosition/coverSize/
+//! titleLines/subtitlePosition/spacing 六令牌，
 //! 缺省全回 v1 骨架、v1 声明兼容）、variants
 //! ≤16、首个
 //! apply 命中变体生效、未知令牌逐字段降级
@@ -20,10 +20,10 @@ use serde_json::Value;
 
 /// 令牌集（缺省 = 默认骨架 top+2.4+tail+
 /// l+regular+neutral，与一期 DEFAULT 同值；
-/// v2 七令牌缺省 full/coverTopLeading/off/m/
-/// 2/belowTitle/regular——disc 缺省 off（正文
-/// 现无圆徽章、v2 disc:on 才加，docs 表与
-/// 向量 21 格同口径）；titleLines 缺省 2
+/// v2 六令牌缺省 full/coverTopLeading/m/
+/// 2/belowTitle/regular（封面不叠类型图标，
+/// 来源项已体现，2026-12-31 用户裁定；存量
+/// disc 声明宿主忽略）；titleLines 缺省 2
 /// 认现行标题截断行数（editor.css .lkc-title
 /// -webkit-line-clamp:2），保逐像素不变）。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,8 +39,6 @@ pub struct CardLayoutTokens {
     /// v2 徽章位（source=badge 时生效）：
     /// coverTopLeading/coverBottomLeading/tail。
     pub badge_position: &'static str,
-    /// v2 封面类型圆徽章：on/off（缺省 off）。
-    pub disc: &'static str,
     /// v2 封面尺寸档：s/m/l。
     pub cover_size: &'static str,
     /// v2 标题截断行数：1/2/3。
@@ -62,7 +60,6 @@ impl Default for CardLayoutTokens {
             tone: "neutral",
             badge_style: "full",
             badge_position: "coverTopLeading",
-            disc: "off",
             cover_size: "m",
             title_lines: 2,
             subtitle_position: "belowTitle",
@@ -118,9 +115,6 @@ impl CardLayoutTokens {
                 kebab(self.badge_position)
             ));
         }
-        if self.disc != d.disc {
-            out.push_str(&format!(" lkc-disc-{}", self.disc));
-        }
         if self.cover_size != d.cover_size {
             out.push_str(&format!(
                 " lkc-cover-size-{}",
@@ -160,7 +154,6 @@ impl CardLayoutTokens {
             "tone": self.tone,
             "badgeStyle": self.badge_style,
             "badgePosition": self.badge_position,
-            "disc": self.disc,
             "coverSize": self.cover_size,
             "titleLines": self.title_lines,
             "subtitlePosition": self.subtitle_position,
@@ -180,7 +173,6 @@ const BADGE_STYLES: [&str; 4] =
     ["full", "compact", "textOnly", "hidden"];
 const BADGE_POSITIONS: [&str; 3] =
     ["coverTopLeading", "coverBottomLeading", "tail"];
-const DISCS: [&str; 2] = ["on", "off"];
 const COVER_SIZES: [&str; 3] = ["s", "m", "l"];
 const SUBTITLE_POSITIONS: [&str; 3] =
     ["belowTitle", "aboveTitle", "hidden"];
@@ -291,9 +283,6 @@ pub fn resolve_card_layout(
                 pick(v, "badgePosition", &BADGE_POSITIONS,
                      d.badge_position)
             } else { d.badge_position },
-            disc: if v2 {
-                pick(v, "disc", &DISCS, d.disc)
-            } else { d.disc },
             cover_size: if v2 {
                 pick(v, "coverSize", &COVER_SIZES, d.cover_size)
             } else { d.cover_size },
@@ -457,8 +446,6 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source{height:22px;padding:4px 7px}\
 .note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source-icon,.note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source-dot{display:none}\
 .note-link-card.lkc-source-badge.lkc-badge-style-hidden .lkc-source{display:none}\
-.note-link-card .lkc-cover-disc,.note-link-card .mn-card-cover-disc{display:none}\
-.note-link-card.lkc-disc-on .lkc-cover-disc,.note-link-card.lkc-disc-on .mn-card-cover-disc{display:flex}\
 .note-link-card.lkc-title-lines-1 .lkc-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}\
 .note-link-card.lkc-title-lines-3 .lkc-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}\
 .note-link-card.lkc-subtitle-pos-hidden .lkc-subtitle{display:none}\
@@ -619,7 +606,7 @@ mod tests {
         );
     }
 
-    /// v2 七令牌：version 2 全量解析+类串+
+    /// v2 六令牌：version 2 全量解析+类串+
     /// to_json；仅 v2 非缺省时 v1 六类同挂；
     /// v1 声明缺字段回缺省、类串逐字不变；
     /// 未知 v2 值逐字段降级不连坐；titleLines
@@ -630,13 +617,12 @@ mod tests {
             "layout":"row","source":"badge",
             "badgeStyle":"textOnly",
             "badgePosition":"coverBottomLeading",
-            "disc":"on","coverSize":"s","titleLines":1,
+            "coverSize":"s","titleLines":1,
             "subtitlePosition":"aboveTitle",
             "spacing":"roomy"}]});
         let t = resolve_card_layout(&raw, "musicCard", "y.qq.com");
         assert_eq!(t.badge_style, "textOnly");
         assert_eq!(t.badge_position, "coverBottomLeading");
-        assert_eq!(t.disc, "on");
         assert_eq!(t.cover_size, "s");
         assert_eq!(t.title_lines, 1);
         assert_eq!(t.subtitle_position, "aboveTitle");
@@ -648,7 +634,7 @@ mod tests {
              lkc-density-regular lkc-tone-neutral \
              lkc-badge-style-text-only \
              lkc-badge-pos-cover-bottom-leading \
-             lkc-disc-on lkc-cover-size-s \
+             lkc-cover-size-s \
              lkc-title-lines-1 \
              lkc-subtitle-pos-above-title \
              lkc-spacing-roomy"
@@ -656,23 +642,16 @@ mod tests {
         let j: Value = serde_json::from_str(&t.to_json()).unwrap();
         assert_eq!(j["badgeStyle"], "textOnly");
         assert_eq!(j["badgePosition"], "coverBottomLeading");
-        assert_eq!(j["disc"], "on");
+        assert!(j.get("disc").is_none());
         assert_eq!(j["coverSize"], "s");
         assert_eq!(j["titleLines"], 1);
         assert_eq!(j["subtitlePosition"], "aboveTitle");
         assert_eq!(j["spacing"], "roomy");
-        // 仅 v2 非缺省：非默认、类串含 v1 六类；
-        // disc 缺省 off，显式 off = 全默认。
-        assert_eq!(CardLayoutTokens::default().disc, "off");
+        // 存量 disc 声明退役忽略：disc:on
+        // 不再产生令牌/类串，全默认逐字不变
+        // （负对照，2026-12-31 用户裁定）。
         let t = resolve_card_layout(
             &json!({"version":2,"variants":[{"disc":"on"}]}),
-            "link-card",
-            "example.com",
-        );
-        assert!(!t.is_default());
-        assert!(t.classes().ends_with(" lkc-disc-on"));
-        let t = resolve_card_layout(
-            &json!({"version":2,"variants":[{"disc":"off"}]}),
             "link-card",
             "example.com",
         );
@@ -704,19 +683,18 @@ mod tests {
         let t = resolve_card_layout(
             &json!({"version":1,"variants":[{
                 "layout":"row","source":"badge",
-                "badgeStyle":"compact","disc":"on",
+                "badgeStyle":"compact",
                 "titleLines":1}]}),
             "link-card",
             "example.com",
         );
         assert_eq!(t.badge_style, "full");
-        assert_eq!(t.disc, "off");
         assert_eq!(t.title_lines, 2);
         // 未知 v2 值逐字段降级、已知保留。
         let t = resolve_card_layout(
             &json!({"version":2,"variants":[{
                 "badgeStyle":"huge","badgePosition":"right",
-                "disc":"dim","coverSize":"xl",
+                "coverSize":"xl",
                 "subtitlePosition":"side","spacing":"wide",
                 "titleLines":3}]}),
             "link-card",
@@ -724,7 +702,6 @@ mod tests {
         );
         assert_eq!(t.badge_style, "full");
         assert_eq!(t.badge_position, "coverTopLeading");
-        assert_eq!(t.disc, "off");
         assert_eq!(t.cover_size, "m");
         assert_eq!(t.subtitle_position, "belowTitle");
         assert_eq!(t.spacing, "regular");
@@ -746,7 +723,7 @@ mod tests {
         assert_eq!(
             resolve_card_layout(
                 &json!({"version":3,"variants":[
-                    {"layout":"row","disc":"on"}]}),
+                    {"layout":"row"}]}),
                 "link-card",
                 "example.com",
             ),
@@ -780,7 +757,6 @@ mod tests {
             ".lkc-badge-style-compact .lkc-source-dot{display:none}",
             ".lkc-badge-style-text-only .lkc-source-icon",
             ".lkc-source-badge.lkc-badge-style-hidden .lkc-source{display:none}",
-            ".lkc-disc-on .lkc-cover-disc",
             ".lkc-title-lines-1 .lkc-title{",
             "-webkit-line-clamp:1",
             ".lkc-title-lines-3 .lkc-title{",
@@ -806,7 +782,8 @@ mod tests {
             "lkc-tone-neutral",
             "lkc-badge-style-full",
             "lkc-badge-pos-cover-top-leading",
-            "lkc-disc-off",
+            "lkc-disc",
+            "cover-disc",
             "lkc-cover-size-m",
             "lkc-title-lines-2",
             "lkc-subtitle-pos-below-title",

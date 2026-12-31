@@ -455,9 +455,12 @@ function layoutCanonical(value) {
 // （含 version/variants/preview 全字段，v2
 // 新词自动入绑，签名段无需改）。
 // v2（2026-12-31）：version 认 1|2；v2 变体
-// 增 badgeStyle/badgePosition/disc/
+// 增 badgeStyle/badgePosition/
 // coverSize/titleLines（数字 1|2|3）/
-// subtitlePosition/spacing 七词，严格值域；
+// subtitlePosition/spacing 六词，严格值域；
+// disc 已退役（2026-12-31 来源项已体现、
+// 封面不叠图标）：新声明携 disc 按未知
+// 字段拒，存量包宿主忽略不拒包。
 // v1 声明带 v2 词按未知字段拒（版本门，
 // 宿主侧同门忽略不生效）。
 const CARD_TOKENS = {
@@ -473,7 +476,6 @@ const CARD_TOKENS_V2 = {
     "hidden"],
   badgePosition: ["coverTopLeading",
     "coverBottomLeading", "tail"],
-  disc: ["on", "off"],
   coverSize: ["s", "m", "l"],
   subtitlePosition: ["belowTitle", "aboveTitle",
     "hidden"],

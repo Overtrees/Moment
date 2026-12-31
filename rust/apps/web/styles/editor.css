@@ -1992,7 +1992,7 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-layout-row.lkc-nosubtitle .lkc-body { padding-top: var(--cl-padh, 14px); }
 
 /* cardLayout v2 变体：只认非缺省类（缺省
-   full/coverTopLeading/off/m/2/belowTitle/
+   full/coverTopLeading/m/2/belowTitle/
    regular 无规则、逐像素不变），几何与导出
    EXPORT_CARD_LAYOUT_CSS 同值同类名、与
    iOS CardLayoutGeometry 同账。coverSize
@@ -2018,10 +2018,6 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-source-badge.lkc-badge-style-text-only .lkc-source { height: 22px; padding: 4px 7px; }
 .editor-body .lkc-source-badge.lkc-badge-style-text-only .lkc-source-icon, .editor-body .lkc-source-badge.lkc-badge-style-text-only .lkc-source-dot { display: none; }
 .editor-body .lkc-source-badge.lkc-badge-style-hidden .lkc-source { display: none; }
-/* disc 缺省 off：圆徽章恒隐，v2 disc:on
-   （lkc-disc-on）才显。 */
-.editor-body .lkc-cover-disc, .editor-body .mn-card-cover-disc { display: none; }
-.editor-body .lkc-disc-on .lkc-cover-disc, .editor-body .lkc-disc-on .mn-card-cover-disc { display: flex; }
 .editor-body .lkc-title-lines-1 .lkc-title { -webkit-line-clamp: 1; }
 .editor-body .lkc-title-lines-3 .lkc-title { -webkit-line-clamp: 3; }
 .editor-body .lkc-subtitle-pos-hidden .lkc-subtitle { display: none; }

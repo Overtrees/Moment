@@ -193,47 +193,22 @@ def judge(core, view, bset, detail, web, panel,
               .split("func detailKV")[0]
           and "IconCategory" in view
           and "catDot" in panel,
-      # 封面类型玻璃圆徽章：大封面左上
-      # inset10/直径 clamp(36,宽16%,56)/图标
-      # 50%，row 小封面左下 inset5/28，来源
-      # 胶囊左上避让圆徽章（改判血统
-      # 2026-12-31 v2：圆徽章随共用叠层迁
-      # MomentCardLayout、几何认 Core
-      # discDiameter/discVisible，预览不再
-      # 右上对角自绘）；裸白图标居中无底衬
-      # 退役（负对照：复活必红）。iOS 认
-      # 系统玻璃圆面 glassCircleBadge+图标
-      # T.textMain 随深浅，Web 认
-      # glass-control 令牌类。
-      "cover_disc":
-          "glassCircleBadge()" in layout
-          and "CardCoverOverlayView(" in view
-          and "coverWidth * 0.16" in core
-          and "min(28" in core
-          and "func discVisible" in core
-          and "d / 2" in layout
-          and "T.textMain" in layout.split(
-              "glassCircleBadge()")[0].rsplit(
-              "discIcon)", 1)[-1]
+      # 封面不叠类型图标（2026-12-31 用户
+      # 裁定来源项已体现，改判血统：玻璃圆
+      # 徽章整退）：iOS 叠层只绘来源胶囊、
+      # Web 预览无圆徽章元素/样式，复活必红。
+      "no_cover_disc":
+          "CardCoverOverlayView(" in view
+          and "glassCircleBadge()" not in layout
+          and "discIcon" not in layout
+          and "discVisible" not in core
           and "white.opacity(0.9)" not in view
           and "white.opacity(0.9)" not in layout
-          and "mn-card-cover-disc" in web
-          and "mn-card-cover-disc" in panel
-          and "clamp(36px,16%,56px)" in web
-          and "left:10px;top:10px" in web
-          and "left:5px;bottom:5px;width:28px"
-              in web
-          and 'width="50%"' in web
+          and "mn-card-cover-disc" not in web
+          and "mn-card-cover-disc" not in panel
+          and "clamp(36px,16%,56px)" not in web
           and "♪" not in web
-          and "text-shadow" not in web
-          and all(t in panel.split(
-              ".mn-card-cover-disc{")[1]
-              .split("}")[0]
-              for t in ["--glass-control-bg",
-                  "--glass-control-filter",
-                  "--glass-control-border",
-                  "--glass-control-fg",
-                  "border-radius:50%"]),
+          and "text-shadow" not in web,
       # 选择不写笔记数据：详情段无笔记写面
       "no_note_write": "saveNote" not in view
           and "persist" not in view.lower()
@@ -284,12 +259,7 @@ for i, old in [
         (4, "narrowListWidth: 190"),
         (1, "card-cover-music"),
         (4, "card-cover-link.jpg"),
-        (9, "glassCircleBadge()"),
-        (0, "coverWidth * 0.16"),
         (1, "CardCoverOverlayView("),
-        (4, "clamp(36px,16%,56px)"),
-        (4, "left:5px;bottom:5px;width:28px"),
-        (5, ".mn-card-cover-disc{"),
         (7, '"preview"')]:
     m = list(srcs)
     m[i] = m[i].replace(old, "x")
@@ -299,6 +269,9 @@ for i, old in [
 for i, add in [
         (2, " openSub(.cardStyle)"),
         (1, " Color.white.opacity(0.9)"),
+        (9, " glassCircleBadge() discIcon"),
+        (4, " mn-card-cover-disc"),
+        (5, " .mn-card-cover-disc{"),
         (4, " ♪"),
         (5, ' homeRow("cardstyle"')]:
     m = list(srcs)
@@ -509,25 +482,23 @@ ck(html.includes("Chicago") && html.includes("QQ音乐"), "preview sample");
 ck(html.includes("card-cover-music.jpg")
   && html.includes("mn-card-cover"),
   "preview landscape photo");
-// 玻璃圆徽章几何：row 小封面左下 28 与
-// 来源角标右上 inset4 错开，top 大封面
-// 左上 clamp 直径与角标 inset8 对角
+// 封面不叠类型图标：row/top 预览均无
+// 圆徽章元素，来源角标右上 inset 不变
 const htmlRow = CS.previewHtml(CS.SAMPLES[0],
   {...CS.FALLBACK, layout:"row", source:"badge"}, esc);
-ck(htmlRow.includes("mn-card-cover-disc")
-  && htmlRow.includes("left:5px;bottom:5px;width:28px")
+ck(!htmlRow.includes("mn-card-cover-disc")
   && htmlRow.includes("top:4px")
   && htmlRow.includes("right:4px")
   && !htmlRow.includes("♪"),
-  "row cover glass disc");
+  "row cover no disc");
 const htmlTop = CS.previewHtml(CS.SAMPLES[1],
   {...CS.FALLBACK, source:"badge"}, esc);
-ck(htmlTop.includes("clamp(36px,16%,56px)")
-  && htmlTop.includes("left:10px;top:10px")
+ck(!htmlTop.includes("mn-card-cover-disc")
+  && !htmlTop.includes("clamp(36px,16%,56px)")
   && htmlTop.includes("top:8px")
   && htmlTop.includes("right:8px")
-  && htmlTop.includes("width=\"50%\""),
-  "top cover glass disc");
+  && htmlTop.includes("calc(100% - 16px)"),
+  "top cover no disc");
 ck(CS.SAMPLES.every((s) => s.cover === "photo"),
   "default cover photo");
 const coreSrc = require("fs").readFileSync(

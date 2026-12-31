@@ -1,19 +1,18 @@
 # verify_ios 分段 99：组 [454] cardLayout v2
 # iOS 面（2026-12-31；派单 g453 已被保存
-# 提示线占用，改号 g454 避撞）：v2 七令牌
-# （badgeStyle/badgePosition/disc/coverSize/
+# 提示线占用，改号 g454 避撞）：v2 六令牌
+# （badgeStyle/badgePosition/coverSize/
 # titleLines 数字/subtitlePosition/spacing）
 # version 认 1|2、v1 声明逐字兼容（v1 携
 # v2 词忽略）、未知令牌逐字段降级、未知
 # version 整表默认；正文/预览几何与胶囊/
-# 圆徽章/文区单点（CardLayoutGeometry +
+# 文区单点（CardLayoutGeometry +
 # 共用组件，两面不再各绘一份）；宿主不变
-# 量（小封面封顶 compact 隐图标、胶囊避让
-# 圆徽章、圆徽章让位胶囊、overlay 底胶囊
-# 强制顶部、单行截断宽上限）。disc 缺省
-# off 与 docs/向量/Web/core 同表（汇合
-# 裁定翻转）：正文只认 v2 disc:on、预览
-# v1 恒显保逐像素。负对照：删 v2 词/回旧双实现/
+# 量（小封面封顶 compact 隐图标、overlay
+# 底胶囊强制顶部、单行截断宽上限）。disc
+# 已退役（2026-12-31 来源项已体现）：存量
+# disc:on 声明忽略、封面不叠图标。负对照：
+# 删 v2 词/disc 复活/回旧双实现/
 # 抽共用引用合成变异必红。
 echo "[454] cardLayout v2令牌+几何单点（负对照：删词/双实现回潮即红）"
 ord454=$(python3 - <<'PYEOF'
@@ -29,12 +28,12 @@ layout = code("MomentCardLayout.swift")
 card = code("MomentCardBlockView.swift")
 settings = code("MomentCardStyleSettings.swift")
 tokens = read("MomentTokens.swift")
-V2 = ["badgeStyle", "badgePosition", "disc",
+V2 = ["badgeStyle", "badgePosition",
       "coverSize", "titleLines",
       "subtitlePosition", "spacing"]
 VALS = ["full", "compact", "textOnly", "hidden",
         "coverTopLeading", "coverBottomLeading",
-        "tail", "on", "off", "s", "m", "l",
+        "tail", "s", "m", "l",
         "belowTitle", "aboveTitle", "regular",
         "roomy"]
 def radius_val(name):
@@ -44,7 +43,7 @@ def radius_val(name):
     return m.group(1) if m else None
 def judge(core, layout, card, settings):
     return {
-      # v2 七词与值域在归一单点、版本门 1|2
+      # v2 六词与值域在归一单点、版本门 1|2
       "v2_tokens": all(w in core for w in V2)
           and all('"' + v + '"' in core
                   for v in VALS)
@@ -80,13 +79,16 @@ def judge(core, layout, card, settings):
           and "CardCoverOverlayView(" in settings
           and "CardTextBlockView(" in card
           and "CardTextBlockView(" in settings,
-      # 旧双实现退役：两面无胶囊/圆徽章自绘
+      # 旧双实现退役：两面无胶囊自绘/圆徽章
       "no_duplicate_impl":
           "Capsule().strokeBorder" not in card
           and "Capsule().strokeBorder"
               not in settings
           and "glassCircleBadge()" not in card
           and "glassCircleBadge()" not in settings
+          and "glassCircleBadge()" not in layout
+          and "discIcon" not in layout
+          and "discVisible" not in core
           and "func sourceBadge" not in card
           and "private var sourceRow" not in card
           and "cover(small:" not in settings,
@@ -110,12 +112,15 @@ mutants = []
 for w in V2:
     mutants.append((core.replace(w, "gone"),
                     layout, card, settings))
-# 回旧双实现（预览自绘胶囊/正文自绘圆徽章）必红
+# 回旧双实现/圆徽章复活必红
 mutants.append((core, layout, card,
     settings + "\nCapsule().strokeBorder("
     ".white, lineWidth: 1)"))
 mutants.append((core, layout,
     card + "\n.glassCircleBadge()", settings))
+mutants.append((core,
+    layout + "\n.glassCircleBadge() discIcon",
+    card, settings))
 # 抽共用引用必红
 mutants.append((core, layout,
     card.replace("CardTextBlockView(", "Text("),
@@ -149,40 +154,40 @@ func variant(_ s: String) -> CardStyleVariant {
     decl(s)!.resolve(cardType: "musicCard",
                      host: "y.qq.com")
 }
-// 缺省全表（disc 缺省 off 同 docs/向量/Web）
+// 缺省全表（同 docs/向量/Web）
 let d0 = CardStyleVariant.fallback
 check(d0.badgeStyle == "full"
       && d0.badgePosition == "coverTopLeading"
-      && d0.disc == "off" && d0.coverSize == "m"
+      && d0.coverSize == "m"
       && d0.titleLines == 2
       && d0.subtitlePosition == "belowTitle"
       && d0.spacing == "regular"
       && d0.version == 1, "v2 defaults")
 // v1 逐字兼容：v1 携 v2 词恒忽略
-let v1 = variant(#"{"version":1,"variants":[{"layout":"row","source":"badge","badgeStyle":"compact","badgePosition":"tail","disc":"on","coverSize":"l","titleLines":1,"subtitlePosition":"hidden","spacing":"roomy"}]}"#)
+let v1 = variant(#"{"version":1,"variants":[{"layout":"row","source":"badge","badgeStyle":"compact","badgePosition":"tail","coverSize":"l","titleLines":1,"subtitlePosition":"hidden","spacing":"roomy"}]}"#)
 check(v1.layout == "row" && v1.source == "badge"
       && v1.badgeStyle == "full"
       && v1.badgePosition == "coverTopLeading"
-      && v1.disc == "off" && v1.coverSize == "m"
+      && v1.coverSize == "m"
       && v1.titleLines == 2
       && v1.subtitlePosition == "belowTitle"
       && v1.spacing == "regular"
       && v1.version == 1, "v1 ignores v2 words")
-// v2 七词全认
+// v2 六词全认；存量 disc:on 忽略不拒包
 let v2 = variant(#"{"version":2,"variants":[{"layout":"row","source":"badge","badgeStyle":"compact","badgePosition":"coverBottomLeading","disc":"on","coverSize":"l","titleLines":3,"subtitlePosition":"aboveTitle","spacing":"roomy"}]}"#)
 check(v2.badgeStyle == "compact"
       && v2.badgePosition == "coverBottomLeading"
-      && v2.disc == "on" && v2.coverSize == "l"
+      && v2.coverSize == "l"
       && v2.titleLines == 3
       && v2.subtitlePosition == "aboveTitle"
       && v2.spacing == "roomy"
       && v2.version == 2, "v2 tokens")
 // 未知令牌逐字段降级、已知字段保留
-let vu = variant(#"{"version":2,"variants":[{"layout":"row","source":"badge","badgeStyle":"huge","badgePosition":"coverCenter","disc":"spin","coverSize":"xl","titleLines":9,"subtitlePosition":"sideways","spacing":"wide"}]}"#)
+let vu = variant(#"{"version":2,"variants":[{"layout":"row","source":"badge","badgeStyle":"huge","badgePosition":"coverCenter","coverSize":"xl","titleLines":9,"subtitlePosition":"sideways","spacing":"wide"}]}"#)
 check(vu.layout == "row" && vu.source == "badge"
       && vu.badgeStyle == "full"
       && vu.badgePosition == "coverTopLeading"
-      && vu.disc == "off" && vu.coverSize == "m"
+      && vu.coverSize == "m"
       && vu.titleLines == 2
       && vu.subtitlePosition == "belowTitle"
       && vu.spacing == "regular",
@@ -312,81 +317,19 @@ check(gb.badgeHeight(style: "compact") == 22
       && gb.badgePadH(style: "compact") == 7
       && gb.badgePadH(style: "full") == 10,
       "badge metrics")
-// 圆徽章门：预览 v1 恒显（disc 缺省 off
-// 不关）、正文 v1 隐、v2 缺省隐、
-// v2 disc:on 双面显、disc off 双面隐
-var vr = d0; vr.layout = "row"
-vr.source = "badge"
-check(CardLayoutGeometry(vr, face: .preview)
-      .discVisible(coverWidth: 64,
-                   coverHeight: 64,
-                   hasCover: true),
-      "preview disc v1")
-check(!CardLayoutGeometry(vr, face: .body)
-      .discVisible(coverWidth: 96,
-                   coverHeight: 96,
-                   hasCover: true),
-      "body disc v1 hidden")
-vr.version = 2
-check(!CardLayoutGeometry(vr, face: .body)
-      .discVisible(coverWidth: 96,
-                   coverHeight: 96,
-                   hasCover: true),
-      "body disc v2 default off")
-check(!CardLayoutGeometry(vr, face: .preview)
-      .discVisible(coverWidth: 64,
-                   coverHeight: 64,
-                   hasCover: true),
-      "preview disc v2 default off")
-vr.disc = "on"
-check(CardLayoutGeometry(vr, face: .body)
-      .discVisible(coverWidth: 96,
-                   coverHeight: 96,
-                   hasCover: true),
-      "body disc v2 on")
-check(CardLayoutGeometry(vr, face: .preview)
-      .discVisible(coverWidth: 64,
-                   coverHeight: 64,
-                   hasCover: true),
-      "preview disc v2 on")
-vr.disc = "off"
-check(!CardLayoutGeometry(vr, face: .preview)
-      .discVisible(coverWidth: 64,
-                   coverHeight: 64,
-                   hasCover: true),
-      "disc off")
-// 圆徽章让位胶囊：矮封面/小封面纵向
-// 分离不够恒隐
-var vy = d0; vy.layout = "row"
-vy.source = "badge"; vy.version = 2
-vy.disc = "on"
-check(!CardLayoutGeometry(vy, face: .body)
-      .discVisible(coverWidth: 96,
-                   coverHeight: 40,
-                   hasCover: true),
-      "disc yields short cover")
-check(!CardLayoutGeometry(vy, face: .preview)
-      .discVisible(coverWidth: 48,
-                   coverHeight: 48,
-                   hasCover: true),
-      "disc yields small cover")
-// 同角避让：大封面胶囊左距右移圆徽章、
-// 宽上限不溢出
+// 封面不叠图标：胶囊左距恒认边距档、
+// 宽上限不溢出（无圆徽章避让）
 var vg = d0; vg.source = "badge"; vg.version = 2
-vg.disc = "on"
 let gg = CardLayoutGeometry(vg, face: .body)
-let lead = gg.badgeLeadingInset(
-    coverWidth: 340, coverHeight: 142)
-check(lead > 60
+check(gg.badgeLeadingInset(coverWidth: 340,
+                           coverHeight: 142) == 8
       && gg.badgeMaxWidth(coverWidth: 340,
                           coverHeight: 142)
-          == 340 - lead - 8,
-      "badge avoids disc")
-vg.disc = "off"
-check(CardLayoutGeometry(vg, face: .body)
-      .badgeLeadingInset(coverWidth: 340,
-                         coverHeight: 142) == 8,
-      "badge inset no disc")
+          == 340 - 8 - 8,
+      "badge inset no disc avoidance")
+check(gg.badgeLeadingInset(coverWidth: 64,
+                           coverHeight: 64) == 4,
+      "badge inset small cover")
 // 副题可见认 subtitlePosition hidden
 var vh = d0; vh.subtitlePosition = "hidden"
 check(!CardLayoutGeometry(vh, face: .body)

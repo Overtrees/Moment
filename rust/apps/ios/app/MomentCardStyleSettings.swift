@@ -4,7 +4,7 @@
 // 设为当前/恢复默认）；停用/卸载经
 // CardStyleSelection 纯派生回落默认。深浅色
 // 全认 T 令牌（tone=dark 变体除外）。预览
-// 几何/胶囊/圆徽章/文区认共用单点（与正文
+// 几何/胶囊/文区认共用单点（与正文
 // 同认 CardLayoutGeometry 与共用组件，
 // 不再自绘一份）。横屏主从对比（2026-12-30
 // 用户敲定）：宽屏/横屏详情左栏换样式列表
@@ -12,8 +12,7 @@
 // 只换预览不写键；竖屏窄档逐个详情不变。
 // 预览封面认宿主风景照（不用简单纯色），
 // 页面图标裸图标语义配色、无正方形包裹；
-// 封面类型图标认玻璃圆徽章（系统玻璃圆面、
-// 非正方形包裹）。
+// 封面不叠类型图标（来源项已体现）。
 import SwiftUI
 import UIKit
 
@@ -573,7 +572,7 @@ struct CardStyleCompareList: View {
 
 /// 单样本预览卡：布局/比例/来源位/圆角/密度/
 /// 色调与 v2 令牌全认变体派生；几何/胶囊/
-/// 圆徽章/文区认共用单点（CardLayoutGeometry
+/// 文区认共用单点（CardLayoutGeometry
 /// + CardCoverOverlayView + CardTextBlockView，
 /// 与正文同认，不再自绘一份）。本面只持样本
 /// 封面照与卡面底色（面别表面）。
@@ -640,10 +639,9 @@ struct CardStylePreviewCard: View {
     /// 构建拷入 bundle，缺失回落平台渐变
     /// 不白屏）。深色压暗与 UIUX 调性协调，
     /// solid 声明叠平台色洗区分、photo/
-    /// gradient 原色——不用简单纯色。圆徽章
-    /// 与来源胶囊认共用叠层（落位/避让认
-    /// 几何，来源胶囊缺省左上避让圆徽章，
-    /// 不再右上对角自绘）。
+    /// gradient 原色——不用简单纯色。来源
+    /// 胶囊认共用叠层（落位认几何，缺省
+    /// 左上；封面不叠类型图标）。
     private static var coverImages:
         [String: UIImage] = [:]
     private var coverImage: UIImage? {
@@ -689,7 +687,6 @@ struct CardStylePreviewCard: View {
                     geometry: geometry,
                     sourceText: sample.source,
                     sourceIcon: typeIcon,
-                    discIcon: typeIcon,
                     badgeTextSize: FontFactory
                         .scaledSize(11,
                                     style: .caption2),

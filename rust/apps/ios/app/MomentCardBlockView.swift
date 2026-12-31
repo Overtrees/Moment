@@ -105,7 +105,7 @@ struct CardBlockView: View {
     // ── ready 卡（cardLayout v1/v2 令牌驱动；
     // 默认 top+2.4+tail+l+regular+neutral 与
     // 旧面逐像素同构，插件声明才变体；几何/
-    // 胶囊/圆徽章/文区认共用单点，预览同认）─
+    // 胶囊/文区认共用单点，预览同认）─
     private var tokens: CardStyleVariant {
         CardLayoutSchema.active(
             cardType: block.type, host: host)
@@ -142,14 +142,13 @@ struct CardBlockView: View {
             tr: topCorners ? cardRadius : 0))
         .background(T.contentBg)
         .overlay {
-            // 圆徽章+来源胶囊认共用叠层（落位/
-            // 避让/小封面封顶认几何单点，预览
-            // 同认；正文圆徽章只认 v2 声明）。
+            // 来源胶囊认共用叠层（落位/小封面
+            // 封顶认几何单点，预览同认；封面
+            // 不叠类型图标，来源项已体现）。
             CardCoverOverlayView(
                 geometry: geometry,
                 sourceText: sourceText,
                 sourceIcon: sourceIcon,
-                discIcon: sourceIcon,
                 badgeTextSize: f11,
                 badgeIconSize: f12)
         }
