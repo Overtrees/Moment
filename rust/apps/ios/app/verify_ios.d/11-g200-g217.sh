@@ -3510,11 +3510,16 @@ fi
 echo "[234d] 内容列几何收敛（fix_pdf_content_inset_20261204，用户 2026-12-04 升格全面统一收敛：@page margin 在 114 前一职二用——既是背景绘画盒的边距输入、又是内容总内缩的提供者之一；side_white 线只按背景环一职归零，0.9.115 装机实报内容列贴左缘（总内缩 61.35→16、列宽仍旧盒宽、右侧空带），且纸面框只守背景、内容几何无守而全绿出厂。收敛：每个几何量只留一个提供者——背景出血 = .moment-export-page 绘画域 + @page margin:0（PR234-18 守）；内容横向总内缩（打印面）= shell padding 单点 calc(16mm + 16px)，总量守恒 61.35；屏面内缩 = 同一 shell padding 的屏面值 16px；纵向 = 高度链 + 两面同值 24/40。双面守 = 纸面框（背景）+ 内容带量测（内容列），HTML/PDF 两出口、单栏/双栏同守）【2026-12-05 fix_export_fidelity_full 再改判：61.35 量尺经 117 装机被用户判退，总判据换编辑页宽比例（内缩 16/393、列宽 361/393）——提供者唯一性不变（shell padding-inline 4.0712% 两面同值、自绘 margin 同式），改判锁见 PR234-4/19/21/26/27】"
 # PR234-19 内缩提供者收敛单点（打印面 calc在位 + @page margin:0 与之成对 + shell
 # 规则全仓恰三处（屏面基规/窄屏面/打印面）且组装层零 shell 规则——平行提供者无共
+# 改判（2026-12-31 exportTheme）：页边距档两条
+# 属性门控 shell 规则（narrow/wide，基准认
+# --export-margin-base）为声明面单点、默认档
+# 不出属性零覆写，计数方程 +2 精确守恒。
 if census @f MomentExportStyles.swift '@page{size:auto;margin:0}' P 'padding:0 4.0712% 40px' P \
    '.moment-export-shell{position:relative' =1 '@media print{' =1F \
+   'data-export-theme-margin' P \
    @f MomentExportHtml.swift 'moment-export-shell{' =0 \
-   && [ "$(cntF 'moment-export-shell{' MomentExportStyles.swift)" -eq $(( $(cntF '.moment-export-shell{position:relative' MomentExportStyles.swift) + $(cntF '@media print{' MomentExportStyles.swift) )) ]; then
-  ok "PR234-19 内容内缩收敛单点（比例 padding + @page 0 成对 + shell 规则恰两处）"
+   && [ "$(cntF 'moment-export-shell{' MomentExportStyles.swift)" -eq $(( $(cntF '.moment-export-shell{position:relative' MomentExportStyles.swift) + $(cntF '@media print{' MomentExportStyles.swift) + 2 )) ]; then
+  ok "PR234-19 内容内缩收敛单点（比例 padding + @page 0 成对 + shell 规则恰两处+主题边距两处）"
 else
   bad "PR234-19 内容内缩收敛单点缺件"
 fi

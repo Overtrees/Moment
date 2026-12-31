@@ -15,6 +15,9 @@ mod blocks;
 #[allow(dead_code)]
 mod card_layout_hosts;
 mod diag;
+// 导出主题生效单点（选择键所指件，详情/导出
+// 同认，docs/EXPORT-THEME.md）。
+mod export_theme_hosts;
 mod dualwatch;
 mod editor;
 mod editor_asset;

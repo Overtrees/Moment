@@ -402,6 +402,12 @@ final class PdfDrawFlow {
         self.theme = theme
         self.prefetched = prefetched
         self.mathCache = mathCache
+        // 导出主题边距档：流几何认主题边距
+        // （默认档与现行逐值相等）。
+        self.cursorY = theme.margin
+        self.laneX = theme.margin
+        self.laneW = themeContentW
+        self.firstPageTop = theme.margin
     }
 
     /// 编辑页比例缩放因子（fix_export_
@@ -415,15 +421,22 @@ final class PdfDrawFlow {
         PdfDrawEngine.pageW / 393
     }
 
-    var contentX: CGFloat { PdfDrawEngine.margin }
+    /// 主题内容宽/底（边距档派生）。
+    var themeContentW: CGFloat {
+        PdfDrawEngine.pageW - theme.margin * 2
+    }
+    var themeContentBottom: CGFloat {
+        PdfDrawEngine.pageH - theme.margin
+    }
+    var contentX: CGFloat { theme.margin }
     var contentW: CGFloat {
-        PdfDrawEngine.contentW
+        themeContentW
     }
     var contentTop: CGFloat {
-        PdfDrawEngine.margin
+        theme.margin
     }
     var remaining: CGFloat {
-        PdfDrawEngine.contentBottom - cursorY
+        themeContentBottom - cursorY
     }
 
     /// 双栏 prepare：两 lane 子渲染（须在外层
@@ -442,9 +455,9 @@ final class PdfDrawFlow {
     func prepare() {
         guard isDualLane, laneData.isEmpty,
               let cols = ctx.columns else { return }
-        let gap = PdfDrawEngine.contentW
+        let gap = themeContentW
             * 7.7562 / 100
-        let w = (PdfDrawEngine.contentW - gap) / 2
+        let w = (themeContentW - gap) / 2
         for (i, blocks) in cols.enumerated() {
             let lane = PdfDrawFlow(
                 ctx: ctx, theme: theme,
@@ -452,10 +465,10 @@ final class PdfDrawFlow {
                 mathCache: mathCache)
             lane.isLaneRender = true
             lane.laneBlocks = blocks
-            lane.laneX = PdfDrawEngine.margin
+            lane.laneX = theme.margin
                 + CGFloat(i) * (w + gap)
             lane.laneW = w
-            lane.firstPageTop = PdfDrawEngine.margin
+            lane.firstPageTop = theme.margin
                 + theme.headerH + 4 * scaleK
             guard let data = lane.renderAll() else {
                 failReason = lane.failReason
@@ -569,15 +582,15 @@ final class PdfDrawFlow {
             // 文档边距恒 margin（16/393 比例
             // 基准），不随编辑面横屏 66/7 改。
             let divTop = i == 0
-                ? PdfDrawEngine.margin
+                ? theme.margin
                     + theme.headerH + 4 * scaleK
-                : PdfDrawEngine.margin
+                : theme.margin
             let divBottom = min(
-                PdfDrawEngine.contentBottom,
+                themeContentBottom,
                 laneFlows.compactMap {
                     i < $0.lanePageBottoms.count
                         ? $0.lanePageBottoms[i] : nil
-                }.max() ?? PdfDrawEngine.contentBottom)
+                }.max() ?? themeContentBottom)
             if divBottom > divTop {
                 theme.border.setFill()
                 c.fill(CGRect(
@@ -589,7 +602,7 @@ final class PdfDrawFlow {
                 // 页眉全宽压 lane 之上（lane 内
                 // 容自页眉底起、本无重叠，压序
                 // 为防御性单点）。
-                cursorY = PdfDrawEngine.margin
+                cursorY = theme.margin
                 drawHeader()
             }
         }
@@ -666,7 +679,9 @@ final class PdfDrawFlow {
             x: 0, y: 0, width: PdfDrawEngine.pageW,
             height: PdfDrawEngine.pageH)
         // 页底色整页（平色逐页满幅）。
-        PdfDrawTheme.parseColor(ctx.pageBgCSS)
+        PdfDrawTheme.parseColor(
+            theme.tokens.pageBg(dark: ctx.dark)
+                ?? ctx.pageBgCSS)
             .setFill()
         c.fill(pageRect)
         // 背景图逐页 cover + 面纱匀色（编辑页逐

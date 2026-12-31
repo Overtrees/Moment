@@ -383,8 +383,16 @@ fi
 # 五语新键并集与插件自动删除同门入 wasm/
 # panel，非编译器漂移。DIST 基数=总-津贴
 # 2,365,536+3,000，WASM=实测+3,000。
-DIST_BUDGET=6774604
-WASM_BUDGET=4566194
+# 2026-12-31 exportTheme 支（feat/export-theme）
+# 本地构建实测 dist 总 9,154,975 B、主 wasm
+# 4,570,546 B；较四批汇合 +17,835/+7,352，
+# 增量归因导出主题 Web 面（export-theme.js
+# 懒加载资产+panel 详情段入 dist、生效派生/
+# themed_vars/五语新键入 wasm），非编译器
+# 漂移。DIST 基数=总-津贴2,365,536+3,000，
+# WASM=实测+3,000；汇合多支取大再对账。
+DIST_BUDGET=6792439
+WASM_BUDGET=4573546
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -12121,6 +12129,62 @@ if fail:
     print("§178 FAIL: "+"; ".join(fail)); sys.exit(1)
 print("✓ §178 设置批四状态/行高/联系/tone/备份同形/间距单令牌/空态双列/指南搜索/历史明示/警示单面/插件图标/锤子当前页/热区44/配置本地化/术语用户话/导出本地化/双列column/spinner防并发/页脚极简/JS图标对账/内联硬编棘轮+负对照")
 PYEOF178
+[ $? -ne 0 ] && FAIL=1
+echo "§179 导出主题 exportTheme v1（2026-12-31 美观扩围：色板/字阶/页边距档声明照 cardLayout 签名 expT/校验/镜像/conformance/选择键/回落，官方三件，HTML/PDF 同认）"
+python3 - <<'PYEOF179'
+import json, re, sys
+from pathlib import Path
+def rd(p): return Path(p).read_text(encoding="utf-8")
+core = rd("rust/crates/core/src/export_theme.rs")
+js = rd("rust/apps/web/plugin-host/export-theme.js")
+host = rd("rust/apps/web/plugin-host/host.js")
+panel = rd("rust/apps/web/plugin-host/panel.js")
+export = rd("rust/apps/web/src/editor/export.rs")
+hosts = rd("rust/apps/web/src/export_theme_hosts.rs")
+build = rd("rust/apps/web/build.sh")
+phost = rd("rust/apps/web/src/plugin_host.rs")
+index = json.loads(rd("bridge/plugins/index.json"))
+key = "moment.exportTheme.selectedPluginId.v1"
+hexes = sorted(set(re.findall(r"#[0-9a-f]{6}", core)))
+def audit(d):
+    f = []
+    if key not in d["js"] or key not in d["hosts"]:
+        f.append("选择键漂移")
+    if "expT:" not in d["host"]:
+        f.append("expT签名段缺失")
+    if not hexes or not set(hexes) <= set(
+            re.findall(r"#[0-9a-f]{6}", d["js"])):
+        f.append("色板表分叉")
+    if "data-export-theme-margin" not in d["export"] \
+            or "themed_vars" not in d["export"]:
+        f.append("导出消费缺失")
+    if "exportThemeDetailHtml" not in d["panel"] \
+            or "data-export-theme-set" not in d["panel"]:
+        f.append("详情选择段缺失")
+    if "plugin-export-theme.js" not in d["build"] \
+            or "plugin-export-theme.js" not in d["phost"]:
+        f.append("资产接线缺失")
+    if sorted(p["id"] for p in index["plugins"]
+              if "exportTheme" in p) != [
+            "app.moment.official.export-theme-forest",
+            "app.moment.official.export-theme-ink",
+            "app.moment.official.export-theme-sepia"]:
+        f.append("官方三件缺失")
+    return f
+base = {"js": js, "host": host, "panel": panel,
+        "export": export, "hosts": hosts,
+        "build": build, "phost": phost}
+fail = audit(base)
+for k, old in [("host", "expT:"), ("js", key),
+               ("panel", "data-export-theme-set"),
+               ("export", "themed_vars")]:
+    d = dict(base); d[k] = d[k].replace(old, "gone")
+    if not audit(d):
+        fail.append(f"负对照{k}未红")
+if fail:
+    print("§179 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §179 导出主题选择键/expT签名/色板同表/导出消费/详情选择/资产接线/官方三件+负对照")
+PYEOF179
 [ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then

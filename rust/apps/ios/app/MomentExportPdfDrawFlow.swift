@@ -74,11 +74,11 @@ extension PdfDrawFlow {
         var isFirst = true
         var drew = false
         while start < attr.length {
-            var avail = PdfDrawEngine.contentBottom
+            var avail = themeContentBottom
                 - cursorY
             if avail <= 0 {
                 newPage()
-                avail = PdfDrawEngine.contentBottom
+                avail = themeContentBottom
                     - cursorY
             }
             var fit = CFRangeMake(0, 0)
@@ -132,7 +132,7 @@ extension PdfDrawFlow {
     }
 
     var contentTopY: CGFloat {
-        PdfDrawEngine.margin
+        theme.margin
     }
 
     /// 一帧绘制（翻转配方单点：帧 path 置原点、
@@ -332,14 +332,14 @@ extension PdfDrawFlow {
     /// 不足时先翻页（快照 break-inside:avoid
     /// 同集口径）。
     func keepTogether(height: CGFloat) {
-        if height <= PdfDrawEngine.contentBottom
+        if height <= themeContentBottom
             - contentTopY, height > remaining {
             newPage()
         }
     }
 
     var remainingH: CGFloat {
-        PdfDrawEngine.contentBottom - cursorY
+        themeContentBottom - cursorY
     }
 
     func advance(_ dy: CGFloat) { cursorY += dy }

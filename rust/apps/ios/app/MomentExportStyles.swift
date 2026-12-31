@@ -11,7 +11,10 @@ import UIKit
 
 enum ExportTheme {
     /// 按模式解析的 CSS 变量集（键 → 字面值）。
-    static func vars(dark: Bool) -> [(String, String)] {
+    static func vars(
+        dark: Bool,
+        theme: ExportThemeTokens = ExportThemeStore.active
+    ) -> [(String, String)] {
         let traits = UITraitCollection(
             userInterfaceStyle: dark ? .dark : .light)
         func css(_ c: UIColor) -> String {
@@ -147,7 +150,9 @@ enum ExportTheme {
         // 代码 13 mono、胶囊 = fieldFont、meta =
         // 10 caption2、小字 12 caption1。
         func px(_ f: UIFont) -> String {
-            let n = f.pointSize
+            // 字阶倍率（exportTheme typeScale）：
+            // 字号变量族同乘，胶囊 cqw 字号不入。
+            let n = f.pointSize * theme.typeFactor
             return n == n.rounded()
                 ? "\(Int(n))px"
                 : String(format: "%.1fpx", n)
@@ -329,6 +334,20 @@ enum ExportTheme {
             ("--header-h", String(format: "%.4fcqw",
                 (85 + pillH) / 393 * 100)),
         ])
+        // 色板覆写（exportTheme palette）：变量
+        // 生成单点换值，paper 空表逐像素不变；
+        // 边距基准认现行 shell 横向内距 4.0712%。
+        for (k, value) in theme.paletteVars(dark: dark) {
+            if let i = v.firstIndex(
+                where: { $0.0 == k }) {
+                v[i].1 = value
+            } else {
+                v.append((k, value))
+            }
+        }
+        if theme.margin != "regular" {
+            v.append(("--export-margin-base", "4.0712%"))
+        }
         return v
     }
 
@@ -337,8 +356,12 @@ enum ExportTheme {
     /// 赖样式表解析序，style 段供类内 var() 引用
     /// ——与 Web 导出钉 vars 于 html style 同式，
     /// 此处合并一段 :root{} 达成同效）。
-    static func rootDecl(dark: Bool) -> String {
-        vars(dark: dark).map { "\($0.0):\($0.1)" }
+    static func rootDecl(
+        dark: Bool,
+        theme: ExportThemeTokens = ExportThemeStore.active
+    ) -> String {
+        vars(dark: dark, theme: theme)
+            .map { "\($0.0):\($0.1)" }
             .joined(separator: ";")
     }
 
@@ -407,7 +430,19 @@ enum ExportTheme {
     /// 源 exportCardLayoutCss，只认非默认令牌
     /// 类、无声明逐像素不变）。
     static var css: String { baseCss + "\n"
-        + exportCardLayoutCss() }
+        + exportCardLayoutCss() + "\n"
+        + exportThemeCss }
+    /// 页边距档 CSS（core EXPORT_THEME_CSS
+    /// 同文，锁对账）：只认非默认档属性，
+    /// 基准认 --export-margin-base。
+    static let exportThemeCss =
+        "html[data-export-theme-margin=\"narrow\"] "
+        + ".moment-export-shell{padding-inline:"
+        + "calc(var(--export-margin-base,4.0712%)*0.6)}"
+        + "html[data-export-theme-margin=\"wide\"] "
+        + ".moment-export-shell{padding-inline:"
+        + "calc(var(--export-margin-base,4.0712%)*1.6)}"
+
     private static let baseCss = """
 *{box-sizing:border-box}
 html{color-scheme:light}

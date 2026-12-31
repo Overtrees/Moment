@@ -376,3 +376,24 @@ updatedAt 经 publish 同步（47 件不变）。换钥
 更新须全量确认、不沿用旧授权静默更新；宿主
 v2 解释器汇合前旧宿主认坏版本降级默认骨架，
 真机安装待汇合后验。
+
+## 导出主题三件 1.0.0（2026-12-31）
+exportTheme v1 首批官方主题插件：导出主题·
+纸感（sepia/regular/wide）、·墨色
+（ink/large/regular）、·林间
+（forest/compact/narrow），纯声明
+（manifest.exportTheme 色板/字阶/页边距档，
+规格 docs/EXPORT-THEME.md），配置页结构认
+configLayout（note-only 主题说明五语），宿主
+详情段只做解释器渲染（预览+设为当前/恢复
+默认），选择键宿主存
+`moment.exportTheme.selectedPluginId.v1`，
+停用/卸载回落默认。索引条目镜像
+exportTheme/configLayout（publish 产出、
+conformance 对账），expT 签名段绑定声明
+全量，minHost=1.1。诚实边界：宿主 manifest
+校验要求 tools 非空，声明只读 notes_list
+但脚本不调用、不读笔记。三件均新钥签名、
+私钥签完即丢弃不入仓，索引五十件；宿主
+解释器汇合前旧宿主不认声明、导出回默认
+文档，真机/Web 安装待汇合后验。

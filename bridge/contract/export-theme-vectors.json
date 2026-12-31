@@ -1,0 +1,149 @@
+{
+ "version": 1,
+ "default": {
+  "palette": "paper",
+  "typeScale": "regular",
+  "margin": "regular"
+ },
+ "cases": [
+  {
+   "name": "absent-default",
+   "exportTheme": null,
+   "expect": {
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "regular"
+   }
+  },
+  {
+   "name": "empty-default",
+   "exportTheme": {
+    "version": 1
+   },
+   "expect": {
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "regular"
+   }
+  },
+  {
+   "name": "sepia-wide",
+   "exportTheme": {
+    "version": 1,
+    "palette": "sepia",
+    "margin": "wide"
+   },
+   "expect": {
+    "palette": "sepia",
+    "typeScale": "regular",
+    "margin": "wide"
+   }
+  },
+  {
+   "name": "ink-large",
+   "exportTheme": {
+    "version": 1,
+    "palette": "ink",
+    "typeScale": "large"
+   },
+   "expect": {
+    "palette": "ink",
+    "typeScale": "large",
+    "margin": "regular"
+   }
+  },
+  {
+   "name": "forest-compact-narrow",
+   "exportTheme": {
+    "version": 1,
+    "palette": "forest",
+    "typeScale": "compact",
+    "margin": "narrow"
+   },
+   "expect": {
+    "palette": "forest",
+    "typeScale": "compact",
+    "margin": "narrow"
+   }
+  },
+  {
+   "name": "explicit-default",
+   "exportTheme": {
+    "version": 1,
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "regular"
+   },
+   "expect": {
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "regular"
+   }
+  },
+  {
+   "name": "unknown-token-degrades",
+   "exportTheme": {
+    "version": 1,
+    "palette": "neon",
+    "typeScale": "huge",
+    "margin": "narrow"
+   },
+   "expect": {
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "narrow"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "unknown-field-ignored",
+   "exportTheme": {
+    "version": 1,
+    "palette": "sepia",
+    "glow": "on"
+   },
+   "expect": {
+    "palette": "sepia",
+    "typeScale": "regular",
+    "margin": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "bad-version-default",
+   "exportTheme": {
+    "version": 2,
+    "palette": "sepia"
+   },
+   "expect": {
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "version-string-default",
+   "exportTheme": {
+    "version": "1",
+    "palette": "sepia"
+   },
+   "expect": {
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "non-object-default",
+   "exportTheme": "sepia",
+   "expect": {
+    "palette": "paper",
+    "typeScale": "regular",
+    "margin": "regular"
+   },
+   "tool": "reject"
+  }
+ ]
+}

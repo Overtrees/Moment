@@ -97,6 +97,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/persistedledger.o"
 # 编辑器视图拆分文件（refactor_godfile_split
 # B13 立）：primary 一遍。
@@ -194,6 +195,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editorview.o"
 # 滚动位置恢复拆分文件（261）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -290,6 +292,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_scrollrestore.o"
 # 编辑器 UI 状态拆分文件（SZ216 2026-12-23 EditorUI 迁出）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -386,6 +389,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editorui.o"
 # 编辑器视图拆分文件（refactor_godfile_round2 分道E二次拆分）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -483,6 +487,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editorview_panels.o"
 # MomentEditorPanelFocus.swift（线X路C1 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -580,6 +585,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_panelfocus.o"
 
 # 编辑器视图拆分文件（refactor_godfile_round2 分道E二次拆分）：primary 一遍。
@@ -678,6 +684,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editorview_content.o"
 # SZ216 体量拆分（合流 1.3.7/187）：MomentEditorCaretFollow.swift 自 MomentEditorViewContent.swift 迁出、primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -775,6 +782,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_caretfollow.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -870,6 +878,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_blockrow.o"
 # 编辑器块行拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -967,6 +976,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_blockrowdrag.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1062,6 +1072,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_header.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1157,6 +1168,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_header_capsule.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1252,6 +1264,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_menus.o"
 # SZ216 体量拆分（合流 1.3.7/187）：MomentEditorMdBar.swift 自 MomentEditorMenus.swift 迁出、primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1348,6 +1361,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_mdbar.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1443,6 +1457,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1538,6 +1553,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_trace.o"
 # 图标集单源文件（图标批 refactor/icons-single-
 # source 立）：primary 一遍。
@@ -1635,6 +1651,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_md.o"
 # MomentEditorModelMdEnter.swift（线X路B 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1731,6 +1748,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_md_enter.o"
 # MomentScalarGrapheme.swift（线X路B 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1827,6 +1845,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/scalar_grapheme.o"
 
 
@@ -1924,6 +1943,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_modelmd_handoff.o"
 # MomentEditorModelMixMap.swift（线X路A 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2020,6 +2040,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_mixmap.o"
 
 # 图标集单源文件（图标批 refactor/icons-single-
@@ -2118,6 +2139,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_history.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2213,6 +2235,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_historyslash.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2308,6 +2331,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editorbg.o"
 # 图标集单源文件（图标批 refactor/icons-single-
 # source 立）：primary 一遍。
@@ -2405,6 +2429,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_blocks.o"
 # 图标集单源文件（图标批 refactor/icons-single-
 # source 立）：primary 一遍。
@@ -2502,6 +2527,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_nav.o"
 # 图标集单源文件（图标批 refactor/icons-single-
 # source 立）：primary 一遍。
@@ -2599,6 +2625,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_slash.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2694,6 +2721,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_slashdetect.o"
 # EditorModel 斜杠命令表分册（上帝文件第二轮·豁免清零拆分，
 # 自核心文件迁出 SlashCmd + SlashCmds）：primary 一遍。
@@ -2791,6 +2819,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_slashcmds.o"
 # 图标集单源文件（图标批 refactor/icons-single-
 # source 立）：primary 一遍。
@@ -2888,6 +2917,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_cards.o"
 # 图标集单源文件（图标批 refactor/icons-single-
 # source 立）：primary 一遍。
@@ -2985,6 +3015,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editormodel_dragexport.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3081,6 +3112,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_compose.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3177,6 +3209,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/home_group.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3273,6 +3306,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_runenter.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3369,6 +3403,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_slashestimate.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3465,6 +3500,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_hotzone.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3561,6 +3597,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/notelock_face.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3657,6 +3694,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/home_multiselectactions.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3753,6 +3791,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_headeractions.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3849,6 +3888,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorCompose.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_scrollstate.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentInputLatency.swift" \
@@ -3945,4 +3985,5 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_selectall.o"

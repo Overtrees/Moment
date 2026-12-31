@@ -429,7 +429,7 @@ export function aiGateDecision(ctx, args) {
 // config 镜像；凭据槽指向 secret 仍由
 // manifest 侧全核）。configLayout 只排
 // 呈现结构、cardLayout 只声明样式/预览
-// 样本，均不扩权限，不进 permissionDiff
+// 样本、exportTheme 只声明导出主题，均不扩权限，不进 permissionDiff
 // （改排版/样式不触发重勾授权，插件更新
 // 走索引独立发布即生效）。索引专属字段
 // （minHost/nameI18n/descriptionI18n，
@@ -457,6 +457,7 @@ export function indexEntry(manifest, opts) {
   };
   for (const f of ["icon", "uiDrive", "network",
       "net", "config", "configLayout", "cardLayout",
+      "exportTheme",
       "share",
       "contributes", "triggers", "ai",
       "minHost", "nameI18n",

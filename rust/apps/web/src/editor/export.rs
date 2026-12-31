@@ -805,6 +805,75 @@ fn export_avatar_fallback() -> String {
     format!("<span class=\"moment-export-avatar-fallback\" aria-hidden=\"true\"><svg viewBox=\"0 0 512 512\" width=\"60\" height=\"60\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"transform:translateY(10px)\">{}</svg></span>", crate::icons::dino_stroke_groups())
 }
 
+/// exportTheme 导出主题消费（docs/EXPORT-THEME.md）：
+/// 生效令牌认 export_theme_hosts 单点（选择键
+/// 所指件）；色板/字阶在变量钉入单点覆写
+/// （变量钉 html 内联、CSS 层叠不胜内联），
+/// 页边距认 data-export-theme-margin 属性 +
+/// core EXPORT_THEME_CSS（基准 --export-margin-
+/// base 认 Web shell 现行 16px）。默认令牌
+/// 全不覆写、导出逐字不变。
+fn themed_vars(
+    vars: &[(String, String)],
+    root_font_size: &str,
+    dark: bool,
+    theme: moment_core::ExportThemeTokens,
+) -> (Vec<(String, String)>, String) {
+    let mut out: Vec<(String, String)> = vars.to_vec();
+    for (k, v) in theme.palette_vars(dark) {
+        if let Some(slot) =
+            out.iter_mut().find(|(key, _)| key == k)
+        {
+            slot.1 = v.to_string();
+        } else {
+            out.push((k.to_string(), v.to_string()));
+        }
+    }
+    let factor = theme.type_factor();
+    let scale_px = |value: &str| -> String {
+        match value
+            .strip_suffix("px")
+            .and_then(|n| n.parse::<f64>().ok())
+        {
+            Some(n) if factor != 1.0 => {
+                format!("{:.2}px", n * factor)
+            }
+            _ => value.to_string(),
+        }
+    };
+    if factor != 1.0 {
+        for (k, v) in out.iter_mut() {
+            if k.starts_with("--font-")
+                || k.starts_with("--md-heading-")
+                || k == "--md-table-font-size"
+                || k == "--md-table-head-size"
+            {
+                *v = scale_px(v);
+            }
+        }
+    }
+    if theme.margin != "regular" {
+        out.push((
+            "--export-margin-base".to_string(),
+            "16px".to_string(),
+        ));
+    }
+    (out, scale_px(root_font_size))
+}
+
+fn theme_margin_attr(
+    theme: moment_core::ExportThemeTokens,
+) -> String {
+    if theme.margin == "regular" {
+        String::new()
+    } else {
+        format!(
+            " data-export-theme-margin=\"{}\"",
+            theme.margin
+        )
+    }
+}
+
 /// 导出 HTML 文档（原版 toHTMLDocument + visualSnapshotMarkup
 /// 口径）：正文优先用实时 DOM 快照（所见即所得），快照缺失才
 /// 退回 block_html 模型渲染；页眉优先用 chrome 快照（真实坞
@@ -894,30 +963,41 @@ pub(crate) fn doc_to_html(
     // cardLayout 变体 CSS（core 单源）：只认非
     // 默认令牌类，无声明导出逐像素不变。
     let card_css = moment_core::EXPORT_CARD_LAYOUT_CSS;
+    let theme = crate::export_theme_hosts::active_tokens();
+    let theme_css = moment_core::EXPORT_THEME_CSS;
     let css = if assets.css.trim().is_empty() {
-        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{card_css}")
+        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{card_css}\n{theme_css}")
     } else {
-        format!("{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, card_css)
+        format!("{}\n{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, card_css, theme_css)
     };
     let mode = if assets.dark { "dark" } else { "light" };
+    let (themed, themed_root_fs) = themed_vars(
+        &assets.vars,
+        &assets.root_font_size,
+        assets.dark,
+        theme,
+    );
     let mut html_style = format!("color-scheme:{mode}");
-    for (k, v) in &assets.vars {
+    for (k, v) in &themed {
         html_style.push_str(&format!(";{k}:{v}"));
     }
     // 根字号钉当前档位：应用字号是根字号 rem 缩放，导出
     // 文档不钉则在查看端恒按默认 16px 渲染（缺口一）。
     // 置于变量段之后：保持 color-scheme + 变量段的既有
     // 序列化前缀形态（导出冒烟的主题钉死口径按此锚）。
-    if !assets.root_font_size.is_empty() {
-        html_style.push_str(&format!(";font-size:{}", assets.root_font_size));
+    if !themed_root_fs.is_empty() {
+        html_style.push_str(
+            &format!(";font-size:{}", themed_root_fs));
     }
+    let page_bg = theme.page_bg(assets.dark).unwrap_or(page_bg);
     let body_style = format!(
         " style=\"background-color:{};color:var(--text-main,CanvasText)\"",
         moment_core::escape_attr(page_bg)
     );
     format!(
-        "<!doctype html>\n<html lang=\"{}\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}><main class=\"moment-export-shell\">{}<div class=\"{}\">{}</div></main></body></html>",
+        "<!doctype html>\n<html lang=\"{}\" data-export-theme=\"{mode}\"{} style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}><main class=\"moment-export-shell\">{}<div class=\"{}\">{}</div></main></body></html>",
         moment_core::escape_attr(&crate::i18n::current()),
+        theme_margin_attr(theme),
         moment_core::escape_attr(&html_style),
         moment_core::escape_text(name),
         css,
@@ -996,6 +1076,7 @@ pub(crate) fn doc_section_html(
     subtitle: &str,
     avatar_url: Option<&str>,
     page_bg: &str,
+    dark: bool,
     files: &std::collections::HashMap<String, ExportFile>,
     att_names: &std::collections::HashMap<String, String>,
     image_opts: moment_core::ExportImageOptions,
@@ -1005,6 +1086,10 @@ pub(crate) fn doc_section_html(
         if t.is_empty() { crate::i18n::t("editor.untitled") } else { t.to_string() }
     };
     let name = name.as_str();
+    let theme = crate::export_theme_hosts::active_tokens();
+    // 色板页底覆写分段底（模式认调用方合并
+    // 文档模式，与 merged_doc_to_html 同套）。
+    let page_bg = theme.page_bg(dark).unwrap_or(page_bg);
     format!(
         "<section class=\"export-section\" style=\"background-color:{};color:var(--text-main,CanvasText)\"><main class=\"moment-export-shell\">{}<div class=\"editor-body\">{}</div></main></section>",
         moment_core::escape_attr(page_bg),
@@ -1030,23 +1115,33 @@ pub(crate) fn merged_doc_to_html(
     };
     let name = name.as_str();
     let card_css = moment_core::EXPORT_CARD_LAYOUT_CSS;
+    let theme = crate::export_theme_hosts::active_tokens();
+    let theme_css = moment_core::EXPORT_THEME_CSS;
     let css = if assets.css.trim().is_empty() {
-        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{EXPORT_SECTION_CSS}\n{card_css}")
+        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{EXPORT_SECTION_CSS}\n{card_css}\n{theme_css}")
     } else {
-        format!("{}\n{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, EXPORT_SECTION_CSS, card_css)
+        format!("{}\n{}\n{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, EXPORT_SECTION_CSS, card_css, theme_css)
     };
     let mode = if assets.dark { "dark" } else { "light" };
+    let (themed, _) = themed_vars(
+        &assets.vars,
+        &assets.root_font_size,
+        assets.dark,
+        theme,
+    );
     let mut html_style = format!("color-scheme:{mode}");
-    for (k, v) in &assets.vars {
+    for (k, v) in &themed {
         html_style.push_str(&format!(";{k}:{v}"));
     }
+    let page_bg = theme.page_bg(assets.dark).unwrap_or(page_bg);
     let body_style = format!(
         " style=\"background-color:{};color:var(--text-main,CanvasText)\"",
         moment_core::escape_attr(page_bg)
     );
     format!(
-        "<!doctype html>\n<html lang=\"{}\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}>{}</body></html>",
+        "<!doctype html>\n<html lang=\"{}\" data-export-theme=\"{mode}\"{} style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}>{}</body></html>",
         moment_core::escape_attr(&crate::i18n::current()),
+        theme_margin_attr(theme),
         moment_core::escape_attr(&html_style),
         moment_core::escape_text(name),
         css,
@@ -1874,6 +1969,55 @@ pub(crate) fn time_label(ms: i64) -> String {
 
 #[cfg(test)]
 mod tests {
+    /// exportTheme 变量覆写：色板换值、字阶缩放
+    /// 字号变量与根字号、边距基准注入；默认
+    /// 令牌逐字不变（负对照）。
+    #[test]
+    fn themed_vars_palette_type_margin() {
+        use super::{theme_margin_attr, themed_vars};
+        let vars = vec![
+            ("--text-main".to_string(), "#000".to_string()),
+            ("--md-heading-h1".to_string(), "26px".to_string()),
+            ("--radius-22".to_string(), "22px".to_string()),
+        ];
+        let theme = moment_core::resolve_export_theme(
+            &serde_json::json!({"version": 1,
+                "palette": "sepia", "typeScale": "large",
+                "margin": "wide"}),
+        );
+        let (out, root) =
+            themed_vars(&vars, "16px", false, theme);
+        let get = |k: &str| {
+            out.iter()
+                .find(|(key, _)| key == k)
+                .map(|(_, v)| v.as_str())
+        };
+        assert_eq!(get("--text-main"), Some("#3d2f23"));
+        assert_eq!(get("--page-bg"), Some("#f7f0e3"));
+        assert_eq!(get("--md-heading-h1"), Some("29.25px"));
+        assert_eq!(get("--radius-22"), Some("22px"));
+        assert_eq!(get("--export-margin-base"), Some("16px"));
+        assert_eq!(root, "18.00px");
+        assert_eq!(
+            theme_margin_attr(theme),
+            " data-export-theme-margin=\"wide\""
+        );
+        let (out, root) = themed_vars(
+            &vars,
+            "16px",
+            false,
+            moment_core::ExportThemeTokens::default(),
+        );
+        assert_eq!(out, vars);
+        assert_eq!(root, "16px");
+        assert_eq!(
+            theme_margin_attr(
+                moment_core::ExportThemeTokens::default()
+            ),
+            ""
+        );
+    }
+
     /// cardLayout 导出供数：只供选择键所指生效
     /// 件；多件已装启用未选/停用/坏账不入
     /// （负对照：旧全启用件供数形态必红）。

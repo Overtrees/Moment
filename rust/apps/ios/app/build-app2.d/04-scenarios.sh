@@ -96,6 +96,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/title_field.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -191,6 +192,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/title_caret.o"
 # 权限/实况批新文件（LiveOps 封装 / 实况共享属性）：
 # 同拆分例，各自以 -primary-file 出一个 .o；其余
@@ -289,6 +291,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/liveops.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -384,6 +387,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/continued.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -479,6 +483,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/liveops_attr.o"
 # M3a 批新文件（桥场景库/引擎/journal/量测解析）：
 # 同拆分例，以 -primary-file 出一个 .o；其余 18
@@ -577,6 +582,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios.o"
 # 桥 Scenarios 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -674,6 +680,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_engine.o"
 # 桥 Scenarios 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -771,6 +778,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_cleanup.o"
 # 配对二维码批新文件（配对页 URL → 二维码图纯函
 # 数）：同拆分例，以 -primary-file 出一个 .o；其
@@ -869,6 +877,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_read.o"
 # 桥场景读拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -966,6 +975,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_lang.o"
 # 配对二维码批新文件（配对页 URL → 二维码图纯函
 # 数）：同拆分例，以 -primary-file 出一个 .o；其
@@ -1064,6 +1074,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_ops.o"
 # 配对二维码批新文件（配对页 URL → 二维码图纯函
 # 数）：同拆分例，以 -primary-file 出一个 .o；其
@@ -1162,6 +1173,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_write.o"
 # 桥 Scenarios 写族拆分文件（refactor_godfile_round2 设置+写景道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1259,6 +1271,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_write_delete.o"
 # 桥 Scenarios 写族拆分文件（refactor_godfile_round2 设置+写景道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1356,6 +1369,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_write_recycle.o"
 # 桥 Scenarios 写族拆分文件（refactor_godfile_round2 设置+写景道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1453,6 +1467,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_write_drag.o"
 # 跨行选择景新文件（fix_editor_crossline_
 # selection）：同拆分例，以 -primary-file 出
@@ -1553,6 +1568,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_write_select.o"
 # 配对二维码批新文件（配对页 URL → 二维码图纯函
 # 数）：同拆分例，以 -primary-file 出一个 .o；其
@@ -1651,6 +1667,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_snapshot.o"
 # 桥场景快照拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1748,6 +1765,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_restore.o"
 # 配对二维码批新文件（配对页 URL → 二维码图纯函
 # 数）：同拆分例，以 -primary-file 出一个 .o；其
@@ -1846,4 +1864,5 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeGroup.swift" \
   "$HERE/MomentCardStyleCore.swift" \
   "$HERE/MomentCardStyleSettings.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/bridge_scenarios_tools.o"

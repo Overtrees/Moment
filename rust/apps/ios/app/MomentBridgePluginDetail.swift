@@ -251,7 +251,7 @@ extension BridgePluginSectionView {
                         detailSection($0.key, target, data)
                     }
                     cardStyleDetailSectionView(
-                        target, dual: dual)
+                        target, dual: dual); exportThemeDetailSectionView(target)
                     detailActions(target, data, part: .scroll)
                 }
                 .safeAreaInset(edge: .bottom) {

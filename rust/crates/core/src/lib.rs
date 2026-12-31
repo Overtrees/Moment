@@ -11,6 +11,7 @@ pub mod escape;
 pub mod export_html;
 pub mod export_image;
 pub mod export_md;
+pub mod export_theme;
 pub mod export_text;
 pub mod fmt;
 pub mod hash;
@@ -137,6 +138,10 @@ pub use card_layout::{
     card_layout_host, card_subtitle_author_only,
     resolve_card_layout, resolve_card_layouts_json,
     CardLayoutTokens, EXPORT_CARD_LAYOUT_CSS,
+};
+pub use export_theme::{
+    export_theme_declaration_valid, resolve_export_theme,
+    ExportThemeTokens, EXPORT_THEME_CSS,
 };
 pub use fmt::{compact_for, count_label, format_bytes};
 pub use preview::{

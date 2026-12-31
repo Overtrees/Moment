@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { payload as signPayload,
   verifySignature as signVerify,
   validateCardLayout as signValidateCardLayout,
+  validateExportTheme as signValidateExportTheme,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -281,6 +282,13 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.cardLayout);
   if (cardOf(entry) !== cardOf(manifest))
     out.push("cardLayout");
+  // exportTheme 条目镜像同式对账（一侧缺席
+  // 即漂移；publish 镜像面已同步产出）。
+  const themeOf = (x) => x.exportTheme
+    === undefined ? null
+    : signLayoutCanonical(x.exportTheme);
+  if (themeOf(entry) !== themeOf(manifest))
+    out.push("exportTheme");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -461,6 +469,11 @@ function contractPayload(manifest, body) {
     + (manifest.cardLayout
       ? "\ncardL:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.cardLayout),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.exportTheme
+      ? "\nexpT:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.exportTheme),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true
@@ -1262,6 +1275,89 @@ for (const entry of index.plugins || []) {
     = "full";
   check("cardLayout v2 cardL 全量绑定"
     + "（篡改 v2 词验签必红）",
+    signVerify(manifest, "// body") === true
+      && signVerify(tampered, "// body") === false);
+}
+
+// ---------- exportTheme 向量（v1 同判）----------
+// 向量真源 export-theme-vectors.json（规格
+// docs/EXPORT-THEME.md）：宿主宽容参考解析
+// 逐格同判 expect（未知令牌逐字段降级、坏
+// 版本整表默认），作者工具严格面同判 tool
+// 标记；覆盖账锁三词全值域至少一格。expT
+// 段认规范 JSON 全量哈希：合成签名后篡改
+// palette，verify 必红（负对照）。
+{
+  const vec = JSON.parse(read(
+    "bridge/contract/export-theme-vectors.json"));
+  const THEME_DEFAULT = { palette: "paper",
+    typeScale: "regular", margin: "regular" };
+  const THEME_DOMAINS = {
+    palette: ["paper", "sepia", "ink", "forest"],
+    typeScale: ["compact", "regular", "large"],
+    margin: ["narrow", "regular", "wide"] };
+  const resolveTheme = (raw) => {
+    if (!raw || typeof raw !== "object"
+        || Array.isArray(raw) || raw.version !== 1)
+      return { ...THEME_DEFAULT };
+    const out = { ...THEME_DEFAULT };
+    for (const [k, allowed]
+        of Object.entries(THEME_DOMAINS))
+      if (allowed.includes(raw[k])) out[k] = raw[k];
+    return out;
+  };
+  check("exportTheme 向量 default 与参考缺省同值",
+    JSON.stringify(vec.default)
+      === JSON.stringify(THEME_DEFAULT),
+    "cases=" + (vec.cases || []).length);
+  for (const c of vec.cases || []) {
+    const got = resolveTheme(c.exportTheme);
+    check(`exportTheme 向量 ${c.name} 宿主同判`,
+      JSON.stringify(got) === JSON.stringify(c.expect));
+    let toolOk = true;
+    try {
+      signValidateExportTheme(
+        { exportTheme: c.exportTheme });
+    } catch (_) { toolOk = false; }
+    check(`exportTheme 向量 ${c.name} 工具`
+      + (c.tool === "reject" ? "严拒" : "放行"),
+      toolOk === (c.tool !== "reject"));
+  }
+  const declared = {};
+  for (const c of vec.cases || []) {
+    if (c.tool === "reject" || !c.exportTheme
+        || typeof c.exportTheme !== "object") continue;
+    for (const k of Object.keys(THEME_DOMAINS))
+      (declared[k] ||= new Set()).add(c.exportTheme[k]);
+  }
+  const uncovered = Object.entries(THEME_DOMAINS)
+    .flatMap(([k, vals]) => vals
+      .filter((v) => !(declared[k] || new Set()).has(v))
+      .map((v) => k + "=" + v));
+  check("exportTheme 三词全值域覆盖",
+    uncovered.length === 0, uncovered.join(","));
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const pubDer = publicKey.export(
+    { format: "der", type: "spki" });
+  const manifest = {
+    id: "app.moment.conformance.export-theme",
+    name: "export-theme", version: "1.0.0",
+    apiVersion: "1.1", author: "conformance",
+    tools: ["notes_list"],
+    publicKey: pubDer
+      .subarray(pubDer.length - 32)
+      .toString("base64"),
+    exportTheme: { version: 1, palette: "sepia",
+      typeScale: "large", margin: "wide" },
+  };
+  manifest.signature = sign(null,
+    signPayload(manifest, "// body"), privateKey)
+    .toString("base64");
+  const tampered = structuredClone(manifest);
+  tampered.exportTheme.palette = "ink";
+  check("exportTheme expT 全量绑定"
+    + "（篡改 palette 验签必红）",
     signVerify(manifest, "// body") === true
       && signVerify(tampered, "// body") === false);
 }

@@ -7,6 +7,11 @@ import CoreGraphics
 
 struct PdfDrawTheme {
     let dark: Bool
+    /// 导出主题令牌（exportTheme v1 生效件；
+    /// 默认令牌逐像素不变）。
+    let tokens: ExportThemeTokens
+    /// 纸面边距（现行边距 × margin 倍率）。
+    let margin: CGFloat
     let textMain: UIColor
     let textSecondary: UIColor
     let textMuted: UIColor
@@ -48,6 +53,12 @@ struct PdfDrawTheme {
     let varsMap: [String: String]
 
     static func make(dark: Bool) -> PdfDrawTheme {
+        let tokens = ExportThemeStore.active
+        let palette = tokens.colors(dark: dark)
+        func pal(_ hex: String?,
+                 _ fallback: UIColor) -> UIColor {
+            hex.map { parseColor($0) } ?? fallback
+        }
         let traits = UITraitCollection(
             userInterfaceStyle: dark ? .dark : .light)
         func rz(_ c: UIColor) -> UIColor {
@@ -72,24 +83,37 @@ struct PdfDrawTheme {
         let headerH = 85 * (PdfDrawEngine.pageW
             / 393) + pillH
         return PdfDrawTheme(
-            dark: dark,
-            textMain: rz(T.textMainUI),
-            textSecondary: rz(T.textSecondaryUI),
-            textMuted: rz(T.quoteTextUI),
-            border: rz(T.borderSoftUI),
+            dark: dark, tokens: tokens,
+            margin: PdfDrawEngine.margin
+                * tokens.marginFactor,
+            textMain: pal(palette?.text,
+                rz(T.textMainUI)),
+            textSecondary: pal(palette?.secondary,
+                rz(T.textSecondaryUI)),
+            textMuted: pal(palette?.secondary,
+                rz(T.quoteTextUI)),
+            border: pal(palette?.border,
+                rz(T.borderSoftUI)),
             glassControlBg: rz(T.glassControlTintUI),
             glassControlBorder: rz(T.glassBorderUI),
-            glassContentBg: rz(T.contentBgUI),
-            glassContentBorder: rz(T.borderSoftUI),
+            glassContentBg: pal(palette?.surface,
+                rz(T.contentBgUI)),
+            glassContentBorder: pal(palette?.border,
+                rz(T.borderSoftUI)),
             // 面令牌与编辑面共引单源（内容层
             // 玻璃默认终态，导出同账）。
-            codeBg: rz(T.mdFaceCodeBgUI),
-            accent: rz(T.linkBlueUI),
+            codeBg: pal(palette?.surface,
+                rz(T.mdFaceCodeBgUI)),
+            accent: pal(palette?.accent,
+                rz(T.linkBlueUI)),
             iconMuted: rz(T.iconMutedUI),
-            mdFaceBg: rz(T.mdFaceBgUI),
-            mdFaceBorder: rz(T.mdFaceBorderUI),
+            mdFaceBg: pal(palette?.surface,
+                rz(T.mdFaceBgUI)),
+            mdFaceBorder: pal(palette?.border,
+                rz(T.mdFaceBorderUI)),
             mdFaceQuoteMark: rz(T.mdFaceQuoteMarkUI),
-            mdFaceMathBg: rz(T.mdFaceMathBgUI),
+            mdFaceMathBg: pal(palette?.surface,
+                rz(T.mdFaceMathBgUI)),
             mathFail: rz(T.mathFailUI),
             // 半径随页宽比例缩放（fix_pdf_
             // card_corners_20261219）：自绘面
@@ -204,8 +228,8 @@ extension PdfDrawFlow {
         }
         // 行高封顶整页内容高（超高竖图 cover
         // 裁切，不溢出页底）。
-        let pageH = PdfDrawEngine.contentBottom
-            - PdfDrawEngine.margin
+        let pageH = themeContentBottom
+            - theme.margin
         let rowHs: [CGFloat] = stride(
             from: 0, to: imgs.count, by: 2
         ).map { i in
@@ -423,8 +447,8 @@ extension PdfDrawFlow {
         keepTogether(height: total)
         guard let c = pageCtx else { return }
         let fitsPage = total
-            <= PdfDrawEngine.contentBottom
-                - PdfDrawEngine.margin
+            <= themeContentBottom
+                - theme.margin
         let cardRect = CGRect(
             x: colX, y: cursor, width: colW,
             height: total)
