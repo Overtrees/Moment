@@ -190,9 +190,38 @@ pub(crate) fn svg_markup(name: &str, size: u32, stroke_width: &str, stroke: &str
     out
 }
 
+/// iconPack 槽位解析单点（docs/ICON-PACK.md）：
+/// 字形属 30 语义槽位且生效声明在位时换宿主
+/// 字形+tint 档；无生效包/未声明槽逐字不变。
+/// todo 字形是待办勾选标记（功能面）不入替换，
+/// 锁/权限/危险字形不在槽位表恒不替换。
+fn pack_resolve(name: &str, stroke: &str)
+-> (String, String) {
+    if name == "todo" {
+        return (name.to_string(), stroke.to_string());
+    }
+    let Some(slot) = crate::icon_pack::slot_of_glyph(name)
+    else {
+        return (name.to_string(), stroke.to_string());
+    };
+    let Some(decl) =
+        crate::icon_pack::effective_from_storage()
+    else {
+        return (name.to_string(), stroke.to_string());
+    };
+    match crate::icon_pack::resolve_slot(&decl, slot) {
+        Some((glyph, tint)) => (
+            glyph,
+            tint.unwrap_or_else(|| stroke.to_string()),
+        ),
+        None => (name.to_string(), stroke.to_string()),
+    }
+}
+
 /// 描边图标组件（dangerous_inner_html 注入与原版一致的 SVG）。
 #[component]
 pub(crate) fn Icon(name: String, size: u32, stroke_width: String, stroke: String) -> Element {
+    let (name, stroke) = pack_resolve(&name, &stroke);
     let markup = svg_markup(&name, size, &stroke_width, &stroke);
     rsx! {
         span {
@@ -310,6 +339,15 @@ mod dino_avatar_tests {
 
 /// 搜索放大镜（原版 memo-list 内联 SVG：circle + line，stroke 次级色）。
 pub(crate) fn search_markup(size: u32) -> String {
+    // search 槽位认 iconPack 生效声明（同 Icon
+    // 单点）；无生效包逐字不变。
+    let (glyph, stroke) =
+        pack_resolve("search", "var(--icon-diag)");
+    if glyph != "search"
+        || stroke != "var(--icon-diag)"
+    {
+        return svg_markup(&glyph, size, "2.5", &stroke);
+    }
     format!(
         "<svg viewBox=\"0 0 24 24\" width=\"{size}\" height=\"{size}\" fill=\"none\" stroke=\"var(--icon-diag)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" y1=\"21\" x2=\"16.65\" y2=\"16.65\"/></svg>"
     )

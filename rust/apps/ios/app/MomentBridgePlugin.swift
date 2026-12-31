@@ -13,7 +13,7 @@
 // 签名载荷（UTF-8，字段以 \n 分隔、禁控制字符防拼接歧义）：
 //   moment-plugin-v1\n<id>\n<name>\n<version>\n<apiVersion>\n<author>\n
 //   <publicKey b64>\n<tools 排序后逗号连接>\n<正文原文>
-// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/att/p3/icon/net2：ui/net/share 非空追加
+// 可选声明段按序插入 tools 与正文之间，段序 ui/net/share/cfg/cfgL/cardL/iconP/att/p3/icon/net2：ui/net/share 非空追加
 // \n<段>:<排序逗号连接>，config 非空追加 \ncfg:<schema 规范形 sha256 小写 hex>（BridgePluginConfigSchema），
 // configLayout 在位在 cfg 后追加 \ncfgL:<原始 layout 规范 JSON sha256>（绑定全量含未知行），attachments 为
 // true 追加 \natt:1，三期声明非空追加 \np3:<规范形哈希>（BridgePluginPhase3，PHASE3.md），icon 非空追加
@@ -55,6 +55,8 @@ struct BridgePluginManifest: Identifiable {
     let config: [BridgePluginConfigField]
     var configLayout: BridgePluginConfigLayout? = nil // 骨架降级结果，nil 回退字段序单组、永不拒包
     var configLayoutHash: String? = nil // 原始 layout 规范 JSON 哈希（cfgL 段，缺省不追加）
+    var iconPackRaw: Any? = nil // 图标包声明原文（iconPack v1，宽容降级）
+    var iconPackHash: String? = nil // 原始 iconPack 规范 JSON 哈希（iconP 段）
     var cardLayoutRaw: Any? = nil // 卡片样式声明原文（cardLayout v1，宽容降级）
     var cardLayoutHash: String? = nil // 原始 cardLayout 规范 JSON 哈希（cardL 段）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
@@ -180,6 +182,7 @@ enum BridgePluginPackageParser {
         let configLayout = BridgePluginConfigLayoutSchema.resolve(raw: dict["configLayout"], config: configFields ?? [])
         let configLayoutHash = BridgePluginConfigLayoutSchema.layoutHash(raw: dict["configLayout"])
         let cardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["cardLayout"])
+        let iconPackHash = IconPackDeclaration.packHash(raw: dict["iconPack"])
         // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
         let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
@@ -197,6 +200,7 @@ enum BridgePluginPackageParser {
             iconSymbol: iconSymbol,
             iconTint: iconTint,
             config: configFields ?? [], configLayout: configLayout, configLayoutHash: configLayoutHash,
+            iconPackRaw: dict["iconPack"], iconPackHash: iconPackHash,
             cardLayoutRaw: dict["cardLayout"], cardLayoutHash: cardLayoutHash,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
@@ -362,6 +366,7 @@ enum BridgePluginPackageParser {
                        .schemaHash(m.config))
             + (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "")
             + (m.cardLayoutHash.map { "\ncardL:" + $0 } ?? "")
+            + (m.iconPackHash.map { "\niconP:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""
@@ -546,6 +551,8 @@ final class BridgePluginStore: ObservableObject {
                 .contentsOfDirectory(atPath: dir.path)
         else {
             installed = []
+            IconPackStore.shared.refresh(
+                installed: installed)
             return
         }
         // 兼容期迁移：旧后缀落盘文件改名新后缀（内容不变、签名不受影响）；
@@ -609,6 +616,11 @@ final class BridgePluginStore: ObservableObject {
                 unsigned: unsigned.contains(pkg.id)))
         }
         installed = out
+        // 图标包生效快照随已装集重派生（装/卸/
+        // 启停同经 reload 单点，停用/卸载回落
+        // 默认、重新启用恢复所选）。
+        IconPackStore.shared.refresh(
+            installed: installed)
     }
 
     /// 导入预览：解析 + 签名 + 声明三校验全过才回包供确认页呈现（声明认

@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { payload as signPayload,
   verifySignature as signVerify,
   validateCardLayout as signValidateCardLayout,
+  validateIconPack as signValidateIconPack,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -281,6 +282,14 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.cardLayout);
   if (cardOf(entry) !== cardOf(manifest))
     out.push("cardLayout");
+  // iconPack 条目镜像同式对账（图标槽位声明
+  // 随索引独立发布，一侧缺席即漂移；publish
+  // 镜像面已同步产出）。
+  const iconPackOf = (x) => x.iconPack
+    === undefined ? null
+    : signLayoutCanonical(x.iconPack);
+  if (iconPackOf(entry) !== iconPackOf(manifest))
+    out.push("iconPack");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -461,6 +470,11 @@ function contractPayload(manifest, body) {
     + (manifest.cardLayout
       ? "\ncardL:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.cardLayout),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.iconPack
+      ? "\niconP:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.iconPack),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true
@@ -1262,6 +1276,126 @@ for (const entry of index.plugins || []) {
     = "full";
   check("cardLayout v2 cardL 全量绑定"
     + "（篡改 v2 词验签必红）",
+    signVerify(manifest, "// body") === true
+      && signVerify(tampered, "// body") === false);
+}
+
+// ---------- iconPack 向量（v1 同判）----------
+// 向量真源 icon-pack-vectors.json（规格
+// docs/ICON-PACK.md）：宿主宽容参考解析逐格
+// 同判 expect（未知/禁替换槽逐槽丢弃、危险
+// 字形丢弃、坏 tint 逐字段回不改色、坏版本
+// 整表默认），作者工具严格口径同判 tool
+// 标记；覆盖账锁 30 槽全在 accept 格声明、
+// 禁替换与 SVG 负对照格在位，删格即红。
+// iconP 段认规范 JSON 全量哈希：合成签名后
+// 篡改任一槽 symbol，verify 必红（负对照）。
+{
+  const vec = JSON.parse(read(
+    "bridge/contract/icon-pack-vectors.json"));
+  const SLOT_NAMES = Object.keys(vec.slots || {});
+  const FORBIDDEN_SYMBOL = ["lock", "trash",
+    "exclamationmark", "xmark.octagon",
+    "shield", "faceid", "touchid"];
+  const symbolOk = (sym) =>
+    typeof sym === "string" && sym.length <= 64
+    && /^[a-z][a-z0-9]*(\.[a-z0-9]+)*$/.test(sym)
+    && !FORBIDDEN_SYMBOL.some(
+      (f) => sym === f || sym.startsWith(f + "."));
+  const resolvePack = (raw) => {
+    const out = {};
+    if (!raw || typeof raw !== "object"
+        || Array.isArray(raw) || raw.version !== 1
+        || !raw.slots || typeof raw.slots !== "object"
+        || Array.isArray(raw.slots)) return out;
+    for (const [k, v] of Object.entries(raw.slots)) {
+      if (!SLOT_NAMES.includes(k) || !v
+          || typeof v !== "object"
+          || Array.isArray(v)
+          || !symbolOk(v.symbol)) continue;
+      out[k] = { symbol: v.symbol,
+        tint: (vec.tints || []).includes(v.tint)
+          ? v.tint : null };
+    }
+    return out;
+  };
+  check("iconPack 向量槽位表 30 槽",
+    SLOT_NAMES.length === 30,
+    "cases=" + (vec.cases || []).length);
+  for (const c of vec.cases || []) {
+    const got = resolvePack(c.iconPack);
+    check(`iconPack 向量 ${c.name} 宿主同判`,
+      signLayoutCanonical(got)
+        === signLayoutCanonical(c.expect || {}),
+      JSON.stringify(got));
+    let toolOk = true;
+    try {
+      signValidateIconPack(
+        { iconPack: c.iconPack });
+    } catch (_) { toolOk = false; }
+    check(`iconPack 向量 ${c.name} 工具`
+      + (c.tool === "reject" ? "严拒" : "放行"),
+      toolOk === (c.tool !== "reject"));
+  }
+  const declared = new Set();
+  for (const c of vec.cases || []) {
+    if (c.tool === "reject" || !c.iconPack) continue;
+    for (const k of Object.keys(
+        c.iconPack.slots || {})) declared.add(k);
+  }
+  const names = new Set(
+    (vec.cases || []).map((c) => c.name));
+  check("iconPack 30 槽全覆盖+禁替换/SVG 格",
+    SLOT_NAMES.every((k) => declared.has(k))
+      && names.has("forbidden-lock-slot")
+      && names.has("danger-symbol-disguise")
+      && names.has("svg-symbol-rejected"));
+  const strictBad = [
+    { version: 1, slots: { lock: {
+      symbol: "lock.open" } } },
+    { version: 1, slots: { search: {
+      symbol: "trash" } } },
+    { version: 1, slots: { search: {
+      symbol: "lock.fill" } } },
+    { version: 1, slots: { search: {
+      symbol: "magnifyingglass",
+      tint: "danger" } } },
+    { version: 1, slots: { search: {
+      symbol: "magnifyingglass", path: "M0 0" } } },
+    { version: 2, slots: { search: {
+      symbol: "magnifyingglass" } } },
+  ];
+  check("iconPack 工具严格负对照全拒",
+    strictBad.every((ip) => {
+      try {
+        signValidateIconPack({ iconPack: ip });
+        return false;
+      } catch (_) { return true; }
+    }));
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const pubDer = publicKey.export(
+    { format: "der", type: "spki" });
+  const manifest = {
+    id: "app.moment.conformance.icon-pack",
+    name: "icon-pack", version: "1.0.0",
+    apiVersion: "1.1", author: "conformance",
+    tools: ["notes_list"],
+    publicKey: pubDer
+      .subarray(pubDer.length - 32)
+      .toString("base64"),
+    iconPack: { version: 1, slots: {
+      search: { symbol: "magnifyingglass.circle",
+        tint: "connector" } } },
+  };
+  manifest.signature = sign(null,
+    signPayload(manifest, "// body"), privateKey)
+    .toString("base64");
+  const tampered = structuredClone(manifest);
+  tampered.iconPack.slots.search.symbol
+    = "magnifyingglass";
+  check("iconPack iconP 全量绑定"
+    + "（篡改槽位验签必红）",
     signVerify(manifest, "// body") === true
       && signVerify(tampered, "// body") === false);
 }

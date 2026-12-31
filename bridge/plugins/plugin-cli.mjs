@@ -34,7 +34,7 @@ import { existsSync, mkdirSync, readFileSync,
 import { basename, join } from "node:path";
 import { parse, verifySignature,
   validateConfig, validateConfigLayout,
-  validatePhase3 }
+  validateIconPack, validatePhase3 }
   from "./sign-plugin.mjs";
 import { buildInvocation, confirmPolicyDecision,
   createFakeHost, indexEntry, permissionDiff,
@@ -208,6 +208,7 @@ function cmdSimulate(o) {
     readFileSync(file, "utf8"));
   validateConfig(manifest.config);
   validateConfigLayout(manifest);
+  validateIconPack(manifest);
   const p3 = validatePhase3(manifest);
   const kind = o.kind || "manual";
   const now = parseTime(o.now, 1767225600000);
@@ -345,6 +346,7 @@ function cmdPublish(o) {
     bytes.toString("utf8"));
   validateConfig(manifest.config);
   validateConfigLayout(manifest);
+  validateIconPack(manifest);
   validatePhase3(manifest);
   if (!manifest.publicKey || !manifest.signature)
     fail("未签名包不进索引：先 sign-plugin.mjs"

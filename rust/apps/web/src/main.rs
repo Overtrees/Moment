@@ -20,6 +20,7 @@ mod editor;
 mod editor_asset;
 mod failtoast;
 mod guide;
+mod icon_pack;
 mod icons;
 mod idb;
 mod i18n;

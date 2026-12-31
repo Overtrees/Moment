@@ -14,6 +14,7 @@
 // 不变（默认关、恒 false 直至宿主接线）。
 import { createHash } from "node:crypto";
 import { validateConfig, validateConfigLayout,
+  validateIconPack,
   validatePhase3 } from "./sign-plugin.mjs";
 
 export const LIMITS = {
@@ -429,7 +430,8 @@ export function aiGateDecision(ctx, args) {
 // config 镜像；凭据槽指向 secret 仍由
 // manifest 侧全核）。configLayout 只排
 // 呈现结构、cardLayout 只声明样式/预览
-// 样本，均不扩权限，不进 permissionDiff
+// 样本、iconPack 只声明图标槽位，均不扩
+// 权限，不进 permissionDiff
 // （改排版/样式不触发重勾授权，插件更新
 // 走索引独立发布即生效）。索引专属字段
 // （minHost/nameI18n/descriptionI18n，
@@ -442,6 +444,7 @@ export function indexEntry(manifest, opts) {
   const prev = o.prev || {};
   validateConfig(manifest.config);
   validateConfigLayout(manifest);
+  validateIconPack(manifest);
   validatePhase3(manifest);
   const entry = {
     id: manifest.id, name: manifest.name,
@@ -457,6 +460,7 @@ export function indexEntry(manifest, opts) {
   };
   for (const f of ["icon", "uiDrive", "network",
       "net", "config", "configLayout", "cardLayout",
+      "iconPack",
       "share",
       "contributes", "triggers", "ai",
       "minHost", "nameI18n",
