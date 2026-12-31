@@ -674,14 +674,6 @@ enum BridgeExportProbe {
                     ctx: makeGeoContext(), ck: ck)
             }
         }
-        func geoNarrowHtml(_ gctx: ExportContext)
-            -> String {
-            ExportHtml.document(ctx: gctx)
-                .replacingOccurrences(of: "</style>",
-                    with: ".moment-export-shell{"
-                        + "padding-left:150px;"
-                        + "padding-right:150px}</style>")
-        }
         var htmlGeoChecked = false
         let failHtmlGeo: () -> Void = {
             guard !htmlGeoChecked else { return }
@@ -994,13 +986,7 @@ enum BridgeExportProbe {
 
 }
 
-/// HTML 几何判读两 extension（htmlBgFillChecks/
-/// htmlGeoChecks）+ ProbeHtmlMeasurer 随体量锁
-/// （SZ216 零豁免）迁 MomentBridgeExportProbePixel.swift。
-
-/// 内容几何量测器 ProbeGeoMeasurer 随跨文件
-/// 共用面迁 MomentBridgeExportProbeBg.swift
-/// （本文件体量锁余量收口，fix_pdf_content_
-/// inset）。
+/// 几何判读/量测器随体量锁（SZ216 零豁免）
+/// 分册：Pixel/Bg/Header 三册 extension。
 
 #endif

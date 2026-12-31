@@ -844,6 +844,19 @@ extension BridgeExportProbe {
         DiagLog.shared.log(ok ? .info : .error,
             "EXPORT html todogeo " + detail)
     }
+
+    /// 几何窄列负对照 HTML（308 SZ216 体量
+    /// 锁：自 Probe 本体迁入本量测共用册，
+    /// 机制不变——shell 左右内缩 150px 造窄
+    /// 内容列，判读认带宽随内缩收窄）。
+    static func geoNarrowHtml(
+        _ gctx: ExportContext) -> String {
+        ExportHtml.document(ctx: gctx)
+            .replacingOccurrences(of: "</style>",
+                with: ".moment-export-shell{"
+                    + "padding-left:150px;"
+                    + "padding-right:150px}</style>")
+    }
 }
 
 /// 探针内容几何量测器（fix_pdf_content_inset，自 MomentBridgeExportProbe.swift 随跨文件

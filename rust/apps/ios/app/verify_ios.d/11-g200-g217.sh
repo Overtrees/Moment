@@ -7430,7 +7430,8 @@ need("RD253-56 duo-rail-immersive",
 atomface253 = rd("MomentMdFace.swift")
 slash253 = rd("MomentEditorModelSlashDetect.swift")
 textview253 = rd("MomentEditorTextView.swift")
-pdf253 = rd("MomentExportPdf.swift")
+# 308 PDF叠字件拆册：pdfAtomified/atomDelegate 迁 DrawList、调用在 DrawFlow，合读三册（机制不变）
+pdf253 = rd("MomentExportPdf.swift") + rd("MomentExportPdfDrawFlow.swift") + rd("MomentExportPdfDrawList.swift")
 need("RD253-57 inline-atom-ios",
      "atomPlaceholder" in libtypes253
      and "isInlineAtom" in libtypes253

@@ -6,7 +6,10 @@
 # Footnotes/未知），开关与旧逐子块子树零
 # 残留，点按认 TapSeg/FaceInfo 路由。
 # 负对照：开关/回退/旧子树任一复活即红；
-# 行为模型带旧分型回退形态负对照。
+# 行为模型带旧分型回退形态负对照。308汇合
+# 改判：方向锁认 isDirectionalLockEnabled
+# = true 真值（旧子串小写 d 恒不命中产品
+# 面、属锁笔误，改判更严不降门）。
 echo "[431] MD预览单宿主唯一承载+全型补齐（负对照：开关/回退/旧子树复活即红）"
 ord431=$(python3 - <<'PYEOF'
 def code(p):
@@ -139,7 +142,7 @@ checks = [
     # 超宽 overlay 横滚 + 动图活帧
     "faceOverlays" in carrier
     and "MdFaceOverlayView" in carrier
-    and "directionalLockEnabled" in carrier
+    and "isDirectionalLockEnabled = true" in carrier
     and "animationImages" in carrier
     and "overlays.append(Overlay(" in pieces,
     # 点按映射全路

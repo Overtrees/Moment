@@ -33,7 +33,8 @@ mdv = code("MomentMdViews.swift")
 carrier = code("MomentMdTextGroupView.swift")
 att = code("MomentAttachmentBlocks.swift")
 pdf = code("MomentExportPdf.swift") \
-    + code("MomentExportPdfDrawFlow.swift")
+    + code("MomentExportPdfDrawFlow.swift") \
+    + code("MomentExportPdfDrawList.swift")  # 308 PDF叠字件拆册合读（atom面迁DrawList）
 layout = code("MomentEditorRunLayout.swift")
 quote = seg(md, 'case "Quote":', 'case "Callout":')
 callout = seg(md, "static func calloutPiece")
