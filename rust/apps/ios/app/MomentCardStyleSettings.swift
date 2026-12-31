@@ -365,16 +365,26 @@ struct CardStyleDetailSection: View {
                         }
                         .font(FontFactory.font(
                             size: f14, weight: .bold))
-                        .foregroundStyle(T.onAccent)
+                        // 禁用态认令牌色对不整钮
+                        // 透明：旧 opacity 0.45 把
+                        // 蓝底白字一起洗淡，浅色
+                        // 对比仅约 1.63:1 看不清
+                        // （2026-12-31 真机图）。
+                        // 浅蓝底+深蓝字对比浅
+                        // 5.16/深 6.31，过 AA 且
+                        // 与实心蓝可用态可辨。
+                        .foregroundStyle(primaryDisabled
+                            ? T.glassLabelAccent
+                            : T.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(T.switchOn,
-                                    in: Capsule())
+                        .background(primaryDisabled
+                            ? T.fillAccent18
+                            : T.switchOn,
+                            in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(primaryDisabled)
-                    .opacity(primaryDisabled
-                             ? 0.45 : 1)
                     .accessibilityIdentifier(
                         "moment.card-style.set-current")
                     if isSelected {

@@ -2870,10 +2870,14 @@
             ${primaryDisabled ? "disabled" : ""}
             aria-pressed="${isCurrent}"
             style="flex:1;padding:12px;
-              background:var(--color-switch-on);
-              color:var(--color-white);border:0;border-radius:999px;
-              font-weight:700;opacity:${
-                primaryDisabled ? ".45" : "1"}">
+              background:${primaryDisabled
+                ? "var(--fill-accent-18)"
+                : "var(--color-switch-on)"};
+              color:${primaryDisabled
+                ? "var(--glass-label-accent)"
+                : "var(--color-white)"};
+              border:0;border-radius:999px;
+              font-weight:700;opacity:1">
             ${isCurrent ? "✓ " : ""}${esc(lt(
               isDefault
                 ? "bridge.card_style_restore_default"
