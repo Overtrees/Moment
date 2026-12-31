@@ -13,6 +13,7 @@
 
 ## 未发布
 
+- PDF 叠字三轮根治（2026-12-31 306 真机 route=print 实证 grid 同格仍落图下）：absolute 与 grid 叠放均在 WKWebView 打印 formatter 分片面失效（WebKit 打印 absolute 已知缺陷 bug 268687 同族），整替普通流负边距叠放——文区 aspect-ratio 认 --cl-ratio-eff 与封面同高、margin-top:-100%/ratio-eff 按包含块宽百分比精确上拉与封面同盒，flex 列 justify-end 文案贴底、渐变认下半幅；不认 absolute/grid/:has，HTML/PDF 同一份 CSS，卡高恒封面高。锁 [474] 改判负边距判据+grid/absolute 双负对照。未验：307 真机 PDF 目视。
 - 组字系统行为整替（2026-12-31 用户放行，分支 fix/compose-system-behavior，未合 main）：删选区三写者（marked 末位校正 fixMarkedCaretEnd 双入口、增长拍校正 growthLagTarget、提交真往返 reassertComposeCaret，含标题/字段/草稿/块面同账面）、冻结高/折行账（ComposeSession 整删，游程/块面/标题/字段量测恒认系统 sizeThatFits 逐拍自然增高、超长自动换行认系统 TextKit 折行，flush 只失效固有尺寸+光标行底发布）、组字心跳（noteComposeHeartbeat/composeHeartbeatAt 整删，揭示只认系统事件回调，块面选区回调组字期同刷行底）；留空段钳制样式净化（结构性，系统无对应物）、点击定位与 reveal 单账（contentMargins+setContentOffset）不动、组字同步重活合并 defer 与 compose-geo 只记账诊断。景 caret-anchor 冻结/提交/lagfix 腿改判 compose-system-size/compose-zero-write，锁 [477]（汇合顺延，原476） 新立五负对照，旧锁同批改判注血统。STATIC ALL PASS（含 [477]（汇合顺延，原476））、整模块 typecheck 预检 343 文件 0 error。未验：真机快速短组字+超长组字+双栏左右栏同轮（光标文末/换行跟随/手动滚开不抢回）、L1 定向景（caret-anchor/compose-real/kb-reveal）；输入态自检插件仍断言已删 commit 决策行，待独立重签发布。
 
 - 灵动岛动态描述根治（2026-12-31 真机照片「桥连接/已完成」）：定因连接本身不挂岛（bridgeLinkChanged 无登记），挂岛的是诊断回读调用（进度报 diag_tail 轮询）且标题恒会话名、副题工具名折「进行中」，短调用只剩完成尾驻读作无动态描述。标题改认当前工作用户话（LiveOps.toolTitle 单点认语言包 tool.<name> 与调用记录同源、无文案回落「后台任务」，登记请求与 updateTitle 同认、终态沿用最近工作名），副题认状态+计数（进行中 done/total、已完成/已失败）；诊断回读/测试面工具不挂岛，真实工作照常按调用触发；内部话语言值退役（桥连接→后台任务、待命保活中→等待任务，五语同改）。锁 [478]（汇合顺延，原477） 双负对照+[468] 改判注血统。未验：真机岛面动态标题目视、Swift 真编译待 CI。
