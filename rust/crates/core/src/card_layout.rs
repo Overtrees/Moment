@@ -469,7 +469,9 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:16.2850cqw;width:16.2850cqw}\
 .note-link-card.lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:32.5700cqw;width:32.5700cqw}\
 .note-link-card.lkc-layout-row .lkc-body{flex:1 1 auto;min-width:0;padding:0 0 0 var(--cl-rowgap)}\
-.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute;left:0;right:0;bottom:0;padding:0 var(--cl-padh) var(--cl-padb);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-card{display:grid}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-cover{grid-area:1/1}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-body{grid-area:1/1;align-self:end;position:relative;padding:0 var(--cl-padh) var(--cl-padb);color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-title{color:#fff}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-subtitle{color:rgba(255,255,255,.8)}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover:not(.lkc-source-badge) .lkc-source{color:rgba(255,255,255,.8)}\
@@ -815,7 +817,8 @@ mod tests {
             ".lkc-source-badge .lkc-source{position:absolute",
             ".lkc-layout-compact .lkc-cover{display:none}",
             ".lkc-layout-row .lkc-card{display:flex",
-            ".lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute",
+            ".lkc-layout-overlay.lkc-has-cover .lkc-card{display:grid}",
+            ".lkc-layout-overlay.lkc-has-cover .lkc-body{grid-area:1/1;align-self:end",
             "[class*=\"lkc-layout-\"] .lkc-card{display:block;position:relative}",
             "[class*=\"lkc-layout-\"] .lkc-source{display:flex",
             ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source{color:var(--color-accent)}",
@@ -867,6 +870,7 @@ mod tests {
             ".lkc-tone-platform .lkc-source{",
             ".lkc-layout-overlay .lkc-body{position:absolute",
             ":has(.lkc-cover) .lkc-body",
+            ".lkc-layout-overlay.lkc-has-cover .lkc-body{position:absolute",
             ".lkc-tone-dark .lkc-body{",
             "flex-basis:72px",
             "flex-basis:120px",
