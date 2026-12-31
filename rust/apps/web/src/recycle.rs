@@ -683,6 +683,7 @@ fn RecycleCard(
                     div { class: "img-body",
                         div { class: "img-text",
                             div { class: "t",
+                                if pinned { span { class: "pin-dot pin-dot-img" } }
                                 // 图文卡遮蔽态只留封面中央锁，
                                 // 内联锁仅会话已解锁显（单锁）。
                                 if locked && !face.masked {
@@ -905,6 +906,10 @@ pub(crate) fn RecycleBinView(
         });
     }));
 
+    // 笔记卡样式容器类（与首页同单点派生；
+    // 回收卡认首页卡面同源、同样式）。
+    let note_card_cls =
+        crate::note_card_layout::classes_from_storage();
     let content_class = if closing {
         "page-content page-slide-out page-content-wide"
     } else {
@@ -1067,7 +1072,7 @@ pub(crate) fn RecycleBinView(
                         for (key, title, items) in groups.iter() {
                             div { class: "recycle-group", key: "{key}",
                                 div { class: "recycle-group-head", "{title}" }
-                                div { class: "recycle-grid",
+                                div { class: "recycle-grid {note_card_cls}",
                                     for (e, memo, checked) in items.iter() {
                                         RecycleCard {
                                             key: "{e.id}",

@@ -390,3 +390,22 @@ themeL 签名段绑定全量；选择键宿主存
 themeLayout/configLayout，逐件新钥签名、私钥
 签完即丢弃；索引推送即生效，宿主解释器随
 汇合包、真机安装待汇合后验。
+2026-12-31 首页样式三件：新增首页样式·
+紧凑/·舒展/·方图 1.0.0（noteCardLayout
+声明型，规格 docs/NOTE-CARD-LAYOUT.md），
+索引五十件。三件只声明 noteCardLayout
+（紧凑 m/compact/2.4/meta hidden/标题
+1 行/置顶隐藏；舒展 l/roomy/16:9/meta
+show/标题 2 行/置顶行尾；方图 s/regular/
+1:1/meta show/标题 3 行/置顶右上角）+
+configLayout 说明段，详情首页卡片样式段
+设为当前才生效、停用回落默认，选择键
+宿主存 `moment.noteCardStyle.
+selectedPluginId.v1`。逐件新钥签名、
+私钥签完即丢弃不入仓，索引条目镜像
+noteCardLayout/configLayout（conformance
+对账）；noteL 签名段绑定声明全量。宿主
+解释器汇合前旧宿主忽略未知声明、卡面
+默认不变；真机安装待汇合后验。诚实
+边界同卡片样式件：tools 只读声明
+notes_list，脚本不调用、不读笔记。

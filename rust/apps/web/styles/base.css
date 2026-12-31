@@ -1507,3 +1507,131 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 @media (prefers-color-scheme: dark) {
     .lock-badge-open { opacity: 0.85; }
 }
+
+/* 首页笔记卡样式（noteCardLayout v1，
+   docs/NOTE-CARD-LAYOUT.md）：令牌类挂
+   容器单点（.container/.recycle-grid），
+   后代选择器落卡面，逐卡零解析。缺省类
+   （radius-l/density-regular/cover-16-9/
+   meta-show/title-0/pin-leading）无规则
+   逐像素不变；新建卡 .new-card 排除。
+   半径面别映射：行卡 s10/m22/l32（l 现行
+   --radius-32），方卡 s12/m20/l26（l 现行
+   --radius-26，网格媒体内覆写）。 */
+.pin-dot-img { display: none; }
+.container.ncl-radius-s .list-item:not(.new-card),
+.container.ncl-radius-s .img-card,
+.container.ncl-radius-s .swipe-wrapper,
+.recycle-grid.ncl-radius-s .list-item,
+.recycle-grid.ncl-radius-s .img-card { border-radius: var(--radius-10); }
+.container.ncl-radius-s .swipe-actions { border-radius: var(--radius-10); }
+.container.ncl-radius-s .img-cover { border-radius: var(--radius-10) var(--radius-10) 0 0; }
+.container.ncl-radius-m .list-item:not(.new-card),
+.container.ncl-radius-m .img-card,
+.container.ncl-radius-m .swipe-wrapper,
+.recycle-grid.ncl-radius-m .list-item,
+.recycle-grid.ncl-radius-m .img-card { border-radius: var(--radius-22); }
+.container.ncl-radius-m .swipe-actions { border-radius: var(--radius-22); }
+.container.ncl-radius-m .img-cover { border-radius: var(--radius-22) var(--radius-22) 0 0; }
+.container.ncl-density-compact .list-item:not(.new-card),
+.recycle-grid.ncl-density-compact .list-item { padding: 10px 12px; }
+.container.ncl-density-roomy .list-item:not(.new-card),
+.recycle-grid.ncl-density-roomy .list-item { padding: 18px 20px; }
+.container.ncl-density-compact .img-body,
+.recycle-grid.ncl-density-compact .img-body { padding: 8px 12px 10px; }
+.container.ncl-density-roomy .img-body,
+.recycle-grid.ncl-density-roomy .img-body { padding: 14px 20px 16px; }
+.container.ncl-cover-2-4 .img-cover,
+.recycle-grid.ncl-cover-2-4 .img-cover { aspect-ratio: 2.4; }
+.container.ncl-cover-1-1 .img-cover,
+.recycle-grid.ncl-cover-1-1 .img-cover { aspect-ratio: 1; }
+.container.ncl-meta-hidden .list-item:not(.new-card) .item-meta > span,
+.container.ncl-meta-hidden .img-text .m > span,
+.recycle-grid.ncl-meta-hidden .item-meta > span,
+.recycle-grid.ncl-meta-hidden .img-text .m > span { display: none; }
+.container.ncl-title-1 .item-title-text,
+.container.ncl-title-2 .item-title-text,
+.container.ncl-title-3 .item-title-text,
+.recycle-grid.ncl-title-1 .item-title-text,
+.recycle-grid.ncl-title-2 .item-title-text,
+.recycle-grid.ncl-title-3 .item-title-text,
+.container.ncl-title-1 .img-card-title-text,
+.container.ncl-title-2 .img-card-title-text,
+.container.ncl-title-3 .img-card-title-text,
+.recycle-grid.ncl-title-1 .img-card-title-text,
+.recycle-grid.ncl-title-2 .img-card-title-text,
+.recycle-grid.ncl-title-3 .img-card-title-text {
+    white-space: normal; display: -webkit-box;
+    -webkit-box-orient: vertical; overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.container.ncl-title-1 .item-title-text,
+.container.ncl-title-1 .img-card-title-text,
+.recycle-grid.ncl-title-1 .item-title-text,
+.recycle-grid.ncl-title-1 .img-card-title-text { -webkit-line-clamp: 1; }
+.container.ncl-title-2 .item-title-text,
+.container.ncl-title-2 .img-card-title-text,
+.recycle-grid.ncl-title-2 .item-title-text,
+.recycle-grid.ncl-title-2 .img-card-title-text { -webkit-line-clamp: 2; }
+.container.ncl-title-3 .item-title-text,
+.container.ncl-title-3 .img-card-title-text,
+.recycle-grid.ncl-title-3 .item-title-text,
+.recycle-grid.ncl-title-3 .img-card-title-text { -webkit-line-clamp: 3; }
+.container.ncl-pin-hidden .pin-dot,
+.recycle-grid.ncl-pin-hidden .pin-dot { display: none; }
+.container.ncl-pin-trailing .pin-dot,
+.recycle-grid.ncl-pin-trailing .pin-dot { order: 99; }
+.container.ncl-pin-trailing .pin-dot-img,
+.recycle-grid.ncl-pin-trailing .pin-dot-img,
+.container.ncl-pin-corner .pin-dot-img,
+.recycle-grid.ncl-pin-corner .pin-dot-img { display: block; }
+.container.ncl-pin-corner .list-item:not(.new-card),
+.container.ncl-pin-corner .img-card,
+.recycle-grid.ncl-pin-corner .list-item,
+.recycle-grid.ncl-pin-corner .img-card { position: relative; }
+.container.ncl-pin-corner .pin-dot,
+.recycle-grid.ncl-pin-corner .pin-dot {
+    position: absolute; top: 10px; right: 10px;
+    width: 7px; height: 7px; margin-top: 0; z-index: 2;
+}
+@media (min-width: 600px), (orientation: landscape) and (max-height: 560px) {
+    /* 方卡面别覆写：半径 s12/m20、密度认
+       方卡垫、封面填余高不认 coverRatio
+       （整卡 1/1 与文区下限账不变）。 */
+    .container.ncl-radius-s .list-item:not(.new-card),
+    .container.ncl-radius-s .img-card,
+    .container.ncl-radius-s .swipe-wrapper,
+    .recycle-grid.ncl-radius-s .list-item,
+    .recycle-grid.ncl-radius-s .img-card { border-radius: var(--radius-12); }
+    .container.ncl-radius-s .img-cover,
+    .recycle-grid.ncl-radius-s .img-cover { border-radius: var(--radius-12) var(--radius-12) 0 0; }
+    .container.ncl-radius-m .list-item:not(.new-card),
+    .container.ncl-radius-m .img-card,
+    .container.ncl-radius-m .swipe-wrapper,
+    .recycle-grid.ncl-radius-m .list-item,
+    .recycle-grid.ncl-radius-m .img-card { border-radius: var(--radius-20); }
+    .container.ncl-radius-m .img-cover,
+    .recycle-grid.ncl-radius-m .img-cover { border-radius: var(--radius-20) var(--radius-20) 0 0; }
+    .container.ncl-density-compact .list-item:not(.new-card),
+    .recycle-grid.ncl-density-compact .list-item { padding: 10px; }
+    .container.ncl-density-roomy .list-item:not(.new-card),
+    .recycle-grid.ncl-density-roomy .list-item { padding: 18px; }
+    .container.ncl-density-compact .img-body,
+    .recycle-grid.ncl-density-compact .img-body {
+        padding: 8px 10px; flex: 0 0 auto; min-height: 78px;
+    }
+    .container.ncl-density-roomy .img-body,
+    .recycle-grid.ncl-density-roomy .img-body {
+        padding: 12px 14px; flex: 0 0 auto; min-height: 78px;
+    }
+    .container.ncl-cover-2-4 .img-cover,
+    .container.ncl-cover-1-1 .img-cover,
+    .recycle-grid.ncl-cover-2-4 .img-cover,
+    .recycle-grid.ncl-cover-1-1 .img-cover { aspect-ratio: auto; }
+    .container.ncl-title-2 .img-body,
+    .container.ncl-title-3 .img-body,
+    .recycle-grid.ncl-title-2 .img-body,
+    .recycle-grid.ncl-title-3 .img-body {
+        flex: 0 0 auto; min-height: 78px;
+    }
+}

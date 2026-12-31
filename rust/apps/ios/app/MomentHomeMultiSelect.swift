@@ -792,6 +792,10 @@ struct MultiListRowTail: ViewModifier {
     let onResignSearch: () -> Void
     let onLock: () -> Void
     let frameStore: ListView.RowFrameStore
+    // 笔记卡样式缓存值：选中高亮半径与卡面
+    // rowRadius 同值（缺省 cardL）。
+    @ObservedObject private var noteStyleStore =
+        NoteCardStyleStore.shared
 
     func body(content: Content) -> some View {
         content
@@ -877,7 +881,8 @@ struct MultiListRowTail: ViewModifier {
             // highlight_corners_20261204）。
             .selectionTint(
                 store.selection.contains(memo.id),
-                radius: Radius.cardL)
+                radius: noteStyleStore.style
+                    .rowRadius)
             // 勾选框改位让位（impl_multiselect_
             // check_left）：多选态卡片本体左内缩
             // 32（框 20 + 间隙 12，回收页行内口径

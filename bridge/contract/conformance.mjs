@@ -29,6 +29,8 @@ import { payload as signPayload,
   verifySignature as signVerify,
   validateCardLayout as signValidateCardLayout,
   validateThemeLayout as signValidateThemeLayout,
+  validateNoteCardLayout
+    as signValidateNoteCardLayout,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -289,6 +291,14 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.themeLayout);
   if (themeOf(entry) !== themeOf(manifest))
     out.push("themeLayout");
+  // noteCardLayout 条目镜像同式对账（首页
+  // 笔记卡样式随索引独立发布，一侧缺席即
+  // 漂移）。
+  const noteCardOf = (x) => x.noteCardLayout
+    === undefined ? null
+    : signLayoutCanonical(x.noteCardLayout);
+  if (noteCardOf(entry) !== noteCardOf(manifest))
+    out.push("noteCardLayout");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -474,6 +484,12 @@ function contractPayload(manifest, body) {
     + (manifest.themeLayout
       ? "\nthemeL:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.themeLayout),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.noteCardLayout
+      ? "\nnoteL:" + createHash("sha256")
+          .update(layoutCanonicalOwn(
+            manifest.noteCardLayout),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true
@@ -1383,6 +1399,136 @@ for (const entry of index.plugins || []) {
     + "（篡改 accent 验签必红）",
     signVerify(manifest, "// body") === true
       && signVerify(tampered, "// body") === false);
+}
+
+// ---------- noteCardLayout 向量 ----------
+// 向量真源 note-card-layout-vectors.json
+// （规格 docs/NOTE-CARD-LAYOUT.md）：宿主
+// 宽容参考解析逐格同判（未知令牌逐字段
+// 回缺省、未知 version/非对象整表默认、
+// titleLines 缺省 0=面别现行），作者工具
+// 严格同判 tool 标记；覆盖账锁六词全
+// 值域 + 未知降级格。noteL 段认规范
+// JSON 全量哈希：合成签名后篡改任一词
+// verify 必红（负对照）。
+{
+  const vec = JSON.parse(read(
+    "bridge/contract/note-card-layout-vectors.json"));
+  const NOTE_DEFAULT = {
+    radius: "l", density: "regular",
+    coverRatio: "16:9", meta: "show",
+    titleLines: 0, pinPosition: "leading",
+  };
+  const NOTE_DOMAINS = {
+    radius: ["s", "m", "l"],
+    density: ["compact", "regular", "roomy"],
+    coverRatio: ["2.4", "16:9", "1:1"],
+    meta: ["show", "hidden"],
+    titleLines: [1, 2, 3],
+    pinPosition: ["leading", "trailing",
+      "corner", "hidden"],
+  };
+  const resolveNote = (raw) => {
+    if (!raw || typeof raw !== "object"
+        || Array.isArray(raw) || raw.version !== 1)
+      return { ...NOTE_DEFAULT };
+    const out = { ...NOTE_DEFAULT };
+    for (const [k, allowed]
+        of Object.entries(NOTE_DOMAINS))
+      if (allowed.includes(raw[k])) out[k] = raw[k];
+    return out;
+  };
+  check("noteCardLayout 向量 default 与参考缺省同值",
+    Object.keys(vec.default || {}).length
+      === Object.keys(NOTE_DEFAULT).length
+      && Object.entries(NOTE_DEFAULT).every(
+        ([k, v]) => vec.default[k] === v),
+    "version=" + vec.version
+      + " cases=" + (vec.cases || []).length);
+  for (const c of vec.cases || []) {
+    const got = resolveNote(c.noteCardLayout);
+    const badKeys = Object.keys(c.expect || {})
+      .filter((k) => got[k] !== c.expect[k]);
+    check(`noteCardLayout 向量 ${c.name} 宿主同判`,
+      badKeys.length === 0
+        && Object.keys(c.expect || {}).length
+          === Object.keys(NOTE_DEFAULT).length,
+      badKeys.join(","));
+    let toolOk = true;
+    try {
+      signValidateNoteCardLayout(
+        { noteCardLayout: c.noteCardLayout });
+    } catch (_) { toolOk = false; }
+    check(`noteCardLayout 向量 ${c.name} 工具`
+      + (c.tool === "reject" ? "严拒" : "放行"),
+      toolOk === (c.tool !== "reject"));
+  }
+  const declared = {};
+  for (const c of vec.cases || []) {
+    if (c.tool === "reject" || !c.noteCardLayout
+        || typeof c.noteCardLayout !== "object")
+      continue;
+    for (const k of Object.keys(NOTE_DOMAINS))
+      (declared[k] ||= new Set())
+        .add(c.noteCardLayout[k]);
+  }
+  const uncovered = Object.keys(NOTE_DOMAINS)
+    .flatMap((k) => NOTE_DOMAINS[k]
+      .filter((val) => !(declared[k] || new Set())
+        .has(val))
+      .map((val) => k + "=" + val));
+  const names = new Set(
+    (vec.cases || []).map((c) => c.name));
+  check("noteCardLayout 六词全值域覆盖"
+    + "+未知降级格",
+    uncovered.length === 0
+      && names.has("unknown-token-degrades-field")
+      && names.has("bad-version-default"),
+    uncovered.join(","));
+  const strictBad = [
+    { version: 1, titleLines: "2" },
+    { version: 1, titleLines: 0 },
+    { version: 1, titleLines: 4 },
+    { version: 1, glow: "on" },
+    { version: 1, pinPosition: "center" },
+    { version: 2, radius: "s" },
+  ];
+  check("noteCardLayout 工具严格负对照全拒",
+    strictBad.every((raw) => {
+      try {
+        signValidateNoteCardLayout(
+          { noteCardLayout: raw });
+        return false;
+      } catch (_) { return true; }
+    }));
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const pubDer = publicKey.export(
+    { format: "der", type: "spki" });
+  const manifest = {
+    id: "app.moment.conformance.note-card",
+    name: "note-card", version: "1.0.0",
+    apiVersion: "1.1", author: "conformance",
+    tools: ["notes_list"],
+    publicKey: pubDer
+      .subarray(pubDer.length - 32)
+      .toString("base64"),
+    noteCardLayout: { version: 1, radius: "s",
+      density: "compact", coverRatio: "2.4",
+      meta: "hidden", titleLines: 1,
+      pinPosition: "corner" },
+  };
+  manifest.signature = sign(null,
+    signPayload(manifest, "// body"), privateKey)
+    .toString("base64");
+  const tampered = structuredClone(manifest);
+  tampered.noteCardLayout.meta = "show";
+  check("noteCardLayout noteL 全量绑定"
+    + "（篡改 meta 验签必红）",
+    signVerify(manifest, "// body") === true
+      && signVerify(tampered, "// body") === false
+      && contractPayload(manifest, "// body")
+        .equals(signPayload(manifest, "// body")));
 }
 
 // ---------- 一致共享行为锁（2026-12-27）----------

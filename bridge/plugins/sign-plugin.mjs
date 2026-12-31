@@ -581,6 +581,44 @@ function validateThemeLayout(manifest) {
   return raw;
 }
 
+// ── noteCardLayout 首页笔记卡样式 ──
+// （docs/NOTE-CARD-LAYOUT.md）：照 cardLayout
+// 纯数据声明，单样式无变体表。工具严：未知
+// 键/令牌、titleLines 非数字 1|2|3 拒；宿主
+// 宽：未知令牌逐字段回缺省、未知 version
+// 整表回默认骨架，永不拒包。noteL 段紧随
+// cardL，认规范 JSON 全量哈希（含未知字段，
+// 新词自动入绑）。缺省全贴现行卡面：radius
+// l/density regular/coverRatio 16:9/meta
+// show/pinPosition leading，titleLines 缺省
+// 认面别现行（行卡 1/方文卡 3/方图卡 1）。
+const NOTE_CARD_TOKENS = {
+  radius: ["s", "m", "l"],
+  density: ["compact", "regular", "roomy"],
+  coverRatio: ["2.4", "16:9", "1:1"],
+  meta: ["show", "hidden"],
+  pinPosition: ["leading", "trailing",
+    "corner", "hidden"],
+};
+function validateNoteCardLayout(manifest) {
+  const bad = () => { throw new Error(
+    "plugin note card layout declaration invalid"); };
+  const raw = (manifest || {}).noteCardLayout;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw,
+        ["version", "titleLines",
+          ...Object.keys(NOTE_CARD_TOKENS)])
+      || raw.version !== 1) bad();
+  for (const [k, allowed]
+      of Object.entries(NOTE_CARD_TOKENS))
+    if (raw[k] !== undefined
+        && !allowed.includes(raw[k])) bad();
+  if (raw.titleLines !== undefined
+      && ![1, 2, 3].includes(raw.titleLines)) bad();
+  return raw;
+}
+
 function validateNet(manifest) {
   const decl = validateNetDeclaration(manifest);
   if (!decl.ok)
@@ -819,6 +857,8 @@ function payload(manifest, body) {
   const layout = validateConfigLayout(manifest);
   const cardLayout = validateCardLayout(manifest);
   const themeLayout = validateThemeLayout(manifest);
+  const noteCardLayout =
+    validateNoteCardLayout(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -860,6 +900,12 @@ function payload(manifest, body) {
           .update(layoutCanonical(themeLayout), "utf8")
           .digest("hex")
       : "")
+    + (noteCardLayout
+      ? "\nnoteL:" + createHash("sha256")
+          .update(layoutCanonical(noteCardLayout),
+            "utf8")
+          .digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + (phase3Rows
@@ -884,6 +930,7 @@ function verifySignature(manifest, body) {
   validateConfigLayout(manifest);
   validateCardLayout(manifest);
   validateThemeLayout(manifest);
+  validateNoteCardLayout(manifest);
   if (!manifest.publicKey || !manifest.signature)
     return false;
   if (manifest.signatureV2) return false;
@@ -923,6 +970,7 @@ export { parse, payload,
   verifySignature, validateConfig,
   configCanonical, validateConfigLayout, validateCardLayout,
   validateThemeLayout,
+  validateNoteCardLayout,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
@@ -1024,6 +1072,7 @@ if (!isMain) {
     layout = validateConfigLayout(manifest);
     validateCardLayout(manifest);
     validateThemeLayout(manifest);
+    validateNoteCardLayout(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "

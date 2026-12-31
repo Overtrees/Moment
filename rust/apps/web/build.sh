@@ -140,6 +140,7 @@ cp plugin-host/card-layout.js dist/plugin-card-layout.js
 cp plugin-host/connection.js dist/plugin-connection.js
 cp plugin-host/card-style.js dist/plugin-card-style.js
 cp plugin-host/theme-layout.js dist/plugin-theme-layout.js
+cp plugin-host/note-card-style.js dist/plugin-note-card-style.js
 cp plugin-host/card-cover-music.jpg plugin-host/card-cover-link.jpg dist/
 cp plugin-host/panel.js dist/plugin-panel.js
 cp plugin-host/relay-client.js dist/plugin-relay-client.js

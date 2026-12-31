@@ -27,6 +27,9 @@ mod imgsize;
 mod imgzoom;
 mod list;
 mod new_note;
+// 首页笔记卡样式生效单点（选择键所指件，
+// 容器类单点派生、逐卡零解析）。
+mod note_card_layout;
 mod note_lock;
 mod note_lock_gate;
 mod note_lock_admin;
@@ -4244,6 +4247,11 @@ fn App() -> Element {
         groups
     });
     let groups = groups_memo.read();
+    // 首页笔记卡样式容器类（根渲染单点派生
+    // 一次、逐卡零解析守帧线；账变重派生
+    // 认 note_card_layout 缓存键）。
+    let note_card_cls =
+        crate::note_card_layout::classes_from_storage();
     // 空状态呈现打点（P-U2）：种类变化时记一行（去重信号
     // 防无关重渲染重复记；与三态呈现条件同口径）。
     let mut last_empty_kind = use_signal(|| "");
@@ -5084,7 +5092,7 @@ fn App() -> Element {
                         }
                         SearchCapsule { scheme_tick, search_open, query, compact: is_compact }
                     }
-                    div { class: "container",
+                    div { class: "container {note_card_cls}",
                         if !load_failed_now {
                             div { class: "list-group",
                                 list::NewCard {
