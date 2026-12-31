@@ -5997,7 +5997,9 @@ if f".moment-export-shell{{width:{os.environ['CSS_FULL']};max-width:none;margin:
 _wide73 = os.environ["TOKALL_PAGE_PADDING_X"].split("|")[-1]
 _pagex73 = float(re.match(r"[0-9.]+", os.environ["TOK_PAGE_PADDING_X"]).group())
 _bot73 = f"{_pagex73 * 2:g}px"
-_cap73 = re.search(r"\.moment-export-shell\{box-sizing:border-box;width:min\("
+# 2026-12-31 改判：shell 补 container-type
+# 供导出 cqw 参照（锁476），限宽判据不变。
+_cap73 = re.search(r"\.moment-export-shell\{box-sizing:border-box;container-type:inline-size;width:min\("
                    + re.escape(os.environ["CSS_FULL"]) + r",([0-9.]+)px\);margin:0 auto;padding:"
                    + re.escape(_wide73) + r" " + re.escape(EDGE73 or "?") + r" "
                    + re.escape(_bot73), exp)
