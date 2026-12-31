@@ -453,7 +453,7 @@ final class BridgeScenarioEngine {
         DiagLog.shared.log(.info,
             "SCENARIO suspend run=\(ctx.shortId) "
             + "phase=awaiting_manual_reopen")
-        releaseClaim(ctx)
+        releaseClaim(ctx, success: false)
     }
 
     private func finish(
@@ -536,15 +536,18 @@ final class BridgeScenarioEngine {
             code == "ok" ? .info : .warn,
             "SCENARIO run end run=\(ctx.shortId) "
             + "code=\(code) src=bridge-scenario")
-        releaseClaim(ctx)
+        releaseClaim(ctx, success: code == "ok")
     }
 
     private func releaseClaim(
-        _ ctx: BridgeScenarioContext) {
+        _ ctx: BridgeScenarioContext,
+        success: Bool) {
         // 桥实况调度钩子出口（与 begin/续跑受理
         // 点成对）：run 终局（完成/挂起）收敛于
-        // 此，工作区间到此为止。
-        MomentLiveOps.shared.bridgeWorkEnded()
+        // 此，工作区间到此为止。成败认 run 真码
+        // （挂起非完成恒非成功），不恒报成功。
+        MomentLiveOps.shared.bridgeWorkEnded(
+            success: success)
         UITestDriver.shared.releaseExternalRun(
             ctx.runId)
         if activeCtx?.runId == ctx.runId {

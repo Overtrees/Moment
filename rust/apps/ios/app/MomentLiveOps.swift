@@ -449,6 +449,7 @@ final class MomentLiveOps {
             bridgeLiveId = nil
             if bridgeScheduler.externalEnded() {
                 stopBridgeIdleTimer()
+                stopBridgeHeartbeat()
                 DiagLog.shared.log(.info,
                     "BRIDGE live end reason=system")
                 DiagLog.shared.flushNow()
@@ -502,6 +503,10 @@ final class MomentLiveOps {
     private var bridgeScheduler = BridgeLiveScheduler()
     private var bridgeLiveId: String?
     private var bridgeIdleTimer: Timer?
+    /// 在位心跳：长调用（>staleDate 10min）期
+    /// 间步进刷新 staleDate，岛面不降透明冒充
+    /// 陈旧（began/ended 之外原无刷新面）。
+    private var bridgeHeartbeatTimer: Timer?
     /// 在位活动的步名（最近一次工作的标签）：收
     /// 口终态帧沿用，不另造文案。
     private var bridgeLiveStep = ""
@@ -540,6 +545,7 @@ final class MomentLiveOps {
                        done: bridgeScheduler.completed,
                        total: bridgeScheduler.begun,
                        phase: .running)
+                startBridgeHeartbeat()
                 DiagLog.shared.log(.info,
                     "BRIDGE live start tool=\(label)")
                 DiagLog.shared.flushNow()
@@ -579,6 +585,13 @@ final class MomentLiveOps {
             DispatchQueue.main.async { [weak self] in
                 self?.bridgeWorkEnded(success: success)
             }
+            return
+        }
+        // 终局/静默窗收口后尾随 ended（会话已清
+        // 计数）：恒空转——否则 noteBridgeTask
+        // finished=false 会在关桥后复活持续会话
+        // 登记挂岛（2026-12-31 全套审计）。
+        guard bridgeScheduler.begun > 0 else {
             return
         }
         _ = bridgeScheduler.workEnded(
@@ -650,6 +663,63 @@ final class MomentLiveOps {
         bridgeIdleTimer = nil
     }
 
+    private func startBridgeHeartbeat() {
+        guard bridgeHeartbeatTimer == nil else {
+            return
+        }
+        bridgeHeartbeatTimer = Timer.scheduledTimer(
+            withTimeInterval: 60, repeats: true) {
+            [weak self] _ in
+            guard let self,
+                  self.bridgeLiveId != nil,
+                  self.bridgeScheduler.inFlight > 0
+            else { return }
+            self.update(
+                id: self.bridgeLiveId,
+                step: self.bridgeLiveStep,
+                done: self.bridgeScheduler.completed,
+                total: self.bridgeScheduler.begun,
+                phase: .running)
+        }
+    }
+
+    private func stopBridgeHeartbeat() {
+        bridgeHeartbeatTimer?.invalidate()
+        bridgeHeartbeatTimer = nil
+    }
+
+    /// 实况开关关：即刻消退全部在位自有实况
+    /// （桥+操作类），不只拦新 start——旧口径
+    /// 关开关后在位岛面驻留至自然收口，与开关
+    /// 呈现语义分叉（2026-12-31 全套审计）。
+    /// 执行面不动：调度计数保留、持续会话由
+    /// liveSwitchChanged 收口、长操作照常跑完。
+    func liveSwitchTurnedOff() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.liveSwitchTurnedOff()
+            }
+            return
+        }
+        stopBridgeHeartbeat()
+        if bridgeLiveId != nil {
+            let id = bridgeLiveId
+            bridgeLiveId = nil
+            _ = bridgeScheduler.externalEnded()
+            end(id: id, result: .ok,
+                step: Lang.t("liveops.done"),
+                immediate: true)
+            DiagLog.shared.log(.info,
+                "BRIDGE live end reason=user-off")
+            DiagLog.shared.flushNow()
+        }
+        for id in Array(sessions.keys) {
+            end(id: id, result: .ok,
+                step: Lang.t("liveops.done"),
+                immediate: true)
+        }
+    }
+
     private func bridgeIdleTick() {
         let failed = bridgeScheduler.failed > 0
         if case .end(let reason) =
@@ -672,6 +742,7 @@ final class MomentLiveOps {
         reason: BridgeLiveEndReason,
         failed: Bool = false) {
         stopBridgeIdleTimer()
+        stopBridgeHeartbeat()
         let id = bridgeLiveId
         bridgeLiveId = nil
         MomentContinuedProcessing.shared
@@ -825,125 +896,6 @@ final class MomentLiveOps {
         refresh.earliestBeginDate = Date()
             .addingTimeInterval(900)
         try? BGTaskScheduler.shared.submit(refresh)
-        #endif
-    }
-
-    // ── 通知授权（矩阵 §3.4）────────────────────────
-
-    /// 桥设置页开关：开启时才请求通知授权（禁止启动
-    /// 时索取）；关闭只记偏好（系统级授权由用户在
-    /// 系统设置收回，本开关不再弹）。
-    /// 推送来源分面（扩展融合批）：扩展类与
-    /// 应用笔记类标题前缀标来源，单源拼装，
-    /// 消费面不自写前缀。现行推送均为扩展类
-    /// （长操作/自动化），应用类供笔记提醒面
-    /// 同口径接入，不另造通道。
-    enum NotifySource {
-        case ext, app
-        var titleKey: String {
-            switch self {
-            case .ext: return "notify.source_ext"
-            case .app: return "notify.source_app"
-            }
-        }
-    }
-
-    static func sourcedTitle(
-        _ source: NotifySource,
-        _ title: String) -> String {
-        Lang.t(source.titleKey) + " · " + title
-    }
-
-    static let notifyPrefKey = "bridgeNotifyEnabled"
-    static let livePrefKey =
-        "bridgeLiveActivityEnabled"
-
-    /// 拆键迁移（高级页批）：旧单键值同时赋
-    /// 两新键，存量偏好不丢；新键已写不覆盖。
-    static func migrateNotifyPrefs() {
-        let d = UserDefaults.standard
-        if d.object(forKey: livePrefKey) == nil,
-           d.object(forKey: notifyPrefKey) != nil {
-            d.set(d.bool(forKey: notifyPrefKey),
-                  forKey: livePrefKey)
-        }
-    }
-
-    /// 开关写者单点：开启走系统授权请求，请求
-    /// 回调落定后才重读授权态回交消费方（与权限
-    /// 页 finishRequest 同机制）；关闭只记偏好后
-    /// 即重读。消费方不得在调用后抢先读授权态——
-    /// 系统弹窗未答时读到的是旧态，页面状态文本
-    /// 不即时（2026-12-27 真机报）。
-    static func setNotifyEnabled(
-        _ on: Bool,
-        completion: @escaping (String) -> Void) {
-        migrateNotifyPrefs()
-        UserDefaults.standard.set(on, forKey: notifyPrefKey)
-        if on {
-            #if canImport(UserNotifications)
-            UNUserNotificationCenter.current()
-                .requestAuthorization(
-                    options: [.alert, .sound, .badge]
-                ) { _, _ in
-                    notificationAuthStatus(completion)
-                }
-            return
-            #endif
-        }
-        notificationAuthStatus(completion)
-    }
-
-    static var notifyEnabled: Bool {
-        migrateNotifyPrefs()
-        return UserDefaults.standard.bool(
-            forKey: notifyPrefKey)
-    }
-
-    static func setLiveActivityEnabled(_ on: Bool) {
-        migrateNotifyPrefs()
-        UserDefaults.standard.set(on, forKey: livePrefKey)
-        // 开关同拍门控 BG 系统面：关收口在位会话、
-        // 开恢复登记资格（判据在持续处理单点，
-        // 本点只转发不另设第二判据）。
-        MomentContinuedProcessing.shared
-            .liveSwitchChanged(on: on)
-    }
-
-    static var liveActivityEnabled: Bool {
-        migrateNotifyPrefs()
-        // 拆键前实况恒随系统开关（默认开），
-        // 无存量偏好时保持默认开不回退。
-        if UserDefaults.standard.object(
-            forKey: livePrefKey) == nil {
-            return true
-        }
-        return UserDefaults.standard.bool(
-            forKey: livePrefKey)
-    }
-
-    /// 系统通知授权态：granted/denied/
-    /// notDetermined/provisional，未知回
-    /// notDetermined 不假报已授权。
-    static func notificationAuthStatus(
-        _ completion: @escaping (String) -> Void) {
-        #if canImport(UserNotifications)
-        UNUserNotificationCenter.current()
-            .getNotificationSettings { settings in
-                let word: String
-                switch settings.authorizationStatus {
-                case .authorized: word = "granted"
-                case .denied: word = "denied"
-                case .provisional: word = "granted"
-                case .ephemeral: word = "granted"
-                default: word = "notDetermined"
-                }
-                DispatchQueue.main.async {
-                    completion(word)
-                }
-            }
-        #else
-        completion("notDetermined")
         #endif
     }
 }

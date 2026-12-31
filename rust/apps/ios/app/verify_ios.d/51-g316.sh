@@ -230,7 +230,9 @@ checks["live_switch_gates_bg"] = (
         cont.split("func liveSwitchChanged")[1]
             .split("func clearBridgeSession")[0]
     and "liveSwitchChanged(on: on)" in
-        open("MomentLiveOps.swift").read()
+        (open("MomentLiveOps.swift").read()
+         + open("MomentLiveOpsNotify.swift")
+             .read())
     and "CONTINUED live-switch" in cont)
 # widgetURL 深链后台任务页（锁屏+灵动岛双面
 # 同认单源、scheme 登记、onOpenURL 入系统面
