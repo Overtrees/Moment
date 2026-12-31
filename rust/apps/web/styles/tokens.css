@@ -412,6 +412,21 @@
   --subpage-col-min: 202px;
   --subpage-gap: 28px;
   --subpage-card-gap: 20px;
+  /* 设置族间距单令牌（批四收敛）：卡距/hero
+     内距/扩展首行距同认 --set-gap 一处，
+     旧卡 margin16+page-gap12 叠加 28、
+     hero padding18、扩展 chrome16+body12
+     叠加 28 三套值退役；行高单令牌
+     --set-row-min-h 使有/无状态文本行同高
+     （旧单行 48 与双行 66 参差退役）。 */
+  --set-gap: 16px;
+  --set-row-min-h: 66px;
+  /* 固定暗面/终端色（批四硬编色入令牌）：
+     深浅恒定面不随主题翻转，消费面只认令牌。 */
+  --surface-dark-fixed: #1c1c1e;
+  --diag-terminal-bg: #111;
+  --diag-terminal-fg: #7cfc9a;
+  --glass-shadow-color: rgba(0, 0, 0, 0.18);
   --sheet-cap: 600px;
   /* 横屏正文缘距与右钮口径单源（2026-12-28
      用户定案）：正文左右缘距屏统一 70（cap
