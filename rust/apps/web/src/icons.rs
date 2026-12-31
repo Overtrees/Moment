@@ -59,7 +59,7 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         "undo" => "M1 4v6h6|M3.51 15a9 9 0 1 0 2.13-9.36L1 10",
         "redo" => "M23 4v6h-6|M20.49 15a9 9 0 1 1-2.12-9.36L23 10",
         "attach" => "M8.2 11.8l4.9-4.9a3 3 0 1 1 4.2 4.2l-6.5 6.5a5 5 0 1 1-7.1-7.1l7.1-7.1",
-        "export" => "M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3",
+        "export" => "M12 15V3m0 0 4 4m-4-4-4 4|M5 17v3h14v-3",
         // 导出格式字形（2026-12-27 重设计去框，
         // 与 iOS ExportGlyph 同路径同色、描边 2）：
         // markdown M+下箭头 / html </> / pdf 折角页
@@ -158,6 +158,19 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         "activity" => "M22 12h-4l-3 9L9 3l-3 9H2",
         // 语言行 globe（feather 同形，设置语言行前导）。
         "globe" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M3 12h18|M12 3a15 15 0 0 1 0 18|M12 3a15 15 0 0 0 0 18",
+        // 批四补齐：联系 mail / 备份 import /
+        // 指南 zap / 插件 puzzle·stethoscope 等
+        // JS 面图标同源入表（对账锁 §175）。
+        "mail" => "M4 6h16v12H4z|m4 7 8 6 8-6",
+        "import" => "M12 3v12m0 0 4-4m-4 4-4-4|M5 17v3h14v-3",
+        "zap" => "M13 2 4 14h6l-1 8 9-12h-6z",
+        "puzzle" => "M14 7V4a2 2 0 0 0-4 0v3H7a2 2 0 0 0-2 2v3H2a2 2 0 0 0 0 4h3v3a2 2 0 0 0 2 2h3v-3a2 2 0 0 0 4 0v3h3a2 2 0 0 0 2-2v-3h3a2 2 0 0 0 0-4h-3V9a2 2 0 0 0-2-2z",
+        "stethoscope" => "M5 3v6a5 5 0 0 0 10 0V3|M5 3H3m2 0h2m8 0h2m-2 0h-2|M10 14v3a5 5 0 0 0 10 0v-1|M20 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+        "calendar" => "M5 5h14v15H5z|M5 10h14|M9 3v4|M15 3v4",
+        "bulb" => "M9 18h6|M10 22h4|M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z",
+        "message" => "M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z",
+        "copy" => "M9 9h11v11H9z|M5 15H4V4h11v1",
+        "scissors" => "M6 6a3 3 0 1 0 0.01 0z|M6 18a3 3 0 1 0 0.01 0z|M8.5 7.5 20 19|M8.5 16.5 20 5",
         "avatar" => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z|M7.3 17.8a5.2 5.2 0 0 1 9.4 0",
         _ => return None,
     })

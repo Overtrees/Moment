@@ -6628,13 +6628,20 @@ fn LanguageView(
                             } else {
                                 i18n::t("lang.download")
                             };
+                            let row_busy = busy.read().is_some();
                             rsx! {
                                 div {
-                                    class: "list-item",
+                                    class: if row_busy && busy.read().as_deref() != Some(code.as_str()) { "list-item lang-row-busy" } else { "list-item" },
                                     key: "{code}",
                                     onclick: {
                                         let code = code.clone();
                                         move |_| {
+                                            // 防并发（批四）：下载在飞
+                                            // 时其余行点按不另起下载，
+                                            // busy 单写者不被覆盖。
+                                            if busy.read().is_some() {
+                                                return;
+                                            }
                                             if i18n::current() == code {
                                                 // 同语言跳过记行（feat_web_diag_decision_coverage）。
                                                 diag::log("LANG", &format!("apply {code} skipped: already current src=i18n"));
@@ -6664,7 +6671,12 @@ fn LanguageView(
                                         }
                                         div { class: "item-meta", "{lang.english}" }
                                     }
-                                    div { class: if is_cur { "lang-state cur" } else { "lang-state" }, "{state}" }
+                                    div { class: if is_cur { "lang-state cur" } else { "lang-state" },
+                                        if busy.read().as_deref() == Some(code.as_str()) {
+                                            span { class: "lang-spinner", aria_hidden: "true" }
+                                        }
+                                        "{state}"
+                                    }
                                 }
                             }
                         }

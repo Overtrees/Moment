@@ -20,7 +20,7 @@
 // 后台显式归栏，窄档单列序不变；页眉 chrome
 // sticky 常驻；
 // 空态卡常驻不折叠。安装
-// 四入口共用同一校验链：sha256 对账→
+// 四入口共用同一校验链：校验码对账→
 // Ed25519 验签→声明校验→用户确认（权限用户
 // 话，不露工具名）→落盘；任一失败逐项五语
 // 明示、不落盘、更新失败保留旧版。授权单源
@@ -63,7 +63,7 @@
       confirmUpdate: "更新此插件？所需权限：",
       result: "运行结果",
       linkInstall: "从链接安装",
-      linkPlaceholder: "粘贴插件链接（https://…，可带 #sha256=…）",
+      linkPlaceholder: "粘贴插件链接（https://…，可带校验码）",
       fileImport: "从文件导入",
       checkUpdates: "检查更新", update: "更新",
       updateAvailable: "可更新至", upToDate: "已是最新",
@@ -71,8 +71,8 @@
       source: "来源：",
       errHttps: "链接必须使用 HTTPS",
       errLink: "链接无效",
-      errShaFormat: "链接中的 sha256 格式无效（须 64 位十六进制）",
-      errShaMismatch: "sha256 对账不一致，已拒绝",
+      errShaFormat: "链接中的校验码格式不对，请检查链接",
+      errShaMismatch: "校验码对不上，已拒绝安装",
       errTooLarge: "插件超过 256KB 上限，已拒绝",
       errBadPackage: "插件包格式无效",
       errSignature: "签名验证失败，已拒绝",
@@ -88,9 +88,9 @@
       relayConnected: "已连接", relayConnecting: "连接中",
       relayUnavailable: "Web 端尚未接入", pair: "开始配对",
       unpair: "断开连接",
-      confirmRemove: "卸载此插件并清除其隔离数据？",
+      confirmRemove: "卸载此插件并清除它保存的数据？",
       opDone: "已执行", opUnavailable: "此能力在 Web 端不可用",
-      opFailed: "执行失败", opQueued: "已排队待宿主执行",
+      opFailed: "执行失败", opQueued: "已排队，等待执行",
       confirmDeletePermanent: "永久删除此笔记？此操作不可撤销。",
       uiDrive: "点触声明：",
       back: "返回", plugins: "插件",
@@ -143,7 +143,7 @@
       confirmUpdate: "更新此外掛？所需權限：",
       result: "執行結果",
       linkInstall: "從連結安裝",
-      linkPlaceholder: "貼上外掛連結（https://…，可帶 #sha256=…）",
+      linkPlaceholder: "貼上外掛連結（https://…，可帶校驗碼）",
       fileImport: "從檔案匯入",
       checkUpdates: "檢查更新", update: "更新",
       updateAvailable: "可更新至", upToDate: "已是最新",
@@ -151,8 +151,8 @@
       source: "來源：",
       errHttps: "連結必須使用 HTTPS",
       errLink: "連結無效",
-      errShaFormat: "連結中的 sha256 格式無效（須 64 位十六進位）",
-      errShaMismatch: "sha256 對帳不一致，已拒絕",
+      errShaFormat: "連結中的校驗碼格式不對，請檢查連結",
+      errShaMismatch: "校驗碼對不上，已拒絕安裝",
       errTooLarge: "外掛超過 256KB 上限，已拒絕",
       errBadPackage: "外掛包格式無效",
       errSignature: "簽名驗證失敗，已拒絕",
@@ -168,9 +168,9 @@
       relayConnected: "已連接", relayConnecting: "連接中",
       relayUnavailable: "Web 端尚未接入", pair: "開始配對",
       unpair: "斷開連接",
-      confirmRemove: "移除此外掛並清除其隔離資料？",
+      confirmRemove: "移除此外掛並清除它保存的資料？",
       opDone: "已執行", opUnavailable: "此能力在 Web 端不可用",
-      opFailed: "執行失敗", opQueued: "已排隊待宿主執行",
+      opFailed: "執行失敗", opQueued: "已排隊，等待執行",
       confirmDeletePermanent: "永久刪除此筆記？此操作不可復原。",
       uiDrive: "介面操控宣告：",
       back: "返回", plugins: "外掛",
@@ -225,7 +225,7 @@
       result: "Result",
       linkInstall: "Install from link",
       linkPlaceholder:
-        "Paste plugin link (https://…, optional #sha256=…)",
+        "Paste plugin link (https://…, verification code optional)",
       fileImport: "Import from file",
       checkUpdates: "Check for updates", update: "Update",
       updateAvailable: "Update available:",
@@ -235,8 +235,8 @@
       errHttps: "Link must use HTTPS",
       errLink: "Invalid link",
       errShaFormat:
-        "Invalid sha256 in link (64 hex chars required)",
-      errShaMismatch: "sha256 mismatch, rejected",
+        "The verification code in the link looks wrong",
+      errShaMismatch: "Verification code mismatch, install rejected",
       errTooLarge:
         "Plugin exceeds the 256KB limit, rejected",
       errBadPackage: "Invalid plugin package",
@@ -258,10 +258,10 @@
       relayUnavailable: "Not available on Web yet",
       pair: "Start pairing", unpair: "Disconnect",
       confirmRemove:
-        "Remove this plugin and clear its isolated data?",
+        "Remove this plugin and clear the data it saved?",
       opDone: "Done",
       opUnavailable: "Not available on Web",
-      opFailed: "Failed", opQueued: "Queued for host execution",
+      opFailed: "Failed", opQueued: "Queued, waiting to run",
       confirmDeletePermanent:
         "Permanently delete this note? This cannot be undone.",
       uiDrive: "UI-control declaration: ",
@@ -320,7 +320,7 @@
       result: "実行結果",
       linkInstall: "リンクからインストール",
       linkPlaceholder:
-        "プラグインリンクを貼り付け（https://…、#sha256=… 可）",
+        "プラグインリンクを貼り付け（https://…、確認コード可）",
       fileImport: "ファイルから読み込む",
       checkUpdates: "更新を確認", update: "更新",
       updateAvailable: "更新あり：", upToDate: "最新です",
@@ -328,8 +328,8 @@
       source: "ソース：",
       errHttps: "リンクは HTTPS 必須です",
       errLink: "リンクが無効です",
-      errShaFormat: "リンク内の sha256 形式が無効です（64 桁の16進数）",
-      errShaMismatch: "sha256 が一致しません。拒否しました",
+      errShaFormat: "リンク内の確認コードの形式が正しくありません",
+      errShaMismatch: "確認コードが一致しないため、インストールを拒否しました",
       errTooLarge: "プラグインが 256KB 上限を超えています。拒否しました",
       errBadPackage: "プラグインパッケージ形式が無効です",
       errSignature: "署名検証に失敗しました。拒否しました",
@@ -347,9 +347,9 @@
       relayUnavailable: "Web では未対応",
       pair: "ペアリング開始", unpair: "切断",
       confirmRemove:
-        "このプラグインを削除し、隔離データを消去しますか？",
+        "このプラグインを削除し、保存したデータも消去しますか？",
       opDone: "実行済み", opUnavailable: "Web では利用不可",
-      opFailed: "実行失敗", opQueued: "ホスト実行待ち",
+      opFailed: "実行失敗", opQueued: "順番待ちです",
       confirmDeletePermanent:
         "このノートを完全に削除しますか？取り消せません。",
       uiDrive: "UI 操作宣言：",
@@ -406,7 +406,7 @@
       confirmUpdate: "이 플러그인을 업데이트할까요? 필요한 권한:",
       result: "실행 결과",
       linkInstall: "링크에서 설치",
-      linkPlaceholder: "플러그인 링크 붙여넣기(https://…, #sha256=… 가능)",
+      linkPlaceholder: "플러그인 링크 붙여넣기(https://…, 확인 코드 가능)",
       fileImport: "파일에서 가져오기",
       checkUpdates: "업데이트 확인", update: "업데이트",
       updateAvailable: "업데이트 가능:", upToDate: "최신 버전입니다",
@@ -414,8 +414,8 @@
       source: "출처: ",
       errHttps: "링크는 HTTPS여야 합니다",
       errLink: "링크가 유효하지 않습니다",
-      errShaFormat: "링크의 sha256 형식이 잘못되었습니다(16진수 64자 필요)",
-      errShaMismatch: "sha256이 일치하지 않아 거부했습니다",
+      errShaFormat: "링크의 확인 코드 형식이 올바르지 않습니다",
+      errShaMismatch: "확인 코드가 맞지 않아 설치를 거부했습니다",
       errTooLarge: "플러그인이 256KB 제한을 초과해 거부했습니다",
       errBadPackage: "플러그인 패키지 형식이 잘못되었습니다",
       errSignature: "서명 검증에 실패해 거부했습니다",
@@ -432,9 +432,9 @@
       relayUnavailable: "Web에서는 아직 지원 안 함",
       pair: "페어링 시작", unpair: "연결 해제",
       confirmRemove:
-        "이 플러그인을 제거하고 격리 데이터를 지울까요?",
+        "이 플러그인을 제거하고 저장한 데이터도 지울까요?",
       opDone: "실행됨", opUnavailable: "Web에서 사용할 수 없음",
-      opFailed: "실행 실패", opQueued: "호스트 실행 대기 중",
+      opFailed: "실행 실패", opQueued: "실행 대기 중",
       confirmDeletePermanent:
         "이 노트를 영구 삭제할까요? 되돌릴 수 없습니다.",
       uiDrive: "UI 조작 선언: ",
@@ -740,7 +740,103 @@
       diag: "var(--icon-diag)",
       create: "var(--icon-create)",
       connector: "var(--icon-connect)",
-    })[cat] || "var(--text-secondary,#888)";
+    })[cat] || "var(--text-secondary)";
+    // 插件图标（批四）：symbol 精确映射到
+    // icons.rs 字形名，路径逐字对账锁
+    // §175；tint 认 catDot 语义色。未知
+    // symbol 回落 puzzle，不直显 SF 名。
+    const PLUGIN_GLYPHS = {
+      "file-text": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z|M14 2v6h6|M16 13H8|M16 17H8|M10 9H8",
+      "activity": "M22 12h-4l-3 9L9 3l-3 9H2",
+      "del": "M3 6h18|M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6|M10 11v6|M14 11v6|M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2",
+      "stethoscope": "M5 3v6a5 5 0 0 0 10 0V3|M5 3H3m2 0h2m8 0h2m-2 0h-2|M10 14v3a5 5 0 0 0 10 0v-1|M20 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+      "table": "M4 4h16v16H4z|M4 9h16|M4 15h16|M12 4v16",
+      "export": "M12 15V3m0 0 4 4m-4-4-4 4|M5 17v3h14v-3",
+      "book": "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z|M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
+      "quote": "M6 17h5v-6H7v-1a2 2 0 0 1 2-2V6a5 5 0 0 0-5 5v6zm8 0h5v-6h-4v-1a2 2 0 0 1 2-2V6a5 5 0 0 0-5 5v6z",
+      "columns": "M3 4h18v16H3z|M12 4v16",
+      "bell": "M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9|M13.7 21a2 2 0 0 1-3.4 0",
+      "copy": "M9 9h11v11H9z|M5 15H4V4h11v1",
+      "image": "M4 5h16v14H4z|M8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z|m4 16 5-5 3 3 3-4 5 6",
+      "clock": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 7v5l3 2",
+      "calendar": "M5 5h14v15H5z|M5 10h14|M9 3v4|M15 3v4",
+      "avatar": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z|M7.3 17.8a5.2 5.2 0 0 1 9.4 0",
+      "bulb": "M9 18h6|M10 22h4|M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z",
+      "navigation": "M22 2 11 13|M22 2l-7 20-4-9-9-4z",
+      "message": "M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z",
+      "link": "M10 13a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7|M14 11a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.7-1.7",
+      "music": "M8 19a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z|M17 17a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z|M10.5 16V5l9-2v11",
+      "globe": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M3 12h18|M12 3a15 15 0 0 1 0 18|M12 3a15 15 0 0 0 0 18",
+      "cloud": "M17.5 19a4.5 4.5 0 0 0 .4-8.98 6 6 0 0 0-11.6 1.4A4 4 0 0 0 7 19z",
+      "paragraph": "M10 6h10|M4 10h16|M4 14h16|M4 18h8",
+      "pin": "M12 17v5|M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z",
+      "attach": "M8.2 11.8l4.9-4.9a3 3 0 1 1 4.2 4.2l-6.5 6.5a5 5 0 1 1-7.1-7.1l7.1-7.1",
+      "redo": "M23 4v6h-6|M20.49 15a9 9 0 1 1-2.12-9.36L23 10",
+      "search": "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z|M21 21l-4.35-4.35",
+      "zap": "M13 2 4 14h6l-1 8 9-12h-6z",
+      "scissors": "M6 6a3 3 0 1 0 0.01 0z|M6 18a3 3 0 1 0 0.01 0z|M8.5 7.5 20 19|M8.5 16.5 20 5",
+      "press": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z|M12 12h.01",
+      "palette": "M12 3.5a8.5 8.5 0 1 0 8.5 8.5c0-1.1-.9-2-2-2h-1.6a1.8 1.8 0 0 1-1.8-1.8V6.5A3 3 0 0 0 12 3.5Z",
+      "puzzle": "M14 7V4a2 2 0 0 0-4 0v3H7a2 2 0 0 0-2 2v3H2a2 2 0 0 0 0 4h3v3a2 2 0 0 0 2 2h3v-3a2 2 0 0 0 4 0v3h3a2 2 0 0 0 2-2v-3h3a2 2 0 0 0 0-4h-3V9a2 2 0 0 0-2-2z",
+    };
+    const PLUGIN_SYMBOL_GLYPH = {
+      "doc.text.magnifyingglass": "search",
+      "chart.bar.doc.horizontal": "activity",
+      "trash": "del",
+      "stethoscope": "stethoscope",
+      "tablecells.badge.ellipsis": "table",
+      "externaldrive.badge.checkmark": "export",
+      "waveform.path.ecg": "activity",
+      "book.pages": "book",
+      "text.quote": "quote",
+      "rectangle.3.group": "columns",
+      "megaphone": "bell",
+      "doc.on.doc": "copy",
+      "photo.on.rectangle.angled": "image",
+      "clock.arrow.circlepath": "clock",
+      "rectangle.split.2x1": "columns",
+      "calendar.badge.clock": "calendar",
+      "text.book.closed": "book",
+      "person.3": "avatar",
+      "lightbulb": "bulb",
+      "paperplane": "navigation",
+      "bubble.left.and.bubble.right": "message",
+      "square.grid.2x2": "table",
+      "link": "link",
+      "calendar.badge.exclamationmark": "calendar",
+      "newspaper": "file-text",
+      "music.note": "music",
+      "music.note.list": "music",
+      "globe": "globe",
+      "cloud.sun": "cloud",
+      "textformat": "paragraph",
+      "pin": "pin",
+      "calendar": "calendar",
+      "paperclip": "attach",
+      "arrow.triangle.2.circlepath": "redo",
+      "magnifyingglass": "search",
+      "dot.radiowaves.up.forward": "zap",
+      "scissors": "scissors",
+      "cursorarrow.rays": "press",
+      "square.on.square": "copy",
+      "paintpalette": "palette",
+      "rectangle.compress.vertical": "columns",
+      "rectangle.ratio.16.to.9": "image",
+    };
+    const pluginIconHtml = (icon) => {
+      const glyph = PLUGIN_SYMBOL_GLYPH[
+        icon && icon.symbol] || "puzzle";
+      const d = PLUGIN_GLYPHS[glyph];
+      const paths = d.split("|").map((seg) =>
+        `<path d="${seg}"/>`).join("");
+      return `<span class="mn-plugin-icon"
+        aria-hidden="true" style="background:${
+          catDot(icon && icon.tint)}">`
+        + `<svg viewBox="0 0 24 24" fill="none"`
+        + ` stroke="currentColor" stroke-width="2"`
+        + ` stroke-linecap="round"`
+        + ` stroke-linejoin="round">${paths}</svg></span>`;
+    };
     // AI 权限卡：仅配对后出现，调整模式由卡内
     // 调整钮切换（非调整态格只呈状态）；出现
     // 动画只在未配对→配对的首次出现播一次，
@@ -804,15 +900,12 @@
       plugin_config_missing: t.configMissing,
       plugin_config_unavailable: t.configMissing,
     };
+    // 用户文案只认本地化句（批四）：错误码与
+    // 原文只进 Diag，不直显开发术语。
     const errText = (ex) => {
       const code = ex && ex.code;
-      let msg = ERR_TEXT[code]
-        || (ex && ex.message) || String(ex);
-      if (code === "plugin_declaration_rejected"
-          && ex.message && ex.message !== code)
-        msg += "：" + ex.message;
-      return t.failed + ": " + msg
-        + (code ? " (" + code + ")" : "");
+      return t.failed + ": "
+        + (ERR_TEXT[code] || t.errBadPackage);
     };
     document.getElementById("mn-plugin-panel")?.remove();
     const root = document.createElement("div");
@@ -826,44 +919,135 @@
     // 限宽认 --subpage-cap、页眉玻璃控件档、
     // 卡认 glass-content 令牌单源。
     root.style.cssText = "position:fixed;inset:0;z-index:7000;"
-      + "background:var(--primary-bg,#DAE3F0);"
+      + "background:var(--primary-bg);"
       + "overflow:auto;-webkit-overflow-scrolling:touch";
     root.innerHTML = `<style>
       #mn-plugin-panel button{font:inherit;color:inherit;
-        background:var(--glass-control-bg,rgba(255,255,255,.6));
+        background:var(--glass-control-bg);
         backdrop-filter:var(--glass-control-filter);
         -webkit-backdrop-filter:var(--glass-control-filter);
         border:.5px solid var(--glass-control-border,
-          rgba(128,128,128,.35));
+          var(--glass-control-border));
         border-radius:999px;padding:6px 14px;cursor:pointer;
-        min-height:36px;font-weight:600}
+        min-height:44px;font-weight:600}
       #mn-plugin-panel .mn-chrome{display:grid;
         grid-template-columns:46px 1fr 46px;align-items:center;
         position:sticky;z-index:var(--z-sticky,2000);
         top:calc(env(safe-area-inset-top,0px) + 14px);
-        margin-bottom:16px}
+        margin-bottom:var(--set-gap)}
       #mn-plugin-panel .mn-chrome-btn{width:46px;height:46px;
         border-radius:50%;padding:0;display:flex;
         align-items:center;justify-content:center}
       #mn-plugin-panel .mn-title-capsule{justify-self:center;
         min-height:46px;display:flex;align-items:center;
         padding:0 20px;border-radius:999px;
-        background:var(--glass-control-bg,rgba(255,255,255,.6));
+        background:var(--glass-control-bg);
         backdrop-filter:var(--glass-control-filter);
         -webkit-backdrop-filter:var(--glass-control-filter);
         border:.5px solid var(--glass-control-border,
-          rgba(128,128,128,.35));
+          var(--glass-control-border));
         font-size:16px;font-weight:700;white-space:nowrap}
       #mn-plugin-panel .mn-card{
-        background:var(--glass-content-bg,rgba(255,255,255,.6));
+        background:var(--glass-content-bg);
         backdrop-filter:var(--glass-content-filter);
         -webkit-backdrop-filter:var(--glass-content-filter);
         border:.5px solid var(--glass-content-border,
-          rgba(128,128,128,.3));
+          var(--glass-content-border));
         border-radius:var(--radius-28,28px);
-        padding:14px 16px;margin-bottom:12px;
+        padding:14px var(--set-gap);margin-bottom:var(--set-gap);
         box-sizing:border-box}
       #mn-plugin-panel button:disabled{opacity:.45;cursor:default}
+      /* 批四内联迁类：静态样式认令牌单源，
+         动态值（色/宽）才留内联。 */
+      #mn-plugin-panel .mn-note{color:var(--glass-label-color);
+        font-size:13px;line-height:1.55}
+      #mn-plugin-panel .mn-note-sm{color:var(--glass-label-color);
+        font-size:12px;line-height:1.5}
+      #mn-plugin-panel .mn-head{font-weight:700;font-size:15px;
+        margin-bottom:8px}
+      #mn-plugin-panel .mn-row{display:flex;align-items:center;
+        gap:10px}
+      #mn-plugin-panel .mn-row-between{display:flex;
+        align-items:center;justify-content:space-between;gap:10px}
+      #mn-plugin-panel .mn-grow{flex:1;min-width:0}
+      #mn-plugin-panel .mn-title{font-weight:700}
+      #mn-plugin-panel .mn-sub{color:var(--glass-label-color);
+        font-size:12px;margin-top:2px}
+      #mn-plugin-panel .mn-empty{color:var(--glass-label-color);
+        font-size:13px;padding:8px 2px}
+      #mn-plugin-panel .mn-result{white-space:pre-wrap;
+        word-break:break-word;font-size:13px;line-height:1.6}
+      #mn-plugin-panel .mn-enable{display:inline-flex;
+        align-items:center;gap:6px;min-height:44px;
+        min-width:44px;cursor:pointer;font-size:13px}
+      #mn-plugin-panel .mn-enable input{width:20px;height:20px}
+      #mn-plugin-panel .mn-plugin-icon{width:38px;height:38px;
+        border-radius:11px;flex:none;display:flex;
+        align-items:center;justify-content:center;color:var(--color-white)}
+      #mn-plugin-panel .mn-plugin-icon svg{width:22px;height:22px}
+      #mn-plugin-panel .mn-manual-note{color:var(--icon-create);
+        font-size:12px;margin-top:2px}
+      #mn-plugin-panel .mn-hammer{gap:6px;width:auto;
+        border-radius:999px;padding:0 14px;font-size:13px;
+        font-weight:700}
+      #mn-plugin-panel .mn-menu-item{display:flex;width:100%;
+        align-items:center;justify-content:space-between;
+        gap:10px;min-height:44px}
+      #mn-plugin-panel .mn-chip{display:inline-flex;
+        align-items:center;gap:4px;border-radius:999px;
+        padding:2px 9px;font-size:12px;font-weight:600}
+      #mn-plugin-panel .mn-kv{display:flex;
+        justify-content:space-between;gap:12px;padding:5px 0;
+        font-size:13px}
+      #mn-plugin-panel .mn-kv-k{color:var(--glass-label-color)}
+      #mn-plugin-panel .mn-section{margin-top:var(--set-gap)}
+      #mn-plugin-panel .mn-list-row{padding:14px 0}
+      #mn-plugin-panel .mn-list-row.divided{border-bottom:.5px solid var(--border-color)}
+      #mn-plugin-panel .mn-list-main{display:flex;gap:12px;align-items:flex-start}
+      #mn-plugin-panel .mn-list-name{font-weight:600}
+      #mn-plugin-panel .mn-list-desc{font-size:13px;color:var(--glass-label-color)}
+      #mn-plugin-panel .mn-list-meta{font-size:12px;color:var(--glass-label-color)}
+      #mn-plugin-panel .mn-list-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+      #mn-plugin-panel .mn-home-row{width:100%;text-align:left;background:none;border:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;min-height:44px;color:inherit;font:inherit;cursor:pointer;padding:14px 0;display:flex;align-items:center;gap:10px}
+      #mn-plugin-panel .mn-home-row.divided{border-top:.5px solid var(--border-color)}
+      #mn-plugin-panel .mn-home-icon{flex:none;width:28px;display:flex;justify-content:center}
+      #mn-plugin-panel .mn-home-title{font-size:16px}
+      #mn-plugin-panel .mn-update-badge{flex:none;font-size:12px;font-weight:700;color:var(--color-white);background:var(--update-badge-bg);border-radius:999px;padding:4px 10px}
+      #mn-plugin-panel .mn-app-perm{display:block;margin-top:12px;padding:0;border:0;background:none;font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit;min-height:44px}
+      #mn-plugin-panel .mn-app-perm-link{color:var(--color-accent-fg);text-decoration:underline;font-weight:700}
+      #mn-plugin-panel .mn-detail-name{font-weight:700;font-size:17px}
+      #mn-plugin-panel .mn-detail-head{display:flex;gap:12px;align-items:flex-start}
+      #mn-plugin-panel .mn-stepper{flex:none;width:44px;min-width:44px;padding:6px 0}
+      #mn-plugin-panel .mn-config-label{font-weight:600}
+      #mn-plugin-panel .mn-config-row{margin-top:10px}
+      #mn-plugin-panel .mn-config-inline{margin-top:10px;display:flex;gap:12px;align-items:center}
+      #mn-plugin-panel .mn-config-control{display:flex;gap:8px;align-items:center;margin-top:4px}
+      #mn-plugin-panel .mn-flex-input{flex:1;min-width:160px}
+      #mn-plugin-panel .mn-empty-card{padding:16px 0;color:var(--glass-label-color)}
+      #mn-plugin-panel .mn-dim{color:var(--glass-label-color)}
+      #mn-plugin-panel .mn-seg{display:inline-flex;gap:2px;background:var(--fill-hover);border-radius:999px;padding:2px}
+      #mn-plugin-panel .mn-seg-btn{border:0;padding:5px 12px;background:none}
+      #mn-plugin-panel .mn-seg-btn.on{background:var(--color-switch-on);color:var(--color-white);font-weight:700}
+      #mn-plugin-panel .mn-textarea{flex:1;min-width:160px;resize:vertical}
+      #mn-plugin-panel .mn-range{flex:1;min-width:140px;accent-color:var(--color-switch-on)}
+      #mn-plugin-panel .mn-range-out{min-width:44px;text-align:right}
+      #mn-plugin-panel .mn-pair{display:flex;gap:12px;align-items:start}
+      #mn-plugin-panel .mn-action-row{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      #mn-plugin-panel .mn-plain-btn{border:0;background:none;padding:6px 2px;color:var(--color-accent-fg)}
+      #mn-plugin-panel .mn-divider{border-top:.5px solid var(--border-color);margin:14px 0 2px}
+      #mn-plugin-panel .mn-details{margin-top:12px}
+      #mn-plugin-panel .mn-summary{cursor:pointer;font-weight:600}
+      #mn-plugin-panel .mn-config-title{font-weight:600;margin-top:14px}
+      #mn-plugin-panel .mn-save-wrap{margin-top:14px}
+      #mn-plugin-panel .mn-save-btn{width:100%;padding:13px;background:var(--color-switch-on);color:var(--color-white);border:0;font-weight:700}
+      #mn-plugin-panel .mn-chip-row{display:flex;gap:8px;flex-wrap:wrap}
+      #mn-plugin-panel .mn-kv-row{display:flex;gap:12px;padding:8px 0;border-top:.5px solid var(--border-color)}
+      #mn-plugin-panel .mn-kv-val{flex:1;text-align:right}
+      #mn-plugin-panel .mn-perm-row{padding:8px 0}
+      #mn-plugin-panel .mn-perm-row.divided{border-top:.5px solid var(--border-color)}
+      #mn-plugin-panel .mn-perm-tools{color:var(--glass-label-color);margin-top:4px;padding-left:50px}
+      #mn-plugin-panel .mn-cap-slot{position:relative;flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center}
+      #mn-plugin-panel .mn-decl-line{padding:8px 0;border-top:.5px solid var(--border-color);color:var(--color-warning);font-size:12px}
       #mn-plugin-panel input[type=checkbox]{accent-color:var(--color-switch-on)}
       #mn-plugin-panel input[type=url],
       #mn-plugin-panel input[type=text],
@@ -871,10 +1055,10 @@
       #mn-plugin-panel input[type=number],
       #mn-plugin-panel textarea,
       #mn-plugin-panel select{font:inherit;color:inherit;
-        background:var(--glass-control-bg,rgba(255,255,255,.6));
+        background:var(--glass-control-bg);
         border:.5px solid var(--glass-control-border,
-          rgba(128,128,128,.35));
-        border-radius:12px;padding:8px 12px;min-height:40px;
+          var(--glass-control-border));
+        border-radius:12px;padding:8px 12px;min-height:44px;
         box-sizing:border-box}
       /* 配置骨架 switch 控件（layout 声明才
          挂 data-config-control，无 layout 的
@@ -882,13 +1066,13 @@
       #mn-plugin-panel input[data-config-control=switch]{
         appearance:none;-webkit-appearance:none;
         width:44px;height:26px;border-radius:999px;
-        background:rgba(128,128,128,.35);
+        background:var(--glass-control-border);
         position:relative;cursor:pointer;flex:none;
         transition:background .2s ease}
       #mn-plugin-panel input[data-config-control=switch]::before{
         content:"";position:absolute;top:2px;left:2px;
         width:22px;height:22px;border-radius:50%;
-        background:#fff;transition:left .2s ease}
+        background:var(--color-white);transition:left .2s ease}
       #mn-plugin-panel input[data-config-control=switch]:checked{
         background:var(--color-switch-on)}
       #mn-plugin-panel input[data-config-control=switch]:checked::before{
@@ -928,7 +1112,7 @@
         #mn-plugin-panel .mn-cols::before{
           content:"";position:absolute;top:0;bottom:0;
           left:50%;width:1px;margin-left:-.5px;
-          background:var(--border-color,rgba(128,128,128,.35))}}
+          background:var(--border-color,var(--glass-control-border))}}
       /* 弹窗内双列（方案 A）：详情宽档左
          头部·权限、右配置·高级·动作栏，
          归栏认 detailSections column 键，
@@ -975,15 +1159,15 @@
         display:flex;align-items:center;
         justify-content:center;border-radius:50%;
         background:var(--glass-control-bg,
-          rgba(255,255,255,.6));
+          var(--glass-control-bg));
         backdrop-filter:var(--glass-control-filter);
         -webkit-backdrop-filter:
           var(--glass-control-filter);
         border:.5px solid var(--glass-control-border,
-          rgba(128,128,128,.35));
+          var(--glass-control-border));
         color:var(--glass-control-fg,
-          var(--text-main,#1a1a1a));
-        box-shadow:0 3px 10px rgba(0,0,0,.18)}
+          var(--text-main));
+        box-shadow:0 3px 10px var(--glass-shadow-color)}
       /* 无容器查询降级：视口宽派生 472=
          容器432+双侧内距40（旧700谓词退役），
          与容器段同体。 */
@@ -1016,7 +1200,7 @@
           padding-right:calc(max(var(--page-padding-x,20px),
             var(--rail-body-right,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)))}
-        #mn-plugin-panel .mn-chrome{margin-bottom:12px}}
+        #mn-plugin-panel .mn-chrome{margin-bottom:var(--set-gap)}}
       @keyframes mnCapIn{from{opacity:0;
         transform:translateY(8px)}
         to{opacity:1;transform:none}}
@@ -1027,8 +1211,7 @@
       @media (prefers-reduced-motion:reduce){
         #mn-plugin-panel .mn-cap-in{
           animation-name:mnCapFade}}
-      </style><div class="mn-sheet" style="
-      color:var(--text-main,#111)">
+      </style><div class="mn-sheet">
       <div class="mn-chrome">
         <button class="mn-chrome-btn" data-act="close"
           aria-label="${esc(t.close)}"><svg width="20" height="20"
@@ -1038,22 +1221,20 @@
           <path d="M15 5l-7 7 7 7"/></svg></button>
         <strong class="mn-title-capsule"
           data-role="panel-title">${esc(t.title)}</strong>
-        <button class="mn-chrome-btn"
+        <button class="mn-chrome-btn mn-hammer"
           data-act="plugin-page-menu" aria-haspopup="menu"
-          aria-expanded="false" style="display:none;
-          font-weight:var(--font-weight-normal,400)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 0)"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning,#ff9500)" stroke-width="1.5" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></g></svg></button>
+          aria-expanded="false" style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 0)"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning)" stroke-width="1.5" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></g></svg><span data-role="plugin-page-current"></span></button>
         <span data-role="chrome-spacer"></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;
           z-index:5;min-width:168px;padding:6px;
-          background:var(--primary-bg,#fff);
-          border:.5px solid rgba(128,128,128,.35);
+          background:var(--primary-bg,var(--color-white));
+          border:.5px solid var(--glass-control-border);
           border-radius:16px;
-          box-shadow:0 12px 32px rgba(0,0,0,.18)"></div></div>
-      <div data-role="body" style="margin-top:12px">
+          box-shadow:0 12px 32px var(--glass-shadow-color)"></div></div>
+      <div data-role="body">
         ${esc(t.loading)}</div>
-      <pre data-role="result" style="white-space:pre-wrap;
-        font-size:12px"></pre></div>`;
+      <pre data-role="result" class="mn-result"></pre></div>`;
     document.body.appendChild(root);
     const bodyEl = root.querySelector("[data-role=body]");
     const resultEl = root.querySelector("[data-role=result]");
@@ -1094,9 +1275,20 @@
       pageMenuBtn.setAttribute(
         "aria-expanded", "false");
     }
-    pageMenuBtn.setAttribute("aria-label",
-      lt("bridge.plugin_page_menu_aria",
-        t.plugins));
+    const pageCurrentEl = root.querySelector(
+      "[data-role=plugin-page-current]");
+    function syncPageMenuBtn() {
+      const cur = PLUGIN_PAGES.find(
+        ([id]) => id === pluginPage)
+        || PLUGIN_PAGES[0];
+      const label = lt(cur[1], cur[0]);
+      if (pageCurrentEl)
+        pageCurrentEl.textContent = label;
+      pageMenuBtn.setAttribute("aria-label",
+        lt("bridge.plugin_page_menu_aria",
+          t.plugins) + ": " + label);
+    }
+    syncPageMenuBtn();
     pageMenuBtn.onclick = (ev) => {
       ev.stopPropagation();
       const open = pagePanel.style.display
@@ -1104,12 +1296,10 @@
       if (open) { closePageMenu(); return; }
       pagePanel.innerHTML = PLUGIN_PAGES.map(
         ([id, key]) =>
-          `<button role="menuitemradio"
+          `<button role="menuitemradio" class="mn-menu-item"
             aria-checked="${pluginPage === id}"
             data-plugin-page="${id}"
-            style="display:flex;width:100%;
-            justify-content:space-between;
-            border:none;background:none;
+            style="border:none;background:none;
             padding:10px 12px;text-align:left;
             ${pluginPage === id
               ? "font-weight:700" : ""}">
@@ -1125,6 +1315,7 @@
         el.onclick = () => {
           pluginPage = el.dataset.pluginPage;
           closePageMenu();
+          syncPageMenuBtn();
           renderPlugins();
         });
     };
@@ -1239,7 +1430,7 @@
       // 面，secret 只列标签不显值）。
       if (!hideConfig && (m.config || []).length)
         lines.push(t.config + "："
-          + m.config.map((f) => f.label
+          + m.config.map((f) => configLabel(m.id, f)
             + (f.required
               ? "（" + t.configRequired + "）"
               : "")).join("、"));
@@ -1531,7 +1722,7 @@
     const capSvg = (layer, granted) => {
       const [token, d] = CAP_ICONS[layer];
       const color = granted
-        ? token : "var(--text-secondary,#888)";
+        ? token : "var(--text-secondary)";
       const paths = d.split("|").map((seg) =>
         `<path d="${seg}" stroke="${color}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round"`
@@ -1545,7 +1736,7 @@
     const capCheck = (granted) => {
       const green =
         "var(--color-success,var(--icon-safe))";
-      const grey = "var(--text-secondary,#888)";
+      const grey = "var(--text-secondary)";
       return `<svg viewBox="0 0 24 24" width="20" height="20"`
         + ` fill="none" aria-hidden="true" style="flex:none">`
         + (granted
@@ -1556,7 +1747,7 @@
             + ` stroke-opacity="0.85"`
             + ` stroke-width="1.8"/>`)
         + `<path d="M7 12.5 10.5 16 17 8.5"`
-        + ` stroke="${granted ? "#fff" : grey}"`
+        + ` stroke="${granted ? "var(--color-white)" : grey}"`
         + ` stroke-width="2.6" stroke-linecap="round"`
         + ` stroke-linejoin="round"/></svg>`;
     };
@@ -1567,8 +1758,8 @@
     const capExclusion = (layer, granted) => {
       if (layer === "ops") return "";
       const tint = granted
-        ? "var(--glass-label-color,#48494f)"
-        : "var(--text-secondary,#888)";
+        ? "var(--glass-label-color)"
+        : "var(--text-secondary)";
       const glyph = layer === "ui"
         ? `<path d="M12 3 19 5.5V11c0 4.5-3 7.5-7 9.5`
           + `C8 18.5 5 15.5 5 11V5.5Z"/>`
@@ -1578,7 +1769,7 @@
         + `right:-4px;bottom:-4px;width:22px;height:22px;`
         + `border-radius:50%;display:flex;align-items:center;`
         + `justify-content:center;`
-        + `background:var(--glass-control-bg,rgba(127,127,127,.25));`
+        + `background:var(--glass-control-bg);`
         + `backdrop-filter:var(--glass-control-filter);`
         + `-webkit-backdrop-filter:var(--glass-control-filter);`
         + `border:.5px solid var(--glass-control-border);`
@@ -1665,7 +1856,7 @@
           : status === "queued" ? t.opQueued
           : status === "unavailable" ? t.opUnavailable
           : t.opFailed;
-        notes.push(name + ": " + label
+        notes.push(toolLabel(name) + ": " + label
           + (suffix ? " (" + suffix + ")" : ""));
       };
       const snapMemos = (opts.snapshot
@@ -1683,7 +1874,7 @@
             || name === "set_language") {
           const code = op.code || op.language || "";
           if (!LANG_CODES.includes(code)) {
-            notes.push(name + ": " + t.opFailed
+            notes.push(toolLabel(name) + ": " + t.opFailed
               + " (" + code + ")");
           } else if (opts.onApply) {
             forward.push(op);
@@ -1696,7 +1887,7 @@
             || name === "set_toggle") {
           if (op.key !== "diagAutodel"
               || typeof op.value !== "boolean") {
-            notes.push(name + ": " + t.opFailed
+            notes.push(toolLabel(name) + ": " + t.opFailed
               + " (" + (op.key || "") + ")");
           } else if (opts.onApply) {
             forward.push(op);
@@ -1721,12 +1912,12 @@
           const orig = snapMemos.find((m) => m.id === id);
           if (!orig || !orig.deletedAt) {
             restoreMemo(id);
-            notes.push(name + ": " + t.opFailed
+            notes.push(toolLabel(name) + ": " + t.opFailed
               + " (" + id + ")");
           } else if (!confirm(t.confirmDeletePermanent
               + "\n" + (orig.title || id))) {
             restoreMemo(id);
-            notes.push(name + ": " + t.opFailed
+            notes.push(toolLabel(name) + ": " + t.opFailed
               + " (cancelled)");
           } else {
             restoreMemo(id);
@@ -1789,13 +1980,13 @@
       return { memos, forward, notes, receipts };
     }
     const card = (inner, attrs, styleExtra) =>
-      `<div class="mn-card" ${attrs || ""}
-        style="${styleExtra || ""}">${inner}</div>`;
+      `<div class="mn-card" ${attrs || ""}`
+      + (styleExtra ? ` style="${styleExtra}"` : "")
+      + `>${inner}</div>`;
     const note = (s) =>
-      `<div style="font-size:12px;opacity:.65;margin-top:6px">
-        ${esc(s)}</div>`;
+      `<div class="mn-note-sm">${esc(s)}</div>`;
     const head = (s) =>
-      `<div style="font-weight:700;font-size:15px">${esc(s)}</div>`;
+      `<div class="mn-head">${esc(s)}</div>`;
     // 反向互链行（2026-12-28，与 iOS 同句同
     // 键）：AI 权限卡底句内「应用权限」成链
     // （accent+下划线+粗体），点按关面板并派
@@ -1809,16 +2000,11 @@
       const i = line.indexOf(link);
       const inner = i < 0 ? esc(line)
         : esc(line.slice(0, i))
-          + `<span style="color:var(--color-accent-fg);`
-          + `text-decoration:underline;font-weight:700">`
+          + `<span class="mn-app-perm-link">`
           + esc(link) + `</span>`
           + esc(line.slice(i + link.length));
       return `<button type="button" data-act="app-perm"
-        aria-label="${esc(line)}"
-        style="display:block;margin-top:12px;padding:0;
-        border:0;background:none;font:inherit;
-        font-size:12px;text-align:left;cursor:pointer;
-        color:var(--glass-label,inherit);min-height:28px">
+        class="mn-app-perm" aria-label="${esc(line)}">
         ${inner}</button>`;
     };
     // 列表行（2026-12-28 分割线+呼吸感）：
@@ -1827,17 +2013,19 @@
     // 即满卡内宽），末行不加线。
     function row(name, desc, meta, buttons, extra,
         opts) {
-      const line = opts && opts.last ? ""
-        : "border-bottom:.5px solid "
-          + "var(--border-color);";
-      return `<div style="padding:14px 0;${line}">
-        <div style="font-weight:600">${esc(name)}</div>
-        <div style="font-size:13px;opacity:.75">
-          ${esc(desc)}</div>
-        <div style="font-size:12px;opacity:.6">${esc(meta)}</div>
-        <div style="margin-top:8px;display:flex;gap:8px;
-          flex-wrap:wrap;align-items:center">
-          ${buttons}</div>${extra || ""}</div>`;
+      const divided = !(opts && opts.last);
+      return `<div class="mn-list-row${divided
+          ? " divided" : ""}">
+        <div class="mn-list-main">
+          ${(opts && opts.iconHtml) || ""}
+          <div class="mn-grow">
+            <div class="mn-list-name">${esc(name)}</div>
+            <div class="mn-list-desc">${esc(desc)}</div>
+            <div class="mn-list-meta">${esc(meta)}</div>
+          </div>
+        </div>
+        <div class="mn-list-actions">${buttons}</div>
+        ${extra || ""}</div>`;
     }
     // 配置表单（宿主原生渲染：有 configLayout
     // 认骨架分组/行型/控件，无 layout 字段
@@ -1875,6 +2063,41 @@
       global.dispatchEvent(new CustomEvent(
         "moment-weather-config-changed"));
     }
+    // 配置本地化（批四）：不改签名 schema，
+    // 官方件按 plugin id+key 认 lang config.*
+    // 显示名，选项值不变只换显示；声明带
+    // labelI18n/optionsI18n 时优先认声明。
+    const configLabel = (pluginId, s) => {
+      if (s.labelI18n)
+        return s.labelI18n[opts.lang]
+          || s.labelI18n["zh-CN"] || s.label;
+      switch (pluginId + ":" + s.key) {
+        case "app.moment.official.weather:lat":
+          return lt("config.label_lat", s.label);
+        case "app.moment.official.weather:lon":
+          return lt("config.label_lon", s.label);
+        case "app.moment.official.weather:units":
+          return lt("config.label_units", s.label);
+        case "app.moment.official.backup-freshness:last_backup_date":
+          return lt("config.label_last_backup_date",
+            s.label);
+        case "app.moment.official.rss-subscribe:feed_url":
+          return lt("config.label_feed_url", s.label);
+        case "app.moment.official.web-clip:page_url":
+          return lt("config.label_page_url", s.label);
+        default: return s.label;
+      }
+    };
+    const configOptionLabel = (s, o) => {
+      if (s.optionsI18n && s.optionsI18n[o])
+        return s.optionsI18n[o][opts.lang]
+          || s.optionsI18n[o]["zh-CN"] || o;
+      if (o === "摄氏")
+        return lt("config.option_celsius", o);
+      if (o === "华氏")
+        return lt("config.option_fahrenheit", o);
+      return o;
+    };
     function configFormHtml(m) {
       const C = global.MomentPluginConfig;
       const eff = effectiveManifest(m);
@@ -1903,7 +2126,7 @@
           values[s.key] = s.value;
       const fieldHtml = (s, controlKind) => {
         const req = s.required
-          ? ` <span style="opacity:.65">`
+          ? ` <span class="mn-dim">`
             + `${esc(t.configRequired)}</span>`
           : "";
         let control = "";
@@ -1923,7 +2146,7 @@
               placeholder="${esc(s.hasValue
                 ? t.configSet
                 : s.placeholder || t.configUnset)}"
-              style="flex:1;min-width:160px">`
+              class="mn-flex-input">`
             + (s.hasValue
               ? `<button data-config-clear="${esc(s.key)}">`
                 + `${esc(t.configClear)}</button>`
@@ -1947,21 +2170,15 @@
               value="${esc(s.value ?? "")}">`
             + `<div role="radiogroup"
               data-config-segmented="${esc(s.key)}"
-              style="display:inline-flex;gap:2px;
-              background:rgba(128,128,128,.14);
-              border-radius:999px;padding:2px">`
+              class="mn-seg">`
             + s.options.map((o) => {
               const on = o === s.value;
               return `<button type="button"
                 role="radio" aria-checked="${on}"
                 data-config-seg-key="${esc(s.key)}"
                 data-config-seg-value="${esc(o)}"
-                style="border:0;padding:5px 12px;`
-                + (on
-                  ? `background:var(--color-switch-on);`
-                    + `color:#fff;font-weight:700`
-                  : `background:none`)
-                + `">${esc(o)}</button>`;
+                class="mn-seg-btn${on ? " on" : ""}"
+                >${esc(configOptionLabel(s, o))}</button>`;
             }).join("") + `</div>`;
         } else if (s.type === "select") {
           control = `<select
@@ -1970,7 +2187,7 @@
             + s.options.map((o) =>
               `<option value="${esc(o)}"`
               + (o === s.value ? " selected" : "")
-              + `>${esc(o)}</option>`).join("")
+              + `>${esc(configOptionLabel(s, o))}</option>`).join("")
             + `</select>`;
         } else if (s.type === "text"
             && controlKind === "textarea") {
@@ -1980,8 +2197,7 @@
             ${s.placeholder
               ? `placeholder="${esc(s.placeholder)}"`
               : ""}
-            style="flex:1;min-width:160px;`
-            + `resize:vertical">`
+            class="mn-textarea">`
             + `${esc(s.value ?? "")}</textarea>`;
         } else if (s.type === "number"
             && controlKind === "slider"
@@ -1995,11 +2211,9 @@
             data-config-control="slider"
             min="${s.min}" max="${s.max}"
             step="any" value="${cur}"
-            style="flex:1;min-width:140px;
-            accent-color:var(--color-switch-on)">`
+            class="mn-range">`
             + `<span data-config-range-out="`
-            + `${esc(s.key)}" style="min-width:`
-            + `44px;text-align:right">`
+            + `${esc(s.key)}" class="mn-range-out">`
             + `${esc(cur)}</span>`;
         } else {
           // number 与坐标 text 认 decimal 键盘；
@@ -2026,7 +2240,7 @@
               ? `max="${s.max}"` : ""}
             ${ph ? `placeholder="${esc(ph)}"` : ""}
             value="${esc(s.value ?? "")}"
-            style="flex:1;min-width:160px">`;
+            class="mn-flex-input">`;
           if (s.type === "number"
               && controlKind === "stepper")
             control += [-1, 1].map((d) =>
@@ -2034,23 +2248,19 @@
                 data-config-step-key="${esc(s.key)}"
                 data-config-step="${d}"
                 aria-label="${d < 0 ? "−" : "+"}"
-                style="flex:none;width:36px;
-                padding:6px 0">${d < 0
+                class="mn-stepper">${d < 0
                   ? "−" : "+"}</button>`).join("");
         }
         if (s.type === "boolean"
             || s.type === "select")
-          return `<div style="margin-top:10px;`
-            + `display:flex;gap:12px;`
-            + `align-items:center">`
-            + `<div style="font-weight:600;flex:1">`
-            + `${esc(s.label)}${req}</div>`
+          return `<div class="mn-config-inline">`
+            + `<div class="mn-config-label mn-grow">`
+            + `${esc(configLabel(m.id, s))}${req}</div>`
             + control + `</div>`;
-        return `<div style="margin-top:10px">
-          <div style="font-weight:600">`
-          + `${esc(s.label)}${req}</div>
-          <div style="display:flex;gap:8px;
-            align-items:center;margin-top:4px">`
+        return `<div class="mn-config-row">
+          <div class="mn-config-label">`
+          + `${esc(configLabel(m.id, s))}${req}</div>
+          <div class="mn-config-control">`
           + control + `</div></div>`;
       };
       // 骨架行渲染：visibleWhen 初始态认现值
@@ -2064,41 +2274,34 @@
           inner = fieldHtml(s, r.control);
         } else if (r.row === "pair") {
           inner = `<div data-config-pair="1"
-            style="display:flex;`
-            + `gap:12px;align-items:start">`
+            class="mn-pair">`
             + r.fields.map((one) => {
               const s = stateOf.get(one.field);
               return s
-                ? `<div style="flex:1;min-width:0">`
+                ? `<div class="mn-grow">`
                   + fieldHtml(s, one.control)
                   + `</div>` : "";
             }).join("") + `</div>`;
         } else if (r.row === "action") {
           // 动作白名单宿主执行：定位胶囊认
           // action 行出现，无声明不呈现。
-          inner = `<div style="margin-top:10px;`
-            + `display:flex;gap:8px;`
-            + `align-items:center;flex-wrap:wrap">`
+          inner = `<div class="mn-action-row">`
             + `<button type="button"
                 data-config-locate="${esc(m.id)}"
                 data-config-action="${esc(r.action)}"`
             + (r.style === "plain"
-              ? ` style="border:0;background:none;`
-                + `padding:6px 2px;color:`
-                + `var(--color-accent-fg)"` : "")
+              ? ` class="mn-plain-btn"` : "")
             + `>${esc(lt(
                 "weather.use_current_location",
                 "使用当前位置"))}</button>`
             + `<span data-role="config-locate-status"
-                style="font-size:12px;opacity:.75">`
+                class="mn-note-sm">`
             + `</span></div>`;
         } else if (r.row === "note") {
           inner = note(C.layoutPick(
             r.textI18n, r.text, opts.lang));
         } else if (r.row === "divider") {
-          inner = `<div style="border-top:.5px `
-            + `solid var(--border-color);`
-            + `margin:14px 0 2px"></div>`;
+          inner = `<div class="mn-divider"></div>`;
         } else return "";
         if (!r.visibleWhen) return inner;
         const shown = C.evalVisibleWhen(
@@ -2116,14 +2319,12 @@
         const title = C.layoutPick(
           sec.titleI18n, sec.title, opts.lang);
         if (sec.collapsed)
-          return `<details style="margin-top:12px">
-            <summary style="cursor:pointer;
-              font-weight:600">${esc(title
+          return `<details class="mn-details">
+            <summary class="mn-summary">${esc(title
                 || t.config)}</summary>${body}
             </details>`;
         return (title
-          ? `<div style="font-weight:600;`
-            + `margin-top:14px">${esc(title)}</div>`
+          ? `<div class="mn-config-title">${esc(title)}</div>`
           : "") + body;
       };
       const rows = sections
@@ -2134,8 +2335,8 @@
       return `<div data-role="plugin-config"
           data-plugin="${esc(m.id)}"
           data-safety="moment.safety.config"
-          style="margin-top:12px">
-        <div style="font-weight:600">`
+          class="mn-details">
+        <div class="mn-config-label">`
         + `${esc(isWeather
             ? lt("weather.home_title", "首页天气")
             : t.config)}</div>` + rows
@@ -2145,11 +2346,9 @@
               + "单位与密钥后认插件配置。"))
           : "")
         + (hasSecret ? note(t.configSecretNote) : "")
-        + `<div style="margin-top:14px">
+        + `<div class="mn-save-wrap">
             <button data-config-save="${esc(m.id)}"
-              style="width:100%;padding:13px;
-              background:var(--color-switch-on);
-              color:#fff;border:0;font-weight:700">`
+              class="mn-save-btn">`
         + `${esc(t.configSave)}</button></div></div>`;
     }
     // 骨架三期（2026-12-28，双端同键同序）：
@@ -2323,7 +2522,7 @@
           decl, s.cardType, s.host), esc)).join("");
       const warn = (text) =>
         `<div style="font-size:12px;margin-top:10px;
-          color:var(--icon-warn,#ff9500)">
+          color:var(--icon-warn)">
           ${esc(text)}</div>`;
       return card(
         `<div style="display:flex;align-items:center;
@@ -2379,7 +2578,7 @@
             aria-pressed="${isCurrent}"
             style="flex:1;padding:12px;
               background:var(--color-switch-on);
-              color:#fff;border:0;border-radius:999px;
+              color:var(--color-white);border:0;border-radius:999px;
               font-weight:700;opacity:${
                 primaryDisabled ? ".45" : "1"}">
             ${isCurrent ? "✓ " : ""}${esc(lt(
@@ -2510,11 +2709,9 @@
           plugins[installedId].manifest,
           plugins[installedId].source);
       const chip = (text, color) =>
-        `<span style="font-size:12px;font-weight:700;`
-        + `color:${color};background:color-mix(`
-        + `in srgb,${color} 14%,transparent);`
-        + `border-radius:999px;padding:2px 10px">`
-        + `${esc(text)}</span>`;
+        `<span class="mn-chip" style="color:${color};`
+        + `background:color-mix(in srgb,${color} `
+        + `14%,transparent)">${esc(text)}</span>`;
       const modeChip = installedId
         ? chip(lt(manual
             ? "bridge.plugin_manual_run"
@@ -2525,14 +2722,12 @@
         : chip(lt("bridge.plugin_not_installed",
             "未安装"), "var(--text-secondary)");
       const kv = (label, value) =>
-        `<div style="display:flex;gap:12px;`
-        + `padding:8px 0;border-top:.5px solid `
-        + `var(--border-color)">`
-        + `<span style="opacity:.65">${esc(label)}</span>`
-        + `<span style="flex:1;text-align:right">`
+        `<div class="mn-kv-row">`
+        + `<span class="mn-kv-k">${esc(label)}</span>`
+        + `<span class="mn-kv-val">`
         + `${esc(value)}</span></div>`;
       const headerCardHtml = (decl) => card(
-        `<div style="display:flex;gap:8px;flex-wrap:wrap">`
+        `<div class="mn-chip-row">`
         + chip(m.signature ? t.signed : t.unsigned,
             m.signature ? "var(--color-success)"
               : "var(--color-warning)")
@@ -2608,7 +2803,7 @@
                   ? "" : "disabled ")
               + `style="flex:7;padding:13px;`
               + `background:var(--color-switch-on);`
-              + `color:#fff;border:0;border-radius:999px;`
+              + `color:var(--color-white);border:0;border-radius:999px;`
               + `font-weight:700">${esc(t.run)}</button>`
             : ``)
           + `<button data-remove="${esc(installedId)}" `
@@ -3076,8 +3271,10 @@
         "[data-role=chrome-spacer]");
       if (spacer) spacer.style.display =
         view === "plugins" ? "none" : "";
-      if (view === "plugins")
+      if (view === "plugins") {
         applyHammerWeight();
+        syncPageMenuBtn();
+      }
       if (view !== "plugins") closePageMenu();
       if (view === "plugins") renderPlugins();
       else if (view === "advanced") renderAdvanced();
@@ -3113,17 +3310,16 @@
     // 整胶囊不渲染不占位，meta 空不留空注行。
     const HOME_ICONS = {
       plugins: ["var(--icon-plugin)",
-        "M14 7V4a2 2 0 1 0-4 0v3H7a2 2 0 0 0-2 2v3H2a2 2 0 1 0 0 4h3v3a2 2 0 0 0 2 2h3v-3a2 2 0 1 0 4 0v3h3a2 2 0 0 0 2-2v-3h3a2 2 0 1 0 0-4h-3V9a2 2 0 0 0-2-2z"],
+        "M14 7V4a2 2 0 0 0-4 0v3H7a2 2 0 0 0-2 2v3H2a2 2 0 0 0 0 4h3v3a2 2 0 0 0 2 2h3v-3a2 2 0 0 0 4 0v3h3a2 2 0 0 0 2-2v-3h3a2 2 0 0 0 0-4h-3V9a2 2 0 0 0-2-2z"],
       background: ["var(--icon-data)",
-        "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
+        "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z|M12 7v5l3 2"],
       records: ["var(--icon-diag)",
         "M5 3v6a5 5 0 0 0 10 0V3|M5 3H3m2 0h2m8 0h2m-2 0h-2|M10 14v3a5 5 0 0 0 10 0v-1|M20 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"],
     };
     function homeRow(nav, title, meta, badge, icon, divided) {
       const ic = HOME_ICONS[icon];
       const iconHtml = ic
-        ? `<span style="flex:none;width:28px;display:flex;
-            justify-content:center" aria-hidden="true">
+        ? `<span class="mn-home-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="24" height="24"
             fill="none" stroke="${ic[0]}" stroke-width="1.8"
             stroke-linecap="round" stroke-linejoin="round">`
@@ -3132,23 +3328,15 @@
         : "";
       return `<button data-nav="${nav}"`
         + ` data-home-row="${title}"
-            style="width:100%;text-align:left;background:none;
-              border:none;border-radius:0;backdrop-filter:none;
-              -webkit-backdrop-filter:none;min-height:0;
-              color:inherit;font:inherit;cursor:pointer;
-              padding:14px 0;display:flex;align-items:center;gap:10px;
-              ${divided ? "border-top:.5px solid var(--border-color);"
-                : ""}">
+            class="mn-home-row${divided
+              ? " divided" : ""}">
             ${iconHtml}
-            <span style="flex:1;min-width:0">
-            <strong style="font-size:16px">${esc(title)}</strong>
+            <span class="mn-grow">
+            <strong class="mn-home-title">${esc(title)}</strong>
             ${meta ? note(meta) : ""}</span>`
         + (badge
-          ? `<span data-update-badge style="flex:none;
-              font-size:12px;font-weight:700;color:#fff;
-              background:var(--update-badge-bg);
-              border-radius:999px;padding:4px 10px">
-              ${esc(badge)}</span>`
+          ? `<span data-update-badge
+              class="mn-update-badge">${esc(badge)}</span>`
           : "")
         + `<span class="row-chevron" aria-hidden="true">
             <span class="row-chevron-circle"><svg viewBox="0 0 24 24"
@@ -3250,9 +3438,10 @@
                 text-align:left;border-radius:16px;border:0;
                 font:inherit;
                 color:${granted
-                  ? "inherit" : "var(--text-secondary,#888)"};
-                background:var(--glass-content-bg,
-                  rgba(127,127,127,${granted ? ".12" : ".06"}));
+                  ? "inherit" : "var(--text-secondary)"};
+                background:${granted
+                  ? "var(--glass-content-bg)"
+                  : "var(--fill-hover)"};
                 cursor:${adjustable ? "pointer" : "default"};
                 opacity:1">
                 <span style="position:relative;flex:none;
@@ -3491,7 +3680,7 @@
             `${m.version} · ${m.author} · `
               + (enabled ? t.enabled : t.disabled)
               + (m.signature ? "" : " · " + t.unsigned),
-            `<label style="font-size:13px">
+            `<label class="mn-enable">
                <input type="checkbox" data-enable="${esc(id)}"
                  ${enabled ? "checked" : ""}>
                ${esc(enabled ? t.enabled : t.disabled)}</label>
@@ -3503,10 +3692,16 @@
              <button data-remove="${esc(id)}"
                data-safety="moment.safety.install">
                ${esc(t.remove)}</button>`,
-            "", { last: true }));
+            needsManualRun(m, rec.source)
+              ? `<div class="mn-manual-note">`
+                + esc(lt("bridge.plugin_manual_run",
+                    "需手动运行"))
+                + ` · ${esc(t.detail)}</div>` : "",
+            { last: true, iconHtml: pluginIconHtml(
+                (disp && disp.icon) || m.icon) }));
         }).join("") + `</div>`
         : card(`<div data-role="installed-empty"
-            style="padding:16px 0;opacity:.7">
+            class="mn-empty-card">
             ${esc(t.installedEmpty)}</div>`));
       wireInstalledControls(colEl, renderInstalled);
     }
@@ -3857,7 +4052,7 @@
                   String(on));
                 b.style.background = on
                   ? "var(--color-switch-on)" : "none";
-                b.style.color = on ? "#fff" : "";
+                b.style.color = on ? "var(--color-white)" : "";
                 b.style.fontWeight = on
                   ? "700" : "";
               });
@@ -4097,7 +4292,7 @@
         && rec.enabled !== false;
       const up = rec ? updates[id] : null;
       const headActions = rec
-        ? `<label style="font-size:13px">
+        ? `<label class="mn-enable">
              <input type="checkbox" data-enable="${esc(id)}"
                ${enabled ? "checked" : ""}>
              ${esc(enabled ? t.enabled : t.disabled)}</label>
@@ -4109,14 +4304,15 @@
              ${esc(t.install)}</button>`;
       bodyEl.innerHTML =
         `<div class="mn-cap-in" data-role="detail-page">`
-        + card(`<div style="font-weight:700;
-            font-size:17px">${esc(name)}</div>`
-          + (desc ? `<div style="font-size:13px;
-              opacity:.75;margin-top:4px">
+        + card(`<div class="mn-detail-head">`
+          + pluginIconHtml((disp && disp.icon)
+              || m.icon)
+          + `<div class="mn-grow">`
+          + `<div class="mn-detail-name">${esc(name)}</div>`
+          + (desc ? `<div class="mn-list-desc">
               ${esc(desc)}</div>` : "")
-          + `<div style="font-size:12px;opacity:.6;
-              margin-top:4px">${esc(m.version || "")}
-              · ${esc(m.author || "")}</div>`
+          + `<div class="mn-list-meta">${esc(m.version || "")}
+              · ${esc(m.author || "")}</div></div></div>`
           + `<div style="margin-top:10px;display:flex;
               gap:8px;flex-wrap:wrap;
               align-items:center">${headActions}</div>`)
@@ -4580,7 +4776,7 @@
                   border-radius:999px;padding:10px 12px;
                   text-align:left;background:${category
                     === cat
-                    ? "var(--fill-hover-strong,rgba(128,128,128,.18))"
+                    ? "var(--fill-hover-strong)"
                     : "none"}">
                   <span style="width:10px;height:10px;
                     border-radius:50%;flex:none;
@@ -4677,10 +4873,11 @@
               btn + (inst ? "" :
                 `<button data-detail="${esc(p.id)}">
                 ${esc(t.detail)}</button>`),
-              "", { last: true }));
+              "", { last: true,
+                iconHtml: pluginIconHtml(p.icon) }));
           }).join("") + `</div>`
             : card(`<div data-role="store-empty"
-              style="padding:16px 0;opacity:.7">
+              class="mn-empty-card">
               ${esc(t.storeEmpty)}</div>`))
         + other;
       const otherCard = listEl.querySelector(

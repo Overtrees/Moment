@@ -183,6 +183,14 @@
       if (typeof f.placeholder === "string"
           && f.placeholder)
         state.placeholder = f.placeholder;
+      // 本地化显示声明透传（批四，防御性）：
+      // 只供渲染取词，不入签名规范形。
+      if (f.labelI18n
+          && typeof f.labelI18n === "object")
+        state.labelI18n = f.labelI18n;
+      if (f.optionsI18n
+          && typeof f.optionsI18n === "object")
+        state.optionsI18n = f.optionsI18n;
       if (f.type === "select")
         state.options = [...(f.options || [])];
       if (f.type !== "secret")

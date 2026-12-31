@@ -86,9 +86,9 @@ const CONTENT_BLOCKS: [GuideContentGroup; 4] = [
             entry("plugin-permissions", "lock", "guide.s6b_title", "guide.s6b_web_body", "icon-tone-warn"),
             entry("official-plugins", "code", "guide.s6c_title", "guide.s6c_body", "icon-tone-plugin"),
             entry("queue", "clock", "guide.queue_title", "guide.queue_web_body", "icon-tone-data"),
-            entry("shortcuts", "clock", "guide.shortcuts_title", "guide.shortcuts_web_body", "icon-tone-connect"),
-            entry("notify", "clock", "guide.notify_title", "guide.notify_web_body", "icon-tone-connect"),
-            entry("continued", "clock", "guide.continued_title", "guide.continued_web_body", "icon-tone-data"),
+            entry("shortcuts", "zap", "guide.shortcuts_title", "guide.shortcuts_web_body", "icon-tone-connect"),
+            entry("notify", "bell", "guide.notify_title", "guide.notify_web_body", "icon-tone-connect"),
+            entry("continued", "activity", "guide.continued_title", "guide.continued_web_body", "icon-tone-data"),
             entry("offline-shortcuts", "link", "guide.s6d_title", "guide.s6d_web_body", "icon-tone-connect"),
             entry("uidrive-diag", "lock", "guide.s6e_title", "guide.s6e_web_body", "icon-tone-warn"),
         ],
@@ -116,6 +116,68 @@ fn gesture_blocks() -> Vec<GuideContentBlock> {
             tone: color,
         })
         .collect()
+}
+
+/// 指南主题总数（设置行状态文本单源）：
+/// 四组条目 + 手势块。
+pub(crate) const GUIDE_TOPIC_COUNT: usize =
+    CONTENT_BLOCKS[0].blocks.len()
+        + CONTENT_BLOCKS[1].blocks.len()
+        + CONTENT_BLOCKS[2].blocks.len()
+        + CONTENT_BLOCKS[3].blocks.len()
+        + GESTURE_ROWS.len();
+
+/// 搜索高亮分段（批四）：按小写查询切分
+/// 原文，命中段认 .guide-mark；无查询整段。
+/// 切分认字符边界（小写化可能改字节长，
+/// 以 char 逐字比对小写形防切坏 UTF-8）。
+fn highlight_parts(text: &str, q: &str) -> Vec<(String, bool)> {
+    if q.is_empty() {
+        return vec![(text.to_string(), false)];
+    }
+    let lower: Vec<char> = text.to_lowercase().chars().collect();
+    let needle: Vec<char> = q.chars().collect();
+    let chars: Vec<char> = text.chars().collect();
+    if needle.is_empty() || lower.len() != chars.len() {
+        return vec![(text.to_string(), false)];
+    }
+    let mut out: Vec<(String, bool)> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if i + needle.len() <= lower.len()
+            && lower[i..i + needle.len()] == needle[..]
+        {
+            out.push((
+                chars[i..i + needle.len()].iter().collect(),
+                true,
+            ));
+            i += needle.len();
+        } else {
+            let start = i;
+            i += 1;
+            while i < chars.len()
+                && !(i + needle.len() <= lower.len()
+                    && lower[i..i + needle.len()] == needle[..])
+            {
+                i += 1;
+            }
+            out.push((chars[start..i].iter().collect(), false));
+        }
+    }
+    out
+}
+
+#[component]
+fn GuideHighlighted(text: String, query: String) -> Element {
+    rsx! {
+        for (seg, hit) in highlight_parts(&text, &query) {
+            if hit {
+                mark { class: "guide-mark", "{seg}" }
+            } else {
+                span { "{seg}" }
+            }
+        }
+    }
 }
 
 #[component]
@@ -147,6 +209,12 @@ pub(crate) fn GuideView(
                 .to_lowercase()
                 .contains(&q)
     };
+    let hit_count = CONTENT_BLOCKS
+        .iter()
+        .flat_map(|g| g.blocks.iter())
+        .chain(gestures.iter())
+        .filter(|b| matches(b))
+        .count();
     rsx! {
         div { class: "guide-page",
             button {
@@ -166,6 +234,19 @@ pub(crate) fn GuideView(
                         value: "{query()}",
                         oninput: move |e| query.set(e.value()),
                     }
+                    if !q.is_empty() {
+                        div { class: "guide-search-meta",
+                            span { class: "guide-hit-count",
+                                "{i18n::tf(\"guide.search_hits\", &[(\"n\", &hit_count.to_string())])}"
+                            }
+                            button {
+                                class: "guide-clear",
+                                aria_label: "{i18n::t(\"guide.search_clear\")}",
+                                onclick: move |_| query.set(String::new()),
+                                "{i18n::t(\"guide.search_clear\")}"
+                            }
+                        }
+                    }
                 }
                 for (gi, group) in CONTENT_BLOCKS.iter().enumerate() {
                     {
@@ -174,7 +255,7 @@ pub(crate) fn GuideView(
                         if gi == 3 {
                             all.extend(gestures.iter().copied());
                         }
-                        let group_count = all.len();
+                        let group_count = all.iter().filter(|b| matches(b)).count();
                         let visible: Vec<_> = all.iter()
                             .filter(|block| matches(block))
                             .collect();
@@ -203,13 +284,13 @@ pub(crate) fn GuideView(
                                                             div { class: "item-left",
                                                                 if block.kind == "gesture" {
                                                                     div { class: "gesture-name",
-                                                                        "{i18n::t(block.title_key)}"
+                                                                        GuideHighlighted { text: i18n::t(block.title_key), query: q.clone() }
                                                                         span { class: "guide-gesture-marker", "{i18n::t(\"guide.gesture_marker\")}" }
                                                                     }
                                                                 } else {
-                                                                    h3 { class: "gesture-name", "{i18n::t(block.title_key)}" if block.level == "beginner" { span { class: "guide-gesture-marker", "{i18n::t(\"guide.level_beginner\")}" } } }
+                                                                    h3 { class: "gesture-name", GuideHighlighted { text: i18n::t(block.title_key), query: q.clone() } if block.level == "beginner" { span { class: "guide-gesture-marker", "{i18n::t(\"guide.level_beginner\")}" } } }
                                                                 }
-                                                                div { class: "gesture-desc", "{i18n::t(block.body_key)}" }
+                                                                div { class: "gesture-desc", GuideHighlighted { text: i18n::t(block.body_key), query: q.clone() } }
                                                             }
                                                         }
                                                     },
@@ -239,7 +320,16 @@ pub(crate) fn GuideView(
                     // 搜索空态入卡（双列 S+M）：裸文案
                     // 收进 backup-card，宽档收一列宽。
                     div { class: "backup-card guide-empty-card",
-                        div { class: "guide-empty", "{i18n::t(\"guide.no_results\")}" }
+                        div { class: "guide-empty",
+                            "{i18n::t(\"guide.no_results\")}"
+                            div { class: "guide-empty-actions",
+                                button {
+                                    class: "guide-clear",
+                                    onclick: move |_| query.set(String::new()),
+                                    "{i18n::t(\"guide.search_clear\")}"
+                                }
+                            }
+                        }
                     }
                 }
             }

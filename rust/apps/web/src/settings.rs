@@ -387,9 +387,9 @@ pub(crate) const SETTINGS_ROWS: &[SettingsRowDecl] = &[
     srow("data","root","right","recycle","nav","recycle.title","del","diag","recycleMeta","both"),
     srow("data","root","right","lockManage","nav","lock.manage_title","lock","safe","lockStatus","web"),
     srow("data","root","right","storage","status","settings.storage_usage","attach","warn","storage","both"),
-    srow("other","root","right","guide","nav","guide.title","book","create","none","both"),
+    srow("other","root","right","guide","nav","guide.title","book","create","guideTopics","both"),
     srow("other","root","right","version","version","settings.version","info","diag","version","both"),
-    srow("other","root","right","contact","contact","settings.contact","","connect","none","both"),
+    srow("other","root","right","contact","contact","settings.contact","mail","connect","none","both"),
     srow("visualBackground","visual","left","background","segmented","settings.background","eye","create","background","both"),
     srow("visualText","visual","right","textSize","textSize","settings.font_size","","connect","none","both"),
     srow("languageList","language","single","followSystem","choice","lang.follow_system","globe","connect","none","ios"),
@@ -401,11 +401,11 @@ pub(crate) const SETTINGS_ROWS: &[SettingsRowDecl] = &[
         status: "none", platform: "both" },
     SettingsRowDecl { section: "backupActions", page: "backup", column: "left",
         key: "import", kind: "action", title_key: "backup.import_title",
-        meta_key: "backup.import_desc", icon: "import", tone: "diag",
+        meta_key: "backup.import_desc", icon: "import", tone: "data",
         status: "none", platform: "both" },
     SettingsRowDecl { section: "backupActions", page: "backup", column: "left",
         key: "mdImport", kind: "action", title_key: "backup.md_import_title",
-        meta_key: "backup.md_import_desc", icon: "attach", tone: "create",
+        meta_key: "backup.md_import_desc", icon: "attach", tone: "data",
         status: "none", platform: "both" },
     srow("backupHistory","backup","right","history","history","backup.history","","connect","none","both"),
     srow("recycleMain","recycle","single","autopurge","autopurge","recycle.autopurge","","connect","none","both"),
@@ -433,6 +433,9 @@ pub(crate) fn settings_tone_color(tone: &str) -> &'static str {
         "diag" => "var(--icon-diag)",
         "warn" => "var(--icon-warn)",
         "safe" => "var(--icon-safe)",
+        "plugin" => "var(--icon-plugin)",
+        "weather" => "var(--icon-weather)",
+        "danger" => "var(--icon-danger)",
         _ => "var(--icon-connect)",
     }
 }
@@ -560,6 +563,28 @@ pub(crate) fn SettingsView(
     // 根页四卡认 settingsRows 声明表迭代（骨架分期四）：
     // 卡序/行序/标题/图标/分类色/状态源认表，宿主只供
     // 状态真值与动作分发；未知行键跳过留决策行。
+    // 扩展/指南行状态文本（批四参差收敛）：
+    // 扩展认已安装插件真计数（localStorage
+    // moment_web_plugins_v1 键数），指南认
+    // 主题总数；两行不再无状态单行参差。
+    let plugin_n = local_get("moment_web_plugins_v1")
+        .and_then(|raw| {
+            serde_json::from_str::<serde_json::Value>(&raw).ok()
+        })
+        .and_then(|v| v.as_object().map(|o| o.len()))
+        .unwrap_or(0);
+    let extensions_sub = if plugin_n > 0 {
+        i18n::tf(
+            "settings.extensions_installed",
+            &[("n", &plugin_n.to_string())],
+        )
+    } else {
+        i18n::t("settings.extensions_none")
+    };
+    let guide_sub = i18n::tf(
+        "settings.guide_topics",
+        &[("n", &crate::guide::GUIDE_TOPIC_COUNT.to_string())],
+    );
     let status_text = |row: &SettingsRowDecl| -> String {
         match row.status {
             "background" => visual_sub.clone(),
@@ -569,10 +594,16 @@ pub(crate) fn SettingsView(
             "lockStatus" => lock_status.clone(),
             "permSummary" => perm_summary.clone(),
             "storage" => storage_sub.clone(),
+            "bridge" => extensions_sub.clone(),
+            "guideTopics" => guide_sub.clone(),
             _ => String::new(),
         }
     };
-    let mut group_elements: Vec<Element> = Vec::new();
+    // 双列认声明 column（批四）：段归栏认段首
+    // 行 column 字段，左/右栏显式组装，不再
+    // 平衡多列流排；窄档两栏纵序即声明序。
+    let mut left_elements: Vec<Element> = Vec::new();
+    let mut right_elements: Vec<Element> = Vec::new();
     for section in settings_sections("root") {
         let group_class = match section {
             "visual" => "set-group set-g-general",
@@ -615,7 +646,7 @@ pub(crate) fn SettingsView(
                                     div { class: "item-meta",
                                         "{meta}"
                                         if key == "backup" && backup_fresh_stale {
-                                            span { style: "color:var(--color-warning);", " {i18n::t(\"settings.backup_stale_warn\")}" }
+                                            span { class: "backup-stale-inline", " {i18n::t(\"settings.backup_stale_warn\")}" }
                                         }
                                         if key == "recycle" && recycle_n > 0 { " · {recycle_n}" }
                                     }
@@ -641,8 +672,10 @@ pub(crate) fn SettingsView(
                 "version" => {
                     row_elements.push(rsx! {
                         div { class: "about-row",
-                            SetRowIcon { name: icon, color: "var(--text-secondary)" }
-                            div { class: "item-title", "{title}" }
+                            SetRowIcon { name: icon, color }
+                            div { class: "item-left",
+                                div { class: "item-title", "{title}" }
+                            }
                             span { class: "about-val", "{env!(\"MOMENT_VERSION\")}" }
                         }
                     });
@@ -650,21 +683,33 @@ pub(crate) fn SettingsView(
                 "contact" => {
                     row_elements.push(rsx! {
                         div { class: "about-row about-contact",
-                            div { class: "item-title", "{title}" }
-                            span { class: "about-val", style: "font-size:0.85rem;", "overcanopies@gmail.com" }
+                            SetRowIcon { name: icon, color }
+                            div { class: "item-left",
+                                div { class: "item-title", "{title}" }
+                            }
+                            a { class: "about-contact-link",
+                                href: "mailto:overcanopies@gmail.com",
+                                "overcanopies@gmail.com" }
                         }
                     });
                 }
                 _ => settings_note_unknown(row.key, "root"),
             }
         }
-        let gap = section != "other";
-        group_elements.push(rsx! {
+        let column = settings_rows("root", section)
+            .first()
+            .map(|r| r.column)
+            .unwrap_or("left");
+        let group = rsx! {
             div { class: "{group_class}",
                 div { class: "backup-card", {row_elements.into_iter()} }
-                if gap { div { class: "page-gap" } }
             }
-        });
+        };
+        if column == "right" {
+            right_elements.push(group);
+        } else {
+            left_elements.push(group);
+        }
     }
     let content_class = if closing {
         "page-content page-slide-out"
@@ -685,7 +730,10 @@ pub(crate) fn SettingsView(
                 "{i18n::t(\"settings.title\")}"
             }
             div { class: "{content_class} cq",
-                div { class: "set-groups", {group_elements.into_iter()} }
+                div { class: "set-groups",
+                    div { class: "set-col set-col-left", {left_elements.into_iter()} }
+                    div { class: "set-col set-col-right", {right_elements.into_iter()} }
+                }
                 div { class: "settings-footer", "{i18n::t(\"settings.footer\")}" }
             }
             if *lock_manage_open.read() {
@@ -844,6 +892,11 @@ pub(crate) fn PermissionsView(
                 "{i18n::t(\"perm.title\")}"
             }
             div { class: "{content_class} cq",
+                // 宽档双列（批四）：左摘要 hero、右
+                // 请求组；请求组空（全已授）右栏空
+                // 态卡常驻，版式不随状态跳变。
+                div { class: "perm-groups",
+                div { class: "perm-col perm-col-left",
                 div { class: "perm-hero",
                     div { class: "perm-hero-summary", "{summary}" }
                     if link_mid.is_empty() {
@@ -877,8 +930,12 @@ pub(crate) fn PermissionsView(
                         }
                     }
                 }
-                if !requesting.is_empty() {
-                    div { class: "section-header", "{i18n::t(\"perm.group_request\")}" }
+                }
+                div { class: "perm-col perm-col-right",
+                div { class: "section-header section-head-tight", "{i18n::t(\"perm.group_request\")}" }
+                if requesting.is_empty() {
+                    div { class: "backup-card perm-empty-card", "{i18n::t(\"perm.request_none\")}" }
+                } else {
                     div { class: "backup-card",
                         for (idx, (prow, state)) in requesting.iter().enumerate() {
                             if idx > 0 {
@@ -892,6 +949,8 @@ pub(crate) fn PermissionsView(
                             }
                         }
                     }
+                }
+                }
                 }
             }
         }
@@ -919,14 +978,17 @@ pub(crate) fn VisualView(
         }
     });
     // 界面视觉页认 settingsRows 表迭代（骨架分期四）。
-    let mut visual_elements: Vec<Element> = Vec::new();
+    // 双列认声明 column：背景 left、文字
+    // right（批四），窄档纵序不变。
+    let mut visual_left: Vec<Element> = Vec::new();
+    let mut visual_right: Vec<Element> = Vec::new();
     for section in settings_sections("visual") {
         for row in settings_rows("visual", section) {
             let title = i18n::t(row.title_key);
             match row.key {
                 "background" => {
                     let theme_now = theme_now.clone();
-                    visual_elements.push(rsx! {
+                    visual_left.push(rsx! {
                         div { class: "set-group set-g-visual-bg",
                             div { class: "backup-card",
                                 div { class: "set-row list-item-static",
@@ -951,13 +1013,12 @@ pub(crate) fn VisualView(
                                     }
                                 }
                             }
-                            div { class: "page-gap" }
                         }
                     });
                 }
                 "textSize" => {
                     let fs = fs.clone();
-                    visual_elements.push(rsx! {
+                    visual_right.push(rsx! {
                         div { class: "set-group set-g-visual-font",
                             div { class: "backup-card",
                                 div { class: "set-row list-item-static",
@@ -1007,7 +1068,10 @@ pub(crate) fn VisualView(
                 "{i18n::t(\"settings.visual\")}"
             }
             div { class: "{content_class} cq",
-                div { class: "set-groups", {visual_elements.into_iter()} }
+                div { class: "set-groups",
+                    div { class: "set-col set-col-left", {visual_left.into_iter()} }
+                    div { class: "set-col set-col-right", {visual_right.into_iter()} }
+                }
             }
         }
     }
@@ -1255,7 +1319,7 @@ pub(crate) fn BackupView(
                     div {
                         class: "set-row backup-set-row",
                         onclick: move |_| modal.set(Some("export".to_string())),
-                        span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::export_icon_markup()}" }
+                        SetRowIcon { name: row.icon, color: settings_tone_color(row.tone) }
                         div { class: "backup-row-left",
                             div { class: "backup-row-title", "{i18n::t(row.title_key)}" }
                             div { class: "backup-row-desc", "{i18n::t(row.meta_key)}" }
@@ -1266,7 +1330,7 @@ pub(crate) fn BackupView(
                     }
                         } else if row.key == "import" {
                     label { class: "set-row backup-set-row no-border",
-                        span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::import_icon_markup()}" }
+                        SetRowIcon { name: row.icon, color: settings_tone_color(row.tone) }
                         div { class: "backup-row-left",
                             div { class: "backup-row-title", "{i18n::t(row.title_key)}" }
                             div { class: "backup-row-desc", "{i18n::t(row.meta_key)}" }
@@ -1389,7 +1453,7 @@ pub(crate) fn BackupView(
                     }
                         } else if row.key == "mdImport" {
                     label { class: "set-row backup-set-row no-border",
-                        span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::import_icon_markup()}" }
+                        SetRowIcon { name: row.icon, color: settings_tone_color(row.tone) }
                         div { class: "backup-row-left",
                             div { class: "backup-row-title", "{i18n::t(row.title_key)}" }
                             div { class: "backup-row-desc", "{i18n::t(row.meta_key)}" }
@@ -1455,7 +1519,7 @@ pub(crate) fn BackupView(
                 if !history.is_empty() {
                     div { class: "backup-history",
                     div { class: "section-header", "{i18n::t(\"backup.history\")}" }
-                    div { class: "backup-card", style: "padding:2px 0;",
+                    div { class: "backup-card backup-history-card",
                         // 条目形态对齐原版 BackupView 渲染段（审计
                         // S5）：状态色点（成功 success / 失败
                         // danger-bright）+ 标题与类型徽章 + 时间戳
@@ -1471,36 +1535,41 @@ pub(crate) fn BackupView(
                                     _ => i18n::t("backup.kind_export"),
                                 };
                                 let ok = h.get("ok").and_then(|v| v.as_bool()).unwrap_or(true);
-                                let dot = if ok { "var(--color-success)" } else { "var(--color-danger-bright-fg)" };
                                 let title = h.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let detail = h.get("detail").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let at = h.get("at").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let ts = format_history_ts(&at);
                                 let shown = history.len().min(6);
-                                let row_style = format!(
-                                    "display:flex;align-items:center;gap:12px;padding:12px 14px;{}",
-                                    if i + 1 < shown { "border-bottom:0.5px solid var(--border-color);" } else { "" },
-                                );
+                                let row_class = if i + 1 < shown {
+                                    "backup-history-row divided"
+                                } else {
+                                    "backup-history-row"
+                                };
                                 rsx! {
                                     div {
                                         key: "{i}",
-                                        style: "{row_style}",
-                                        span { style: "width:8px;height:8px;border-radius:var(--radius-circle);background:{dot};flex-shrink:0;" }
-                                        div { style: "flex:1;min-width:0;",
-                                            div { style: "font-size:var(--font-14);font-weight:var(--font-weight-bold);display:flex;align-items:center;gap:6px;",
+                                        class: "{row_class}",
+                                        span { class: if ok { "backup-history-dot ok" } else { "backup-history-dot bad" } }
+                                        div { class: "backup-history-main",
+                                            div { class: "backup-history-title",
                                                 span { "{title}" }
-                                                span { style: "font-size:var(--font-9);font-weight:var(--font-weight-bold);padding:1px 6px;border-radius:var(--radius-999);text-transform:uppercase;letter-spacing:0.3px;background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);color:var(--glass-label-color);", "{kind_label}" }
+                                                span { class: "backup-history-kind", "{kind_label}" }
                                             }
-                                            div { style: "font-size:var(--font-12);color:var(--text-secondary);margin-top:2px;display:flex;align-items:center;gap:6px;",
+                                            div { class: "backup-history-meta",
                                                 span { "{ts}" }
                                                 if !detail.is_empty() {
-                                                    span { style: "opacity:0.3;", "·" }
+                                                    span { "·" }
                                                     span { "{detail}" }
                                                 }
                                             }
                                         }
                                     }
                                 }
+                            }
+                        }
+                        if history.len() > 6 {
+                            div { class: "backup-history-more",
+                                "{i18n::tf(\"backup.history_more\", &[(\"shown\", \"6\"), (\"total\", &history.len().to_string())])}"
                             }
                         }
                     }
@@ -2349,13 +2418,19 @@ fn format_history_ts(iso: &str) -> String {
     crate::timeutil::format_local_datetime(&d)
 }
 
-/// 导出文件名（原版 BackupView.js:170）：`此刻备份_<UTC 日期>.zip`，
-/// 日期取 ISO 串前 10 位。同日多次导出原版同名（不做去重，
-/// 浏览器下载层面的重名处理与原版一致）。
+/// 导出文件名（批四本地化）：前缀认五语
+/// backup.export_filename_prefix，日期认
+/// 本地日期（旧 UTC 日期在东八区凌晨差一天
+/// +中文前缀恒定退役）。同日多次同名不去重。
 fn export_filename() -> String {
-    let iso = crate::timeutil::now_iso();
-    let day = iso.get(..10).unwrap_or(&iso);
-    format!("此刻备份_{day}.zip")
+    let d = js_sys::Date::new_0();
+    format!(
+        "{}_{:04}-{:02}-{:02}.zip",
+        i18n::t("backup.export_filename_prefix"),
+        d.get_full_year() as i64,
+        d.get_month() + 1,
+        d.get_date()
+    )
 }
 
 /// 「上次备份」时间格式化（原版 BackupView.js:83-110）：

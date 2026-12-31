@@ -369,8 +369,14 @@ fi
 # guide 条目入 wasm 约 300 B，估算现头总约
 # 8,995,146 B。DIST 基数=估算总-津贴2,365,536
 # +3,000，WASM 不变；下轮 CI 实测再对账。
-DIST_BUDGET=6632610
-WASM_BUDGET=4471052
+# 2026-12-31 批四本地构建实测 dist 总
+# 9,055,718 B、主 wasm 4,517,578 B；增量归因
+# 设置批四 Web 面（指南高亮/双列/插件图标表/
+# 五语新键入 wasm 与 panel），非编译器漂移。
+# DIST 基数=总-津贴2,365,536+3,000，
+# WASM=实测+3,000。
+DIST_BUDGET=6693182
+WASM_BUDGET=4520578
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -2620,10 +2626,11 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # panels.css bold 19→21：独立应用权限页 hero 摘要/互链两处粗体入册（2026-12-30 差项B）
 # editor.css bold 38→39：来源角标胶囊白字粗体一处入册（2026-12-31 胶囊可读性根治）
 # base.css bold 18→19：保存 toast 标题 .saved-toast-title 粗体一处入册（2026-12-31 保存提示改）
+# panels.css bold 21→24、settings.rs bold 2→0：批四历史徽章/指南清除/联系链粗体迁 panels 类（2026-12-31）
 REG = {"styles/base.css": {B: 19, N: 3}, "styles/editor.css": {B: 39},
-       "styles/panels.css": {B: 21, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
+       "styles/panels.css": {B: 24, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
-       "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
+       "src/settings.rs": {}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
 for rel, want in REG.items():
     got = census((web/rel).read_text(encoding="utf-8"))
     if got != want: bad(f"{rel} font-weight 普查 {got} != 登记集 {want}")
@@ -2749,7 +2756,7 @@ ceil = {
     "src/icons.rs": 1,
     "src/list.rs": 10,  # 13->12 标签胶囊迁 .item-tag（线 AJ）；13->10 锁定卡三处静态内联迁 panels .card-meta-text/.lock-meta（2026-12-27 清账，余动态几何）
     "src/main.rs": 11,
-    "src/settings.rs": 19,  # 十二条重构删字号段内联字号迁 panels .seg-font-*，20->19 随笔下调；手势语义色认 .icon-tone-* 类不回抬（2026-12-27）
+    "src/settings.rs": 7,  # 19->7 批四历史行/联系/备份行内联迁 panels 类（2026-12-31）
 }
 for p in sorted(glob.glob(
         os.path.join(web, "src/**/*.rs"), recursive=True)):
@@ -2871,9 +2878,10 @@ for frag in (f"right: var(--rail-btn-right); top: {_len(PAGE_X[0])};",
              # 分隔线只有编辑页需要，设置/诊断/
              # 备份无 column-rule/::before 中线
              # （负对照见下）。
-             # 改判（2026-12-29 W4）：诊断显式 grid 替 columns（§171 详锁），设置平衡多列不变。
-             ".set-groups { columns: 2; column-gap: var(--subpage-gap); }",
-             ".set-groups > * { break-inside: avoid; }",
+             # 改判（2026-12-31 批四）：设置双列认声明 column 显式 grid，平衡 columns 退役。
+             ".set-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
+             ".set-col { min-width: 0; }",
+             ".perm-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
              ".diag-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
              # 备份双列网格拉伸（右栏空洞根治）+ 高级单卡入格
              ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
@@ -7505,7 +7513,7 @@ for n in ("max-width: var(--subpage-cap); margin-inline: auto;",
           f"body:has(.page-content) .editor-fab.left {{ left: max(calc((var(--axis-w) - min(var(--subpage-cap), var(--axis-w))) / 2 + {_axis97}), env(safe-area-inset-left)); }}",
           f"@container (min-width: {_cont2_97})",
           f"@container (min-width: {_contcard97})",
-          "columns: 2; column-gap: var(--subpage-gap);",
+          ".set-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
           ".backup-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: stretch; }",
           ".lang-group { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
           ".guide-grid { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-card-gap);",
@@ -9932,9 +9940,9 @@ if "section-header" in _setspan:
 # 插件/后台任务认 panel mn-cols（容器≥432/视口派生≥472 双
 # 列、窄档单列），空态卡常驻（商店/已安装/
 # 队列/记录空态在位不折叠）。
-# 改判（2026-12-29 W4）：诊断显式 grid（§171），设置 columns 不变。
-for needle in (".set-groups { columns: 2;",
-               ".set-groups > * { break-inside: avoid; }",
+# 改判（2026-12-31 批四）：设置双列认声明 column 显式 grid，平衡 columns 退役。
+for needle in (".set-groups { display: grid;",
+               ".perm-groups { display: grid; grid-template-columns: repeat(2, minmax(var(--subpage-col-min), 1fr)); gap: var(--subpage-gap); align-items: start; }",
                ".diag-groups { display: grid;"):
     if needle not in panels:
         fail.append("设置双列规则缺 " + needle)
@@ -10621,8 +10629,14 @@ if '"hub","connect"' not in web_settings:
 # 行/空态/默认徽章，设置面与 Web 图标集零残留）
 if "puzzlePiece" in settings:
     fail.append("iOS 设置面拼图回潮")
-if '"puzzle"' in web_icons or '"puzzle"' in web_settings:
-    fail.append("Web 拼图残留")
+if '"puzzle"' in web_settings:
+    fail.append("Web 设置面拼图残留")
+# 批四改判：icons.rs puzzle 只供插件图标
+# 渲染对账（panel PLUGIN_GLYPHS/HOME 插件行），
+# 扩展入口仍认 hub 不认 puzzle。
+_panel162 = Path("rust/apps/web/plugin-host/panel.js").read_text(encoding="utf-8")
+if '"puzzle":' not in _panel162 or "pluginIconHtml" not in _panel162:
+    fail.append("插件面 puzzle 字形/渲染缺失")
 if fail:
     print("§162 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §162 扩展枢纽双端同几何+扩展面认枢纽+拼图只归插件零回潮")
@@ -10678,7 +10692,7 @@ if not _srows: fail.append("设置行图标缺失")
 for _nm2,_col in _srows:
     _col=_col.strip()
     if _col=='"var(--text-secondary)"': continue
-    if not (_re.fullmatch(r'"var\(--icon-[a-z]+\)"',_col) or _col in ("row.tone.icon_color()","prow.tone.icon_color()","color")):
+    if not (_re.fullmatch(r'"var\(--icon-[a-z]+\)"',_col) or _col in ("row.tone.icon_color()","prow.tone.icon_color()","color","settings_tone_color(row.tone)")):
         fail.append(f"设置行色源非语义 {_nm2.strip()} {_col}")
 if not any(c.strip() in ("row.tone.icon_color()","prow.tone.icon_color()") for _,c in _srows):
     fail.append("权限行未认 tone 映射")
@@ -11537,6 +11551,158 @@ if fail:
     print("§174 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §174 快照体积门首篇同门/估算+实量双门/MD门/决策行+负对照")
 PYEOF174
+[ $? -ne 0 ] && FAIL=1
+
+echo "§175 Web 设置审计批四细节收敛（2026-12-31：状态参差/行高单令牌、联系邮箱可点、图标语义色认声明表、备份三行同形同色、间距单令牌去叠加、空态双列常驻、指南搜索命中/清除/高亮/clock去重、历史20显6明示、警示单面、插件图标渲染、锤子当前页、手动运行提示、启停热区44、配置本地化、开发术语用户话、导出文件名本地化本地日期、双列认column、语言spinner防并发、页脚极简、JS图标对账icons.rs、panel内联/硬编色棘轮只减）"
+python3 - <<'PYEOF175'
+import json, pathlib, re, sys
+W=pathlib.Path("rust/apps/web")
+def rd(x): return (W/x).read_text()
+base={k:rd(v) for k,v in {
+ "settings":"src/settings.rs","guide":"src/guide.rs","main":"src/main.rs",
+ "icons":"src/icons.rs","panel":"plugin-host/panel.js","config":"plugin-host/config.js",
+ "tokens":"styles/tokens.css","panels":"styles/panels.css","base":"styles/base.css",
+ "editor":"styles/editor.css","splash":"styles/splash.css"}.items()}
+langs={c:json.loads(rd(f"lang/{c}.json")) for c in
+       ["zh-CN","zh-TW","en-US","ja-JP","ko-KR"]}
+index=json.loads(pathlib.Path("bridge/plugins/index.json").read_text())
+def strip_comments(t):
+    t=re.sub(r"/\*.*?\*/","",t,flags=re.S)
+    return "\n".join(l for l in t.splitlines()
+                     if not l.strip().startswith("//"))
+def audit(d):
+    f=[]
+    st,gu,ma,ic,pa,co,to,pn=d["settings"],d["guide"],d["main"],d["icons"],d["panel"],d["config"],d["tokens"],d["panels"]
+    # 状态/行高/联系/tone/备份三行
+    for n in ("settings.extensions_installed","settings.extensions_none",
+              "settings.guide_topics","GUIDE_TOPIC_COUNT",
+              'href: "mailto:overcanopies@gmail.com"',
+              '"contact","contact","settings.contact","mail","connect"',
+              'icon: "export", tone: "data"','icon: "import", tone: "data"',
+              'icon: "attach", tone: "data"',
+              "SetRowIcon { name: row.icon, color: settings_tone_color(row.tone) }",
+              "backup.history_more","backup.export_filename_prefix",
+              "perm.request_none","set-col set-col-left","r.column"):
+        if n not in st: f.append("settings缺 "+n)
+    if "export_icon_markup" in st or "import_icon_markup" in st:
+        f.append("备份行专用图标markup残留")
+    if st.count("SetRowIcon { name: row.icon")<3:
+        f.append("备份三行未同渲染单点")
+    if '"export" => "M12 15V3' not in ic or '"import" => "M12 3v12' not in ic:
+        f.append("export/import方向未分")
+    # 间距单令牌/行高/警示单面/空态双列
+    for n in ("--set-gap:","--set-row-min-h:"):
+        if n not in to: f.append("tokens缺 "+n)
+    for n in ("min-height: var(--set-row-min-h)",".page-gap { height: 0; }",
+              "margin-bottom: var(--set-gap)",".perm-groups { display: grid",
+              ".set-groups { display: grid",".guide-empty-card",
+              ".backup-history-more",".lang-spinner",".perm-empty-card",
+              ".guide-hit-count",".guide-mark"):
+        if n not in pn: f.append("panels缺 "+n)
+    if pn.count(".set-groups { display: grid")<2 or pn.count(".perm-groups { display: grid")<2:
+        f.append("双列容器/降级段未双段同步")
+    if "columns: 2" in pn: f.append("平衡多列残留")
+    warn=re.search(r"\.backup-note\.warn \{([^}]*)\}",pn)
+    if not warn or "warning" in warn.group(1) or "danger" in warn.group(1):
+        f.append("警示三叠未去叠")
+    if "diag-empty-card" not in ma or "diag-groups" not in pn:
+        f.append("诊断空态双列常驻缺失")
+    # 指南搜索/clock去重
+    for n in ("guide.search_hits","guide.search_clear","GuideHighlighted",
+              "hit_count",'entry("queue", "clock"','entry("shortcuts", "zap"',
+              'entry("notify", "bell"','entry("continued", "activity"',
+              "GUIDE_TOPIC_COUNT"):
+        if n not in gu: f.append("guide缺 "+n)
+    if gu.count('"clock"')>1: f.append("指南clock重复")
+    # 历史20显6/导出本地日期
+    if "history.len() > 6" not in st or "take(6)" not in st:
+        f.append("历史显6明示缺失")
+    if "get_full_year" not in st or "此刻备份_" in st:
+        f.append("导出文件名未本地化本地日期")
+    # 语言spinner防并发
+    if "lang-spinner" not in ma or ma.count("busy.read().is_some()")<2:
+        f.append("语言spinner/防并发缺失")
+    # panel: 图标/锤子/热区/配置/术语/间距
+    for n in ("pluginIconHtml(p.icon)","pluginIconHtml(\n                (disp && disp.icon)",
+              "syncPageMenuBtn","plugin-page-current","mn-manual-note",
+              "bridge.plugin_manual_run","class=\"mn-enable\"","mn-stepper",
+              "configLabel(m.id, s)","configOptionLabel(s, o)",
+              "toolLabel(name)","var(--set-gap)","min-height:44px"):
+        if n not in pa: f.append("panel缺 "+n)
+    if 'data-role="body" style=' in pa: f.append("扩展首行间距叠加残留")
+    if "width:36px" in pa: f.append("stepper热区<44")
+    if "labelI18n" not in co or "optionsI18n" not in co:
+        f.append("config本地化透传缺失")
+    # 用户面开发术语零残留（代码标识符除外）
+    for bad in ("#sha256=","sha256 格式","sha256 对账","隔离数据","隔離資料",
+                "待宿主执行","host execution","ホスト実行","호스트 실행",
+                "isolated data","隔離データ","격리 데이터",
+                'notes.push(name + ": "',"(code ?"):
+        if bad in pa: f.append("panel术语残留 "+bad)
+    # JS图标对账icons.rs：CAP/HOME/PLUGIN_GLYPHS路径逐字在icons.rs
+    icon_paths=set(re.findall(r'"[a-z0-9-]+" => "([^"]+)"',ic))
+    js_paths=[]
+    for sec in ("CAP_ICONS","HOME_ICONS","PLUGIN_GLYPHS"):
+        m=re.search(sec+r" = \{(.*?)\n    \};",pa,re.S)
+        if not m: f.append("JS图标表缺 "+sec); continue
+        js_paths += re.findall(r'"(M[^"]+)"',m.group(1))
+    missing=[x for x in js_paths if x not in icon_paths]
+    if missing: f.append(f"JS图标未对账icons.rs {len(missing)}条")
+    # 插件symbol全映射
+    symbols={p["icon"]["symbol"] for p in index["plugins"] if p.get("icon")}
+    mapped=set(re.findall(r'"([a-z0-9.]+)": "[a-z-]+"',
+               re.search(r"PLUGIN_SYMBOL_GLYPH = \{(.*?)\n    \};",pa,re.S).group(1)))
+    if not symbols<=mapped:
+        f.append("插件symbol未全映射 "+",".join(sorted(symbols-mapped)))
+    # 内联/硬编色棘轮（只减不增；splash开屏先于令牌登记豁免2处）
+    if pa.count("style=")>132: f.append(f"panel内联棘轮 {pa.count('style=')}>132")
+    if re.search(r"#[0-9a-fA-F]{3,8}\b",strip_comments(pa)):
+        f.append("panel硬编hex残留")
+    for name in ("base","editor","panels"):
+        if re.search(r"#[0-9a-fA-F]{3,8}\b",strip_comments(d[name])):
+            f.append(name+"硬编hex残留")
+    if len(re.findall(r"#[0-9a-fA-F]{3,8}\b",strip_comments(d["splash"])))>2:
+        f.append("splash豁免超2处")
+    # 五语新键/页脚极简/隔离用户话
+    keys=["settings.extensions_installed","settings.extensions_none",
+          "settings.guide_topics","perm.request_none","backup.history_more",
+          "backup.export_filename_prefix","guide.search_hits","guide.search_clear",
+          "config.label_lat","config.label_lon","config.label_units",
+          "config.option_celsius","config.option_fahrenheit",
+          "config.label_last_backup_date","config.label_feed_url",
+          "config.label_page_url"]
+    for c,pack in langs.items():
+        for k in keys:
+            if k not in pack: f.append(f"{c}缺键{k}")
+        if len(pack.get("settings.footer",""))>8:
+            f.append(c+"页脚未极简")
+        q=pack.get("notice.quarantine","")
+        if any(x in q for x in ("隔离","隔離","quarantin","隔離","격리")):
+            f.append(c+"隔离术语残留")
+    return f
+fail=audit(base)
+def mut(key,old,new,cnt=1):
+    d=dict(base); d[key]=d[key].replace(old,new,cnt); return d
+muts=[mut("panels","min-height: var(--set-row-min-h)","min-height: 48px",99),
+      mut("settings",'href: "mailto:overcanopies@gmail.com"','href: "#"'),
+      mut("settings",'icon: "import", tone: "data"','icon: "import", tone: "diag"'),
+      mut("panels",".page-gap { height: 0; }",".page-gap { height: 12px; }"),
+      mut("guide",'entry("shortcuts", "zap"','entry("shortcuts", "clock"'),
+      mut("panel","pluginIconHtml(p.icon)","catDot(p.icon && p.icon.tint)"),
+      mut("panel","syncPageMenuBtn","syncGone",99),
+      mut("panel",'class="mn-enable"','style="font-size:13px"'),
+      mut("panel","configOptionLabel(s, o)","o",99),
+      mut("main","lang-spinner","lang-static"),
+      mut("settings","backup.history_more","backup.history_gone")]
+# JS图标变异：改一条路径须对账红
+d=dict(base); d["panel"]=d["panel"].replace(
+  '"M13 2 4 14h6l-1 8 9-12h-6z"','"M13 2 4 14h6l-1 8 9-12h-7z"',1); muts.append(d)
+for i,m in enumerate(muts):
+    if not audit(m): fail.append(f"负对照变异{i}未红")
+if fail:
+    print("§175 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §175 设置批四状态/行高/联系/tone/备份同形/间距单令牌/空态双列/指南搜索/历史明示/警示单面/插件图标/锤子当前页/热区44/配置本地化/术语用户话/导出本地化/双列column/spinner防并发/页脚极简/JS图标对账/内联硬编棘轮+负对照")
+PYEOF175
 [ $? -ne 0 ] && FAIL=1
 
 echo "---"
