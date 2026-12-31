@@ -284,19 +284,31 @@ enum CardStyleSelection {
     static let key =
         "moment.cardStyle.selectedPluginId.v1"
 
-    /// 生效样式 id：选择为空/已卸载/已停用/声明
-    /// 失效恒回 nil（默认骨架）。纯派生不写回存储：
-    /// 停用回落、重新启用自动恢复所选样式。
-    static func effectiveId(
+    /// 生效样式单点：只认选择键所指且已装、
+    /// 启用、声明有效的件；仅安装不生效（多件
+    /// 已装未选恒默认骨架，详情提示/正文解释器/
+    /// 导出三面同认此派生，不得各认首个启用件）。
+    /// 选择为空/已卸载/已停用/声明失效恒回 nil
+    /// （默认骨架）。纯派生不写回存储：停用回落、
+    /// 重新启用自动恢复所选样式。
+    static func effectiveOption(
         selected: String?,
         options: [CardStyleOption]
-    ) -> String? {
+    ) -> CardStyleOption? {
         guard let selected, !selected.isEmpty,
               let hit = options.first(
                   where: { $0.id == selected }),
               hit.enabled
         else { return nil }
-        return hit.id
+        return hit
+    }
+
+    static func effectiveId(
+        selected: String?,
+        options: [CardStyleOption]
+    ) -> String? {
+        effectiveOption(selected: selected,
+                        options: options)?.id
     }
 
     /// 选择在位但未生效（停用/卸载）= 回落提示态；

@@ -288,14 +288,20 @@ enum ExportBlocks {
     }
 
     /// cardLayout 声明供数（二期导出认声明）：
-    /// 已装启用插件 manifest.cardLayout 原文
-    /// 数组串（启用序，core 首个非默认生效）；
-    /// 无声明回 "[]"（默认骨架逐字不变）。
+    /// 只供选择键所指实际生效件的 manifest
+    /// .cardLayout 原文（与详情提示/正文同认
+    /// CardStyleStore.effectiveInstalled，仅
+    /// 安装未选不进导出）；无生效件回 "[]"
+    /// （默认骨架逐字不变）。
     static func cardLayoutsJSON() -> String {
-        let raws: [Any] = BridgePluginStore.shared
-            .installed
-            .filter { $0.enabled }
-            .compactMap { $0.package.manifest.cardLayoutRaw }
+        let raws: [Any] = CardStyleStore.shared
+            .effectiveInstalled(
+                installed: BridgePluginStore
+                    .shared.installed)
+            .flatMap {
+                $0.package.manifest.cardLayoutRaw
+            }
+            .map { [$0] } ?? []
         guard !raws.isEmpty,
               let data = try? JSONSerialization
                 .data(withJSONObject: raws),

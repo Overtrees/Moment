@@ -10,8 +10,8 @@ mod attach;
 mod backup;
 mod blobio;
 mod blocks;
-// 二期域名族解析单点，卡面消费接线随一期
-// 解释器汇合（docs/CARD-LAYOUT-HOSTS.md）。
+// 卡片样式生效单点（选择键所指件，正文/导出
+// 同认）+ 二期域名族解析（docs/CARD-LAYOUT-HOSTS.md）。
 #[allow(dead_code)]
 mod card_layout_hosts;
 mod diag;

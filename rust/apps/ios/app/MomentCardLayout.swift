@@ -93,22 +93,24 @@ enum CardLayoutSchema {
         return .default
     }
 
-    /// 已装启用插件中首个声明 cardLayout 者生效
-    /// （启用序；选择设置面二期，冲突优先序同此）。
+    /// 实际生效声明单点：只认选择键所指件
+    /// （CardStyleStore.effectiveInstalled，与
+    /// 详情提示同派生）；仅安装多件未选恒默认
+    /// 骨架，所选件不命中本卡亦回默认、不落到
+    /// 其他已装件。
     @MainActor
     static func active(
         cardType: String, host: String
     ) -> CardLayoutTokens {
-        for item in BridgePluginStore.shared.installed
-        where item.enabled {
-            if let raw = item.package.manifest
-                .cardLayoutRaw {
-                let t = resolve(raw: raw,
-                                cardType: cardType,
-                                host: host)
-                if t != .default { return t }
-            }
-        }
-        return .default
+        guard let item = CardStyleStore.shared
+            .effectiveInstalled(
+                installed: BridgePluginStore
+                    .shared.installed),
+              let raw = item.package.manifest
+                .cardLayoutRaw
+        else { return .default }
+        return resolve(raw: raw,
+                       cardType: cardType,
+                       host: host)
     }
 }

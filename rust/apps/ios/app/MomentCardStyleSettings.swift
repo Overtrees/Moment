@@ -65,6 +65,21 @@ final class CardStyleStore: ObservableObject {
                     .iconTint)
         }
     }
+
+    /// 实际生效件单点（详情提示/正文/导出同认）：
+    /// 只认选择键所指件，仅安装不生效；未选/
+    /// 停用/卸载/声明失效回 nil=默认骨架。
+    func effectiveInstalled(
+        installed: [BridgePluginInstalled]
+    ) -> BridgePluginInstalled? {
+        guard let id = CardStyleSelection
+            .effectiveId(
+                selected: selectedId,
+                options: Self.options(
+                    installed: installed))
+        else { return nil }
+        return installed.first { $0.id == id }
+    }
 }
 
 /// 详情面对比派生（主人门/预览目标）。

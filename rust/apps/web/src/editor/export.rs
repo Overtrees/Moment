@@ -1077,55 +1077,32 @@ fn export_img_html(
     }
 }
 
-/// cardLayout 声明供数（二期导出认声明）：已装
-/// 启用插件 manifest.cardLayout 原文数组串，
-/// 真源 localStorage `moment_web_plugins_v1`
-/// （plugin-host/host.js LS_PLUGINS 同键同形
-/// {manifest,enabled}）；按插件 id 序确定性
-/// 排列（选择设置面二期他线、冲突优先序同
-/// core 首个非默认生效）；缺失/坏账回 "[]"
-/// （默认骨架逐字不变）。纯函数抽取供锁测。
-fn card_layouts_from_installed(installed_json: &str) -> String {
-    let Ok(Value::Object(map)) =
-        serde_json::from_str::<Value>(installed_json)
-    else {
-        return "[]".to_string();
-    };
-    let mut ids: Vec<&String> = map.keys().collect();
-    ids.sort();
-    let layouts: Vec<Value> = ids
-        .into_iter()
-        .filter_map(|id| map.get(id))
-        .filter(|e| {
-            e.get("enabled").and_then(Value::as_bool) != Some(false)
-        })
-        .filter_map(|e| {
-            e.get("manifest")
-                .and_then(|m| m.get("cardLayout"))
-                .cloned()
-        })
-        .collect();
-    Value::Array(layouts).to_string()
+/// cardLayout 声明供数（二期导出认声明）：只供
+/// 选择键所指实际生效件（card_layout_hosts
+/// effective_declaration 单点，与详情提示/正文
+/// 同认；仅安装多件未选不进导出）；无生效件
+/// 回 "[]"（默认骨架逐字不变）。纯函数供锁测。
+fn card_layouts_from_installed(
+    installed_json: &str,
+    selected: Option<&str>,
+) -> String {
+    match crate::card_layout_hosts::
+        effective_declaration(installed_json, selected)
+    {
+        Some(raw) => Value::Array(vec![raw]).to_string(),
+        None => "[]".to_string(),
+    }
 }
 
 fn active_card_layouts_json() -> String {
-    // 宿主 localStorage 只在 wasm 面存在：原生
-    // cargo test 走此纯导出链时 web_sys::window
-    // 触 js-sys imported statics 必 panic 并毒化
-    // LazyCell 连带同进程后续卡测（CI f492 两红
-    // 根因）。非 wasm 回默认骨架，与缺失/坏账同形。
-    #[cfg(not(target_arch = "wasm32"))]
+    // 存储面认 card_layout_hosts 单点（非 wasm
+    // 回 None，与缺失/坏账同形，不触 js-sys）。
+    match crate::card_layout_hosts::
+        effective_declaration_from_storage()
     {
-        return "[]".to_string();
+        Some(raw) => Value::Array(vec![raw]).to_string(),
+        None => "[]".to_string(),
     }
-    #[cfg(target_arch = "wasm32")]
-    web_sys::window()
-        .and_then(|w| w.local_storage().ok().flatten())
-        .and_then(|st| {
-            st.get_item("moment_web_plugins_v1").ok().flatten()
-        })
-        .map(|s| card_layouts_from_installed(&s))
-        .unwrap_or_else(|| "[]".to_string())
 }
 
 /// 链接/音乐卡（下沉 A：模板与统一判定单源
@@ -1897,22 +1874,37 @@ pub(crate) fn time_label(ms: i64) -> String {
 
 #[cfg(test)]
 mod tests {
-    /// cardLayout 导出供数：启用插件声明按 id
-    /// 序抽取，停用/无声明/坏账不入（负对照）。
+    /// cardLayout 导出供数：只供选择键所指生效
+    /// 件；多件已装启用未选/停用/坏账不入
+    /// （负对照：旧全启用件供数形态必红）。
     #[test]
     fn card_layouts_from_installed_extracts_enabled() {
         use super::card_layouts_from_installed;
         let installed = r#"{
-          "b.style":{"enabled":true,"manifest":{"cardLayout":{"version":1,"variants":[{"layout":"row"}]}}},
-          "a.off":{"enabled":false,"manifest":{"cardLayout":{"version":1,"variants":[{"layout":"compact"}]}}},
+          "b.style":{"enabled":true,"manifest":{"id":"b.style","cardLayout":{"version":1,"variants":[{"layout":"row"}]}}},
+          "a.off":{"enabled":false,"manifest":{"id":"a.off","cardLayout":{"version":1,"variants":[{"layout":"compact"}]}}},
           "c.plain":{"enabled":true,"manifest":{"id":"c.plain"}}
         }"#;
         assert_eq!(
-            card_layouts_from_installed(installed),
+            card_layouts_from_installed(
+                installed, Some("b.style")),
             r#"[{"variants":[{"layout":"row"}],"version":1}]"#
         );
-        assert_eq!(card_layouts_from_installed("not json"), "[]");
-        assert_eq!(card_layouts_from_installed("{}"), "[]");
+        assert_eq!(
+            card_layouts_from_installed(installed, None),
+            "[]");
+        assert_eq!(
+            card_layouts_from_installed(
+                installed, Some("a.off")),
+            "[]");
+        assert_eq!(
+            card_layouts_from_installed(
+                "not json", Some("b.style")),
+            "[]");
+        assert_eq!(
+            card_layouts_from_installed(
+                "{}", Some("b.style")),
+            "[]");
     }
 
     /// E-16：快照缺失时 block_html 兜底四臂 + callout

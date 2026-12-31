@@ -16,6 +16,112 @@ use serde_json::Value;
 
 pub const MAX_VARIANTS: usize = 16;
 
+/// 样式选择键单源（与 iOS CardStyleSelection.key /
+/// Web card-style.js SELECTION_KEY 逐字同值）。
+pub const SELECTION_KEY: &str =
+    "moment.cardStyle.selectedPluginId.v1";
+/// 已装插件账键（plugin-host/host.js LS_PLUGINS 同键）。
+pub const INSTALLED_KEY: &str = "moment_web_plugins_v1";
+
+/// 声明有效性（与详情 optionsFromInstalled 同判）：
+/// version=1、variants 1..=16 且逐条为对象。
+fn declaration_valid(raw: &Value) -> bool {
+    raw.get("version").and_then(Value::as_f64)
+        == Some(1.0)
+        && raw.get("variants")
+            .and_then(Value::as_array)
+            .is_some_and(|v| {
+                !v.is_empty()
+                    && v.len() <= MAX_VARIANTS
+                    && v.iter().all(Value::is_object)
+            })
+}
+
+/// 实际生效声明单点：只认选择键所指且已装、启用、
+/// 声明有效的件；仅安装多件未选恒 None（默认骨架）。
+/// 详情提示（card-style.js effectiveId）/正文/导出
+/// 三面同认此口径，不得各认首个启用件。installed
+/// 为 moment_web_plugins_v1 原文（{id:{enabled?,
+/// manifest:{id,cardLayout}}}），坏账回 None。
+pub fn effective_declaration(
+    installed_json: &str,
+    selected: Option<&str>,
+) -> Option<Value> {
+    let selected = selected.filter(|s| !s.is_empty())?;
+    let map = serde_json::from_str::<Value>(installed_json)
+        .ok()?;
+    let map = map.as_object()?;
+    let mut ids: Vec<&String> = map.keys().collect();
+    ids.sort();
+    for id in ids {
+        let rec = &map[id];
+        if rec.get("enabled").and_then(Value::as_bool)
+            == Some(false)
+        {
+            continue;
+        }
+        let Some(manifest) = rec.get("manifest")
+        else { continue };
+        if manifest.get("id").and_then(Value::as_str)
+            != Some(selected)
+        {
+            continue;
+        }
+        let Some(raw) = manifest.get("cardLayout")
+        else { return None };
+        return declaration_valid(raw)
+            .then(|| raw.clone());
+    }
+    None
+}
+
+/// 宿主存储面生效声明（正文/导出共用）：读已装账
+/// 与选择键，认 effective_declaration 单点；结果
+/// 按两账原文缓存，账变即重派生。非 wasm 回 None
+/// （原生单测不触 js-sys，与导出链同口径）。
+pub fn effective_declaration_from_storage()
+    -> Option<Value>
+{
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        None
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        use std::cell::RefCell;
+        thread_local! {
+            static CACHE: RefCell<Option<(
+                String, String, Option<Value>)>> =
+                const { RefCell::new(None) };
+        }
+        let storage = web_sys::window()
+            .and_then(|w| {
+                w.local_storage().ok().flatten()
+            })?;
+        let installed = storage
+            .get_item(INSTALLED_KEY).ok().flatten()
+            .unwrap_or_default();
+        let selected = storage
+            .get_item(SELECTION_KEY).ok().flatten()
+            .unwrap_or_default();
+        CACHE.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            if let Some((i, s, hit)) = &*cache {
+                if *i == installed && *s == selected {
+                    return hit.clone();
+                }
+            }
+            let hit = effective_declaration(
+                &installed,
+                (!selected.is_empty())
+                    .then_some(selected.as_str()));
+            *cache = Some((installed, selected,
+                           hit.clone()));
+            hit
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CardLayoutTokens {
     pub layout: &'static str,
@@ -342,5 +448,48 @@ mod tests {
                  "layout": "row"}]}})];
         assert!(resolve(&bad, "musicCard", None,
             Some("y.qq.com")).is_none());
+    }
+
+    #[test]
+    fn effective_only_selected() {
+        // 多件已装启用未选恒默认（负对照：旧
+        // 首个启用件生效形态必在此红）；选谁
+        // 生效谁，停用/卸载/坏声明回默认。
+        let installed = r#"{
+          "a.style":{"enabled":true,"manifest":{
+            "id":"a.style","cardLayout":
+            {"version":1,"variants":[
+              {"layout":"row"}]}}},
+          "b.style":{"enabled":true,"manifest":{
+            "id":"b.style","cardLayout":
+            {"version":1,"variants":[
+              {"layout":"compact"}]}}},
+          "c.off":{"enabled":false,"manifest":{
+            "id":"c.off","cardLayout":
+            {"version":1,"variants":[
+              {"layout":"overlay"}]}}},
+          "d.bad":{"enabled":true,"manifest":{
+            "id":"d.bad","cardLayout":
+            {"version":99,"variants":[
+              {"layout":"row"}]}}}
+        }"#;
+        assert_eq!(effective_declaration(
+            installed, None), None);
+        assert_eq!(effective_declaration(
+            installed, Some("")), None);
+        let hit = effective_declaration(
+            installed, Some("b.style")).unwrap();
+        assert_eq!(hit["variants"][0]["layout"],
+                   "compact");
+        assert_eq!(effective_declaration(
+            installed, Some("c.off")), None);
+        assert_eq!(effective_declaration(
+            installed, Some("d.bad")), None);
+        assert_eq!(effective_declaration(
+            installed, Some("gone")), None);
+        assert_eq!(effective_declaration(
+            "not json", Some("a.style")), None);
+        assert_eq!(SELECTION_KEY,
+            "moment.cardStyle.selectedPluginId.v1");
     }
 }

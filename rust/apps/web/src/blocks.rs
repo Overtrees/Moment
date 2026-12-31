@@ -243,6 +243,24 @@ pub fn card_text_lines(title: &str, subtitle: &str, source: &str) -> (String, St
     (shown_sub, shown_source)
 }
 
+/// 卡片样式令牌类（正文面）：只认选择键所指实际
+/// 生效声明（card_layout_hosts 单点，与详情提示/
+/// 导出同认；仅安装未选回空串默认骨架），令牌
+/// 解析认 core 单点、类名认 editor.css 变体段。
+fn card_style_classes(card_type: &str, url: &str)
+    -> String
+{
+    let Some(raw) = crate::card_layout_hosts::
+        effective_declaration_from_storage()
+    else {
+        return String::new();
+    };
+    moment_core::resolve_card_layout(
+        &raw, card_type,
+        &moment_core::card_layout_host(url))
+        .classes()
+}
+
 /// 封面图（音乐/链接卡共用）：alt 认卡标题（无障碍/
 /// 破图占位有文），加载失败整块撤下不留破图框（审计
 /// 缺格：旧形态 img 无 alt/onerror，封面 404 留裂图）。
@@ -1453,11 +1471,13 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                         }
                     }
                 };
+                let style_classes =
+                    card_style_classes("musicCard", &url);
                 if safe_url.is_empty() {
-                    rsx! { div { class: if subtitle.is_empty() { "link-card-block lkc-nosubtitle" } else { "link-card-block" }, {inner} } }
+                    rsx! { div { class: format!("link-card-block{}{}", if subtitle.is_empty() { " lkc-nosubtitle" } else { "" }, style_classes), {inner} } }
                 } else {
                     rsx! {
-                        a { class: if subtitle.is_empty() { "link-card-block music-card-link lkc-nosubtitle" } else { "link-card-block music-card-link" }, href: "{safe_url}", target: "_blank", rel: "noreferrer",
+                        a { class: format!("link-card-block music-card-link{}{}", if subtitle.is_empty() { " lkc-nosubtitle" } else { "" }, style_classes), href: "{safe_url}", target: "_blank", rel: "noreferrer",
                             {inner}
                         }
                     }
@@ -1712,7 +1732,9 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                         }
                     }
                 };
-                rsx! { div { class: if subtitle.is_empty() || is_bilibili { "link-card-block lkc-nosubtitle" } else { "link-card-block" }, "data-url": "{safe_url}", {inner} } }
+                let style_classes =
+                    card_style_classes("link-card", &url);
+                rsx! { div { class: format!("link-card-block{}{}", if subtitle.is_empty() || is_bilibili { " lkc-nosubtitle" } else { "" }, style_classes), "data-url": "{safe_url}", {inner} } }
             }
         }
         "imgTextCard" => {

@@ -504,13 +504,13 @@ ck(html.includes("card-cover-music.jpg")
   && html.includes("mn-card-cover"),
   "preview landscape photo");
 // 玻璃圆徽章几何：row 小封面左下 28 与
-// 来源角标右上 inset6 错开，top 大封面
+// 来源角标右上 inset4 错开，top 大封面
 // 左上 clamp 直径与角标 inset8 对角
 const htmlRow = CS.previewHtml(CS.SAMPLES[0],
   {...CS.FALLBACK, layout:"row", source:"badge"}, esc);
 ck(htmlRow.includes("mn-card-cover-disc")
   && htmlRow.includes("left:5px;bottom:5px;width:28px")
-  && htmlRow.includes("top:6px;right:6px")
+  && htmlRow.includes("top:4px;right:4px")
   && !htmlRow.includes("♪"),
   "row cover glass disc");
 const htmlTop = CS.previewHtml(CS.SAMPLES[1],
