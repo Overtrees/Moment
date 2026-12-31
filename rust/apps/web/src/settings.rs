@@ -293,6 +293,8 @@ fn perm_state_label(state: &str) -> String {
         "granted" => "perm.status_on",
         "denied" => "perm.status_off_word",
         "unavailable" => "perm.status_unavailable_word",
+        // 定位异步现读未回显检查中，不闪未请求。
+        "unknown" => "perm.status_checking",
         _ => "perm.status_not_requested",
     })
 }
@@ -307,6 +309,11 @@ fn perm_summary_text<'a>(
 ) -> String {
     let (ok, total, denied) =
         permissions::summary_counts(states);
+    if total == 0 {
+        // 全部真值未回（unknown 不入分母）：
+        // 摘要显检查中，不造 0/0 假计数。
+        return i18n::t("perm.status_checking");
+    }
     if denied > 0 {
         i18n::tf(
             "perm.summary_denied",
@@ -517,10 +524,11 @@ pub(crate) fn SettingsView(
         [notif_state.read().as_str(), geo_state.read().as_str()]
             .into_iter(),
     );
-    // 存储占用（数据卡）：笔记载荷 JSON 字节
-    // 合计 + 篇数；附件 IDB 字节不在设置页同
-    // 步读（回收页占用认异步尺寸单源）。
-    let storage_bytes: usize = data
+    // 存储占用（数据卡，与 iOS 同口径）：笔记
+    // 载荷 JSON 字节 + 附件 IDB 实占字节 + 篇
+    // 数，文案明示含附件。附件尺寸异步现读，
+    // 未落定显占位不拿笔记单项冒充总量。
+    let memo_bytes: usize = data
         .read()
         .memos
         .iter()
@@ -530,8 +538,26 @@ pub(crate) fn SettingsView(
                 .unwrap_or(0)
         })
         .sum();
-    let storage_size =
-        moment_core::format_bytes(storage_bytes as u64);
+    let mut attachment_bytes = use_signal(|| Option::<usize>::None);
+    use_hook(move || {
+        spawn(async move {
+            let mut total = 0usize;
+            for fid in crate::persist::attachment_ids().await {
+                if let Some(n) =
+                    crate::persist::attachment_size(&fid).await
+                {
+                    total += n;
+                }
+            }
+            attachment_bytes.set(Some(total));
+        });
+    });
+    let storage_size = match *attachment_bytes.read() {
+        Some(att) => moment_core::format_bytes(
+            (memo_bytes + att) as u64,
+        ),
+        None => "…".to_string(),
+    };
     let storage_n = data.read().memos.len().to_string();
     let storage_sub = i18n::tf(
         "settings.storage_usage_sub",
@@ -708,10 +734,19 @@ fn PermStateRow(
     actionable: bool,
     on_request: EventHandler<&'static str>,
 ) -> Element {
-    let note = i18n::t(if state == "denied" {
-        prow.consequence_key
-    } else {
-        prow.note_key
+    // 行注认真状态：已拒绝换 Web 口径后果句
+    // （浏览器站点设置，不说去系统设置——Web
+    // 无此入口）；不可用明说此浏览器不支持；
+    // 检查中/未请求/已开启显用途注。
+    let note = i18n::t(match state.as_str() {
+        "denied" => match prow.id {
+            "notifications" => {
+                "perm.consequence_notifications_web"
+            }
+            _ => "perm.consequence_location_web",
+        },
+        "unavailable" => "perm.note_unavailable_web",
+        _ => prow.note_key,
     });
     let label = perm_state_label(&state);
     let state_class = match state.as_str() {
@@ -887,7 +922,10 @@ pub(crate) fn PermissionsView(
                             PermStateRow {
                                 prow: *prow,
                                 state: state.clone(),
-                                actionable: true,
+                                // 只有未请求可点弹授权；
+                                // 拒绝/不可用/检查中整行
+                                // 静态不假可点。
+                                actionable: permissions::is_actionable(state),
                                 on_request,
                             }
                         }

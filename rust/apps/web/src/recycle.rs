@@ -581,6 +581,7 @@ fn RecycleCard(
     manifest: Signal<String>,
     gen: Signal<u32>,
     on_toggle: EventHandler<String>,
+    on_single: EventHandler<String>,
 ) -> Element {
     let mid = memo.id.to_string();
     let pinned = memo.pinned.unwrap_or(false);
@@ -634,14 +635,20 @@ fn RecycleCard(
         div {
             class: "{wrap_cls}",
             key: "{mid}",
-            role: if selecting { "button" } else { "group" },
+            role: "button",
             aria_pressed: if selecting { "{checked}" } else { "" },
             aria_label: "{title_text} {meta_prefix}",
             onclick: {
                 let mid = mid.clone();
                 move |_| {
+                    // 单篇入口可发现：普通态点卡即
+                    // 入多选并勾选本篇，底部恢复/
+                    // 彻底删除随即作用于本篇；多选
+                    // 态点卡切换勾选。
                     if selecting {
                         on_toggle.call(mid.clone());
+                    } else {
+                        on_single.call(mid.clone());
                     }
                 }
             },
@@ -988,14 +995,29 @@ pub(crate) fn RecycleBinView(
                     div { class: "backup-card recycle-slimbar",
                         div { class: "recycle-capacity",
                             {
-                                let size = match *footprint.read() {
-                                    Some((_, fp_bytes)) => moment_core::format_bytes(fp_bytes as u64),
-                                    None => "…".to_string(),
-                                };
-                                i18n::tf("recycle.capacity", &[("n", &moment_core::count_label(entry_count as u64)), ("size", &size)])
+                                // 多选态容量位换已选计数
+                                // （与底部动作钮同数），
+                                // 普通态显总量与占用。
+                                if is_selecting {
+                                    i18n::tf("list.multi_selected_n", &[("n", &sel_count.to_string())])
+                                } else {
+                                    let size = match *footprint.read() {
+                                        Some((_, fp_bytes)) => moment_core::format_bytes(fp_bytes as u64),
+                                        None => "…".to_string(),
+                                    };
+                                    i18n::tf("recycle.capacity", &[("n", &moment_core::count_label(entry_count as u64)), ("size", &size)])
+                                }
                             }
                         }
-                        div { class: "recycle-autopurge-note", "{i18n::t(\"recycle.autopurge_note\")}" }
+                        div { class: "recycle-autopurge-note",
+                            if is_selecting {
+                                "{i18n::t(\"recycle.autopurge_note\")}"
+                            } else if entries.is_empty() {
+                                "{i18n::t(\"recycle.autopurge_note\")}"
+                            } else {
+                                "{i18n::t(\"recycle.single_hint\")}"
+                            }
+                        }
                         div { class: "recycle-autopurge-cluster",
                             span { class: "recycle-autopurge-label", "{i18n::t(\"recycle.autopurge\")}" }
                             button {
@@ -1048,6 +1070,11 @@ pub(crate) fn RecycleBinView(
                                                     sel.insert(eid);
                                                 }
                                             },
+                                            on_single: move |eid: String| {
+                                                selection.set([eid].into_iter().collect());
+                                                selecting.set(true);
+                                                diag::trace("RECYCLE", "select_single n=1");
+                                            },
                                         }
                                     }
                                 }
@@ -1075,13 +1102,13 @@ pub(crate) fn RecycleBinView(
                             restore_batch(data, undo_toast, &targets_restore);
                             exit_selecting(selection, selecting);
                         },
-                        "{i18n::t(\"recycle.restore\")}"
+                        "{i18n::t(\"recycle.restore\")} · {sel_count}"
                     }
                     button {
                         class: "recycle-action-btn purge",
                         disabled: sel_empty,
                         onclick: move |_| confirm_purge.set(true),
-                        "{i18n::t(\"recycle.purge\")}"
+                        "{i18n::t(\"recycle.purge\")} · {sel_count}"
                     }
                 }
             }

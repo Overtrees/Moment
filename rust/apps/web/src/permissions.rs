@@ -344,16 +344,30 @@ pub(crate) fn is_in_use(state: &str) -> bool {
     state == "granted"
 }
 
+/// 行可点请求判定单点：只有尚未请求
+/// （default/prompt）点按才会弹浏览器授权；
+/// denied 点按不再弹框、unavailable 无 API、
+/// unknown 尚未读到真值，三者整行静态不假
+/// 可点（后果/不可用说明认行注真状态）。
+pub(crate) fn is_actionable(state: &str) -> bool {
+    matches!(state, "default" | "prompt")
+}
+
 /// 摘要计数单点（权限页摘要 hero 与设置根页
 /// 应用权限行共用，iOS summaryCounts 同义）：
 /// 总数只认支持行集——无对应物 12 项不入
-/// 分母假充；已开启认 granted、已拒绝认
-/// denied，未请求/不可用两不沾。
+/// 分母假充；unknown（定位异步现读未回）
+/// 亦不入分母，不闪未请求假计数；已开启认
+/// granted、已拒绝认 denied，未请求/不可用
+/// 两不沾。
 pub(crate) fn summary_counts<'a>(
     states: impl Iterator<Item = &'a str>,
 ) -> (usize, usize, usize) {
     let (mut ok, mut total, mut denied) = (0, 0, 0);
     for state in states {
+        if state == "unknown" {
+            continue;
+        }
         total += 1;
         if is_in_use(state) {
             ok += 1;
@@ -481,6 +495,25 @@ mod tests {
             ),
             (0, 2, 0)
         );
+        // unknown 未读到真值不入分母：定位现读
+        // 未回时摘要只认已读行，不闪未请求计数。
+        assert_eq!(
+            summary_counts(["granted", "unknown"].into_iter()),
+            (1, 1, 0)
+        );
+        assert_eq!(
+            summary_counts(["unknown", "unknown"].into_iter()),
+            (0, 0, 0)
+        );
+        // 可点只认未请求：拒绝/不可用/未知整行
+        // 静态，点按不假装能再弹授权。
+        assert!(is_actionable("default"));
+        assert!(is_actionable("prompt"));
+        for state in [
+            "granted", "denied", "unavailable", "unknown", "",
+        ] {
+            assert!(!is_actionable(state), "{state}");
+        }
         assert_eq!(
             summary_counts(
                 ["granted", "granted"].into_iter()

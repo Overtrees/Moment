@@ -225,11 +225,11 @@ ok('⑥ 分享文件名 = 视窗标题', shareInfo.names.length === 1 && shareIn
 const exportLinesResult = await waitDiag('DIAG export ok');
 ok('⑥ Diag 落 export ok 结果行', exportLinesResult.some((l) => String(l).includes('DIAG export ok')));
 
-// ⑦ 返回 → 当天卡进视窗页 → 再返回
+// ⑦ 返回 → 当天卡显式查看钮进视窗页 → 再返回（卡面不整卡可点）
 await page.locator('.diag-log-page .editor-fab.left').click();
 await page.waitForSelector('.diag-page', { timeout: 15000 });
 await page.waitForTimeout(800);
-await page.locator('.diag-today').click();
+await page.locator('.diag-open-btn').click();
 await page.waitForSelector('.diag-log-page', { timeout: 15000 });
 await page.waitForTimeout(700);
 const todayViewer = await page.evaluate(() => {

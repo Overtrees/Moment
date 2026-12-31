@@ -11661,6 +11661,115 @@ print("✓ §175 设置批一进度/防重复/toast/恒红/自研确认/换钥/�
 PYEOF175
 [ $? -ne 0 ] && FAIL=1
 
+echo "§176 Web 设置审计批二误导与死路（2026-12-31：权限拒绝/不可用/检查中不假可点+Web 口径后果句+定位 unknown 不入分母不闪未请求/存储含附件/商店分类空与真空分型+已安装去商店钮+失败筛选 0 空态/详情头部去重+已授予配对上限说明+声明行警告分级/回收站多选计数+单篇点卡入口/诊断当天摘要预览不抢手势+视窗搜索复制+导出全量明说）"
+python3 - <<'PYEOF176'
+import json, sys
+files = {
+ "settings": open("rust/apps/web/src/settings.rs").read(),
+ "perms": open("rust/apps/web/src/permissions.rs").read(),
+ "panel": open("rust/apps/web/plugin-host/panel.js").read(),
+ "recycle": open("rust/apps/web/src/recycle.rs").read(),
+ "main": open("rust/apps/web/src/main.rs").read(),
+ "panels": open("rust/apps/web/styles/panels.css").read(),
+}
+langs = {c: json.load(open(f"rust/apps/web/lang/{c}.json"))
+         for c in ("zh-CN","zh-TW","en-US","ja-JP","ko-KR")}
+def audit(f, langs):
+    fail = []
+    # 权限：可点单点只认未请求、unknown 不入
+    # 分母、检查中标签、Web 口径后果句
+    for n in ("fn is_actionable", 'matches!(state, "default" | "prompt")',
+              'if state == "unknown"'):
+        if n not in f["perms"]: fail.append("权限判定缺 "+n)
+    for n in ("permissions::is_actionable(state)",
+              "perm.status_checking",
+              "perm.consequence_notifications_web",
+              "perm.consequence_location_web",
+              "perm.note_unavailable_web"):
+        if n not in f["settings"]: fail.append("权限呈现缺 "+n)
+    if "actionable: true" in f["settings"]:
+        fail.append("权限行假可点残留")
+    # 存储含附件：异步附件字节入总量
+    for n in ("attachment_ids()", "attachment_size(&fid)",
+              "memo_bytes + att"):
+        if n not in f["settings"]: fail.append("存储含附件缺 "+n)
+    # 商店/已安装/失败筛选空态分型与出口
+    for n in ("store-cat-empty", "store-show-all",
+              "store-empty", "go-store",
+              "calls-failed-empty", "advFailedOnly && !failed.length"):
+        if n not in f["panel"]: fail.append("商店空态缺 "+n)
+    for k in ("storeCatEmpty","storeShowAll","goStore",
+              "callsFailedEmpty","grantedCeilingNote"):
+        if f["panel"].count(k + ":") < 5:
+            fail.append("panel 五语缺 "+k)
+    # 详情去重/上限说明/警告分级
+    if "detail-head-actions" not in f["panel"]:
+        fail.append("详情头部去重缺失")
+    if 'font-size:17px">${esc(name)}' in f["panel"]:
+        fail.append("详情名复述残留")
+    for n in ("granted-ceiling-note", "data-decl-warn",
+              "declLine(t.sharePerm, true)",
+              "declLine(t.config"):
+        if n not in f["panel"]: fail.append("详情声明缺 "+n)
+    if "color:var(--color-warning);font-size:12px" in f["panel"]:
+        fail.append("声明行整片警告残留")
+    # 回收站计数与单篇入口
+    for n in ("list.multi_selected_n", "recycle.single_hint",
+              "on_single", "select_single n=1",
+              'recycle.restore\\")} · {sel_count}',
+              'recycle.purge\\")} · {sel_count}'):
+        if n not in f["recycle"]: fail.append("回收站缺 "+n)
+    # 诊断摘要/不抢手势/搜索复制/导出全量
+    for n in ("saturating_sub(8)", "diag.open_log",
+              "diag.today_summary", "diag.search_empty",
+              "diag.export_full_note", "navigator.clipboard.writeText",
+              "tool.diag_search"):
+        if n not in f["main"]: fail.append("诊断缺 "+n)
+    if ".diag-today { cursor: pointer" in f["panels"]:
+        fail.append("当天卡整卡可点残留")
+    if "user-select: text" not in f["panels"]:
+        fail.append("日志选字缺失")
+    # 五语新键齐平 + 存储/导出文案口径
+    for k in ("perm.status_checking",
+              "perm.consequence_notifications_web",
+              "perm.consequence_location_web",
+              "perm.note_unavailable_web",
+              "recycle.single_hint", "diag.open_log",
+              "diag.copied", "diag.export_full_note",
+              "diag.search_empty"):
+        for c, d in langs.items():
+            if not d.get(k): fail.append(f"{c} 缺 {k}")
+    for c, d in langs.items():
+        if "系统设置" in d["perm.consequence_notifications_web"] \
+                or "system Settings" in d["perm.consequence_notifications_web"]:
+            fail.append(c+" Web 后果句仍说系统设置")
+    return fail
+fail = audit(files, langs)
+def mut(key, old, new):
+    f = dict(files); f[key] = f[key].replace(old, new); return f
+muts = [
+  mut("settings", "permissions::is_actionable(state)", "true"),
+  mut("perms", 'if state == "unknown"', 'if state == "gone"'),
+  mut("settings", "memo_bytes + att", "memo_bytes"),
+  mut("panel", "store-cat-empty", "store-empty"),
+  mut("panel", "go-store", "go-gone"),
+  mut("panel", "calls-failed-empty", "calls-gone"),
+  mut("panel", "granted-ceiling-note", "ceiling-gone"),
+  mut("panel", "data-decl-warn", "data-decl-gone"),
+  mut("recycle", "on_single", "on_gone"),
+  mut("main", "diag.export_full_note", "diag.export_gone"),
+  mut("panels", ".diag-today { cursor: auto; }",
+      ".diag-today { cursor: pointer; }"),
+]
+for i, m in enumerate(muts):
+    if not audit(m, langs):
+        fail.append(f"负对照变异{i}未红")
+if fail:
+    print("§176 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §176 设置审计批二权限真状态/存储含附件/商店空态分型/详情去重分级/回收站计数单篇/诊断摘要搜索复制导出全量+负对照")
+PYEOF176
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
