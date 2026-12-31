@@ -72,10 +72,24 @@ struct CardEditSheets: ViewModifier {
                           let b = editor.blocks.first(
                             where: { $0.id == bid })
                     else { return }
-                    let url = ui.musicURLDraft
-                        .trimmingCharacters(
-                            in: .whitespacesAndNewlines)
-                    guard !url.isEmpty else { return }
+                    // 编辑链接保存走 extractCardURL
+                    // 单点提取（fix_qq_card_url_
+                    // extract）：粘分享文案「歌名
+                    // https://… @QQ音乐」只留链接；
+                    // 提取不到不写坏 url、保持原值
+                    // 不保存（与 submitMusicInput
+                    // guard 口径一致）。旧形态 draft
+                    // 原样入 node url，host 空打
+                    // Worker 回 http 400。
+                    guard let url = EditorModel
+                        .extractCardURL(ui.musicURLDraft)
+                    else {
+                        DiagLog.shared.log(.info,
+                            "EDIT music url set rejected "
+                            + "\(bid) no-url "
+                            + "src=editor-card-edit")
+                        return
+                    }
                     editor.pushHistory()
                     var n = b.node
                     n["url"] = url

@@ -97,7 +97,7 @@ use export::{
     md_bundle_zip, memo_to_markdown, memo_to_markdown_asset_bundle,
     settle_export_on_resume, time_label, EXPORT_ANIM_CLOSING, EXPORT_ANIM_IDLE,
 };
-use cards::{op_music_input, spawn_resolve_card};
+use cards::{extract_card_url, op_music_input, spawn_resolve_card};
 use columns::{canonical_boundary, column_boundary, normalize_boundary};
 use title::{flush_title_dom, TitleCapsule};
 

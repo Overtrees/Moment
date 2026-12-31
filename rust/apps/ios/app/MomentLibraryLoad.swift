@@ -174,6 +174,12 @@ extension Library {
                                 lib: lib)
                             Self.setSeedMarker(
                                 Self.studioAppendKey, lib: lib)
+                            // dm3 种子自首灌即长链：定向
+                            // 修复标记同落，存量修复支
+                            // 永不触及本库
+                            // （fix_qq_card_url_extract）。
+                            Self.setSeedMarker(
+                                Self.dm3QQRepairKey, lib: lib)
                             let plantedCount =
                                 Self.seedMemos.count
                                 + 2
@@ -252,6 +258,27 @@ extension Library {
                         DiagLog.shared.log(.error,
                             "SEED demo bold refresh "
                             + "failed: \(error) src=library-seed")
+                    }
+                }
+                // demo_music dm3 QQ 死短链定向修复
+                // （fix_qq_card_url_extract）：口径同
+                // 指南刷新——标记未落才跑、失败不落
+                // 标记重试；只认 dm3 恰旧死链一格，
+                // 用户已改篇其余内容零触碰（判定/执
+                // 行在 repairDemoMusicDm3）。
+                if memoCount > 0,
+                   !Self.seedMarker(
+                    Self.dm3QQRepairKey, lib: lib),
+                   !self.writeBlocked("seed") {
+                    do {
+                        try Self.repairDemoMusicDm3(
+                            lib: lib)
+                        Self.setSeedMarker(
+                            Self.dm3QQRepairKey, lib: lib)
+                    } catch {
+                        DiagLog.shared.log(.error,
+                            "SEED dm3 qq repair failed: "
+                            + "\(error) src=library-seed")
                     }
                 }
                 // 块混搭种子篇存量一次性追加

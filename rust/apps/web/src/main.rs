@@ -1555,7 +1555,7 @@ fn sample_data_at(now: i64) -> BackupFile {
             memo("demo_music", "最近在听的歌", false, now - 14 * day, vec![
                 heading("dm1", "上周循环最多的几首"),
                 p("dm2", "She Her Her Hers — Arrows — 吉他前奏一响整个人都松下来了。适合下雨天窝在沙发上单曲循环。"),
-                music("dm3", "https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO"),
+                music("dm3", "https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns"),
                 p("dm4", "陶喆 — 月亮代表谁的心 — 晚上十一点半的地铁上听到这首歌，老歌新唱居然听出了不一样的味道。原来有些旋律不管过多少年都不会过期。"),
                 music("dm5", "https://music.apple.com/cn/album/%E6%9C%88%E4%BA%AE%E4%BB%A3%E8%A1%A8%E8%B0%81%E7%9A%84%E5%BF%83/914664926?i=914664941"),
                 p("dm6", "黑裙子 — Our Own Summer — 前奏的鼓点一出来就感觉回到了某个无所事事的夏天傍晚，风吹在脸上是热的，但心里是凉的。"),
@@ -1695,7 +1695,7 @@ mod seed_tests {
                   "doc": [
                     { "id": "dm1", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "上周循环最多的几首" }] },
                     p("dm2", "She Her Her Hers — Arrows — 吉他前奏一响整个人都松下来了。适合下雨天窝在沙发上单曲循环。"),
-                    { "id": "dm3", "type": "musicCard", "url": "https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO", "meta": null, "status": "loading" },
+                    { "id": "dm3", "type": "musicCard", "url": "https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns", "meta": null, "status": "loading" },
                     p("dm4", "陶喆 — 月亮代表谁的心 — 晚上十一点半的地铁上听到这首歌，老歌新唱居然听出了不一样的味道。原来有些旋律不管过多少年都不会过期。"),
                     { "id": "dm5", "type": "musicCard", "url": "https://music.apple.com/cn/album/%E6%9C%88%E4%BA%AE%E4%BB%A3%E8%A1%A8%E8%B0%81%E7%9A%84%E5%BF%83/914664926?i=914664941", "meta": null, "status": "loading" },
                     p("dm6", "黑裙子 — Our Own Summer — 前奏的鼓点一出来就感觉回到了某个无所事事的夏天傍晚，风吹在脸上是热的，但心里是凉的。"),
@@ -2014,6 +2014,40 @@ fn seed_demo_bold_refresh(data: &mut BackupFile) -> usize {
         }
     }
     changed
+}
+
+/// demo_music dm3 QQ 死短链定向修复
+/// （fix_qq_card_url_extract，2026-12-31；iOS
+/// repairDemoMusicDm3 等值）：种子 dm3 原为 QQ
+/// 分享短链、已过期失效，种子改存标准长链
+/// songDetail/MID。存量 demo_music 已被用户改
+/// 过时 seed_demo_bold_refresh 未改动才换的口
+/// 径救不了，故定向修复只认 dm3 节点恰为旧死
+/// 短链一格：换长链 + status=loading +
+/// meta=null，其余节点/标题/时间戳零触碰；缺
+/// 篇/待删/已换/用户已改链不碰。状态自止幂等、
+/// 无完成标记（与 seed_guide_refresh 同口径，
+/// 修复后 url 不再等于旧死链、逐启零命中）。
+/// 旧死链字面仅此一处为判据残留。
+fn seed_dm3_qq_repair(data: &mut BackupFile) -> bool {
+    const DEAD: &str =
+        "https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO";
+    const LONG: &str =
+        "https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns";
+    for m in data.memos.iter_mut() {
+        if m.id.to_string() != "demo_music" || m.deleted_at.is_some() {
+            continue;
+        }
+        for n in m.doc.iter_mut() {
+            if n.id.as_deref() == Some("dm3") && n.url.as_deref() == Some(DEAD) {
+                n.url = Some(LONG.to_string());
+                n.status = Some("loading".to_string());
+                n.meta = Some(serde_json::Value::Null);
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// 种子待办 MD 化刷新（2026-12-10 用户裁定）：
@@ -2992,6 +3026,53 @@ mod seed_pin_tests {
         assert_eq!(seed_demo_bold_refresh(&mut edited), 3);
     }
 
+    #[test]
+    fn dm3_qq_repair_targeted_and_idempotent() {
+        // fix_qq_card_url_extract：用户已改 demo_music
+        // （加新卡/改文）仍只换 dm3 死链一格，其余零
+        // 触碰；幂等；待删/已改链不碰。
+        let mut stock = sample_data_at(NOW);
+        for m in stock.memos.iter_mut() {
+            if m.id.to_string() == "demo_music" {
+                m.doc[1].children.as_mut().unwrap()[0].text =
+                    Some("用户改过".to_string());
+                for n in m.doc.iter_mut() {
+                    if n.id.as_deref() == Some("dm3") {
+                        n.url = Some(
+                            "https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO"
+                                .to_string(),
+                        );
+                        n.status = Some("error".to_string());
+                        n.meta = Some(serde_json::json!({"title": "QQ音乐分享"}));
+                    }
+                }
+            }
+        }
+        assert!(seed_dm3_qq_repair(&mut stock));
+        let music = stock
+            .memos
+            .iter()
+            .find(|m| m.id.to_string() == "demo_music")
+            .unwrap();
+        let dm3 = music.doc.iter().find(|n| n.id.as_deref() == Some("dm3")).unwrap();
+        assert_eq!(
+            dm3.url.as_deref(),
+            Some("https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns")
+        );
+        assert_eq!(dm3.status.as_deref(), Some("loading"));
+        assert_eq!(dm3.meta, Some(serde_json::Value::Null));
+        // 用户改动保留。
+        assert_eq!(
+            music.doc[1].children.as_ref().unwrap()[0].text.as_deref(),
+            Some("用户改过")
+        );
+        // 幂等：再跑零命中。
+        assert!(!seed_dm3_qq_repair(&mut stock));
+        // 负对照：现行种子（长链）不命中。
+        let mut fresh = sample_data_at(NOW);
+        assert!(!seed_dm3_qq_repair(&mut fresh));
+    }
+
 #[test]
     fn seed_todo_md_refresh_pristine_and_edited() {
         // 旧形存量：guide/mix/home 待办回退真型。
@@ -3791,6 +3872,18 @@ fn App() -> Element {
                                     ),
                                 );
                             }
+                            // dm3 QQ 死短链定向修复
+                            // （fix_qq_card_url_extract）：
+                            // 只认 dm3 恰旧死链一格，
+                            // 状态自止幂等。
+                            let dm3_qq_repaired =
+                                seed_dm3_qq_repair(&mut parsed);
+                            if dm3_qq_repaired {
+                                diag::log(
+                                    "APP",
+                                    "seed dm3 qq repair state=repaired src=seed",
+                                );
+                            }
                             let seed_todo_md_refreshed =
                                 seed_todo_md_refresh(&mut parsed);
                             if seed_todo_md_refreshed > 0 {
@@ -3966,6 +4059,7 @@ fn App() -> Element {
                                 && (stock.changed
                                     || recovered > 0
                                     || guide_refreshed
+                                    || dm3_qq_repaired
                                     || demo_bold_refreshed > 0
                                     || seed_todo_md_refreshed > 0
                                     || pin_swapped

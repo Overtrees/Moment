@@ -74,7 +74,7 @@ extension Library {
         for key in [demoBackfillKey, seedIncompleteKey,
                     guideRefreshKey, demoBoldRefreshKey,
                     mixAppendKey, mixTodoRefreshKey,
-                    studioAppendKey] {
+                    studioAppendKey, dm3QQRepairKey] {
             let inMeta = (try? lib.getMeta(key: key)) ?? nil
             if inMeta != nil { continue }
             guard UserDefaults.standard.bool(forKey: key)
@@ -228,7 +228,7 @@ extension Library {
               {"id":"dm2","type":"paragraph",
                "children":[{"text":"She Her Her Hers — Arrows — 吉他前奏一响整个人都松下来了。适合下雨天窝在沙发上单曲循环。","bold":true}]},
               {"id":"dm3","type":"musicCard",
-               "url":"https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO",
+               "url":"https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns",
                "meta":null,"status":"loading"},
               {"id":"dm4","type":"paragraph",
                "children":[{"text":"陶喆 — 月亮代表谁的心 — 晚上十一点半的地铁上听到这首歌，老歌新唱居然听出了不一样的味道。原来有些旋律不管过多少年都不会过期。","bold":true}]},
@@ -557,6 +557,82 @@ extension Library {
         DiagLog.shared.log(.info,
             "SEED demo bold refresh n=\(changed)")
         return changed
+    }
+
+    /// demo_music dm3 QQ 死短链定向修复标记
+    /// （fix_qq_card_url_extract，2026-12-31）：
+    /// 居所/口径同 guideRefreshKey（库内 meta、
+    /// 首灌同落、失败不落重试）。种子 dm3 原为
+    /// QQ 分享短链，已过期失效（Worker 回占位
+    /// 「QQ音乐分享」、卡恒 loading→error）；分享
+    /// 短链会过期，种子改存标准长链
+    /// songDetail/MID。存量 demo_music 已被用户
+    /// 改过时 refreshDemoSeeds 未改动才换的口径
+    /// 救不了，故定向修复只认 dm3 节点恰为旧死
+    /// 短链一格、其余零触碰。
+    static let dm3QQRepairKey =
+        "moment_seed_dm3_qq_v1"
+    /// 旧死短链（修复判据参照系，只读匹配、
+    /// 永不播种；全仓仅此与 Web 等值函数各一
+    /// 处为判据残留）。
+    static let dm3DeadQQShareURL =
+        "https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO"
+    /// 现行种子长链（与 demoSeedMemos dm3 同值，
+    /// 锁 [444] 对账防漂移）。
+    static let dm3QQSongDetailURL =
+        "https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns"
+
+    /// dm3 定向修复执行面：demo_music 在册非待删
+    /// 且 doc 内 id=dm3 节点 url 恰为旧死短链时，
+    /// 只换该节点 url=长链、status=loading、
+    /// meta=null（回解析链重新拉元信息）；其余
+    /// 节点/标题/时间戳/用户改动逐字不动。缺篇/
+    /// 待删/已换/用户已改链一律不碰。解析/序列化
+    /// /落盘失败抛错（调用方不落标记重试）。
+    static func repairDemoMusicDm3(
+        lib: MomentLibrary
+    ) throws {
+        guard let (items, _) = Self.parseStrict(
+            try lib.listMemosJson()) else {
+            throw NSError(
+                domain: "MomentLibrary", code: 7,
+                userInfo: [NSLocalizedDescriptionKey:
+                    "dm3 qq repair aborted: "
+                    + "memo list parse failed"])
+        }
+        var verdict = "skipped"
+        if let item = items.first(
+               where: { $0.id == "demo_music" }),
+           item.deletedAtMs == nil,
+           var nodes = item.raw["doc"]
+               as? [[String: Any]],
+           let i = nodes.firstIndex(where: {
+               $0["id"] as? String == "dm3"
+                   && $0["url"] as? String
+                       == Self.dm3DeadQQShareURL
+           }) {
+            nodes[i]["url"] = Self.dm3QQSongDetailURL
+            nodes[i]["status"] = "loading"
+            nodes[i]["meta"] = NSNull()
+            var memo = item.raw
+            memo["id"] = item.id
+            memo["doc"] = nodes
+            guard let data = try? JSONSerialization
+                    .data(withJSONObject: memo),
+                  let str = String(data: data,
+                                   encoding: .utf8)
+            else {
+                throw NSError(
+                    domain: "MomentLibrary", code: 7,
+                    userInfo: [NSLocalizedDescriptionKey:
+                        "dm3 qq repair serialize failed"])
+            }
+            try lib.upsertMemoJson(json: str)
+            verdict = "repaired"
+        }
+        DiagLog.shared.log(.info,
+            "SEED dm3 qq repair state=\(verdict) "
+            + "src=library-seed")
     }
 
     /// 块混搭种子篇一次性追加标记

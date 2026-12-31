@@ -9,6 +9,15 @@ extension EditorModel {
     /// 从任意文本提第一个 http(s) URL；无 scheme 时整段
     /// 须是裸域名形态才补 https://（逐项移植 Web
     /// extract_card_url 的字符集与校验口径）。
+    /// 分享后缀终止（fix_qq_card_url_extract，
+    /// 2026-12-31 真机定因）：QQ 分享文案无空格粘连
+    /// 「…u?__=xxx@QQ音乐」时，旧字符集 @ 与 CJK
+    /// 双放行把 @QQ音乐 吞进 url，Worker 对污染链
+    /// 连接失败。@ 只在 authority（scheme 后首个
+    /// /?# 之前，userinfo 位）合法续扫；进入
+    /// path/query 后遇 @ 且其后至空白段含 CJK
+    /// （分享署名形）即终止——/@user 一类合法
+    /// @ 路径（无 CJK）不误截。Web 同判据。
     static func extractCardURL(_ candidate: String)
         -> String? {
         let lower = candidate.lowercased()
@@ -16,6 +25,11 @@ extension EditorModel {
             ?? lower.range(of: "https://") {
             var idx = r.lowerBound
             var end = candidate.endIndex
+            // authority 终点 = scheme 后首个 /?#；
+            // 此后 @ 不再是 userinfo 分隔。
+            let authorityEnd = candidate[r.upperBound...]
+                .firstIndex(where: { "/?#".contains($0) })
+                ?? candidate.endIndex
             let extra = Set<Character>("-@:%._+~#=?&/()")
             while idx < candidate.endIndex {
                 let ch = candidate[idx]
@@ -25,6 +39,24 @@ extension EditorModel {
                     || extra.contains(ch)
                     || (0x4e00...0x9fa5).contains(scalar)
                 if !ok { end = idx; break }
+                if ch == "@", idx >= authorityEnd {
+                    // 分享署名形：@ 后至空白含 CJK
+                    // 即在此终止，署名不入 url。
+                    var j = candidate.index(after: idx)
+                    var hasCJK = false
+                    while j < candidate.endIndex,
+                          !candidate[j].isWhitespace {
+                        let s = candidate[j]
+                            .unicodeScalars.first?.value
+                            ?? 0
+                        if (0x4e00...0x9fa5).contains(s) {
+                            hasCJK = true
+                            break
+                        }
+                        j = candidate.index(after: j)
+                    }
+                    if hasCJK { end = idx; break }
+                }
                 idx = candidate.index(after: idx)
                 end = idx
             }
@@ -118,8 +150,52 @@ extension EditorModel {
     /// 音乐路径在日志里不可见（fix_music_card_
     /// hydrate）。
     func startResolveCard(_ block: BlockState) {
-        guard let url = block.node["url"] as? String,
-              !url.isEmpty else { return }
+        guard let rawURL = block.node["url"] as? String,
+              !rawURL.isEmpty else { return }
+        // 解析入口归一自愈（fix_qq_card_url_extract）：
+        // 存量卡 url 被写坏（分享文案整段入 url、无
+        // host；或 @QQ音乐 署名粘连污染）时，发起前
+        // 先经 extractCardURL 单点提取，提取到干净
+        // 链回写 node 再解析；提取不到直接 error、
+        // 不打 Worker（旧形态 host 空打 /meta 回
+        // http 400 空转）。合法链（host 在位且提取
+        // 逐字相等）零触碰。决策行记分叉点归一。
+        var url = rawURL
+        let hostless = URL(string: rawURL)?.host == nil
+        let extracted = Self.extractCardURL(rawURL)
+        let polluted = extracted.map {
+            $0 != rawURL
+                && rawURL.hasPrefix($0 + "@")
+        } ?? false
+        if hostless || polluted {
+            guard let clean = extracted,
+                  URL(string: clean)?.host != nil else {
+                var n = block.node
+                n["status"] = "error"
+                block.node = n
+                block.nodeVersion += 1
+                scheduleSave()
+                DiagLog.shared.log(.info,
+                    "CARD url normalize \(block.id) "
+                    + "failed hostless="
+                    + "\(hostless ? 1 : 0) -> error "
+                    + "src=editor-card")
+                return
+            }
+            if clean != rawURL {
+                var n = block.node
+                n["url"] = clean
+                block.node = n
+                block.nodeVersion += 1
+                scheduleSave()
+                DiagLog.shared.log(.info,
+                    "CARD url normalize \(block.id) "
+                    + "hostless=\(hostless ? 1 : 0) "
+                    + "polluted=\(polluted ? 1 : 0) "
+                    + "src=editor-card")
+            }
+            url = clean
+        }
         let isMusic = block.type == "musicCard"
         let fromStatus = block.node["status"] as? String
             ?? ""

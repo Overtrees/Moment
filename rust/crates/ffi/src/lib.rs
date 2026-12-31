@@ -2138,7 +2138,7 @@ mod tests {
         let path = dir.join("t.db").to_string_lossy().into_owned();
         let lib = super::MomentLibrary::open(path).unwrap();
         let doc = r#"{"id":"demo_music","title":"最近在听的歌","pinned":false,"createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[
-            {"id":"dm3","type":"musicCard","url":"https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO","meta":null,"status":"loading"},
+            {"id":"dm3","type":"musicCard","url":"https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns","meta":null,"status":"loading"},
             {"id":"dm5","type":"musicCard","url":"https://music.apple.com/cn/album/x/914664926?i=914664941","meta":{"title":"月亮代表谁的心","subtitle":"陶喆","source":"Apple Music","type":"music"},"status":"ready"}
         ]}"#;
         lib.upsert_memo_json(doc.into()).unwrap();
@@ -2156,7 +2156,7 @@ mod tests {
         let dm3 = &nodes[0];
         assert_eq!(
             dm3["url"],
-            "https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO"
+            "https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns"
         );
         assert_eq!(dm3["status"], "loading");
         assert!(dm3

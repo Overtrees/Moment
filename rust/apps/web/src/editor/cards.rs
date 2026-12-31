@@ -260,13 +260,69 @@ pub(super) fn hydrate_targets(
 pub(super) fn spawn_resolve_card(
     mut doc: Signal<Vec<Node>>,
     bid: String,
-    url: String,
+    mut url: String,
     title: Signal<String>,
     data: Signal<BackupFile>,
     persist: PersistHandle,
     card_caret: Option<Signal<Option<String>>>,
     focus_req: Option<Signal<Option<(String, usize)>>>,
 ) {
+    // 解析入口归一自愈（fix_qq_card_url_extract，
+    // iOS startResolveCard 同口径）：存量卡 url 被
+    // 写坏（分享文案整段入 url、无 host；或
+    // @QQ音乐 署名粘连污染）时，发起前先经
+    // extract_card_url 单点提取，提取到干净链回
+    // 写 node 再解析；提取不到直接 error、不打
+    // Worker（旧形态 host 空打 /meta 回 http 400
+    // 空转）。合法链零触碰。决策行记分叉点归一。
+    let hostless = !(url.starts_with("http://") || url.starts_with("https://"))
+        || !card_host_of(&url).contains('.');
+    let extracted = extract_card_url(&url);
+    let polluted = extracted
+        .as_deref()
+        .map(|ex| ex != url && url.starts_with(&format!("{ex}@")))
+        .unwrap_or(false);
+    if hostless || polluted {
+        let clean = extracted.filter(|ex| card_host_of(ex).contains('.'));
+        match clean {
+            Some(clean) => {
+                if clean != url {
+                    let mut d = doc.read().clone();
+                    if let Some(loc) = find_loc(&d, &bid) {
+                        node_at_mut(&mut d, loc).url = Some(clean.clone());
+                        doc.set(d.clone());
+                        persist.call(d, title.read().clone(), data);
+                    }
+                    diag::log(
+                        "CARD",
+                        &format!(
+                            "url normalize {bid} hostless={} polluted={} src=editor-cards",
+                            hostless as u8, polluted as u8
+                        ),
+                    );
+                }
+                url = clean;
+            }
+            None => {
+                let mut d = doc.read().clone();
+                if let Some(loc) = find_loc(&d, &bid) {
+                    let n = node_at_mut(&mut d, loc);
+                    n.meta = Some(serde_json::Value::Null);
+                    n.status = Some("error".to_string());
+                    doc.set(d.clone());
+                    persist.call(d, title.read().clone(), data);
+                }
+                diag::log(
+                    "CARD",
+                    &format!(
+                        "url normalize {bid} failed hostless={} -> error src=editor-cards",
+                        hostless as u8
+                    ),
+                );
+                return;
+            }
+        }
+    }
     spawn(async move {
         let meta = fetch_link_meta(&url).await;
         let mut d = doc.read().clone();
@@ -396,10 +452,23 @@ pub(super) fn spawn_resolve_card(
 /// 的 URL_INLINE_REGEX 口径）：定位 scheme 后按 URL 字符集
 /// 延伸，再用 Url 解析校验协议；无 scheme 时整段须是裸域名
 /// 形态（原版 resolvePendingMusicUrl 的兜底正则）才补 https://。
-fn extract_card_url(candidate: &str) -> Option<String> {
+/// 分享后缀终止（fix_qq_card_url_extract，2026-12-31 真机
+/// 定因）：QQ 分享文案无空格粘连「…u?__=xxx@QQ音乐」时，
+/// 旧字符集 @ 与 CJK 双放行把署名吞进 url、Worker 对污染
+/// 链连接失败。@ 只在 authority（scheme 后首个 /?# 之前，
+/// userinfo 位）合法续扫；进入 path/query 后遇 @ 且其后至
+/// 空白段含 CJK（分享署名形）即终止——/@user 一类合法
+/// @ 路径（无 CJK）不误截。iOS extractCardURL 同判据。
+/// 纯扫描与 Url 校验分层：scan 无 web_sys 依赖、可单测。
+fn extract_card_url_scan(candidate: &str) -> Option<String> {
     let lower = candidate.to_lowercase();
     let start = lower.find("http://").or_else(|| lower.find("https://"));
     if let Some(pos) = start {
+        let scheme_len = if lower[pos..].starts_with("https://") { 8 } else { 7 };
+        let authority_end = candidate[pos + scheme_len..]
+            .find(['/', '?', '#'])
+            .map(|i| pos + scheme_len + i)
+            .unwrap_or(candidate.len());
         let mut end = candidate.len();
         for (i, ch) in candidate[pos..].char_indices() {
             let ok = ch.is_ascii_alphanumeric()
@@ -409,13 +478,16 @@ fn extract_card_url(candidate: &str) -> Option<String> {
                 end = pos + i;
                 break;
             }
+            if ch == '@' && pos + i >= authority_end {
+                let suffix = &candidate[pos + i + 1..];
+                let seg = suffix.split_whitespace().next().unwrap_or("");
+                if seg.chars().any(|c| ('\u{4e00}'..='\u{9fa5}').contains(&c)) {
+                    end = pos + i;
+                    break;
+                }
+            }
         }
-        let url = &candidate[pos..end];
-        let parsed = web_sys::Url::new(url).ok()?;
-        if parsed.protocol() == "http:" || parsed.protocol() == "https:" {
-            return Some(url.to_string());
-        }
-        return None;
+        return Some(candidate[pos..end].to_string());
     }
     let t = candidate.trim();
     if t.is_empty() || t.chars().any(|c| c.is_whitespace()) {
@@ -434,9 +506,13 @@ fn extract_card_url(candidate: &str) -> Option<String> {
     {
         return None;
     }
-    let url = format!("https://{t}");
+    Some(format!("https://{t}"))
+}
+
+pub(super) fn extract_card_url(candidate: &str) -> Option<String> {
+    let url = extract_card_url_scan(candidate)?;
     let parsed = web_sys::Url::new(&url).ok()?;
-    if parsed.protocol() == "https:" {
+    if parsed.protocol() == "http:" || parsed.protocol() == "https:" {
         Some(url)
     } else {
         None
@@ -577,6 +653,35 @@ mod card_registry_tests {
                 .map(|p| p.name),
             Some("weibo")
         );
+    }
+
+    #[test]
+    fn extract_share_suffix_terminates_at_at() {
+        // fix_qq_card_url_extract：分享文案只留链接。
+        // 无空格粘连署名（真机样本形）、带空格、文首、
+        // 文尾四格同认干净链。
+        let clean = "https://c6.y.qq.com/base/fcgi-bin/u?__=oPmyMZjwUqRp";
+        for s in [
+            format!("She Her Her Hers《Arrows》{clean}@QQ音乐"),
+            format!("She Her Her Hers《Arrows》 {clean} @QQ音乐"),
+            format!("{clean}@QQ音乐"),
+            format!("分享单曲 Arrows: {clean}@QQ音乐 "),
+            clean.to_string(),
+        ] {
+            assert_eq!(extract_card_url_scan(&s).as_deref(), Some(clean), "{s}");
+        }
+        // 负对照：authority userinfo 的 @ 不截断；
+        // 合法 @ 路径（/@user，无 CJK）不误截；
+        // 无链接文本提不出。
+        assert_eq!(
+            extract_card_url_scan("https://user@example.com/a").as_deref(),
+            Some("https://user@example.com/a")
+        );
+        assert_eq!(
+            extract_card_url_scan("https://medium.com/@someone/post-1").as_deref(),
+            Some("https://medium.com/@someone/post-1")
+        );
+        assert_eq!(extract_card_url_scan("没有链接的分享文案@QQ音乐"), None);
     }
 
     #[test]

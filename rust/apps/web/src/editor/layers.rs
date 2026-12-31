@@ -221,9 +221,24 @@ pub(super) fn CardMenuLayer(
                                                     "dioxus.send(window.prompt({}, '') || '');",
                                                     serde_json::to_string(&crate::i18n::t("music.url_prompt")).unwrap_or_default()
                                                 ));
-                                                if let Ok(url) = eval.recv::<String>().await {
-                                                    let url = url.trim().to_string();
-                                                    if !url.is_empty() {
+                                                if let Ok(raw) = eval.recv::<String>().await {
+                                                    // 编辑链接保存走
+                                                    // extract_card_url
+                                                    // 单点提取
+                                                    // （fix_qq_card_url_
+                                                    // extract，iOS 同
+                                                    // 口径）：粘分享
+                                                    // 文案只留链接；
+                                                    // 提取不到不写坏
+                                                    // url、保持原值
+                                                    // 不保存（与
+                                                    // op_music_input
+                                                    // 口径一致）。
+                                                    let extracted = extract_card_url(&raw);
+                                                    if extracted.is_none() && !raw.trim().is_empty() {
+                                                        diag::log("EDIT", &format!("music url set rejected {bid2} no-url src=editor-card-edit"));
+                                                    }
+                                                    if let Some(url) = extracted {
                                                         let mut d = doc.read().clone();
                                                         if let Some(loc) = find_loc(&d, &bid2) {
                                                             let n = node_at_mut(&mut d, loc);

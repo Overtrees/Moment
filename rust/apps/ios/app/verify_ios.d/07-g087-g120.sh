@@ -773,7 +773,10 @@ for title in ["周末看展记录", "装修踩坑清单",
               "最近在听的歌"]:
     if demo.count(title) != 1:
         problems.append("demo title %s != 1" % title)
-for url in ["https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO",
+# 改判（2026-12-31 fix_qq_card_url_extract）：
+# dm3 种子链由已过期 QQ 分享短链换标准长链
+# songDetail/MID，断言随种子改判、等强迁移。
+for url in ["https://y.qq.com/n/ryqq/songDetail/002UCKuk0dYPns",
             "https://music.apple.com/cn/album/%E6%9C%88%E4%BA%AE%E4%BB%A3%E8%A1%A8%E8%B0%81%E7%9A%84%E5%BF%83/914664926?i=914664941",
             "https://163cn.tv/7ceoWN8",
             "https://open.spotify.com/track/7npPPrZEDmeHMk6mxvIeFa?si=zp0-QuSsTBWvhaGVKVUfjg"]:
