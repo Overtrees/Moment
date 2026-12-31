@@ -15,10 +15,14 @@ def judge(core_rs, html_rs, css, media):
     return {
       "has_cover_class": "lkc-has-cover" in html_rs and "!tokens.is_default()" in html_rs,
       # 2026-12-31 三轮改判：普通流负边距叠放
-      # （absolute/grid 打印分片失效，306 实证），
-      # 渐变认下半幅；grid/absolute 回潮即红。
+      # （absolute/grid 打印分片失效，306 实证）；
+      # 四轮改判：渐变认 alpha PNG 载体（CSS
+      # 渐变打印 alpha 丢弃盖图，307 封面纯黑），
+      # grid/absolute/CSS 渐变回潮即红。
       "overlay_explicit": ".lkc-layout-overlay.lkc-has-cover .lkc-body{display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;aspect-ratio:var(--cl-ratio-eff,2.4);margin-top:calc(-100% / var(--cl-ratio-eff,2.4))" in core_rs
-          and "linear-gradient(transparent 50%,rgba(0,0,0,.65))" in core_rs
+          and "background-image:url(data:image/png;base64," in core_rs
+          and "background-size:100% 100%" in core_rs
+          and "linear-gradient" not in core_rs
           and "display:grid" not in core_rs
           and "grid-area" not in core_rs
           and ":has(.lkc-cover) .lkc-body" not in core_rs,
@@ -42,6 +46,7 @@ mutants = [
     judge(core_rs.replace(".lkc-tone-dark:not(.lkc-layout-overlay)", ".lkc-tone-dark"), html_rs, css, media),
     judge(core_rs, html_rs, css, media.replace("let bandH = min(rect.height, textH)", "let bandH = rect.height / 2")),
     judge(core_rs, html_rs.replace("lkc-has-cover", "lkc-cover-x"), css, media),
+    judge(core_rs.replace("background-image:url(data:image/png;base64,", "background:linear-gradient(transparent 50%,rgba(0,0,0,.65));x:url(data:image/png;base64,"), html_rs, css, media),
 ]
 neg_ok = all(not all(m.values()) for m in mutants)
 print("OK" if not bad and neg_ok else "FAIL " + ",".join(bad) + (" neg" if not neg_ok else ""))

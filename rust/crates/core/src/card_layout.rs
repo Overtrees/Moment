@@ -396,6 +396,18 @@ pub fn card_subtitle_author_only(
 /// 底（tone platform 只染尾行、叠字/深底副
 /// 题来源白 0.8）、标题 clamp 认 titleLines
 /// （缺省 2）、副题 clamp 2。
+/// 叠字渐变载体（2026-12-31 307 真机照片：
+/// 文区负边距叠进框、封面整面纯黑）：文区
+/// 全高盒的 CSS 线性渐变在 WKWebView
+/// 打印 formatter 面 transparent 段 alpha 被
+/// 丢弃成实黑盖图（306 grid 文区仅文高、图
+/// 可见文落图下，与本轮只差文区盒全高+
+/// 渐变满幅；macOS 打印面渐变 transparent
+/// 变实色有公开缺陷同族）。整替渐变载体：
+/// 同形 alpha 坡（上半全透→底 0.65 黑）以
+/// 1×128 PNG data URI 拉伸满盒，图片 alpha
+/// 走 PDF SMask 合成、屏面打印同形；CSS
+/// 渐变回潮由单测负对照锁。
 /// 结构根治（2026-12-31 真机导出叠字文字整
 /// 幅消失+经典胶囊蓝字压深底）：变体卡
 /// .lkc-card 恒 block+relative 作 absolute
@@ -469,7 +481,7 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:16.2850cqw;width:16.2850cqw}\
 .note-link-card.lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:32.5700cqw;width:32.5700cqw}\
 .note-link-card.lkc-layout-row .lkc-body{flex:1 1 auto;min-width:0;padding:0 0 0 var(--cl-rowgap)}\
-.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-body{display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;aspect-ratio:var(--cl-ratio-eff,2.4);margin-top:calc(-100% / var(--cl-ratio-eff,2.4));position:relative;padding:0 var(--cl-padh) var(--cl-padb);color:#fff;background:linear-gradient(transparent 50%,rgba(0,0,0,.65))}\
+.note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-body{display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;aspect-ratio:var(--cl-ratio-eff,2.4);margin-top:calc(-100% / var(--cl-ratio-eff,2.4));position:relative;padding:0 var(--cl-padh) var(--cl-padb);color:#fff;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAACACAYAAADK+QP0AAAAHklEQVR42mNgGAWUAmYmBgYGJiZMFhUlaGLoIHAGALgHASWNi3OKAAAAAElFTkSuQmCC);background-size:100% 100%;background-repeat:no-repeat}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-title{color:#fff}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover .lkc-subtitle{color:rgba(255,255,255,.8)}\
 .note-link-card.lkc-layout-overlay.lkc-has-cover:not(.lkc-source-badge) .lkc-source{color:rgba(255,255,255,.8)}\
@@ -816,6 +828,10 @@ mod tests {
             ".lkc-layout-compact .lkc-cover{display:none}",
             ".lkc-layout-row .lkc-card{display:flex",
             ".lkc-layout-overlay.lkc-has-cover .lkc-body{display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;aspect-ratio:var(--cl-ratio-eff,2.4);margin-top:calc(-100% / var(--cl-ratio-eff,2.4))",
+            // 叠字四轮：渐变认 alpha PNG 载体
+            // （打印面 CSS 渐变 alpha 丢弃盖图）。
+            "background-image:url(data:image/png;base64,",
+            "background-size:100% 100%",
             "[class*=\"lkc-layout-\"] .lkc-card{display:block;position:relative}",
             "[class*=\"lkc-layout-\"] .lkc-source{display:flex",
             ".lkc-tone-platform:not(.lkc-source-badge):not(.lkc-layout-overlay) .lkc-source{color:var(--color-accent)}",
@@ -873,6 +889,9 @@ mod tests {
             // 叠放回潮即红，只认普通流负边距。
             "display:grid",
             "grid-area",
+            // 叠字四轮负对照（307 真机封面纯
+            // 黑）：CSS 渐变回潮即红。
+            "linear-gradient",
             ".lkc-tone-dark .lkc-body{",
             "flex-basis:72px",
             "flex-basis:120px",

@@ -563,6 +563,31 @@ enum BridgeExportProbe {
                 done()
             }
         }
+        // 叠字封面像素面（307 真机封面纯黑）：
+        // 叠字声明+红封面经真打印链，像素判
+        // 图文同框（pdf_overlay_*）。
+        var overlayChecked = false
+        let runOverlay: (Data?) -> Void = { data in
+            guard !overlayChecked else { return }
+            overlayChecked = true
+            pdfOverlayCoverChecks(data: data, ck: ck)
+        }
+        func runOverlayStage(
+            done: @escaping () -> Void) {
+            markStage("overlay-cover")
+            let m = PdfMaker()
+            retainedMaker = m
+            m.make(html: overlayProbeHtml(),
+                   fileName:
+                       "export-probe-overlay.pdf") {
+                url in
+                let d = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runOverlay(d)
+                done()
+            }
+        }
         // 合并尾部面（fix_pdf_bgcanvas）：两微篇
         // 合并制 PDF（与生产同式 pageBreaks），
         // 页底带对账末篇底色（pdf_merged_*）；
@@ -857,6 +882,7 @@ enum BridgeExportProbe {
                         // pdf_bgcanvas 补检测路）。
                         runShortStage(0) {
                             runPaperNarrowStage {
+                            runOverlayStage {
                             runMergedStage {
                             runGeoStage {
                                 // 自绘小样串行续制
@@ -898,6 +924,7 @@ enum BridgeExportProbe {
                             }
                             }
                             }
+                            }
                         }
                     }
                 }
@@ -920,6 +947,7 @@ enum BridgeExportProbe {
                 runBgShort(v, nil)
             }
             runPaperNarrow(nil)
+            runOverlay(nil)
             runMergedChecks(nil)
             runGeoPdf("single", nil)
             runGeoPdf("columns", nil)
