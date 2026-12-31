@@ -292,9 +292,9 @@ final class MomentContinuedProcessing:
             + "bridge."
             + UUID().uuidString.lowercased()
         // 副题认当前状态不认标题：登记初值认触发
-        // 调用步名，执行中 noteBridgeTask 覆写工
-        // 具名+计数，终态覆写完成/失败词。标题副
-        // 题永不重复。
+        // 调用步名，执行中 noteBridgeTask 覆写阶
+        // 段名+计数（系统面遮工具名），终态覆写
+        // 完成/失败词。标题副题永不重复。
         let standby = subtitle ?? Lang.t(
             "liveops.bridge_standby")
         let s = Session(
@@ -437,6 +437,36 @@ final class MomentContinuedProcessing:
                step: Lang.t("liveops.done"))
     }
 
+    /// 系统面副题单点（锁屏/灵动岛可见面与自
+    /// 有实况 stageLabel 同口径，用户 2026-12-
+    /// 31 裁定）：工具名/景名等内部标识归用户
+    /// 话阶段名，尾随计数（done/total）保留；
+    /// 内部账面（快照 detail/Diag 原 step）不
+    /// 经此面、不丢。两系统写者（登记请求副
+    /// 题、updateTitle 副题）同认此函数，未来
+    /// 调用方传工具名亦恒遮。
+    static func systemSubtitle(
+        _ raw: String) -> String {
+        let parts = raw.split(
+            separator: " ", omittingEmptySubsequences: true)
+        if let last = parts.last, parts.count > 1 {
+            let nums = last.split(separator: "/")
+            if nums.count == 2,
+               nums.allSatisfy({
+                   !$0.isEmpty
+                       && $0.allSatisfy(\.isNumber)
+               }) {
+                let head = parts.dropLast()
+                    .joined(separator: " ")
+                return MomentLiveOps.stageLabel(head)
+                    + " " + last
+            }
+        }
+        let stage = MomentLiveOps.stageLabel(raw)
+        return stage.isEmpty
+            ? Lang.t("liveops.running") : stage
+    }
+
     private func registerAndSubmit(
         id: String, title: String, subtitle: String,
         renewal: Bool = false) {
@@ -473,7 +503,7 @@ final class MomentContinuedProcessing:
         }
         let request = BGContinuedProcessingTaskRequest(
             identifier: id, title: title,
-            subtitle: subtitle)
+            subtitle: Self.systemSubtitle(subtitle))
         request.strategy = .fail
         do {
             try BGTaskScheduler.shared.submit(request)
@@ -633,22 +663,26 @@ final class MomentContinuedProcessing:
             success: finished && success)
         // 系统岛面同账驱动：待命会话的持续处理
         // 面是真机唯一岛面（自有样式扩展未捆
-        // 绑），副题认工具名+计数、终态认完成/
-        // 失败词，Progress 认真实计数——不写
-        // 即副题恒「桥连接」同词、分数恒≈0，
-        // compact 右侧全黑读作没样式。
+        // 绑），副题认阶段名+计数（system
+        // Subtitle 遮工具名，锁屏与自有面同口
+        // 径）、终态认完成/失败词，Progress 认
+        // 真实计数——不写即副题恒「桥连接」同
+        // 词、分数恒≈0，compact 右侧全黑读作
+        // 没样式。
         let standby = bridgeSessionId
             .flatMap { sessions[$0] }
         let writer = standby?.updateTitle
         let prog = standby?.progressObj
         lock.unlock()
-        // 副题映射单点：执行中=工具名+计数、终
-        // 态=完成/失败词；detail 空或与标题同词
-        // 时回落保活词，标题副题永不重复。
+        // 副题映射单点：执行中=阶段名+计数（工
+        // 具名经 systemSubtitle 遮蔽）、终态=
+        // 完成/失败词；detail 空或与标题同词时
+        // 回落保活词，标题副题永不重复。
         var subtitle = finished
             ? Lang.t(success
                 ? "liveops.done" : "liveops.failed")
-            : "\(detail) \(done)/\(max(total, 1))"
+            : Self.systemSubtitle(
+                "\(detail) \(done)/\(max(total, 1))")
         if subtitle.isEmpty || subtitle == title {
             subtitle = Lang.t(
                 "liveops.bridge_standby")
