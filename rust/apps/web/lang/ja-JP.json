@@ -164,6 +164,7 @@
   "bridge.hero_connect_title": "AI アシスタントを接続",
   "bridge.plugins_title": "プラグイン",
   "bridge.card_style_title": "カードスタイル",
+  "bridge.block_style_title": "ブロックスタイル",
   "bridge.card_style_default": "デフォルト",
   "bridge.card_style_default_skeleton": "デフォルト骨格",
   "bridge.card_style_disabled": "無効",

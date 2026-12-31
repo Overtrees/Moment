@@ -111,18 +111,33 @@ enum SingleHostFace {
                         ? T.mdFaceBgNestedUI
                         : T.mdFaceBgUI,
                     stroke: T.mdFaceBorderUI)
-            let mark = NSAttributedString(
-                string: "\u{201C}",
-                attributes: [
-                    .font: Marks.dynFont(
-                        size: T.mdFaceQuoteMarkSize,
-                        weight: .bold),
-                    .foregroundColor:
-                        T.mdFaceQuoteMarkUI,
-                ])
-            mark.draw(at: CGPoint(
-                x: T.mdFaceQuoteMarkX,
-                y: T.mdFaceQuoteMarkY))
+            // 边饰认 blockLayout quoteEdge：
+            // mark 引号标 / bar 左边线 / none。
+            switch BlockStyleStore.shared.tokens
+                .quote.quoteEdge {
+            case "bar":
+                T.mdFaceQuoteMarkUI.setFill()
+                UIBezierPath(
+                    roundedRect: CGRect(
+                        x: 8, y: 10, width: 3,
+                        height: max(0, h - 20)),
+                    cornerRadius: 2).fill()
+            case "none":
+                break
+            default:
+                let mark = NSAttributedString(
+                    string: "\u{201C}",
+                    attributes: [
+                        .font: Marks.dynFont(
+                            size: T.mdFaceQuoteMarkSize,
+                            weight: .bold),
+                        .foregroundColor:
+                            T.mdFaceQuoteMarkUI,
+                    ])
+                mark.draw(at: CGPoint(
+                    x: T.mdFaceQuoteMarkX,
+                    y: T.mdFaceQuoteMarkY))
+            }
             drawAttr(inner, in: CGRect(
                 x: lead, y: padV,
                 width: w - lead - trail,
@@ -171,7 +186,11 @@ enum SingleHostFace {
         let size = CGSize(width: w, height: h)
         let img = canvas(size, dark: dark) { _ in
             rounded(CGRect(origin: .zero, size: size),
-                    fill: T.mdFaceCalloutBgUI(style),
+                    fill: T.mdFaceCalloutBgUI(
+                        style,
+                        tone: BlockStyleStore.shared
+                            .tokens.callout
+                            .calloutTone),
                     stroke: nil)
             let chipRect = CGRect(
                 x: padH, y: padV,
@@ -281,7 +300,10 @@ enum SingleHostFace {
         let size = CGSize(width: w, height: h)
         let img = canvas(size, dark: dark) { _ in
             rounded(CGRect(origin: .zero, size: size),
-                    fill: T.mdFaceCodeBgUI,
+                    fill: T.mdFaceCodeBgUI(
+                        surface: BlockStyleStore
+                            .shared.tokens.codeBlock
+                            .codeSurface),
                     stroke: T.mdFaceBorderUI)
             drawAttr(attr, in: CGRect(
                 x: padH, y: padV,
@@ -329,19 +351,21 @@ enum SingleHostFace {
         cells: [[NSAttributedString]]) -> [CGFloat] {
         guard let cols = cells.map(\.count).max(),
               cols > 0 else { return [] }
+        let padH = T.mdTableCellPadH(
+            density: BlockStyleStore.shared.tokens
+                .table.tableDensity)
         return (0..<cols).map { ci in
             let widest = cells.compactMap { row in
                 row.indices.contains(ci)
                     ? measure(row[ci],
                               width: T.mdTableCellMaxWidth
-                                  - T.mdTableCellPadH * 2)
+                                  - padH * 2)
                         .width
                     : nil
             }.max() ?? 0
             return min(T.mdTableCellMaxWidth,
                        max(T.mdTableCellMinWidth,
-                           widest
-                               + T.mdTableCellPadH * 2))
+                           widest + padH * 2))
         }
     }
 
@@ -358,8 +382,12 @@ enum SingleHostFace {
         let widths = tableColumnWidths(cells: cells)
         let w = max(T.mdTableMinWidth,
                     widths.reduce(0, +))
-        let padH = T.mdTableCellPadH
-        let padV = T.mdTableCellPadV
+        let density = BlockStyleStore.shared
+            .tokens.table.tableDensity
+        let padH = T.mdTableCellPadH(
+            density: density)
+        let padV = T.mdTableCellPadV(
+            density: density)
         var rowHs: [CGFloat] = []
         for (ri, row) in cells.enumerated() {
             let fontSize = ri == 0
@@ -529,9 +557,10 @@ enum SingleHostFace {
         let size = CGSize(width: TodoGeom.textStart,
                           height: TodoGeom.icon)
         let img = canvas(size, dark: dark) { _ in
-            let name = checked
-                ? Icons.checkmarkCircleFill
-                : Icons.circle
+            let name = TodoGeom.symbol(
+                checked: checked,
+                marker: BlockStyleStore.shared
+                    .tokens.todo.todoMarker)
             guard let glyph = UIImage(
                 systemName: name,
                 withConfiguration:

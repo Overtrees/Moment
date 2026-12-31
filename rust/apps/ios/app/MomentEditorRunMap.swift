@@ -205,13 +205,18 @@ enum RunStyle {
                 return T.mdFaceMathBgUI
                     .resolvedColor(with: traits)
             case .code:
-                return T.mdFaceCodeBgUI
+                return T.mdFaceCodeBgUI(
+                    surface: BlockStyleStore.shared
+                        .tokens.codeBlock.codeSurface)
                     .resolvedColor(with: traits)
             case .quote:
                 return T.mdFaceBgUI
                     .resolvedColor(with: traits)
             case .callout:
-                return T.mdFaceCalloutBgUI(variant)
+                return T.mdFaceCalloutBgUI(
+                    variant,
+                    tone: BlockStyleStore.shared
+                        .tokens.callout.calloutTone)
                     .resolvedColor(with: traits)
             }
         }

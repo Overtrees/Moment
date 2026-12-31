@@ -2087,8 +2087,156 @@
         "ja-JP": "16:9 ワイドカバーのカードスタイル：上部カバーとテキスト、ソースは末尾。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
         "ko-KR": "16:9 와이드 커버 카드 스타일: 상단 커버와 텍스트, 출처는 끝줄. 플러그인 상세에서 현재 스타일로 설정하고 끄면 기본으로 돌아갑니다."
       }
+    },
+    {
+      "id": "app.moment.official.block-style-vivid",
+      "name": "块样式·鲜明",
+      "version": "1.0.0",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "鲜明块样式：提示块加深色档、方形待办标记、引用左边线、代码深底、紧凑表格。在插件详情里设为当前样式，停用即回落默认。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "8tpRz+SJlVTfeZXX/N5q50Uyy2NeAKruYnDuWoQ/KXY=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/block-style-vivid.mplugin",
+      "sha256": "6b421716e2c9b351605450cbf8f6d2508587b18d78a5674d381511433aef0ca7",
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "style",
+            "title": "样式说明",
+            "titleI18n": {
+              "zh-CN": "样式说明",
+              "zh-TW": "樣式說明",
+              "en-US": "About this style",
+              "ja-JP": "スタイルについて",
+              "ko-KR": "스타일 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "textI18n": {
+                  "zh-CN": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                  "zh-TW": "在下方塊樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
+                  "en-US": "Tap “Use as current style” in the block style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
+                  "ja-JP": "下のブロックスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
+                  "ko-KR": "아래 블록 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "blockLayout": {
+        "version": 1,
+        "variants": [
+          {
+            "calloutTone": "vivid",
+            "todoMarker": "square",
+            "quoteEdge": "bar",
+            "codeSurface": "contrast",
+            "tableDensity": "compact"
+          }
+        ]
+      },
+      "minHost": "1.1",
+      "nameI18n": {
+        "zh-CN": "块样式·鲜明",
+        "zh-TW": "區塊樣式·鮮明",
+        "en-US": "Block Style · Vivid",
+        "ja-JP": "ブロックスタイル・鮮明",
+        "ko-KR": "블록 스타일 · 선명"
+      },
+      "descriptionI18n": {
+        "zh-CN": "鲜明块样式：提示块加深色档、方形待办标记、引用左边线、代码深底、紧凑表格。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-TW": "鮮明區塊樣式：提示區塊加深色檔、方形待辦標記、引用左邊線、程式碼深底、緊湊表格。在插件詳情裡設為目前樣式，停用即回復預設。",
+        "en-US": "Vivid block style: deeper callout tones, square todo markers, quote side bar, contrast code surface, compact tables. Set it as the current style in the plugin details; disabling restores the default.",
+        "ja-JP": "鮮明なブロックスタイル：コールアウトの色を深め、四角いタスクマーカー、引用の左バー、コントラストのコード面、コンパクトな表。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
+        "ko-KR": "선명한 블록 스타일: 진한 콜아웃 색상, 사각 할 일 마커, 인용 왼쪽 바, 대비 코드 배경, 컴팩트 표. 플러그인 상세에서 현재 스타일로 설정하고, 사용 중지하면 기본값으로 돌아갑니다."
+      }
+    },
+    {
+      "id": "app.moment.official.block-style-calm",
+      "name": "块样式·素净",
+      "version": "1.0.0",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "素净块样式：提示块中性面、菱形待办标记、引用无边饰、代码淡染底、宽松表格。在插件详情里设为当前样式，停用即回落默认。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "0cKUZwCoe5JKpOpdaetzCmixpNXB34dQdk2agkod0YQ=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/block-style-calm.mplugin",
+      "sha256": "f681cc4eeec3533cc7f26893961b7aedd4d8bf17fdfbbd0fdd6ac3a3589ff8c9",
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "style",
+            "title": "样式说明",
+            "titleI18n": {
+              "zh-CN": "样式说明",
+              "zh-TW": "樣式說明",
+              "en-US": "About this style",
+              "ja-JP": "スタイルについて",
+              "ko-KR": "스타일 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "textI18n": {
+                  "zh-CN": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                  "zh-TW": "在下方塊樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
+                  "en-US": "Tap “Use as current style” in the block style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
+                  "ja-JP": "下のブロックスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
+                  "ko-KR": "아래 블록 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "blockLayout": {
+        "version": 1,
+        "variants": [
+          {
+            "calloutTone": "neutral",
+            "todoMarker": "diamond",
+            "quoteEdge": "none",
+            "codeSurface": "tinted",
+            "tableDensity": "roomy"
+          }
+        ]
+      },
+      "minHost": "1.1",
+      "nameI18n": {
+        "zh-CN": "块样式·素净",
+        "zh-TW": "區塊樣式·素淨",
+        "en-US": "Block Style · Calm",
+        "ja-JP": "ブロックスタイル・素朴",
+        "ko-KR": "블록 스타일 · 차분"
+      },
+      "descriptionI18n": {
+        "zh-CN": "素净块样式：提示块中性面、菱形待办标记、引用无边饰、代码淡染底、宽松表格。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-TW": "素淨區塊樣式：提示區塊中性面、菱形待辦標記、引用無邊飾、程式碼淡染底、寬鬆表格。在插件詳情裡設為目前樣式，停用即回復預設。",
+        "en-US": "Calm block style: neutral callouts, diamond todo markers, plain quotes, tinted code surface, roomy tables. Set it as the current style in the plugin details; disabling restores the default.",
+        "ja-JP": "素朴なブロックスタイル：中立なコールアウト、菱形タスクマーカー、装飾なしの引用、淡いコード面、ゆったりした表。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
+        "ko-KR": "차분한 블록 스타일: 중립 콜아웃, 다이아몬드 할 일 마커, 장식 없는 인용, 옅은 코드 배경, 넉넉한 표. 플러그인 상세에서 현재 스타일로 설정하고, 사용 중지하면 기본값으로 돌아갑니다."
+      }
     }
   ],
-  "updatedAt": "2026-12-31T01:21:13+00:00",
+  "updatedAt": "2026-12-31T04:46:43.485Z",
   "version": 1
 }

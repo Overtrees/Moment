@@ -261,6 +261,15 @@ fn card_style_classes(card_type: &str, url: &str)
         .classes()
 }
 
+/// 块样式令牌类（编辑面，blockLayout v1）：
+/// 只认选择键生效集缓存（block_layout_hosts
+/// 单点，热路径零解析），缺省回空串默认
+/// 标记逐字不变。
+fn block_style_class(block_type: &str) -> String {
+    crate::block_layout_hosts::block_style_class(
+        block_type)
+}
+
 /// 封面图（音乐/链接卡共用）：alt 认卡标题（无障碍/
 /// 破图占位有文），加载失败整块撤下不留破图框（审计
 /// 缺格：旧形态 img 无 alt/onerror，封面 404 留裂图）。
@@ -1126,15 +1135,17 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
         }
         // C-04：结构对齐原版 blockquote > div（CSS 命中归批 8）
         "quote" => rsx! {
-            blockquote { class: "blk-quote",
+            blockquote {
+                class: "blk-quote{block_style_class(\"quote\")}",
                 div { Inlines { nodes: kids } }
             }
         },
         "todo" => {
             let checked = todo_checked(&node);
             let label = node.plain_text();
+            let bls = block_style_class("todo");
             rsx! {
-                div { class: if checked { "todo-row done" } else { "todo-row" },
+                div { class: if checked { format!("todo-row done{bls}") } else { format!("todo-row{bls}") },
                     // C-05：原版为真 checkbox input 带
                     // aria-checked 与 aria-label=待办文本
                     span {
@@ -1161,7 +1172,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
             // 单一出处（C-17/D-23 统一，独立块弃 emoji）。
             let icon = crate::icons::callout_icon_markup(variant);
             rsx! {
-                div { class: "callout callout-{variant}",
+                div { class: "callout callout-{variant}{block_style_class(\"callout\")}",
                     div { class: "callout-header",
                         span { class: "callout-icon", dangerous_inner_html: "{icon}" }
                         span { class: "callout-title", "{crate::i18n::t(title_key)}" }
@@ -1177,11 +1188,11 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
             // 守卫不出 chip。
             match moment_core::code_lang(&node) {
                 Some(lang) => rsx! {
-                    pre { class: "blk-code", "data-lang": "{lang}",
+                    pre { class: "blk-code{block_style_class(\"codeBlock\")}", "data-lang": "{lang}",
                         code { class: "language-{lang}", "{text}" }
                     }
                 },
-                None => rsx! { pre { class: "blk-code", "{text}" } },
+                None => rsx! { pre { class: "blk-code{block_style_class(\"codeBlock\")}", "{text}" } },
             }
         }
         "bulleted-list" | "numbered-list" => {
@@ -3146,11 +3157,13 @@ struct MdParseCache {
 #[component]
 fn MdListItem(item: AnnItem) -> Element {
     match item.checked {
-        Some(checked) => rsx! {
+        Some(checked) => {
+            let bls = block_style_class("todo");
+            rsx! {
             // 与真型 todo 同构件：.todo-row/.todo-checkbox/
             // .todo-text 单规格（种子与 / 插入同一渲染路径，
             // 不另描一套）；md-task 仅作语义标记。
-            li { class: if checked { "todo-row md-task done" } else { "todo-row md-task" },
+            li { class: if checked { format!("todo-row md-task done{bls}") } else { format!("todo-row md-task{bls}") },
                 // 可点：编辑器 .md-hit 坐标命中翻勾、点文字进编辑
                 // （2026-12-06 不再输出 disabled）。
                 input {
@@ -3164,6 +3177,7 @@ fn MdListItem(item: AnnItem) -> Element {
                         MdBlocks { blocks: item.sub.clone() }
                     }
                 }
+            }
             }
         },
         None => rsx! {
@@ -3194,17 +3208,17 @@ fn MdBlockView(block: AnnBlock) -> Element {
         // 无语言不挂属性、不出 chip。
         AnnBlock::Code { lang, code, src } => match (lang, src) {
             (Some(l), Some((ss, se))) => rsx! {
-                pre { "data-lang": "{l}", "data-src-start": "{ss}", "data-src-end": "{se}",
+                pre { class: "{block_style_class(\"codeBlock\")}", "data-lang": "{l}", "data-src-start": "{ss}", "data-src-end": "{se}",
                     code { class: "language-{l}", "{code}" }
                 }
             },
             (Some(l), None) => rsx! {
-                pre { "data-lang": "{l}",
+                pre { class: "{block_style_class(\"codeBlock\")}", "data-lang": "{l}",
                     code { class: "language-{l}", "{code}" }
                 }
             },
-            (None, Some((ss, se))) => rsx! { pre { "data-src-start": "{ss}", "data-src-end": "{se}", code { "{code}" } } },
-            (None, None) => rsx! { pre { code { "{code}" } } },
+            (None, Some((ss, se))) => rsx! { pre { class: "{block_style_class(\"codeBlock\")}", "data-src-start": "{ss}", "data-src-end": "{se}", code { "{code}" } } },
+            (None, None) => rsx! { pre { class: "{block_style_class(\"codeBlock\")}", code { "{code}" } } },
         },
         AnnBlock::Heading { level, segs } => rsx! {
             match level {
@@ -3224,7 +3238,10 @@ fn MdBlockView(block: AnnBlock) -> Element {
         },
         AnnBlock::Divider => rsx! { hr {} },
         AnnBlock::Quote { blocks } => rsx! {
-            blockquote { MdBlocks { blocks } }
+            blockquote {
+                class: "blk-quote{block_style_class(\"quote\")}",
+                MdBlocks { blocks }
+            }
         },
         AnnBlock::Callout {
             style,
@@ -3245,7 +3262,7 @@ fn MdBlockView(block: AnnBlock) -> Element {
             rsx! {
                 if let Some(f) = folding {
                     details {
-                        class: "callout callout-{style} callout-collapsible",
+                        class: "callout callout-{style} callout-collapsible{block_style_class(\"callout\")}",
                         open: f == '+',
                         summary { class: "callout-header",
                             span { class: "callout-icon", dangerous_inner_html: "{icon}" }
@@ -3254,7 +3271,7 @@ fn MdBlockView(block: AnnBlock) -> Element {
                         div { class: "callout-body", MdBlocks { blocks } }
                     }
                 } else {
-                    aside { class: "callout callout-{style}",
+                    aside { class: "callout callout-{style}{block_style_class(\"callout\")}",
                         div { class: "callout-header",
                             span { class: "callout-icon", dangerous_inner_html: "{icon}" }
                             span { class: "callout-title", "{title}" }
@@ -3322,7 +3339,7 @@ fn MdBlockView(block: AnnBlock) -> Element {
             // 外同构、导出 .md-table-wrap 同名），
             // table 在内 max-content 自然宽。
             rsx! {
-                div { class: "md-table-wrap",
+                div { class: "md-table-wrap{block_style_class(\"table\")}",
                 table {
                     thead {
                         tr {

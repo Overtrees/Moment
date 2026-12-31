@@ -552,6 +552,49 @@ function validateCardLayout(manifest) {
   return raw;
 }
 
+// ── blockLayout 编辑器块样式（docs/BLOCK-LAYOUT.md）──
+// 工具严：未知键/令牌/块型、超限 variants>16 拒；
+// 宿主宽：逐字段降级默认、永不拒包。blockL 段
+// 紧随 cardL，认规范 JSON 全量哈希（含未知字段）。
+const BLOCK_TOKENS = {
+  calloutTone: ["soft", "vivid", "neutral"],
+  todoMarker: ["circle", "square", "diamond"],
+  quoteEdge: ["mark", "bar", "none"],
+  codeSurface: ["subtle", "contrast", "tinted"],
+  tableDensity: ["compact", "regular", "roomy"],
+};
+const BLOCK_TYPES = ["callout", "todo", "quote",
+  "codeBlock", "table"];
+function validateBlockLayout(manifest) {
+  const bad = () => { throw new Error(
+    "plugin block layout declaration invalid"); };
+  const raw = (manifest || {}).blockLayout;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw, ["version", "variants"])
+      || raw.version !== 1
+      || !Array.isArray(raw.variants)
+      || raw.variants.length < 1
+      || raw.variants.length > 16) bad();
+  for (const v of raw.variants) {
+    if (!layoutObject(v) || !layoutKeysOnly(v,
+        ["apply", ...Object.keys(BLOCK_TOKENS)])) bad();
+    for (const [k, allowed] of
+        Object.entries(BLOCK_TOKENS))
+      if (v[k] !== undefined
+          && !allowed.includes(v[k])) bad();
+    if (v.apply !== undefined) {
+      if (!layoutObject(v.apply) || !layoutKeysOnly(
+          v.apply, ["blockTypes"])) bad();
+      const bt = v.apply.blockTypes;
+      if (bt !== undefined && (!Array.isArray(bt)
+          || bt.some((x) => !BLOCK_TYPES.includes(x))
+          || new Set(bt).size !== bt.length)) bad();
+    }
+  }
+  return raw;
+}
+
 function validateNet(manifest) {
   const decl = validateNetDeclaration(manifest);
   if (!decl.ok)
@@ -789,6 +832,7 @@ function payload(manifest, body) {
   const config = validateConfig(manifest.config);
   const layout = validateConfigLayout(manifest);
   const cardLayout = validateCardLayout(manifest);
+  const blockLayout = validateBlockLayout(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -825,6 +869,11 @@ function payload(manifest, body) {
           .update(layoutCanonical(cardLayout), "utf8")
           .digest("hex")
       : "")
+    + (blockLayout
+      ? "\nblockL:" + createHash("sha256")
+          .update(layoutCanonical(blockLayout), "utf8")
+          .digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + (phase3Rows
@@ -848,6 +897,7 @@ function payload(manifest, body) {
 function verifySignature(manifest, body) {
   validateConfigLayout(manifest);
   validateCardLayout(manifest);
+  validateBlockLayout(manifest);
   if (!manifest.publicKey || !manifest.signature)
     return false;
   if (manifest.signatureV2) return false;
@@ -886,6 +936,7 @@ function rawPubB64(keyObject) {
 export { parse, payload,
   verifySignature, validateConfig,
   configCanonical, validateConfigLayout, validateCardLayout,
+  validateBlockLayout,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
@@ -986,6 +1037,7 @@ if (!isMain) {
     validateConfig(manifest.config);
     layout = validateConfigLayout(manifest);
     validateCardLayout(manifest);
+    validateBlockLayout(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "

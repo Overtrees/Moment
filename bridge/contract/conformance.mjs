@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { payload as signPayload,
   verifySignature as signVerify,
   validateCardLayout as signValidateCardLayout,
+  validateBlockLayout as signValidateBlockLayout,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -281,6 +282,13 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.cardLayout);
   if (cardOf(entry) !== cardOf(manifest))
     out.push("cardLayout");
+  // blockLayout 条目镜像同式对账（块样式声明
+  // 随索引独立发布，一侧缺席即漂移）。
+  const blockOf = (x) => x.blockLayout
+    === undefined ? null
+    : signLayoutCanonical(x.blockLayout);
+  if (blockOf(entry) !== blockOf(manifest))
+    out.push("blockLayout");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -461,6 +469,11 @@ function contractPayload(manifest, body) {
     + (manifest.cardLayout
       ? "\ncardL:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.cardLayout),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.blockLayout
+      ? "\nblockL:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.blockLayout),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true
@@ -1262,6 +1275,139 @@ for (const entry of index.plugins || []) {
     = "full";
   check("cardLayout v2 cardL 全量绑定"
     + "（篡改 v2 词验签必红）",
+    signVerify(manifest, "// body") === true
+      && signVerify(tampered, "// body") === false);
+}
+
+// ---------- blockLayout 向量（v1 同判）----------
+// 向量真源 block-layout-vectors.json（规格
+// docs/BLOCK-LAYOUT.md）：宿主宽容参考解析逐格
+// 同判 expect（坏版本/未知令牌/未知块型逐字段
+// 降级默认、逐块型首个 apply 命中），作者工具
+// 严格面同判 tool 标记；覆盖账锁五词全值域+
+// 逐型 apply+未知降级格在位，删格即红。
+// blockL 段认规范 JSON 全量哈希：合成签名后
+// 篡改任一令牌 verify 必红（负对照）。
+{
+  const vec = JSON.parse(read(
+    "bridge/contract/block-layout-vectors.json"));
+  const BLOCK_DEFAULT = {
+    calloutTone: "soft", todoMarker: "circle",
+    quoteEdge: "mark", codeSurface: "subtle",
+    tableDensity: "regular",
+  };
+  const BLOCK_DOMAINS = {
+    calloutTone: ["soft", "vivid", "neutral"],
+    todoMarker: ["circle", "square", "diamond"],
+    quoteEdge: ["mark", "bar", "none"],
+    codeSurface: ["subtle", "contrast", "tinted"],
+    tableDensity: ["compact", "regular", "roomy"],
+  };
+  const resolveBlock = (bl, blockType) => {
+    if (!bl || typeof bl !== "object"
+        || Array.isArray(bl) || bl.version !== 1
+        || !Array.isArray(bl.variants))
+      return { ...BLOCK_DEFAULT };
+    const hit = bl.variants.slice(0, 16).find((v) => {
+      if (!v || typeof v !== "object"
+          || Array.isArray(v)) return false;
+      const bt = v.apply && v.apply.blockTypes;
+      return !(Array.isArray(bt) && bt.length
+        && !bt.includes(blockType));
+    });
+    if (!hit) return { ...BLOCK_DEFAULT };
+    const out = { ...BLOCK_DEFAULT };
+    for (const [k, allowed] of
+        Object.entries(BLOCK_DOMAINS))
+      if (allowed.includes(hit[k])) out[k] = hit[k];
+    return out;
+  };
+  check("blockLayout 向量 default 与参考缺省同值",
+    JSON.stringify(vec.default)
+      === JSON.stringify(BLOCK_DEFAULT),
+    "cases=" + (vec.cases || []).length);
+  for (const c of vec.cases || []) {
+    const got = resolveBlock(c.blockLayout, c.blockType);
+    const badKeys = Object.keys(c.expect || {})
+      .filter((k) => got[k] !== c.expect[k]);
+    check(`blockLayout 向量 ${c.name} 宿主同判`,
+      badKeys.length === 0
+        && Object.keys(c.expect || {}).length
+          === Object.keys(BLOCK_DEFAULT).length,
+      badKeys.join(","));
+    let toolOk = true;
+    try {
+      signValidateBlockLayout(
+        { blockLayout: c.blockLayout });
+    } catch (_) { toolOk = false; }
+    check(`blockLayout 向量 ${c.name} 工具`
+      + (c.tool === "reject" ? "严拒" : "放行"),
+      toolOk === (c.tool !== "reject"));
+  }
+  const declared = {};
+  for (const c of vec.cases || []) {
+    if (c.tool === "reject" || !c.blockLayout)
+      continue;
+    for (const v of c.blockLayout.variants || [])
+      for (const k of Object.keys(BLOCK_DOMAINS))
+        (declared[k] ||= new Set()).add(v[k]);
+  }
+  const uncovered = Object.keys(BLOCK_DOMAINS)
+    .flatMap((k) => BLOCK_DOMAINS[k]
+      .filter((val) => !(declared[k] || new Set())
+        .has(val))
+      .map((val) => k + "=" + val));
+  const names = new Set(
+    (vec.cases || []).map((c) => c.name));
+  check("blockLayout 五词全值域覆盖"
+    + "+逐型apply+未知降级格",
+    uncovered.length === 0
+      && names.has("apply-per-type-hit")
+      && names.has("apply-per-type-miss-falls-next")
+      && names.has("unknown-token-degrades"),
+    uncovered.join(","));
+  const strictBad = [
+    { version: 1, variants: [{ calloutTone: "neon" }] },
+    { version: 1, variants: [{ glow: "on" }] },
+    { version: 1, variants: [{ apply:
+      { blockTypes: ["heading"] } }] },
+    { version: 1, variants: [{ apply:
+      { blockTypes: ["todo", "todo"] } }] },
+    { version: 2, variants: [{}] },
+    { version: 1, variants: [] },
+  ];
+  check("blockLayout 工具严格负对照全拒",
+    strictBad.every((bl) => {
+      try {
+        signValidateBlockLayout({ blockLayout: bl });
+        return false;
+      } catch (_) { return true; }
+    }));
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const pubDer = publicKey.export(
+    { format: "der", type: "spki" });
+  const manifest = {
+    id: "app.moment.conformance.block-v1",
+    name: "block-v1", version: "1.0.0",
+    apiVersion: "1.1", author: "conformance",
+    tools: ["notes_list"],
+    publicKey: pubDer
+      .subarray(pubDer.length - 32)
+      .toString("base64"),
+    blockLayout: { version: 1, variants: [{
+      calloutTone: "vivid", todoMarker: "square",
+      quoteEdge: "bar", codeSurface: "contrast",
+      tableDensity: "compact" }] },
+  };
+  manifest.signature = sign(null,
+    signPayload(manifest, "// body"), privateKey)
+    .toString("base64");
+  const tampered = structuredClone(manifest);
+  tampered.blockLayout.variants[0].calloutTone
+    = "neutral";
+  check("blockLayout blockL 全量绑定"
+    + "（篡改令牌验签必红）",
     signVerify(manifest, "// body") === true
       && signVerify(tampered, "// body") === false);
 }

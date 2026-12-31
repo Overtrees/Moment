@@ -12122,6 +12122,66 @@ if fail:
 print("✓ §178 设置批四状态/行高/联系/tone/备份同形/间距单令牌/空态双列/指南搜索/历史明示/警示单面/插件图标/锤子当前页/热区44/配置本地化/术语用户话/导出本地化/双列column/spinner防并发/页脚极简/JS图标对账/内联硬编棘轮+负对照")
 PYEOF178
 [ $? -ne 0 ] && FAIL=1
+echo "§179 blockLayout块样式（2026-12-31美观扩围6/6：五令牌逐型apply/选择键独立仅安装不生效/blockL签名段/缓存零解析/五型令牌类+CSS/详情段/官方两件）"
+python3 - <<'PYEOF179'
+import json, pathlib
+root=pathlib.Path(".")
+def rd(p):
+    try: return (root/p).read_text()
+    except Exception: return ""
+base={
+ "js":rd("rust/apps/web/plugin-host/block-layout.js"),
+ "hosts":rd("rust/apps/web/src/block_layout_hosts.rs"),
+ "blocks":rd("rust/apps/web/src/blocks.rs"),
+ "host":rd("rust/apps/web/plugin-host/host.js"),
+ "panel":rd("rust/apps/web/plugin-host/panel.js"),
+ "css":rd("rust/apps/web/styles/editor.css"),
+ "tokens":rd("rust/apps/web/styles/tokens.css"),
+ "build":rd("rust/apps/web/build.sh"),
+ "loader":rd("rust/apps/web/src/plugin_host.rs"),
+ "index":rd("bridge/plugins/index.json"),
+}
+def audit(d):
+    f=[]
+    for w in ("calloutTone","todoMarker","quoteEdge","codeSurface","tableDensity"):
+        if w not in d["js"]: f.append("js缺词"+w)
+    if "moment.blockStyle.selectedPluginId.v1" not in d["js"]: f.append("js选择键")
+    if "moment.blockStyle.selectedPluginId.v1" not in d["hosts"]: f.append("hosts选择键")
+    if "effective_set_from_storage" not in d["hosts"] or "CACHE" not in d["hosts"]:
+        f.append("hosts缓存零解析")
+    if d["blocks"].count("block_style_class")<8: f.append("blocks令牌类接线")
+    if "blockL:" not in d["host"]: f.append("host blockL段")
+    if "blockStyleDetailHtml" not in d["panel"] or "data-block-style-set" not in d["panel"]:
+        f.append("panel详情段")
+    for c in ("bls-callout-vivid","bls-callout-neutral","bls-todo-square",
+              "bls-todo-diamond","bls-quote-bar","bls-quote-none",
+              "bls-code-contrast","bls-code-tinted","bls-table-compact",
+              "bls-table-roomy"):
+        if c not in d["css"]: f.append("css缺类"+c)
+    if "--md-callout-note-bg-vivid" not in d["tokens"]: f.append("tokens vivid")
+    if "plugin-block-layout.js" not in d["build"]: f.append("build资产")
+    if "plugin-block-layout.js" not in d["loader"]: f.append("loader资产")
+    if "block-style-vivid" not in d["index"] or "block-style-calm" not in d["index"]:
+        f.append("官方两件索引")
+    if d["index"].count('"blockLayout"')<2: f.append("索引镜像")
+    return f
+fail=audit(base)
+def mut(key,old,new):
+    d=dict(base); d[key]=d[key].replace(old,new); return d
+muts=[mut("host","blockL:","gone:"),
+      mut("js","moment.blockStyle.selectedPluginId.v1","moment.blockStyle.other"),
+      mut("hosts","CACHE","GONE"),
+      mut("blocks","block_style_class","gone_class"),
+      mut("css","bls-quote-bar","bls-quote-gone"),
+      mut("panel","data-block-style-set","data-gone"),
+      mut("index","block-style-vivid","block-style-gone")]
+for i,m in enumerate(muts):
+    if not audit(m): fail.append(f"负对照变异{i}未红")
+if fail:
+    print("§179 FAIL: "+"; ".join(fail)); raise SystemExit(1)
+print("✓ §179 blockLayout五令牌/选择键/blockL/缓存/令牌类/详情/官方件+七负对照")
+PYEOF179
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -6,6 +6,7 @@ pub mod attach;
 pub mod backup;
 pub mod base64;
 pub mod backup_zip;
+pub mod block_layout;
 pub mod card_layout;
 pub mod escape;
 pub mod export_html;
@@ -132,6 +133,11 @@ pub use export_html::{
     export_video_html, music_card_export_is_skeleton,
     export_md_tree_html, export_md_tree_html_with_options,
     ExportMdTreeLabels, export_math_html,
+};
+pub use block_layout::{
+    block_declaration_valid, resolve_block_layout,
+    resolve_block_style_set, BlockLayoutTokens,
+    BlockStyleSet,
 };
 pub use card_layout::{
     card_layout_host, card_subtitle_author_only,

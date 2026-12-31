@@ -164,6 +164,7 @@
   "bridge.hero_connect_title": "连接 AI 助手",
   "bridge.plugins_title": "插件",
   "bridge.card_style_title": "卡片样式",
+  "bridge.block_style_title": "块样式",
   "bridge.card_style_default": "默认",
   "bridge.card_style_default_skeleton": "默认骨架",
   "bridge.card_style_disabled": "已停用",

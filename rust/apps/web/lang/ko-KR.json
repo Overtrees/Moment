@@ -164,6 +164,7 @@
   "bridge.hero_connect_title": "AI 어시스턴트 연결",
   "bridge.plugins_title": "플러그인",
   "bridge.card_style_title": "카드 스타일",
+  "bridge.block_style_title": "블록 스타일",
   "bridge.card_style_default": "기본값",
   "bridge.card_style_default_skeleton": "기본 골격",
   "bridge.card_style_disabled": "사용 안 함",

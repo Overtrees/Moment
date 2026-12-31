@@ -989,6 +989,30 @@
         font-size:13px;line-height:1.55}
       #mn-plugin-panel .mn-note-sm{color:var(--glass-label-color);
         font-size:12px;line-height:1.5}
+      /* blockLayout 详情段（内联棘轮：静态
+         样式入类，动态状态色才留内联）。 */
+      #mn-plugin-panel .bls-head{display:flex;
+        align-items:center;gap:10px}
+      #mn-plugin-panel .bls-title{flex:1;
+        font-size:16px}
+      #mn-plugin-panel .bls-status{font-size:12px;
+        font-weight:700;border-radius:999px;
+        padding:2px 10px}
+      #mn-plugin-panel .bls-warn{font-size:12px;
+        margin-top:10px;color:var(--icon-warn)}
+      #mn-plugin-panel .bls-actions{display:flex;
+        gap:12px;margin-top:12px}
+      #mn-plugin-panel .bls-set{flex:1;padding:12px;
+        background:var(--color-switch-on);
+        color:var(--color-white);border:0;
+        border-radius:999px;font-weight:700}
+      #mn-plugin-panel .bls-restore{flex:1;
+        padding:12px;background:var(--card-bg);
+        color:inherit;
+        border:1px solid var(--border-color);
+        border-radius:999px;font-weight:700}
+      #mn-plugin-panel .bls-preview-wrap{
+        margin-top:12px}
       #mn-plugin-panel .mn-head{font-weight:700;font-size:15px;
         margin-bottom:8px}
       #mn-plugin-panel .mn-row{display:flex;align-items:center;
@@ -2896,6 +2920,92 @@
         `data-role="card-style-detail"`,
         "padding:14px 16px");
     }
+    // 块样式详情宿主注入段（blockLayout v1，
+    // 同 iOS BlockStyleDetailSection）：仅已装
+    // 且声明有效呈现，五型样本认本件令牌类
+    // 预览；设为当前写独立选择键、恢复默认
+    // 清键，停用不可选、已选停用回落提示。
+    function blockStyleDetailHtml(m, installedId) {
+      const BS = global.MomentBlockLayout;
+      if (!BS || !installedId) return "";
+      const decl = BS.parseDeclaration(
+        m.blockLayout);
+      if (!decl) return "";
+      const options = BS.optionsFromInstalled(
+        plugins);
+      const selected = BS.loadSelected();
+      const effId = BS.effectiveId(
+        selected, options);
+      const isCurrent = effId === installedId;
+      const isSelected = selected === installedId;
+      const self = options.find(
+        (o) => o.id === installedId);
+      const enabled = !!(self && self.enabled);
+      const fallen = isSelected
+        && BS.isFallenBack(selected, options);
+      const status = isCurrent
+        ? [lt("bridge.card_style_current", "当前生效"),
+           "var(--color-success-fg)"]
+        : enabled
+          ? [lt("bridge.card_style_not_current",
+                "未设为当前"),
+             "var(--text-secondary)"]
+          : [lt("bridge.card_style_disabled",
+                "已停用"),
+             "var(--color-warning-fg)"];
+      const currentName = (options.find(
+        (o) => o.id === effId) || {}).name
+        || lt("bridge.card_style_default", "默认");
+      const warn = (text) =>
+        `<div class="bls-warn">${esc(text)}</div>`;
+      const primaryDisabled = isCurrent || !enabled;
+      return card(
+        `<div class="bls-head">
+          <strong class="bls-title">
+            ${esc(lt("bridge.block_style_title",
+              "块样式"))}</strong>
+          <span class="bls-status"
+            style="color:${status[1]};
+            background:color-mix(in srgb,
+              ${status[1]} 14%,transparent)">
+            ${esc(status[0])}</span></div>
+        <div class="bls-preview-wrap">
+          ${BS.previewHtml(decl, esc)}</div>`
+        + (fallen
+          ? warn(lt("bridge.card_style_fallback",
+              "所选样式已停用或卸载，已回落默认"))
+          : !enabled
+            ? warn(lt(
+                "bridge.card_style_enable_to_select",
+                "已停用，启用后可设为当前样式"))
+            : "")
+        + (!isCurrent
+          ? note(lt("bridge.card_style_current_is",
+              "当前生效样式：{name}")
+              .replace("{name}", currentName))
+          : "")
+        + `<div class="bls-actions">
+          <button type="button"
+            data-block-style-set="${esc(installedId)}"
+            ${primaryDisabled ? "disabled" : ""}
+            aria-pressed="${isCurrent}"
+            class="bls-set">
+            ${isCurrent ? "✓ " : ""}${esc(lt(
+              "bridge.card_style_set_current",
+              "设为当前样式"))}</button>`
+        + (isSelected
+          ? `<button type="button"
+              data-block-style-restore="${
+                esc(installedId)}"
+              class="bls-restore">
+              ${esc(lt(
+                "bridge.card_style_restore_default",
+                "恢复默认"))}</button>`
+          : "")
+        + `</div>`,
+        `data-role="block-style-detail"`,
+        "padding:14px 16px");
+    }
     // 横屏对比左列表（同 iOS）：已装样式
     // 插件+默认骨架末行，点行只换预览不
     // 写键；行图标裸图标语义配色、无正方
@@ -3188,6 +3298,7 @@
         // 卡片样式宿主注入段居右栏首（同 iOS
         // 详情右栏序；无声明回空不占位）。
         + cardStyleDetailHtml(m, installedId)
+        + blockStyleDetailHtml(m, installedId)
         + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
@@ -4095,6 +4206,36 @@
           if (!CS || CS.loadSelected() !== id) return;
           CS.saveSelected(null);
           log("plugin card-style select=default"
+            + " src=plugin-panel");
+          rerender();
+        });
+      // 块样式详情段接线：写前复验声明与
+      // 启用态（不信 DOM），恢复默认只清所
+      // 选键；键认 block-layout.js 单源。
+      colEl.querySelectorAll(
+        "[data-block-style-set]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.blockStyleSet;
+          const BS = global.MomentBlockLayout;
+          if (!BS || !id) return;
+          const rec = plugins[id];
+          if (!rec || rec.enabled === false
+              || !BS.parseDeclaration(
+                rec.manifest.blockLayout)) return;
+          BS.saveSelected(id);
+          log("plugin block-style select=" + id
+            + " src=plugin-panel");
+          rerender();
+        });
+      colEl.querySelectorAll(
+        "[data-block-style-restore]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.blockStyleRestore;
+          const BS = global.MomentBlockLayout;
+          if (!BS || BS.loadSelected() !== id)
+            return;
+          BS.saveSelected(null);
+          log("plugin block-style select=default"
             + " src=plugin-panel");
           rerender();
         });

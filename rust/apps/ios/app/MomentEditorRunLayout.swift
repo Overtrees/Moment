@@ -658,9 +658,10 @@ extension RunCoordinator {
         let cfg = UIImage.SymbolConfiguration(
             pointSize: size, weight: .regular)
         btn.setImage(UIImage(
-            systemName: block.checked
-                ? Icons.checkmarkCircleFill
-                : Icons.circle,
+            systemName: TodoGeom.symbol(
+                checked: block.checked,
+                marker: BlockStyleStore.shared
+                    .tokens.todo.todoMarker),
             withConfiguration: cfg), for: .normal)
         btn.tintColor = UIColor(block.checked
             ? T.checkChecked : T.checkBorder)

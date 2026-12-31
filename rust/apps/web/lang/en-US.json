@@ -164,6 +164,7 @@
   "bridge.hero_connect_title": "Connect an AI assistant",
   "bridge.plugins_title": "Plugins",
   "bridge.card_style_title": "Card Style",
+  "bridge.block_style_title": "Block Style",
   "bridge.card_style_default": "Default",
   "bridge.card_style_default_skeleton": "Default skeleton",
   "bridge.card_style_disabled": "Disabled",
