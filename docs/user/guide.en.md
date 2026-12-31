@@ -13,14 +13,16 @@ Moment comes in two forms: the **Web app** (opened in a browser at canopies-mome
 - Typing `/` opens the command panel, where you can insert layout blocks, with search and recently used items. On both platforms, Markdown syntax blocks (headings, lists, todos, quotes, code, dividers, callouts, inline/block math; cards/media excluded) use an edit/render dual state: insert shows the edit skeleton first, moving focus out of the block (tapping elsewhere) commits the render, and tapping the render returns to editing; todos, lists, code and math continue on Enter (Enter on an empty item / blank line commits), other blocks commit on Enter, and Shift+Enter only breaks the line without committing; dividers first show `---`, then render once committed. On Web, tapping a todo checkbox in preview toggles it without leaving preview; tapping the text enters edit.
 - You can also just write in Markdown: `**bold**`, `*italic*`, `~~strikethrough~~`, and inline code render automatically; highlights (==like this==), math formulas, [[wiki links]], footnotes, and superscripts/subscripts are supported too.
 - The title sits in the capsule at the top of the note — tap it to edit; while you edit, a long title widens elastically from the center, so it never feels cramped no matter how long it gets.
+- Saving is automatic: the editor shows no permanent "Saved" label; returning home shows a bottom toast with a check, the note title, and the time.
 
 ## Cards: Images, Music, Attachments (same on both platforms)
 
 - **Image cards / image-and-text cards / galleries**: organize images into cards. Tap an image to open the image page and view the original; double-tap or pinch to zoom, and GIFs play automatically.
 - **Adding or replacing an image takes a long press first**: to prevent accidental changes, tapping an image in normal view only views it; long-press the card to enter the card editing state, and only then can you add, replace, or delete images. Changing your avatar works the same way — long-press the avatar to enter the editing state, then change it.
-- **Music cards**: paste a music link (or insert one with the slash command) and a card with cover art and track info is generated automatically. This step fetches information online, and may be restricted in some regions.
+- **Music / link cards**: paste a link (or insert a music card with the slash command) and a card with cover art and info is generated automatically; pasting share text with a song name and attribution keeps only the link. Fetching needs network access and may be restricted in some regions; if a card fails to load, tap retry on the card.
+- **Card styles**: the default top-image form needs no plugin; Classic row, Compact, Overlay, Square, and Wide are official style plugins. After installing one under Moment Extensions → Plugins, tap Set as Current Style in its detail page to apply it — installing alone changes nothing. Restore the default from the current style's detail page; disabling or uninstalling it also reverts. On wide or landscape screens, compare previews side by side.
 - **Attachments**: you can put files into a note; image attachments display directly, and other files open or share through the system when tapped.
-- **Moving blocks**: long-press a block to drag it somewhere else (long-pressing a block you are editing selects text instead, and does not start a drag).
+- **Moving card blocks**: long-press a card block to drag it somewhere else; long-pressing text or Markdown blocks selects text instead.
 
 ## Reading and Finding (same on both platforms; layout triggers differ)
 
@@ -28,7 +30,7 @@ Moment comes in two forms: the **Web app** (opened in a browser at canopies-mome
 - The search at the top finds notes by full text — Chinese and English alike.
 - The layout follows screen width: narrow screens get a single-column timeline, medium widths three columns of square cards, wider screens four, and extra-wide screens five — the Web app follows the browser window width, the iOS app follows the device and its orientation.
 - **Swipe (iOS only)**: on the home screen, swipe left on a card or list row to delete or pin it directly; long-press enters multi-select.
-- **Two-column editing**: the independent-scroll toggle sits in the first row of the editor more menu. 6.1-inch phones in landscape keep the toggle, off by default and enabled manually; phones under 6.1 inches stay off in landscape and hide the toggle, as do narrow portrait screens; Duo keeps the toggle when unfolded and hides it, off by default, when folded; iPad can enable it by default. Settings has no such switch.
+- **Two-column editing**: the independent-scroll toggle sits in the first row of the editor more menu. 6.1-inch phones in landscape keep the toggle, off by default and enabled manually; phones under 6.1 inches stay off in landscape and hide the toggle, as do narrow portrait screens; Duo keeps the toggle when unfolded and hides it, off by default, when folded; iPad can enable it by default. On iOS the two-column default can also be changed in the editor card under Settings → Appearance.
 
 ## Exporting Notes (one difference)
 
@@ -42,28 +44,28 @@ Any note can be exported on its own as Markdown, HTML, or PDF (from that note's 
 
 ## Deleting and the Recycle Bin (same on both platforms)
 
-- Deleting a note does not erase it outright: it first lands in the **recycle bin** (Settings → Data group → Recycle Bin; the entry shows how many notes are inside).
+- Deleting a note does not erase it outright: it first lands in the **recycle bin** (Settings data card → Recycle Bin; the entry shows how many notes are inside).
 - In the recycle bin you can **restore** any note back to the home screen; and if you regret a deletion right after doing it, the banner on the home screen lets you undo it directly.
 - When you are sure you don't want a note, **delete it permanently** in the recycle bin (multi-select batch deletion is supported). Permanent deletion also removes attachment files that only that note referenced and nothing else uses — once done, this cannot be undone.
 - Notes pending deletion for more than 30 days are **permanently deleted automatically** at launch (on by default, and can be turned off in the recycle bin); you can also restore or permanently delete them by hand before then.
-- Notes in the recycle bin are still part of your backups: a ZIP export includes them, and after an import they are still sitting in the recycle bin. For backup and data details, see [Data Safety](./data-safety.en.md).
+- Backups exclude the recycle bin: a ZIP export carries only undeleted notes, attachments, and avatars. For backup and data details, see [Data Safety](./data-safety.en.md).
 
 ## What You Can Adjust in Settings
 
-The Settings page has the same structure on both platforms: General → Extensions → Data → Permissions → Other. Item-by-item differences:
+Settings is card-based on both platforms (appearance and language, extensions, data, guide and version, and so on) with no group titles. Item-by-item differences:
 
 - **Font size (differs)**: the iOS app follows the system font size by default (adjust it in the system's Display & Brightness or Accessibility settings), or you can pick an in-app size in Settings to override the system; the Web app switches directly among three sizes (Small / Medium / Large) in Settings and does not follow the system.
 - **Language (same)**: five languages — Simplified Chinese, Traditional Chinese, English, Japanese, and Korean — or follow the system.
 - **Note background (mostly the same)**: 8 background colors to choose from; the gradient at the top adapts to the background color automatically. On iOS, an individual note can also use a background image.
 - **Avatar (same)**: a dinosaur avatar by default; you can replace it with your own image (long-press to enter the editing state, then change it). Per-note avatars move with ZIP backups; the home-screen profile avatar stays on this device and does not move with backups.
 - **Weather (same)**: Weather is an official plugin, configured only from the single Plugins entry; there is no separate weather page. Open Moment Extensions → Plugins → Weather and enter coordinates, unit, and key in the plugin settings (the key stays on this device). Use current location to fill in coordinates, or enter them manually if location is denied. The home weather card follows the plugin settings; when unconfigured it uses the built-in source.
-- **User guide (same)**: the guide lives in the Other group in Settings. Gesture notes are part of the guide.
-- **Permissions (separate faces)**: app permissions live in the Permissions group in Settings. Extension grants live in the Permissions row on the extensions page.
-- **Diagnostics (separate views)**: the diagnostics log lives in the Other group in Settings. App and extension entries show in separate views.
+- **User guide (same)**: the guide lives in a Settings card and includes card styles. Gesture notes are part of the guide.
+- **Permissions (separate faces)**: app permissions live under the Extensions item in the Settings extensions card. AI and plugin grants are managed in Moment Extensions across four layers — view, edit, maintain, and UI control; granted layers show a green check badge, ungranted ones a grey hollow mark, and locked notes and confirmation surfaces are excluded.
+- **Diagnostics (categorized)**: the diagnostics log lives only in Records & Diagnostics under Background Tasks in Moment Extensions, filterable by all / app / extension / warning / error.
 
 ## Backup and Migration (same entry point; how you handle the file differs)
 
-On both platforms you export/import ZIP backups under **Settings → Data group → Backup & restore**: one ZIP contains all your notes, images, attachments, and per-note avatars; the home-screen profile avatar stays on this device and does not move with backups. When switching devices, export on the old device and import on the new one.
+On both platforms you export/import ZIP backups under **Settings data card → Backup & restore**: one ZIP contains undeleted notes, images, attachments, and per-note avatars, excluding the recycle bin; the home-screen profile avatar stays on this device and does not move with backups. When switching devices, export on the old device and import on the new one.
 
 - **Saving the export**: on iOS, the export goes through the system share sheet — save it to Files, AirDrop it, or send it to yourself; on Web, the export is a browser download that lands in your browser's download folder.
 - **Picking the file to import**: on iOS you choose the ZIP with the system file picker; on Web you click Import and pick a local file. Both platforms validate the whole package before importing.
@@ -71,8 +73,8 @@ On both platforms you export/import ZIP backups under **Settings → Data group 
 
 ## Moment Extensions and Plugins (form differs by platform)
 
-- **iOS**: after you turn on "Moment Extensions" in the Extensions group in Settings and pair, only AI assistants and plugins you trust can access your notes. Extension grants come in four layers — view, edit, maintain, and UI control — and a plugin can use only the overlap of what it declares and what you grant; note bodies are end-to-end encrypted and the relay cannot read them. Notification toggles live in Status on the extensions page and pushes name their source.
-- **Web**: plugins run locally with no pairing, under three layers — view, edit, and maintain; the offline queue and UI control are native-app only.
+- **iOS**: after you turn on "Moment Extensions" in the Settings extensions card and pair, only AI assistants and plugins you trust can access your notes. Extension grants come in four layers — view, edit, maintain, and UI control — and a plugin can use only the overlap of what it declares and what you grant; note bodies are end-to-end encrypted and the relay cannot read them. The notification toggle lives under Background Tasks in Extensions and pushes name their source; the Dynamic Island appears only while a task actually runs, disappears shortly after completion, and stays away when idle, with its switch in the editor card under Settings → Appearance. Run and Uninstall sit at the end of a plugin detail page and scroll with it; install-and-go plugins have no Run button.
+- **Web**: extensions cover both local plugins and AI pairing, with the same four grant layers — view, edit, maintain, and UI control; the offline queue runs when you return to the page, and Web has no Dynamic Island or Shortcuts.
 - **Current connector boundary**: connector plugins currently only prepare content to send or open the system share sheet; they do not post to external platforms for you. Direct sending, a separate network permission layer, and in-app AI generation (on-device first, with your own key) are phased plans, not yet available. Timed runs never pre-authorize sending or deleting; they skip or wait for your confirmation in the foreground. The Extensions section of the in-app guide walks through each step.
 
 ## Two Small Notes

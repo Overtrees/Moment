@@ -9638,7 +9638,8 @@ import json, sys
 from pathlib import Path
 guide = Path("rust/apps/web/src/guide.rs").read_text(encoding="utf-8")
 fail = []
-for key in ("guide.s6_web_body", "guide.s6b_web_body",
+for key in ("guide.cardstyle_title", "guide.cardstyle_body",
+            "guide.s6_web_body", "guide.s6b_web_body",
             "guide.s6c_body", "guide.queue_web_body",
             "guide.shortcuts_web_body",
             "guide.notify_web_body",
@@ -9660,7 +9661,8 @@ langs = {c: json.loads(Path(
 if len({len(v) for v in langs.values()}) != 1:
     fail.append("五语键数不齐平")
 for c, d in langs.items():
-    for key in ("guide.s6b_web_body", "guide.queue_web_body",
+    for key in ("guide.cardstyle_title", "guide.cardstyle_body",
+                "guide.s6b_web_body", "guide.queue_web_body",
                 "guide.notify_web_body",
                 "guide.shortcuts_web_body",
                 "guide.continued_web_body",

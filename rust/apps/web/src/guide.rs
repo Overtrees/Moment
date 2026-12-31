@@ -66,6 +66,7 @@ const CONTENT_BLOCKS: [GuideContentGroup; 4] = [
             entry("edit", "edit", "guide.s1_title", "guide.s1_body", "icon-tone-create"),
             entry("slash", "keyboard", "guide.s2_title", "guide.s2_body", "icon-tone-diag"),
             entry("cards", "image", "guide.s3_title", "guide.s3_body", "icon-tone-plugin"),
+            entry("card-style", "palette", "guide.cardstyle_title", "guide.cardstyle_body", "icon-tone-plugin"),
             entry("columns", "columns", "guide.s4_title", "guide.s4_body", "icon-tone-data"),
         ],
     },
