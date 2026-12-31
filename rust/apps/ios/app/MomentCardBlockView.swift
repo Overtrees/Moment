@@ -321,10 +321,18 @@ struct CardBlockView: View {
     /// 与深浅主题下对比恒定。Web editor.css 与
     /// 导出 CSS 同值。
     private var sourceBadge: some View {
-        HStack(spacing: 5) {
+        // 内距令牌（三面同值）：定高 24 =
+        // 内容行 14 + 上下各 5；左右各 10
+        // 抵胶囊圆端收窄；图标定宽 14 居中
+        // 消字形轴承差，图标-圆点-文本间距
+        // 恒 4。旧值左右 8/上下 4/间距 5
+        // 且图标不定宽，真机判读左右上下
+        // 光学间距不协调（2026-12-31）。
+        HStack(spacing: 4) {
             Image(systemName: sourceIcon)
                 .font(FontFactory.font(size: f12,
                                        weight: .semibold))
+                .frame(width: 14, height: 14)
             Circle()
                 .fill(.white.opacity(0.6))
                 .frame(width: 3, height: 3)
@@ -332,10 +340,11 @@ struct CardBlockView: View {
                 .font(FontFactory.font(size: f11,
                                        weight: .semibold))
                 .lineLimit(1)
+                .frame(height: 14)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
         .background(.black.opacity(0.55),
                     in: Capsule())
         .overlay(Capsule().strokeBorder(

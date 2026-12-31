@@ -267,9 +267,10 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-density-roomy .lkc-body{padding:14px 18px 16px}\
 .note-link-card.lkc-source-hidden .lkc-source{display:none}\
 .note-link-card.lkc-source-badge .lkc-card{position:relative}\
-.note-link-card.lkc-source-badge .lkc-source{position:absolute;top:8px;left:8px;width:fit-content;max-width:calc(100% - 16px);margin:0;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.55);border:.5px solid rgba(255,255,255,.18);box-shadow:0 2px 5px rgba(0,0,0,.18);color:#fff;font-weight:700}\
+.note-link-card.lkc-source-badge .lkc-source{position:absolute;top:8px;left:8px;width:fit-content;max-width:calc(100% - 16px);height:24px;box-sizing:border-box;gap:4px;margin:0;padding:5px 10px;line-height:14px;border-radius:999px;background:rgba(0,0,0,.55);border:.5px solid rgba(255,255,255,.18);box-shadow:0 2px 5px rgba(0,0,0,.18);color:#fff;font-weight:700}\
+.note-link-card.lkc-source-badge .lkc-source-icon{width:14px;height:14px;justify-content:center}\
 .note-link-card.lkc-source-badge .lkc-source-dot{background:#fff;opacity:.6}\
-.note-link-card.lkc-source-badge .lkc-source-text{flex:0 1 auto}\
+.note-link-card.lkc-source-badge .lkc-source-text{flex:0 1 auto;line-height:14px}\
 .note-link-card.lkc-layout-compact .lkc-cover{display:none}\
 .note-link-card.lkc-layout-row .lkc-card{display:flex;align-items:flex-start}\
 .note-link-card.lkc-layout-row .lkc-cover{flex:0 0 96px;width:96px;border-radius:var(--radius-10);margin:14px 0 14px 14px}\

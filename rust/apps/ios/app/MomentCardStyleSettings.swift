@@ -685,9 +685,9 @@ struct CardStylePreviewCard: View {
                    ? .bottomLeading : .topLeading) {
                 if let coverImage {
                     Image(uiImage: coverImage)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geo.size.width,
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width,
                                height: geo.size.height)
                     if sample.cover == "solid" {
                         platformColor.opacity(0.28)
@@ -717,26 +717,48 @@ struct CardStylePreviewCard: View {
                             radius: 5, y: 3)
                     .padding(small ? 5 : 10)
                 if variant.source == "badge" {
-                    Text(sample.source)
-                        .font(FontFactory.font(
-                            size: 11,
-                            weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(
+                    // 与正文 sourceBadge 同构同值：
+                    // 图标定宽 14+圆点+文本、间距
+                    // 4、左右 10/上下 5、定高 24。
+                    HStack(spacing: 4) {
+                        Image(systemName:
+                            sample.cardType
+                            == "musicCard"
+                            ? Icons.musicNote
+                            : Icons.link)
+                            .font(FontFactory.font(
+                                size: 12,
+                                weight: .semibold))
+                            .frame(width: 14,
+                                   height: 14)
+                        Circle()
+                            .fill(.white
+                                .opacity(0.6))
+                            .frame(width: 3,
+                                   height: 3)
+                        Text(sample.source)
+                            .font(FontFactory.font(
+                                size: 11,
+                                weight: .semibold))
+                            .lineLimit(1)
+                            .frame(height: 14)
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(
                             Color.black
                                 .opacity(0.55),
                             in: Capsule())
-                        .overlay(Capsule()
+                    .overlay(Capsule()
                             .strokeBorder(
                                 .white.opacity(0.18),
                                 lineWidth: 0.5))
-                        .shadow(color: .black
+                    .shadow(color: .black
                                     .opacity(0.18),
                                 radius: 5, y: 2)
-                        .padding(small ? 6 : 8)
-                        .frame(maxWidth: .infinity,
+                    .padding(small ? 6 : 8)
+                    .frame(maxWidth: .infinity,
                                maxHeight: .infinity,
                                alignment: .topTrailing)
                 }
