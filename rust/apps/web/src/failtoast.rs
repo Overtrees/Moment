@@ -35,6 +35,10 @@ struct FailItem {
     /// 两者为全局运行时错误，图标/色分流判据）。
     kind: &'static str,
     message: String,
+    /// 右端尾随文本（保存 toast 的时间）：非空时
+    /// 标题单行省略让位、尾随恒完整（与原生
+    /// FailToast.Item.trailing 同口径）。
+    trailing: Option<String>,
 }
 
 static ITEM: GlobalSignal<Option<FailItem>> = Signal::global(|| None);
@@ -57,6 +61,17 @@ fn detail_line(detail: &str, cap: usize) -> String {
 }
 
 fn show(kind: &'static str, message: &str, detail: &str, cap: usize) {
+    show_trailing(kind, message, detail, cap, None, DISMISS_MS);
+}
+
+fn show_trailing(
+    kind: &'static str,
+    message: &str,
+    detail: &str,
+    cap: usize,
+    trailing: Option<String>,
+    dismiss_ms: i32,
+) {
     let seq = SEQ.fetch_add(1, Ordering::SeqCst) + 1;
     // 呈现文案上限（尾巴1 实测）：全局错误 message 原样
     // 入条，2000 字错误文案把条撑到 1058px 超视口整屏
@@ -67,6 +82,7 @@ fn show(kind: &'static str, message: &str, detail: &str, cap: usize) {
         seq,
         kind,
         message: trunc_chars(message, 160),
+        trailing,
     });
     let det = detail_line(detail, cap);
     crate::diag::log(
@@ -97,9 +113,25 @@ fn show(kind: &'static str, message: &str, detail: &str, cap: usize) {
         });
         let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(
             cb.unchecked_ref(),
-            DISMISS_MS,
+            dismiss_ms,
         );
     }
+}
+
+/// 返回首页保存 toast（2026-12-31 用户裁定）：
+/// 圆形打勾（check-circle 成功色）+ 笔记标题
+/// （单行省略同首页卡片标题）+ 时间（右端）。
+/// 编辑页不常驻「已保存」，退出编辑态自动生
+/// 效后经本面反馈；3s 消失与原生同值。
+pub(crate) fn notice_saved_note(title: &str, time: &str) {
+    show_trailing(
+        "SAVED",
+        title,
+        "",
+        4,
+        Some(time.to_string()),
+        3000,
+    );
 }
 
 /// 警告投递：各失败点调用。detail 为底层错误文本时只
@@ -133,9 +165,12 @@ pub(crate) fn FailToastOverlay() -> Element {
     };
     let (icon, color) = if item.kind == "WARN" {
         ("warning", "var(--color-warning)")
+    } else if item.kind == "SAVED" {
+        ("check-circle", "var(--color-success)")
     } else {
         ("x-circle", "var(--color-danger-fg)")
     };
+    let saved = item.trailing.is_some();
     rsx! {
         div {
             key: "{item.seq}",
@@ -146,7 +181,13 @@ pub(crate) fn FailToastOverlay() -> Element {
             "data-seq": "{item.seq}",
             role: "alert",
             span { class: "backup-toast-icon", dangerous_inner_html: "{crate::icons::svg_markup(icon, 19, \"2.5\", color)}" }
-            span { class: "backup-toast-text", "{item.message}" }
+            span {
+                class: if saved { "backup-toast-text saved-toast-title" } else { "backup-toast-text" },
+                "{item.message}"
+            }
+            if let Some(trailing) = &item.trailing {
+                span { class: "saved-toast-time", "{trailing}" }
+            }
         }
     }
 }

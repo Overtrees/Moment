@@ -1292,6 +1292,12 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .multi-row-title { font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); }
 .multi-row-detail { font-size: var(--font-11); color: var(--text-secondary); line-height: 1.4; }
 .backup-toast-text { flex: 1; min-width: 0; font-size: var(--font-14); font-weight: var(--font-weight-normal); color: var(--text-main); line-height: 1.35; }
+/* 返回首页保存 toast（2026-12-31 用户裁定）：勾图标左开头
+   + 标题单行省略（同首页卡片 .item-title-text 口径）+
+   时间右端完整不挤压；间距恒 .backup-toast 的
+   gap 10 + padding 14/16，左右上下对称。 */
+.saved-toast-title { font-weight: var(--font-weight-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saved-toast-time { flex-shrink: 0; font-size: var(--font-12); color: var(--text-secondary); white-space: nowrap; }
 .backup-toast-spinner { flex-shrink: 0; width: 16px; height: 16px; border: 2px solid var(--fill-accent-20); border-top-color: var(--color-accent-fg); border-radius: var(--radius-circle); display: inline-block; animation: toastSpin 0.7s linear infinite; }
 @keyframes toastSpin { to { transform: rotate(360deg); } }
 /* 失败 toast（failtoast，用户 2026-12-08 裁定去除原

@@ -931,13 +931,14 @@ private var capsuleWidth: CGFloat {
 }
 
 /// meta（Web 口径）：相对更新时间 · 正文字数。
+/// 保存提示不在编辑页常驻（2026-12-31 用户裁定）：
+/// 编辑中防抖落盘、退出编辑态 saveNow 自动生效，
+/// 反馈改返回首页 toast（勾+标题+时间，见
+/// FailToast.showSavedNote）。
 private var metaLine: String {
     Lang.tf("editor.meta_line",
             ["ago": editor.liveAgo,
              "n": String(editor.wordCount)])
-        + " · " + Lang.t(
-            editor.editingBlockId != nil
-            ? "editor.saving" : "editor.saved")
 }
 
 }

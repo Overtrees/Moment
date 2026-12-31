@@ -151,18 +151,18 @@ struct DiagArchive: Codable, Identifiable {
     var lines: [String] { entries.map { $0.line } }
 }
 
-/// 失败 toast（用户 2026-12-08 裁定）：原错误徽章（橙色浮点 + 计数 + 面板）
-/// 彻底去除——常驻浮点对用户是噪音，失败改瞬时底部条呈现：只留最新一条、
-/// 新失败覆盖旧条、约 4 秒自动消失、不累积不计数无面板。Diag 保留：每次
-/// 投递以 FAILTOAST 行记 kind/消息/detail（原面板堆栈块去向，证据不丢）。
+/// 失败 toast（用户 2026-12-08 裁定）：原错误徽章（橙色浮点 + 计数 + 面板）彻底去除——常
+/// 驻浮点对用户是噪音，失败改瞬时底部条呈现：只留最新一条、新失败覆盖旧条、约 4 秒自动
+/// 消失、不累积不计数无面板。Diag 保留：每次投递以 FAILTOAST 行记 kind/消息/detail（原
+/// 面板堆栈块去向，证据不丢）。
 final class FailToast: ObservableObject {
     static let shared = FailToast()
     struct Item: Equatable {
-        /// 投递序号：同文重复失败也重置消失计时与
-        /// 进场动画（动画值绑序号而非文案）。
+        /// 投递序号：同文重复失败也重置消失计时与进场动画（动画值绑序号而非文案）。
         var seq: Int
         var kind: String  // "ERROR" / "WARN" / "PROGRESS" / "SUCCESS"
         var message: String
+        var trailing: String? = nil // 右端尾随（保存 toast 时间），非空标题单行截断让位
     }
     @Published var item: Item?
     private var seq = 0
@@ -177,25 +177,19 @@ final class FailToast: ObservableObject {
         show(kind: "WARN", message: message,
              detail: detail)
     }
-    /// 导出进度态（线 BP，用户 2026-12-20 真机
-    /// 反馈：多选合并导出点导出后无可视化提示、
-    /// 以为失败）：与失败条同呈现面同单条覆盖口
-    /// 径——进行中条不自动消失（长任务真进行
-    /// 中、不假进度），由完成态（SUCCESS）或失
-    /// 败条（ERROR/WARN）顶替；安全上限 120s
-    /// 防异常路径漏顶替永久驻留（到时收条并记
-    /// Diag，不冒充完成）。决策行走 EXPORTTOAST
-    /// 标签（与 FAILTOAST 分账，景与探针认序）。
+    /// 导出进度态（线 BP，用户 2026-12-20 真机反馈：多选合并导出点导出后无可视化提示、以为
+    /// 失败）：与失败条同呈现面同单条覆盖口径——进行中条不自动消失（长任务真进行中、不假进度
+    /// ），由完成态（SUCCESS）或失败条（ERROR/WARN）顶替；安全上限 120s防异常路径漏顶替永久
+    /// 驻留（到时收条并记Diag，不冒充完成）。决策行走 EXPORTTOAST标签（与 FAILTOAST 分账，
+    /// 景与探针认序）。
     func showProgress(_ message: String) {
         presentStatus(kind: "PROGRESS",
                       message: message,
                       dismissAfter: 120)
     }
-    /// 成功无障碍播报单点（过渡优化批三）：
-    /// 成功 toast 与无 toast 的解锁成功同经
-    /// 本点发 VoiceOver announcement——视觉
-    /// 条 3s 即逝、解锁更无条，播报是成功反
-    /// 馈的无障碍等价面，不靠条在树上被扫到。
+    /// 成功无障碍播报单点（过渡优化批三）：成功 toast 与无 toast 的解锁成功同经本点发 Voice
+    /// Over announcement——视觉条 3s 即逝、解锁更无条，播报是成功反馈的无障碍等价面，不靠条
+    /// 在树上被扫到。
     static func announce(_ message: String) {
         if Thread.isMainThread {
             UIAccessibility.post(
@@ -209,24 +203,30 @@ final class FailToast: ObservableObject {
             }
         }
     }
-    /// 导出完成态：成功条 3s 自动消失（与 Web
-    /// success 同值），顶替进行中条；成功同
-    /// 拍播报（批三，锁定/移除/立即锁定/导
-    /// 出完成全消费方同经本点）。
+    /// 导出完成态：成功条 3s 自动消失（与 Websuccess 同值），顶替进行中条；成功同拍播报（批
+    /// 三，锁定/移除/立即锁定/导出完成全消费方同经本点）。
     func showSuccess(_ message: String) {
         Self.announce(message)
         presentStatus(kind: "SUCCESS",
                       message: message,
                       dismissAfter: 3)
     }
+    /// 返回首页保存 toast（2026-12-31 用户裁定）：圆形打勾+标题（单行截断同首页卡片）+时间（右端），同成功条呈现面 3s。
+    func showSavedNote(title: String, time: String) {
+        Self.announce(title)
+        presentStatus(kind: "SUCCESS", message: title,
+                      dismissAfter: 3, trailing: time)
+    }
     private func presentStatus(kind: String,
                                message: String,
-                               dismissAfter: Double) {
+                               dismissAfter: Double,
+                               trailing: String? = nil) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async {
                 self.presentStatus(
                     kind: kind, message: message,
-                    dismissAfter: dismissAfter)
+                    dismissAfter: dismissAfter,
+                    trailing: trailing)
             }
             return
         }
@@ -235,15 +235,15 @@ final class FailToast: ObservableObject {
         item = Item(seq: mySeq, kind: kind,
                     message: message.count > 160
                         ? String(message.prefix(160)) + "…"
-                        : message)
+                        : message,
+                    trailing: trailing)
         DiagLog.shared.log(.info,
             "EXPORTTOAST show \(kind) "
             + "msg=\(String(message.prefix(300))) "
             + "src=export")
         armDismiss(mySeq: mySeq, after: dismissAfter)
     }
-    /// 消失计时单点（失败条与状态条同口径）：新
-    /// 投递取消旧计时、序号复核防误清新条。
+    /// 消失计时单点（失败条与状态条同口径）：新投递取消旧计时、序号复核防误清新条。
     private func armDismiss(mySeq: Int,
                             after: Double) {
         dismissWork?.cancel()
@@ -269,13 +269,9 @@ final class FailToast: ObservableObject {
     }
     private func show(kind: String, message: String,
                       detail: String?) {
-        // 线程收口（audit_perf_data_20261130
-        // F5）：item 是 @Published、直改必须在主
-        // 线程；备份导出/导入后台失败收口经本面
-        // 投递，桥线程等既有后台调用面同理——离
-        // 主线程一律跳回主线程再落（主队列 FIFO
-        // 保投递序；toast 呈现时机不在任何契约
-        // 内）。
+        // 线程收口（audit_perf_data_20261130F5）：item 是 @Published、直改必须在主线程；备份导
+        // 出/导入后台失败收口经本面投递，桥线程等既有后台调用面同理——离主线程一律跳回主线程再
+        // 落（主队列 FIFO保投递序；toast 呈现时机不在任何契约内）。
         guard Thread.isMainThread else {
             DispatchQueue.main.async {
                 self.show(kind: kind, message: message,
@@ -283,16 +279,12 @@ final class FailToast: ObservableObject {
             }
             return
         }
-        // detail 行数上限（沿原徽章口径：WARN 前
-        // 4 行、ERROR 前 8 行）；呈现面已无面板，
-        // detail 只入 Diag FAILTOAST 行、多行以
-        // 「 / 」并成一行防污染日志行结构。
+        // detail 行数上限（沿原徽章口径：WARN 前4 行、ERROR 前 8 行）；呈现面已无面板，detail 
+        // 只入 Diag FAILTOAST 行、多行以「 / 」并成一行防污染日志行结构。
         let cap = kind == "WARN" ? 4 : 8
-        // detail 总长截 300 字（与 Web failtoast 同
-        // 口径，防巨行撑爆 Diag 环）；呈现文案截
-        // 160 字（尾巴1 Web 实测：2000 字错误文案
-        // 把条撑超视口整屏遮盖，双端同界；现行
-        // 调用方均为 i18n 短文案、不受影响）。
+        // detail 总长截 300 字（与 Web failtoast 同口径，防巨行撑爆 Diag 环）；呈现文案截160 
+        // 字（尾巴1 Web 实测：2000 字错误文案把条撑超视口整屏遮盖，双端同界；现行调用方均为 i1
+        // 8n 短文案、不受影响）。
         let detJoined = (detail ?? "")
             .split(separator: "\n",
                    omittingEmptySubsequences: false)
@@ -310,31 +302,24 @@ final class FailToast: ObservableObject {
         DiagLog.shared.log(.info,
             "FAILTOAST show \(kind) msg=\(String(message.prefix(300)))"
             + (det.isEmpty ? "" : " detail=\(det)"))
-        // 自动消失约 4 秒（armDismiss 单点：新投递
-        // 取消旧计时并重计、序号复核防误清新条）。
+        // 自动消失约 4 秒（armDismiss 单点：新投递取消旧计时并重计、序号复核防误清新条）。
         armDismiss(mySeq: mySeq, after: 4)
     }
 }
 
-/// 失败 toast 呈现层：挂应用根 ZStack（原徽章层
-/// 位置）——首页/编辑页/设置族之上全可见（系统
-/// sheet 盖其上，与撤销 toast 层级口径可接受）。
-/// 形态与撤销 toast 同族（C-A1 全宽条）：左右
-/// 16、底 16（根 ZStack 底即 safe 底）、radius
-/// 28 overlay 档、padding 14/16、gap 10、图标
-/// 19、文字 14；图标色 ERROR dangerLight / WARN
-/// warning。纯反馈不带动作钮、整层不拦截命中。
+/// 失败 toast 呈现层：挂应用根 ZStack（原徽章层位置）——首页/编辑页/设置族之上全可见（系
+/// 统sheet 盖其上，与撤销 toast 层级口径可接受）。形态与撤销 toast 同族（C-A1 全宽条）
+/// ：左右16、底 16（根 ZStack 底即 safe 底）、radius28 overlay 档、padding 14/16、gap 1
+/// 0、图标19、文字 14；图标色 ERROR dangerLight / WARNwarning。纯反馈不带动作钮、整层不
+/// 拦截命中。
 struct FailToastOverlay: View {
     @ObservedObject private var toast = FailToast.shared
     @EnvironmentObject private var langStore: LangStore
-    // 减动效（过渡优化批三）：toast 降 120ms
-    // 纯淡；常态 160ms easeOut 纯淡（旧
-    // spring 上滑位移退役，与锁定门 easeOut
-    // 家族同档）。
+    // 减动效（过渡优化批三）：toast 降 120ms纯淡；常态 160ms easeOut 纯淡（旧spring 上滑位
+    // 移退役，与锁定门 easeOut家族同档）。
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
-    // 字体代次观察 + hub 派生喂点（fix_home_font_
-    // hub_follow：根 ZStack 同宿面，与 ListView
+    // 字体代次观察 + hub 派生喂点（fix_home_font_hub_follow：根 ZStack 同宿面，与 ListView
     // 同式——下同各根宿主链面，不再逐处复述）。
     @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
@@ -344,15 +329,16 @@ struct FailToastOverlay: View {
     private var f19: CGFloat {
         FontFactory.scaledSize(19, style: .title3)
     }
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
 
     var body: some View {
         Group {
             if let item = toast.item {
                 HStack(spacing: 10) {
-                    // 图标分流（线 BP）：PROGRESS 转
-                    // 圈（真进行中指示、非假进度）、
-                    // SUCCESS 勾选成功色，ERROR/
-                    // WARN 沿原双色。
+                    // 图标分流（线 BP）：PROGRESS 转圈（真进行中指示、非假进度）、SUCCESS 勾选成功色，ERRO
+                    // R/WARN 沿原双色。
                     if item.kind == "PROGRESS" {
                         ProgressView()
                             .controlSize(.small)
@@ -374,15 +360,23 @@ struct FailToastOverlay: View {
                                     : item.kind == "SUCCESS"
                                         ? T.success
                                         : T.warning)
-                            // 图标纯装饰（批三统一）：
-                            // 语义由文案+播报承担。
+                            // 图标纯装饰（批三统一）：语义由文案+播报承担。
                             .accessibilityHidden(true)
                     }
+                    // 保存 toast：标题单行尾截断同首页卡片，时间右端完整；间距恒 gap10+padding16/14。
                     Text(item.message)
                         .font(FontFactory.font(size: f14, weight: .regular))
                         .foregroundStyle(T.textMain)
+                        .lineLimit(item.trailing == nil ? nil : 1)
+                        .truncationMode(.tail)
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
+                    if let trailing = item.trailing {
+                        Text(trailing)
+                            .font(FontFactory.font(size: f12, weight: .regular))
+                            .foregroundStyle(T.textSecondary)
+                            .lineLimit(1).fixedSize().layoutPriority(1)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
@@ -392,11 +386,8 @@ struct FailToastOverlay: View {
                 .frame(maxWidth: .infinity,
                        maxHeight: .infinity,
                        alignment: .bottom)
-                // 进出场纯淡零位移（过渡优化批
-                // 三）：常态 160ms easeOut、减动
-                // 效 120ms；动画作用域只挂本子
-                // 树（fix_delete_crash 教训：不驱
-                // 动根 ZStack 其余子树的 diff）。
+                // 进出场纯淡零位移（过渡优化批三）：常态 160ms easeOut、减动效 120ms；动画作用域只挂本
+                // 子树（fix_delete_crash 教训：不驱动根 ZStack 其余子树的 diff）。
                 .transition(.opacity)
             }
         }

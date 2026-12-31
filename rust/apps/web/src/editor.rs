@@ -692,7 +692,9 @@ fn EditorInner(
                 // 守卫拒写（状态归属与写目标不一致）时整笔跳
                 // 过保存：layout 派生同出自本实例 doc、随合并
                 // 一并跳过；退出流程本身不受守卫拦截，下方
-                // on_close 照常执行。
+                // on_close 照常执行。保存 toast 只认真保存
+                // 笔（拒写/丢弃空新建不发，2026-12-31）。
+                let mut saved_toast: Option<(String, String)> = None;
                 if let Some((mut memo, envelope)) = build_memo_update(
                     data,
                     &memo_id,
@@ -722,6 +724,13 @@ fn EditorInner(
                         memo.layout = Some(new_layout.clone());
                         layout_sig.set(Some(new_layout));
                     }
+                    saved_toast = Some((
+                        match memo.title.as_deref() {
+                            Some(t) if !t.is_empty() => t.to_string(),
+                            _ => crate::i18n::t("list.untitled"),
+                        },
+                        crate::list::time_ago(&memo.updated_at),
+                    ));
                     apply_memo_to_data(data, &memo);
                     let delta = persist::MemoDelta {
                         upsert: Some(memo),
@@ -738,6 +747,11 @@ fn EditorInner(
                 // 退役——等待期正是新页进场被串行门控的来源）。
                 diag::trace("EDIT", "page exit slideOut");
                 on_close.call(());
+                // 返回首页保存反馈：勾+标题+时间 toast
+                // （编辑页不常驻「已保存」）。
+                if let Some((t, time)) = saved_toast {
+                    crate::failtoast::notice_saved_note(&t, &time);
+                }
             });
         }
     };

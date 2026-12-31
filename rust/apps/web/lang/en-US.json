@@ -1164,8 +1164,6 @@
   "editor.find_next": "Next",
   "editor.find_close": "Close find",
   "editor.find_count": "{n}/{m}",
-  "editor.saving": "Saving…",
-  "editor.saved": "Saved",
   "guide.s6b_web_body": "Four permission layers; plugins never exceed your ticks.\n1. After pairing, the AI permissions card appears; tap 「Adjust」 above the 2×2 grid to tick them.\n2. Layers: View, Modify, Maintain, UI control.\n3. View is required; the rest are opt-in and off by default.\n4. A plugin can only use declared ∩ granted.\n5. Ungranted layers are named at install and stay inactive at runtime.\nIf it still does not work, confirm you are paired first, then retry.",
   "guide.queue_web_body": "Queued commands run while the page is open or back in front.\nRequires: paired extensions and queue-marked commands.\n1. With the page closed or backgrounded, commands wait in queue.\n2. Reopen or return to the foreground and they run in order.\n3. At most 50 pending commands.\n4. Each lasts 24 hours by default.\n5. Expired commands are dropped, not replayed.\n6. Counts and details live in the 「Background Tasks」 queue card.\nIf nothing ran, check the Extensions page status first.",
   "guide.notify_web_body": "Web notifications follow browser permission; there is no Live Activity.\n1. Open 「Background Tasks」 in Moment Extensions.\n2. Check the browser permission state in the notifications area.\n3. If not requested yet, tap Request notification permission.\n4. While the page is open, results appear in 「Background Tasks」.\n5. Closing the tab stops pushes.\nIf nothing arrives, enable notifications in browser site settings.",

@@ -205,6 +205,22 @@ extension EditorModel {
             id: item.id, title: next)
     }
 
+    /// 返回首页保存反馈（2026-12-31 用户裁定）：
+    /// 编辑页不再常驻「已保存」，退出编辑态自动
+    /// 生效后以现有 toast 显示勾+标题+时间；双
+    /// 收口（返回钮+宿主 endSession）只发一次，
+    /// 丢弃的空新建不发。标题空认首页卡片同口
+    /// 径「无标题」，时间认落盘后 liveAgo（与
+    /// 首页卡片 meta 同源）。
+    private func fireSavedToast() {
+        guard !savedToastFired else { return }
+        savedToastFired = true
+        FailToast.shared.showSavedNote(
+            title: title.isEmpty
+                ? Lang.t("list.untitled") : title,
+            time: liveAgo)
+    }
+
     /// 编辑会话收口单点（返回钮 closeEditor 与
     /// 宿主 endSession 共用，幂等）：非本次新
     /// 建 = 既有 saveNow 逐字不变；本次新建按
@@ -219,10 +235,14 @@ extension EditorModel {
         flushStagedBg(src: "session")
         guard var session = emptyNewNote else {
             saveNow()
+            fireSavedToast()
             return
         }
         if session.settled {
-            if !session.discarded { saveNow() }
+            if !session.discarded {
+                saveNow()
+                fireSavedToast()
+            }
             return
         }
         session.settled = true
@@ -247,6 +267,7 @@ extension EditorModel {
         } else {
             emptyNewNote = session
             saveNow()
+            fireSavedToast()
             library.clearEmptyNewNoteMarker(
                 id: item.id)
             let cur = emptyNewNoteCurrentFingerprint()
