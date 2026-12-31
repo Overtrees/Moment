@@ -376,3 +376,17 @@ updatedAt 经 publish 同步（47 件不变）。换钥
 更新须全量确认、不沿用旧授权静默更新；宿主
 v2 解释器汇合前旧宿主认坏版本降级默认骨架，
 真机安装待汇合后验。
+
+2026-12-31 主题令牌包四套（themeLayout v1，
+美观扩围 2/6，docs/THEME-LAYOUT.md）：新增
+主题·经典蓝（全缺省显式声明）/·暖纸/·墨绿/
+·深空四件 1.0.0，manifest.themeLayout 纯数据
+四档枚举（accent/rootBackground/glass/
+iconPalette，只认宿主预置色板、不带裸色值），
+themeL 签名段绑定全量；选择键宿主存
+`moment.themeLayout.selectedPluginId.v1`，仅
+安装不生效、详情段设为当前主题、停用/卸载
+回落默认逐像素不变。索引五十一件，条目镜像
+themeLayout/configLayout，逐件新钥签名、私钥
+签完即丢弃；索引推送即生效，宿主解释器随
+汇合包、真机安装待汇合后验。

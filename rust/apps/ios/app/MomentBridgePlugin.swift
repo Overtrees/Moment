@@ -57,6 +57,8 @@ struct BridgePluginManifest: Identifiable {
     var configLayoutHash: String? = nil // 原始 layout 规范 JSON 哈希（cfgL 段，缺省不追加）
     var cardLayoutRaw: Any? = nil // 卡片样式声明原文（cardLayout v1，宽容降级）
     var cardLayoutHash: String? = nil // 原始 cardLayout 规范 JSON 哈希（cardL 段）
+    var themeLayoutRaw: Any? = nil // 主题令牌声明原文（themeLayout v1，宽容降级）
+    var themeLayoutHash: String? = nil // 原始 themeLayout 规范 JSON 哈希（themeL 段）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
@@ -180,6 +182,7 @@ enum BridgePluginPackageParser {
         let configLayout = BridgePluginConfigLayoutSchema.resolve(raw: dict["configLayout"], config: configFields ?? [])
         let configLayoutHash = BridgePluginConfigLayoutSchema.layoutHash(raw: dict["configLayout"])
         let cardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["cardLayout"])
+        let themeLayoutHash = ThemeLayoutSchema.layoutHash(raw: dict["themeLayout"])
         // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
         let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
@@ -198,6 +201,7 @@ enum BridgePluginPackageParser {
             iconTint: iconTint,
             config: configFields ?? [], configLayout: configLayout, configLayoutHash: configLayoutHash,
             cardLayoutRaw: dict["cardLayout"], cardLayoutHash: cardLayoutHash,
+            themeLayoutRaw: dict["themeLayout"], themeLayoutHash: themeLayoutHash,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
@@ -362,6 +366,7 @@ enum BridgePluginPackageParser {
                        .schemaHash(m.config))
             + (m.configLayoutHash.map { "\ncfgL:" + $0 } ?? "")
             + (m.cardLayoutHash.map { "\ncardL:" + $0 } ?? "")
+            + (m.themeLayoutHash.map { "\nthemeL:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""
@@ -546,6 +551,8 @@ final class BridgePluginStore: ObservableObject {
                 .contentsOfDirectory(atPath: dir.path)
         else {
             installed = []
+            ThemeLayoutStore.shared
+                .refresh(installed: [])
             return
         }
         // 兼容期迁移：旧后缀落盘文件改名新后缀（内容不变、签名不受影响）；
@@ -609,6 +616,10 @@ final class BridgePluginStore: ObservableObject {
                 unsigned: unsigned.contains(pkg.id)))
         }
         installed = out
+        // 主题生效重派生（启停/卸载/安装同路，
+        // 仅安装不生效、停用回落缺省）。
+        ThemeLayoutStore.shared
+            .refresh(installed: out)
     }
 
     /// 导入预览：解析 + 签名 + 声明三校验全过才回包供确认页呈现（声明认

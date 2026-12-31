@@ -844,6 +844,11 @@
         ? "\ncardL:" + sha256HexSync(enc.encode(
             canonical(manifest.cardLayout)))
         : "")
+      + (manifest.themeLayout !== undefined
+            && manifest.themeLayout !== null
+        ? "\nthemeL:" + sha256HexSync(enc.encode(
+            canonical(manifest.themeLayout)))
+        : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
       + (phase3Rows

@@ -1,0 +1,18 @@
+/* moment-plugin
+{"id":"app.moment.official.theme-ink-green","name":"主题·墨绿","version":"1.0.0","apiVersion":"1.1","tools":["notes_list"],"author":"Moment 官方","publicKey":"Kag0uHS+yeXtlSsuWti8He+KyUNA3gofvoYXMEdmvEM=","signature":"EcpAqUG/gj3Mirr1ykiZmiLXGhcNnsm5K9tpTnqAnhIo7PjTMKcmPXvTjGcn0JLuAFEl/Cg8GTV8xUHBxtE4Bg==","icon":{"symbol":"paintpalette","tint":"create"},"configLayout":{"version":1,"sections":[{"id":"theme","title":"主题说明","titleI18n":{"zh-CN":"主题说明","zh-TW":"主題說明","en-US":"About this theme","ja-JP":"テーマについて","ko-KR":"테마 안내"},"rows":[{"row":"note","text":"在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。","textI18n":{"zh-CN":"在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。","zh-TW":"在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。","en-US":"Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.","ja-JP":"下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。","ko-KR":"아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다."}}]}]},"themeLayout":{"version":1,"accent":"inkGreen","rootBackground":"inkMist","glass":"standard","iconPalette":"inkGreen"}}
+*/
+// 官方主题令牌包（声明型）：四档令牌全在
+// manifest.themeLayout，只认宿主预置色板枚举、
+// 不带裸色值；宿主详情段设为当前主题、选择键
+// 宿主存（moment.themeLayout.selectedPluginId.v1），
+// 仅安装不生效，停用/卸载回落默认。诚实边界：
+// 宿主 manifest 校验要求 tools 非空，故声明
+// 只读 notes_list，脚本不调用任何工具。
+(function () {
+  return {
+    ready: true,
+    kind: "theme",
+    theme: "theme-ink-green",
+    note: "在插件详情的主题段设为当前主题"
+  };
+})();

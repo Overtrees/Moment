@@ -7,6 +7,7 @@ pub mod backup;
 pub mod base64;
 pub mod backup_zip;
 pub mod card_layout;
+pub mod theme_layout;
 pub mod escape;
 pub mod export_html;
 pub mod export_image;

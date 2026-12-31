@@ -194,6 +194,11 @@ struct MomentApp: App {
     /// 根面单点消费，跟随系统不覆盖。
     @ObservedObject private var backgroundMode =
         BackgroundModeStore.shared
+    /// 主题令牌包（themeLayout v1）：根观察
+    /// 生效派生，切换/回落即整树重绘认 T 单源；
+    /// 缺省档逐值现行、零行为变更。
+    @ObservedObject private var themeLayout =
+        ThemeLayoutStore.shared
 
     /// 遮屏武装判据：库内或回收集含锁定篇才
     /// 遮（无锁定篇零行为变更）；会话解锁篇恒

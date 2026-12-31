@@ -28,6 +28,7 @@ import { spawnSync } from "node:child_process";
 import { payload as signPayload,
   verifySignature as signVerify,
   validateCardLayout as signValidateCardLayout,
+  validateThemeLayout as signValidateThemeLayout,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -281,6 +282,13 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.cardLayout);
   if (cardOf(entry) !== cardOf(manifest))
     out.push("cardLayout");
+  // themeLayout 条目镜像同式对账（一侧缺席
+  // 即漂移；publish 镜像面已同步产出）。
+  const themeOf = (x) => x.themeLayout
+    === undefined ? null
+    : signLayoutCanonical(x.themeLayout);
+  if (themeOf(entry) !== themeOf(manifest))
+    out.push("themeLayout");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -461,6 +469,11 @@ function contractPayload(manifest, body) {
     + (manifest.cardLayout
       ? "\ncardL:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.cardLayout),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.themeLayout
+      ? "\nthemeL:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.themeLayout),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true
@@ -1262,6 +1275,112 @@ for (const entry of index.plugins || []) {
     = "full";
   check("cardLayout v2 cardL 全量绑定"
     + "（篡改 v2 词验签必红）",
+    signVerify(manifest, "// body") === true
+      && signVerify(tampered, "// body") === false);
+}
+
+// ---------- themeLayout 向量（v1 同判）----------
+// 向量真源 theme-layout-vectors.json（规格
+// docs/THEME-LAYOUT.md）：宿主宽容参考解析逐格
+// 同判 expect（坏版本整表缺省、未知令牌/裸色值
+// 逐字段降级），作者工具严格同判 tool 标记；
+// 覆盖账锁四词全值域 + 降级格在位，删格即红。
+// themeL 段全量绑定：合成签名后篡改任一词
+// verify 必红（负对照）。
+{
+  const vec = JSON.parse(read(
+    "bridge/contract/theme-layout-vectors.json"));
+  const THEME_DEFAULT = {
+    accent: "classicBlue",
+    rootBackground: "mistBlue",
+    glass: "standard", iconPalette: "classic",
+  };
+  const THEME_DOMAINS = {
+    accent: ["classicBlue", "warmAmber",
+      "inkGreen", "deepViolet"],
+    rootBackground: ["mistBlue", "warmPaper",
+      "inkMist", "deepSpace"],
+    glass: ["clear", "standard", "frosted"],
+    iconPalette: ["classic", "warm",
+      "inkGreen", "deepSpace"],
+  };
+  const resolveTheme = (tl) => {
+    const out = { ...THEME_DEFAULT };
+    if (!tl || typeof tl !== "object"
+        || Array.isArray(tl) || tl.version !== 1)
+      return out;
+    for (const [k, allowed] of
+        Object.entries(THEME_DOMAINS))
+      if (allowed.includes(tl[k])) out[k] = tl[k];
+    return out;
+  };
+  check("themeLayout 向量 default 与参考缺省同值",
+    JSON.stringify(vec.default)
+      === JSON.stringify(THEME_DEFAULT),
+    "version=" + vec.version
+      + " cases=" + (vec.cases || []).length);
+  for (const c of vec.cases || []) {
+    const got = resolveTheme(c.themeLayout);
+    const badKeys = Object.keys(c.expect || {})
+      .filter((k) => got[k] !== c.expect[k]);
+    check(`themeLayout 向量 ${c.name} 宿主同判`,
+      badKeys.length === 0
+        && Object.keys(c.expect || {}).length
+          === Object.keys(THEME_DEFAULT).length,
+      badKeys.join(","));
+    let toolOk = true;
+    try {
+      signValidateThemeLayout(
+        { themeLayout: c.themeLayout });
+    } catch (_) { toolOk = false; }
+    check(`themeLayout 向量 ${c.name} 工具`
+      + (c.tool === "reject" ? "严拒" : "放行"),
+      toolOk === (c.tool !== "reject"));
+  }
+  const declared = {};
+  for (const c of vec.cases || []) {
+    if (c.tool === "reject" || !c.themeLayout
+        || typeof c.themeLayout !== "object")
+      continue;
+    for (const k of Object.keys(THEME_DOMAINS))
+      (declared[k] ||= new Set()).add(c.themeLayout[k]);
+  }
+  const uncovered = Object.keys(THEME_DOMAINS)
+    .flatMap((k) => THEME_DOMAINS[k]
+      .filter((val) => !(declared[k] || new Set())
+        .has(val))
+      .map((val) => k + "=" + val));
+  const names = new Set(
+    (vec.cases || []).map((c) => c.name));
+  check("themeLayout 四词全值域覆盖+降级格",
+    uncovered.length === 0
+      && names.has("unknown-token-degrades-field")
+      && names.has("bare-color-degrades"),
+    uncovered.join(","));
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const pubDer = publicKey.export(
+    { format: "der", type: "spki" });
+  const manifest = {
+    id: "app.moment.conformance.theme-v1",
+    name: "theme-v1", version: "1.0.0",
+    apiVersion: "1.1", author: "conformance",
+    tools: ["notes_list"],
+    publicKey: pubDer
+      .subarray(pubDer.length - 32)
+      .toString("base64"),
+    themeLayout: { version: 1,
+      accent: "warmAmber",
+      rootBackground: "warmPaper",
+      glass: "frosted", iconPalette: "warm" },
+  };
+  manifest.signature = sign(null,
+    signPayload(manifest, "// body"), privateKey)
+    .toString("base64");
+  const tampered = structuredClone(manifest);
+  tampered.themeLayout.accent = "inkGreen";
+  check("themeLayout themeL 全量绑定"
+    + "（篡改 accent 验签必红）",
     signVerify(manifest, "// body") === true
       && signVerify(tampered, "// body") === false);
 }

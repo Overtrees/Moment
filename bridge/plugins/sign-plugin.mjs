@@ -552,6 +552,35 @@ function validateCardLayout(manifest) {
   return raw;
 }
 
+// ── themeLayout 主题令牌包（docs/THEME-LAYOUT.md）──
+// 工具严：version 只认 1、字段集只认四词+version、
+// 四词只认宿主预置色板枚举（裸色值/未知令牌拒）；
+// 宿主宽：逐字段降级缺省四档、永不拒包。
+// themeL 段紧随 cardL，认规范 JSON 全量哈希。
+const THEME_TOKENS = {
+  accent: ["classicBlue", "warmAmber",
+    "inkGreen", "deepViolet"],
+  rootBackground: ["mistBlue", "warmPaper",
+    "inkMist", "deepSpace"],
+  glass: ["clear", "standard", "frosted"],
+  iconPalette: ["classic", "warm",
+    "inkGreen", "deepSpace"],
+};
+function validateThemeLayout(manifest) {
+  const bad = () => { throw new Error(
+    "plugin theme layout declaration invalid"); };
+  const raw = (manifest || {}).themeLayout;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw,
+        ["version", ...Object.keys(THEME_TOKENS)])
+      || raw.version !== 1) bad();
+  for (const [k, allowed] of Object.entries(THEME_TOKENS))
+    if (raw[k] !== undefined
+        && !allowed.includes(raw[k])) bad();
+  return raw;
+}
+
 function validateNet(manifest) {
   const decl = validateNetDeclaration(manifest);
   if (!decl.ok)
@@ -789,6 +818,7 @@ function payload(manifest, body) {
   const config = validateConfig(manifest.config);
   const layout = validateConfigLayout(manifest);
   const cardLayout = validateCardLayout(manifest);
+  const themeLayout = validateThemeLayout(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -825,6 +855,11 @@ function payload(manifest, body) {
           .update(layoutCanonical(cardLayout), "utf8")
           .digest("hex")
       : "")
+    + (themeLayout
+      ? "\nthemeL:" + createHash("sha256")
+          .update(layoutCanonical(themeLayout), "utf8")
+          .digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + (phase3Rows
@@ -848,6 +883,7 @@ function payload(manifest, body) {
 function verifySignature(manifest, body) {
   validateConfigLayout(manifest);
   validateCardLayout(manifest);
+  validateThemeLayout(manifest);
   if (!manifest.publicKey || !manifest.signature)
     return false;
   if (manifest.signatureV2) return false;
@@ -886,6 +922,7 @@ function rawPubB64(keyObject) {
 export { parse, payload,
   verifySignature, validateConfig,
   configCanonical, validateConfigLayout, validateCardLayout,
+  validateThemeLayout,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
@@ -986,6 +1023,7 @@ if (!isMain) {
     validateConfig(manifest.config);
     layout = validateConfigLayout(manifest);
     validateCardLayout(manifest);
+    validateThemeLayout(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "
