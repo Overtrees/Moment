@@ -465,7 +465,8 @@ function validateCardLayout(manifest) {
   const raw = (manifest || {}).cardLayout;
   if (raw === undefined || raw === null) return null;
   if (!layoutObject(raw)
-      || !layoutKeysOnly(raw, ["version", "variants"])
+      || !layoutKeysOnly(raw,
+        ["version", "variants", "preview"])
       || raw.version !== 1
       || !Array.isArray(raw.variants)
       || raw.variants.length < 1
@@ -487,6 +488,38 @@ function validateCardLayout(manifest) {
           || hs.length > 32 || hs.some((x) =>
               typeof x !== "string"
               || !/^[a-z0-9.-]+$/.test(x)))) bad();
+    }
+  }
+  // preview 子声明严格面（宿主宽容降级、工具
+  // 严，界与宿主 parsePreview 同值）：version 1、
+  // samples 1..4，逐样本键集/cardType/文本界/
+  // cover 值域；cardL 哈希认含 preview 全量。
+  if (raw.preview !== undefined) {
+    const p = raw.preview;
+    const textOk = (v, max, req) =>
+      v === undefined ? !req
+        : typeof v === "string" && v.length <= max
+          && (!req || v.length > 0)
+          && !/[\u0000-\u001f\u007f]/.test(v);
+    if (!layoutObject(p)
+        || !layoutKeysOnly(p, ["version", "samples"])
+        || p.version !== 1
+        || !Array.isArray(p.samples)
+        || p.samples.length < 1
+        || p.samples.length > 4) bad();
+    for (const s of p.samples) {
+      if (!layoutObject(s)
+          || !layoutKeysOnly(s, ["cardType", "host",
+            "title", "subtitle", "source", "cover"])
+          || !["musicCard", "link-card"]
+            .includes(s.cardType)
+          || !textOk(s.title, 80, true)
+          || !textOk(s.host, 100, false)
+          || !textOk(s.subtitle, 80, false)
+          || !textOk(s.source, 40, false)
+          || (s.cover !== undefined
+            && !["photo", "gradient", "solid", "none"]
+              .includes(s.cover))) bad();
     }
   }
   return raw;
@@ -925,6 +958,7 @@ if (!isMain) {
   try {
     validateConfig(manifest.config);
     layout = validateConfigLayout(manifest);
+    validateCardLayout(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "

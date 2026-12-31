@@ -1587,16 +1587,16 @@
     {
       "id": "app.moment.official.card-style-classic",
       "name": "卡片样式·经典",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
       "description": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "DbChnnViF0YpkeIHqDGnD4zO/wWKAV7RcsGalMjfTnI=",
+      "publicKey": "3w5fJtIGus2vH17ETqzkYAp+JSgoYqfQFQNTfaU5A+8=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-classic.mplugin",
-      "sha256": "9b7039e5a6aecb388724d3808cb0f2b06f5da4ac891abdab5061b9f8123a981b",
+      "sha256": "969f061eabb8ea2f90b32d1e9b9cf1ce902dd5c136cc30eef0897e493865b251",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
@@ -1681,6 +1681,6 @@
       }
     }
   ],
-  "updatedAt": "2026-12-29T13:46:20+00:00",
+  "updatedAt": "2026-12-31T00:46:36+00:00",
   "version": 1
 }
