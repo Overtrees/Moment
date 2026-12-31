@@ -23,6 +23,10 @@
   sim-typecheck 判定派发前双 -D typecheck 预检（重活令牌类；
               scripts/sim_typecheck_preflight.sh，红即不派判定轮，
               决策行落构建机日志并写进派单；口径见 GATES 4.6）
+  x86sim-prejudge x86Sim ubuntu 并行预判（云机类，不占本地/远程
+              机位；派发方手动 dispatch x86sim-prejudge.yml 并带
+              对应头 BUILD-CACHE-KEY，绿不替代 L1；口径见
+              WORKFLOW 3.3 预判段与 GATES 4.6）
 """
 
 import argparse
@@ -111,6 +115,12 @@ def decide(cls, loc, rem):
     if cls == "bridge":
         return "either", ["桥实测依赖真机 App 前台在线，与两机资源无关；发起机任选"]
 
+    if cls == "x86sim-prejudge":
+        return "either", ["预判跑 GitHub ubuntu-24.04 云机（每景一 job 并行），"
+                          "不占本地/远程机位与重活令牌；派发须带对应头判定轮 "
+                          "BUILD-CACHE-KEY 全值，缺对应头 sim 缓存供应即红、"
+                          "不降级异头；绿记预判绿、不替代 L1"]
+
     if cls == "static":
         # 纯文本面：实测峰值 ≤54MiB，内存红线之上即可本地
         if lm is not None and lm >= 300:
@@ -158,7 +168,7 @@ def main():
     ap.add_argument("--class", required=True, dest="cls",
                     choices=["static", "rust-small", "rust-full", "swift-type",
                              "build", "smoke", "web-probe", "bridge",
-                             "sim-typecheck"])
+                             "sim-typecheck", "x86sim-prejudge"])
     ap.add_argument("--remote-helper", default=None,
                     help="远程连接器 helper 路径（instabox 类 exec 工具）")
     ap.add_argument("--remote-id", default=None, help="远程机器 id")

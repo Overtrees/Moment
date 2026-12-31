@@ -1,0 +1,301 @@
+# x86Sim ubuntu 并行预判（2026-12-31 用户裁定常设接入）。
+# 定位：macOS 判定轮排队/作废或合入前筛时，派发方手动
+# dispatch 本 workflow，带对应头判定轮的 BUILD-CACHE-KEY
+# 全值（sim_cache_key）；每景一 ubuntu-24.04 job 并行，
+# 只认 sim 构建缓存逐字命中（sim-app-<key>，无
+# restore-keys），缺对应头供应明确红、不降级异头产物。
+# 绿只记「x86Sim 预判绿」，不替代 L1 判定门（口径见
+# docs/WORKFLOW.md 3.3 预判段、docs/GATES.md 4.6
+# x86Sim 评估链）。权限最小化：contents:read，无
+# secrets、无签名；x86Sim AppImage 钉版 v0.23.0 +
+# 官方 SHA256SUMS 哈希校验后解包 AppRun（无 FUSE，
+# 上游 action 已证坏、不用）。
+# self_test=true 时 matrix 追加独立负对照格
+# no-such-scene-xyz（expect=fail）：该格断言 tally 门
+# 正确拒绝（无 DONE tally 绿），断言成立格绿、
+# workflow 整体不被负对照污染；若错景竟出 tally 绿，
+# 该格红、预判门假绿当场暴露。
+name: x86sim-prejudge
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: "逗号分隔景名（如 audit-md-a,audit-md-b）"
+        required: true
+        default: "audit-md-a"
+        type: string
+      sim_cache_key:
+        description: "对应头判定轮 BUILD-CACHE-KEY 全值（64 位 hex）"
+        required: false
+        default: ""
+        type: string
+      self_test:
+        description: "追加负对照格 no-such-scene-xyz（expect=fail）"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: plan-matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: 拆景成 matrix（景名校验+负对照格）
+        id: plan
+        env:
+          SCENES: ${{ inputs.scenes }}
+          SELF_TEST: ${{ inputs.self_test }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, re, sys
+          scenes = [s.strip() for s in os.environ["SCENES"].split(",") if s.strip()]
+          if not scenes:
+              print("::error::scenes 为空，至少给一景")
+              sys.exit(1)
+          if len(scenes) > 12:
+              print(f"::error::scenes {len(scenes)} 景超上限 12，拆批派发")
+              sys.exit(1)
+          bad = [s for s in scenes if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", s)]
+          if bad:
+              print(f"::error::景名非法（只认小写字母/数字/连字符）：{bad}")
+              sys.exit(1)
+          include = [{"scene": s, "expect": "pass", "poll_s": 900}
+                     for s in dict.fromkeys(scenes)]
+          if os.environ.get("SELF_TEST") == "true":
+              include.append({"scene": "no-such-scene-xyz",
+                              "expect": "fail", "poll_s": 240})
+          matrix = json.dumps({"include": include})
+          print(f"PLAN matrix={matrix}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"matrix={matrix}\n")
+          PYEOF
+
+  prejudge:
+    name: x86sim-${{ matrix.scene }}${{ matrix.expect == 'fail' && ' (negative-control)' || '' }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SCENE: ${{ matrix.scene }}
+      EXPECT: ${{ matrix.expect }}
+      POLL_S: ${{ matrix.poll_s }}
+      SIM_CACHE_KEY: ${{ inputs.sim_cache_key }}
+      X86SIM_VERSION: "0.23.0"
+      # 官方 v0.23.0 SHA256SUMS 中 AppImage 行全值
+      # （2026-12-31 核对官方文件）。
+      X86SIM_SHA256: dc730a082366cd5635f790762488affe5aab504658378d34ac37ac74b9528466
+      RUNTIME_BUILD: 24B8117
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 计时起账与 sim_cache_key 守卫（空/非法即缺供应红）
+        run: |
+          echo "T0=$(date +%s)" >> "$GITHUB_ENV"
+          echo "PHASE start scene=$SCENE expect=$EXPECT poll_s=$POLL_S"
+          df -h "$HOME" | tail -1
+          if ! printf '%s' "$SIM_CACHE_KEY" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::缺对应头sim供应：sim_cache_key 空或非 64 位 hex（须带对应头判定轮 BUILD-CACHE-KEY 全值），不降级异头产物"
+            exit 1
+          fi
+          echo "sim_cache_key=$SIM_CACHE_KEY"
+
+      # 只恢复不保存：供应方是 macOS 判定轮（sim-build
+      # 单点），本 workflow 不得回写 sim-app 缓存。
+      - name: 恢复 sim 构建缓存（逐字命中，无 restore-keys）
+        id: simcache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            build-sim/Moment.app
+            build-sim/cache-manifest.txt
+          key: sim-app-${{ inputs.sim_cache_key }}
+
+      - name: 缓存命中守卫与产物对账
+        run: |
+          echo "PHASE sim-cache elapsed=$(( $(date +%s) - T0 ))s hit=${{ steps.simcache.outputs.cache-hit }}"
+          if [ "${{ steps.simcache.outputs.cache-hit }}" != "true" ]; then
+            echo "::error::缺对应头sim供应：sim-app-$SIM_CACHE_KEY 未逐字命中（对应头判定轮未存缓存或已淘汰），不降级异头产物"
+            exit 1
+          fi
+          bash scripts/sim_build_cache.sh verify build-sim/Moment.app \
+            "$SIM_CACHE_KEY" build-sim/cache-manifest.txt
+
+      - name: Darling user namespace 放行（AppArmor）
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          echo "PHASE apparmor elapsed=$(( $(date +%s) - T0 ))s"
+
+      # jc（预翻译镜像）缓存：键含 x86Sim 版本+runtime
+      # build，固定键首轮存、后续命中（post 自动保存）；
+      # manifest 随缓存同存，恢复后守卫核版本/runtime，
+      # 不符红（防异版 jc 串用）。实测 525MB、boot 省
+      # 约 110s。
+      - name: 恢复 jc 缓存
+        id: jccache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/x86sim/jc-24B8117
+            ~/.cache/x86sim/jc-24B8117.manifest.txt
+          key: x86sim-jc-v0.23.0-24B8117
+
+      - name: jc manifest 守卫（命中核版本/runtime）并落 manifest
+        run: |
+          echo "PHASE jc-cache elapsed=$(( $(date +%s) - T0 ))s hit=${{ steps.jccache.outputs.cache-hit }}"
+          MANIFEST="$HOME/.cache/x86sim/jc-24B8117.manifest.txt"
+          if [ "${{ steps.jccache.outputs.cache-hit }}" = "true" ]; then
+            grep -qx "x86sim_version=$X86SIM_VERSION" "$MANIFEST" \
+              && grep -qx "runtime_build=$RUNTIME_BUILD" "$MANIFEST" \
+              && test -d "$HOME/.cache/x86sim/jc-24B8117" || {
+                echo "::error::jc 缓存 manifest 版本/runtime 不符（期望 x86sim $X86SIM_VERSION / runtime $RUNTIME_BUILD），拒绝串用"
+                cat "$MANIFEST" 2>/dev/null || true
+                exit 1
+              }
+            echo "JC-CACHE-OK manifest 版本/runtime 对账通过"
+          fi
+          mkdir -p "$HOME/.cache/x86sim"
+          printf 'x86sim_version=%s\nruntime_build=%s\n' \
+            "$X86SIM_VERSION" "$RUNTIME_BUILD" > "$MANIFEST"
+
+      - name: 下载 x86Sim AppImage（钉版+SHA-256 校验+解包 AppRun）
+        run: |
+          DIST="$RUNNER_TEMP/x86sim-dist"
+          mkdir -p "$DIST" "$RUNNER_TEMP/bin"
+          cd "$DIST"
+          curl -fsSL --retry 3 -o "x86sim-$X86SIM_VERSION-x86_64.AppImage" \
+            "https://github.com/x86sim/x86sim/releases/download/v$X86SIM_VERSION/x86sim-$X86SIM_VERSION-x86_64.AppImage"
+          echo "$X86SIM_SHA256  x86sim-$X86SIM_VERSION-x86_64.AppImage" | sha256sum -c -
+          chmod +x "x86sim-$X86SIM_VERSION-x86_64.AppImage"
+          "./x86sim-$X86SIM_VERSION-x86_64.AppImage" --appimage-extract >/dev/null
+          test -x squashfs-root/AppRun
+          printf '#!/bin/sh\nexec "%s/squashfs-root/AppRun" "$@"\n' "$DIST" \
+            > "$RUNNER_TEMP/bin/x86sim"
+          chmod +x "$RUNNER_TEMP/bin/x86sim"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "PHASE appimage elapsed=$(( $(date +%s) - T0 ))s"
+
+      - name: x86Sim 版本核对
+        run: |
+          x86sim --version
+          echo "PHASE version elapsed=$(( $(date +%s) - T0 ))s"
+
+      # runtime fetch 占单轮大头（约 8GB 下载+解包+
+      # 预翻译）；步超时有界，job 总界 45 分钟。
+      - name: runtime fetch 24B8117
+        timeout-minutes: 25
+        run: |
+          x86sim runtime fetch "$RUNTIME_BUILD"
+          echo "PHASE runtime-fetch elapsed=$(( $(date +%s) - T0 ))s"
+          df -h "$HOME" | tail -1
+
+      - name: 建设备并启动到主屏
+        timeout-minutes: 10
+        run: |
+          x86sim device create --model "iPhone 17 Pro" prejudge
+          x86sim start prejudge
+          x86sim --phone prejudge wait home 600
+          echo "PHASE boot-home elapsed=$(( $(date +%s) - T0 ))s"
+
+      - name: locale zh-Hans 预置与 location 授权
+        timeout-minutes: 5
+        run: |
+          x86sim --phone prejudge locale --language zh-Hans --locale zh_Hans
+          x86sim --phone prejudge privacy grant location com.canopies.moment
+          echo "PHASE locale-privacy elapsed=$(( $(date +%s) - T0 ))s"
+
+      - name: 安装并以景参数启动
+        timeout-minutes: 5
+        run: |
+          x86sim --phone prejudge install build-sim/Moment.app
+          x86sim --phone prejudge launch com.canopies.moment -momentScene "$SCENE"
+          echo "PHASE launch elapsed=$(( $(date +%s) - T0 ))s scene=$SCENE"
+
+      # tally 判据与判定门通用门同口径（sim_ci_lib
+      # done_tally_gate）：DONE 行 fails=0、checks>0、
+      # passes=checks 才绿；无 DONE/tally 缺失/不恒等
+      # 显式红。等待窗放宽：景 401s 级、600s 超时抖动
+      # 红先复跑定因（见 WORKFLOW 预判段），轮询上限
+      # 900s（负对照格 240s 断言无 DONE）。
+      - name: 轮询 tally 并判定
+        run: |
+          mkdir -p evidence
+          DEADLINE=$(( $(date +%s) + POLL_S ))
+          AUDIT=""
+          while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+            AUDIT=$(find "$HOME/.local/share/x86sim/var" \
+              -path "*Containers/Data/Application/*/Documents/audit-md-$SCENE.txt" \
+              2>/dev/null | head -1)
+            if [ -n "$AUDIT" ] && grep -aq '^DONE' "$AUDIT"; then
+              break
+            fi
+            sleep 10
+          done
+          echo "PHASE tally-wait elapsed=$(( $(date +%s) - T0 ))s audit=${AUDIT:-none}"
+          TALLY_OK=0
+          if [ -n "$AUDIT" ] && [ -f "$AUDIT" ]; then
+            cp "$AUDIT" "evidence/audit-md-$SCENE.txt"
+            LINE=$(grep -aoE 'DONE .*fails=[0-9]+ passes=[0-9]+ checks=[0-9]+' "$AUDIT" | tail -1 || true)
+            if [ -n "$LINE" ]; then
+              FAILS=$(printf '%s' "$LINE" | sed -E 's/.*fails=([0-9]+) passes=[0-9]+ checks=[0-9]+.*/\1/')
+              PASSES=$(printf '%s' "$LINE" | sed -E 's/.*fails=[0-9]+ passes=([0-9]+) checks=[0-9]+.*/\1/')
+              CHECKS=$(printf '%s' "$LINE" | sed -E 's/.*fails=[0-9]+ passes=[0-9]+ checks=([0-9]+).*/\1/')
+              echo "TALLY scene=$SCENE fails=$FAILS passes=$PASSES checks=$CHECKS"
+              if [ "$FAILS" = "0" ] && [ "$CHECKS" -gt 0 ] && [ "$PASSES" = "$CHECKS" ]; then
+                TALLY_OK=1
+              fi
+            else
+              echo "TALLY-MISSING scene=$SCENE（无 DONE tally 行）"
+              tail -20 "$AUDIT" || true
+            fi
+          else
+            echo "TALLY-MISSING scene=$SCENE（${POLL_S}s 内无 audit-md-$SCENE.txt DONE）"
+          fi
+          if [ "$EXPECT" = "fail" ]; then
+            if [ "$TALLY_OK" = "1" ]; then
+              echo "::error::负对照失败：错景 $SCENE 竟出 tally 绿，预判门假绿"
+              exit 1
+            fi
+            echo "NEGATIVE-CONTROL-OK scene=$SCENE tally 门正确拒绝"
+            exit 0
+          fi
+          if [ "$TALLY_OK" != "1" ]; then
+            echo "::error::x86Sim 预判红 scene=$SCENE（tally 未绿；先放宽等待复跑、仍红回 CI 定因，不记产品红）"
+            exit 1
+          fi
+          echo "X86SIM-PREJUDGE-GREEN scene=$SCENE（预判绿，不替代 L1）"
+
+      - name: 收集 Diag 与截图证据
+        if: always()
+        run: |
+          mkdir -p evidence
+          echo "PHASE evidence elapsed=$(( $(date +%s) - ${T0:-$(date +%s)} ))s"
+          AUDIT=$(find "$HOME/.local/share/x86sim/var" \
+            -path "*Containers/Data/Application/*/Documents/audit-md-$SCENE.txt" \
+            2>/dev/null | head -1)
+          [ -n "$AUDIT" ] && cp "$AUDIT" "evidence/audit-md-$SCENE.txt" || true
+          DIAG=$(find "$HOME/.local/share/x86sim/var" \
+            -path "*Containers/Data/Application/*/Library/Application Support/diag/today.json" \
+            2>/dev/null | head -1)
+          [ -n "$DIAG" ] && cp "$DIAG" evidence/diag-today.json || echo "diag today.json 未找到"
+          timeout 60 x86sim --phone prejudge screenshot "evidence/screenshot-$SCENE.png" \
+            || echo "screenshot 失败（设备未就绪或已停）"
+          ls -la evidence || true
+
+      - name: 上传证据 artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: x86sim-${{ matrix.scene }}-${{ github.run_id }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn

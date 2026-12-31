@@ -371,6 +371,25 @@ Swift 的真类型检（R23）。
 周核销，不进每轮热路径。机制、覆盖边界与评估留痕见
 `docs/GATES.md` 4.6 预检段。
 
+**x86Sim ubuntu 并行预判（2026-12-31 用户裁定常设
+接入）**：macOS 判定轮排队/作废、或合入前筛时，
+派发方手动 dispatch `.github/workflows/
+x86sim-prejudge.yml`，入参 `scenes`（逗号分隔景名）、
+`sim_cache_key`（对应头判定轮日志 `BUILD-CACHE-KEY`
+全值）、`self_test`（负对照格，默认关）。每景一
+ubuntu-24.04 job 并行（排队约 0、单轮 18–24 分钟，
+runtime fetch 占大头，jc 缓存命中 boot 省约 110 秒；
+3 景 3 job 并行约 24 分钟对串行约 66 分钟），只认
+sim 构建缓存 `sim-app-<key>` 逐字命中，缺对应头
+供应明确红、不降级异头产物。落点先经
+`dispatch_preflight.py --class x86sim-prejudge` 定，
+决策行写进派单。绿只记「x86Sim 预判绿」，**不替代
+L1 判定门**、不记判定通过；红先放宽等待窗复跑
+（景 401 秒级、600 秒超时抖动红先例），仍红回
+macOS CI 定因，不凭预判红记产品红。等价性边界与
+评估留痕见 `docs/GATES.md` 4.6 x86Sim 段；Duo、
+帧账、真机组字等未覆盖面不由预判销账。
+
 ### 3.4 传构建机
 
 ```bash

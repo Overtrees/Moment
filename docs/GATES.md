@@ -244,6 +244,32 @@ Xcode 再分发、信任链全非官方且默认零校验，不采纳；
 当时头 `ede3a6bc` 的真语法红（权限页漏右括号）。
 流程位置与派单口径见 `docs/WORKFLOW.md` 3.3。
 
+x86Sim ubuntu 并行预判（2026-12-31 用户裁定常设
+接入，workflow `.github/workflows/
+x86sim-prejudge.yml`，流程口径见 WORKFLOW 3.3
+预判段）：判定排队/作废或合入前筛时手动 dispatch，
+每景一 ubuntu-24.04 job 并行，只认对应头 sim 构建
+缓存逐字命中（缺供应红、不降级异头），tally 判据
+与判定门通用门同口径（DONE fails=0、checks>0、
+passes=checks）。**绿记预判绿、不替代 L1**；红先
+放宽等待复跑、仍红回 CI 定因。评估留痕（防重开
+同题）：等价性三格已证——同头同景 tally、组字、
+像素与 macOS 判定一致；等待窗须放宽（景 401 秒级，
+600 秒超时抖动红先复跑定因、不记产品红）。优化
+四条已入 workflow：jc 预翻译缓存（525MB、boot 省
+约 110 秒，manifest 版本/runtime 守卫带负对照）、
+locale zh-Hans 预置、Darling 前置
+`kernel.apparmor_restrict_unprivileged_userns=0`、
+AppImage v0.23.0 手动钉版加官方 SHA256SUMS 校验
+解包 AppRun（上游 action 已证坏、不用；权限
+contents:read、无 secrets、无签名）。tree 本地
+试装失败已回滚、扩容付费不走（用户裁定），预判只
+走 ubuntu 云机、不占 tree 与 macOS 机位。未覆盖：
+Duo 形态、帧账、真机组字等不由预判销账。升格
+条件：多景多轮同头与 macOS 判定一致性账齐备后
+另行裁定，升格前预判绿不进判定门、不挡合入与
+出包。
+
 假覆盖根治（一刀口径）：verdict=done 景判读不认
 DONE 在位即绿。无专属判读块的景入 tally 名集
 （`scripts/sim_ci_lib.sh` SIM_TALLY_GATE_SCENES，
