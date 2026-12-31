@@ -1987,3 +1987,53 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-nosubtitle .lkc-body.has-cover { padding-top: 10px; }
 .editor-body .lkc-layout-row.lkc-nosubtitle { align-items: center; }
 .editor-body .lkc-layout-row.lkc-nosubtitle .lkc-body { padding-top: var(--cl-padh, 14px); }
+
+/* cardLayout v2 变体：只认非缺省类（缺省
+   full/coverTopLeading/off/m/2/belowTitle/
+   regular 无规则、逐像素不变），几何与导出
+   EXPORT_CARD_LAYOUT_CSS 同值同类名、与
+   iOS CardLayoutGeometry 同账。coverSize
+   只认 row 缩略宽 s72/m96/l120（顶图认整宽
+   比例）；badgeStyle 只认胶囊面（compact
+   去圆点、textOnly 纯文本、hidden 只隐胶囊
+   不隐尾行）；badgePosition
+   coverBottomLeading 认 cqw 按封面高定位
+   （row/compact 不生效恒顶、overlay 强制顶
+   避文区），tail 回文区尾流式胶囊；spacing
+   认元素 gap（副题 2/3/5、来源 3/4/6、
+   row 封面-文区 8/12/16）。 */
+.editor-body .lkc-ratio-16-9 { --cl-ratio-eff: 1.7778; }
+.editor-body .lkc-ratio-1-1 { --cl-ratio-eff: 1; }
+.editor-body .lkc-layout-row.lkc-cover-size-s .lkc-cover { flex-basis: 72px; width: 72px; }
+.editor-body .lkc-layout-row.lkc-cover-size-l .lkc-cover { flex-basis: 120px; width: 120px; }
+.editor-body .lkc-badge-pos-cover-bottom-leading { container-type: inline-size; }
+.editor-body .lkc-source-badge.lkc-badge-pos-cover-bottom-leading:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source { top: calc(100cqw / var(--cl-ratio-eff, 2.4) - 32px); }
+.editor-body .lkc-source-badge.lkc-badge-pos-cover-bottom-leading.lkc-badge-style-compact:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source { top: calc(100cqw / var(--cl-ratio-eff, 2.4) - 30px); }
+.editor-body .lkc-source-badge.lkc-badge-pos-tail .lkc-source { position: static; margin-top: 4px; max-width: calc(100% - 16px); height: 24px; padding: 5px 10px; }
+.editor-body .lkc-source-badge.lkc-badge-style-compact .lkc-source { height: 22px; padding: 4px 8px; }
+.editor-body .lkc-source-badge.lkc-badge-style-compact .lkc-source-dot { display: none; }
+.editor-body .lkc-source-badge.lkc-badge-style-text-only .lkc-source { height: 22px; padding: 4px 7px; }
+.editor-body .lkc-source-badge.lkc-badge-style-text-only .lkc-source-icon, .editor-body .lkc-source-badge.lkc-badge-style-text-only .lkc-source-dot { display: none; }
+.editor-body .lkc-source-badge.lkc-badge-style-hidden .lkc-source { display: none; }
+/* disc 缺省 off：圆徽章恒隐，v2 disc:on
+   （lkc-disc-on）才显。 */
+.editor-body .lkc-cover-disc, .editor-body .mn-card-cover-disc { display: none; }
+.editor-body .lkc-disc-on .lkc-cover-disc, .editor-body .lkc-disc-on .mn-card-cover-disc { display: flex; }
+.editor-body .lkc-title-lines-1 .lkc-title { -webkit-line-clamp: 1; }
+.editor-body .lkc-title-lines-3 .lkc-title { -webkit-line-clamp: 3; }
+.editor-body .lkc-subtitle-pos-hidden .lkc-subtitle { display: none; }
+.editor-body .lkc-subtitle-pos-above-title .lkc-body { display: flex; flex-direction: column; }
+.editor-body .lkc-subtitle-pos-above-title .lkc-subtitle { order: -1; margin: 0 0 3px; }
+.editor-body .lkc-subtitle-pos-above-title .lkc-source { order: 1; }
+.editor-body .lkc-spacing-compact .lkc-subtitle { margin-top: 2px; }
+.editor-body .lkc-spacing-compact .lkc-source { margin-top: 3px; }
+.editor-body .lkc-spacing-roomy .lkc-subtitle { margin-top: 5px; }
+.editor-body .lkc-spacing-roomy .lkc-source { margin-top: 6px; }
+.editor-body .lkc-badge-pos-tail.lkc-spacing-compact .lkc-source { margin-top: 3px; }
+.editor-body .lkc-badge-pos-tail.lkc-spacing-roomy .lkc-source { margin-top: 6px; }
+.editor-body .lkc-layout-row.lkc-spacing-compact .lkc-body { padding-left: 8px; }
+.editor-body .lkc-layout-row.lkc-spacing-roomy .lkc-body { padding-left: 16px; }
+/* spacing gap 不得推绝对定位徽章/题上副题
+   （同特异性、后置复位）。 */
+.editor-body .lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source { margin-top: 0; }
+.editor-body .lkc-subtitle-pos-above-title .lkc-subtitle { margin-top: 0; }

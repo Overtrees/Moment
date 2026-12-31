@@ -1,18 +1,19 @@
-// ── 卡片样式选择面（cardLayout v1 二期）──
+// ── 卡片样式选择面（cardLayout v1/v2）──
 // 选择由样式插件代替：扩展面无独立行/子页，
 // 宿主注入段入样式插件详情（真实样本预览 +
 // 设为当前/恢复默认）；停用/卸载经
 // CardStyleSelection 纯派生回落默认。深浅色
 // 全认 T 令牌（tone=dark 变体除外）。预览
-// 自绘认令牌派生，一期解释器落地后改认单点。
-// 横屏主从对比（2026-12-30 用户敲定）：宽屏/
-// 横屏详情左栏换样式列表（含默认骨架行）、
-// 右栏预览目标段，点列表只换预览不写键；
-// 竖屏窄档逐个详情不变。预览封面认宿主风景
-// 照（不用简单纯色），页面图标裸图标语义
-// 配色、无正方形包裹；封面类型图标认玻璃
-// 圆徽章（系统玻璃圆面、非正方形包裹，
-// 几何与 Web card-style.js 同表、[438] 锁）。
+// 几何/胶囊/圆徽章/文区认共用单点（与正文
+// 同认 CardLayoutGeometry 与共用组件，
+// 不再自绘一份）。横屏主从对比（2026-12-30
+// 用户敲定）：宽屏/横屏详情左栏换样式列表
+// （含默认骨架行）、右栏预览目标段，点列表
+// 只换预览不写键；竖屏窄档逐个详情不变。
+// 预览封面认宿主风景照（不用简单纯色），
+// 页面图标裸图标语义配色、无正方形包裹；
+// 封面类型图标认玻璃圆徽章（系统玻璃圆面、
+// 非正方形包裹）。
 import SwiftUI
 import UIKit
 
@@ -570,34 +571,21 @@ struct CardStyleCompareList: View {
     }
 }
 
-/// 单样本预览卡：布局/比例/来源位/圆角/密度/色调
-/// 全认变体令牌派生（数值映射与 Web card-style.js
-/// previewHtml 同表，改表双端同改）。
+/// 单样本预览卡：布局/比例/来源位/圆角/密度/
+/// 色调与 v2 令牌全认变体派生；几何/胶囊/
+/// 圆徽章/文区认共用单点（CardLayoutGeometry
+/// + CardCoverOverlayView + CardTextBlockView，
+/// 与正文同认，不再自绘一份）。本面只持样本
+/// 封面照与卡面底色（面别表面）。
 struct CardStylePreviewCard: View {
     let sample: CardStyleSample
     let variant: CardStyleVariant
     @ObservedObject private var fontHub = FontHub.shared
+    @Environment(\.colorScheme)
+    private var colorScheme
 
-    private var radius: CGFloat {
-        switch variant.radius {
-        case "s": return Radius.controlS
-        case "m": return Radius.cardS
-        default: return Radius.cardL
-        }
-    }
-    private var pad: CGFloat {
-        switch variant.density {
-        case "compact": return 8
-        case "roomy": return 16
-        default: return 12
-        }
-    }
-    private var coverAspect: CGFloat {
-        switch variant.coverRatio {
-        case "16:9": return 16.0 / 9.0
-        case "1:1": return 1
-        default: return 2.4
-        }
+    private var geometry: CardLayoutGeometry {
+        CardLayoutGeometry(variant, face: .preview)
     }
     private var hasCover: Bool {
         sample.cover != "none"
@@ -606,14 +594,6 @@ struct CardStylePreviewCard: View {
         variant.tone == "dark"
             || (variant.layout == "overlay"
                 && hasCover)
-    }
-    private var titleColor: Color {
-        isDarkTone ? T.onAccent : T.textMain
-    }
-    private var subColor: Color {
-        isDarkTone
-            ? T.onAccent.opacity(0.75)
-            : T.textSecondary
     }
     private var cardBg: Color {
         switch variant.tone {
@@ -633,6 +613,10 @@ struct CardStylePreviewCard: View {
             : Color(red: 1.0, green: 0.16,
                     blue: 0.36)
     }
+    private var typeIcon: String {
+        sample.cardType == "musicCard"
+            ? Icons.musicNote : Icons.link
+    }
 
     var body: some View {
         Group {
@@ -645,7 +629,7 @@ struct CardStylePreviewCard: View {
         }
         .background(cardBg)
         .clipShape(RoundedRectangle(
-            cornerRadius: radius))
+            cornerRadius: geometry.radius))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             sample.title + "，" + sample.source)
@@ -656,7 +640,10 @@ struct CardStylePreviewCard: View {
     /// 构建拷入 bundle，缺失回落平台渐变
     /// 不白屏）。深色压暗与 UIUX 调性协调，
     /// solid 声明叠平台色洗区分、photo/
-    /// gradient 原色——不用简单纯色。
+    /// gradient 原色——不用简单纯色。圆徽章
+    /// 与来源胶囊认共用叠层（落位/避让认
+    /// 几何，来源胶囊缺省左上避让圆徽章，
+    /// 不再右上对角自绘）。
     private static var coverImages:
         [String: UIImage] = [:]
     private var coverImage: UIImage? {
@@ -674,30 +661,10 @@ struct CardStylePreviewCard: View {
         Self.coverImages[name] = image
         return image
     }
-    @Environment(\.colorScheme)
-    private var colorScheme
 
-    /// 封面类型玻璃圆徽章（2026-12-30 用户
-    /// 问裸图标压风景照未设计）：大封面左上
-    /// inset 10、直径 clamp(36, 封面宽 16%,
-    /// 56)、图标直径 50%，认系统玻璃圆面
-    /// glassCircleBadge（26+ glassEffect 圆、
-    /// 旧系统材质+描边、降低透明度实色），
-    /// 图标认 T.textMain 随深浅翻转（浅色深
-    /// 图标压浅玻璃、深色白图标压深玻璃，
-    /// 对比认徽章不认照片亮部）；来源角标
-    /// 恒右上与徽章对角不撞位，overlay 文案
-    /// 底部不压徽章。row 64 小封面自适应档：
-    /// 徽章左下 inset 5、直径 28、图标 14
-    /// （来源角标右上 inset 6，纵向错开）。
-    /// 几何与 Web card-style.js 同表。
-    private func cover(small: Bool) -> some View {
+    private var cover: some View {
         GeometryReader { geo in
-            let disc = small ? 28
-                : min(max(geo.size.width * 0.16,
-                          36), 56)
-            ZStack(alignment: small
-                   ? .bottomLeading : .topLeading) {
+            ZStack {
                 if let coverImage {
                     Image(uiImage: coverImage)
                     .resizable()
@@ -718,83 +685,17 @@ struct CardStylePreviewCard: View {
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing)
                 }
-                Image(systemName: sample.cardType
-                      == "musicCard"
-                      ? Icons.musicNote : Icons.link)
-                    .font(FontFactory.font(
-                        size: disc / 2,
-                        weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    .frame(width: disc, height: disc)
-                    .glassCircleBadge()
-                    .shadow(color: .black
-                                .opacity(0.18),
-                            radius: 5, y: 3)
-                    .padding(small ? 5 : 10)
-                if variant.source == "badge" {
-                    // 与正文 sourceBadge 同构同值：
-                    // 大封面全形（图标 14+圆点+
-                    // 文本、间距 4、左右 10/上下
-                    // 5、定高 24），宽上限避让左
-                    // 上圆徽章；64 小封面认紧凑
-                    // 档纯文本（圆徽章已表类型、
-                    // 不重复图标），左右 7/上下
-                    // 4、定高 22，单行截断不换
-                    // 行，顶距 4 与左下圆徽章
-                    // 纵向错开不重叠（2026-12-31
-                    // 真机图全形胶囊换行挤压）。
-                    HStack(spacing: 4) {
-                        if !small {
-                            Image(systemName:
-                                sample.cardType
-                                == "musicCard"
-                                ? Icons.musicNote
-                                : Icons.link)
-                                .font(FontFactory.font(
-                                    size: 12,
-                                    weight: .semibold))
-                                .frame(width: 14,
-                                       height: 14)
-                            Circle()
-                                .fill(.white
-                                    .opacity(0.6))
-                                .frame(width: 3,
-                                       height: 3)
-                        }
-                        Text(sample.source)
-                            .font(FontFactory.font(
-                                size: 11,
-                                weight: .semibold))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(height: 14)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal,
-                             small ? 7 : 10)
-                    .padding(.vertical,
-                             small ? 4 : 5)
-                    .background(
-                            Color.black
-                                .opacity(0.55),
-                            in: Capsule())
-                    .overlay(Capsule()
-                            .strokeBorder(
-                                .white.opacity(0.18),
-                                lineWidth: 0.5))
-                    .shadow(color: .black
-                                    .opacity(0.18),
-                                radius: 5, y: 2)
-                    .frame(maxWidth: small
-                           ? geo.size.width - 8
-                           : geo.size.width
-                               - disc - 30,
-                           alignment: .trailing)
-                    .padding(small ? 4 : 8)
-                    .frame(maxWidth: .infinity,
-                               maxHeight: .infinity,
-                               alignment: .topTrailing)
-                }
+                CardCoverOverlayView(
+                    geometry: geometry,
+                    sourceText: sample.source,
+                    sourceIcon: typeIcon,
+                    discIcon: typeIcon,
+                    badgeTextSize: FontFactory
+                        .scaledSize(11,
+                                    style: .caption2),
+                    badgeIconSize: FontFactory
+                        .scaledSize(12,
+                                    style: .caption1))
             }
             .frame(width: geo.size.width,
                    height: geo.size.height)
@@ -803,33 +704,21 @@ struct CardStylePreviewCard: View {
     }
 
     private var textBlock: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(sample.title)
-                .font(FontFactory.font(
-                    size: FontFactory.scaledSize(
-                        15, style: .callout),
-                    weight: .bold))
-                .foregroundStyle(titleColor)
-                .lineLimit(2)
-            if !sample.subtitle.isEmpty {
-                Text(sample.subtitle)
-                    .font(FontFactory.font(
-                        size: FontFactory.scaledSize(
-                            12, style: .caption1),
-                        weight: .regular))
-                    .foregroundStyle(subColor)
-                    .lineLimit(1)
-            }
-            if variant.source == "tail" {
-                Text(sample.source)
-                    .font(FontFactory.font(
-                        size: FontFactory.scaledSize(
-                            12, style: .caption1),
-                        weight: .regular))
-                    .foregroundStyle(subColor)
-                    .lineLimit(1)
-            }
-        }
+        CardTextBlockView(
+            geometry: geometry,
+            title: sample.title,
+            subtitle: sample.subtitle,
+            sourceText: sample.source,
+            sourceIcon: typeIcon,
+            onDark: isDarkTone,
+            titleSize: FontFactory.scaledSize(
+                14, style: .body),
+            subtitleSize: FontFactory.scaledSize(
+                12, style: .caption1),
+            sourceTextSize: FontFactory.scaledSize(
+                11, style: .caption2),
+            sourceIconSize: FontFactory.scaledSize(
+                12, style: .caption1))
         .frame(maxWidth: .infinity,
                alignment: .leading)
     }
@@ -837,50 +726,78 @@ struct CardStylePreviewCard: View {
     private var topBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             if hasCover {
-                cover(small: false)
-                    .aspectRatio(coverAspect,
-                                 contentMode: .fit)
+                cover.aspectRatio(
+                    geometry.coverRatioEffective,
+                    contentMode: .fit)
             }
-            textBlock.padding(pad)
+            textBlock
+                .padding(.horizontal, geometry.padH)
+                .padding(.top, geometry.coverTextGap(
+                    hasCover: hasCover,
+                    subtitleVisible: geometry
+                        .subtitleVisible(
+                            sample.subtitle)))
+                .padding(.bottom, geometry.padB)
         }
     }
 
     private var rowBody: some View {
-        HStack(spacing: pad) {
+        HStack(alignment: geometry
+            .subtitleVisible(sample.subtitle)
+            ? .top : .center,
+            spacing: geometry.rowGap) {
             if hasCover {
-                cover(small: true)
-                    .frame(width: 64, height: 64)
+                cover
+                    .frame(
+                        width: geometry.rowCoverWidth,
+                        height: geometry
+                            .rowCoverHeight)
                     .clipShape(RoundedRectangle(
-                        cornerRadius: Radius.concentric(
-                            outer: radius, inset: pad)))
+                        cornerRadius: geometry
+                            .rowCoverRadius))
             }
             textBlock
         }
-        .padding(pad)
+        .padding(geometry.rowPad)
     }
 
     private var compactBody: some View {
-        textBlock.padding(pad)
+        textBlock
+            .padding(.horizontal, geometry.padH)
+            .padding(.top, geometry.compactTopPad)
+            .padding(.bottom, geometry.padB)
     }
 
     private var overlayBody: some View {
         Group {
             if hasCover {
                 ZStack(alignment: .bottomLeading) {
-                    cover(small: false)
-                        .aspectRatio(
-                            coverAspect,
-                            contentMode: .fit)
+                    cover.aspectRatio(
+                        geometry.coverRatioEffective,
+                        contentMode: .fit)
                     LinearGradient(
                         colors: [.clear,
                                  Color.black
-                                     .opacity(0.55)],
+                                     .opacity(0.65)],
                         startPoint: .center,
                         endPoint: .bottom)
-                    textBlock.padding(pad)
+                    textBlock
+                        .padding(.horizontal,
+                                 geometry.padH)
+                        .padding(.bottom,
+                                 geometry.padB)
                 }
             } else {
-                textBlock.padding(pad)
+                textBlock
+                    .padding(.horizontal,
+                             geometry.padH)
+                    .padding(.top, geometry
+                        .coverTextGap(
+                            hasCover: false,
+                            subtitleVisible: geometry
+                                .subtitleVisible(
+                                    sample.subtitle)))
+                    .padding(.bottom, geometry.padB)
             }
         }
     }

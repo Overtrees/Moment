@@ -23,6 +23,7 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 core = code("MomentCardStyleCore.swift")
 view = code("MomentCardStyleSettings.swift")
+layout = code("MomentCardLayout.swift")
 bset = code("MomentBridgeSettings.swift")
 detail = code("MomentBridgePluginDetail.swift")
 web = code("../../web/plugin-host/card-style.js")
@@ -50,7 +51,7 @@ LANGKEYS = ["bridge.card_style_title",
     "bridge.card_style_enable_to_select",
     "bridge.card_style_current_is"]
 def judge(core, view, bset, detail, web, panel,
-          phase3, official, index_text):
+          phase3, official, index_text, layout):
     try:
         man = json.loads(official[
             official.index("{"):official.index("*/")]
@@ -194,23 +195,28 @@ def judge(core, view, bset, detail, web, panel,
           and "catDot" in panel,
       # 封面类型玻璃圆徽章：大封面左上
       # inset10/直径 clamp(36,宽16%,56)/图标
-      # 50%，row 64 左下 inset5/28/14，来源
-      # 角标右上对角不撞；裸白图标居中无底
-      # 衬退役（负对照：复活必红）。iOS 认
+      # 50%，row 小封面左下 inset5/28，来源
+      # 胶囊左上避让圆徽章（改判血统
+      # 2026-12-31 v2：圆徽章随共用叠层迁
+      # MomentCardLayout、几何认 Core
+      # discDiameter/discVisible，预览不再
+      # 右上对角自绘）；裸白图标居中无底衬
+      # 退役（负对照：复活必红）。iOS 认
       # 系统玻璃圆面 glassCircleBadge+图标
       # T.textMain 随深浅，Web 认
       # glass-control 令牌类。
       "cover_disc":
-          "glassCircleBadge()" in view
-          and "geo.size.width * 0.16" in view
-          and "small ? 28" in view
-          and "disc / 2" in view
-          and "cover(small: true)" in view
-          and "cover(small: false)" in view
-          and "T.textMain" in view.split(
+          "glassCircleBadge()" in layout
+          and "CardCoverOverlayView(" in view
+          and "coverWidth * 0.16" in core
+          and "min(28" in core
+          and "func discVisible" in core
+          and "d / 2" in layout
+          and "T.textMain" in layout.split(
               "glassCircleBadge()")[0].rsplit(
-              "Icons.link)", 1)[-1]
+              "discIcon)", 1)[-1]
           and "white.opacity(0.9)" not in view
+          and "white.opacity(0.9)" not in layout
           and "mn-card-cover-disc" in web
           and "mn-card-cover-disc" in panel
           and "clamp(36px,16%,56px)" in web
@@ -252,7 +258,7 @@ def judge(core, view, bset, detail, web, panel,
               "build-app2.d/0[1-9]-*.sh")),
     }
 srcs = (core, view, bset, detail, web, panel,
-        phase3, official, index_text)
+        phase3, official, index_text, layout)
 checks = judge(*srcs)
 mutants = []
 # 抽除类变异：键漂移/写键清键抽除/回落抽除
@@ -278,9 +284,9 @@ for i, old in [
         (4, "narrowListWidth: 190"),
         (1, "card-cover-music"),
         (4, "card-cover-link.jpg"),
-        (1, "glassCircleBadge()"),
-        (1, "geo.size.width * 0.16"),
-        (1, "cover(small: true)"),
+        (9, "glassCircleBadge()"),
+        (0, "coverWidth * 0.16"),
+        (1, "CardCoverOverlayView("),
         (4, "clamp(36px,16%,56px)"),
         (4, "left:5px;bottom:5px;width:28px"),
         (5, ".mn-card-cover-disc{"),
@@ -510,14 +516,16 @@ const htmlRow = CS.previewHtml(CS.SAMPLES[0],
   {...CS.FALLBACK, layout:"row", source:"badge"}, esc);
 ck(htmlRow.includes("mn-card-cover-disc")
   && htmlRow.includes("left:5px;bottom:5px;width:28px")
-  && htmlRow.includes("top:4px;right:4px")
+  && htmlRow.includes("top:4px")
+  && htmlRow.includes("right:4px")
   && !htmlRow.includes("♪"),
   "row cover glass disc");
 const htmlTop = CS.previewHtml(CS.SAMPLES[1],
   {...CS.FALLBACK, source:"badge"}, esc);
 ck(htmlTop.includes("clamp(36px,16%,56px)")
   && htmlTop.includes("left:10px;top:10px")
-  && htmlTop.includes("top:8px;right:8px")
+  && htmlTop.includes("top:8px")
+  && htmlTop.includes("right:8px")
   && htmlTop.includes("width=\"50%\""),
   "top cover glass disc");
 ck(CS.SAMPLES.every((s) => s.cover === "photo"),

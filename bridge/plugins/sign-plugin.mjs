@@ -449,8 +449,17 @@ function layoutCanonical(value) {
 
 // ── cardLayout 卡片样式（docs/CARD-LAYOUT.md）──
 // 工具严：未知键/令牌、超限 variants>16 拒；
-// 宿主宽：逐字段降级默认骨架。cardL 段紧随
-// cfgL，认规范 JSON 全量哈希。
+// 宿主宽：逐字段降级默认骨架（口径不变，
+// 未知令牌/字段宿主忽略降级、永不拒包）。
+// cardL 段紧随 cfgL，认规范 JSON 全量哈希
+// （含 version/variants/preview 全字段，v2
+// 新词自动入绑，签名段无需改）。
+// v2（2026-12-31）：version 认 1|2；v2 变体
+// 增 badgeStyle/badgePosition/disc/
+// coverSize/titleLines（数字 1|2|3）/
+// subtitlePosition/spacing 七词，严格值域；
+// v1 声明带 v2 词按未知字段拒（版本门，
+// 宿主侧同门忽略不生效）。
 const CARD_TOKENS = {
   layout: ["top", "row", "compact", "overlay"],
   coverRatio: ["2.4", "16:9", "1:1"],
@@ -458,6 +467,17 @@ const CARD_TOKENS = {
   radius: ["s", "m", "l"],
   density: ["compact", "regular", "roomy"],
   tone: ["neutral", "platform", "dark"],
+};
+const CARD_TOKENS_V2 = {
+  badgeStyle: ["full", "compact", "textOnly",
+    "hidden"],
+  badgePosition: ["coverTopLeading",
+    "coverBottomLeading", "tail"],
+  disc: ["on", "off"],
+  coverSize: ["s", "m", "l"],
+  subtitlePosition: ["belowTitle", "aboveTitle",
+    "hidden"],
+  spacing: ["compact", "regular", "roomy"],
 };
 function validateCardLayout(manifest) {
   const bad = () => { throw new Error(
@@ -467,15 +487,22 @@ function validateCardLayout(manifest) {
   if (!layoutObject(raw)
       || !layoutKeysOnly(raw,
         ["version", "variants", "preview"])
-      || raw.version !== 1
+      || (raw.version !== 1 && raw.version !== 2)
       || !Array.isArray(raw.variants)
       || raw.variants.length < 1
       || raw.variants.length > 16) bad();
+  const tokens = raw.version === 2
+    ? { ...CARD_TOKENS, ...CARD_TOKENS_V2 }
+    : CARD_TOKENS;
   for (const v of raw.variants) {
     if (!layoutObject(v) || !layoutKeysOnly(v,
-        ["apply", ...Object.keys(CARD_TOKENS)])) bad();
-    for (const [k, allowed] of Object.entries(CARD_TOKENS))
+        ["apply", ...Object.keys(tokens),
+          ...(raw.version === 2
+            ? ["titleLines"] : [])])) bad();
+    for (const [k, allowed] of Object.entries(tokens))
       if (v[k] !== undefined && !allowed.includes(v[k])) bad();
+    if (v.titleLines !== undefined
+        && ![1, 2, 3].includes(v.titleLines)) bad();
     if (v.apply !== undefined) {
       if (!layoutObject(v.apply) || !layoutKeysOnly(
           v.apply, ["cardTypes", "hosts"])) bad();

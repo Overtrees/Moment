@@ -1,5 +1,7 @@
-// ── 卡片样式域名族匹配解析单点（cardLayout v1
-// 二期，docs/CARD-LAYOUT-HOSTS.md）：纯数据声明
+// ── 卡片样式域名族匹配解析单点（cardLayout
+// v1/v2 二期，docs/CARD-LAYOUT-HOSTS.md）：
+// version 认 1|2、v2 七令牌缺省回 v1 骨架
+// （与 core card_layout.rs 同口径）；纯数据声明
 // 的 apply 命中与优先级裁定，iOS
 // MomentCardLayoutHosts.swift / Web Rust
 // card_layout_hosts.rs 同算法同向量
@@ -19,6 +21,11 @@
     layout: "top", coverRatio: "2.4",
     source: "tail", radius: "l",
     density: "regular", tone: "neutral",
+    badgeStyle: "full",
+    badgePosition: "coverTopLeading", disc: "off",
+    coverSize: "m", titleLines: 2,
+    subtitlePosition: "belowTitle",
+    spacing: "regular",
   };
   const ALLOWED = {
     layout: ["top", "row", "compact", "overlay"],
@@ -27,6 +34,16 @@
     radius: ["s", "m", "l"],
     density: ["compact", "regular", "roomy"],
     tone: ["neutral", "platform", "dark"],
+    badgeStyle: ["full", "compact", "textOnly",
+      "hidden"],
+    badgePosition: ["coverTopLeading",
+      "coverBottomLeading", "tail"],
+    disc: ["on", "off"],
+    coverSize: ["s", "m", "l"],
+    titleLines: [1, 2, 3],
+    subtitlePosition: ["belowTitle", "aboveTitle",
+      "hidden"],
+    spacing: ["compact", "regular", "roomy"],
   };
   const MAX_VARIANTS = 16;
 
@@ -89,9 +106,15 @@
       ?? normalizeHost(card.host);
   }
 
-  function pickTokens(variant) {
+  // v2 令牌只认 version=2，v1 变体携 v2
+  // 字段忽略回缺省（向量同口径）。
+  const V1_KEYS = ["layout", "coverRatio", "source",
+    "radius", "density", "tone"];
+  function pickTokens(variant, version) {
     const out = { ...DEFAULT_TOKENS };
     for (const key of Object.keys(ALLOWED)) {
+      if (version !== 2 && !V1_KEYS.includes(key))
+        continue;
       const v = variant[key];
       if (ALLOWED[key].includes(v)) out[key] = v;
     }
@@ -172,7 +195,7 @@
       if (!plugin || plugin.enabled === false) return;
       const raw = plugin.cardLayout;
       if (!raw || typeof raw !== "object"
-          || raw.version !== 1
+          || (raw.version !== 1 && raw.version !== 2)
           || !Array.isArray(raw.variants)) return;
       raw.variants.slice(0, MAX_VARIANTS)
         .forEach((variant, vi) => {
@@ -180,7 +203,8 @@
             cardType, host);
           if (!s) return;
           const cand = { ...s, plugin: pi,
-            variant: vi, tokens: pickTokens(variant) };
+            variant: vi,
+            tokens: pickTokens(variant, raw.version) };
           if (!winner
               || cand.tier > winner.tier
               || (cand.tier === winner.tier

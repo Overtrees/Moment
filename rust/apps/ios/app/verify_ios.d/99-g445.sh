@@ -13,36 +13,43 @@ def read(p):
     except Exception: return ""
 card = read("MomentCardBlockView.swift")
 settings = read("MomentCardStyleSettings.swift")
+layout = read("MomentCardLayout.swift")
+core = read("MomentCardStyleCore.swift")
 css = read("../../web/styles/editor.css")
-core = read("../../../crates/core/src/card_layout.rs")
+core_rs = read("../../../crates/core/src/card_layout.rs")
 webjs = read("../../web/plugin-host/card-style.js")
 
+# 改判血统（2026-12-31 v2 几何单点）：
+# 胶囊实现随共用组件迁 MomentCardLayout，
+# 形态/内距/避让认 Core 几何派生，正文与
+# 预览两面同认 CardCoverOverlayView，
+# 不再各持一份 sourceBadge/预览自绘。
 def badge_block(src):
-    i = src.find("private func sourceBadge")
-    j = src.find("private var sourceRow", i)
+    i = src.find("struct CardSourceBadgeView")
+    j = src.find("struct CardCoverOverlayView", i)
     return src[i:j] if 0 <= i < j else ""
 
-def judge(card, settings, css, core, webjs):
-    b = badge_block(card)
+def judge(card, settings, css, core_rs, webjs,
+          layout, core):
+    b = badge_block(layout)
     return {
       "ios_badge_adaptive": bool(b)
           and "Spacer" not in b
           and "truncationMode(.tail)" in b
-          and "maxWidth: maxWidth" in b
-          and "sourceBadge(" in card.split(
-              "private func sourceBadge")[0],
-      # 小封面紧凑档：纯文本（图标/圆点
-      # 只在非紧凑出现）、左右7/上下4、
-      # 预览宽上限避让圆徽章、顶距4。
-      "ios_small_compact": "if !compact" in b
-          and "compact ? 7 : 10" in b
-          and "compact ? 4 : 5" in b
-          and "if !small" in settings
-          and "small ? 7 : 10" in settings
-          and "geo.size.width - 8" in settings
-          and "disc - 30" in settings
-          and "padding(small ? 4 : 8)" in settings
-          and "truncationMode(.tail)" in settings,
+          and "badgeMaxWidth(" in b
+          and "CardCoverOverlayView(" in card
+          and "CardCoverOverlayView(" in settings,
+      # 小封面紧凑档：封顶 compact 隐图标
+      # 圆点、左右7/上下4、宽上限避让圆
+      # 徽章（几何 badgeLeadingInset 右移）。
+      "ios_small_compact":
+          "func badgeStyle(coverWidth" in core
+          and 'return "compact"' in core
+          and "func badgeShowsIcon" in core
+          and "badgeShowsIcon(" in b
+          and "func badgeLeadingInset" in core
+          and "func badgeMaxWidth" in core
+          and "truncationMode(.tail)" in b,
       "web_small_compact":
           "white-space:nowrap" in webjs
           and "calc(100% - 8px)" in webjs
@@ -55,27 +62,27 @@ def judge(card, settings, css, core, webjs):
           "lkc-layout-row.lkc-source-badge"
               " .lkc-source{top:22px;left:22px;"
               "max-width:80px;height:22px;"
-              "padding:4px 7px}" in core,
+              "padding:4px 7px}" in core_rs,
       "ios_badge_readable": ".white" in b
           and "opacity(0.55)" in b
           and "textSecondary" not in b
           and "opacity(0.45)" not in card
-          and "opacity(0.45)" not in settings,
+          and "opacity(0.45)" not in settings
+          and "opacity(0.45)" not in layout,
       "web_badge_adaptive_readable":
           "width: fit-content" in css
           and "background: rgba(0,0,0,.55)" in css
           and "rgba(0,0,0,.45)" not in css,
       "export_badge_adaptive_readable":
-          "width:fit-content" in core
-          and "background:rgba(0,0,0,.55)" in core
-          and "rgba(0,0,0,.45)" not in core,
+          "width:fit-content" in core_rs
+          and "background:rgba(0,0,0,.55)" in core_rs
+          and "rgba(0,0,0,.45)" not in core_rs,
       "ios_badge_inset": "HStack(spacing: 4)" in b
           and "frame(width: 14, height: 14)" in b
           and "frame(height: 14)" in b
-          and "compact ? 7 : 10" in b
-          and "compact ? 4 : 5" in b
-          and "small ? 7 : 10" in settings
-          and "small ? 4 : 5" in settings,
+          and 'style == "compact" ? 7 : 10' in core
+          and 'style == "compact" ? 22 : 24' in core
+          and 'style == "compact" ? 4 : 5' in b,
       "web_badge_inset":
           "height: 24px" in css
           and "gap: 4px; padding: 5px 10px" in css
@@ -84,25 +91,21 @@ def judge(card, settings, css, core, webjs):
               "lkc-source-badge .lkc-source {")[1]
               .split("}")[0],
       "export_badge_inset":
-          "height:24px" in core
-          and "gap:4px" in core
-          and "padding:5px 10px" in core
-          and "line-height:14px" in core,
+          "height:24px" in core_rs
+          and "gap:4px" in core_rs
+          and "padding:5px 10px" in core_rs
+          and "line-height:14px" in core_rs,
     }
 
-checks = judge(card, settings, css, core, webjs)
+checks = judge(card, settings, css, core_rs, webjs, layout, core)
 # 负对照：旧形态合成串（小封面全形无紧凑
 # 档+0.45 底+旧内距）必红。
-old_card = card.replace(
-    "if !compact", "if true").replace(
+old_layout = layout.replace(
+    "badgeShowsIcon(", "gone(").replace(
     "opacity(0.55)", "opacity(0.45)")
-old_card = old_card.replace(
-    "compact ? 7 : 10", "8").replace(
-    "compact ? 4 : 5", "4")
-old_settings = settings.replace(
-    "if !small", "if true").replace(
-    "padding(small ? 4 : 8)",
-    "padding(small ? 6 : 8)")
+old_core = core.replace(
+    'style == "compact" ? 7 : 10', "8").replace(
+    "func badgeLeadingInset", "func gone")
 old_css = css.replace(
     "width: fit-content; ", "").replace(
     "rgba(0,0,0,.55)", "rgba(0,0,0,.45)").replace(
@@ -110,8 +113,8 @@ old_css = css.replace(
 old_js = webjs.replace(
     "white-space:nowrap", "").replace(
     "rgba(0,0,0,.55)", "rgba(0,0,0,.45)")
-neg = judge(old_card, old_settings, old_css,
-            core, old_js)
+neg = judge(card, settings, old_css,
+            core_rs, old_js, old_layout, old_core)
 checks["neg_old_form_red"] = not all(neg.values())
 bad = [k for k, v in checks.items() if not v]
 print("OK" if not bad else "FAIL:" + ",".join(bad))

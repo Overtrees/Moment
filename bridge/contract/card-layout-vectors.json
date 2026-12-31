@@ -1,1 +1,685 @@
-{"cases":[{"cardLayout":null,"cardType":"musicCard","expect":{"coverRatio":"2.4","density":"regular","layout":"top","radius":"l","source":"tail","tone":"neutral"},"host":"y.qq.com","name":"absent-default"},{"cardLayout":{"variants":[{"apply":{"cardTypes":["musicCard"]},"coverRatio":"1:1","density":"compact","layout":"top","radius":"m","source":"badge","tone":"platform"}],"version":1},"cardType":"musicCard","expect":{"coverRatio":"1:1","density":"compact","layout":"top","radius":"m","source":"badge","tone":"platform"},"host":"y.qq.com","name":"music-square"},{"cardLayout":{"variants":[{"apply":{"cardTypes":["musicCard"]},"layout":"row"}],"version":1},"cardType":"link-card","expect":{"coverRatio":"2.4","density":"regular","layout":"top","radius":"l","source":"tail","tone":"neutral"},"host":"xiaohongshu.com","name":"cardtype-miss-default"},{"cardLayout":{"variants":[{"coverRatio":"3:2","layout":"diagonal","source":"tail"}],"version":1},"cardType":"link-card","expect":{"coverRatio":"2.4","density":"regular","layout":"top","radius":"l","source":"tail","tone":"neutral"},"host":"example.com","name":"unknown-token-degrades-field"},{"cardLayout":{"variants":[{"coverRatio":"16:9","layout":"overlay","source":"hidden","tone":"dark"}],"version":1},"cardType":"link-card","expect":{"coverRatio":"16:9","density":"regular","layout":"overlay","radius":"l","source":"hidden","tone":"dark"},"host":"xiaohongshu.com","name":"overlay-hidden-source"},{"cardLayout":{"variants":[{"layout":"row"}],"version":99},"cardType":"musicCard","expect":{"coverRatio":"2.4","density":"regular","layout":"top","radius":"l","source":"tail","tone":"neutral"},"host":"y.qq.com","name":"bad-version-default"}],"default":{"coverRatio":"2.4","density":"regular","layout":"top","radius":"l","source":"tail","tone":"neutral"},"version":1}
+{
+ "version": 2,
+ "default": {
+  "layout": "top",
+  "coverRatio": "2.4",
+  "source": "tail",
+  "radius": "l",
+  "density": "regular",
+  "tone": "neutral",
+  "badgeStyle": "full",
+  "badgePosition": "coverTopLeading",
+  "disc": "off",
+  "coverSize": "m",
+  "titleLines": 2,
+  "subtitlePosition": "belowTitle",
+  "spacing": "regular"
+ },
+ "cases": [
+  {
+   "name": "absent-default",
+   "cardLayout": null,
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "music-square",
+   "cardLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "apply": {
+       "cardTypes": [
+        "musicCard"
+       ]
+      },
+      "layout": "top",
+      "coverRatio": "1:1",
+      "source": "badge",
+      "radius": "m",
+      "density": "compact",
+      "tone": "platform"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "1:1",
+    "source": "badge",
+    "radius": "m",
+    "density": "compact",
+    "tone": "platform",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "cardtype-miss-default",
+   "cardLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "apply": {
+       "cardTypes": [
+        "musicCard"
+       ]
+      },
+      "layout": "row"
+     }
+    ]
+   },
+   "cardType": "link-card",
+   "host": "xiaohongshu.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "unknown-token-degrades-field",
+   "cardLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "layout": "diagonal",
+      "coverRatio": "3:2",
+      "source": "tail"
+     }
+    ]
+   },
+   "cardType": "link-card",
+   "host": "example.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "overlay-hidden-source",
+   "cardLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "layout": "overlay",
+      "coverRatio": "16:9",
+      "source": "hidden",
+      "tone": "dark"
+     }
+    ]
+   },
+   "cardType": "link-card",
+   "host": "xiaohongshu.com",
+   "expect": {
+    "layout": "overlay",
+    "coverRatio": "16:9",
+    "source": "hidden",
+    "radius": "l",
+    "density": "regular",
+    "tone": "dark",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "bad-version-default",
+   "cardLayout": {
+    "version": 99,
+    "variants": [
+     {
+      "layout": "row"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "v1-compat-v2-defaults",
+   "cardLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "layout": "row",
+      "coverRatio": "1:1",
+      "source": "badge",
+      "radius": "m",
+      "density": "compact",
+      "tone": "platform"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "1:1",
+    "source": "badge",
+    "radius": "m",
+    "density": "compact",
+    "tone": "platform",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v1-with-v2-word-ignored",
+   "cardLayout": {
+    "version": 1,
+    "variants": [
+     {
+      "layout": "row",
+      "source": "badge",
+      "badgeStyle": "compact",
+      "titleLines": 1
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "2.4",
+    "source": "badge",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "v2-badge-full-top",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "top",
+      "source": "badge",
+      "badgeStyle": "full",
+      "badgePosition": "coverTopLeading"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "2.4",
+    "source": "badge",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v2-badge-compact-bottom",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "row",
+      "coverRatio": "1:1",
+      "source": "badge",
+      "badgeStyle": "compact",
+      "badgePosition": "coverBottomLeading",
+      "coverSize": "m",
+      "spacing": "compact"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "1:1",
+    "source": "badge",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "compact",
+    "badgePosition": "coverBottomLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "compact"
+   }
+  },
+  {
+   "name": "v2-badge-textonly-tail",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "top",
+      "coverRatio": "16:9",
+      "source": "tail",
+      "badgeStyle": "textOnly",
+      "badgePosition": "tail"
+     }
+    ]
+   },
+   "cardType": "link-card",
+   "host": "xiaohongshu.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "16:9",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "textOnly",
+    "badgePosition": "tail",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v2-badge-hidden",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "compact",
+      "source": "hidden",
+      "badgeStyle": "hidden",
+      "titleLines": 1,
+      "spacing": "compact",
+      "coverSize": "s"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "compact",
+    "coverRatio": "2.4",
+    "source": "hidden",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "hidden",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "s",
+    "titleLines": 1,
+    "subtitlePosition": "belowTitle",
+    "spacing": "compact"
+   }
+  },
+  {
+   "name": "v2-disc-on-cover-l",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "top",
+      "coverRatio": "1:1",
+      "source": "tail",
+      "disc": "on",
+      "coverSize": "l",
+      "badgeStyle": "textOnly",
+      "badgePosition": "tail"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "1:1",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "textOnly",
+    "badgePosition": "tail",
+    "disc": "on",
+    "coverSize": "l",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v2-disc-off-cover-s",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "row",
+      "source": "tail",
+      "disc": "off",
+      "coverSize": "s"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "s",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v2-cover-m-titlelines-3",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "row",
+      "coverSize": "m",
+      "titleLines": 3
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 3,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v2-titlelines-1-subtitle-above",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "top",
+      "titleLines": 1,
+      "subtitlePosition": "aboveTitle"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 1,
+    "subtitlePosition": "aboveTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v2-subtitle-hidden-spacing-roomy",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "overlay",
+      "source": "hidden",
+      "badgeStyle": "hidden",
+      "subtitlePosition": "hidden",
+      "spacing": "roomy",
+      "titleLines": 2
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "overlay",
+    "coverRatio": "2.4",
+    "source": "hidden",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "hidden",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "hidden",
+    "spacing": "roomy"
+   }
+  },
+  {
+   "name": "v2-subtitle-below-spacing-regular",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "top",
+      "subtitlePosition": "belowTitle",
+      "spacing": "regular"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "top",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   }
+  },
+  {
+   "name": "v2-unknown-token-degrades",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "row",
+      "source": "badge",
+      "badgeStyle": "huge",
+      "badgePosition": "coverCenter",
+      "disc": "spin",
+      "coverSize": "xl",
+      "titleLines": 9,
+      "subtitlePosition": "sideways",
+      "spacing": "wide"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "2.4",
+    "source": "badge",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "v2-unknown-field-ignored",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "row",
+      "source": "badge",
+      "badgeStyle": "compact",
+      "glow": "on"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "2.4",
+    "source": "badge",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "compact",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   },
+   "tool": "reject"
+  },
+  {
+   "name": "v2-titlelines-string-degrades",
+   "cardLayout": {
+    "version": 2,
+    "variants": [
+     {
+      "layout": "row",
+      "titleLines": "1"
+     }
+    ]
+   },
+   "cardType": "musicCard",
+   "host": "y.qq.com",
+   "expect": {
+    "layout": "row",
+    "coverRatio": "2.4",
+    "source": "tail",
+    "radius": "l",
+    "density": "regular",
+    "tone": "neutral",
+    "badgeStyle": "full",
+    "badgePosition": "coverTopLeading",
+    "disc": "off",
+    "coverSize": "m",
+    "titleLines": 2,
+    "subtitlePosition": "belowTitle",
+    "spacing": "regular"
+   },
+   "tool": "reject"
+  }
+ ]
+}

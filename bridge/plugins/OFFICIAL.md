@@ -365,3 +365,14 @@ sha/publicKey 同步（从未成功安装、无换钥
 1.0.1 音乐来源 badge 回 tail 对齐 E 设计稿并补
 preview/configLayout；索引四十七件。四件均新钥
 签名、私钥丢弃；索引推送即生效不等出包。
+
+2026-12-31 cardLayout v2：五件样式件（经典/
+紧凑/叠字/方图/宽图）统一升 1.1.0，cardLayout
+version 2 用 v2 七词重声明（声明逐件见
+docs/CARD-LAYOUT.md），v1 令牌与 preview/
+configLayout 不变；逐件新钥重签、私钥签完即
+丢弃不入仓，索引 version/sha256/publicKey/
+updatedAt 经 publish 同步（47 件不变）。换钥
+更新须全量确认、不沿用旧授权静默更新；宿主
+v2 解释器汇合前旧宿主认坏版本降级默认骨架，
+真机安装待汇合后验。

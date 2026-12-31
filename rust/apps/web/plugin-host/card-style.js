@@ -1,4 +1,6 @@
-// ── 卡片样式选择（cardLayout v1 二期，Web）──
+// ── 卡片样式选择（cardLayout v1/v2 二期，Web）──
+// version 认 1|2、v2 七令牌缺省回 v1 骨架
+// （与 core card_layout.rs 同口径）。
 // 选择归样式插件详情宿主注入段（panel.js），
 // 扩展面无独立行/子页。
 // 契约真源 docs/CARD-LAYOUT.md（一期线）：manifest.cardLayout
@@ -16,6 +18,14 @@
   const FALLBACK = Object.freeze({
     layout: "top", coverRatio: "2.4", source: "tail",
     radius: "l", density: "regular", tone: "neutral",
+    badgeStyle: "full",
+    badgePosition: "coverTopLeading", disc: "off",
+    coverSize: "m", titleLines: 2,
+    subtitlePosition: "belowTitle",
+    spacing: "regular",
+    // 声明版本（默认骨架认 1，同 iOS fallback）：
+    // 预览圆徽章 v1 恒显保逐像素，见 previewHtml。
+    version: 1,
     cardTypes: [], hosts: [],
   });
   // 宿主默认样本：插件 cardLayout.preview
@@ -67,12 +77,16 @@
   // 未知令牌逐字段回缺省，永不拒包不白屏。
   function parseDeclaration(raw) {
     if (!raw || typeof raw !== "object"
-        || Array.isArray(raw) || raw.version !== 1
+        || Array.isArray(raw)
+        || (raw.version !== 1 && raw.version !== 2)
         || !Array.isArray(raw.variants)
         || raw.variants.length === 0
         || raw.variants.length > MAX_VARIANTS)
       return null;
     const variants = [];
+    // v2 令牌只认 version=2，v1 变体携 v2
+    // 字段忽略回缺省（向量同口径）。
+    const v2 = raw.version === 2;
     for (const v of raw.variants) {
       if (!v || typeof v !== "object"
           || Array.isArray(v)) return null;
@@ -91,6 +105,32 @@
           ["compact", "regular", "roomy"], "regular"),
         tone: pick(v, "tone",
           ["neutral", "platform", "dark"], "neutral"),
+        badgeStyle: v2 ? pick(v, "badgeStyle",
+          ["full", "compact", "textOnly", "hidden"],
+          "full") : "full",
+        badgePosition: v2 ? pick(v, "badgePosition",
+          ["coverTopLeading", "coverBottomLeading",
+            "tail"], "coverTopLeading")
+          : "coverTopLeading",
+        // disc 缺省 off（正文现无圆徽章、v2
+        // disc:on 才加）；v1 携 disc 忽略回 off，
+        // 预览恒显认 version 门（previewHtml）。
+        disc: v2 ? pick(v, "disc", ["on", "off"], "off")
+          : "off",
+        coverSize: v2 ? pick(v, "coverSize",
+          ["s", "m", "l"], "m") : "m",
+        // titleLines 数字 1/2/3、缺省 2 认现行
+        // 标题截断行数（editor.css line-clamp:2）。
+        titleLines: v2 ? pick(v, "titleLines",
+          [1, 2, 3], 2) : 2,
+        subtitlePosition: v2
+          ? pick(v, "subtitlePosition",
+            ["belowTitle", "aboveTitle", "hidden"],
+            "belowTitle") : "belowTitle",
+        spacing: v2 ? pick(v, "spacing",
+          ["compact", "regular", "roomy"], "regular")
+          : "regular",
+        version: raw.version,
         cardTypes: strings(apply.cardTypes).filter(
           (x) => x === "musicCard" || x === "link-card"),
         hosts: strings(apply.hosts)
@@ -207,12 +247,21 @@
   // 预览卡 HTML：几何映射与 iOS CardStylePreviewCard
   // 同表（radius s14/m22/l32、density 8/12/16）。
   // 颜色认宿主 CSS 变量随深浅，tone=dark 例外。
+  // v2 同步：badgeStyle/Position、disc、
+  // coverSize（只认 row 48/64/80，顶图认整宽
+  // 比例）、titleLines clamp、subtitlePosition
+  // 序/隐、spacing gap；缺省全回现行预览形
+  // （标题 clamp 2 认 editor 现行截断）。
   function previewHtml(sample, variant, esc) {
     const radius = { s: 14, m: 22, l: 32 }[variant.radius];
     const pad = { compact: 8, regular: 12,
       roomy: 16 }[variant.density];
     const aspect = { "2.4": "2.4/1", "16:9": "16/9",
       "1:1": "1/1" }[variant.coverRatio];
+    const gap = { compact: { sub: 0, src: 2, row: 8 },
+      regular: { sub: 0, src: 3, row: pad },
+      roomy: { sub: 2, src: 5, row: 16 }
+    }[variant.spacing];
     const platform = sample.cardType === "musicCard"
       ? "#00b873" : "#ff295c";
     const hasCover = sample.cover !== "none";
@@ -234,14 +283,29 @@
     // inset 8、左右 10/上下 5、定高 24，
     // 宽上限避让左上圆徽章。底衬深玻璃
     // .55+描边投影与正文同值。
+    // v2：badgeStyle hidden 隐、badgePosition
+    // tail 回文区尾（text 段渲染胶囊）、
+    // coverBottomLeading 贴封面底（row 小封面
+    // 恒顶、与 editor 同口径）、compact 缩档；
+    // textOnly 预览徽章本即纯文本。
+    const badgeBottom = variant.badgePosition
+      === "coverBottomLeading"
+      && variant.layout !== "row"
+      && variant.layout !== "overlay";
     const badge = (small) =>
       variant.source === "badge"
+        && variant.badgeStyle !== "hidden"
+        && variant.badgePosition !== "tail"
       ? `<span style="position:absolute;
-          top:${small ? 4 : 8}px;right:${small ? 4 : 8}px;
+          ${badgeBottom
+            ? `bottom:${small ? 4 : 8}px`
+            : `top:${small ? 4 : 8}px`};
+          right:${small ? 4 : 8}px;
           max-width:${small
             ? "calc(100% - 8px)"
             : "calc(100% - 96px)"};
-          height:${small ? 22 : 24}px;
+          height:${variant.badgeStyle === "full"
+            ? (small ? 22 : 24) : 22}px;
           box-sizing:border-box;white-space:nowrap;
           overflow:hidden;text-overflow:ellipsis;
           font-size:11px;font-weight:700;color:#fff;
@@ -250,7 +314,11 @@
           border:.5px solid rgba(255,255,255,.18);
           box-shadow:0 2px 5px rgba(0,0,0,.18);
           border-radius:999px;
-          padding:${small ? "4px 7px" : "5px 10px"}"
+          padding:${variant.badgeStyle === "compact"
+            ? "4px 8px"
+            : variant.badgeStyle === "textOnly"
+              ? "4px 7px"
+              : (small ? "4px 7px" : "5px 10px")}"
           >${esc(sample.source)}</span>`
       : "";
     // 风景照封面（同 iOS）：photo/gradient
@@ -286,33 +354,77 @@
         ? `<span style="position:absolute;inset:0;
             background:${platform};opacity:.28"></span>`
         : "")
-      + `<span class="mn-card-cover-disc" style="position:absolute;
+      // 预览圆徽章：v1 声明恒显保逐像素
+      // （disc 令牌缺省 off 只认正文/导出面），
+      // v2 认 disc:on 才显（同 iOS 预览面门）。
+      + (!(variant.version === 1
+            || variant.disc === "on") ? ""
+        : `<span class="mn-card-cover-disc" style="position:absolute;
           ${small
             ? "left:5px;bottom:5px;width:28px;height:28px"
             : "left:10px;top:10px;width:clamp(36px,16%,56px);"
               + "aspect-ratio:1"}">`
-      + glyph + `</span>` + badge(small) + `</div>`;
-    const text = `<div style="min-width:0">
-        <div style="font-size:15px;font-weight:700;
-          color:${fg};line-height:1.35">
-          ${esc(sample.title)}</div>`
-      + (sample.subtitle
-        ? `<div style="font-size:12px;color:${sub}">
-            ${esc(sample.subtitle)}</div>` : "")
-      + (variant.source === "tail"
-        ? `<div style="font-size:12px;color:${sub};
-            margin-top:3px">${esc(sample.source)}</div>`
-        : "") + `</div>`;
+          + glyph + `</span>`)
+      + badge(small) + `</div>`;
+    const titleHtml =
+      `<div style="font-size:15px;font-weight:700;
+          color:${fg};line-height:1.35;
+          display:-webkit-box;-webkit-box-orient:vertical;
+          -webkit-line-clamp:${variant.titleLines};
+          overflow:hidden">
+          ${esc(sample.title)}</div>`;
+    const subtitleHtml = sample.subtitle
+        && variant.subtitlePosition !== "hidden"
+      ? `<div style="font-size:12px;color:${sub};
+            margin-top:${variant.subtitlePosition
+              === "aboveTitle" ? 0 : gap.sub}px;
+            margin-bottom:${variant.subtitlePosition
+              === "aboveTitle" ? 3 : 0}px">
+            ${esc(sample.subtitle)}</div>` : "";
+    const tailPill = variant.source === "badge"
+      && variant.badgePosition === "tail"
+      && variant.badgeStyle !== "hidden";
+    // badgeStyle hidden 只隐胶囊，文区尾行
+    // （source=tail）不受影响（iOS 同账）。
+    const sourceHtml = tailPill
+        ? `<div style="margin-top:${gap.src}px">
+            <span style="display:inline-block;
+            height:${variant.badgeStyle === "compact"
+              ? 22 : 24}px;box-sizing:border-box;
+            white-space:nowrap;overflow:hidden;
+            text-overflow:ellipsis;max-width:100%;
+            font-size:11px;font-weight:700;color:#fff;
+            line-height:14px;background:rgba(0,0,0,.55);
+            border:.5px solid rgba(255,255,255,.18);
+            box-shadow:0 2px 5px rgba(0,0,0,.18);
+            border-radius:999px;
+            padding:${variant.badgeStyle === "compact"
+              ? "4px 7px" : "5px 10px"}"
+            >${esc(sample.source)}</span></div>`
+        : variant.source === "tail"
+          ? `<div style="font-size:12px;color:${sub};
+              margin-top:${gap.src}px">
+              ${esc(sample.source)}</div>`
+          : "";
+    const text = `<div style="min-width:0">`
+      + (variant.subtitlePosition === "aboveTitle"
+        ? subtitleHtml + titleHtml
+        : titleHtml + subtitleHtml)
+      + sourceHtml + `</div>`;
     let inner;
-    if (variant.layout === "row")
-      inner = `<div style="display:flex;gap:${pad}px;
+    if (variant.layout === "row") {
+      const thumb = { s: 48, m: 64, l: 80 }
+        [variant.coverSize];
+      inner = `<div style="display:flex;gap:${gap.row}px;
           padding:${pad}px;align-items:center">`
         + (hasCover
-          ? cover(`flex:none;width:64px;height:64px;
+          ? cover(`flex:none;width:${thumb}px;
+            height:${thumb}px;
             border-radius:${Math.max(radius - pad, 0)}px`,
             true)
           : "")
         + text + `</div>`;
+    }
     else if (variant.layout === "compact"
         || !hasCover)
       inner = `<div style="padding:${pad}px">${text}</div>`;

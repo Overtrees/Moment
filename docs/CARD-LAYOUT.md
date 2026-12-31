@@ -1,4 +1,4 @@
-# 卡片骨架与插件样式（cardLayout v1）
+# 卡片骨架与插件样式（cardLayout v1/v2）
 
 2026-12-30 用户敲定：app 侧定版骨架，样式增改走插件声明；六变体全收；
 多平台元信息为开项核心创意点，新平台只加 Worker 解析器与样式声明，不改骨架。
@@ -41,14 +41,41 @@
 六变体 = 令牌组合：A top+2.4、B row、C compact、D overlay、E top+1:1、
 F top+16:9。只认宿主令牌枚举，不带裸颜色/字体/尺寸；深浅色五语跟随宿主。
 
+## v2 增词（2026-12-31，version:2）
+
+v1 声明照旧有效，v2 字段全认缺省；v1 声明带 v2 词
+工具严格拒、宿主按版本门忽略不生效。
+
+| 字段 | 值域 | 缺省 |
+|---|---|---|
+| badgeStyle | full 全形胶囊 / compact 紧凑胶囊 / textOnly 纯文本 / hidden 隐藏 | full |
+| badgePosition | coverTopLeading / coverBottomLeading / tail 文区尾 | coverTopLeading |
+| disc | on / off（封面碟面装饰） | off |
+| coverSize | s / m / l | m |
+| titleLines | 数字 1 / 2 / 3（字符串拒） | 2 |
+| subtitlePosition | belowTitle / aboveTitle / hidden | belowTitle |
+| spacing | compact / regular / roomy | regular |
+
+缺省贴合现行渲染（角标左上全形、标题 2 行、副题
+在标题下）；row 小封面经典件显式声明
+badgeStyle compact。source/badgeStyle 同为 hidden
+时 badgePosition 不生效（官方件声明 tail）；
+source tail 件 badgePosition 声明 tail、
+badgeStyle textOnly，与来源位同账不双轨。
+
 ## 签名与工具
 
 - `cardLayout` 在位时签名载荷在 cfgL 后追加
-  `\ncardL:<sha256(规范 JSON)>`（绑定全量含未知字段）。
-- 作者工具严格校验值域（validate 拒未知令牌/超限 variants≤16）；
-  宿主宽容降级：坏声明/未知令牌回默认骨架，永不拒包不白屏。
-- conformance 向量：`bridge/contract/card-layout-vectors.json`，
-  iOS/Web/工具三端同判。
+  `\ncardL:<sha256(规范 JSON)>`（绑定全量含未知字段；
+  v2 新词自动入绑，签名段式不变）。
+- 作者工具严格校验值域（validate 拒未知令牌/未知
+  字段/超限 variants≤16，version 只认 1|2）；
+  宿主宽容降级：坏声明/未知令牌逐字段回默认骨架，
+  永不拒包不白屏。
+- conformance 向量：`bridge/contract/card-layout-vectors.json`
+  （v2 向量集 21 格：v2 七词全值域+未知降级+
+  v1 兼容+版本门），`conformance.mjs` 宿主宽容
+  参考解析与工具严格面同判，iOS/Web 宿主同向量。
 
 ## 分期
 
@@ -65,3 +92,17 @@ E top+1:1+tail（音乐）=卡片样式·方图、
 F top+16:9+tail=卡片样式·宽图。来源位逐格认
 设计稿：只有 B 盖封面角标，A/E/F 在文区尾，
 C/D 隐藏。锁 [450] 锁覆盖与来源位。
+
+2026-12-31 五件升 1.1.0 用 v2 词重声明（v1 令牌
+逐字不变，锁 [450] 判据不改）：经典 compact 角标
+左上/coverSize m/titleLines 2/spacing compact；
+紧凑 badgeStyle hidden/titleLines 1/coverSize s/
+spacing compact；叠字 hidden/coverSize l/spacing
+regular；方图音乐 disc on/coverSize l/spacing
+compact、链接 disc off/coverSize m/spacing
+regular（两变体均 textOnly+tail）；宽图
+textOnly+tail/coverSize l/spacing roomy。默认
+骨架 A 无件不变。各件新钥重签、私钥丢弃，
+索引 version/sha256/publicKey/updatedAt 同步；
+换钥更新须全量确认、不沿用旧授权静默更新。
+真机安装待宿主 v2 解释器汇合后验。

@@ -102,33 +102,19 @@ struct CardBlockView: View {
         }
     }
 
-    // ── ready 卡（cardLayout v1 令牌驱动；默认
-    // top+2.4+tail+l+regular+neutral 与旧面逐
-    // 像素同构，插件声明才变体） ─────────────
-    private var tokens: CardLayoutTokens {
+    // ── ready 卡（cardLayout v1/v2 令牌驱动；
+    // 默认 top+2.4+tail+l+regular+neutral 与
+    // 旧面逐像素同构，插件声明才变体；几何/
+    // 胶囊/圆徽章/文区认共用单点，预览同认）─
+    private var tokens: CardStyleVariant {
         CardLayoutSchema.active(
             cardType: block.type, host: host)
     }
+    private var geometry: CardLayoutGeometry {
+        CardLayoutGeometry(tokens, face: .body)
+    }
     private var cardRadius: CGFloat {
-        switch tokens.radius {
-        case "s": return Radius.mdImage
-        case "m": return Radius.cardS
-        default: return Radius.cardL
-        }
-    }
-    private var padH: CGFloat {
-        switch tokens.density {
-        case "compact": return 10
-        case "roomy": return 18
-        default: return 14
-        }
-    }
-    private var padB: CGFloat {
-        switch tokens.density {
-        case "compact": return 8
-        case "roomy": return 16
-        default: return 12
-        }
+        geometry.radius
     }
 
     // 接缝线只挂 top 布局图/文交界（DV90）：
@@ -155,114 +141,106 @@ struct CardBlockView: View {
             tl: topCorners ? cardRadius : 0,
             tr: topCorners ? cardRadius : 0))
         .background(T.contentBg)
-        .overlay(alignment: .topLeading) {
-            if tokens.source == "badge" {
-                // row 小封面（宽 96）认紧凑档：
-                // 全形胶囊（图标+圆点+文本约
-                // 83–107）装不下长来源名，纯
-                // 文本档不换行截断（预览 64
-                // 小封面同档，2026-12-31）。
-                GeometryReader { geo in
-                    sourceBadge(
-                        compact: tokens.layout
-                            == "row",
-                        maxWidth: max(
-                            geo.size.width - 16, 0))
-                        .padding(8)
-                }
-            }
+        .overlay {
+            // 圆徽章+来源胶囊认共用叠层（落位/
+            // 避让/小封面封顶认几何单点，预览
+            // 同认；正文圆徽章只认 v2 声明）。
+            CardCoverOverlayView(
+                geometry: geometry,
+                sourceText: sourceText,
+                sourceIcon: sourceIcon,
+                discIcon: sourceIcon,
+                badgeTextSize: f11,
+                badgeIconSize: f12)
         }
     }
 
     private func textBlock(
         onDark: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(FontFactory.font(size: f14, weight: .bold))
-                .foregroundStyle(onDark ? T.onAccent : T.textMain)
-                .lineSpacing(f14 * 0.4)
-                .lineLimit(2)
-            if !subtitleText.isEmpty {
-                Text(subtitleText)
-                    .font(FontFactory.font(size: f12, weight: .regular))
-                    .foregroundStyle(onDark
-                        ? T.onAccent.opacity(0.8)
-                        : T.textSecondary)
-                    .lineSpacing(f12 * 0.3)
-                    .lineLimit(2)
-                    .padding(.top, 3)
-            }
-            if tokens.source == "tail" {
-                sourceRow
-                    .foregroundStyle(onDark
-                        ? T.onAccent.opacity(0.8)
-                        : (tokens.tone == "platform"
-                           ? T.accent : T.textSecondary))
-                    // 无副题间距协调：标题-来源
-                    // 4→7，避免来源贴标题（有副
-                    // 题时副题-来源仍 4）。
-                    .padding(.top,
-                        subtitleText.isEmpty ? 7 : 4)
-            }
-        }
+        CardTextBlockView(
+            geometry: geometry,
+            title: title,
+            subtitle: subtitleText,
+            sourceText: sourceText,
+            sourceIcon: sourceIcon,
+            onDark: onDark,
+            titleSize: f14,
+            subtitleSize: f12,
+            sourceTextSize: f11,
+            sourceIconSize: f12)
     }
 
     private var readyCard: some View {
         Group {
             switch tokens.layout {
             case "row" where !cover.isEmpty:
-                // 无副题横排文区垂直居中对封面，
-                // 不顶对齐留下方大空。
-                HStack(alignment: subtitleText.isEmpty
-                    ? .center : .top, spacing: 12) {
+                // 无可见副题横排文区垂直居中对
+                // 封面，不顶对齐留下方大空。
+                HStack(alignment: geometry
+                    .subtitleVisible(subtitleText)
+                    ? .top : .center,
+                    spacing: geometry.rowGap) {
                     coverView(ratio: tokens.ratioValue,
                               topCorners: false,
                               bottomSeam: false)
-                        .frame(width: 96)
+                        .frame(width: geometry
+                            .rowCoverWidth)
                         .clipShape(RoundedRectangle(
-                            cornerRadius: Radius.mdImage))
+                            cornerRadius: geometry
+                                .rowCoverRadius))
                     textBlock(onDark: tokens.tone == "dark")
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
                 }
-                .padding(padH)
+                .padding(geometry.rowPad)
             case "compact":
                 textBlock(onDark: tokens.tone == "dark")
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
-                    .padding(.horizontal, padH)
-                    .padding(.top, 10)
-                    .padding(.bottom, padB)
+                    .padding(.horizontal,
+                             geometry.padH)
+                    .padding(.top,
+                             geometry.compactTopPad)
+                    .padding(.bottom, geometry.padB)
             case "overlay" where !cover.isEmpty:
                 ZStack(alignment: .bottomLeading) {
-                    coverView(ratio: tokens.ratioValue,
-                              topCorners: true,
-                              bottomSeam: false)
+                    coverView(
+                        ratio: geometry
+                            .coverRatioEffective,
+                        topCorners: true,
+                        bottomSeam: false)
                     LinearGradient(
                         colors: [.clear,
                                  .black.opacity(0.65)],
                         startPoint: .center,
                         endPoint: .bottom)
                     textBlock(onDark: true)
-                        .padding(.horizontal, padH)
-                        .padding(.bottom, padB)
+                        .padding(.horizontal,
+                                 geometry.padH)
+                        .padding(.bottom, geometry.padB)
                 }
             default: // top（默认骨架）
                 VStack(alignment: .leading, spacing: 0) {
                     if !cover.isEmpty {
-                        coverView(ratio: tokens.ratioValue,
-                                  topCorners: true,
-                                  bottomSeam: true)
+                        coverView(
+                            ratio: geometry
+                                .coverRatioEffective,
+                            topCorners: true,
+                            bottomSeam: true)
                     }
                     textBlock(onDark: tokens.tone == "dark")
-                        .padding(.horizontal, padH)
-                        // 无副题顶图上距 6→10 与下距
-                        // padB 协调（有副题保持 6）。
-                        .padding(.top, cover.isEmpty
-                            || subtitleText.isEmpty
-                            ? 10 : 6)
-                        .padding(.bottom, padB)
+                        .padding(.horizontal,
+                                 geometry.padH)
+                        .padding(.top, geometry
+                            .coverTextGap(
+                                hasCover:
+                                    !cover.isEmpty,
+                                subtitleVisible:
+                                    geometry
+                                    .subtitleVisible(
+                                        subtitleText)))
+                        .padding(.bottom, geometry.padB)
                 }
             }
         }
@@ -321,74 +299,6 @@ struct CardBlockView: View {
         case "video": return Icons.playRectangle
         default: return Icons.link
         }
-    }
-
-    /// 来源角标胶囊（2026-12-31 真机判读根治）：
-    /// 宽度随来源文本自适应（旧形态复用带
-    /// Spacer 的 sourceRow 撑满全宽成条）；前景
-    /// 恒白不认次级色（旧形态内层 textSecondary
-    /// 覆盖外层 onAccent、压亮封面不可读）；底
-    /// 衬深玻璃 0.55+白描边+投影，亮/暗封面
-    /// 与深浅主题下对比恒定。Web editor.css 与
-    /// 导出 CSS 同值。
-    private func sourceBadge(
-        compact: Bool, maxWidth: CGFloat
-    ) -> some View {
-        // 内距令牌（三面同值）：全形定高
-        // 24 = 内容行 14 + 上下各 5、左右
-        // 各 10、图标定宽 14、间距 4。紧凑
-        // 档（小封面）纯文本：类型图标已由
-        // 封面圆徽章表达不重复，定高 22 =
-        // 14 + 上下各 4、左右各 7；文本
-        // 单行截断不换行，宽上限认封面宽
-        // 减边距，长来源名不挤压不溢出
-        // （2026-12-31 预览小封面真机图：
-        // 全形胶囊在 64 封面内换行挤压并
-        // 与圆徽章重叠）。
-        HStack(spacing: 4) {
-            if !compact {
-                Image(systemName: sourceIcon)
-                    .font(FontFactory.font(
-                        size: f12,
-                        weight: .semibold))
-                    .frame(width: 14, height: 14)
-                Circle()
-                    .fill(.white.opacity(0.6))
-                    .frame(width: 3, height: 3)
-            }
-            Text(sourceText)
-                .font(FontFactory.font(size: f11,
-                                       weight: .semibold))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(height: 14)
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, compact ? 7 : 10)
-        .padding(.vertical, compact ? 4 : 5)
-        .background(.black.opacity(0.55),
-                    in: Capsule())
-        .overlay(Capsule().strokeBorder(
-            .white.opacity(0.18), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.18),
-                radius: 5, y: 2)
-        .frame(maxWidth: maxWidth,
-               alignment: .leading)
-    }
-
-    private var sourceRow: some View {
-        HStack(spacing: 5) {
-            Image(systemName: sourceIcon)
-                .font(FontFactory.font(size: f12, weight: .regular))
-            Circle()
-                .fill(T.textSecondary.opacity(0.4))
-                .frame(width: 3, height: 3)
-            Text(sourceText)
-                .font(FontFactory.font(size: f11, weight: .regular))
-                .lineLimit(1)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(T.textSecondary)
     }
 
     // ── 卡重试钮单点（音乐 error 卡与链接 err 卡

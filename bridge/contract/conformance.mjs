@@ -27,6 +27,7 @@ import { createHash, createPublicKey, verify,
 import { spawnSync } from "node:child_process";
 import { payload as signPayload,
   verifySignature as signVerify,
+  validateCardLayout as signValidateCardLayout,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -1085,6 +1086,184 @@ for (const entry of index.plugins || []) {
       "note_locked", ""))
     && !iosLockOk(iosLockSrc.replaceAll(
       "moment.safety.note-lock-verify", "")));
+}
+
+// ---------- cardLayout 向量（v1+v2 同判）----------
+// 向量真源 card-layout-vectors.json（规格
+// docs/CARD-LAYOUT.md）：本段以宿主宽容口径
+// 参考解析逐格同判 expect（坏版本/未知令牌/
+// 未知字段逐字段降级默认骨架、v1 声明带 v2
+// 词按版本门忽略），并以作者工具严格口径
+// 同判 tool 标记（accept 过 validate、
+// reject 必拒）；覆盖账锁 v2 七词全值域至少
+// 一格 + 未知降级格 + v1 兼容格在位，删格
+// 即红。cardL 段认规范 JSON 全量哈希，v2
+// 词自动入绑：合成签名后篡改任一 v2 词
+// verify 必红（负对照），签名段无需改。
+{
+  const vec = JSON.parse(read(
+    "bridge/contract/card-layout-vectors.json"));
+  const CARD_DEFAULT = {
+    layout: "top", coverRatio: "2.4",
+    source: "tail", radius: "l",
+    density: "regular", tone: "neutral",
+    badgeStyle: "full",
+    badgePosition: "coverTopLeading",
+    disc: "off", coverSize: "m", titleLines: 2,
+    subtitlePosition: "belowTitle",
+    spacing: "regular",
+  };
+  const CARD_DOMAINS = {
+    layout: ["top", "row", "compact", "overlay"],
+    coverRatio: ["2.4", "16:9", "1:1"],
+    source: ["tail", "badge", "hidden"],
+    radius: ["s", "m", "l"],
+    density: ["compact", "regular", "roomy"],
+    tone: ["neutral", "platform", "dark"],
+    badgeStyle: ["full", "compact", "textOnly",
+      "hidden"],
+    badgePosition: ["coverTopLeading",
+      "coverBottomLeading", "tail"],
+    disc: ["on", "off"],
+    coverSize: ["s", "m", "l"],
+    titleLines: [1, 2, 3],
+    subtitlePosition: ["belowTitle",
+      "aboveTitle", "hidden"],
+    spacing: ["compact", "regular", "roomy"],
+  };
+  const V2_KEYS = ["badgeStyle", "badgePosition",
+    "disc", "coverSize", "titleLines",
+    "subtitlePosition", "spacing"];
+  // 宿主宽容参考解析：apply 认 cardTypes/hosts
+  // 子集（空=全），首个命中变体逐字段取值，
+  // 值域外/版本门外字段回缺省。
+  const resolveCard = (cl, cardType, host) => {
+    if (!cl || typeof cl !== "object"
+        || Array.isArray(cl)
+        || (cl.version !== 1 && cl.version !== 2)
+        || !Array.isArray(cl.variants))
+      return { ...CARD_DEFAULT };
+    const hit = cl.variants.find((v) => {
+      if (!v || typeof v !== "object") return false;
+      const a = v.apply || {};
+      const ct = a.cardTypes;
+      if (Array.isArray(ct) && ct.length
+          && !ct.includes(cardType)) return false;
+      const hs = a.hosts;
+      if (Array.isArray(hs) && hs.length
+          && !hs.some((h) => host === h
+            || String(host || "")
+              .endsWith("." + h))) return false;
+      return true;
+    });
+    if (!hit) return { ...CARD_DEFAULT };
+    const out = { ...CARD_DEFAULT };
+    for (const [k, allowed] of
+        Object.entries(CARD_DOMAINS)) {
+      if (cl.version === 1 && V2_KEYS.includes(k))
+        continue;
+      if (allowed.includes(hit[k])) out[k] = hit[k];
+    }
+    return out;
+  };
+  check("cardLayout 向量 default 与参考缺省同值",
+    JSON.stringify(vec.default)
+      === JSON.stringify(CARD_DEFAULT),
+    "version=" + vec.version
+      + " cases=" + (vec.cases || []).length);
+  for (const c of vec.cases || []) {
+    const got = resolveCard(
+      c.cardLayout, c.cardType, c.host);
+    const badKeys = Object.keys(c.expect || {})
+      .filter((k) => got[k] !== c.expect[k]);
+    check(`cardLayout 向量 ${c.name} 宿主同判`,
+      badKeys.length === 0
+        && Object.keys(c.expect || {}).length
+          === Object.keys(CARD_DEFAULT).length,
+      badKeys.join(","));
+    let toolOk = true;
+    try {
+      signValidateCardLayout(
+        { cardLayout: c.cardLayout });
+    } catch (_) { toolOk = false; }
+    check(`cardLayout 向量 ${c.name} 工具`
+      + (c.tool === "reject" ? "严拒" : "放行"),
+      toolOk === (c.tool !== "reject"));
+  }
+  // 覆盖账：v2 七词全值域在 accept 格中至少
+  // 声明一次，未知降级/v1 兼容格在位。
+  const declared = {};
+  for (const c of vec.cases || []) {
+    if (c.tool === "reject" || !c.cardLayout
+        || c.cardLayout.version !== 2) continue;
+    for (const v of c.cardLayout.variants || [])
+      for (const k of V2_KEYS)
+        (declared[k] ||= new Set()).add(v[k]);
+  }
+  const uncovered = V2_KEYS.flatMap((k) =>
+    CARD_DOMAINS[k]
+      .filter((val) => !(declared[k] || new Set())
+        .has(val))
+      .map((val) => k + "=" + val));
+  const names = new Set(
+    (vec.cases || []).map((c) => c.name));
+  check("cardLayout v2 七词全值域覆盖"
+    + "+未知降级+v1兼容格",
+    uncovered.length === 0
+      && names.has("v2-unknown-token-degrades")
+      && names.has("v1-compat-v2-defaults"),
+    uncovered.join(","));
+  // 工具严格面直判：titleLines 型/界、未知
+  // 字段、v1 带 v2 词、坏版本必拒（负对照）。
+  const strictBad = [
+    { version: 2, variants: [{ titleLines: "2" }] },
+    { version: 2, variants: [{ titleLines: 0 }] },
+    { version: 2, variants: [{ titleLines: 4 }] },
+    { version: 2, variants: [{ titleLines: 1.5 }] },
+    { version: 2, variants: [{ glow: "on" }] },
+    { version: 2, variants: [{ disc: "spin" }] },
+    { version: 1, variants: [{ badgeStyle: "compact" }] },
+    { version: 3, variants: [{}] },
+  ];
+  check("cardLayout 工具严格负对照全拒",
+    strictBad.every((cl) => {
+      try {
+        signValidateCardLayout({ cardLayout: cl });
+        return false;
+      } catch (_) { return true; }
+    }));
+  // cardL 全量绑定：合成 v2 包签名后篡改
+  // badgeStyle，verify 必红（段式不变）。
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const pubDer = publicKey.export(
+    { format: "der", type: "spki" });
+  const manifest = {
+    id: "app.moment.conformance.card-v2",
+    name: "card-v2", version: "1.0.0",
+    apiVersion: "1.1", author: "conformance",
+    tools: ["notes_list"],
+    publicKey: pubDer
+      .subarray(pubDer.length - 32)
+      .toString("base64"),
+    cardLayout: { version: 2, variants: [{
+      layout: "row", source: "badge",
+      badgeStyle: "compact",
+      badgePosition: "coverTopLeading",
+      disc: "off", coverSize: "m", titleLines: 2,
+      subtitlePosition: "belowTitle",
+      spacing: "compact" }] },
+  };
+  manifest.signature = sign(null,
+    signPayload(manifest, "// body"), privateKey)
+    .toString("base64");
+  const tampered = structuredClone(manifest);
+  tampered.cardLayout.variants[0].badgeStyle
+    = "full";
+  check("cardLayout v2 cardL 全量绑定"
+    + "（篡改 v2 词验签必红）",
+    signVerify(manifest, "// body") === true
+      && signVerify(tampered, "// body") === false);
 }
 
 // ---------- 一致共享行为锁（2026-12-27）----------

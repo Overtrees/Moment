@@ -8,6 +8,8 @@ python3 - <<'PYEOF'
 fb = open("MomentCardAuthorFallback.swift").read()
 cards = open("MomentEditorModelCards.swift").read()
 view = open("MomentCardBlockView.swift").read()
+layout = open("MomentCardLayout.swift").read()
+core = open("MomentCardStyleCore.swift").read()
 web = open("../../web/src/blocks.rs").read()
 checks = {
   "hook": "CardAuthorFallback.needsAuthor" in cards
@@ -20,8 +22,13 @@ checks = {
       "xhsHosts")[1].split("]")[0].replace(
       "xiaohongshu.com", ""),
   # 副题空行塌陷：双端条件渲染不留空行、
-  # 卡高自适应（存量卡同治，显示面判空）
-  "ios_collapse": "if !subtitleText.isEmpty" in view,
+  # 卡高自适应（存量卡同治，显示面判空）。
+  # 改判血统（2026-12-31 v2 几何单点）：
+  # iOS 判空随文区迁共用组件+几何
+  # subtitleVisible，正文只供副题文本。
+  "ios_collapse": "CardTextBlockView(" in view
+      and "subtitleVisible" in layout
+      and "func subtitleVisible" in core,
   "web_collapse": web.count(
       "if !subtitle.is_empty()") >= 2,
 }

@@ -1657,10 +1657,15 @@ fi
 # 改判血统（2026-12-30 cardLayout 汇合）：链接卡新增来源徽章 Capsule 底（badge 形态
 # 黑底胶囊，样式预览同式），与既有重试钮 Capsule 底同文件双面；面集改认卡内双段
 # （coverView 徽章段/retryButton 段各恰一）+ 其余四文件逐面，增殖仍破恒等红。
-ha_capsule=$(( $(partA eq MomentCardBlockView.swift 'Capsule()' 'private func coverView' 'private var retryButton') + $(partA eqf - 'Capsule()' MomentAttachmentBlocks.swift MomentEditorMenus.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift) ))
-ha_circle=$(( $(partA eq MomentCardBlockView.swift 'Circle()' 'private var sourceRow' 'private var errCard') + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(partA eq MomentHomeAvatar.swift 'Circle()' 'Image(uiImage: custom)' '} else {' 'struct ProfileAvatarFace') + $(partA eq MomentHomeGrid.swift 'Circle()' 'private var squareTextCard' 'private func titleRow(') + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
-if census @+ "=$ha_capsule" 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @. @+ "=$ha_circle" \
-   'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @. && [ "$ha_capsule" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
+# 改判血统（2026-12-31 v2 几何单点）：来源胶囊 Capsule 底+描边随共用组件迁
+# MomentCardLayout（族外文件，普查面增列该文件），派生认 Layout 全文件计数 +
+# 正文重试钮 + 其余四文件逐面；旧段派生因徽章段双 Capsule 恒归零一并退役。
+ha_capsule=$(( $(cntAF 'Capsule()' MomentCardLayout.swift) + $(cntAF 'Capsule()' MomentCardBlockView.swift) + $(partA eqf - 'Capsule()' MomentAttachmentBlocks.swift MomentEditorMenus.swift MomentHomeGrid.swift MomentHomeGridEmpty.swift) ))
+# 改判血统（2026-12-31 v2）：胶囊圆点+来源行圆点随共用组件迁 MomentCardLayout，
+# 派生认 Layout 全文件计数 + 正文 errCard 圆点，其余面集不变。
+ha_circle=$(( $(cntAF 'Circle()' MomentCardLayout.swift) + $(cntAF 'Circle()' MomentCardBlockView.swift) + $(partA eqf - 'Circle()' MomentSettingsBackup.swift) + $(cntAE '^[[:space:]]*Circle\(\)$' MomentEditorViewPanels.swift) + $(cntAF 'Circle().strokeBorder' MomentEditorViewPanels.swift) + $(partA eq MomentHomeAvatar.swift 'Circle()' 'Image(uiImage: custom)' '} else {' 'struct ProfileAvatarFace') + $(partA eq MomentHomeGrid.swift 'Circle()' 'private var squareTextCard' 'private func titleRow(') + $(cntAF 'Circle().fill(color)' MomentHomeGridSwipe.swift) + $(cntAF 'contentShape(Circle())' MomentHomeGridSwipe.swift) ))
+if census @+ "=$ha_capsule" 'Capsule()' @f "$SRC" @f "$BVIEWSALL" @f "$DIAG" @f "$EVIEWALL" @f "$HOMEALL" @f MomentCardLayout.swift @. @+ "=$ha_circle" \
+   'Circle()' @f "$SRC" @f "$BVIEWSALL" @f "$SETALL" @f "$EVIEWALL" @f "$HOMEALL" @f MomentCardLayout.swift @. && [ "$ha_capsule" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
   ok "R31-8 Capsule/Circle 面集计数锚（来源徽章+重试钮双面、弹窗钮玻璃单点退役字面+网格左滑圆钮）"
 else
   bad "R31-8 隐式形状计数漂移"

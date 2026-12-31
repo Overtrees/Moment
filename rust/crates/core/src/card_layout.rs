@@ -1,9 +1,13 @@
-//! 卡片样式声明 cardLayout v1 导出解释器
+//! 卡片样式声明 cardLayout v1/v2 导出解释器
 //! （二期导出认声明）：manifest.cardLayout
 //! 纯数据声明、宿主令牌枚举，schema 契约与
 //! 一期双端解释器（iOS CardLayoutSchema /
 //! Web MomentCardLayout，docs/CARD-LAYOUT.md）
-//! 同口径——version 须 1、variants ≤16、首个
+//! 同口径——version 认 1|2（v2 variant 新增
+//! badgeStyle/badgePosition/disc/coverSize/
+//! titleLines/subtitlePosition/spacing 七令牌，
+//! 缺省全回 v1 骨架、v1 声明兼容）、variants
+//! ≤16、首个
 //! apply 命中变体生效、未知令牌逐字段降级
 //! 默认骨架、坏声明整表回默认，永不拒导出。
 //! 无声明/全默认令牌 → 导出标记与现行默认
@@ -15,7 +19,13 @@
 use serde_json::Value;
 
 /// 令牌集（缺省 = 默认骨架 top+2.4+tail+
-/// l+regular+neutral，与一期 DEFAULT 同值）。
+/// l+regular+neutral，与一期 DEFAULT 同值；
+/// v2 七令牌缺省 full/coverTopLeading/off/m/
+/// 2/belowTitle/regular——disc 缺省 off（正文
+/// 现无圆徽章、v2 disc:on 才加，docs 表与
+/// 向量 21 格同口径）；titleLines 缺省 2
+/// 认现行标题截断行数（editor.css .lkc-title
+/// -webkit-line-clamp:2），保逐像素不变）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CardLayoutTokens {
     pub layout: &'static str,
@@ -24,6 +34,21 @@ pub struct CardLayoutTokens {
     pub radius: &'static str,
     pub density: &'static str,
     pub tone: &'static str,
+    /// v2 来源徽章形：full/compact/textOnly/hidden。
+    pub badge_style: &'static str,
+    /// v2 徽章位（source=badge 时生效）：
+    /// coverTopLeading/coverBottomLeading/tail。
+    pub badge_position: &'static str,
+    /// v2 封面类型圆徽章：on/off（缺省 off）。
+    pub disc: &'static str,
+    /// v2 封面尺寸档：s/m/l。
+    pub cover_size: &'static str,
+    /// v2 标题截断行数：1/2/3。
+    pub title_lines: u8,
+    /// v2 副题位：belowTitle/aboveTitle/hidden。
+    pub subtitle_position: &'static str,
+    /// v2 元素间距档：compact/regular/roomy。
+    pub spacing: &'static str,
 }
 
 impl Default for CardLayoutTokens {
@@ -35,6 +60,13 @@ impl Default for CardLayoutTokens {
             radius: "l",
             density: "regular",
             tone: "neutral",
+            badge_style: "full",
+            badge_position: "coverTopLeading",
+            disc: "off",
+            cover_size: "m",
+            title_lines: 2,
+            subtitle_position: "belowTitle",
+            spacing: "regular",
         }
     }
 }
@@ -56,12 +88,15 @@ impl CardLayoutTokens {
 
     /// 令牌类串（类名与一期 Web classes() 同
     /// 形）；全默认回空串——导出标记逐字不变
-    /// 的单点保证。
+    /// 的单点保证。v2 类只挂非缺省值：v1 声明
+    /// 类串与 v2 前逐字同形，缺省令牌在 CSS
+    /// 无规则（双重保逐像素）。
     pub fn classes(&self) -> String {
         if self.is_default() {
             return String::new();
         }
-        format!(
+        let d = Self::default();
+        let mut out = format!(
             " lkc-layout-{} lkc-ratio-{} lkc-source-{} \
              lkc-radius-{} lkc-density-{} lkc-tone-{}",
             self.layout,
@@ -70,11 +105,51 @@ impl CardLayoutTokens {
             self.radius,
             self.density,
             self.tone,
-        )
+        );
+        if self.badge_style != d.badge_style {
+            out.push_str(&format!(
+                " lkc-badge-style-{}",
+                kebab(self.badge_style)
+            ));
+        }
+        if self.badge_position != d.badge_position {
+            out.push_str(&format!(
+                " lkc-badge-pos-{}",
+                kebab(self.badge_position)
+            ));
+        }
+        if self.disc != d.disc {
+            out.push_str(&format!(" lkc-disc-{}", self.disc));
+        }
+        if self.cover_size != d.cover_size {
+            out.push_str(&format!(
+                " lkc-cover-size-{}",
+                self.cover_size
+            ));
+        }
+        if self.title_lines != d.title_lines {
+            out.push_str(&format!(
+                " lkc-title-lines-{}",
+                self.title_lines
+            ));
+        }
+        if self.subtitle_position != d.subtitle_position {
+            out.push_str(&format!(
+                " lkc-subtitle-pos-{}",
+                kebab(self.subtitle_position)
+            ));
+        }
+        if self.spacing != d.spacing {
+            out.push_str(&format!(
+                " lkc-spacing-{}",
+                self.spacing
+            ));
+        }
+        out
     }
 
     /// 令牌 JSON（PDF 自绘经 FFI 消费，键名与
-    /// schema 字段同名）。
+    /// schema 字段同名；titleLines 为数字）。
     pub fn to_json(&self) -> String {
         serde_json::json!({
             "layout": self.layout,
@@ -83,6 +158,13 @@ impl CardLayoutTokens {
             "radius": self.radius,
             "density": self.density,
             "tone": self.tone,
+            "badgeStyle": self.badge_style,
+            "badgePosition": self.badge_position,
+            "disc": self.disc,
+            "coverSize": self.cover_size,
+            "titleLines": self.title_lines,
+            "subtitlePosition": self.subtitle_position,
+            "spacing": self.spacing,
         })
         .to_string()
     }
@@ -94,7 +176,32 @@ const SOURCES: [&str; 3] = ["tail", "badge", "hidden"];
 const RADII: [&str; 3] = ["s", "m", "l"];
 const DENSITIES: [&str; 3] = ["compact", "regular", "roomy"];
 const TONES: [&str; 3] = ["neutral", "platform", "dark"];
+const BADGE_STYLES: [&str; 4] =
+    ["full", "compact", "textOnly", "hidden"];
+const BADGE_POSITIONS: [&str; 3] =
+    ["coverTopLeading", "coverBottomLeading", "tail"];
+const DISCS: [&str; 2] = ["on", "off"];
+const COVER_SIZES: [&str; 3] = ["s", "m", "l"];
+const SUBTITLE_POSITIONS: [&str; 3] =
+    ["belowTitle", "aboveTitle", "hidden"];
+const SPACINGS: [&str; 3] = ["compact", "regular", "roomy"];
 const MAX_VARIANTS: usize = 16;
+
+/// camelCase 令牌值 → kebab 类名段
+/// （textOnly→text-only、coverTopLeading→
+/// cover-top-leading），与 Web classes() 同形。
+fn kebab(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    for c in s.chars() {
+        if c.is_ascii_uppercase() {
+            out.push('-');
+            out.push(c.to_ascii_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
 
 fn pick(
     v: &Value,
@@ -116,18 +223,36 @@ fn str_list(v: Option<&Value>) -> Vec<&str> {
         .unwrap_or_default()
 }
 
+/// titleLines 数字令牌：只认整数 1/2/3
+/// （2.0 形同认），余值/字符串回缺省 2。
+fn pick_title_lines(v: &Value) -> u8 {
+    match v.get("titleLines").and_then(Value::as_f64) {
+        Some(n) if n.fract() == 0.0 && (1.0..=3.0).contains(&n) => {
+            n as u8
+        }
+        _ => CardLayoutTokens::default().title_lines,
+    }
+}
+
 /// 单声明解析：card_type 认 musicCard/link-card，
 /// host 认域名族后缀（空 apply 集 = 全命中）；
-/// version 非 1 / variants 非数组 / 无命中回默认。
+/// version 非 1|2 / variants 非数组 / 无命中回
+/// 默认。v2 令牌逐字段降级，v1 声明缺字段全
+/// 回缺省（兼容逐像素）。
 pub fn resolve_card_layout(
     raw: &Value,
     card_type: &str,
     host: &str,
 ) -> CardLayoutTokens {
     let d = CardLayoutTokens::default();
-    if raw.get("version").and_then(Value::as_i64) != Some(1) {
+    let version = raw.get("version").and_then(Value::as_i64);
+    if !matches!(version, Some(1) | Some(2)) {
         return d;
     }
+    // v2 令牌只认 version=2 声明，v1 变体携
+    // v2 字段忽略回缺省（向量
+    // v1-with-v2-word-ignored 同口径）。
+    let v2 = version == Some(2);
     let Some(variants) = raw.get("variants").and_then(Value::as_array)
     else {
         return d;
@@ -159,6 +284,29 @@ pub fn resolve_card_layout(
             radius: pick(v, "radius", &RADII, d.radius),
             density: pick(v, "density", &DENSITIES, d.density),
             tone: pick(v, "tone", &TONES, d.tone),
+            badge_style: if v2 {
+                pick(v, "badgeStyle", &BADGE_STYLES, d.badge_style)
+            } else { d.badge_style },
+            badge_position: if v2 {
+                pick(v, "badgePosition", &BADGE_POSITIONS,
+                     d.badge_position)
+            } else { d.badge_position },
+            disc: if v2 {
+                pick(v, "disc", &DISCS, d.disc)
+            } else { d.disc },
+            cover_size: if v2 {
+                pick(v, "coverSize", &COVER_SIZES, d.cover_size)
+            } else { d.cover_size },
+            title_lines: if v2 {
+                pick_title_lines(v)
+            } else { d.title_lines },
+            subtitle_position: if v2 {
+                pick(v, "subtitlePosition",
+                     &SUBTITLE_POSITIONS, d.subtitle_position)
+            } else { d.subtitle_position },
+            spacing: if v2 {
+                pick(v, "spacing", &SPACINGS, d.spacing)
+            } else { d.spacing },
         };
     }
     d
@@ -257,6 +405,18 @@ pub fn card_subtitle_author_only(
 /// 包裹层内）、封面图 height:100% 满幅裁切
 /// （Web 兜底面 height:auto 在比例盒内溢出
 /// 裁切、方图/16:9 盒高变后须满盒）。
+/// v2 规则同口径只认非缺省类：coverSize 只
+/// 认 row 缩略宽 s72/m96/l120（顶图认整宽
+/// 比例、iOS 同账）、badgeStyle 只认胶囊面
+/// （compact 去圆点、textOnly 纯文本、hidden
+/// 只隐胶囊不隐尾行）、badgePosition
+/// coverBottomLeading 认 cqw 按封面高定位
+/// （row/compact 不生效恒顶、overlay 强制顶
+/// 避文区）、tail 回文区尾流式胶囊、spacing
+/// 认元素 gap（iOS 同账副题 2/3/5、来源
+/// 3/4/6，导出缺省无 gap 故 compact 1/2、
+/// roomy 5/6）、titleLines 1/3 认 clamp
+/// （缺省 2 无规则、导出标题现行不截断不变）。
 pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card[class*=\"lkc-layout-\"] .lkc-cover img{height:100%}\
 .note-link-card.lkc-ratio-16-9 .lkc-cover{aspect-ratio:16/9}\
@@ -283,7 +443,38 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-tone-platform .lkc-source{color:var(--color-accent)}\
 .note-link-card.lkc-tone-dark .lkc-body{background:#1c1c1e}\
 .note-link-card.lkc-tone-dark .lkc-title{color:#fff}\
-.note-link-card.lkc-layout-overlay.lkc-tone-dark .lkc-body{background:linear-gradient(transparent,rgba(0,0,0,.65))}";
+.note-link-card.lkc-layout-overlay.lkc-tone-dark .lkc-body{background:linear-gradient(transparent,rgba(0,0,0,.65))}\
+.note-link-card.lkc-ratio-16-9{--cl-ratio-eff:1.7778}\
+.note-link-card.lkc-ratio-1-1{--cl-ratio-eff:1}\
+.note-link-card.lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:72px;width:72px}\
+.note-link-card.lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:120px;width:120px}\
+.note-link-card.lkc-badge-pos-cover-bottom-leading{container-type:inline-size}\
+.note-link-card.lkc-source-badge.lkc-badge-pos-cover-bottom-leading:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw / var(--cl-ratio-eff,2.4) - 32px)}\
+.note-link-card.lkc-source-badge.lkc-badge-pos-cover-bottom-leading.lkc-badge-style-compact:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw / var(--cl-ratio-eff,2.4) - 30px)}\
+.note-link-card.lkc-source-badge.lkc-badge-pos-tail .lkc-source{position:static;margin-top:4px;max-width:calc(100% - 16px);height:24px;padding:5px 10px}\
+.note-link-card.lkc-source-badge.lkc-badge-style-compact .lkc-source{height:22px;padding:4px 8px}\
+.note-link-card.lkc-source-badge.lkc-badge-style-compact .lkc-source-dot{display:none}\
+.note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source{height:22px;padding:4px 7px}\
+.note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source-icon,.note-link-card.lkc-source-badge.lkc-badge-style-text-only .lkc-source-dot{display:none}\
+.note-link-card.lkc-source-badge.lkc-badge-style-hidden .lkc-source{display:none}\
+.note-link-card .lkc-cover-disc,.note-link-card .mn-card-cover-disc{display:none}\
+.note-link-card.lkc-disc-on .lkc-cover-disc,.note-link-card.lkc-disc-on .mn-card-cover-disc{display:flex}\
+.note-link-card.lkc-title-lines-1 .lkc-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}\
+.note-link-card.lkc-title-lines-3 .lkc-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}\
+.note-link-card.lkc-subtitle-pos-hidden .lkc-subtitle{display:none}\
+.note-link-card.lkc-subtitle-pos-above-title .lkc-body{display:flex;flex-direction:column}\
+.note-link-card.lkc-subtitle-pos-above-title .lkc-subtitle{order:-1;margin:0 0 3px}\
+.note-link-card.lkc-subtitle-pos-above-title .lkc-source{order:1}\
+.note-link-card.lkc-spacing-compact .lkc-subtitle{margin-top:1px}\
+.note-link-card.lkc-spacing-compact .lkc-source{margin-top:2px}\
+.note-link-card.lkc-spacing-roomy .lkc-subtitle{margin-top:5px}\
+.note-link-card.lkc-spacing-roomy .lkc-source{margin-top:6px}\
+.note-link-card.lkc-badge-pos-tail.lkc-spacing-compact .lkc-source{margin-top:2px}\
+.note-link-card.lkc-badge-pos-tail.lkc-spacing-roomy .lkc-source{margin-top:6px}\
+.note-link-card.lkc-layout-row.lkc-spacing-compact .lkc-body{padding-left:8px}\
+.note-link-card.lkc-layout-row.lkc-spacing-roomy .lkc-body{padding-left:16px}\
+.note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{margin-top:0}\
+.note-link-card.lkc-subtitle-pos-above-title .lkc-subtitle{margin-top:0}";
 
 #[cfg(test)]
 mod tests {
@@ -428,6 +619,141 @@ mod tests {
         );
     }
 
+    /// v2 七令牌：version 2 全量解析+类串+
+    /// to_json；仅 v2 非缺省时 v1 六类同挂；
+    /// v1 声明缺字段回缺省、类串逐字不变；
+    /// 未知 v2 值逐字段降级不连坐；titleLines
+    /// 只认整数 1/2/3；version 3 整表回默认。
+    #[test]
+    fn v2_tokens_resolve_degrade_and_v1_compat() {
+        let raw = json!({"version":2,"variants":[{
+            "layout":"row","source":"badge",
+            "badgeStyle":"textOnly",
+            "badgePosition":"coverBottomLeading",
+            "disc":"on","coverSize":"s","titleLines":1,
+            "subtitlePosition":"aboveTitle",
+            "spacing":"roomy"}]});
+        let t = resolve_card_layout(&raw, "musicCard", "y.qq.com");
+        assert_eq!(t.badge_style, "textOnly");
+        assert_eq!(t.badge_position, "coverBottomLeading");
+        assert_eq!(t.disc, "on");
+        assert_eq!(t.cover_size, "s");
+        assert_eq!(t.title_lines, 1);
+        assert_eq!(t.subtitle_position, "aboveTitle");
+        assert_eq!(t.spacing, "roomy");
+        assert_eq!(
+            t.classes(),
+            " lkc-layout-row lkc-ratio-2-4 \
+             lkc-source-badge lkc-radius-l \
+             lkc-density-regular lkc-tone-neutral \
+             lkc-badge-style-text-only \
+             lkc-badge-pos-cover-bottom-leading \
+             lkc-disc-on lkc-cover-size-s \
+             lkc-title-lines-1 \
+             lkc-subtitle-pos-above-title \
+             lkc-spacing-roomy"
+        );
+        let j: Value = serde_json::from_str(&t.to_json()).unwrap();
+        assert_eq!(j["badgeStyle"], "textOnly");
+        assert_eq!(j["badgePosition"], "coverBottomLeading");
+        assert_eq!(j["disc"], "on");
+        assert_eq!(j["coverSize"], "s");
+        assert_eq!(j["titleLines"], 1);
+        assert_eq!(j["subtitlePosition"], "aboveTitle");
+        assert_eq!(j["spacing"], "roomy");
+        // 仅 v2 非缺省：非默认、类串含 v1 六类；
+        // disc 缺省 off，显式 off = 全默认。
+        assert_eq!(CardLayoutTokens::default().disc, "off");
+        let t = resolve_card_layout(
+            &json!({"version":2,"variants":[{"disc":"on"}]}),
+            "link-card",
+            "example.com",
+        );
+        assert!(!t.is_default());
+        assert!(t.classes().ends_with(" lkc-disc-on"));
+        let t = resolve_card_layout(
+            &json!({"version":2,"variants":[{"disc":"off"}]}),
+            "link-card",
+            "example.com",
+        );
+        assert_eq!(t, CardLayoutTokens::default());
+        assert_eq!(t.classes(), "");
+        // v2 全缺省 = 全默认、类串空（逐字不变）。
+        let t = resolve_card_layout(
+            &json!({"version":2,"variants":[{}]}),
+            "link-card",
+            "example.com",
+        );
+        assert_eq!(t, CardLayoutTokens::default());
+        assert_eq!(t.classes(), "");
+        // v1 兼容：缺 v2 字段回缺省。
+        let t = resolve_card_layout(
+            &json!({"version":1,"variants":[{"layout":"row"}]}),
+            "link-card",
+            "example.com",
+        );
+        assert_eq!(t.title_lines, 2);
+        assert_eq!(t.badge_style, "full");
+        assert_eq!(
+            t.classes(),
+            " lkc-layout-row lkc-ratio-2-4 \
+             lkc-source-tail lkc-radius-l \
+             lkc-density-regular lkc-tone-neutral"
+        );
+        // v1 携 v2 词忽略回缺省（负对照）。
+        let t = resolve_card_layout(
+            &json!({"version":1,"variants":[{
+                "layout":"row","source":"badge",
+                "badgeStyle":"compact","disc":"on",
+                "titleLines":1}]}),
+            "link-card",
+            "example.com",
+        );
+        assert_eq!(t.badge_style, "full");
+        assert_eq!(t.disc, "off");
+        assert_eq!(t.title_lines, 2);
+        // 未知 v2 值逐字段降级、已知保留。
+        let t = resolve_card_layout(
+            &json!({"version":2,"variants":[{
+                "badgeStyle":"huge","badgePosition":"right",
+                "disc":"dim","coverSize":"xl",
+                "subtitlePosition":"side","spacing":"wide",
+                "titleLines":3}]}),
+            "link-card",
+            "example.com",
+        );
+        assert_eq!(t.badge_style, "full");
+        assert_eq!(t.badge_position, "coverTopLeading");
+        assert_eq!(t.disc, "off");
+        assert_eq!(t.cover_size, "m");
+        assert_eq!(t.subtitle_position, "belowTitle");
+        assert_eq!(t.spacing, "regular");
+        assert_eq!(t.title_lines, 3);
+        // titleLines 非 1/2/3 整数回 2（负对照）。
+        for bad in [
+            json!(0), json!(4), json!(2.5),
+            json!("1"), json!(null), json!(true),
+        ] {
+            let t = resolve_card_layout(
+                &json!({"version":2,"variants":[
+                    {"titleLines":bad}]}),
+                "link-card",
+                "example.com",
+            );
+            assert_eq!(t.title_lines, 2, "{bad}");
+        }
+        // version 3 不认、整表回默认。
+        assert_eq!(
+            resolve_card_layout(
+                &json!({"version":3,"variants":[
+                    {"layout":"row","disc":"on"}]}),
+                "link-card",
+                "example.com",
+            ),
+            CardLayoutTokens::default()
+        );
+    }
+
     /// 导出 CSS 锁行为：每非默认令牌有认类规
     /// 则、默认令牌无规则（逐像素不变负对照）。
     #[test]
@@ -446,6 +772,23 @@ mod tests {
             ".lkc-layout-overlay .lkc-body{position:absolute",
             ".lkc-tone-platform .lkc-source{color:var(--color-accent)}",
             ".lkc-tone-dark .lkc-body{background:#1c1c1e}",
+            ".lkc-layout-row.lkc-cover-size-s .lkc-cover{flex-basis:72px",
+            ".lkc-layout-row.lkc-cover-size-l .lkc-cover{flex-basis:120px",
+            ".lkc-badge-pos-cover-bottom-leading:not(.lkc-layout-row):not(.lkc-layout-compact):not(.lkc-layout-overlay) .lkc-source{top:calc(100cqw",
+            ".lkc-badge-pos-tail .lkc-source{position:static",
+            ".lkc-badge-style-compact .lkc-source{height:22px;padding:4px 8px}",
+            ".lkc-badge-style-compact .lkc-source-dot{display:none}",
+            ".lkc-badge-style-text-only .lkc-source-icon",
+            ".lkc-source-badge.lkc-badge-style-hidden .lkc-source{display:none}",
+            ".lkc-disc-on .lkc-cover-disc",
+            ".lkc-title-lines-1 .lkc-title{",
+            "-webkit-line-clamp:1",
+            ".lkc-title-lines-3 .lkc-title{",
+            "-webkit-line-clamp:3",
+            ".lkc-subtitle-pos-hidden .lkc-subtitle{display:none}",
+            ".lkc-subtitle-pos-above-title .lkc-subtitle{order:-1",
+            ".lkc-spacing-compact .lkc-subtitle{margin-top:1px}",
+            ".lkc-spacing-roomy .lkc-source{margin-top:6px}",
         ] {
             assert!(
                 EXPORT_CARD_LAYOUT_CSS.contains(want),
@@ -454,11 +797,20 @@ mod tests {
         }
         for banned in [
             "lkc-layout-top{",
-            "lkc-ratio-2-4",
+            // ratio-2-4 只许与 cover-size 组合出现，
+            // 单独挂根即默认令牌规则泄漏。
+            ".note-link-card.lkc-ratio-2-4",
             "lkc-source-tail",
             "lkc-radius-l",
             "lkc-density-regular",
             "lkc-tone-neutral",
+            "lkc-badge-style-full",
+            "lkc-badge-pos-cover-top-leading",
+            "lkc-disc-off",
+            "lkc-cover-size-m",
+            "lkc-title-lines-2",
+            "lkc-subtitle-pos-below-title",
+            "lkc-spacing-regular",
         ] {
             assert!(
                 !EXPORT_CARD_LAYOUT_CSS.contains(banned),

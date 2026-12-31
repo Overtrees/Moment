@@ -1,5 +1,7 @@
-//! 卡片样式域名族匹配解析单点（cardLayout v1
-//! 二期，docs/CARD-LAYOUT-HOSTS.md）：纯数据声明
+//! 卡片样式域名族匹配解析单点（cardLayout
+//! v1/v2 二期，docs/CARD-LAYOUT-HOSTS.md）：
+//! version 认 1|2、v2 七令牌缺省回 v1 骨架
+//! （与 core card_layout.rs 同口径）；纯数据声明
 //! 的 apply 命中与优先级裁定，iOS
 //! MomentCardLayoutHosts.swift / Web JS
 //! plugin-host/card-layout-hosts.js 同算法同向量
@@ -24,10 +26,12 @@ pub const SELECTION_KEY: &str =
 pub const INSTALLED_KEY: &str = "moment_web_plugins_v1";
 
 /// 声明有效性（与详情 optionsFromInstalled 同判）：
-/// version=1、variants 1..=16 且逐条为对象。
+/// version 认 1|2、variants 1..=16 且逐条为对象。
 fn declaration_valid(raw: &Value) -> bool {
-    raw.get("version").and_then(Value::as_f64)
-        == Some(1.0)
+    matches!(
+        raw.get("version").and_then(Value::as_f64),
+        Some(1.0) | Some(2.0)
+    )
         && raw.get("variants")
             .and_then(Value::as_array)
             .is_some_and(|v| {
@@ -130,13 +134,26 @@ pub struct CardLayoutTokens {
     pub radius: &'static str,
     pub density: &'static str,
     pub tone: &'static str,
+    pub badge_style: &'static str,
+    pub badge_position: &'static str,
+    pub disc: &'static str,
+    pub cover_size: &'static str,
+    pub title_lines: u8,
+    pub subtitle_position: &'static str,
+    pub spacing: &'static str,
 }
 
 impl Default for CardLayoutTokens {
     fn default() -> Self {
         Self { layout: "top", cover_ratio: "2.4",
                source: "tail", radius: "l",
-               density: "regular", tone: "neutral" }
+               density: "regular", tone: "neutral",
+               badge_style: "full",
+               badge_position: "coverTopLeading",
+               disc: "off", cover_size: "m",
+               title_lines: 2,
+               subtitle_position: "belowTitle",
+               spacing: "regular" }
     }
 }
 
@@ -237,7 +254,12 @@ fn pick<'a>(v: &'a Value, key: &str,
     }
 }
 
-fn tokens_of(v: &Value) -> CardLayoutTokens {
+fn tokens_of(v: &Value, version: f64)
+    -> CardLayoutTokens
+{
+    // v2 令牌只认 version=2，v1 变体携 v2
+    // 字段忽略回缺省（向量同口径）。
+    let v2 = version == 2.0;
     let d = CardLayoutTokens::default();
     CardLayoutTokens {
         layout: pick(v, "layout",
@@ -254,6 +276,38 @@ fn tokens_of(v: &Value) -> CardLayoutTokens {
             d.density),
         tone: pick(v, "tone",
             &["neutral", "platform", "dark"], d.tone),
+        badge_style: if v2 { pick(v, "badgeStyle",
+            &["full", "compact", "textOnly", "hidden"],
+            d.badge_style) } else { d.badge_style },
+        badge_position: if v2 {
+            pick(v, "badgePosition",
+                &["coverTopLeading",
+                  "coverBottomLeading", "tail"],
+                d.badge_position)
+        } else { d.badge_position },
+        disc: if v2 {
+            pick(v, "disc", &["on", "off"], d.disc)
+        } else { d.disc },
+        cover_size: if v2 { pick(v, "coverSize",
+            &["s", "m", "l"], d.cover_size)
+        } else { d.cover_size },
+        title_lines: if v2 {
+            match v.get("titleLines")
+                .and_then(Value::as_f64) {
+                Some(n) if n.fract() == 0.0
+                    && (1.0..=3.0).contains(&n) =>
+                    n as u8,
+                _ => d.title_lines,
+            }
+        } else { d.title_lines },
+        subtitle_position: if v2 {
+            pick(v, "subtitlePosition",
+                &["belowTitle", "aboveTitle", "hidden"],
+                d.subtitle_position)
+        } else { d.subtitle_position },
+        spacing: if v2 { pick(v, "spacing",
+            &["compact", "regular", "roomy"],
+            d.spacing) } else { d.spacing },
     }
 }
 
@@ -338,8 +392,9 @@ pub fn resolve(plugins: &[Value], card_type: &str,
             continue;
         }
         let raw = match plugin.get("cardLayout") {
-            Some(r) if r.get("version")
-                .and_then(Value::as_f64) == Some(1.0)
+            Some(r) if matches!(
+                r.get("version").and_then(Value::as_f64),
+                Some(1.0) | Some(2.0))
                 => r,
             _ => continue,
         };
@@ -363,7 +418,10 @@ pub fn resolve(plugins: &[Value], card_type: &str,
                 winner = Some((score, CardLayoutMatch {
                     plugin: pi, variant: vi,
                     tier: TIER_NAMES[score.0 as usize],
-                    tokens: tokens_of(variant),
+                    tokens: tokens_of(variant,
+                        raw.get("version")
+                            .and_then(Value::as_f64)
+                            .unwrap_or(1.0)),
                 }));
             }
         }
@@ -448,6 +506,51 @@ mod tests {
                  "layout": "row"}]}})];
         assert!(resolve(&bad, "musicCard", None,
             Some("y.qq.com")).is_none());
+        // v2 声明参选、七令牌解析；未知值逐字段
+        // 降级；version 3 不参选（负对照）。
+        let v2 = vec![serde_json::json!({
+            "cardLayout": {"version": 2, "variants": [
+                {"layout": "row", "badgeStyle": "hidden",
+                 "badgePosition": "tail", "disc": "on",
+                 "coverSize": "l", "titleLines": 3,
+                 "subtitlePosition": "aboveTitle",
+                 "spacing": "compact"}]}})];
+        let m = resolve(&v2, "musicCard", None,
+            Some("y.qq.com")).unwrap();
+        assert_eq!(m.tokens.badge_style, "hidden");
+        assert_eq!(m.tokens.badge_position, "tail");
+        assert_eq!(m.tokens.disc, "on");
+        assert_eq!(m.tokens.cover_size, "l");
+        assert_eq!(m.tokens.title_lines, 3);
+        assert_eq!(m.tokens.subtitle_position,
+                   "aboveTitle");
+        assert_eq!(m.tokens.spacing, "compact");
+        // disc 缺省 off：v1 携 disc:on 忽略、
+        // v2 未声明回 off（向量同口径）。
+        for raw in [
+            serde_json::json!({"version": 1, "variants": [
+                {"layout": "row", "disc": "on"}]}),
+            serde_json::json!({"version": 2, "variants": [
+                {"layout": "row"}]}),
+        ] {
+            let plugins = vec![serde_json::json!({
+                "cardLayout": raw})];
+            let m = resolve(&plugins, "musicCard", None,
+                Some("y.qq.com")).unwrap();
+            assert_eq!(m.tokens.disc, "off");
+        }
+        assert_eq!(CardLayoutTokens::default().disc, "off");
+        let v3 = vec![serde_json::json!({
+            "cardLayout": {"version": 3, "variants": [
+                {"layout": "row"}]}})];
+        assert!(resolve(&v3, "musicCard", None,
+            Some("y.qq.com")).is_none());
+        // 生效声明认 v2（选择键所指件）。
+        let installed = r#"{"a.style":{"enabled":true,
+          "manifest":{"id":"a.style","cardLayout":
+          {"version":2,"variants":[{"disc":"on"}]}}}}"#;
+        assert!(effective_declaration(
+            installed, Some("a.style")).is_some());
     }
 
     #[test]

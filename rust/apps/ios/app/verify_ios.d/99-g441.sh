@@ -10,6 +10,7 @@ def read(p):
     try: return open(p).read()
     except Exception: return ""
 ios = read("MomentCardLayout.swift")
+core = read("MomentCardStyleCore.swift")
 card = read("MomentCardBlockView.swift")
 kind = read("MomentBlockKind.swift")
 plug = read("MomentBridgePlugin.swift")
@@ -23,8 +24,12 @@ tokens = ["top", "row", "compact", "overlay",
           "hidden", "compact", "regular", "roomy",
           "neutral", "platform", "dark"]
 checks = {
+  # 改判血统（2026-12-31 v2）：令牌值域表
+  # 随归一单点迁 MomentCardStyleCore，
+  # 解释器认 normalize 不再自持 pick 表。
   "ios_resolver": "enum CardLayoutSchema" in ios
-      and all(t in ios for t in tokens),
+      and all(t in core for t in tokens)
+      and "CardStyleDeclaration.normalize" in ios,
   "web_resolver": "MomentCardLayout" in webjs
       and all(t in webjs for t in tokens),
   "ios_variants_render": all(x in card for x in
@@ -56,13 +61,19 @@ checks = {
       "(isMusic || !usableTitle)" not in kind.replace(
           "!usableTitle", "usableTitle"),
   "subtitle_missing_collapses":
-      "if !subtitleText.isEmpty" in card
+      "func subtitleVisible" in core
+      and "subtitleVisible" in ios
       and "if !subtitle.is_empty()" in blocks
       and "行高塌陷不留空行" in read(
           "../../../../docs/CARD-LAYOUT.md"),
+  # 改判血统（2026-12-31 v2）：无副题距
+  # 7/有副题 4 随 spacing 几何单点
+  # （regular 档现值），row 对齐认
+  # subtitleVisible 派生。
   "nosubtitle_spacing_both_ends":
-      "subtitleText.isEmpty ? 7 : 4" in card
-      and ".center : .top" in card
+      "gapTitleSource" in core
+      and "gapSubtitleSource" in core
+      and "? .top : .center" in card
       and "lkc-nosubtitle" in blocks
       and ".lkc-nosubtitle .lkc-source { margin-top: 7px; }" in css
       and "align-items: center" in css,
@@ -85,7 +96,7 @@ process.exit(f ? 1 : 0);
 checks["conformance_vectors"] = r.returncode == 0
 # 负对照：删 overlay 令牌合成串必红
 checks["neg_token_drift_red"] = not all(
-    t in ios.replace("overlay", "gone")
+    t in core.replace("overlay", "gone")
     for t in tokens)
 bad = [k for k, v in checks.items() if not v]
 print(",".join(bad))
