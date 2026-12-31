@@ -132,7 +132,21 @@ final class ScrollFrameMeter: NSObject {
         var maxMs: Double = 0
     }
 
+    /// 分源帧账（2026-12-31 用户质问 p95
+    /// 混打字上推）：finger=真手势滚动、
+    /// reveal=跟随动画窗、compose=组字拍窗、
+    /// other=程序化/键盘/布局、idle=静默尾。
+    /// 纯滚动达标只认 finger，余源单判；
+    /// idle 不入任何源（尾帧稀释旧账）。
+    struct OriginStat {
+        var frames: Int = 0
+        var gt33: Int = 0
+        var maxMs: Double = 0
+        var p95Ms: Double = 0
+    }
+
     struct Snapshot {
+        var origins: [String: OriginStat] = [:]
         var frames: Int = 0
         var gt16: Int = 0
         var gt33: Int = 0
@@ -147,7 +161,10 @@ final class ScrollFrameMeter: NSObject {
     private var lastActivity: CFTimeInterval = 0
     private var active = false
     private var source = "finger"
-    private var frameDts: [Double] = []
+    private var frameDts: [(ms: Double,
+                            origin: String)] = []
+    private var origin = "finger"
+    private var originUntil: CFTimeInterval = 0
     private var sessionBuckets: [String: BucketStat] = [:]
     private var frameBuckets: [String: Double] = [:]
     /// 后台桶独立会话账（bgMs）：不入
@@ -308,9 +325,23 @@ final class ScrollFrameMeter: NSObject {
     /// 起臂求值一次存快照，不逐帧求值。
     func noteActivity(source: String,
                       key: String = "",
+                      origin: String = "finger",
+                      originUntil: CFTimeInterval = 0,
                       context: (() -> String)? = nil) {
         let now = CFAbsoluteTimeGetCurrent()
         lastActivity = now
+        // 来源窗裁决：finger 手动接管恒胜；
+        // compose 窗内 reveal/other 不夺源
+        // （上推由组字触发，账归组字）。
+        if origin == "finger"
+            || self.origin != "compose"
+            || now > self.originUntil {
+            self.origin = origin
+        }
+        self.originUntil = max(
+            self.originUntil,
+            originUntil > 0 ? originUntil
+                : now + 0.35)
         if active,
            source != self.source || key != sessionKey {
             finish()
@@ -336,6 +367,21 @@ final class ScrollFrameMeter: NSObject {
         }
     }
 
+    /// 组字拍打标（setMarked 双入口单点
+    /// noteMarkedEnd 喂）：不 arm 不续命，
+    /// 只把随后 0.35s 帧账归 compose；
+    /// finger 窗内不夺源（手动滚动中组字
+    /// 残留拍不污染纯滚动账的反面亦防）。
+    func noteComposeBeat() {
+        guard active else { return }
+        let now = CFAbsoluteTimeGetCurrent()
+        if origin != "finger"
+            || now > originUntil {
+            origin = "compose"
+        }
+        originUntil = max(originUntil, now + 0.35)
+    }
+
     private func begin(source: String,
                        key: String = "") {
         self.source = source
@@ -352,6 +398,7 @@ final class ScrollFrameMeter: NSObject {
         bgBuckets.removeAll()
         lock.unlock()
         frameDts.removeAll()
+        originUntil = 0
         longLines = 0
         longMsTotal = 0
         longWorkTotal = 0
@@ -481,6 +528,7 @@ final class ScrollFrameMeter: NSObject {
                 + "gt33=\(s.gt33) "
                 + "max=\(fmtMs(s.maxMs)) "
                 + "p95=\(fmtMs(s.p95Ms)) "
+                + originFields(s) + " "
                 + "peakWork=\(fmtMs(s.peakWorkMs)) "
                 + "sbEvalMs="
                 + "\(fmtMs(sbEval?.totalMs ?? 0)) "
@@ -575,6 +623,7 @@ final class ScrollFrameMeter: NSObject {
                 + "gt33=\(s.gt33) "
                 + "max=\(fmtMs(s.maxMs)) "
                 + "p95=\(fmtMs(s.p95Ms)) "
+                + originFields(s) + " "
                 + "peakWork=\(fmtMs(s.peakWorkMs)) "
                 + "buckets \(bucketSummary(s.buckets))")
         }
@@ -586,7 +635,10 @@ final class ScrollFrameMeter: NSObject {
         defer { lastTick = now }
         guard lastTick > 0 else { return }
         let dtMs = (now - lastTick) * 1000
-        frameDts.append(dtMs)
+        let frameOrigin =
+            CFAbsoluteTimeGetCurrent() <= originUntil
+            ? origin : "idle"
+        frameDts.append((dtMs, frameOrigin))
         if frameDts.count > 6000 {
             frameDts.removeFirst(1000)
         }
@@ -639,6 +691,7 @@ final class ScrollFrameMeter: NSObject {
                 source == "editor-scroll" ? .info : .trace,
                 "SCROLLPERF frame ms=\(fmtMs(dtMs)) "
                 + "src=\(source) "
+                + "origin=\(frameOrigin) "
                 + parts.joined(separator: " "))
         }
         // 静默收口。
@@ -651,11 +704,27 @@ final class ScrollFrameMeter: NSObject {
     private func makeSnapshot() -> Snapshot {
         var s = Snapshot()
         s.frames = frameDts.count
-        s.gt16 = frameDts.filter { $0 > 16.7 }.count
-        s.gt33 = frameDts.filter { $0 > 33 }.count
-        s.maxMs = frameDts.max() ?? 0
+        s.gt16 = frameDts.filter { $0.ms > 16.7 }.count
+        s.gt33 = frameDts.filter { $0.ms > 33 }.count
+        s.maxMs = frameDts.map(\.ms).max() ?? 0
+        for name in ["finger", "reveal",
+                     "compose", "other", "idle"] {
+            let dts = frameDts.filter {
+                $0.origin == name
+            }.map(\.ms).sorted()
+            var o = OriginStat()
+            o.frames = dts.count
+            o.gt33 = dts.filter { $0 > 33 }.count
+            o.maxMs = dts.max() ?? 0
+            if !dts.isEmpty {
+                o.p95Ms = dts[min(
+                    dts.count - 1,
+                    Int(Double(dts.count) * 0.95))]
+            }
+            s.origins[name] = o
+        }
         if !frameDts.isEmpty {
-            let sorted = frameDts.sorted()
+            let sorted = frameDts.map(\.ms).sorted()
             let idx = min(sorted.count - 1,
                           Int(Double(sorted.count) * 0.95))
             s.p95Ms = sorted[idx]
@@ -666,6 +735,17 @@ final class ScrollFrameMeter: NSObject {
         s.peakWorkMs = s.buckets.values
             .map(\.maxMs).max() ?? 0
         return s
+    }
+
+    private func originFields(
+        _ s: Snapshot) -> String {
+        ["finger", "reveal", "compose",
+         "other", "idle"].map { name in
+            let o = s.origins[name] ?? OriginStat()
+            return "\(name)Frames=\(o.frames) "
+                + "\(name)P95=\(fmtMs(o.p95Ms)) "
+                + "\(name)Gt33=\(o.gt33)"
+        }.joined(separator: " ")
     }
 
     private func bucketSummary(

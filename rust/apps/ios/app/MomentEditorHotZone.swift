@@ -154,9 +154,13 @@ extension EditorView {
             }
             if abs(v - s.scrollY) > 0.5 {
                 s.scrollY = v
+                let org = scrollOrigin(
+                    surface: "col\(col)")
                 ScrollFrameMeter.shared.noteActivity(
                     source: "editor-scroll",
-                    key: editor.item.id) {
+                    key: editor.item.id,
+                    origin: org.0,
+                    originUntil: org.1) {
                     [weak editor] in
                     Self.scrollPerfContext(editor)
                 }
@@ -200,17 +204,21 @@ extension EditorView {
             // 样改 offset，旧口径一律记手动、守卫
             // 误挡键盘路补推；只认真实拖拽手势期
             // （拖拽/追踪/惯性）的位置变化为手动。
-            noteUserScrollGesture(
-                surface: mode == 1 ? "flow" : "single")
+            let surface = mode == 1
+                ? "flow" : "single"
+            noteUserScrollGesture(surface: surface)
             s.scrollY = v
             // 滚动帧量测起臂（fix_editor_
             // scrollperf，L1 编辑面判别）：与状态
             // 栏重估同点喂，sbEval/sbSample 桶现
             // 成接线，汇总行 info 导出可见；
             // 形态账起臂快照一次、逐帧零算。
+            let org = scrollOrigin(surface: surface)
             ScrollFrameMeter.shared.noteActivity(
                 source: "editor-scroll",
-                key: editor.item.id) { [weak editor] in
+                key: editor.item.id,
+                origin: org.0,
+                originUntil: org.1) { [weak editor] in
                 Self.scrollPerfContext(editor)
             }
             // 状态栏带下内容随滚动变（单列/flow
@@ -249,6 +257,30 @@ extension EditorView {
             } action: { y in
                 updateScrollY(y, column: column)
             }
+    }
+
+    /// SCROLLPERF 来源分类单点：拖拽/追踪
+    /// =finger；跟随动画窗=reveal（窗界即
+    /// 来源窗界）；惯性=finger；余=other
+    /// （键盘升起/布局/程序化）。compose
+    /// 由组字拍在量测器内夺源，不在此判。
+    func scrollOrigin(surface: String)
+        -> (String, TimeInterval) {
+        let sv = ui.scrollViewByKey[surface]?.sv
+        let now = CFAbsoluteTimeGetCurrent()
+        if sv?.isDragging == true
+            || sv?.isTracking == true {
+            return ("finger", now + 0.35)
+        }
+        let followUntil =
+            ui.followScrollUntilByKey[surface] ?? 0
+        if now <= followUntil {
+            return ("reveal", followUntil)
+        }
+        if sv?.isDecelerating == true {
+            return ("finger", now + 0.35)
+        }
+        return ("other", now + 0.35)
     }
 
     /// 手动滚动记账单点（单列/flow/逐栏共用）：
