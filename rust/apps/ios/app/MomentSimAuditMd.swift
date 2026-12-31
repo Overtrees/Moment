@@ -967,19 +967,23 @@ extension AuditMdRunner { // sel-pingpong：真机 08-04 形态，13字普通末
         step(0.9) { self.ed.wantsInitialFocus = false; self.ed.blocks = [self.para("sp-plain", "普通文本段落甲乙丙丁戊己庚")]; self.ed.editingBlockId = nil; self.ed.focusBlockId = nil; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
         stepWait(10, { guard let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator else { return false }; return rc.segmentFrames["sp-plain"] != nil && tv.window != nil }) { ok in
             guard ok, let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator, let f = rc.segmentFrames["sp-plain"] else { self.log("selping FAIL no-tv"); dump(); return }
-            let w = tv.convert(f, to: nil); var caretX = w.maxX - 4
-            if let pos = tv.position(from: tv.beginningOfDocument, offset: 13) { caretX = tv.convert(tv.caretRect(for: pos), to: nil).minX - 4 }
-            _ = caretX
-            // 两阶段发布：below 后 reveal 移位，plain 须重测（308）。
+            let w = tv.convert(f, to: nil)
             self.log("selping target below x=\(Int(w.midX)) y=\(Int(w.maxY + 90))")
             self.snap("selping", "before"); dump() }
-        stepWait(120, { self.ed.editingBlockId != nil && self.ed.editingBlockId != "sp-plain" }) { ok in
+        var plainStableY: CGFloat = -1, plainStableTicks = 0
+        stepWait(120, {
+            guard self.ed.editingBlockId != nil, self.ed.editingBlockId != "sp-plain",
+                  let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator,
+                  let f = rc.segmentFrames["sp-plain"] else { return false }
+            let y = tv.convert(f, to: nil).midY
+            if abs(y - plainStableY) <= 1 { plainStableTicks += 1 } else { plainStableY = y; plainStableTicks = 0 }
+            return plainStableTicks >= 4 // 帧稳 4 拍再发布，reveal 滚动中坐标必陈旧
+        }) { ok in
             guard ok, let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator, let f = rc.segmentFrames["sp-plain"] else { self.log("selping FAIL no-plain-after-below"); dump(); return }
             let w = tv.convert(f, to: nil); var caretX = w.maxX - 4
             if let pos = tv.position(from: tv.beginningOfDocument, offset: 13) { caretX = tv.convert(tv.caretRect(for: pos), to: nil).minX - 4 }
             self.log("selping target plain x=\(Int(caretX)) y=\(Int(w.midY)) seg=\(self.fmt(w.minX)),\(self.fmt(w.minY)),\(self.fmt(w.width))x\(self.fmt(w.height))")
             dump() }
-        // 条件等待乒乓落点，超时照判 FAIL。
         var selPollTick = 0
         stepWait(120, {
             selPollTick += 1
@@ -990,8 +994,5 @@ extension AuditMdRunner { // sel-pingpong：真机 08-04 形态，13字普通末
             return self.ed.editingBlockId == "sp-plain"
         }) { _ in
             self.log("selping \(self.ed.editingBlockId == "sp-plain" ? "PASS settled" : "FAIL not-settled") edit=\(self.ed.editingBlockId ?? "nil")")
-            self.snap("selping", "after"); dump()
-        }
-    }
-}
+            self.snap("selping", "after"); dump() } } }
 #endif

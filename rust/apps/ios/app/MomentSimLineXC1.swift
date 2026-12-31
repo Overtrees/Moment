@@ -328,6 +328,7 @@ extension AuditMdRunner {
                 self.xc1Flush()
                 return
             }
+            if tv.markedTextRange != nil { tv.unmarkText() }
             let h0 = rc.segmentFrames["xc1-target"]?
                 .height ?? 0
             let m0 = rc.layoutMeasureCount
@@ -348,7 +349,9 @@ extension AuditMdRunner {
                 + " \(pass ? "PASS" : "FAIL")"
                 + " gen=\(g0)->\(rc.attrGen)"
                 + " meas=\(m0)->\(rc.layoutMeasureCount)"
-                + " h=\(Int(h0))->\(Int(h1))")
+                + " h=\(Int(h0))->\(Int(h1))"
+                + " marked=\(tv.markedTextRange != nil ? 1 : 0)"
+                + " bounds=\(Int(tv.bounds.width))x\(Int(tv.bounds.height))")
             let m1 = rc.layoutMeasureCount
             let g1 = rc.attrGen
             tv.textStorage.beginEditing()

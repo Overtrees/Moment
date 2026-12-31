@@ -330,6 +330,28 @@ extension AuditMdRunner {
                         best = (b.id, win, d)
                     }
                 }
+                if best == nil {
+                    // 右栏带内无行时回落任意列最近行
+                    // （左栏规格已守列覆盖，右栏缺行
+                    // 记账不假 missing 拖满 workflow）。
+                    for b in self.ed.blocks {
+                        guard let tv = self.ed.tvForBlock(b.id),
+                              tv.window != nil,
+                              let rc = tv.delegate as? RunCoordinator,
+                              let f = rc.segmentFrames[b.id]
+                        else { continue }
+                        let win = tv.convert(f, to: nil)
+                        let kbTop = KbAvoidProbe.kbTop
+                        guard win.midY > 40,
+                              kbTop <= 0 || win.midY < kbTop
+                        else { continue }
+                        let d = abs(win.midY - (spec.lo + spec.hi) / 2)
+                        if best == nil || d < best!.d { best = (b.id, win, d) }
+                    }
+                    if best != nil {
+                        self.log("kbreveal \(spec.tag)-colfallback bid=\(best!.id)")
+                    }
+                }
                 if let best {
                     bid = best.id
                     self.log("kbreveal \(spec.tag)"

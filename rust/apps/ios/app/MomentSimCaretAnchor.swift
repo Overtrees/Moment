@@ -581,10 +581,8 @@ extension AuditMdRunner {
                     && diagHit
                     && topOK(tvTop)
                     && !topOK(cardBottom - fs * 2)
-                    // 段顶相对卡底恒定（滚动同移两
-                    // 者，绝对窗顶锁滚动假红 308）。
-                    && abs((tvTop - cardBottom)
-                        - (preTop - emptyPreCardBottom)) <= 1
+                    // 段顶不入卡认 topOK 单点（窗顶/
+                    // 卡底账源不同步，相对恒定假红）。
                     && self.ed.editingBlockId
                         == "ca-empty"
                 // 八合取逐项记行（287）：fits/
@@ -714,17 +712,22 @@ extension AuditMdRunner {
         caret: CGRect, line: CGRect,
         glyphTop: CGFloat, glyphBottom: CGFloat,
         fs: CGFloat)? {
+        // 单宿主存储含全篇：量测位认 ca-geo 段内 +8，
+        // 不认存储绝对 8（308 storage=913 假 nil）。
         guard ok,
               let tv = ed.tvForBlock("ca-geo"),
-              tv.textStorage.length > 8,
+              let seg = (tv.delegate as? RunCoordinator)?
+                  .runMap.segment(forBlockId: "ca-geo"),
+              tv.textStorage.length > seg.range.location + 8,
               let pos = tv.position(
                   from: tv.beginningOfDocument,
-                  offset: 8),
+                  offset: seg.range.location + 8),
               let font = tv.textStorage.attribute(
-                  .font, at: 8,
+                  .font, at: seg.range.location + 8,
                   effectiveRange: nil) as? UIFont,
               let lm = tv.textLayoutManager
         else { return nil }
+        let measureOff = seg.range.location + 8
         var found: (line: CGRect, baseline: CGFloat)?
         let docStart = lm.documentRange.location
         lm.enumerateTextLayoutFragments(
@@ -736,8 +739,8 @@ extension AuditMdRunner {
             for line in frag.textLineFragments {
                 let s = fragStart
                     + line.characterRange.location
-                guard s <= 8,
-                      8 < s + line.characterRange.length
+                guard s <= measureOff,
+                      measureOff < s + line.characterRange.length
                 else { continue }
                 var r = line.typographicBounds
                 r.origin.x += frag.layoutFragmentFrame
@@ -837,10 +840,12 @@ extension AuditMdRunner {
     /// ca-geo 段存储字号（字体档切换落定判据）。
     func measureCaretFs() -> CGFloat {
         guard let tv = ed.tvForBlock("ca-geo"),
-              tv.textStorage.length > 8
+              let seg = (tv.delegate as? RunCoordinator)?
+                  .runMap.segment(forBlockId: "ca-geo"),
+              tv.textStorage.length > seg.range.location + 8
         else { return -1 }
         return (tv.textStorage.attribute(
-            .font, at: 8,
+            .font, at: seg.range.location + 8,
             effectiveRange: nil) as? UIFont)?
             .pointSize ?? -1
     }

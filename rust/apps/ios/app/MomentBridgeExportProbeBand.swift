@@ -101,7 +101,7 @@ extension BridgeExportProbe {
                 + " minRun=\(minRun) maxRun="
                 + "\(rows.map(\.run).max() ?? -1)"
                 + " maxCount="
-                + "\(rows.map(\.count).max() ?? -1)")
+                + "\(rows.map(\.count).max() ?? -1) src=export-probe")
             return nil
         }
         return (w, h, px, region.left,
@@ -355,9 +355,19 @@ extension BridgeExportProbe {
                     cy: Double, r: Double)] = []
         for anchor in ["几何已办", "几何未办",
                        "自绘已办", "自绘未办"] {
-            guard let sel = doc.findString(
+            let sel = doc.findString(
                     anchor, withOptions: []).first
-            else { continue }
+                ?? page.string.flatMap { str -> PDFSelection? in
+                    let r = (str as NSString).range(of: anchor)
+                    return r.location == NSNotFound
+                        ? nil : page.selection(for: r)
+                }
+            guard let sel else {
+                DiagLog.shared.log(.error,
+                    "EXPORT pdf todogeo anchor="
+                    + anchor + " text-missing src=export-probe")
+                continue
+            }
             let b = sel.bounds(for: page)
             let textX = Int(b.minX * scale)
             let cyPx = (Double(bounds.height)
@@ -377,7 +387,7 @@ extension BridgeExportProbe {
             else {
                 DiagLog.shared.log(.error,
                     "EXPORT pdf todogeo anchor="
-                    + anchor + " noink textX=\(textX)")
+                    + anchor + " noink textX=\(textX) src=export-probe")
                 continue
             }
             var empty = 0, gapStart = 0
@@ -400,7 +410,7 @@ extension BridgeExportProbe {
             DiagLog.shared.log(.info,
                 "EXPORT pdf todogeo anchor=" + anchor
                 + " off=\(off) cw=\(cw)"
-                + " textX=\(textX) cy=\(Int(cyPx))")
+                + " textX=\(textX) cy=\(Int(cyPx)) src=export-probe")
             guard off >= Int(0.010 * Double(w)),
                   off <= Int(0.065 * Double(w)),
                   cw > 0,

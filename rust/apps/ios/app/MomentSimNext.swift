@@ -222,7 +222,7 @@ extension ListView {
             case "begin":
                 let kind = ed.mdKind(for: b)
                 if kind != "plain" && kind != "rich" {
-                    ed.beginMdEdit(b)
+                    ed.beginMdEdit(b); ed.presentRun(anchorId: b.id, reason: "nextcaret")
                 }
                 after(0.9) { drive(idx, "pub1", base: 0, sel1: -1, left: 20) }
             case "pub1", "pub2":

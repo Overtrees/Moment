@@ -429,6 +429,8 @@ extension AuditMdRunner {
             self.log("mhb \(tag) \(verdict)"
                 + " atoms=\(atoms.joined(separator: ","))"
                 + " lit=\(lit) painted=\(painted)"
+                + " skew=\(acc["skew"] ?? -1) runItalic=\(acc["runItalic"] ?? -1)"
+                + " markItalic=\(acc["markItalic"] ?? -1) traitItalic=\(acc["traitItalic"] ?? -1)"
                 + " blocks=\(self.ed.blocks.count)"
                 + " text=[\(b.text.replacingOccurrences(of: "\n", with: "⏎"))]")
             self.snap("mhb-\(tag)", "final")
