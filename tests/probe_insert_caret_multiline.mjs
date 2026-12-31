@@ -4,7 +4,7 @@
 // 标记落同段。真斜杠序列+真点击面板行。
 // 用法：node tests/probe_insert_caret_multiline.mjs [base]
 import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -93,7 +93,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 't.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 chk.ok('夹具导入', true);
 
 const only = process.env.ONLY || '';

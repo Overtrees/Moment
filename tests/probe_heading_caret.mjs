@@ -1,7 +1,7 @@
 // 探针：/菜单插入标题后编辑态光标落点连续性（插入后→首字后零跳变）
 // 用法：node probe_heading_caret.mjs [dist] [webkit|chromium]
 import { webkit, chromium } from 'playwright-core';
-import { makeChecker, zipStore, serveArg } from './lib/harness.mjs';
+import { makeChecker, zipStore, serveArg, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { enableTruth, readTruth } from './lib/truth.mjs';
 
@@ -35,7 +35,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'hc.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 await page.goto(base + '?open=hc1', { waitUntil: 'load' });
 await page.waitForSelector('[data-bid="hc1-label"]', { timeout: 30000 });
 await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 30000 });

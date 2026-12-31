@@ -16,7 +16,7 @@
 // 缺省起服归档 ~/workspace/moment-releases/33916704dd。
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { L, makeChecker, launchBrowser, mobilePage, serveArg, waitSplash, zipStore } from './lib/harness.mjs';
+import { L, makeChecker, launchBrowser, mobilePage, serveArg, waitSplash, zipStore, waitImportDone } from './lib/harness.mjs';
 import { enableTruth, readTruth } from './lib/truth.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -131,7 +131,7 @@ try {
   await page.setInputFiles('#file-import', { name: 'kill_inflight.zip', mimeType: 'application/zip', buffer: fixtureZip });
   await page.waitForSelector('.backup-modal', { timeout: 15000 });
   await page.click('.backup-modal .backup-btn.danger');
-  await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+  await waitImportDone(page, 30000);
   ok('夹具导入成功', true);
 
   // ---- 基线守卫：正常保存链活着（防不变式空过）----

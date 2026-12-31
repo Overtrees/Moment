@@ -4,7 +4,7 @@
 // .md-hit；普通段落（run-host）下缘点击落空，
 
 import { chromium } from 'playwright-core';
-import { zipStore } from './lib/harness.mjs';
+import { zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe as CHROME } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -43,7 +43,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 })
 await page.setInputFiles('#file-import', { name: 'gx.zip', mimeType: 'application/zip', buffer: zip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.danger');
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 15000 });
+await waitImportDone(page, 15000);
 await page.goto(base + '?open=gapx', { waitUntil: 'load' });
 await page.waitForSelector('.editor-body .md-hit', { timeout: 15000 });
 // 开屏层 #mn-splash 是 fixed 全屏覆盖（z-index 5900）且

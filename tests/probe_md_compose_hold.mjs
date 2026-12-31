@@ -4,7 +4,7 @@
 // insertText 模拟 IME marked 文本 → compositionend 提交。
 // 用法：node probe_md_compose_hold.mjs [dist] [webkit|chromium]
 import { webkit, chromium } from 'playwright-core';
-import { makeChecker, zipStore, serveArg } from './lib/harness.mjs';
+import { makeChecker, zipStore, serveArg, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { enableTruth } from './lib/truth.mjs';
 
@@ -38,7 +38,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'ch.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 await page.goto(base + '?open=ch1', { waitUntil: 'load' });
 await page.waitForSelector('[data-bid="ch1-label"]', { timeout: 30000 });
 await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 30000 });

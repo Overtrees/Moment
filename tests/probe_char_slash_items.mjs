@@ -5,7 +5,7 @@
 // SLASH_CMDS 全表逐项走真实用户路径（点段末 → 回车新段 →
 // 用法：node probe_char_slash_items.mjs [base]
 import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -47,7 +47,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'char_slash_items.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.click('.backup-modal .backup-btn.danger');
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 await page.goto(base + '?open=cs-heading1', { waitUntil: 'load' });
 await page.waitForSelector('.editor-body [data-bid]', { timeout: 30000 });
 await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 30000 });

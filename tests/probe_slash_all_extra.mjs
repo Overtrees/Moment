@@ -5,7 +5,7 @@
 // 卡片块冻结：三卡行只断言菜单在场，绝不插入。
 // 用法：node probe_slash_all_extra.mjs [base] [webkit|chromium]
 import { webkit, chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 import { mkdirSync } from 'node:fs';
 
@@ -46,7 +46,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'sx.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 chk.ok('夹具导入成功', true);
 
 async function openMemo(a) {

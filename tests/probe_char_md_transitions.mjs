@@ -4,7 +4,7 @@
 // 该缺口：通用回车提交、AL-5 焦点转移提交（2026-12-07
 // 用法：node probe_char_md_transitions.mjs [base]
 import { chromium } from 'playwright-core';
-import { makeChecker, zipStore } from './lib/harness.mjs';
+import { makeChecker, zipStore, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -54,7 +54,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'char_md_transitions.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.click('.backup-modal .backup-btn.danger');
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 ok('夹具导入成功', true);
 
 const openMemo = async (id) => {

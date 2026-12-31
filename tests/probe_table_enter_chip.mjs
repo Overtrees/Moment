@@ -7,7 +7,7 @@
 //    spread 内距覆写吃掉（chip 不压代码末字）。
 // 用法：node probe_table_enter_chip.mjs [base] [webkit|chromium]
 import { webkit, chromium } from 'playwright-core';
-import { makeChecker, zipStore, serveArg } from './lib/harness.mjs';
+import { makeChecker, zipStore, serveArg, waitImportDone } from './lib/harness.mjs';
 import { exe } from './lib/launch.mjs';
 
 const { base } = await serveArg();
@@ -47,7 +47,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'tc.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 await page.evaluate(() => { location.hash = ''; });
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.list-item, .img-card', { timeout: 60000 });

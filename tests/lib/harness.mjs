@@ -329,3 +329,22 @@ export function waitSplash(page, opts = {}) {
   );
   return opts.swallow === false ? p : p.catch(() => {});
 }
+
+// 导入完成门单源（2026-12-31 Web308 部署回归定责）：
+// .backup-toast 在导入进行中（status.importing「正在
+// 导入备份…」spinner）与完成（status.imported「已导
+// 入：…」）同类名，只等元素存在会在落盘提交前放行，
+// 探针随即 goto ?open= 导航卸载页面、在飞导入被中止
+// 回滚，库仍是种子 8 篇、深链 miss 落种子列表（新归
+// 档隔离复现 5/6，toastAtGoto 恒进度文案；308 的
+// PDF/扩展壳不在此路径，时序/负载改了竞态胜负）。
+// 完成判据只认成功文案，与产品 toast 语义同源；全仓
+// 探针导入等待收敛到此一处，存在性等待由
+// verify_rustweb §183 负对照锁禁回潮。
+export function waitImportDone(page, timeout = 30000) {
+  return page.waitForFunction(
+    () => document.querySelector('.backup-toast')?.innerText.includes('已导入'),
+    null,
+    { timeout },
+  );
+}

@@ -9,7 +9,7 @@
 // 回车不拆段由 IME 吞键口径只记不硬判，见报告）。
 // 用法：node probe_editor_web_matrix.mjs [base]，SHOTDIR=截图目录
 import fs from 'node:fs';
-import { baseArg, makeChecker, launchBrowser, mobilePage, zipStore, waitSplash } from './lib/harness.mjs';
+import { baseArg, makeChecker, launchBrowser, mobilePage, zipStore, waitSplash, waitImportDone } from './lib/harness.mjs';
 
 const base = baseArg('http://127.0.0.1:8143/');
 const shotDir = process.env.SHOTDIR || '';
@@ -61,7 +61,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 }
 await page.setInputFiles('#file-import', { name: 'mx.zip', mimeType: 'application/zip', buffer: zip });
 await page.waitForSelector('.backup-modal', { timeout: 15000 });
 await page.$eval('.backup-modal .backup-btn.danger', (e) => e.click());
-await page.waitForFunction(() => !!document.querySelector('.backup-toast'), null, { timeout: 30000 });
+await waitImportDone(page, 30000);
 ok('夹具导入', true);
 const wait = (ms) => page.waitForTimeout(ms);
 async function open(id) {
