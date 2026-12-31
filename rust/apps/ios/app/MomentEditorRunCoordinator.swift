@@ -651,11 +651,7 @@ final class RunCoordinator: NSObject,
             composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; sizeCacheHits = 0
             msCaret=0; msMeasure=0; msNote=0; msMarked=0; msStorage=0; msChange=0; msSel=0; msFlush=0; msDraw=0; nAttrOnly=0
             if let etv = tv as? EditorTextView {
-                etv.compose.frozenH = -1
-                etv.compose.foldPending = false
-                etv.compose.foldMarkedLen = 0
-                etv.compose.caretCheckLen = -1
-                etv.compose.folds = 0
+                etv.compose.resetMeasure()
             }
         }
         // 同步单点 flushUnsyncedEdit（RunSpan）：

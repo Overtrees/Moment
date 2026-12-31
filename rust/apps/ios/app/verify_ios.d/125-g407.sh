@@ -4,7 +4,11 @@
 # 输入行不可见栏间跳位/菜单溢出重叠；
 # 页眉钮压正文为既定交互不在本锁）。
 # 机制：marked 意图判别校正、折行认
-# marked 末位+真量测封顶+溢出裁切、探宽
+# marked 末位+锚定增量封顶（304 改判：
+# 真量测封顶致折行逐拍全文重排、msMeasure
+# 占 msFlush 约 70%，整替锚高+行顶位移+
+# 一行裕量，帧恒不矮于内容口径不变）
+# +溢出裁切、探宽
 # 净化+固有宽撤回+抗压缩降级、分界会话
 # 冻结扩面、菜单窗高封顶+自然高内滚。
 # 负对照：任一面回潮旧形态须红。
@@ -36,8 +40,8 @@ def audit(t):
     rs = t.get("MomentEditorRunSig.swift", "")
     if "static func proposalWidth" not in rs:
         bad.append("proposal-sanitize")
-    if "let trueH = tv.sizeThatFits" not in rs:
-        bad.append("fold-true-measure")
+    if "foldNeededDelta(" not in rs or "let trueH" in rs:
+        bad.append("fold-anchor-delta")
     if "markedEndOff" not in rs:
         bad.append("fold-marked-end")
     for f in ("MomentEditorRunView.swift",
@@ -71,8 +75,8 @@ muts = [
     ("MomentEditorTextView.swift",
      "UIView.noIntrinsicMetric", "0"),
     ("MomentEditorRunSig.swift",
-     "let trueH = tv.sizeThatFits",
-     "let trueH: CGFloat = 0; _ = tv.sizeThatFits"),
+     "foldNeededDelta(",
+     "foldNeeded("),
     ("MomentEditorRunView.swift",
      "RunLayoutSig.proposalWidth",
      "RunLayoutSig.make"),

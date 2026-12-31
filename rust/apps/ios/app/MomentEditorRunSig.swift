@@ -276,13 +276,11 @@ extension RunCoordinator {
             // 判折行（系统量测认缓存布局）与
             // 光标跟随。判别行带 layout 真值。
             let composing = tv.markedTextRange != nil
-            // 本拍折行行数（251 CI compose-empty
-            // tvH=71 caretH=2：marked 单拍跳增
-            // 多行时增量 needed 只加一行、帧高
-            // 恒矮于内容且无后续键触发再涨。
-            // 行数认 marked 增长/行容量派生，
-            // 逐键折行恒 1 不变）。
-            var foldLines = 1
+            // 本拍 needed 锚定增量（304 根治，
+            // ComposeSession 锚账注）：组字支
+            // 派生、量测支消费，-1 = 未派生。
+            var composeNeeded: CGFloat = -1
+            var neededVia = "none"
             if !composing {
                 self.handleLayout()
             }
@@ -348,29 +346,103 @@ extension RunCoordinator {
                     markedLen: markedLen,
                     lastFoldLen: (tv as? EditorTextView)?.compose.foldMarkedLen ?? 0,
                     capacity: capacity)
-                let folded = watchdog
-                    || (caretChecked && caretTop >= 0
-                    && abs(caretTop
-                        - ((tv as? EditorTextView)?.compose.lastCaretTop ?? -1)) > 0.5)
-                if watchdog {
-                    foldLines = max(1, Int(ceil(
-                        Double(max(0, markedLen
-                            - ((tv as? EditorTextView)?.compose.foldMarkedLen ?? 0)))
-                        / Double(capacity))))
-                    (tv as? EditorTextView)?.compose.foldMarkedLen = markedLen
+                let prevTop = (tv as? EditorTextView)?
+                    .compose.lastCaretTop ?? -1
+                let folded = caretChecked
+                    && caretTop >= 0 && prevTop >= 0
+                    && caretTop - prevTop > 0.5
+                // 步长单点（typing 字体行高×段落
+                // 倍数，与量测下限同口径）。
+                let font0 = tv.typingAttributes[.font]
+                    as? UIFont
+                let mult0 = (tv.typingAttributes[
+                    .paragraphStyle]
+                    as? NSParagraphStyle)?
+                    .lineHeightMultiple ?? 0
+                let step0 = (font0?.lineHeight ?? fs0)
+                    * (mult0 > 0 ? mult0 : 1.2)
+                if caretChecked && caretTop >= 0,
+                   let etv = tv as? EditorTextView {
+                    // 锚首查播种（组字前冻结/帧高
+                    // 取大）；退化拍后锚已作废、
+                    // 本拍以现帧高重锚，位移自此
+                    // 计、已涨高度不重复计。
+                    if etv.compose.baseH < 0 {
+                        etv.compose.baseH = max(
+                            etv.compose.frozenH,
+                            tv.bounds.height)
+                        // 首锚认 marked 起点行顶：
+                        // 首查拍 marked 可能已多行
+                        // （快速连打 flush 合并），
+                        // 锚末位行顶会漏计已折行
+                        // 数；起点行顶与组字前帧高
+                        // 同账，位移=已折行高。退
+                        // 化重锚（baseCaretTop 已有
+                        // 值）认末位、已涨不重计。
+                        if etv.compose.baseCaretTop < 0,
+                           let mr = tv.markedTextRange {
+                            let st = tv.caretRect(
+                                for: mr.start).minY
+                            etv.compose.baseCaretTop =
+                                st >= 0 ? st
+                                    : CGFloat(caretTop)
+                        } else {
+                            etv.compose.baseCaretTop =
+                                CGFloat(caretTop)
+                        }
+                    }
+                    composeNeeded = max(
+                        ComposeSession.foldNeededDelta(
+                            baseH: etv.compose.baseH,
+                            baseCaretTop:
+                                etv.compose.baseCaretTop,
+                            caretTop: CGFloat(caretTop),
+                            step: step0),
+                        fs0 * 2)
+                    neededVia = "delta"
+                    etv.compose.lastCaretTop = caretTop
+                } else if watchdog {
+                    // 退化/未查拍：全宽最坏行数涨
+                    // 高（宁高勿矮），锚作废待下
+                    // 一有效行顶重锚。看门狗触发
+                    // 但行顶有效且 needed 未超帧
+                    // 高时上方 delta 支已覆盖、
+                    // 不入本支（拉丁窄字未折行
+                    // 不误涨）。
+                    let growth = markedLen
+                        - ((tv as? EditorTextView)?
+                            .compose.foldMarkedLen ?? 0)
+                    let lines = ComposeSession
+                        .worstCaseLines(
+                            growth: growth,
+                            width: tv.bounds.width,
+                            fontSize: fs0)
+                    composeNeeded = ComposeSession
+                        .foldNeeded(
+                            frozenH: (tv as? EditorTextView)?.compose.frozenH ?? -1,
+                            frameH: tv.bounds.height,
+                            step: step0, lines: lines)
+                    neededVia = caretTop < 0
+                        ? "degenerate" : "capacity"
+                    (tv as? EditorTextView)?
+                        .compose.baseH = -1
                     DiagLog.shared.log(.info,
                         "EDIT compose fold-detect "
                         + "caretTop=\(Int(caretTop)) "
                         + "markedLen=\(markedLen) "
                         + "cap=\(capacity) "
-                        + "via=\(caretTop < 0 ? "degenerate" : "capacity") "
+                        + "via=\(neededVia) "
                         + "src=editor-run")
                 }
-                if caretChecked && caretTop >= 0 {
-                    (tv as? EditorTextView)?.compose.lastCaretTop = caretTop
-                }
-                if !folded
-                    && tv.bounds.height >= fs0 * 2 {
+                // 同行/裕量内早退：needed 未超帧
+                // 高即内容恒在帧内（锚定式含一
+                // 行裕量），零失效零发布。
+                if (!folded && !watchdog
+                    && tv.bounds.height >= fs0 * 2)
+                    || (composeNeeded > 0
+                    && composeNeeded
+                        <= tv.bounds.height + 0.5
+                    && tv.bounds.height >= fs0 * 2) {
                     // 同行早退仍盖组字心跳重臂跟
                     // 随（节流单点在 EditorModel，
                     // 不量 caretRect）：输入行在
@@ -398,47 +470,22 @@ extension RunCoordinator {
                 // 口径），帧矮于两行必记行必失效。
                 let fs = (tv.typingAttributes[.font]
                     as? UIFont)?.pointSize ?? 16
-                // 243（239 机制移植）：折行拍
-                // tv.sizeThatFits 全文量测改增量
-                // ——折行恰增一行节奏高，冻结高
-                // +步长即 needed，组字结束拍真
-                // 量测收敛漂移。
+                // 量测单点（304 根治）：组字折行
+                // needed 认锚定增量（上方派生，
+                // 零全文量测）；提交拍不自量——
+                // 旧形态 flush 全文 sizeThatFits
+                // 与 SwiftUI 问高同拍各量一次
+                // （ensureLayout 全文+量测双份），
+                // 现只失效、真量测归 sizeThatFits
+                // 单点（签名缓存命中时零量测）。
                 let mt0 = CFAbsoluteTimeGetCurrent()
-                var needed: CGFloat
-                if composing {
-                    let font = tv.typingAttributes[.font]
-                        as? UIFont
-                    let mult = (tv.typingAttributes[
-                        .paragraphStyle]
-                        as? NSParagraphStyle)?
-                        .lineHeightMultiple ?? 0
-                    let step = (font?.lineHeight ?? fs)
-                        * (mult > 0 ? mult : 1.2)
-                    needed = ComposeSession.foldNeeded(
-                        frozenH: (tv as? EditorTextView)?.compose.frozenH ?? -1,
-                        frameH: tv.bounds.height,
-                        step: step, lines: foldLines)
-                    // 折行拍真量测封顶（284）：增量
-                    // 估高逐折漂移、caretTop 跳多
-                    // 行只加一行，冻结帧矮于内容
-                    // 致组字文本溢出压盖下方注意
-                    // 卡。只折行拍（非逐键）真量
-                    // 一次取大，帧高恒 ≥ 内容高；
-                    // 同行拍零量测口径不变。
-                    let trueH = tv.sizeThatFits(
-                        CGSize(
-                            width: tv.bounds.width,
-                            height: .greatestFiniteMagnitude)
-                    ).height
-                    needed = max(needed, trueH, fs * 2)
-                } else {
-                    needed = tv.sizeThatFits(CGSize(
-                        width: tv.bounds.width,
-                        height: .greatestFiniteMagnitude)
-                    ).height
-                }
+                let needed: CGFloat = composing
+                    ? max(composeNeeded, fs * 2)
+                    : tv.bounds.height
+                if !composing { neededVia = "commit" }
                 self.msMeasure += (CFAbsoluteTimeGetCurrent()-mt0)*1000
-                if abs(needed - tv.bounds.height)
+                if !composing
+                    || abs(needed - tv.bounds.height)
                     > 0.5
                     || tv.bounds.height < fs * 2 {
                     // 折行拍全量布局 defer 至组字
@@ -472,6 +519,7 @@ extension RunCoordinator {
                         + "frameH=\(Int(tv.bounds.height.rounded())) "
                         + "needed=\(Int(needed.rounded())) "
                         + "marked=\(tv.markedTextRange != nil ? 1 : 0) "
+                        + "via=\(neededVia) "
                         + "layout=1 "
                         + "edit=\(self.editor?.editingBlockId ?? "nil") "
                         + "src=editor-run")

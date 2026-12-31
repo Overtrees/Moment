@@ -26,6 +26,30 @@ struct ComposeSession {
     var folds = 0
     var caretCheckLen = -1
     var lastCaretTop = -1.0
+    // 折行增量锚（304 组字长帧根治）：锚高
+    // = 组字首查时冻结/帧高取大，锚行顶 =
+    // 同拍 marked 末位 caretTop；折行 needed
+    // 认锚高+行顶位移+一行裕量（尾文重排
+    // 至多差一行），不再逐折全文真量测迫使
+    // TK2 重排 marked 段后全部片段（8048 字
+    // 30 块真机 msMeasure 占 msFlush 约
+    // 70%、frozenHits=sizeFits 同行零量测
+    // 已证伪冻结失效）。裕量非累积（锚定
+    // 派生），提交拍真量测收敛。
+    var baseH: CGFloat = -1
+    var baseCaretTop: CGFloat = -1
+    /// 量测账整轮归零单点（提交拍三面共用，
+    /// 旧各面手写子集漏 lastCaretTop/锚）。
+    mutating func resetMeasure() {
+        frozenH = -1
+        foldPending = false
+        foldMarkedLen = 0
+        caretCheckLen = -1
+        folds = 0
+        lastCaretTop = -1
+        baseH = -1
+        baseCaretTop = -1
+    }
     // 本轮组字系统选区 lag 峰值（决策行账）。
     var maxLag = 0
 
@@ -175,6 +199,34 @@ struct ComposeSession {
                            lines: Int = 1) -> CGFloat {
         max(frozenH, frameH)
             + step * CGFloat(max(1, lines))
+    }
+    /// 折行增量 needed（锚定式）：锚高+行顶
+    /// 位移+一行裕量。位移认 caretRect 实测
+    /// 行顶差（折几行精确几行，不认容量估
+    /// 算）；裕量盖尾文重排与 marked 行数差
+    /// 的至多一行，帧恒不矮于内容（284 压
+    /// 盖注意卡的真量测封顶由本式等价承
+    /// 接），多余至多一行、提交收敛。
+    static func foldNeededDelta(
+        baseH: CGFloat, baseCaretTop: CGFloat,
+        caretTop: CGFloat, step: CGFloat
+    ) -> CGFloat {
+        baseH + max(0, caretTop - baseCaretTop)
+            + step
+    }
+    /// 退化拍最坏行数：caretRect 退化无行顶
+    /// 真值时认全宽字（CJK 字宽=字号）下限
+    /// 容量派生，宁高勿矮（旧容量认
+    /// fs*0.6 拉丁宽、CJK 实际行数恒多于估
+    /// 算，是 284 必须真量测封顶的成因）。
+    static func worstCaseLines(
+        growth: Int, width: CGFloat,
+        fontSize: CGFloat) -> Int {
+        let perLine = max(1, Int(width
+            / max(1, fontSize)))
+        return max(1, Int(ceil(
+            Double(max(0, growth))
+                / Double(perLine))))
     }
     /// 折行看门狗：caret 退化（越冻结帧）或
     /// marked 增长超行容量即放行量测。
@@ -499,7 +551,7 @@ extension UITextField {
         guard session.markedLen > 0 else {
             return false
         }
-        session.frozenH = -1
+        session.resetMeasure()
         let start = session.markedStart
         let markedLen = session.markedLen
         let maxLag = session.maxLag
@@ -861,7 +913,7 @@ struct ComposeTextEditor: UIViewRepresentable {
             guard session.markedLen > 0 else {
                 return
             }
-            session.frozenH = -1
+            session.resetMeasure()
             let start = session.markedStart
             let end = session.takeCommitEnd(
                 storageLen: tv.textStorage.length)
