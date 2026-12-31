@@ -157,8 +157,19 @@ struct CardBlockView: View {
         .background(T.contentBg)
         .overlay(alignment: .topLeading) {
             if tokens.source == "badge" {
-                sourceBadge
-                    .padding(8)
+                // row 小封面（宽 96）认紧凑档：
+                // 全形胶囊（图标+圆点+文本约
+                // 83–107）装不下长来源名，纯
+                // 文本档不换行截断（预览 64
+                // 小封面同档，2026-12-31）。
+                GeometryReader { geo in
+                    sourceBadge(
+                        compact: tokens.layout
+                            == "row",
+                        maxWidth: max(
+                            geo.size.width - 16, 0))
+                        .padding(8)
+                }
             }
         }
     }
@@ -320,38 +331,49 @@ struct CardBlockView: View {
     /// 衬深玻璃 0.55+白描边+投影，亮/暗封面
     /// 与深浅主题下对比恒定。Web editor.css 与
     /// 导出 CSS 同值。
-    private var sourceBadge: some View {
-        // 内距令牌（三面同值）：定高 24 =
-        // 内容行 14 + 上下各 5；左右各 10
-        // 抵胶囊圆端收窄；图标定宽 14 居中
-        // 消字形轴承差，图标-圆点-文本间距
-        // 恒 4。旧值左右 8/上下 4/间距 5
-        // 且图标不定宽，真机判读左右上下
-        // 光学间距不协调（2026-12-31）。
+    private func sourceBadge(
+        compact: Bool, maxWidth: CGFloat
+    ) -> some View {
+        // 内距令牌（三面同值）：全形定高
+        // 24 = 内容行 14 + 上下各 5、左右
+        // 各 10、图标定宽 14、间距 4。紧凑
+        // 档（小封面）纯文本：类型图标已由
+        // 封面圆徽章表达不重复，定高 22 =
+        // 14 + 上下各 4、左右各 7；文本
+        // 单行截断不换行，宽上限认封面宽
+        // 减边距，长来源名不挤压不溢出
+        // （2026-12-31 预览小封面真机图：
+        // 全形胶囊在 64 封面内换行挤压并
+        // 与圆徽章重叠）。
         HStack(spacing: 4) {
-            Image(systemName: sourceIcon)
-                .font(FontFactory.font(size: f12,
-                                       weight: .semibold))
-                .frame(width: 14, height: 14)
-            Circle()
-                .fill(.white.opacity(0.6))
-                .frame(width: 3, height: 3)
+            if !compact {
+                Image(systemName: sourceIcon)
+                    .font(FontFactory.font(
+                        size: f12,
+                        weight: .semibold))
+                    .frame(width: 14, height: 14)
+                Circle()
+                    .fill(.white.opacity(0.6))
+                    .frame(width: 3, height: 3)
+            }
             Text(sourceText)
                 .font(FontFactory.font(size: f11,
                                        weight: .semibold))
                 .lineLimit(1)
+                .truncationMode(.tail)
                 .frame(height: 14)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, compact ? 7 : 10)
+        .padding(.vertical, compact ? 4 : 5)
         .background(.black.opacity(0.55),
                     in: Capsule())
         .overlay(Capsule().strokeBorder(
             .white.opacity(0.18), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.18),
                 radius: 5, y: 2)
-        .fixedSize(horizontal: true, vertical: false)
+        .frame(maxWidth: maxWidth,
+               alignment: .leading)
     }
 
     private var sourceRow: some View {

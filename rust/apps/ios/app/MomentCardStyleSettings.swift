@@ -718,34 +718,47 @@ struct CardStylePreviewCard: View {
                     .padding(small ? 5 : 10)
                 if variant.source == "badge" {
                     // 与正文 sourceBadge 同构同值：
-                    // 图标定宽 14+圆点+文本、间距
-                    // 4、左右 10/上下 5、定高 24。
+                    // 大封面全形（图标 14+圆点+
+                    // 文本、间距 4、左右 10/上下
+                    // 5、定高 24），宽上限避让左
+                    // 上圆徽章；64 小封面认紧凑
+                    // 档纯文本（圆徽章已表类型、
+                    // 不重复图标），左右 7/上下
+                    // 4、定高 22，单行截断不换
+                    // 行，顶距 4 与左下圆徽章
+                    // 纵向错开不重叠（2026-12-31
+                    // 真机图全形胶囊换行挤压）。
                     HStack(spacing: 4) {
-                        Image(systemName:
-                            sample.cardType
-                            == "musicCard"
-                            ? Icons.musicNote
-                            : Icons.link)
-                            .font(FontFactory.font(
-                                size: 12,
-                                weight: .semibold))
-                            .frame(width: 14,
-                                   height: 14)
-                        Circle()
-                            .fill(.white
-                                .opacity(0.6))
-                            .frame(width: 3,
-                                   height: 3)
+                        if !small {
+                            Image(systemName:
+                                sample.cardType
+                                == "musicCard"
+                                ? Icons.musicNote
+                                : Icons.link)
+                                .font(FontFactory.font(
+                                    size: 12,
+                                    weight: .semibold))
+                                .frame(width: 14,
+                                       height: 14)
+                            Circle()
+                                .fill(.white
+                                    .opacity(0.6))
+                                .frame(width: 3,
+                                       height: 3)
+                        }
                         Text(sample.source)
                             .font(FontFactory.font(
                                 size: 11,
                                 weight: .semibold))
                             .lineLimit(1)
+                            .truncationMode(.tail)
                             .frame(height: 14)
                     }
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
+                    .padding(.horizontal,
+                             small ? 7 : 10)
+                    .padding(.vertical,
+                             small ? 4 : 5)
                     .background(
                             Color.black
                                 .opacity(0.55),
@@ -757,7 +770,12 @@ struct CardStylePreviewCard: View {
                     .shadow(color: .black
                                     .opacity(0.18),
                                 radius: 5, y: 2)
-                    .padding(small ? 6 : 8)
+                    .frame(maxWidth: small
+                           ? geo.size.width - 8
+                           : geo.size.width
+                               - disc - 30,
+                           alignment: .trailing)
+                    .padding(small ? 4 : 8)
                     .frame(maxWidth: .infinity,
                                maxHeight: .infinity,
                                alignment: .topTrailing)

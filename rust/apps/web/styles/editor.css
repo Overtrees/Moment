@@ -1965,6 +1965,10 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-layout-compact .lkc-body { padding-top: 10px; }
 .editor-body .lkc-layout-row { display: flex; align-items: flex-start; }
 .editor-body .lkc-layout-row .lkc-cover { flex: 0 0 96px; width: 96px; border-radius: var(--radius-10); margin: var(--cl-padh, 14px) 0 var(--cl-padh, 14px) var(--cl-padh, 14px); }
+/* row 小封面来源胶囊紧凑档（iOS 同值）：纯文本不换行截断，
+   锚封面左上 inset 8（认 padH），定高 22、左右 7/上下 4。 */
+.editor-body .lkc-layout-row.lkc-source-badge .lkc-source { top: calc(var(--cl-padh, 14px) + 8px); left: calc(var(--cl-padh, 14px) + 8px); max-width: 80px; height: 22px; padding: 4px 7px; }
+.editor-body .lkc-layout-row.lkc-source-badge .lkc-source-icon, .editor-body .lkc-layout-row.lkc-source-badge .lkc-source-dot { display: none; }
 /* 横排封面-文区间距 12、文区上下认 padH（iOS 同账）。 */
 .editor-body .lkc-layout-row .lkc-body { flex: 1 1 auto; width: auto; padding: var(--cl-padh, 14px) var(--cl-padh, 14px) var(--cl-padh, 14px) 12px; }
 .editor-body .lkc-layout-overlay { position: relative; }

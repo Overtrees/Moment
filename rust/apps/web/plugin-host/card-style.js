@@ -225,15 +225,33 @@
     const fg = dark ? "#fff" : "var(--text-main,#1a1a1a)";
     const sub = dark ? "rgba(255,255,255,.75)"
       : "var(--text-secondary,#626267)";
-    // 来源角标恒右上（row 小封面 inset 6、
-    // 大封面 inset 8），与类型徽章对角不撞位。
+    // 来源角标恒右上，与类型徽章对角不撞
+    // 位（与 iOS 预览同表）：64 小封面认
+    // 紧凑档纯文本（圆徽章已表类型），
+    // inset 4、左右 7/上下 4、定高 22，
+    // nowrap 单行截断不换行、宽上限封面
+    // 减 8，纵向避让左下圆徽章；大封面
+    // inset 8、左右 10/上下 5、定高 24，
+    // 宽上限避让左上圆徽章。底衬深玻璃
+    // .55+描边投影与正文同值。
     const badge = (small) =>
       variant.source === "badge"
       ? `<span style="position:absolute;
-          top:${small ? 6 : 8}px;right:${small ? 6 : 8}px;
+          top:${small ? 4 : 8}px;right:${small ? 4 : 8}px;
+          max-width:${small
+            ? "calc(100% - 8px)"
+            : "calc(100% - 96px)"};
+          height:${small ? 22 : 24}px;
+          box-sizing:border-box;white-space:nowrap;
+          overflow:hidden;text-overflow:ellipsis;
           font-size:11px;font-weight:700;color:#fff;
-          background:rgba(0,0,0,.45);border-radius:999px;
-          padding:3px 8px">${esc(sample.source)}</span>`
+          line-height:14px;
+          background:rgba(0,0,0,.55);
+          border:.5px solid rgba(255,255,255,.18);
+          box-shadow:0 2px 5px rgba(0,0,0,.18);
+          border-radius:999px;
+          padding:${small ? "4px 7px" : "5px 10px"}"
+          >${esc(sample.source)}</span>`
       : "";
     // 风景照封面（同 iOS）：photo/gradient
     // 原色、solid 叠平台色洗，深色压暗认

@@ -274,6 +274,8 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-layout-compact .lkc-cover{display:none}\
 .note-link-card.lkc-layout-row .lkc-card{display:flex;align-items:flex-start}\
 .note-link-card.lkc-layout-row .lkc-cover{flex:0 0 96px;width:96px;border-radius:var(--radius-10);margin:14px 0 14px 14px}\
+.note-link-card.lkc-layout-row.lkc-source-badge .lkc-source{top:22px;left:22px;max-width:80px;height:22px;padding:4px 7px}\
+.note-link-card.lkc-layout-row.lkc-source-badge .lkc-source-icon,.note-link-card.lkc-layout-row.lkc-source-badge .lkc-source-dot{display:none}\
 .note-link-card.lkc-layout-row .lkc-body{flex:1 1 auto;min-width:0}\
 .note-link-card.lkc-layout-overlay .lkc-card{position:relative}\
 .note-link-card.lkc-layout-overlay .lkc-body{position:absolute;left:0;right:0;bottom:0;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}\

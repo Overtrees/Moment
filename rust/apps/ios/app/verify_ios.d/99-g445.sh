@@ -15,20 +15,47 @@ card = read("MomentCardBlockView.swift")
 settings = read("MomentCardStyleSettings.swift")
 css = read("../../web/styles/editor.css")
 core = read("../../../crates/core/src/card_layout.rs")
+webjs = read("../../web/plugin-host/card-style.js")
 
 def badge_block(src):
-    i = src.find("private var sourceBadge")
+    i = src.find("private func sourceBadge")
     j = src.find("private var sourceRow", i)
     return src[i:j] if 0 <= i < j else ""
 
-def judge(card, settings, css, core):
+def judge(card, settings, css, core, webjs):
     b = badge_block(card)
     return {
       "ios_badge_adaptive": bool(b)
           and "Spacer" not in b
-          and "fixedSize(horizontal: true" in b
-          and "sourceBadge" in card.split(
-              "private var sourceBadge")[0],
+          and "truncationMode(.tail)" in b
+          and "maxWidth: maxWidth" in b
+          and "sourceBadge(" in card.split(
+              "private func sourceBadge")[0],
+      # 小封面紧凑档：纯文本（图标/圆点
+      # 只在非紧凑出现）、左右7/上下4、
+      # 预览宽上限避让圆徽章、顶距4。
+      "ios_small_compact": "if !compact" in b
+          and "compact ? 7 : 10" in b
+          and "compact ? 4 : 5" in b
+          and "if !small" in settings
+          and "small ? 7 : 10" in settings
+          and "geo.size.width - 8" in settings
+          and "disc - 30" in settings
+          and "padding(small ? 4 : 8)" in settings
+          and "truncationMode(.tail)" in settings,
+      "web_small_compact":
+          "white-space:nowrap" in webjs
+          and "calc(100% - 8px)" in webjs
+          and "rgba(0,0,0,.45)" not in webjs
+          and "lkc-layout-row.lkc-source-badge"
+              " .lkc-source { top: calc" in css
+          and "max-width: 80px; height: 22px;"
+              " padding: 4px 7px" in css,
+      "export_small_compact":
+          "lkc-layout-row.lkc-source-badge"
+              " .lkc-source{top:22px;left:22px;"
+              "max-width:80px;height:22px;"
+              "padding:4px 7px}" in core,
       "ios_badge_readable": ".white" in b
           and "opacity(0.55)" in b
           and "textSecondary" not in b
@@ -45,10 +72,10 @@ def judge(card, settings, css, core):
       "ios_badge_inset": "HStack(spacing: 4)" in b
           and "frame(width: 14, height: 14)" in b
           and "frame(height: 14)" in b
-          and "padding(.horizontal, 10)" in b
-          and "padding(.vertical, 5)" in b
-          and "padding(.horizontal, 10)" in settings
-          and "padding(.vertical, 5)" in settings,
+          and "compact ? 7 : 10" in b
+          and "compact ? 4 : 5" in b
+          and "small ? 7 : 10" in settings
+          and "small ? 4 : 5" in settings,
       "web_badge_inset":
           "height: 24px" in css
           and "gap: 4px; padding: 5px 10px" in css
@@ -63,22 +90,28 @@ def judge(card, settings, css, core):
           and "line-height:14px" in core,
     }
 
-checks = judge(card, settings, css, core)
-# 负对照：旧形态合成串（Spacer+次级色+0.45）
+checks = judge(card, settings, css, core, webjs)
+# 负对照：旧形态合成串（小封面全形无紧凑
+# 档+0.45 底+旧内距）必红。
 old_card = card.replace(
-    "fixedSize(horizontal: true, vertical: false)",
-    "Spacer(minLength: 0)").replace(
+    "if !compact", "if true").replace(
     "opacity(0.55)", "opacity(0.45)")
 old_card = old_card.replace(
-    "padding(.horizontal, 10)",
-    "padding(.horizontal, 8)").replace(
-    "padding(.vertical, 5)",
-    "padding(.vertical, 4)")
+    "compact ? 7 : 10", "8").replace(
+    "compact ? 4 : 5", "4")
+old_settings = settings.replace(
+    "if !small", "if true").replace(
+    "padding(small ? 4 : 8)",
+    "padding(small ? 6 : 8)")
 old_css = css.replace(
     "width: fit-content; ", "").replace(
     "rgba(0,0,0,.55)", "rgba(0,0,0,.45)").replace(
     "padding: 5px 10px", "padding: 4px 8px")
-neg = judge(old_card, settings, old_css, core)
+old_js = webjs.replace(
+    "white-space:nowrap", "").replace(
+    "rgba(0,0,0,.55)", "rgba(0,0,0,.45)")
+neg = judge(old_card, old_settings, old_css,
+            core, old_js)
 checks["neg_old_form_red"] = not all(neg.values())
 bad = [k for k, v in checks.items() if not v]
 print("OK" if not bad else "FAIL:" + ",".join(bad))
