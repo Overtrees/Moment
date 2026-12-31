@@ -163,6 +163,7 @@ final class AuditMdRunner {
             return "bgpop"
         case "bg-color-hold": return "bgcolor"
         case "linex-a": return "linex-a"
+        case "md-full-types": return "mdfull"
         case "linex-c1": return "linexc1"
         default: return nil
         }
@@ -295,6 +296,7 @@ final class AuditMdRunner {
         case "mark-tap-real": planMarkTapReal(); case "wrap-tap-real": planWrapTapReal()
         case "md-mark-preview": planMdMarkPreview()
         case "linex-b": planLineXB()
+        case "md-full-types": planMdFullTypes()
         case "slash-head": planSlashHead()
         case "atom-input-overflow": planAtomInputOverflow()
         case "caret-anchor": planCaretAnchor(); case "compose-real": planComposeReal(); case "formula-caret": planFormulaCaret(); case "kb-avoid": planKbAvoid(); case "kb-reveal-landscape": planKbRevealLandscape(); case "kb-avoid-tail": planKbAvoidTail(); case "kb-card-blank": planKbCardBlank(); case "kb-avoid-emptytail": planKbAvoidEmptyTail(); case "watchdog-fg": planWatchdogFg(); case "kb-slash-insert": planKbSlashInsert(); case "edit-bar": planEditBar(); case "caret-jump-head": planCaretJumpHead(); case "atom-panel": planAtomPanel(); case "callout-parity": planCalloutParity(); case "bg-popup-kb": planBgPopupKb(); case "linex-a": planLineXA(); case "linex-c1": planLineXC1()

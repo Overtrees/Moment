@@ -663,7 +663,7 @@ if _gen_path.is_file():
 # core 以 `md.callout.<type>` 键下发、两端按前缀查表，键
 # 字面量不进源码，字面量扫描必然判僵尸。族锚点取键前缀
 # 字符串本身（`"md.callout."`）：Web `blocks.rs` 的
-# `starts_with` 与原生 `MomentMdBlockViews.swift` /
+# `starts_with` 与原生 `MomentMdSingleHost.swift` /
 # `MomentExportBlocks.swift` 的 `hasPrefix` 各持一处，锚点
 # 在位即证明该族被消费；整族一次性认领、打一条 log 供复
 # 核（与 D2/D7 同守卫：仅认领包内实有键）。

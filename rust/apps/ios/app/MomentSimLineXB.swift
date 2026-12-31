@@ -187,53 +187,11 @@ extension AuditMdRunner {
             } else {
                 self.log("linexb target plain tv=nil")
             }
-            // 代码面：产品几何单点（子块帧账+
-            // 窗原点回写，与 mdCodeBlockCaret 同
-            // 常量逆算第二行 b 中心；代码面为
-            // SwiftUI Text、UIKit 层无承载可寻，
-            // 首两跑 view 搜索恒 miss 实证）。
-            func codePoint() -> CGPoint? {
-                guard let b = self.ed.blocks.first(
-                    where: { $0.id == "lb-code" })
-                else { return nil }
-                let raws = self.ed.mdBlocks(for: b)
-                guard let idx = raws.firstIndex(
-                    where: {
-                        ($0 as? [String: Any])?["Code"]
-                            != nil
-                    }),
-                    let f = b.mdPreviewSubFrames[idx]
-                else {
-                    self.log("linexb code frames="
-                        + "\(b.mdPreviewSubFrames.count) "
-                        + "raws=\(raws.count)")
-                    return nil
-                }
-                let o = b.mdPreviewGlobalOrigin
-                let wide = Marks.spreadWidth > 0
-                let padV: CGFloat = wide ? 10 : 12
-                let padH: CGFloat = wide ? 12 : 14
-                let lineH = max(f.height - padV * 2, 1)
-                    / 2
-                let font = FontFactory.derivedMono(
-                    pointSize: FontFactory.scaledSize(
-                        13, style: .subheadline),
-                    weight: .regular)
-                let charW = ("M" as NSString).size(
-                    withAttributes: [.font: font]).width
-                return CGPoint(
-                    x: o.x + f.minX + padH
-                        + charW * 4.25,
-                    y: o.y + f.minY + padV
-                        + lineH * 1.5)
-            }
-            target("code", codePoint(), 19)
-            let cellTV = findTV { $0 == "尾" }
-            if let tv = cellTV {
-                target("table", charPoint(tv, "尾"), 30)
-            } else {
-                self.log("linexb target table tv=nil")
-            }
+            // 代码/表格面：产品几何单点（单宿
+            // 主编译面账+活承载字形矩形逆算，
+            // 308 面栅格无子块帧账）。
+            target("code", self.mdCodeFacePoint(), 19)
+            target("table", self.mdTableFacePoint(), 30)
             let fbTV = findTV { $0.contains("a&b") }
             if let tv = fbTV {
                 target("fallback", charPoint(tv, "b"),
@@ -265,8 +223,6 @@ extension AuditMdRunner {
                     switch face {
                     case "mark", "head", "tail":
                         hit = s.contains("粗甲乙丙丁戊")
-                    case "table":
-                        hit = s == "尾"
                     case "fallback":
                         hit = s.contains("a&b")
                     default:
@@ -280,41 +236,16 @@ extension AuditMdRunner {
                 return nil
             }
             if face == "code" {
-                guard let b = self.ed.blocks.first(
-                    where: { $0.id == "lb-code" })
-                else { return nil }
-                let raws = self.ed.mdBlocks(for: b)
-                guard let idx = raws.firstIndex(
-                    where: {
-                        ($0 as? [String: Any])?["Code"]
-                            != nil
-                    }),
-                    let f = b.mdPreviewSubFrames[idx]
-                else { return nil }
-                let o = b.mdPreviewGlobalOrigin
-                let wide = Marks.spreadWidth > 0
-                let padV: CGFloat = wide ? 10 : 12
-                let padH: CGFloat = wide ? 12 : 14
-                let lineH = max(f.height - padV * 2, 1)
-                    / 2
-                let font = FontFactory.derivedMono(
-                    pointSize: FontFactory.scaledSize(
-                        13, style: .subheadline),
-                    weight: .regular)
-                let charW = ("M" as NSString).size(
-                    withAttributes: [.font: font]).width
-                return CGPoint(
-                    x: o.x + f.minX + padH
-                        + charW * 4.25,
-                    y: o.y + f.minY + padV
-                        + lineH * 1.5)
+                return self.mdCodeFacePoint()
+            }
+            if face == "table" {
+                return self.mdTableFacePoint()
             }
             let needle: String
             switch face {
             case "mark": needle = "粗"
             case "head": needle = "甲"
             case "tail": needle = "戊"
-            case "table": needle = "尾"
             case "fallback": needle = "b"
             default: return nil
             }
@@ -617,6 +548,92 @@ extension AuditMdRunner {
             self.snap("linexb", "after")
             self.mhbDump()
         }
+    }
+}
+
+extension AuditMdRunner {
+    /// 单宿主面窗矩形：活承载（carrierBlockId
+    /// 认块）+ 编译面账（面型匹配）+ 字形矩
+    /// 形折算，景坐标认产品几何单点。
+    func mdFaceWindowRect(
+        blockId: String,
+        match: (MdSingleHost.FaceKind) -> Bool)
+        -> (rect: CGRect,
+            kind: MdSingleHost.FaceKind)? {
+        guard let b = ed.blocks.first(
+            where: { $0.id == blockId })
+        else { return nil }
+        let result = MdSingleHost.compile(
+            raws: ed.mdBlocks(for: b), block: b,
+            dark: false,
+            textWidth: b.rowW > 0 ? b.rowW : 320,
+            wide: Marks.spreadWidth > 0,
+            library: library)
+        guard let face = result.faces.first(
+            where: { match($0.kind) })
+        else { return nil }
+        var carrier: MdCarrierTextView?
+        func walk(_ v: UIView) {
+            if let tv = v as? MdCarrierTextView,
+               tv.carrierBlockId == blockId {
+                carrier = tv
+            }
+            for sub in v.subviews { walk(sub) }
+        }
+        for scene in UIApplication.shared
+            .connectedScenes {
+            guard let ws = scene as? UIWindowScene
+            else { continue }
+            for w in ws.windows { walk(w) }
+        }
+        guard let tv = carrier else { return nil }
+        let glyphs = tv.layoutManager.glyphRange(
+            forCharacterRange: face.range,
+            actualCharacterRange: nil)
+        var rect = tv.layoutManager.boundingRect(
+            forGlyphRange: glyphs,
+            in: tv.textContainer)
+        rect.origin.x += tv.textContainerInset.left
+            - tv.textContainer.lineFragmentPadding
+        rect.origin.y += tv.textContainerInset.top
+        return (tv.convert(rect, to: nil), face.kind)
+    }
+    /// 代码面第二行 b 中心（期望簇位 19）。
+    func mdCodeFacePoint() -> CGPoint? {
+        guard let (rect, kind) = mdFaceWindowRect(
+            blockId: "lb-code", match: {
+                if case .code = $0 { return true }
+                return false
+            }),
+            case .code(_, let padV, let padH,
+                       let natural) = kind
+        else { return nil }
+        let lineH = max(natural.height - padV * 2, 1)
+            / 2
+        let font = FontFactory.derivedMono(
+            pointSize: FontFactory.scaledSize(
+                13, style: .subheadline),
+            weight: .regular)
+        let charW = ("M" as NSString).size(
+            withAttributes: [.font: font]).width
+        return CGPoint(
+            x: rect.minX + padH + charW * 4.25,
+            y: rect.minY + padV + lineH * 1.5)
+    }
+    /// 表格面尾 cell 中心（期望簇位 30）。
+    func mdTableFacePoint() -> CGPoint? {
+        guard let (rect, kind) = mdFaceWindowRect(
+            blockId: "lb-table", match: {
+                if case .table = $0 { return true }
+                return false
+            }),
+            case .table(let cells, _) = kind,
+            let cell = cells.first(
+                where: { $0.ordinal == 3 })
+        else { return nil }
+        return CGPoint(
+            x: rect.minX + cell.rect.midX,
+            y: rect.minY + cell.rect.midY)
     }
 }
 #endif

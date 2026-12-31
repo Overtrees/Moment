@@ -3,7 +3,7 @@
 // 字保留——entries/queue/peek/在飞去重/6s
 // 看门狗/finishCurrent 唯一收口；作业体由旧
 // 快照链整替为「引擎 convert → 原生栅格」）：
-// 行内（Marks 贴附）与块级（MomentMathViews）
+// 行内（Marks 贴附）与块级（单宿主编译面）
 // 共用同一 store 同一链，块级以 display 维度
 // 分键（E13）。成像 = MathJaxEngine（JSC 出
 // SVG）→ MathSvgRaster（原生栅格），全程在

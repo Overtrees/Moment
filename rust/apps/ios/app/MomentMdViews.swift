@@ -1,7 +1,8 @@
-// MD 渲染族（B8 拆分迁出）：MdRender+MdImageView+
-// MdTextGroupView+MdSegsView+MdBlockView+
-// MdCalloutView+MdPreviewView。公式成像族在
-// MomentMathStore/Views/Engine/SvgRaster。
+// MomentMdViews.swift：MD 渲染族——
+// MdRender（解析树→属性串）+呈现/锚点注
+// 册表+行内公式区间表。承载在
+// MomentMdTextGroupView，编译在
+// MomentMdSingleHost（308 B 件整替）。
 import Combine
 import Foundation
 import SwiftUI
@@ -11,8 +12,8 @@ import UIKit
 /// 标记管线（粗/斜/下划线/删除/行内码/链接）；高亮
 /// ==…== 只渲正文 + highlight run（Web .moment-
 /// highlight，二轮 E7）；行内公式走 JSC 栅格附件
-/// （MathImageStore，J1/E5），块级公式由 MdSegsView
-/// 分段走 MdMathView（MomentMathViews）。
+/// （MathImageStore，J1/E5），块级/display
+/// 公式由编译面拆公式面。
 enum MdRender {
     static func runs(_ segs: [Any]) -> [[String: Any]] {
         var out: [[String: Any]] = []
@@ -122,14 +123,14 @@ enum MdRender {
                       "footRef": refId,
                       "footDef": lv["id"] as? String ?? ""])
             case "Math":
-                // 行内公式（display 段由 MdSegsView 分
+                // 行内公式（display 段由编译面分
                 // 段走块级）：tex 入 mathTex run，呈现
                 // 由 Marks 的快照附件/失败红码兑现。
                 let lv = v as? [String: Any] ?? [:]
                 push(lv["tex"] as? String ?? "",
                      ["mathTex": lv["tex"] as? String ?? ""])
             case "Break": push("\n")
-            default: break  // Image 由 MdSegsView 分段处理
+            default: break  // Image 由编译面分段处理
             }
         }
         return out
@@ -220,7 +221,7 @@ enum MdRender {
         }
     }
     /// 段序列是否含行内公式段（承载 store 订阅
-    /// 开关单源：MdSegsView 组与表格单元格共用，
+    /// 开关单源：编译面组与表格单元格共用，
     /// fix_math_display_link）。
     static func hasInlineMath(_ segs: [Any]) -> Bool {
         segs.contains { s in
@@ -325,27 +326,43 @@ final class MdAnchorRegistry {
         weak var tv: UITextView?
         var blockId: String?
     }
-    /// 定义 id（fn-x）→ 定义宿主视图（弱
-    /// 引用，A 案删逐帧几何回调，滚到时
-    /// 现 convert 窗坐标）。
-    private final class WeakView {
-        weak var view: UIView?
-        init(_ v: UIView) { view = v }
+    /// 定义 id（fn-x）→ 定义所在承载+串内
+    /// 字符区间（308 单宿主：脚注定义与正
+    /// 文同串，滚到时经 TextKit 折算矩形）。
+    private struct DefAnchor {
+        weak var tv: UITextView?
+        var range: NSRange
     }
-    private var defHosts: [String: WeakView] = [:]
+    private var defAnchors: [String: DefAnchor] = [:]
+    private var defOwned:
+        [ObjectIdentifier: [String]] = [:]
     /// ref id（fn-x-ref-1）→ 活承载。
     private var hosts: [String: Host] = [:]
     /// ref id → 定义 id（同串属性反查缓存）。
     private var refDef: [String: String] = [:]
     /// 承载 → 其串内 ref id 集（解绑用）。
     private var owned: [ObjectIdentifier: [String]] = [:]
-    /// 脚注定义 li 几何登记（MdBlockView 的 Footnotes
-    /// 支每次几何变化调用；window 坐标跨栏唯一）。
-    func setDefHost(_ id: String, _ view: UIView) {
-        defHosts[id] = WeakView(view)
+    /// 脚注定义锚登记（承载 make/update
+    /// 换串时调用，先解绑本承载旧集）。
+    func bindDefs(_ tv: UITextView,
+                  defs: [(String, NSRange)]) {
+        unbindDefs(tv)
+        guard !defs.isEmpty else { return }
+        defOwned[ObjectIdentifier(tv)] =
+            defs.map(\.0)
+        for (id, range) in defs {
+            defAnchors[id] = DefAnchor(
+                tv: tv, range: range)
+        }
     }
-    func clearDefFrame(_ id: String) {
-        defHosts.removeValue(forKey: id)
+    func unbindDefs(_ tv: UITextView) {
+        guard let ids = defOwned.removeValue(
+            forKey: ObjectIdentifier(tv))
+        else { return }
+        for id in ids
+        where defAnchors[id]?.tv === tv {
+            defAnchors.removeValue(forKey: id)
+        }
     }
 
     func isBound(_ tv: UITextView) -> Bool {
@@ -403,10 +420,22 @@ final class MdAnchorRegistry {
         guard let host = hosts[refId],
               let tv = host.tv else { return }
         if let def = refDef[refId],
-           let v = defHosts[def]?.view {
+           let anchor = defAnchors[def],
+           let dtv = anchor.tv,
+           anchor.range.location
+               < (dtv.attributedText?.length ?? 0) {
+            let glyphs = dtv.layoutManager
+                .glyphRange(
+                    forCharacterRange: anchor.range,
+                    actualCharacterRange: nil)
+            var rect = dtv.layoutManager
+                .boundingRect(
+                    forGlyphRange: glyphs,
+                    in: dtv.textContainer)
+            rect.origin.x += dtv.textContainerInset.left
+            rect.origin.y += dtv.textContainerInset.top
             HostScroll.reveal(
-                windowRect: v.convert(v.bounds,
-                                      to: nil),
+                windowRect: dtv.convert(rect, to: nil),
                 from: tv)
             return
         }
@@ -456,150 +485,21 @@ final class MdAnchorRegistry {
             windowRect: tv.convert(rect, to: nil), from: tv)
     }
 }
-/// MD 文本组承载（deepdive_inline_math 定性）：
-/// display 公式独立成块（纵排）。
-struct MdSegsView: View {
-    var segs: [Any]
-    var base: UIFont
-    var block: BlockState
-    var library: Library
-    /// 公式点按宿主（公式源区间线 2026-12-05）：
-    /// 非 nil 时 display 组与行内公式按解析树
-    /// 源区间挂点按面（点之落 TeX 区间进编辑
-    /// 态）；nil = 纯呈现（脚注体等无交互面）。
-    var editor: EditorModel? = nil
-    /// MD 任务项完成态（fix_ios_todo_done_
-    /// 20261209）：已勾选文字删除线+muted，
-    /// 与真型 todo applyDoneStyle 同单点。
-    var done: Bool = false
-    var fitWidth: Bool = false // 任务21 收宽传播
-    @Environment(\.wikiTap) private var wikiTap
-    @Environment(\.openURL) private var openURL // 明暗下行
-    @Environment(\.colorScheme) private var colorScheme // 明暗认env
-    // 行内公式就绪交付已下沉承载（Coordinator
-    // 直订 store，fix_math_display_link）——本
-    // 视图不再观察 store，旧 @ObservedObject
-    // 观察链退役删除。
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // 空正文（空标题/空列表项/空待办）组集
-            // 为空、旧高 0：预览不可见且点按无命中
-            // 面、再编辑卡住。占一基字行高，命中与
-            // 视觉行同账。
-            if groups.isEmpty {
-                Color.clear
-                    .frame(height: base.lineHeight)
-            }
-            ForEach(Array(groups.enumerated()),
-                    id: \.offset) { _, g in
-                if let src = g.image {
-                    MdImageView(urlString: src,
-                                library: library)
-                } else if let tex = g.math {
-                    MdMathView(tex: tex,
-                               editor: editor,
-                               block: block,
-                               srcStart: g.mathStart,
-                               srcOpenLen: 2)
-                } else {
-                    // 承载换只读 UITextView（附件穿
-                    // SwiftUI Text 必空白，见
-                    // MdTextGroupView 头注）；链接点
-                    // 按闭包逐字承接原 OpenURLAction
-                    // 语义：wiki 拦截 → wikiTap、余
-                    // 由环境 openURL 执行系统打开
-                    // （原 .systemAction 等价）。
-                    let builtAttr = buildGroupAttr(g.segs)
-                    let taps = Self.inlineMathRanges(g.segs)
-                    MdTextGroupView(
-                        attr: builtAttr,
-                        interactive: MdRender.hasInteractive(
-                            g.segs),
-                        displayBlockId: block.id,
-                        mathRebuild: MdRender.hasInlineMath(
-                            g.segs)
-                            ? { w in
-                                buildGroupAttr(
-                                    g.segs,
-                                    textWidth: w)
-                            }
-                            : nil,
-                        onOpenURL: { url in
-                            if url.scheme == "wiki" {
-                                let t = String(
-                                    url.absoluteString
-                                        .dropFirst(5))
-                                    .removingPercentEncoding
-                                    ?? ""
-                                wikiTap?(t)
-                                return .handled
-                            }
-                            // 编辑宿主在位：链接/脚注点按
-                            // 由字符回调开面板承接（统一
-                            // 面板裁定），不打开/不滚动；
-                            // 无宿主纯呈现维持打开/锚点。
-                            if editor != nil {
-                                return .handled
-                            }
-                            if url.scheme == "mnfn" {
-                                let rid = String(
-                                    url.absoluteString
-                                        .dropFirst(5))
-                                    .removingPercentEncoding
-                                    ?? ""
-                                MdAnchorRegistry.shared
-                                    .scrollToDef(refId: rid)
-                                return .handled
-                            }
-                            MdRender.openLink(url, via: openURL)
-                            return .handled
-                        }, fitWidth: fitWidth,
-                        onMathTap: editor != nil
-                            && !taps.isEmpty
-                            ? { n in
-                                guard n < taps.count,
-                                      let editor
-                                else { return }
-                                let t = taps[n]
-                                editor.beginMdEdit(
-                                    block,
-                                    mathStart: t.start,
-                                    openLen: t.openLen,
-                                    tex: t.tex)
-                            }
-                            : nil,
-                        onCharTap: editor != nil ? { idx in
-                            editor?.handleMdPreviewCharTap(
-                                block, segs: g.segs,
-                                charIdx: idx, attr: builtAttr)
-                        } : nil,
-                        selectionEditor: editor)
-                        .frame(maxWidth: fitWidth ? nil : .infinity,
-                               alignment: .leading)
-                }
-            }
-        }
-    }
-    private struct Group {
-        var segs: [Any] = []
-        var image: String?
-        var math: String?
-        /// display 组的源区间起点（解析树 Math
-        /// 段 start，公式源区间线）；呈现组恒有
-        /// 值、文本/图组不用。
-        var mathStart: Int = 0
-    }
-    /// 组内行内公式区间表（公式源区间线）：与
-    /// MdRender.runs 同序递归（Strong/Em/
-    /// Underline 样式递归、Link 子段），收集
-    /// Math 段 (start, openLen, tex)——序号与
-    /// Marks.attributed 给 mathTex run 打的序
-    /// 号（mathTapIndexKey）同序同值，点按回
-    /// 查落点。空 tex 段与 runs 的 push 空守
-    /// 卫同口径跳过（序号不漂移）。
+
+/// 行内公式区间表（公式源区间线）：与
+/// MdRender.runs 同序递归（Strong/Em/
+/// Underline 样式递归、Link 子段），收集
+/// Math 段 (start, openLen, tex)——序号与
+/// Marks.attributed 给 mathTex run 打的序
+/// 号（mathTapIndexKey）同序同值，点按回
+/// 查落点。空 tex 段与 runs 的 push 空守
+/// 卫同口径跳过（序号不漂移）。308 自旧
+/// 段组视图迁出为单点（编译面消费）。
+enum MdSegsMath {
     static func inlineMathRanges(
         _ segs: [Any])
-        -> [(start: Int, openLen: Int, tex: String)] {
+        -> [(start: Int, openLen: Int,
+             tex: String)] {
         var out: [(start: Int, openLen: Int,
                    tex: String)] = []
         for s in segs {
@@ -627,101 +527,6 @@ struct MdSegsView: View {
                 break
             }
         }
-        return out
-    }
-    /// 组串构建单点：构建后即记呈现构建行（见
-    /// logBuildIfMath），body 与承载重建闭包同
-    /// 经 MdRender.attributed、口径一致。
-    private func buildGroupAttr(
-        _ segs: [Any], textWidth: CGFloat = 0)
-        -> NSAttributedString {
-        let attr = NSMutableAttributedString(
-            attributedString: MdRender.attributed(
-                segs, base: base, block: block, dark: colorScheme == .dark,
-                textWidth: textWidth))
-        InlineDerive.applyDoneStyle(attr, done: done)
-        logBuildIfMath(segs, attr: attr)
-        return attr
-    }
-    /// 呈现构建记行（fix_math_display_link 永
-    /// 久留痕）：含公式组每次构建记块 id、各
-    /// Math 段 store 态（构建后 peek）、附件是
-    /// 否入串与首附件 bounds——与 MATH inline
-    /// ready 行（图已生成）、MD textgroup
-    /// attach 行（图已换入）三点成链：ready 有
-    /// 而 build attach=0 = 构建时未就绪（看后
-    /// 续 attach 行）；ready 有、build attach
-    /// 已入串仍不可见 = 图内容问题（查 ready
-    /// 行 ink）。同签名（块+段态+附件数）只记
-    /// 一次，防滚动重演刷爆日志环。
-    private func logBuildIfMath(_ segs: [Any],
-                                attr: NSAttributedString) {
-        let texs: [String] = segs.compactMap { s in
-            ((s as? [String: Any])?["Math"]
-                as? [String: Any])?["tex"] as? String
-        }
-        guard !texs.isEmpty else { return }
-        let states = texs.map { tex -> String in
-            let st: String
-            switch MathImageStore.shared.peek(
-                tex: tex, fontSize: base.pointSize, dark: colorScheme == .dark) {
-            case .ready: st = "ready"
-            case .failed: st = "failed"
-            case .pending: st = "pending"
-            case nil: st = "unrequested"
-            }
-            return "\(tex)=\(st)"
-        }
-        let n = MdTextGroupView.attachmentCount(attr)
-        var bounds = "-"
-        attr.enumerateAttribute(
-            .attachment,
-            in: NSRange(location: 0, length: attr.length),
-            options: []) { v, _, stop in
-            if let a = v as? NSTextAttachment {
-                bounds = "\(Int(a.bounds.width))x"
-                    + "\(Int(a.bounds.height))"
-                stop.pointee = true
-            }
-        }
-        DiagLog.shared.logOnce(
-            "mdbuild-\(block.id)-"
-                + "\(states.joined(separator: ","))-a\(n)",
-            .info,
-            "MD build \(block.id) math=["
-                + "\(states.joined(separator: ","))] "
-                + "attach=\(n) bounds=\(bounds)")
-    }
-    private var groups: [Group] {
-        var out: [Group] = []
-        var cur = Group()
-        for s in segs {
-            if let d = s as? [String: Any],
-               let src = (d["Image"] as? [String: Any])?["src"]
-                   as? String {
-                if !cur.segs.isEmpty {
-                    out.append(cur)
-                    cur = Group()
-                }
-                out.append(Group(image: src))
-            } else if let d = s as? [String: Any],
-                      let mv = d["Math"] as? [String: Any],
-                      mv["display"] as? Bool == true {
-                // 段中 $$…$$（Web MathSpan display 分
-                // 支）：独立成块居中呈现，与块级公式
-                // 同路 MdMathView。
-                if !cur.segs.isEmpty {
-                    out.append(cur)
-                    cur = Group()
-                }
-                out.append(Group(
-                    math: mv["tex"] as? String ?? "",
-                    mathStart: mv["start"] as? Int ?? 0))
-            } else {
-                cur.segs.append(s)
-            }
-        }
-        if !cur.segs.isEmpty { out.append(cur) }
         return out
     }
 }

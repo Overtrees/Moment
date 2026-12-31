@@ -2467,9 +2467,11 @@ LB36=$(awk '/^struct ListBlockView/,/^struct GalleryBlockView/' "$BVIEWSALL")
 # 沿革：拆分 B8 后 MD 支（scaledBase 定义与markerW 框）随 MdBlockView 迁 MomentMdViews.swift——
 # 首腿改指 $MDVIEWS、markerW 框计数改判 $SRC+$MDVIEWS 合计恒 2（编辑列表 1 +
 # 硬编清理 A 路：认标记框文件集派生（编辑列表/MD 列表逐面在位）。
-ha_marker=$(partA eqf - 'frame(width: markerW' MomentBlockViews.swift MomentMdBlockViews.swift)
+# 308 B 件整替改判：MD 标记认附件 TodoGeom（markerAttachmentY/textStart
+# 单源），markerW 框只剩编辑列表一面。
+ha_marker=$(partA eqf - 'frame(width: markerW' MomentBlockViews.swift)
 if census @+ "=${ha_marker}F" 'frame(width: markerW' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @. \
-   && census @f "$MDVIEWSALL" 'scaledBase * 1.125' =1F @f "$SRC" 'frame(width: 18,' =0F @e LB36 "$LB36"  'frame(width: 20' =0F 'indentOrdered' PF && [ "$ha_marker" -gt 1 ]; then
+   && census @f "$MDVIEWSALL" 'TodoGeom.markerAttachmentY' P 'TodoGeom.textStart' P @f "$SRC" 'frame(width: 18,' =0F @e LB36 "$LB36"  'frame(width: 20' =0F 'indentOrdered' PF && [ "$ha_marker" -ge 1 ]; then
   ok "DT36-4 列表标记框与缩进同源缩放（MD + 编辑列表）"
 else
   bad "DT36-4 列表标记同源缩放缺失或旧定宽残留"

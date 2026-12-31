@@ -7654,7 +7654,7 @@ tok = (root / "rust/apps/web/styles/tokens.css").read_text(encoding="utf-8")
 css = (root / "rust/apps/web/styles/editor.css").read_text(encoding="utf-8")
 exp = (root / "rust/apps/web/src/editor/export.rs").read_text(encoding="utf-8")
 face = (root / "rust/apps/ios/app/MomentMdFaceTokens.swift").read_text(encoding="utf-8")
-blk = (root / "rust/apps/ios/app/MomentMdBlockViews.swift").read_text(encoding="utf-8")
+blk = (root / "rust/apps/ios/app/MomentMdSingleHostPieces.swift").read_text(encoding="utf-8") + (root / "rust/apps/ios/app/MomentSingleHostFace.swift").read_text(encoding="utf-8")  # 308 B 件整替：表格面认编译+栅格面
 views = (root / "rust/apps/ios/app/MomentMdViews.swift").read_text(encoding="utf-8")
 iexp = (root / "rust/apps/ios/app/MomentExportStyles.swift").read_text(encoding="utf-8")
 wblk = (root / "rust/apps/web/src/blocks.rs").read_text(encoding="utf-8")
@@ -7729,13 +7729,11 @@ for _name97, _exp97 in _pairs97:
         fail.append(f"MomentMdFace.swift {_name97} 与 Web 令牌不同值（现 {_swift97(_name97)} 期 {_exp97}）")
 if "mdTableSeparator: Color { borderSoft }" not in face:
     fail.append("MomentMdFace.swift 缺 mdTableSeparator borderSoft")
-for needle in ("MdTableCellView", "MdTableSeparator",
-               "lineHeightFactor: T.mdTableLineHeight",
-               "? 0 : T.mdTableMinWidth"):
+for needle in ("cellRects", "T.mdTableSeparatorUI",
+               "T.mdTableLineHeight",
+               "wide ? 0 : T.mdTableMinWidth"):
     if needle not in blk:
-        fail.append(f"MomentMdBlockViews.swift 缺 {needle}")
-if "Divider()" in blk.split('case "Table":')[1].split('case "Footnotes":')[0]:
-    fail.append("Table 支系统 Divider 残留")
+        fail.append(f"单宿主表格面缺 {needle}")
 if "minimumLineHeight = base.pointSize" not in views:
     fail.append("MomentMdViews.swift lineHeightFactor 兑现缺失")
 for needle in ('"--md-table-line-height"',

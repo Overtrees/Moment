@@ -229,7 +229,7 @@ enum InlineDerive {
     /// （EditorModel.mdHeadingSpans，多行混合/引用
     /// 内/setext 均定位——此前 kind 须整段 heading
     /// 才放大，多行段落编辑态不放大、预览才放大）；
-    /// 字号梯与预览 MdBlockView Heading 同值（26/
+    /// 字号梯与预览单宿主 Heading 同值（26/
     /// 21/18/17/13/11、粗体、行高 1.2/1.28）。引用
     /// 正文逐行骨架前缀之后（skeletonPrefixLen 单
     /// 源）15/行高 1.6，标题区扣除防因子叠乘。

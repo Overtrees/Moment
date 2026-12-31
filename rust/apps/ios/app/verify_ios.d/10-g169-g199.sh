@@ -1547,8 +1547,7 @@ _outlet_want = {
     "MomentHomeGrid.swift": 8, "MomentHomeGridView.swift": 3,  # SZ216 拆分粗体出口随迁 3
     "MomentHomeGridEmpty.swift": 2, "MomentHomeGridSwipe.swift": 1,
     "MomentHomeHeader.swift": 3, "MomentHomeListRows.swift": 3,
-    "MomentHomeMultiSelect.swift": 5, "MomentHomeMultiExportOptions.swift": 1, "MomentMdBlockViews.swift": 2,  # 多选导出锁定提示/选项面粗体（2026-12-27 改判）；多选-1: 2026-12-27格式字形去框退徽章粗体字
-    "MomentMdFace.swift": 2, "MomentNoteLock.swift": 5, "MomentNoteLockFace.swift": 1,  # 笔记锁定遮蔽面粗体出口+3（2026-12-27 合入对账补钉，HEAD 既存漂移）；FW94 semibold 两处改 bold +2
+    "MomentHomeMultiSelect.swift": 5, "MomentHomeMultiExportOptions.swift": 1, "MomentMdFace.swift": 2, "MomentNoteLock.swift": 5, "MomentNoteLockFace.swift": 1,  # 笔记锁定遮蔽面粗体出口+3（2026-12-27 合入对账补钉，HEAD 既存漂移）；FW94 semibold 两处改 bold +2
     "MomentPermissionsView.swift": 2,  # 272批chevron小圆单源删 f12 bold 裸字形出口 −1
     "MomentRecycleBin.swift": 9,  # 272批G回收瘦条计数+1
     "MomentRescue.swift": 6,

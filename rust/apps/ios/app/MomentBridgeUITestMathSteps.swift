@@ -447,7 +447,7 @@ extension UITestScenarioMdDualState {
             // ── 公式点按精确落点（公式源区间线
             // 2026-12-05，§5.9② 改判）：解析树
             // Math 段带 start/end 源区间，经视
-            // 图同款区间入口（MdSegsView 点按
+            // 图同款区间入口（单宿主面点按
             // 面所调 beginMdEdit(mathStart:)）
             // 进编辑态，光标落被点段 TeX 区间
             // 内（start + 定界符长）。同 tex 两

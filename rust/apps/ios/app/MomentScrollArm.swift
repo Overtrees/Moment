@@ -140,7 +140,7 @@ enum MdC1Lite {
     /// （标题字阶/段落基字与现行同源），
     /// 子块间以换行+段前距复刻现行 VStack
     /// spacing 6 与标题额外顶距（11/8/6/5/3
-    /// 与 headingExtraTop 同值）。
+    /// 与编译面标题额外顶距同值）。
     static func attr(raws: [Any], block: BlockState,
                      dark: Bool,
                      textWidth: CGFloat = 0)

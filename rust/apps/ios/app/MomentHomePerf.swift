@@ -38,7 +38,7 @@ import UIKit
 /// 工作分桶单点：measure 包一段工作、add 记一段已量
 /// 好的耗时、count 只记次数（缓存命中等零耗时事件）。
 /// 无会话在臂时 measure 直通 body、零时间读（287
-/// W9：原子面 draw/measure 与 MdBlockView body 都是
+/// W9：原子面 draw/measure 与 单宿主编译 都是
 /// 逐帧热路，未起臂不许为量测付计时税；桶本就只在
 /// 会话内入账，门控前后账面恒等）。
 enum ScrollPerfBuckets {

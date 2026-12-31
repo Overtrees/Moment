@@ -378,7 +378,7 @@ enum Marks {
     /// 行内公式点按序号键（公式源区间线
     /// 2026-12-05）：mathTex run 在本串内按出现
     /// 序打序号（值 Int），承载（MdTextGroupView）
-    /// 点按时以序号回查 MdSegsView 的组公式区间
+    /// 点按时以序号回查编译面的组公式区间
     /// 表落点。仅预览面 MdRender 产生 mathTex；
     /// 编辑面 runs 无此键、恒不打标，runs(from:)
     /// 回读不消费此键、数据零侵入。

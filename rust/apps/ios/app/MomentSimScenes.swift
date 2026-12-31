@@ -109,14 +109,11 @@ extension ListView {
                 case "selfverify-editor-landscape": openSelfVerifyEditorLandscapeScene()
                 case "selfverify-editor-duoportrait": openSelfVerifyEditorDuoPortraitScene()
                 case "scroll-restore-wide": openScrollRestoreWideScene()
-                case "md-single-host-dark",
-                     "md-single-host-light":
-                    // B 线开态深浅同景：MD 预览
-                    // 单宿主开键开花园手记，判待
-                    // 办圈文同行/正文可见（300 真
-                    // 机深浅两图 tab 挤行根治）。
-                    // 截图证据不计覆盖，NL。
-                    MdSingleHostGate.set(true)
+                case "md-preview-dark",
+                     "md-preview-light":
+                    // MD 预览单宿主深浅同景：开花
+                    // 园手记判待办圈文同行/正文可
+                    // 见。截图证据不计覆盖，NL。
                     UIApplication.shared.windows
                         .first(where: { $0.isKeyWindow })?
                         .overrideUserInterfaceStyle =
@@ -126,7 +123,7 @@ extension ListView {
                         id: "demo_studio")
                 case "audit-md-a", "audit-md-b",
                      "audit-md-mix", "audit-md-lift",
-                     "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "enter-caret", "mix-head-bold", "mark-tap-real", "wrap-tap-real", "md-mark-preview", "slash-head", "atom-input-overflow", "caret-anchor", "compose-real", "formula-caret", "kb-avoid", "kb-reveal-landscape", "kb-avoid-tail", "kb-card-blank", "kb-avoid-emptytail", "watchdog-fg", "kb-slash-insert", "edit-bar", "caret-jump-head", "atom-panel", "callout-parity", "bg-popup-kb", "bg-color-hold", "bg-pop-flush", "linex-a", "linex-c1", "linex-b":
+                     "audit-md-matrix", "audit-md-slashseq", "atom-tap-real", "caret-feel", "first-line-quote", "existing-block", "existing-mix", "sel-pingpong", "enter-caret", "mix-head-bold", "mark-tap-real", "wrap-tap-real", "md-mark-preview", "slash-head", "atom-input-overflow", "caret-anchor", "compose-real", "formula-caret", "kb-avoid", "kb-reveal-landscape", "kb-avoid-tail", "kb-card-blank", "kb-avoid-emptytail", "watchdog-fg", "kb-slash-insert", "edit-bar", "caret-jump-head", "atom-panel", "callout-parity", "bg-popup-kb", "bg-color-hold", "bg-pop-flush", "linex-a", "linex-c1", "linex-b", "md-full-types":
                     openAuditMdScene(scene)
                 case "first-line-enter": openFirstLineEnterScene()
                 case "next-attach":

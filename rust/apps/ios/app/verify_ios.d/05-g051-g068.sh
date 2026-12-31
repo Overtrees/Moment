@@ -1439,7 +1439,7 @@ fi
 # 图块、MD 图、图文卡两面）；块内媒体面 Image(uiImage: 代码残留恰 2 =1→2（判据意图不变：
 # 媒体解码面仍走
 # 硬编清理 A 路：认动图五面/头像双面派生。
-ha_anim=$(( $(partA eq MomentAttachmentBlocks.swift 'AnimImageView(' 'private func rowImageFace' 'private var imageArea') + $(partA eqf - 'AnimImageView(' MomentMdWidthCappedLayout.swift) + $(partA eq MomentImageViews.swift 'AnimImageView(' 'struct ItemImageView' 'struct ImageBlockView') ))
+ha_anim=$(( $(partA eq MomentAttachmentBlocks.swift 'AnimImageView(' 'private func rowImageFace' 'private var imageArea') + $(partA eqf - 'AnimImageView(' MomentMdSingleHostPieces.swift) + $(partA eq MomentImageViews.swift 'AnimImageView(' 'struct ItemImageView' 'struct ImageBlockView') ))
 ha_uiimage=$(partA eq MomentHomeAvatar.swift 'Image(uiImage:' 'struct AvatarView' 'struct ProfileAvatarFace')
 if census @+ "=$ha_anim" 'AnimImageView(' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @f "$IMGVALL" @. \
    && census @f "$MDECALL" 'struct AnimImageView' =1 @f "$HOMEALL" 'Image(uiImage:' "=${ha_uiimage}F" && [ "$ha_anim" -gt 1 ] && [ "$ha_uiimage" -gt 1 ]; then
@@ -1452,7 +1452,7 @@ fi
 # 硬编清理 A 路：认桶调用面集派生（面桶三面/双入口/块桶七面逐面在位）。
 ha_facepx=$(partA eq MomentImageViews.swift 'maxPixel: faceMaxPixel' '.onAppear {' '.onChange(of: fileId)' '.onChange(of: urlString)')
 ha_nilpx=$(partA eq MomentImageLoader.swift 'maxPixel: CGFloat? = nil' 'func load(block:' 'func load(fileId:')
-ha_blockpx=$(( $(partA eq MomentAttachmentBlocks.swift 'maxPixel: MediaDecode.blockMaxPixel' 'struct ImgTextBlockView' 'onChange(of: block.fileId)' 'onChange(of: block.imageURL)') + $(partA eqf - 'maxPixel: MediaDecode.blockMaxPixel' MomentMdWidthCappedLayout.swift) + $(partA eq MomentImageViews.swift 'maxPixel: MediaDecode.blockMaxPixel' 'struct ImageBlockView' 'onChange(of: block.fileId)' 'onChange(of: block.imageURL)') ))
+ha_blockpx=$(( $(partA eq MomentAttachmentBlocks.swift 'maxPixel: MediaDecode.blockMaxPixel' 'struct ImgTextBlockView' 'onChange(of: block.fileId)' 'onChange(of: block.imageURL)') + $(partA eqf - 'maxPixel: MediaDecode.blockMaxPixel' MomentMdSingleHostPieces.swift) + $(partA eq MomentImageViews.swift 'maxPixel: MediaDecode.blockMaxPixel' 'struct ImageBlockView' 'onChange(of: block.fileId)' 'onChange(of: block.imageURL)') ))
 if census @f "$IMGVALL" 'maxPixel: faceMaxPixel' "=$ha_facepx" @f "$MDECALL" 'maxPixel: CGFloat? = nil' "=$ha_nilpx" @+ "=$ha_blockpx" \
    'maxPixel: MediaDecode.blockMaxPixel' @f "$SRC" @f "$BVIEWSALL" @f "$MDVIEWSALL" @f "$IMGVALL" @. && [ "$ha_facepx" -gt 1 ] && [ "$ha_nilpx" -gt 1 ] && [ "$ha_blockpx" -gt 1 ]; then
   ok "MD64-4 降采样接线（块内 10 调用点带桶：块桶字面 7 + 面派生 3 + 双入口默认 nil）"

@@ -549,7 +549,7 @@ fi
 # DM45-7 待办勾选令牌双面同源：编辑面与 MD 预览面的未选标记恒同走 T.checkBorder（用点恒 2）。沿革：
 # 拆分 B8 后 MD 预览面用点随 MdBlockView迁 MomentMdViews.swift，计数改判
 # 硬编清理 A 路：认双面文件集派生（MD 预览/编辑行逐面在位）。
-ha_checkborder=$(partA eqf - 'T.checkBorder' MomentMdBlockViews.swift MomentEditorBlockRow.swift)
+ha_checkborder=$(partA eqf - 'T.checkBorder' MomentSingleHostFace.swift MomentEditorBlockRow.swift)
 if census @+ "=$ha_checkborder" 'T\.checkBorder' @f "$SRC" @f "$MDVIEWSALL" @f "$EVIEWALL" @. && [ "$ha_checkborder" -gt 1 ]; then
   ok "DM45-7 checkBorder 双面同源（编辑 + MD 预览）"
 else
@@ -647,7 +647,7 @@ for path in [src_path] + sys.argv[4:12]:
 # 尾接文件入普查面、其 FontHub 观察随迁位新
 # 设，名集增一（恰一不变）。
 want_obs = {"EditorView": 1, "EditorHeaderView": 1,
-            "MdBlockView": 1, "ListView": 1,
+            "MdPreviewView": 1, "ListView": 1,  # 308 B 件整替：FontHub 观察随单宿主预览
             "HomeFloatingHeader": 1,
             "FailToastOverlay": 1, "DiagView": 1,
             "DiagLogPage": 1, "CompactTitle": 1,
@@ -747,13 +747,15 @@ want_sm = {
     # todo 同口径（123 异形归并）给 MdBlockView 增 f22
     # （title2 基准 22、封顶 30），判外面 2 → 3；want_tot
     # 的 MDVIEWS 总量随 6 → 7。逐名守恒口径不变。
-    "MdBlockView": 3, "BlockRow": 4,
+    # 308 B 件整替改判：MD 预览 ScaledMetric 认 MdPreviewView f16 一处
+    # （旧块/Callout/公式三面喂点随子树退役，字号认编译 baseSize）。
+    "BlockRow": 4,
     "CardBlockView": 6, "GalleryBlockView": 5,
-    "ListBlockView": 4, "MdCalloutView": 2,
+    "ListBlockView": 4,
     "ImgTextBlockView": 5, "AttachmentRow": 3,
     "ImageBlockView": 1, "VideoBlockView": 2,
     "MusicPillView": 1, "MdPreviewView": 1,
-    "MdMathView": 1, "AttachmentBlockView": 1,
+    "AttachmentBlockView": 1,
     "ImagePageView": 1,
     # 301 回退：G accessory 根视图退役、七喂点随删，EVIEWALL 总量 37→30。
     # 123 增补（fix_native_123_verdicts_
@@ -766,7 +768,8 @@ want_sm = {
 # f30/f15）、VideoBlockView +1（D-2/D-3 文案
 # f13）——判外面计数随新喂点改判，守恒口径不变。
 # 为同面文本喂点的恒等别名（展开 f15 /
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 30, 0, 0, 1, 1, 0]  # 末位 = MomentSubpageLayout.swift（线 AI SZ216 拆分增读，ScaledMetric 零）；EVIEWALL 位含 accessory 根七喂点（上注血统）
+# 308 B 件整替：MDVIEWSALL ScaledMetric 6→1（f16）
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 1, 25, 0, 0, 0, 30, 0, 0, 1, 0, 0]  # MMVIEWS 位认编译文件 ScaledMetric 零  # 末位 = MomentSubpageLayout.swift（线 AI SZ216 拆分增读，ScaledMetric 零）；EVIEWALL 位含 accessory 根七喂点（上注血统）
 der, obs, sm = {}, {}, {}
 fail = []
 texts = []

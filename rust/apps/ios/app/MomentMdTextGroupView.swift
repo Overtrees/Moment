@@ -12,14 +12,14 @@ import UIKit
 /// 清会系统性多出偏移）。无链无公式的组关交互
 /// （interactive=false），免吞编辑块长按拾起/
 /// 落焦手势。呈现失效模型（fix_math_display_
-/// link 替换）：旧形态靠 MdSegsView 单点观察
+/// link 替换）：旧形态靠段组视图单点观察
 /// store → SwiftUI 树重演 → updateUIView 换
 /// 串，传播四层任一层不重演即静默失效、且只
-/// 覆盖 MdSegsView 之下的组（表格单元格无观察
+/// 覆盖段组之下的组（表格单元格无观察
 /// 者恒无路）；新形态承载自持失效——含公式组
 /// 的 Coordinator 直订 store 终态、经 math-
 /// Rebuild 重建、由单点 swap 换入，全部消费
-/// 面（段落/引用/列表/表格）同得，MdSegsView
+/// 面（段落/引用/列表/表格）同得，段组观察
 /// 的 @ObservedObject 已退役删除。
 /// MD 预览承载文本视图（全选方案 A）：全篇
 /// 态入选区绘制面——可选+全长系统选区绘制
@@ -31,6 +31,13 @@ import UIKit
 /// update 写回，防 updateUIView 覆盖焦点区态。
 final class MdCarrierTextView: UITextView {
     weak var selectionEditor: EditorModel?
+    /// 布局落定回调（overlay 面定位认布局
+    /// 后几何，Coordinator 单点同步）。
+    var onLayout: (() -> Void)?
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout?()
+    }
     /// 承载归属块（焦点区投影判据，F6）。
     var carrierBlockId: String?
     var baseInteractive = false
@@ -198,6 +205,17 @@ struct MdTextGroupView: UIViewRepresentable {
     /// nil = 纯呈现不入册。声明末位，既有
     /// 调用点零影响。
     var selectionEditor: EditorModel? = nil
+    /// 面 overlay 账（308 全型补齐）：超宽
+    /// 面横滚/动图活帧，Coordinator 按附件
+    /// 字符几何定位；空 = 无 overlay。
+    var faceOverlays: [MdSingleHost.Overlay] = []
+    /// 面点按回调：参数 = 面下标 + 面内点
+    /// （overlay 横滚点已含滚动偏移）；nil
+    /// = 面点按回字符路由。
+    var onFaceTap: ((Int, CGPoint) -> Void)? = nil
+    /// 脚注定义锚：id → 串内字符区间，承
+    /// 载绑定供正文 [^n] 点按滚动定位。
+    var footnoteDefs: [(String, NSRange)] = []
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -208,7 +226,7 @@ struct MdTextGroupView: UIViewRepresentable {
         let tv = MdCarrierTextView()
         // 字体类别自适应（fix_dynamic_type_follow）：
         // 纯字体面随类别自动缩放；attributed 串内的
-        // 快照字体由 MdBlockView 的 hub 观察重建新串
+        // 快照字体由字体 hub 观察重建新串
         // 后经 updateUIView 换入。
         tv.adjustsFontForContentSizeCategory = true
         tv.isEditable = false
@@ -231,6 +249,16 @@ struct MdTextGroupView: UIViewRepresentable {
         // 新承载入册即全蓝）。
         selectionEditor?.registerMdCarrier(tv)
         context.coordinator.attach(to: tv, parent: self)
+        tv.onLayout = { [weak coordinator =
+            context.coordinator, weak tv] in
+            guard let coordinator, let tv else {
+                return
+            }
+            coordinator.syncOverlays(tv)
+        }
+        context.coordinator.syncOverlays(tv)
+        MdAnchorRegistry.shared.bindDefs(
+            tv, defs: footnoteDefs)
         MdDisplayRegistry.shared.sync(
             blockId: displayBlockId,
             token: ObjectIdentifier(tv),
@@ -281,6 +309,11 @@ struct MdTextGroupView: UIViewRepresentable {
             MdAnchorRegistry.shared.rebind(
                 tv, blockId: displayBlockId)
         }
+        if changed {
+            MdAnchorRegistry.shared.bindDefs(
+                tv, defs: footnoteDefs)
+        }
+        context.coordinator.syncOverlays(tv)
         MdDisplayRegistry.shared.sync(
             blockId: displayBlockId,
             token: ObjectIdentifier(tv),
@@ -292,8 +325,10 @@ struct MdTextGroupView: UIViewRepresentable {
         coordinator: Coordinator
     ) {
         tv.selectionEditor?.unregisterMdCarrier(tv)
+        tv.onLayout = nil
         coordinator.detach()
         MdAnchorRegistry.shared.unbind(tv)
+        MdAnchorRegistry.shared.unbindDefs(tv)
         MdDisplayRegistry.shared.remove(
             token: ObjectIdentifier(tv))
     }
@@ -436,7 +471,9 @@ struct MdTextGroupView: UIViewRepresentable {
             UITapGestureRecognizer?
 
         func syncMathTap(_ tv: UITextView) {
-            if parent.onMathTap != nil || parent.onCharTap != nil {
+            if parent.onMathTap != nil
+                || parent.onCharTap != nil
+                || parent.onFaceTap != nil {
                 guard mathTapRecognizer == nil
                 else { return }
                 let g = UITapGestureRecognizer(
@@ -485,6 +522,33 @@ struct MdTextGroupView: UIViewRepresentable {
             var lineRect = tv.layoutManager.lineFragmentUsedRect(forGlyphAt: tv.layoutManager.glyphIndexForCharacter(at: idx), effectiveRange: nil)
             lineRect.origin.x += tv.textContainerInset.left - tv.textContainer.lineFragmentPadding; lineRect.origin.y += tv.textContainerInset.top
             guard lineRect.insetBy(dx: -8, dy: -6).contains(point) else { DiagLog.shared.log(.info, "EDIT md char tap miss idx=\(idx) src=md-view"); return false }
+            // 面附件点按（308）：面下标标记在
+            // 位即回面路由，面内点认附件字形
+            // 矩形原点折算；overlay 覆盖区点
+            // 按由 overlay 转发同路（去重在路
+            // 由面）。
+            if let faceIdx = s.attribute(
+                MdSingleHost.faceIndexKey, at: idx,
+                effectiveRange: nil) as? Int,
+               let onFaceTap = parent.onFaceTap {
+                let glyphs = tv.layoutManager
+                    .glyphRange(
+                        forCharacterRange: NSRange(
+                            location: idx, length: 1),
+                        actualCharacterRange: nil)
+                var rect = tv.layoutManager
+                    .boundingRect(
+                        forGlyphRange: glyphs,
+                        in: tv.textContainer)
+                rect.origin.x += tv.textContainerInset.left
+                    - tv.textContainer
+                        .lineFragmentPadding
+                rect.origin.y += tv.textContainerInset.top
+                onFaceTap(faceIdx, CGPoint(
+                    x: point.x - rect.minX,
+                    y: point.y - rect.minY))
+                return true
+            }
             if let n = s.attribute(
                 Marks.mathTapIndexKey, at: idx,
                 effectiveRange: nil) as? Int,
@@ -498,6 +562,68 @@ struct MdTextGroupView: UIViewRepresentable {
             // 无字符回调的旧路：链接优先、余回编辑
             // （块级映射接管回落）。
             return false
+        }
+        /// overlay 活视图账（键 = 面下标+字
+        /// 符位+面内原点）：换串/布局后同步
+        /// 定位，横滚偏移同键保留。
+        private var overlayViews:
+            [String: MdFaceOverlayView] = [:]
+        func syncOverlays(_ tv: UITextView) {
+            let specs = parent.faceOverlays
+                .filter { $0.faceIdx >= 0 }
+            var want: [String: MdSingleHost.Overlay]
+                = [:]
+            for spec in specs {
+                let key = "\(spec.faceIdx)"
+                    + "|\(spec.range.location)"
+                    + "|\(Int(spec.rectInFace.minX))"
+                    + "|\(Int(spec.rectInFace.minY))"
+                want[key] = spec
+            }
+            for (key, view) in overlayViews
+            where want[key] == nil {
+                view.removeFromSuperview()
+                overlayViews.removeValue(forKey: key)
+            }
+            guard !want.isEmpty,
+                  let s = tv.attributedText
+            else { return }
+            for (key, spec) in want {
+                guard spec.range.location
+                    < s.length else { continue }
+                let glyphs = tv.layoutManager
+                    .glyphRange(
+                        forCharacterRange: spec.range,
+                        actualCharacterRange: nil)
+                var rect = tv.layoutManager
+                    .boundingRect(
+                        forGlyphRange: glyphs,
+                        in: tv.textContainer)
+                rect.origin.x += tv.textContainerInset.left
+                    - tv.textContainer
+                        .lineFragmentPadding
+                rect.origin.y += tv.textContainerInset.top
+                let frame = CGRect(
+                    x: rect.minX
+                        + spec.rectInFace.minX,
+                    y: rect.minY
+                        + spec.rectInFace.minY,
+                    width: spec.rectInFace.width,
+                    height: spec.rectInFace.height)
+                let view: MdFaceOverlayView
+                if let old = overlayViews[key] {
+                    view = old
+                } else {
+                    view = MdFaceOverlayView()
+                    overlayViews[key] = view
+                    tv.addSubview(view)
+                }
+                view.configure(spec: spec)
+                view.onFaceTap = parent.onFaceTap
+                if view.frame != frame {
+                    view.frame = frame
+                }
+            }
         }
         func attach(to tv: UITextView,
                     parent: MdTextGroupView) {
@@ -531,6 +657,10 @@ struct MdTextGroupView: UIViewRepresentable {
         func detach() {
             storeSink?.cancel()
             storeSink = nil
+            for view in overlayViews.values {
+                view.removeFromSuperview()
+            }
+            overlayViews.removeAll()
             if let tv = textView,
                let g = mathTapRecognizer {
                 tv.removeGestureRecognizer(g)
@@ -574,4 +704,102 @@ struct MdTextGroupView: UIViewRepresentable {
         }
     }
 }
-/// 行内段序列：文本段聚成组，Image 段独立成图、
+
+/// 面 overlay 活视图（308 全型补齐）：超
+/// 宽面（代码/表格/公式）横滚容器认自然
+/// 宽栅格，动图认活帧 UIImageView。点按
+/// 转发面路由（横滚点含滚动偏移，与面内
+/// 几何账同坐标系）；纵向滚动不接管（方
+/// 向锁横向，外层滚动面承接纵拖）。
+final class MdFaceOverlayView: UIView {
+    var onFaceTap: ((Int, CGPoint) -> Void)?
+    private var faceIdx = -1
+    private var rectInFace: CGRect = .zero
+    private let scrollView = UIScrollView()
+    private let imageView = UIImageView()
+    private var animated = false
+    private var natural: CGSize = .zero
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        scrollView.showsHorizontalScrollIndicator =
+            false
+        scrollView.showsVerticalScrollIndicator =
+            false
+        scrollView.isDirectionalLockEnabled = true
+        scrollView.delaysContentTouches = false
+        scrollView.contentInset = .zero
+        scrollView.addSubview(imageView)
+        addSubview(scrollView)
+        let tap = UITapGestureRecognizer(
+            target: self,
+            action: #selector(handleTap(_:)))
+        tap.cancelsTouchesInView = true
+        addGestureRecognizer(tap)
+        isAccessibilityElement = false
+    }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    func configure(spec: MdSingleHost.Overlay) {
+        faceIdx = spec.faceIdx
+        rectInFace = spec.rectInFace
+        let changed = animated != spec.animated
+            || natural != spec.natural
+            || imageView.image !== spec.image
+        animated = spec.animated
+        natural = spec.natural
+        layer.cornerRadius = spec.animated
+            ? Radius.mdImage : T.mdFaceRadius
+        clipsToBounds = true
+        guard changed else { return }
+        if spec.animated {
+            scrollView.isScrollEnabled = false
+            imageView.image = spec.image
+            imageView.animationImages =
+                spec.image.images
+            imageView.animationDuration =
+                spec.image.duration
+            imageView.contentMode = .scaleAspectFit
+            imageView.startAnimating()
+        } else {
+            imageView.stopAnimating()
+            imageView.animationImages = nil
+            imageView.image = spec.image
+            imageView.contentMode = .scaleToFill
+            scrollView.isScrollEnabled = true
+        }
+        setNeedsLayout()
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        scrollView.frame = bounds
+        if animated {
+            imageView.frame = bounds
+            scrollView.contentSize = bounds.size
+        } else {
+            let keep = scrollView.contentOffset
+            imageView.frame = CGRect(
+                origin: .zero, size: natural)
+            scrollView.contentSize = natural
+            let maxX = max(
+                0, natural.width - bounds.width)
+            scrollView.contentOffset = CGPoint(
+                x: min(max(keep.x, 0), maxX), y: 0)
+        }
+    }
+    @objc private func handleTap(
+        _ g: UITapGestureRecognizer) {
+        guard faceIdx >= 0 else { return }
+        var p = g.location(in: self)
+        if !animated {
+            p.x += scrollView.contentOffset.x
+            p.y += scrollView.contentOffset.y
+        }
+        // 转顶层面坐标系（嵌套面 overlay 原
+        // 点入账，面路由递归折算）。
+        onFaceTap?(faceIdx, CGPoint(
+            x: rectInFace.minX + p.x,
+            y: rectInFace.minY + p.y))
+    }
+}

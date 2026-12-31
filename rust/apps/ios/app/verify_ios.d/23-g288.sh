@@ -8,7 +8,7 @@ def strip(p):
 vc = strip("MomentEditorViewContent.swift") + strip("MomentEditorHotZone.swift")
 hp = strip("MomentHomePerf.swift")
 mf = strip("MomentMdFace.swift")
-mb = strip("MomentMdBlockViews.swift")
+mb = strip("MomentMdSingleHost.swift")  # 308 B 件整替：mdBody 分桶认编译
 checks = {
   "arm_at_scroll_point": 'noteActivity(' in vc
       and '"editor-scroll"' in vc
@@ -41,7 +41,6 @@ checks = {
       and '"atomHit"' in mf
       and "addStamp(" in mf and "stamp()" in mf
       and '"mdBody-\\(k)"' in mb
-      and '"mdBody-Divider"' in mb
       and "atomMeasureMs=" in hp
       and "atomDrawN=" in hp
       and "atomHitN=" in hp

@@ -19,7 +19,7 @@ def seg(src, start, end=None):
         return ""
     b = src.find(end, a) if end else len(src)
     return src[a:b if b > a else len(src)]
-md = code("MomentMdBlockViews.swift")
+md = code("MomentMdSingleHost.swift") + code("MomentMdSingleHostPieces.swift") + code("MomentSingleHostFace.swift")  # 308 B 件整替合读
 decor = code("MomentEditorRunDecor.swift")
 row = code("MomentEditorBlockRow.swift")
 vc = code("MomentEditorViewContent.swift")
@@ -36,7 +36,7 @@ pdf = code("MomentExportPdf.swift") \
     + code("MomentExportPdfDrawFlow.swift")
 layout = code("MomentEditorRunLayout.swift")
 quote = seg(md, 'case "Quote":', 'case "Callout":')
-callout = seg(md, "struct MdCalloutView:")
+callout = seg(md, "static func calloutPiece")
 err = seg(card, "private var errorCard",
           "private var inputPill")
 inp = seg(card, "private var inputPill",
@@ -58,14 +58,13 @@ checks = {
   "fill_right_edge": face_w(360, 180, True) - 360 == 0
       and face_w(360, 180, False) - 180 == 0
       and face_w(640, 200, True) - 640 == 0,
+  # 308 B 件整替改判：填栏认 fillWidth: ctx.wide（双栏填、单列收宽）。
   "quote_fill_double_only":
-      "maxWidth: wideTop" in quote
-      and "? .infinity : nil" in quote
-      and ".frame(maxWidth: .infinity" not in quote,
+      "fillWidth: fill" in quote
+      and "fillWidth: true" not in quote,
   "callout_fill_double_only":
-      "fillColumn: wideTop" in md
-      and "maxWidth: fillColumn" in callout
-      and "? .infinity : nil" in callout,
+      "fillWidth: topLevel && ctx.wide" in callout
+      and "fillWidth: true" not in callout,
   "run_face_fill_double_only":
       "face.kind == .quote" in decor
       and "face.kind == .callout" in decor
@@ -132,8 +131,8 @@ checks = {
   "math_width_rebuild":
       "lastMathWidth" in carrier
       and 'via: "width"' in carrier
-      and "textWidth: w" in mdv
-      and "cellTextW" in md,
+      and "mathRebuild" in carrier
+      and "cellRects" in md,
 }
 bad = [k for k, v in checks.items() if not v]
 print(",".join(bad))

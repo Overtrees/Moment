@@ -19,15 +19,15 @@ perf = code("MomentHomePerf.swift")
 block = code("MomentEditorBlockRow.swift")
 runr = code("MomentEditorRunRow.swift")
 mdprev = code("MomentMdPreviewView.swift")
-mathv = code("MomentMathViews.swift")
-mdblock = code("MomentMdBlockViews.swift")
+mathv = code("MomentMdSingleHost.swift")  # 308 B 件整替
+mdblock = code("MomentMdSingleHostPieces.swift")
 hot = code("MomentEditorHotZone.swift")
 vctx = code("MomentEditorViewContent.swift")
 scoped = {
     "MomentEditorBlockRow.swift": block,
     "MomentMdPreviewView.swift": mdprev,
-    "MomentMathViews.swift": mathv,
-    "MomentMdBlockViews.swift": mdblock,
+    "MomentMdSingleHost.swift": mathv,
+    "MomentMdSingleHostPieces.swift": mdblock,
     "MomentEditorHotZone.swift": hot,
     "MomentEditorViewContent.swift": vctx,
 }
@@ -44,8 +44,7 @@ buckets = (
     "geoTransform-blockSize", "geoTransform-blockPos",
     "geoTransform-runSize", "geoTransform-runPos",
     "geoTransform-faceSize", "geoTransform-facePos",
-    "geoTransform-mdSub", "geoTransform-mdBox",
-    "geoTransform-mathFace", "geoTransform-tableCell",
+    "geoTransform-mdBox",  # 308 B 件整替：mdSub/mathFace/tableCell 子桶随逐子块子树退役
     "geoTransform-hotZone", "geoTransform-settle",
 )
 
@@ -68,7 +67,7 @@ eval_ok = still["geoTransformN"] == observers \
 eval_neg = still["geoCbN"] != still["geoTransformN"]
 
 # ── 行为模型：子桶汇总+顶层求和+长帧占比 ──
-sub = {"geoTransform-mdSub": (1.20, 40),
+sub = {"geoTransform-mdBox": (1.20, 40),
        "geoTransform-blockPos": (0.30, 17),
        "geoTransform-hotZone": (0.02, 1)}
 tot_ms = sum(v[0] for v in sub.values())
@@ -87,7 +86,7 @@ def top_ms(b):
     return sum(v for k, v in b.items()
                if v > 0.05 and k not in nested
                and k not in bg)
-frame = {"geoTransform-mdSub": 0.80,
+frame = {"geoTransform-mdBox": 0.80,
          "geoTransform-blockPos": 0.20,
          "geoTransform-hotZone": 0.01,
          "mdPreviewMat": 6.0,
@@ -141,7 +140,7 @@ all_src = dict(scoped)
 all_src["MomentEditorRunRow.swift"] = runr
 bucket_ok = bucket_detector(all_src)
 bucket_neg = not bucket_detector(
-    {k: v.replace("geoTransform-mdSub",
+    {k: v.replace("geoTransform-mdBox",
                   "geoTransform-mdX")
      for k, v in all_src.items()})
 wrap_ok = all(wrap_detector(s)
@@ -149,7 +148,7 @@ wrap_ok = all(wrap_detector(s)
 wrap_neg = not wrap_detector(
     mdprev.replace(
         'ScrollPerfBuckets.geoTransform(\n'
-        '                            "geoTransform-mdSub") {',
+        '                "geoTransform-mdBox") {',
         "(", 1))
 disp_ok = all(dispatch_detector(s)
               for s in scoped.values())
@@ -219,7 +218,6 @@ checks = [
     # action 侧既有账不动（geoCb/geoDispatch
     # 写者与计数点保留，零派发变化）
     '"geoDispatch"' in block
-    and 'countAlways("geoCbMdSub")' in mdprev
     and 'countAlways("geoCbMdBox")' in mdprev
     and '"geoCbFace"' in block,
     # 单文件 ≤1000（改动面）
@@ -229,8 +227,8 @@ checks = [
             "MomentEditorBlockRow.swift",
             "MomentEditorRunRow.swift",
             "MomentMdPreviewView.swift",
-            "MomentMathViews.swift",
-            "MomentMdBlockViews.swift",
+            "MomentMdSingleHost.swift",
+            "MomentMdSingleHostPieces.swift",
             "MomentEditorHotZone.swift",
             "MomentEditorViewContent.swift")),
 ]

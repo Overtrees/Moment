@@ -84,36 +84,14 @@ final class BlockState: ObservableObject, Identifiable {
     var faceH: CGFloat = 0
     var faceRadius: CGFloat = -2
     /// MD 预览墨迹界（预览坐标系，非 Published
-    /// 量测面）：拾起框留白归一的墨迹界——子块
-    /// 墨迹并集（MdPreviewView 单点入账：无面
-    /// 型 heading/rich/list 经 fitWidth 随文本
-    /// 收宽、math 认居中面帧、divider 认线本
-    /// 体，体检线3 A6；旧账以子块满宽帧 maxX
-    /// 入账，满宽型框满宽罩面）。未回报判据：
-    /// mdContentW == 0。
+    /// 量测面）：拾起框留白归一的墨迹界——单
+    /// 宿主编译 inkWidth × 整盒高单帧
+    /// （MdPreviewView 单点入账，308）。未回
+    /// 报判据：mdContentW == 0。
     var mdContentMinX: CGFloat = 0
     var mdContentMinY: CGFloat = 0
     var mdContentW: CGFloat = 0
     var mdContentH: CGFloat = 0
-    /// 公式面帧账（mdPreview 坐标系，键 =
-    /// tex+源起点）：MdMathView 面本体几何回
-    /// 写，MdPreviewView 入账时以面帧替满宽
-    /// 居中帧。非 Published 量测面。
-    @Published var mdMathFaceFrames:
-        [String: CGRect] = [:]
-    /// 表格 cell 帧账（mdPreview 坐标系，键 =
-    /// cell 序位行主序）：MdTableCellView 几何
-    /// 回写，块级点按按 cell 帧定 cell（线 X
-    /// 项5）。量测面、非 Published（只在点按
-    /// 时读）。
-    var mdTableCellFrames: [Int: CGRect] = [:]
-    /// 预览子块帧账（mdPreview 坐标系，键 =
-    /// 顶层子块序位）+ 预览盒窗原点：MdPreview-
-    /// View FrameStore 几何回写（与 cell 帧同
-    /// 形），模拟器景按产品几何算点按目标
-    /// （代码面 SwiftUI Text 无 UIKit 承载可
-    /// 寻）。量测面、非 Published。
-    var mdPreviewSubFrames: [Int: CGRect] = [:]
     /// 预览盒宿主视图（弱引用，A 案删几何
     /// 回调群）：窗原点点按/景读时现 convert，
     /// 不再 onGeometryChange 逐帧回写。
