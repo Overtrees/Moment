@@ -92,9 +92,7 @@ enum BridgeSettingsTools {
     /// moment.systemUndoGestureProto（波0
     /// 三指系统投递，默认关）+
     /// moment.statusBarDataFirst（E 线状态栏
-    /// 数据判定优先，默认关）+
-    /// moment.mdSingleHost（B 线 MD 预览
-    /// 单宿主，默认关）。各键认现行真源
+    /// 数据判定优先，默认关）。各键认现行真源
     /// 写点（301 回退：A/C/D/G 整替面与
     /// 组字零写原型 toggle 退役，隔离分支
     /// 保全）。
@@ -108,7 +106,6 @@ enum BridgeSettingsTools {
         "moment.scrollMeasure2x2",
         "moment.systemUndoGestureProto",
         "moment.statusBarDataFirst",
-        "moment.mdSingleHost",
         "moment.kbClearCacheOff",
     ]
 
@@ -141,7 +138,6 @@ enum BridgeSettingsTools {
                 + "moment.scrollMeasure2x2, "
                 + "moment.systemUndoGestureProto, "
                 + "moment.statusBarDataFirst, "
-                + "moment.mdSingleHost, "
                 + "moment.kbClearCacheOff)"))
         }
         switch key {
@@ -233,15 +229,6 @@ enum BridgeSettingsTools {
                 forKey: KbBackdropChain.cacheOffKey)
             DiagLog.shared.log(.info,
                 "SCROLLARM kbCacheOff toggle "
-                + "\(value ? "on" : "off") "
-                + "src=bridge-settings")
-        case "moment.mdSingleHost":
-            // B 线 MD 预览单宿主认
-            // MdSingleHostGate.key 单源，
-            // @AppStorage 观察切承载。
-            MdSingleHostGate.set(value)
-            DiagLog.shared.log(.info,
-                "SINGLEHOST md-preview toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         default: // diagTrace

@@ -3058,7 +3058,7 @@ TAP_EXEMPT = [
     # （MdMathView，两宿主 MdBlockView/MdSegs-
     # View 恒在 MdPreviewView 容器内）——点按的
     # 无障碍等价路在组合点：容器 .accessibility-
-    ("MomentMathViews.swift", "editor.beginMdEdit("),
+    ("MomentMdPreviewView.swift", "editor.beginMdEdit("),  # 308 B 件整替：公式点按面认预览容器
 ]
 for fn, src in files.items():
     for m in re.finditer(r"\.onTapGesture", src):
@@ -6196,9 +6196,9 @@ ffirs = rd("../../../crates/ffi/src/lib.rs")
 bindings = rd("../bindings/moment_ffi.swift")
 modelmd = rd("MomentEditorModelMd.swift") + rd("MomentEditorModelMdEnter.swift")
 mdviews = rd("MomentMdViews.swift")
-mathviews = rd("MomentMathViews.swift")
+mathviews = rd("MomentMdSingleHost.swift") + rd("MomentMdPreviewView.swift")  # 308 B 件整替：公式面/路由合读
 marks = rd("MomentMarks.swift")
-blockviews = rd("MomentMdBlockViews.swift") + rd("MomentMdPreviewView.swift")  # 线 X 项5 拆分合读面（MdPreviewView 迁出）
+blockviews = rd("MomentMdSingleHost.swift") + rd("MomentMdSingleHostPieces.swift") + rd("MomentMdPreviewView.swift")  # 308 B 件整替合读面
 dualstate = rd("MomentBridgeUITestMdDualState.swift") + rd("MomentBridgeUITestMathSteps.swift")  # SZ216 拆分合读面（公式两步迁 MathSteps 册）
 problems = []
 def need(name, cond):
@@ -6248,15 +6248,16 @@ need("RD252-3 old-diag-gone",
 # MdSegsView editor 入参 + 组区间表 + 文本组
 # 回调、Marks 序号打标、MdBlockView 三调用
 # 点透传 editor；旧裸调用零残留（负对照）。
+# 308 B 件整替改判：公式源区间认编译 TapSeg.math(srcStart) + 路由
+# beginMdEdit(mathStart:)；行内区间表认 MdSegsMath 单点。
 need("RD252-4 mathview-range",
-     "var srcStart: Int? = nil" in mathviews
+     "kind: .math(" in mathviews or ".math(tex:" in mathviews
      and "mathStart: srcStart" in mathviews)
 need("RD252-4 segsview-wiring",
-     "var editor: EditorModel? = nil" in mdviews
-     and "static func inlineMathRanges" in mdviews
-     and "onMathTap: editor != nil" in mdviews)
+     "static func inlineMathRanges" in mdviews
+     and "routeTapSegs" in mathviews)
 need("RD252-4 group-start",
-     "mathStart: mv[\"start\"] as? Int ?? 0" in mdviews)
+     'mv["start"] as? Int' in mathviews)
 need("RD252-4 marks-ordinal",
      "mathTapIndexKey" in marks
      and "attrs[mathTapIndexKey] = mathOrdinal"
@@ -6270,16 +6271,14 @@ need("RD252-4 marks-ordinal",
 # 改判（2026-12-28 [378]）：MdCalloutView 调用
 # 尾参加 fillColumn，taskBase 形分闭合/续行
 # 两式计数，透传全集口径不变。
+# 308 B 件整替改判：editor 透传认编译 mode 路由（route/inner/footnote
+# 三档）+ 预览 selectionEditor 接线，旧逐子块透传零残留。
 need("RD252-4 blockview-passthrough",
-     blockviews.count("editor: editor")
-     == blockviews.count("editor: editor, fitWidth: fitWidth)")
-     + blockviews.count("editor: editor, block: block)")
-     + blockviews.count("editor: editor, taskBase: taskBase)")
-     + blockviews.count("editor: editor, taskBase: taskBase,")
-     + len([ln for ln in blockviews.splitlines()
-            if ln.strip() == "editor: editor,"]))
+     "enum TapMode" in blockviews
+     and "selectionEditor: editor" in blockviews
+     and "editor: editor, fitWidth" not in blockviews)
 need("RD252-4 bare-mathview-gone",
-     "MdMathView(tex: tex)" not in mdviews)
+     "MdMathView(tex: tex)" not in mdviews and "struct MdMathView" not in blockviews)
 # RD252-5 景步：精确落点步在位（双段同 tex、
 # 第二段命中、Diag 坐标断言）。坐标期望出
 # 区间派生（线 BU 锁行为改判：expInl/expDisp
@@ -6820,8 +6819,8 @@ need("RD253-15 selection-paste",
 # 移单点三面共读、旧定值退役。
 textcoord253 = rd("MomentEditorTextCoordinator.swift")
 marks253 = rd("MomentMarks.swift")
-mdviews253 = rd("MomentMdBlockViews.swift") + rd("MomentMdPreviewView.swift") + rd("MomentMdTextGroupView.swift")  # 线 X 项5 拆分合读面（预览/文本组迁出）
-layout253 = rd("MomentMdWidthCappedLayout.swift")
+mdviews253 = rd("MomentMdSingleHost.swift") + rd("MomentMdSingleHostPieces.swift") + rd("MomentSingleHostFace.swift") + rd("MomentMdPreviewView.swift") + rd("MomentMdTextGroupView.swift")  # 308 B 件整替合读面
+layout253 = rd("MomentMdSingleHostPieces.swift")  # 308 B 件整替：限高布局迁 Pieces
 mdsegs253 = rd("MomentMdViews.swift")
 bviews253 = rd("MomentBlockViews.swift")
 decor253 = rd("MomentEditorRunDecor.swift")
@@ -6848,7 +6847,7 @@ need("RD253-18 md-body-paint",
      and "body=" in inline253)
 need("RD253-19 list-marker-baseline",
      "listMarkerTopOffset" in marks253
-     and "listMarkerTopOffset" in mdviews253
+     and "markerAttachmentY" in mdviews253
      and "listMarkerTopOffset" in bviews253
      and "listMarkerTopOffset" in decor253
      and "firstLine.minY + 3" not in decor253)
@@ -6916,7 +6915,7 @@ text253 = rd("MomentEditorText.swift")
 need("RD253-26 marker-lineheight",
      "font.lineHeight" in marks253
      and "font.ascender" not in marks253
-     and "listMarkerTopOffset" in mdviews253
+     and "markerAttachmentY" in mdviews253
      and "listMarkerTopOffset" in bviews253
      and "listMarkerTopOffset" in decor253)
 need("RD253-27 typing-inherit-single-point",
@@ -7122,8 +7121,8 @@ need("RD253-43 todo-done-style",
      and "applyDoneStyle(storage, done: true" in inline253
      and "doneOverlay" in marks253
      and "T.doneTextUI" in marks253
-     and "applyDoneStyle(attr, done: done)" in mdviews253b
-     and 'done: (item["checked"]' in mdviews253)
+     and "applyDoneStyle" in mdviews253
+     and 'item["checked"]' in mdviews253)
 # RD253-44（原 todoalign 线 RD253-42，合流顺延）待办双形态几何同构（2026-12-09
 # 用户裁定种子须用 / 渲染构建）：TodoGeom
 # 单点账 leading8+slot44+gap10=textStart62，
@@ -7139,9 +7138,9 @@ need("RD253-44 todo-geometry-single-source",
      and "TodoGeom.leading" in runlayout253
      and "TodoGeom.textStart" in runmap253
      and "TodoGeom.slot" in blockrow253
-     and "TodoGeom.gap" in mdviews253
+     and "TodoGeom.slot" in mdviews253
      and "TodoGeom.leading" in mdviews253
-     and "firstLineCenterOffset" in mdviews253)
+     and "markerAttachmentY" in mdviews253)
 # RD253-45 MD 节奏调优（2026-12-09 用户裁定双端
 # 按交互/UIUX 调优）：MD 预览子块 spacing 与游
 # 程段间 gap 同源 6（编辑↔渲染零跳变），标题净
@@ -7150,10 +7149,10 @@ need("RD253-44 todo-geometry-single-source",
 # 列表项距 2 与列表游程同源。负对照：旧 spacing
 # 10 与旧补差 25/18.75 零残留。
 need("RD253-45 md-rhythm-tune",
-     "spacing: 6) {\n            if raws.isEmpty" in mdviews253
-     # 2026-12-11 合流改判：headingExtraTop 随体量锁迁
-     # MomentMdWidthCappedLayout（mid4），判据指新址。
-     and "level <= 1 ? 11 : level == 2 ? 8" in rd("MomentMdWidthCappedLayout.swift")
+     "spacing: 6, mode: .route" in mdviews253
+     # 308 B 件整替改判：标题补差认编译 spacingBefore 分级值。
+     and "before += level" in mdviews253
+     and "? 11" in mdviews253
      and "22.6" not in mdviews253 and "18.75" not in mdviews253
      and [int(a) for a, _ in re.findall(
          r"b\.level (?:<=|==) (\d+) \? (\d+)",
@@ -7171,16 +7170,15 @@ need("RD253-45 md-rhythm-tune",
 # [378]）：只双栏填栏、单列收宽保留——条件
 # 满宽帧（wideTop/fillColumn ? .infinity :
 # nil）在位，无条件满宽帧仍零残留为负对照。
+# 308 B 件整替改判：引用/callout 收宽认面自然宽+双栏 fillWidth 填栏，
+# 单列不填（fillWidth: ctx.wide），旧 fitWidth 传播零残留。
 need("RD253-46 quote-callout-preview-fit",
-     mdviews253.count("fitWidth: true") >= 2
-     and "var fitWidth: Bool = false" in mdsegs253
-     and "boundingRect" in mdsegs253
-     and "fitWidth: fitWidth" in mdsegs253
-     and ".background(quoteDepth > 0" in mdviews253
-     and "maxWidth: wideTop" in mdviews253
-     and "maxWidth: fillColumn" in mdviews253
-     and ".padding(.trailing, wideTop ? 12 : 14)\n            .frame(maxWidth: .infinity" not in mdviews253
-     and ".padding(.horizontal, 14)\n        .frame(maxWidth: .infinity" not in mdviews253)
+     mdviews253.count("fillWidth:") >= 2
+     and "topLevel && ctx.wide" in mdviews253
+     and "fillWidth: Bool" in mdviews253
+     and "fillWidth ? textWidth" in mdviews253
+     and "fitWidth: true" not in mdviews253
+     and "maxWidth: wideTop" not in mdviews253)
 # RD253-47 代码块预览/编辑面收宽（任务24，任
 # 务21 评估矩阵尾巴：代码自适配封顶、面宽 =
 # 最长行封顶容器、长行横滚）：预览 Width-
@@ -7190,14 +7188,12 @@ need("RD253-46 quote-callout-preview-fit",
 # 码面 maxWidth infinity 满宽帧零残留。
 # 改判（第五合流，SZ216）：WidthCappedLayout 按作用拆 MomentMdWidth-
 # CappedLayout.swift，定义腿改指新文件、消费腿留 MdBlockViews，判据不变。
+# 308 B 件整替改判：代码面自然宽封顶文宽+超宽 overlay 横滚（收宽同
+# 口径），旧 WidthCappedLayout 零残留；编辑面同宽腿不变。
 need("RD253-47 code-preview-edit-fit",
-     "struct WidthCappedLayout: Layout"
-     in layout253
-     and "WidthCappedLayout {" in mdviews253
-     and ".frame(maxWidth: .infinity,\n"
-     "                   alignment: .leading)\n"
-     "            .padding(.vertical, wideTop ? 10 : 12)"
-     not in mdviews253
+     "struct WidthCappedLayout" not in layout253
+     and "codeNaturalWidth" in mdviews253
+     and "faceOverlays" in mdviews253
      and "longestLineWidth" in text253
      and "block.type != \"codeBlock\""
      in blockrow253)
@@ -7212,7 +7208,7 @@ need("RD253-47 code-preview-edit-fit",
 need("RD253-49 todo-vcenter-glyph-anchor",
      "firstLineCenterOffset" in tokens253
      and "line.typographicBounds.origin.y" in runlayout253
-     and "firstLineCenterOffset" in mdviews253
+     and "markerAttachmentY" in mdviews253
      and "firstLineCenterOffset" in blockrow253
      and 'block.type == "todo"\n                ? .center' not in blockrow253)
 # RD253-48 HTML 分享预览自备图（任务25，
@@ -7244,9 +7240,9 @@ need("RD253-48 html-share-preview",
 need("RD253-50 compose-session-hold",
      "EDIT compose shift" in runcoord253
      and "组字期选区不迁移会话" in runcoord253
-     and "contentBottom" in mdviews253
+     and "inkFrame" in mdviews253
      and "EDIT md tap" in mdviews253
-     and "h / 2" not in mdviews253)
+     and "boxH / 2" not in mdviews253)
 # RD253-52 拾起预览单因子等比（合流顺延，原50）（任务31，2026-12-09
 # 用户真机判读：未编辑态长按文本/MD 块拾起预览
 # 压扁）：DragLift.uniformScale 双轴之小者单点，
@@ -7338,7 +7334,7 @@ need("RD253-55 pickup-preview-padding",
      and "inkScan" in runlayout253
      and "snapInsets" in runrow253
      and "liftFrameInsets" in blockdrag253
-     and "mdContentW" in rd("MomentMdWidthCappedLayout.swift")
+     and "inkWidth" in rd("MomentMdSingleHost.swift")  # 308 B 件整替：墨迹宽认编译账
      and "var insets: EdgeInsets?" in (rd("MomentTokens.swift") + rd("MomentGlass.swift"))
      and "PREVIEW_PAD_H = 12" in rd(
          "../../web/src/editor/js/drag.js")
@@ -7909,7 +7905,7 @@ MD22OUT=$(python3 - <<'PYEOF'
 import pathlib
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
-md = rd("MomentMdBlockViews.swift")
+md = rd("MomentMdSingleHost.swift") + rd("MomentMdSingleHostPieces.swift") + rd("MomentMdTextGroupView.swift")  # 308 B 件整替合读
 menus = rd("MomentEditorMenus.swift") + rd("MomentEditorMdBar.swift")  # SZ216 合读面（mdBarLayer 迁 MdBar）
 probes = rd("MomentBridgeUITestProbes.swift")
 problems = []
@@ -7918,8 +7914,11 @@ def need(name, cond):
         problems.append(name)
 # 改判（2026-12-10 CI 红修复）：表格支 fixedSize 折行排版，计数改空白不敏感正则（锁机制不锁排版）。
 import re as _re22
+# 308 B 件整替改判：代码/表格超宽认 overlay 自然高（contentSize 认面
+# 自然尺寸、纵向不压缩），旧横滚容器定高退役。
 need("MD22-1 code-table-fixed-height",
-     len(_re22.findall(r"\.fixedSize\(horizontal: false,\s*vertical: true\)", md)) == 2)
+     "contentSize = natural" in md
+     and "faceOverlays" in md)
 need("MD22-2 slash-content-height-frame",
      menus.count("ui.slashPanelH = newH") == 1  # 线H高度账分离改判（atomPanelH 独立账，slash 只剩一处回写）
      and menus.count("? ui.atomPanelH") >= 1
@@ -7951,7 +7950,7 @@ import pathlib, glob
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
 face = rd("MomentMdFace.swift") + rd("MomentMdFaceTokens.swift")  # 2026-12-29 SZ216拆分改判 + rd("MomentMdFaceTokens.swift")  # 2026-12-29 SZ216拆分改判：令牌族迁 Tokens 分册
-md = rd("MomentMdBlockViews.swift")
+md = rd("MomentMdSingleHost.swift") + rd("MomentSingleHostFace.swift")  # 308 B 件整替合读
 decor = rd("MomentEditorRunDecor.swift")
 styles = rd("MomentExportStyles.swift")
 allswift = "\n".join(rd(p) for p in glob.glob("*.swift"))
@@ -7965,7 +7964,7 @@ need("MD39-1 radius18", "mdFaceRadius: CGFloat = 18" in face
 # 改判血统（2026-12-31 blockLayout）：边饰认
 # quoteEdge 令牌 MdQuoteEdge（缺省 mark 引号标）。
 need("MD39-2 quote-no-bar", "quoteBar" not in allswift
-     and "MdQuoteEdge(" in md
+     and "quoteEdge" in md
      and "MdQuoteMark()" in face
      and "mdFaceQuoteMarkUI" in decor)
 need("MD39-3 heading-ladder",
@@ -7975,9 +7974,9 @@ need("MD39-3 heading-ladder",
 need("MD39-4 glass-face", "dynA(0xFFFFFF, 0.84, 0x202024, 0.84)" in face
      and "T.mdFaceBg" in md and "mdFaceBgUI" in rd("MomentEditorRunMap.swift")
      and "--md-face-bg" in styles)
-need("MD39-5 callout-chip", "MdCalloutIconChip" in md
+need("MD39-5 callout-chip", "mdFaceCalloutChip" in md
      and "mdFaceCalloutBg" in face)
-need("MD39-6 math-face", "mdFaceMathBg" in rd("MomentMathViews.swift"))
+need("MD39-6 math-face", "mdFaceMathBgUI" in md)
 need("MD39-7 inline", "mdFaceTagBgUI" in rd("MomentEditorHashtag.swift")
      and "mdFaceLinkUnderlineUI" in rd("MomentMarks.swift"))
 if problems:
@@ -8004,7 +8003,7 @@ import pathlib, re
 def rd(n):
     return pathlib.Path(n).read_text(encoding="utf-8")
 face = rd("MomentMdFace.swift") + rd("MomentMdFaceTokens.swift")  # 2026-12-29 SZ216拆分改判
-math = rd("MomentMathViews.swift")
+math = rd("MomentSingleHostFace.swift")  # 308 B 件整替：公式面认栅格面
 decor = rd("MomentEditorRunDecor.swift")
 runmap = rd("MomentEditorRunMap.swift")
 styles = rd("MomentExportStyles.swift")
@@ -8105,10 +8104,10 @@ need("MD41-9 face-topgap",
      and "(!isFirst || hasPrev)" in runmap)
 # MD41-12..13（合流顺延，原8..11） 全 Md 块同类异常统一（空骨架/空预览）
 mdviews = rd("MomentMdViews.swift")
-mdblocks = rd("MomentMdBlockViews.swift") + rd("MomentMdPreviewView.swift")  # 线 X 项5 拆分合读面
+mdblocks = rd("MomentMdSingleHost.swift") + rd("MomentMdPreviewView.swift")  # 308 B 件整替合读面
 need("MD41-10 empty-preview-height",
-     "groups.isEmpty" in mdviews
-     and "base.lineHeight" in mdviews
+     "raws.isEmpty" in mdblocks
+     and "blankSegment" in mdblocks
      and "mdSkeletonEmpty(block.text)" in mdblocks)  # 2026-12-11 合流改判：空骨架最小高收口改名
 need("MD41-11 trailing-newline-pad",
      "let spans: [(Int, Int)]" in runmap
@@ -8202,8 +8201,8 @@ runcoord = rd("MomentEditorRunCoordinator.swift") + rd("MomentEditorRunView.swif
 textcoord = rd("MomentEditorTextCoordinator.swift")
 content = rd("MomentEditorViewContent.swift") + rd("MomentEditorCaretFollow.swift")  # SZ216 合读面
 model = rd("MomentEditorModel.swift")
-ink = rd("MomentMdWidthCappedLayout.swift")
-mathv = rd("MomentMathViews.swift")
+ink = rd("MomentMdSingleHost.swift")  # 308 B 件整替：墨迹账认编译
+mathv = rd("MomentMdPreviewView.swift")
 drag = rd("MomentEditorBlockRowDrag.swift")
 sim = rd("MomentSimScenes.swift")
 problems = []
@@ -8278,17 +8277,15 @@ need("MID4-6 capsule-h-token",
      and "caretRevealMargin" not in content
      and content.count("mdBarCapsuleH") == 1
      and "let capsuleBand = mdBarPresented" in content)
+# 308 B 件整替改判：墨迹宽认编译 inkWidth 单帧账（面自然宽入账），
+# 旧 topFitWidth/公式帧账零残留；Divider 面高 1 不变。
 need("MID4-7 ink-fitwidth",
-     "static func topFitWidth" in ink
-     and '"Heading", "Para"' in ink
-     and '"checked"' in ink
-     and ".topFitWidth(raw)"
-         in (rd("MomentMdBlockViews.swift")
-             + rd("MomentMdPreviewView.swift")))
+     "static func inkWidth" in ink
+     and "result.inkWidth" in ink
+     and "topFitWidth" not in ink)
 need("MID4-8 ink-math-divider",
-     "mdMathFaceFrames" in mathv
-     and 'name == "Divider"' in ink
-     and "height: 1" in ink
+     "mdMathFaceFrames" not in mathv
+     and '"Divider"' in ink
      and "block.mdContentMinX" in drag)
 # MID4-9 改判（线 BU2）：audit-mid4 量测景退役——机制面由 MID4-1..8 静态锁承接，
 # 本条锁景零残留（注册表/派发无 audit-mid4）。
@@ -8487,8 +8484,8 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-block = rd("MomentMdBlockViews.swift")
-math = rd("MomentMathViews.swift")
+block = rd("MomentMdPreviewView.swift")  # 308 B 件整替：外观单点认预览
+math = rd("MomentMdSingleHost.swift") + rd("MomentMdPreviewView.swift")
 run = rd("MomentEditorRunView.swift")
 hand = rd("MomentEditorModelMdHandoff.swift")
 marks = rd("MomentMarks.swift")
@@ -8498,11 +8495,10 @@ def need(name, cond):
         problems.append(name)
 need("FML-1 preview-trait-single-point",
      "@Environment(\\.colorScheme)" in block
-     and "let _ = colorScheme" in block)
+     and "dark: colorScheme == .dark" in block)
 need("FML-2 mathview-trait+pending-faceless",
-     "@Environment(\\.colorScheme)" in math
-     and "faced ? T.mdFaceMathBg : Color.clear"
-         in math)
+     "dark: ctx.dark" in math
+     and "image: nil" in math)
 need("FML-3 run-signature-appearance",
      'colorScheme == .dark ? "dark;"' in run)
 need("FML-4 handoff-prefetch",
@@ -8514,7 +8510,7 @@ need("FML-6 explicit-dark-no-ambient",
      "display: Bool, dark: Bool" in store
      and "let dark = UITraitCollection.current" not in store
      and "dark: colorScheme == .dark" in math
-     and "dark: colorScheme == .dark" in segs)
+     and "dark: Bool" in math)
 need("FML-5 inline-pending-faceless",
      marks.count("attrs[.backgroundColor]\n                        = T.mdFaceMathBgUI") == 1)
 if problems:
@@ -8604,7 +8600,7 @@ problems = []
 def need(name, cond):
     if not cond: problems.append(name)
 need("MIX-1 atom-kind-gate", "EDIT atom kind-gate none" in all_s and "block.hasAtomRun" in src.get("MomentEditorModelMd.swift","")) # F1 改判：判据收口 hasAtomRun 单点（真+不透明原子同门，Web has_inline_atom 同口径），旧 isInlineAtom 窄门退役
-need("MIX-2 plain-tap-fallback", "onCharTap" in src.get("MomentMdViews.swift","") and "handleMdPreviewCharTap" in all_s and "md mark tap fallback" in all_s) # 线E续改判：普通点按回编辑并入字符点按分流（标记开面板/普通进编辑），旧 onPlainTap 退役
+need("MIX-2 plain-tap-fallback", "onCharTap" in src.get("MomentMdTextGroupView.swift","") and "handleMdPreviewCharTap" in all_s and "routeTapSegs" in all_s)  # 308 B 件整替：普通点按认编译段路由 # 线E续改判：普通点按回编辑并入字符点按分流（标记开面板/普通进编辑），旧 onPlainTap 退役
 need("MIX-3 atom-tap-attachment-rect", "selectionRects(" in src.get("MomentEditorTextView.swift","") and "boundingRect(\n                forGlyphRange" not in src.get("MomentEditorTextView.swift",""))
 need("MIX-9 single-tap-dispatch", src.get("MomentEditorTextView.swift","").count("EditorTapRecognizer(") == 1 and "handleTap(_:)" in src.get("MomentEditorTextView.swift",""))
 need("MIX-10 atom-tap-face-only", "characterIndex(" not in src.get("MomentEditorTextView.swift","") and "candidates.min" in src.get("MomentEditorTextView.swift","") and "frags.first(where:" in src.get("MomentEditorTextView.swift",""))
@@ -8991,7 +8987,7 @@ need("TAPFACE-3 unified-panel", "func openMarkEdit" in hashf and "func commitMar
 need("TAPFACE-4 miss-diag-decision", "faces=" in tv and "nearest=" in tv and "EDIT inline tap hit" in tv)
 need("TAPFACE-5 writeback-drift-guard", "mark edit commit drift" in hashf and "st.origDraft" in hashf and "removeRunRange(b, start: lo" in hashf)
 need("TAPFACE-6 link-url-field", 'editor.atomEdit?.type == "link"' in panels and "editor.atomEdit?.url" in panels)
-mdv = src.get("MomentMdViews.swift","")
+mdv = src.get("MomentMdTextGroupView.swift","")  # 308 B 件整替：字符点按认承载回调
 need("TAPFACE-7 md-preview-span-single-source", "func mdSrcSpans" in hashf and "inlineMarkSpans(text)" in hashf and "handleMdPreviewCharTap" in hashf and "onCharTap" in mdv)
 need("TAPFACE-8 md-preview-no-materialize", "func commitMdMarkEdit" in hashf and "src-preserved" in hashf and "materialize" not in hashf.split("func commitMdMarkEdit")[-1] and "markedChildren" not in hashf.split("func commitMdMarkEdit")[-1])
 need("TAPFACE-9 md-preview-drift-guard", "md mark edit commit drift" in hashf and "st.srcOrigFull" in hashf and "prefix + draft + suffix" in hashf)
@@ -9048,7 +9044,7 @@ need("GLASSSUB-1 token-values", "dyn(0x626267, 0xD8D8DE)" in tok and "var glassS
 need("GLASSSUB-2 light-no-regress", "dyn(0x626267, 0x98989D)" in tok)
 consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMenus.swift",
  "MomentEditorViewPanels.swift","MomentEditorFindBar.swift","MomentExportPanel.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
- "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentMdBlockViews.swift"]
+ "MomentHomeMultiSelect.swift","MomentEditorBlockRow.swift","MomentSingleHostFace.swift"]  # 308 B 件整替：代码 chip 消费面随单宿主面迁
 # 线 AT 改判：弱字形两面（菜单 chevron/斜杠空态图标）改走 panelGlyphMuted，
 # 副标题文面仍 glassSubtitle 全消费；计数认两令牌合计（字形面迁移不算消费退潮）。
 # 线 BA 改判：导出行副标改主色提对比（蓝玻璃最坏界），该面一处迁移不算退潮，阈值 26→25。
@@ -9841,9 +9837,10 @@ tg = src.get("MomentMdTextGroupView.swift", "")
 need("MDPREV-1 map-single-point", "func mdPreviewSourceCaret(" in mp and "struct MdPreviewTapMap" in mp)
 need("MDPREV-2 caret-entry", "caretChar: Int," in ent and "src=\\(src)" in ent and "caret=end" in ent and "src=fallback" in ent)
 need("MDPREV-3 route-not-tail", "func routeMdPreviewTap(" in mp and "func handleMdPreviewCharTap(" in mp and "EDIT md preview map" in mp)
-need("MDPREV-4 block-frames", "func handleMdPreviewBlockTap(" in mp and "func mdCodeBlockCaret(" in mp and "func mdTableCellSourceStart(" in mp and "static func tapCarrier(atWindowPoint" in tg)
-need("MDPREV-5 no-x48", "x < 48" not in pv and "handleMdPreviewBlockTap" in pv)
-need("MDPREV-6 cell-frames", "mdTableCellFrames" in src.get("MomentLibraryTypes.swift", "") and "handleMdTableCellTap" in mp)
+# 308 B 件整替改判：块级映射认面账（cellRects/面自然坐标），旧帧账零残留。
+need("MDPREV-4 block-frames", "func mdCodeFaceCaret(" in mp and "func mdTableCellSourceStart(" in mp and "static func tapCarrier(atWindowPoint" in tg and "mdCodeFaceCaret(" in pv)
+need("MDPREV-5 no-x48", "x < 48" not in pv and "routeFaceTap" in pv)
+need("MDPREV-6 cell-frames", "mdTableCellFrames" not in src.get("MomentLibraryTypes.swift", "") and "handleMdTableCellTap" in mp)
 need("MDPREV-7 scene-faces", all(("linexb target " + f) in all_src or ("target(\"" + f + "\"") in all_src for f in ["mark", "head", "tail", "code", "table", "fallback"]) and "linexb verdict" in all_src)
 print("MDPREV FAIL: " + "; ".join(problems) if problems else "MDPREV OK")
 PYEOF

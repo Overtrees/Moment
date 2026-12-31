@@ -5,7 +5,7 @@
 # 消费方漏迁回散写、槽宽改动伤行高左缘，
 # 任一即红。非卡片行 chevron 白名单：
 # 查找上下钮（EditorViewPanels chevronDown）、
-# MD callout 折叠（MdBlockViews chevronDown）、
+# MD callout 折叠（单宿主面 chevronDown 栅格）、
 # 页头返回 chevronLeft 与斜杠代码字形不在面内。
 echo "[338] 卡片行chevron小圆包裹（负对照：裸字形/文本形/折线回潮、令牌漂移、消费方漏迁即红）"
 ord338=$(python3 - <<'PYEOF'
@@ -67,7 +67,7 @@ checks = {
           # Panels，白名单随迁（同面同钮）。
           if f not in ("MomentEditorViewPanels.swift",
                        "MomentEditorFindBar.swift",
-                       "MomentMdBlockViews.swift")),
+                       "MomentSingleHostFace.swift")),
   "expanded_single": all(k in joined for k in (
       "RowChevron(expanded: ui.showQueueDetail)",
       # showOtherInstall 折叠随三专属页退役。

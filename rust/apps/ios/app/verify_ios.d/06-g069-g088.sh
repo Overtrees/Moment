@@ -167,9 +167,9 @@ for seg in CardBlockView; do
   TPSEG=$(sed -n "/^struct $seg/,/^struct [A-Z]/p" "$BVIEWSALL")
   TPNEG=$((TPNEG + $(printf '%s' "$TPSEG" | grep -c 'presentImagePage\|imageTarget')))
 done
-# MD 图腿沿革：拆分 B8 后 MdImageView 随 Md族迁 MomentMdViews.swift，改自 $MDVIEWS取段（锁内容不变：
+# MD 图腿沿革：308 B 件整替后 MD 图认编译 imagePiece 段（锁内容不变：
 # 三段路由符号合计恒 0）。
-TPSEG=$(sed -n "/^struct MdImageView/,/^struct [A-Z]/p" "$MDVIEWSALL")
+TPSEG=$(awk '/static func imagePiece/,/static func mathPiece/' "$MDVIEWSALL")
 TPNEG=$((TPNEG + $(printf '%s' "$TPSEG" | grep -c 'presentImagePage\|imageTarget')))
 # 视频腿沿革：拆分 B3 后 VideoBlockView 迁MomentVideoViews.swift，改自 $VIDEO 取段（锁内容不变：
 # 三段路由符号合计恒 0）。
@@ -1861,12 +1861,14 @@ if not (card.count(".fill(T.contentBg)") == 1
         == card.count("RoundedRectangle(cornerRadius: 6)")
         + card.count(".overlay(alignment: .bottom)")):
     problems.append("SK89-5 CardBlockView faces/lines")
-md = body("MdImageView")
 # SK89-6 沿革（任务39 融合）：表头 fill-subtle 底
 # 新增一 .fill(T.fillSubtle)，计数 1 → 2（MdImage
 # 占位 + 表头，余散灰仍零）。
-if not (src.count(".fill(T.fillSubtle)") == 2
-        and md.count(".fill(T.fillSubtle)") == 1
+# 308 B 件整替改判：MD 图占位+表头认栅格面 fillSubtleUI 同令牌，SwiftUI
+# .fill(T.fillSubtle) 散灰归零（更严），旧 MdImageView 零残留。
+if not (src.count(".fill(T.fillSubtle)") == 0
+        and "struct MdImageView" not in src
+        and src.count("T.fillSubtleUI") >= 2
         and src.count(".fill(T.pressBg)") == 0
         and "fillSubtle2" not in src):
     problems.append("SK89-6 scattered gray residue")

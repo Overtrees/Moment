@@ -441,128 +441,17 @@ extension EditorModel {
         return out
     }
 
-    /// 解析树子块的首段渲染文（子块首定位键，
-    /// 递归容器/列表/表格首 cell/脚注首块）。
-    static func mdRawFirstText(_ raw: Any) -> String {
-        if let d = raw as? [String: Any],
-           let k = d.keys.first, let v = d[k] {
-            let lv = v as? [String: Any] ?? [:]
-            switch k {
-            case "Para", "Heading":
-                return mdSegsPlainText(
-                    lv["segs"] as? [Any] ?? [])
-            case "Code":
-                return lv["code"] as? String ?? ""
-            case "Math":
-                return lv["tex"] as? String ?? ""
-            case "Quote", "Callout":
-                return (lv["blocks"] as? [Any] ?? [])
-                    .first.map { mdRawFirstText($0) }
-                    ?? ""
-            case "List":
-                let item = (lv["items"] as? [Any] ?? [])
-                    .first as? [String: Any] ?? [:]
-                return mdSegsPlainText(
-                    item["segs"] as? [Any] ?? [])
-            case "Table":
-                let cell = (lv["head"] as? [[Any]] ?? [])
-                    .first ?? []
-                return mdSegsPlainText(cell)
-            case "Footnotes":
-                let item = (lv["items"] as? [Any] ?? [])
-                    .first as? [String: Any] ?? [:]
-                return (item["blocks"] as? [Any] ?? [])
-                    .first.map { mdRawFirstText($0) }
-                    ?? ""
-            default:
-                return ""
-            }
-        }
-        return ""
-    }
-
-    /// 子块首源位（块级点按无精细映射时的回
-    /// 落落点）：按子块序顺序对账——前序子块
-    /// 以首段文定位推进 cursor，被点子块首段
-    /// 文定位即首位；标题认 body_start 真值、
-    /// 公式认 TeX 首字、分隔线认行首。定位全
-    /// 失回 cursor（不越界、不猜测）。
-    func mdSubBlockHead(
-        _ block: BlockState, raws: [Any],
-        idx: Int) -> Int {
-        let chars = Array(block.text)
-        var cursor = 0
-        for i in 0...idx {
-            let raw = raws[i]
-            let head: Int
-            if let d = raw as? [String: Any],
-               let h = d["Heading"]
-                   as? [String: Any],
-               let bs = h["body_start"] as? Int {
-                head = Self.graphemeOffset(
-                    text: block.text, scalarOffset: bs)
-            } else if let d = raw as? [String: Any],
-                      let m = d["Math"]
-                          as? [String: Any],
-                      let tex = m["tex"] as? String,
-                      let span = Self.mathSourceSpan(
-                          tex: tex, in: block.text) {
-                head = span.start + span.openLen
-            } else if raw as? String == "Divider" {
-                head = Self.mdDividerLineStart(
-                    chars, from: cursor) ?? cursor
-            } else {
-                let t = Self.mdRawFirstText(raw)
-                head = t.isEmpty
-                    ? cursor
-                    : Self.mdFindText(
-                        chars, t, from: cursor)
-                        ?? cursor
-            }
-            if i == idx { return head }
-            cursor = head
-                + Self.mdRawFirstText(raw).count
-        }
-        return cursor
-    }
-
-    /// 分隔线行首定位：自 from 起首个分隔线行
-    /// （≥3 同符独占行，与 skeletonPrefixLen
-    /// 同判据）的行首簇位。
-    static func mdDividerLineStart(
-        _ chars: [Character], from: Int) -> Int? {
-        var i = max(0, from)
-        while i < chars.count {
-            var j = i
-            while j < chars.count, chars[j] != "\n" {
-                j += 1
-            }
-            let line = String(chars[i..<j])
-                .trimmingCharacters(in: .whitespaces)
-            if line.count >= 3, let c0 = line.first,
-               c0 == "-" || c0 == "*" || c0 == "_",
-               line.allSatisfy({ $0 == c0 }) {
-                return i
-            }
-            i = j + 1
-        }
-        return nil
-    }
-
-    /// 代码块点按落点（行帧 + 等宽列）：行高
-    /// 由子块帧高扣内距均分、列宽认等宽字体
-    /// 度量（与呈现 f13 同源缩放）；源位 = 代
-    /// 码文定位 + 行首偏移 + 列（钳行长）。代
-    /// 码文定位失（围栏形态漂移）回子块首。
-    /// 横滚偏移未入账（长行横滚后列位按未滚
-    /// 位置计，登记）。
-    func mdCodeBlockCaret(
-        _ block: BlockState, raw: Any,
-        point: CGPoint, frame: CGRect) -> Int? {
-        guard let d = raw as? [String: Any],
-              let lv = d["Code"] as? [String: Any],
-              let code = lv["code"] as? String
-        else { return nil }
+    /// 代码面点按落点（行帧 + 等宽列）：行
+    /// 高由面高扣内距均分、列宽认等宽字体
+    /// 度量（与呈现 13 同源缩放）；源位 =
+    /// 代码文定位 + 行首偏移 + 列（钳行
+    /// 长）。点认面自然坐标（含 overlay 横
+    /// 滚偏移，308 补齐旧未入账项）；代码文
+    /// 定位失（围栏形态漂移）回 nil。
+    func mdCodeFaceCaret(
+        _ block: BlockState, code: String,
+        point: CGPoint, frame: CGRect,
+        padV: CGFloat, padH: CGFloat) -> Int? {
         let chars = Array(block.text)
         let codeStart: Int
         if code.isEmpty {
@@ -583,9 +472,6 @@ extension EditorModel {
         }
         let lines = code.components(
             separatedBy: "\n")
-        let wide = Marks.spreadWidth > 0
-        let padV: CGFloat = wide ? 10 : 12
-        let padH: CGFloat = wide ? 12 : 14
         let contentH = max(frame.height - padV * 2, 1)
         let lineH = contentH
             / CGFloat(max(lines.count, 1))
@@ -669,95 +555,6 @@ extension EditorModel {
             if i == ordinal { return start }
         }
         return cursor
-    }
-
-    /// 块级整盒点按映射（线 X 项5）：先转子块
-    /// 文本组同路（活承载命中即委托其字符点
-    /// 按处理、含字形守卫与公式路由），未委托
-    /// 再按子块帧分型——代码行列、表格 cell
-    /// 帧、块公式区间路、余回落子块首。
-    func handleMdPreviewBlockTap(
-        _ block: BlockState, raws: [Any],
-        location: CGPoint, frames: [Int: CGRect],
-        windowPoint: CGPoint) {
-        if MdTextGroupView.tapCarrier(
-            atWindowPoint: windowPoint) {
-            return
-        }
-        let hit = frames.filter {
-            $0.value.insetBy(dx: -8, dy: -6)
-                .contains(location)
-        }.min {
-            $0.value.width * $0.value.height
-                < $1.value.width * $1.value.height
-        }
-        guard let hit, raws.indices.contains(hit.key)
-        else {
-            beginMdEdit(block); return
-        }
-        let raw = raws[hit.key]
-        let frame = hit.value
-        let local = CGPoint(
-            x: location.x - frame.minX,
-            y: location.y - frame.minY)
-        if let d = raw as? [String: Any],
-           d["Code"] != nil {
-            if let caret = mdCodeBlockCaret(
-                block, raw: raw, point: local,
-                frame: frame) {
-                beginMdEdit(block, caretChar: caret,
-                            src: "code")
-            } else {
-                beginMdEdit(
-                    block,
-                    caretChar: mdSubBlockHead(
-                        block, raws: raws,
-                        idx: hit.key),
-                    src: "head")
-            }
-            return
-        }
-        if let d = raw as? [String: Any],
-           let table = d["Table"]
-               as? [String: Any] {
-            let cell = block.mdTableCellFrames
-                .filter {
-                    $0.value.insetBy(dx: -4, dy: -4)
-                        .contains(location)
-                }.min {
-                    $0.value.width * $0.value.height
-                        < $1.value.width
-                            * $1.value.height
-                }
-            if let cell {
-                beginMdEdit(
-                    block,
-                    caretChar: Self
-                        .mdTableCellSourceStart(
-                            block, table: table,
-                            ordinal: cell.key),
-                    src: "table")
-            } else {
-                beginMdEdit(
-                    block,
-                    caretChar: mdSubBlockHead(
-                        block, raws: raws,
-                        idx: hit.key),
-                    src: "head")
-            }
-            return
-        }
-        if let d = raw as? [String: Any],
-           let m = d["Math"] as? [String: Any],
-           let tex = m["tex"] as? String {
-            beginMdEdit(block, mathTex: tex)
-            return
-        }
-        beginMdEdit(
-            block,
-            caretChar: mdSubBlockHead(
-                block, raws: raws, idx: hit.key),
-            src: "head")
     }
 
     /// 脚注定义区间：行首 [^label]: 后定义文

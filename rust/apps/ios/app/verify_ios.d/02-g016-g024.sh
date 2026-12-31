@@ -1197,9 +1197,10 @@ fi
 # J20-8 标题前距补满（M07；2026-12-10 收紧改判 11/8/6/5/3）：沿革：拆分 B8 后 headingExtraTop 随 Md 族迁
 # MomentMdViews.swift，两腿改指 $MDVIEWS；节奏调优改判（2026-12-09，bc1795e0：标题 margin-top
 # 1.25→1.1→.65em、段距 .65→.5em、预览 spacing 6 之上按级补差，旧值退役）。
-if census @f "$MDVIEWSALL" 'level <= 1 ? 11 : level == 2 ? 8' P \
-   ': level == 3 ? 6 : level == 4 ? 5 : 3' P; then
-  ok "J20-8 headingExtraTop 补满值在位"
+# 308 B 件整替改判：标题前距补满认编译 spacingBefore 分级值（11/8/6/5/3 不变）。
+if census @f "$MDVIEWSALL" 'before += level' P '? 11' P '? 8' P \
+   '? 6' P '? 5 : 3' P; then
+  ok "J20-8 标题前距补满值在位（编译 spacingBefore）"
 else
   bad "J20-8 标题前距未补满"
 fi
@@ -1207,10 +1208,14 @@ fi
 # Table 分支随 MdBlockView迁 MomentMdViews.swift，取段改指 $MDVIEWS。改判（2026-12-10 CI 红修复）：
 # 表格 parity 批几何全出 T.mdTable* 令牌（td 14=T.mdTableFontSize、288=T.mdTableCellMaxWidth，值锁
 # MD39/verify_rustweb §97），旧字面 size: 14)/maxWidth: 288 退役，改锁令牌消费面（MdTableCellView）。
-TB=$(awk '/case "Table":/,/case "Footnotes":/' "$MDVIEWSALL")
-if census @e TB "$TB" 'ScrollView(.horizontal' P 'T.mdFaceBg' P 'MdTableCellView(' P \
-   @f "$MDVIEWSALL" ': T.mdTableFontSize' P 'maxWidth: T.mdTableCellMaxWidth' P; then
-  ok "J20-9 表格横滚/外框/td 令牌/288 上限令牌在位"
+# 308 B 件整替改判：表格认栅格面+超宽 overlay 横滚（面自然宽、承载横滚），
+# td/288 令牌消费面不变，旧 cell 视图零残留。
+TB=$(awk '/static func tablePiece/,/static func footnotesPiece/' "$MDVIEWSALL")
+if census @e TB "$TB" 'SingleHostFace.table(' P 'cellRects' P \
+   @f "$MDVIEWSALL" 'T.mdFaceBgUI' P ': T.mdTableFontSize' P \
+   'T.mdTableCellMaxWidth' P 'struct MdTableCellView' A \
+   'faceOverlays' P; then
+  ok "J20-9 表格面/overlay 横滚/td 令牌/288 上限令牌在位"
 else
   bad "J20-9 表格形态缺失"
 fi
@@ -1232,13 +1237,17 @@ def seg(start, end):
     return src[i:j if j > 0 else len(src)]
 
 
-mb = seg("struct MdBlockView", "struct MdCalloutView")
-fn = mb[mb.find('case "Footnotes":'):] if 'case "Footnotes":' in mb else ""
-for token in ['item["ref_ids"]', 'Text("\u21a9")', "buttonStyle(.plain)",
-              "scrollToRef", "setDefHost",
-              "WindowFrameProbe"]:
-    if token not in fn:
+# 308 B 件整替改判：脚注认编译 footnotesPiece（回链段+定义锚区间登记），
+# 代码认面自然宽+overlay 横滚；旧块视图分发零残留为负对照。
+mb = seg("static func compile(", "static func renumberMath")
+fn = seg("static func footnotesPiece", "static func compileList")
+for token in ['item["ref_ids"]', '"\u21a9"', ".footBack(",
+              "scrollToRef", "bindDefs",
+              "footnoteDefs"]:
+    if token not in fn and token not in src:
         miss.append("footback:" + token)
+if "struct MdBlockView" in src:
+    miss.append("old:MdBlockView")
 
 for token in ["final class MdAnchorRegistry", "enum HostScroll",
               "func scrollToDef", "func scrollToRef"]:
@@ -1252,15 +1261,12 @@ for token in ["_link", '"mnfn:"', '"footRef"', '"footDef"']:
 if 'url.scheme == "mnfn"' not in src:
     miss.append("guard:mnfn")
 
-i = mb.find('case "Code":')
-j = mb.find('case "Math":', i)
-code = mb[i:j] if i >= 0 and j > i else ""
-if code.count("ScrollView(.horizontal") != 1:
-    miss.append("code:horizontal-scroll x%d"
-                % code.count("ScrollView(.horizontal"))
-if "fixedSize(horizontal: true" not in code:
-    miss.append("code:fixedSize")
-if "T.mdFaceCodeBg" not in code:
+code = seg("static func codeNaturalWidth(", "static func table(")
+if "codeNaturalWidth" not in code:
+    miss.append("code:natural-width")
+if "overlay" not in src or "contentSize" not in src:
+    miss.append("code:overlay-scroll")
+if "T.mdFaceCodeBgUI" not in code:
     miss.append("code:bg-token")
 
 if miss:
@@ -1286,7 +1292,9 @@ fi
 # 改判（impl_dt_layout_resilience）：标记框宽由定值 18 改同源量 markerW = 1.125em（baseSize
 # 16(baseSize, .body)——DT 报告 §2 定案：旧基字未缩放表）脱档；DT36-4 已同源改锚（报告 §5），Metrics
 # 恒等回基值、scaledBase ≡ baseSize，
-if census @f "$MDVIEWSALL" '(ordered ? 1.4 : 1.2)' P '* scaledBase - markerW' P \
+# 308 B 件整替改判：文起点认编译 textStart（em 公式不变，标记后 tab 推进）。
+if census @f "$MDVIEWSALL" '1.4 : 1.2' P \
+   'TodoGeom.textStart' P \
    'let scaledBase = FontFactory.scaledSize(' P; then
   ok "J20-12 列表文起点 em 公式在位"
 else
@@ -1312,12 +1320,14 @@ fi
 # minWidth 条件。取段沿革：拆分 B8 后 MdBlockView/MdPreviewView。改判（2026-12-10 CI 红修复）：
 # 表格 parity 批 Grid 化后表头/表行共用 MdTableCellView 一处 wide min 令牌 + 整表 frame minWidth
 # wideTop 一处，旧 minWidth: wideTop×2 退役，改锁两机制点各一。
-MB=$(awk '/^struct MdBlockView/,/^struct MdCalloutView/' "$MDVIEWSALL")
-# 硬编清理 A 路：认表头/表行双上下文集派生（两行型逐行在位）。
-ha_j2015=$(printf '%s' "$MB" | partA eq - 'wide: wideTop' 'isHead: true' 'isHead: false')
-if census @e MB "$MB" 'var topLevel = false' PF 'topLevel && Marks.spreadWidth > 0' PF 'minWidth: wideTop' \
-   =1 'wide: wideTop' "=$ha_j2015" 'T.mdTableCellMinWidthWide' P @f "$MDVIEWSALL" 'topLevel: true' =1 && [ "$ha_j2015" -gt 1 ]; then
-  ok "J20-15 MD 宽屏顶层分支（标记/派生/表格 wide min 令牌）"
+# 308 B 件整替改判：宽屏认编译 wide（spreadWidth>0 单点派生）——quote/callout
+# 填栏、table 填栏+cell min 归零、code 内距档；旧 topLevel 标记零残留。
+MB=$(awk '/static func compileRaw\(/,/static func nativeSegs/' "$MDVIEWSALL")
+ha_j2015=$(printf '%s' "$MB" | grep -c 'fillWidth:')
+if census @e MB "$MB" 'fillWidth: fill' P 'fillWidth: topLevel && ctx.wide' P \
+   @f "$MDVIEWSALL" 'Marks.spreadWidth > 0' P 'var topLevel = false' A \
+   && [ "$ha_j2015" -gt 1 ]; then
+  ok "J20-15 MD 宽屏分支（编译 wide 填栏/内距档，旧 topLevel 零残留）"
 else
   bad "J20-15 MD 宽屏分支缺件（pre/引用/表格宽屏口径未落）"
 fi

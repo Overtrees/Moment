@@ -151,7 +151,7 @@ enum ExportBlocks {
             // fidelity_20261205 根治 F1）：双态 MD
             // 内容的存储形态 = paragraph 块 + MD
             // 源文本，编辑页经 core 解析树呈现
-            // （MdBlockView）；旧分发只按 type 走
+            // （单宿主预览）；旧分发只按 type 走
             // runs、源符号（#/[]/>/围栏）字面入
             // 导出——改与编辑页同门（mdClassify
             // != none）分流 ExportMdTree 同树渲染。
@@ -403,18 +403,18 @@ enum ExportBlocks {
 // ── MD 解析树 → HTML（双态 MD 内容的导出面，
 // audit_export_md_fidelity_20261205 根治 F1）──
 // 双态 MD 内容的存储形态 = paragraph 块 + MD 源
-// 文本，编辑页经 core 解析树呈现（MdBlockView）；
+// 文本，编辑页经 core 解析树呈现（单宿主预览）；
 // 本渲染器与编辑页共用同一 FFI 解析点
 // （mdParseJson）与同一行内派生（MdRender.runs →
 // ExportInlines.html），节点形态逐项对
-// MdBlockView：标题梯（h5/h6 的 13/11 由 .md-tree
+// 单宿主预览：标题梯（h5/h6 的 13/11 由 .md-tree
 // 作用域 CSS 承担、H1 下边线由 h1 规则承担）、代
 // 码面、块公式、引用递归、标注变体面（自定义标
 // 题经解析树保全——typed 臂的 calloutTitle 只回
 // Lang 默认值、源形态反而更全）、列表（任务项 =
-// 圆形勾选面，与 typed todo、编辑页 MdBlockView
+// 圆形勾选面，与 typed todo、编辑页单宿主预览
 // 同口径；任务项文本无完成态删除线——编辑页
-// MdBlockView 同无）、表格、脚注、分隔线。两处
+// 单宿主预览同无）、表格、脚注、分隔线。两处
 // 登记近似：① 折叠标注（folding）
 // 导出恒展开——静态文档无开合交互、内容完整性
 // 优先；② 标注图标为 SF 符号、无 Web 字形等价
@@ -441,7 +441,7 @@ enum ExportMdTree {
         }.joined()
     }
 
-    /// 解析树节点分发（形态与 MdBlockView.content
+    /// 解析树节点分发（形态与单宿主编译分发
     /// 同集；未知节点编辑页出 EmptyView、本面出
     /// 空串，同为不呈现）。
     private static func node(_ raw: Any,
@@ -505,7 +505,7 @@ enum ExportMdTree {
         }
     }
 
-    /// 段内分组（与 MdSegsView.groups 同规）：
+    /// 段内分组（与单宿主编译分组同规）：
     /// Image 段独立成图、display 公式独立成块、
     /// 余者聚成文本组经 MdRender.runs 派生。
     private static func segsHTML(_ segs: [Any],
@@ -541,7 +541,7 @@ enum ExportMdTree {
         return out
     }
 
-    /// 解析树图片（编辑页 MdImageView 同面）：
+    /// 解析树图片（编辑页单宿主图面同面）：
     /// attachment:// 与裸 fileId 经上下文文件表
     /// 出 data: 内嵌、URL 经图片白名单直出、皆
     /// 无出占位——不留死引用（导出纪律）。
@@ -592,7 +592,7 @@ enum ExportMdTree {
 
     /// 列表（解析树形）：ordered/start 同 typed
     /// 臂；任务项（checked 在位）出圆形勾选面
-    /// （与 MdBlockView / typed todo 同口径：
+    /// （与单宿主预览 / typed todo 同口径：
     /// --todo-d 圆 + 已选填充，勾叠圆上）；子块
     /// （sub）递归入 li。
     private static func listHTML(
@@ -628,7 +628,7 @@ enum ExportMdTree {
         return s + "</\(tag)>"
     }
 
-    /// 表格（编辑页 MdBlockView Table 同值）：
+    /// 表格（编辑页单宿主预览 Table 同值）：
     /// 几何全出 T.mdTable* 经 --md-table-* 变量
     /// 由 .md-table 承担（th 13 粗正文色+
     /// fill-subtle、td 14、行高 1.75、pad
@@ -676,7 +676,7 @@ enum ExportMdTree {
         return s + "</tbody></table></div>"
     }
 
-    /// 脚注（编辑页 MdBlockView Footnotes 同
+    /// 脚注（编辑页单宿主预览 Footnotes 同
     /// 形）：顶边线、序号标签按位序（与正文
     /// FootRef 的 number 同源）、子块递归、
     /// ref_ids 逐个出 ↩ 回链字形。

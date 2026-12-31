@@ -1,13 +1,13 @@
-// MomentSingleHostFace.swift：波0 单宿主判别
-// 原型面型栅格（方案 §10/波0）。Quote/
-// Callout/Code/Table/Math/Divider 编译为
-// NSTextAttachment 栅格面入整篇单串：面语言
-// 认现行 T.mdFace* 令牌（内距/半径/面底/
-// 描边与 MdBlockView 预览面同源），不新造
-// 数值。栅格而非附件活视图：判别原型只量
-// 单宿主 TextKit2 视口布局帧账，面内横滚/
-// 勾选/点按不在本波（自然宽超文宽整篇回
-// 退由编译面判，见 MD 单宿主编译面）。
+// MomentSingleHostFace.swift：MD 预览单宿
+// 主面型栅格（308 B 件整替：B 为唯一 MD
+// 预览承载，全型补齐）。Quote/Callout/
+// Code/Table/Math/Divider/Image 编译为
+// NSTextAttachment 栅格面入块内单串：面语
+// 言认 T.mdFace* 令牌（内距/半径/面底/描
+// 边），不新造数值。超宽面栅格认自然宽，
+// 承载 overlay 横滚承接（编译面登记）；
+// 面内点按几何（内文原点/标题矩形/cell
+// 矩形）随 Render 回编译面登记 FaceInfo。
 // callout 底角认 61ca9244 修复后口径：面
 // 底内距 padV 恒在栅格图高内兑现（附件高
 // = 内容高 + padV×2），不经段后距承载——
@@ -21,6 +21,16 @@ enum SingleHostFace {
     struct Render {
         var image: UIImage
         var size: CGSize
+        /// 内文绘制原点/文宽（quote/callout
+        /// 面内字符映射认此账）。
+        var innerOrigin: CGPoint = .zero
+        var innerWidth: CGFloat = 0
+        /// callout 标题行矩形（folding 开合
+        /// 点按面）。
+        var titleRect: CGRect = .zero
+        /// 表格 cell 矩形（行主序，cell 字符
+        /// 映射认此账）。
+        var cellRects: [[CGRect]] = []
     }
 
     /// 栅格画布：动态色按明暗 trait 解析
@@ -96,13 +106,20 @@ enum SingleHostFace {
     /// 左右内距)，与预览 fitWidth 同口径。
     static func quote(
         inner: NSAttributedString, depth: Int,
-        textWidth: CGFloat, dark: Bool) -> Render {
-        let lead = T.mdFaceQuoteTextX
-        let trail = T.mdFacePadH
-        let padV = T.mdFaceQuotePadV
+        textWidth: CGFloat, dark: Bool,
+        fillWidth: Bool = false) -> Render {
+        // 双栏顶层填栏（旧 wideTop 口径）：
+        // 文起点认宽屏档、面宽恒满文栏；单
+        // 列/嵌套收宽保留。
+        let lead = fillWidth
+            ? T.mdFaceQuoteTextXWide
+            : T.mdFaceQuoteTextX
+        let trail = fillWidth ? 12 : T.mdFacePadH
+        let padV = fillWidth ? 9 : T.mdFaceQuotePadV
         let avail = max(40, textWidth - lead - trail)
         let m = measure(inner, width: avail)
-        let w = min(textWidth, m.width + lead + trail)
+        let w = fillWidth ? textWidth
+            : min(textWidth, m.width + lead + trail)
         let h = m.height + padV * 2
         let size = CGSize(width: w, height: h)
         let img = canvas(size, dark: dark) { _ in
@@ -143,7 +160,10 @@ enum SingleHostFace {
                 width: w - lead - trail,
                 height: m.height))
         }
-        return Render(image: img, size: size)
+        return Render(
+            image: img, size: size,
+            innerOrigin: CGPoint(x: lead, y: padV),
+            innerWidth: w - lead - trail)
     }
 
     // ── Callout ───────────────────────────
@@ -152,13 +172,15 @@ enum SingleHostFace {
     /// 标题行 = 图标 chip（mdFaceCalloutChip
     /// 径玻璃罩同值底 + 语义色字形）+ 标题
     /// mdFaceCalloutTitleSize 粗体，与正文距
-    /// 5（MdCalloutView VStack spacing 同值）。
+    /// 5（旧 callout 面 spacing 同值）。
     /// 面高含底 padV（61ca9244 口径，见文件
     /// 头），收宽同引用面。
     static func callout(
         style: String, title: String,
         inner: NSAttributedString,
-        textWidth: CGFloat, dark: Bool) -> Render {
+        textWidth: CGFloat, dark: Bool,
+        folding: Bool = false, open: Bool = true,
+        fillWidth: Bool = false) -> Render {
         let padH = T.mdFacePadH
         let padV = T.mdFacePadV
         let chip = T.mdFaceCalloutChip
@@ -172,11 +194,15 @@ enum SingleHostFace {
             ])
         let titleW = measure(titleAttr,
                              width: textWidth).width
-        let headW = chip + 8 + titleW
+        // folding chevron（11 粗 accent，旧
+        // 旧 callout 面同账）：标题后 8 距。
+        let chevW: CGFloat = folding ? 8 + 11 : 0
+        let headW = chip + 8 + titleW + chevW
         let avail = max(40, textWidth - padH * 2)
         let m = measure(inner, width: avail)
-        let w = min(textWidth,
-                    max(headW, m.width) + padH * 2)
+        let w = fillWidth ? textWidth
+            : min(textWidth,
+                  max(headW, m.width) + padH * 2)
         let headH = max(chip,
                         measure(titleAttr,
                                 width: avail).height)
@@ -221,6 +247,36 @@ enum SingleHostFace {
                               width: avail).height) / 2,
                 width: max(0, w - padH * 2 - chip - 8),
                 height: headH))
+            if folding,
+               let glyph = UIImage(
+                systemName: Icons.chevronDown,
+                withConfiguration:
+                    UIImage.SymbolConfiguration(
+                        pointSize: 11,
+                        weight: .bold))?
+                .withTintColor(
+                    T.calloutAccentUI(style),
+                    renderingMode: .alwaysOriginal) {
+                // 开态 chevron 转 180（旧 M28
+                // 旋转口径静态兑现）。
+                let gs = glyph.size
+                let cx = padH + chip + 8 + titleW
+                    + 8 + gs.width / 2
+                let cy = padV + headH / 2
+                if let ctx = UIGraphicsGetCurrentContext() {
+                    ctx.saveGState()
+                    ctx.translateBy(x: cx, y: cy)
+                    if open {
+                        ctx.rotate(by: .pi)
+                    }
+                    glyph.draw(in: CGRect(
+                        x: -gs.width / 2,
+                        y: -gs.height / 2,
+                        width: gs.width,
+                        height: gs.height))
+                    ctx.restoreGState()
+                }
+            }
             if inner.length > 0 {
                 drawAttr(inner, in: CGRect(
                     x: padH,
@@ -229,10 +285,20 @@ enum SingleHostFace {
                     height: m.height))
             }
         }
-        return Render(image: img, size: size)
+        return Render(
+            image: img, size: size,
+            innerOrigin: CGPoint(
+                x: padH,
+                y: padV + headH + bodyGap),
+            innerWidth: w - padH * 2,
+            titleRect: CGRect(
+                x: 0, y: 0, width: w,
+                height: padV + headH
+                    + (inner.length > 0
+                        ? bodyGap / 2 : padV)))
     }
 
-    /// callout 图标名（MdCalloutView.icon
+    /// callout 图标名（旧 callout 面 icon
     /// 同表，面栅格与预览面同字形）。
     private static func calloutIcon(
         _ style: String) -> String {
@@ -250,11 +316,12 @@ enum SingleHostFace {
 
     // ── Code ──────────────────────────────
     /// 代码面自然宽：最长行等宽 13 量宽 +
-    /// 横内距 mdFacePadH×2 + 语言 chip 预留
-    /// 56（MdBlockView Code 支同账）。超文宽
-    /// 由编译面整篇回退（原型不带横滚）。
+    /// 横内距×2 + 语言 chip 预留 56。超文
+    /// 宽面认自然宽栅格、承载 overlay 横滚
+    /// （旧 pre overflow-x 同语义）。
     static func codeNaturalWidth(
-        code: String, lang: String?) -> CGFloat {
+        code: String, lang: String?,
+        wide: Bool = false) -> CGFloat {
         let font = Marks.dynFont(
             size: 13, style: .footnote, mono: true)
         let longest = code
@@ -268,18 +335,22 @@ enum SingleHostFace {
             .max() ?? 0
         let chipReserve: CGFloat =
             (lang?.isEmpty == false) ? 56 : 0
-        return ceil(longest) + T.mdFacePadH * 2
+        return ceil(longest)
+            + (wide ? 12 : T.mdFacePadH) * 2
             + chipReserve
     }
 
     /// 代码面：mdFaceCodeBg + 0.5 描边 +
-    /// 半径，内距 12/14（单列档），等宽 13
-    /// 行距 7.8 不折行，语言 chip 右上。
+    /// 半径，内距单列 12/14、双栏顶层
+    /// 10/12，等宽 13 行距 7.8 不折行，语
+    /// 言 chip 右上。面宽恒自然宽（超文宽
+    /// overlay 横滚，附件界封顶文宽）。
     static func code(
         code: String, lang: String?,
-        textWidth: CGFloat, dark: Bool) -> Render {
-        let padH = T.mdFacePadH
-        let padV = T.mdFacePadV
+        textWidth: CGFloat, dark: Bool,
+        wide: Bool = false) -> Render {
+        let padH: CGFloat = wide ? 12 : T.mdFacePadH
+        let padV: CGFloat = wide ? 10 : T.mdFacePadV
         let ps = NSMutableParagraphStyle()
         ps.lineSpacing = 7.8
         ps.lineBreakMode = .byClipping
@@ -293,8 +364,8 @@ enum SingleHostFace {
                 .paragraphStyle: ps,
             ])
         let natW = codeNaturalWidth(
-            code: code, lang: lang)
-        let w = min(textWidth, natW)
+            code: code, lang: lang, wide: wide)
+        let w = max(natW, 40)
         let m = measure(attr, width: max(40, w))
         let h = m.height + padV * 2
         let size = CGSize(width: w, height: h)
@@ -314,13 +385,8 @@ enum SingleHostFace {
                     string: lang,
                     attributes: [
                         .font: Marks.dynFont(size: 11),
-                        // T.glassSubtitle 只有
-                        // Color 面，值逐字镜像。
-                        .foregroundColor: UIColor { tc in
-                            tc.userInterfaceStyle == .dark
-                                ? UIColor(rgb: 0xD8D8DE)
-                                : UIColor(rgb: 0x626267)
-                        },
+                        .foregroundColor:
+                            T.glassSubtitleUI,
                     ])
                 let cw = measure(chipAttr,
                                  width: w).width + 16
@@ -345,7 +411,7 @@ enum SingleHostFace {
     /// 表格列宽派生：逐列 cell 量宽 + 横内距
     /// ×2，钳 [mdTableCellMinWidth,
     /// mdTableCellMaxWidth]（border-box 同
-    /// MdTableCellView 口径，单列档内距）。
+    /// 旧 cell 面口径，单列档内距）。
     /// 自然宽 = 列宽和；超文宽编译面回退。
     static func tableColumnWidths(
         cells: [[NSAttributedString]]) -> [CGFloat] {
@@ -378,9 +444,12 @@ enum SingleHostFace {
     /// strut 同预览面）。cells[0] 为表头行。
     static func table(
         cells: [[NSAttributedString]],
-        aligns: [Int], dark: Bool) -> Render {
+        aligns: [Int], dark: Bool,
+        wide: Bool = false) -> Render {
         let widths = tableColumnWidths(cells: cells)
-        let w = max(T.mdTableMinWidth,
+        // 双栏顶层 min 宽归零（旧 wideTop
+        // 口径）；超文宽自然宽 overlay 横滚。
+        let w = max(wide ? 0 : T.mdTableMinWidth,
                     widths.reduce(0, +))
         let density = BlockStyleStore.shared
             .tokens.table.tableDensity
@@ -406,6 +475,27 @@ enum SingleHostFace {
         let sep = T.mdTableSeparatorWidth
         let h = rowHs.reduce(0, +)
             + sep * CGFloat(max(0, cells.count - 1))
+        // cell 矩形账（点按映射与绘制同源
+        // 几何：列宽/行高/分隔线逐值同账）。
+        var cellRects: [[CGRect]] = []
+        var rectY: CGFloat = 0
+        for (ri, row) in cells.enumerated() {
+            var rectX: CGFloat = 0
+            var outRow: [CGRect] = []
+            for ci in row.indices {
+                let cw = widths.indices.contains(ci)
+                    ? widths[ci] : 0
+                outRow.append(CGRect(
+                    x: rectX, y: rectY,
+                    width: cw, height: rowHs[ri]))
+                rectX += cw
+            }
+            cellRects.append(outRow)
+            rectY += rowHs[ri]
+            if ri < cells.count - 1 {
+                rectY += sep
+            }
+        }
         let size = CGSize(width: w, height: h)
         let img = canvas(size, dark: dark) { ctx in
             let frame = CGRect(origin: .zero,
@@ -446,13 +536,76 @@ enum SingleHostFace {
             rounded(frame, fill: nil,
                     stroke: T.mdFaceBorderUI)
         }
+        return Render(image: img, size: size,
+                      cellRects: cellRects)
+    }
+
+    // ── Image ─────────────────────────────
+    /// MD 图面（旧预览图口径）：自然
+    /// 宽封顶文宽不放大、原比例高、半径
+    /// Radius.mdImage 裁切。动图静态首帧入
+    /// 栅格，活帧由承载 overlay 承接。
+    static func image(
+        _ image: UIImage,
+        textWidth: CGFloat, dark: Bool) -> Render {
+        let nat = image.size
+        let w = min(max(nat.width, 1), textWidth)
+        let h = nat.width > 0
+            ? w * nat.height / nat.width : w
+        let size = CGSize(width: w, height: h)
+        let img = canvas(size, dark: dark) { ctx in
+            UIBezierPath(
+                roundedRect: CGRect(
+                    origin: .zero, size: size),
+                cornerRadius: Radius.mdImage)
+                .addClip()
+            image.draw(in: CGRect(
+                origin: .zero, size: size))
+            _ = ctx
+        }
+        return Render(image: img, size: size)
+    }
+
+    /// 图占位面（加载中/失败）：满文宽高
+    /// 120 fillSubtle + 中心图标（旧占位同
+    /// 账），就绪后重编译换真面。
+    static func imagePlaceholder(
+        textWidth: CGFloat, failed: Bool,
+        dark: Bool) -> Render {
+        let size = CGSize(
+            width: max(textWidth, 40), height: 120)
+        let img = canvas(size, dark: dark) { _ in
+            let p = UIBezierPath(
+                roundedRect: CGRect(
+                    origin: .zero, size: size),
+                cornerRadius: Radius.mdImage)
+            T.fillSubtleUI.setFill()
+            p.fill()
+            if let glyph = UIImage(
+                systemName: failed
+                    ? Icons.photoBadgeExclamationmark
+                    : Icons.photo,
+                withConfiguration:
+                    UIImage.SymbolConfiguration(
+                        pointSize: 28))?
+                .withTintColor(
+                    T.textSecondaryUI,
+                    renderingMode: .alwaysOriginal) {
+                let gs = glyph.size
+                glyph.draw(in: CGRect(
+                    x: (size.width - gs.width) / 2,
+                    y: (size.height - gs.height) / 2,
+                    width: gs.width,
+                    height: gs.height))
+            }
+        }
         return Render(image: img, size: size)
     }
 
     // ── Math / Divider ────────────────────
     /// 块公式面：mdFaceMathBg 极淡面 + 0.5
     /// 描边 + 半径，内距 mdFacePadV/H，图
-    /// 居中、内容高 = 图高 + 4（MdMathView
+    /// 居中、内容高 = 图高 + 4（旧公式面
     /// 同账）。pending 不上面：占位高 28
     /// 透明图（旧高度盒初始值），就绪后重
     /// 编译换真面（编译缓存认 store 版本）。
@@ -517,7 +670,7 @@ enum SingleHostFace {
 
     /// 分隔线面：渐变线（clear →
     /// borderSoft → clear）1pt + 上下 6
-    /// （MdBlockView Divider 支同账），满文宽。
+    /// （旧 Divider 支同账），满文宽。
     static func divider(
         textWidth: CGFloat, dark: Bool) -> Render {
         let size = CGSize(width: textWidth,

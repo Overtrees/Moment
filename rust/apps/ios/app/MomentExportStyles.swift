@@ -188,7 +188,7 @@ enum ExportTheme {
             ("--font-h4", px(Marks.dynFont(
                 size: Marks.headingPointSize(level: 4),
                 weight: .bold, style: .title3))),
-            // MD 解析树标题梯尾两级（MdBlockView
+            // MD 解析树标题梯尾两级（单宿主预览
             // 硬梯 13/11，与 typed 标题的
             // headingPointSize（≥4 恒 17）是编辑
             // 页既有双口径、各自同形）：仅
@@ -199,7 +199,7 @@ enum ExportTheme {
             ("--font-h6", px(Marks.dynFont(
                 size: 11, weight: .bold,
                 style: .footnote))),
-            // 标注标题（编辑页 MdCalloutView /
+            // 标注标题（编辑页单宿主 callout 面 /
             // BlockRow 同值 15 bold subheadline）。
             ("--font-quote-mark", px(Marks.dynFont(
                 size: 18, weight: .bold,
@@ -213,7 +213,7 @@ enum ExportTheme {
             ("--font-callout-title", px(Marks.dynFont(
                 size: 15, weight: .bold,
                 style: .subheadline))),
-            // 脚注字号（MdBlockView Footnotes 13）。
+            // 脚注字号（单宿主预览 Footnotes 13）。
             ("--font-foot", px(Marks.dynFont(
                 size: 13, style: .footnote))),
             ("--font-quote", px(Marks.dynFont(

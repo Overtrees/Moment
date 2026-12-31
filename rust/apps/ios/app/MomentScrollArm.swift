@@ -140,7 +140,7 @@ enum MdC1Lite {
     /// （标题字阶/段落基字与现行同源），
     /// 子块间以换行+段前距复刻现行 VStack
     /// spacing 6 与标题额外顶距（11/8/6/5/3
-    /// 与 headingExtraTop 同值）。
+    /// 与编译面标题额外顶距同值）。
     static func attr(raws: [Any], block: BlockState,
                      dark: Bool,
                      textWidth: CGFloat = 0)
@@ -684,7 +684,8 @@ struct ScrollBandLedger {
                 + f(max(0, b.dtMs - b.workMs))
         }
         let upd = buckets["mdUpdateUIView"]
-        let grp = buckets["buildGroupAttr"]
+        let grpMs = buckets.filter { $0.key.hasPrefix("mdBody-") }.values.reduce(0) { $0 + $1.totalMs }
+        let grpN = buckets.filter { $0.key.hasPrefix("mdBody-") }.values.reduce(0) { $0 + $1.count }
         return "maxFps=\(maxFps) "
             + "gt83=\(gt83) gt83Pct="
             + "\(frames > 0 ? gt83 * 100 / frames : 0) "
@@ -706,9 +707,9 @@ struct ScrollBandLedger {
             + "mdUpdateUIViewMs="
             + f(upd?.totalMs ?? 0) + " "
             + "mdUpdateUIViewN=\(upd?.count ?? 0) "
-            + "buildGroupAttrMs="
-            + f(grp?.totalMs ?? 0) + " "
-            + "buildGroupAttrN=\(grp?.count ?? 0) "
+            + "mdCompileMs="
+            + f(grpMs) + " "
+            + "mdCompileN=\(grpN) "
             + "churnNote=armedOnly-stamp"
     }
 }

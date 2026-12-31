@@ -200,7 +200,7 @@ cat MomentBridgeOps.swift MomentBridgeOpsCommand.swift > "$BOPSALL"
 ETEXTALL=$(mktemp /tmp/moment_editortext_family.XXXXXX)
 cat MomentEditorTextView.swift MomentEditorText.swift MomentEditorTextCoordinator.swift > "$ETEXTALL"
 MDVIEWSALL=$(mktemp /tmp/moment_mdviews_family.XXXXXX)
-cat MomentMdViews.swift MomentMdTextGroupView.swift MomentMdBlockViews.swift MomentMdPreviewView.swift MomentMdWidthCappedLayout.swift > "$MDVIEWSALL"
+cat MomentMdViews.swift MomentMdTextGroupView.swift MomentMdSingleHost.swift MomentMdSingleHostPieces.swift MomentMdPreviewView.swift MomentSingleHostFace.swift > "$MDVIEWSALL"
 IMGVALL=$(mktemp /tmp/moment_imageviews_family.XXXXXX)
 cat MomentImageViews.swift MomentMemoBackground.swift > "$IMGVALL"
 # 转场族合读面（尾批 F 道：三件 核心/SeatNav/TransitionHost，
@@ -297,7 +297,7 @@ MDVIEWS=MomentMdViews.swift
 MENGINE=MomentMathEngine.swift
 MRASTER=MomentMathSvgRaster.swift
 MSTORE=MomentMathStore.swift
-MMVIEWS=MomentMathViews.swift
+MMVIEWS=MomentMdSingleHost.swift  # 308 B 件整替：公式面认编译文件
 # 上帝文件拆分 B9（[107] 取段来源）：块视图
 # 余族（ListBlockView + GalleryBlockView/
 # GalleryTileDropDelegate + MusicPillView

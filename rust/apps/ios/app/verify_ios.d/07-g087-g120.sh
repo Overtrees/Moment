@@ -1060,11 +1060,12 @@ echo "[106] 上帝文件拆分 B8（refactor_godfile_split：段 24 Md 族整段
 if census @f "$SRC" 'enum MdRender' =0 'struct MdImageView' =0 'struct MdTextGroupView' =0 \
    'struct MdSegsView' =0 'struct MdBlockView' =0 'struct MdCalloutView' =0 'final class MathImageStore' =0 \
    'final class MathHeightBox' =0 'struct MdMathView' =0 'struct MdPreviewView' =0 @f "$MDVIEWSALL" \
-   'enum MdRender' =1 'struct MdImageView' =1 'struct MdTextGroupView' =1 'struct MdSegsView' =1 \
-   'struct MdBlockView' =1 'struct MdCalloutView' =1 'final class MathImageStore' =0 \
-   'final class MathHeightBox' =0 'struct MdMathView' =0 'struct MdPreviewView' =1 @f "$MSTORE" \
+   'enum MdRender' =1 'struct MdImageView' =0 'struct MdTextGroupView' =1 'struct MdSegsView' =0 \
+   'struct MdBlockView' =0 'struct MdCalloutView' =0 'final class MathImageStore' =0 \
+   'final class MathHeightBox' =0 'struct MdMathView' =0 'struct MdPreviewView' =1 \
+   'enum MdSingleHost' =1 'enum SingleHostFace' =1 @f "$MSTORE" \
    'final class MathImageStore' =1 'final class MathHeightBox' =0 @f "$MMVIEWS" 'final class MathHeightBox' \
-   =0 'struct MdMathView' =1; then
+   =0 'struct MdMathView' =0; then
   ok "GS106-1 Md 族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
   bad "GS106-1 拆分落位漂移（SRC MdRender 定义=$(grep -c 'enum MdRender' "$SRC") MDVIEWS=$(grep -c 'enum MdRender' "$MDVIEWSALL")）"

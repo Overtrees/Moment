@@ -195,7 +195,7 @@ struct BlockTextView: UIViewRepresentable {
         let capW = RunLayoutSig.proposalWidth(
             proposal.width, boundsW: tv.bounds.width)
         // 代码块编辑面随文本自适配封顶（任务24，
-        // 与预览面 WidthCappedLayout 同口径、交接
+        // 与预览面收宽 同口径、交接
         // 零跳变）：宽 = min(最长行宽, 提议宽)，
         // 长行在封顶宽内折行（编辑面无横滚、与
         // 旧满宽折行同路）；余型恒提议宽不变。

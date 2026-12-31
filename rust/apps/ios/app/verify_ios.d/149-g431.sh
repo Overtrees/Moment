@@ -1,30 +1,53 @@
-# verify_ios 分段 149：组 [431] B 线 MD
-# 预览单宿主（方案 §10/波 2，2026-12-30
-# 并行裁定）：开关 moment.mdSingleHost
-# 默认关=现行逐块子树逐字；开=块内单串
-# 单承载（原生串+面附件），分型回退整块
-# 认旧子树，点按认 TapSeg 路由。
-# 负对照：默认开/回退型入单宿主/公式序
-# 号不重编/待办序号不推进任一红；行为
-# 模型带全型入宿主旧形态负对照。
-echo "[431] MD预览单宿主开关默认关+分型回退+点按映射（负对照：默认行为漂移即红）"
+# verify_ios 分段 149：组 [431] MD 预览
+# 单宿主（308 B 件整替改判，血统：2026-
+# 12-30 B 线开关默认关+分型回退旧形态退
+# 役）：单宿主为唯一 MD 预览承载，全型在
+# 宿主内补齐（folding/超宽横滚/Image/
+# Footnotes/未知），开关与旧逐子块子树零
+# 残留，点按认 TapSeg/FaceInfo 路由。
+# 负对照：开关/回退/旧子树任一复活即红；
+# 行为模型带旧分型回退形态负对照。
+echo "[431] MD预览单宿主唯一承载+全型补齐（负对照：开关/回退/旧子树复活即红）"
 ord431=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 prev = code("MomentMdPreviewView.swift")
+comp = code("MomentMdSingleHost.swift")
+pieces = code("MomentMdSingleHostPieces.swift")
 bridge = code("MomentBridgeSettingsTools.swift")
 icons = code("MomentIcons.swift")
-mdviews = code("MomentMdBlockViews.swift")
 blockrow = code("MomentEditorBlockRow.swift")
+carrier = code("MomentMdTextGroupView.swift")
+face = code("MomentSingleHostFace.swift")
+import os
+allswift = ""
+for fn in os.listdir("."):
+    if fn.endswith(".swift"):
+        allswift += code(fn)
 
-# ── 行为模型：分型回退 ──
-# 镜像 MdSingleHost.compileRaw：原生
-# Heading/Para/List、面 Quote/Callout/
-# Code/Table/Math/Divider 入宿主；
-# Image/Footnotes/folding/超宽/未知回退。
+# ── 行为模型：全型入宿主 ──
 def verdict(kind, flags=()):
+    if kind in ("Heading", "Para", "List",
+                "Quote", "Callout", "Code",
+                "Table", "Math", "Divider",
+                "Footnotes", "Image"):
+        return "host"
+    return "blank"
+cases = [
+    (("Heading", ()), "host"),
+    (("Callout", ("folding",)), "host"),
+    (("Code", ("wide",)), "host"),
+    (("Table", ("wide",)), "host"),
+    (("Math", ("wide",)), "host"),
+    (("Footnotes", ()), "host"),
+    (("Image", ()), "host"),
+    (("Unknown", ()), "blank"),
+]
+host_ok = all(verdict(k, f) == want
+              for (k, f), want in cases)
+def old_verdict(kind, flags=()):
     if kind in ("Heading", "Para", "List",
                 "Quote", "Divider"):
         return "host"
@@ -35,30 +58,10 @@ def verdict(kind, flags=()):
         return "fallback" if "wide" in flags \
             else "host"
     return "fallback"
-cases = [
-    (("Heading", ()), "host"),
-    (("Para", ()), "host"),
-    (("List", ()), "host"),
-    (("Quote", ()), "host"),
-    (("Callout", ()), "host"),
-    (("Callout", ("folding",)), "fallback"),
-    (("Code", ()), "host"),
-    (("Code", ("wide",)), "fallback"),
-    (("Table", ("wide",)), "fallback"),
-    (("Math", ("wide",)), "fallback"),
-    (("Footnotes", ()), "fallback"),
-    (("Image", ()), "fallback"),
-    (("Unknown", ()), "fallback"),
-]
-fb_ok = all(verdict(k, f) == want
-            for (k, f), want in cases)
-# 负对照：全型入宿主（无分型回退）必异。
-fb_neg = any("host" != want
-             for _, want in cases)
+host_neg = any(old_verdict(k, f) != want
+               for (k, f), want in cases)
 
 # ── 行为模型：TapSeg 拼接移位 ──
-# 镜像 append/appendRaw：段间单换行，
-# 后段区间偏移 = 前长 + 1。
 def shift(segs):
     out, off = [], 0
     for length, taps in segs:
@@ -70,16 +73,10 @@ def shift(segs):
 tap_ok = shift([(5, [(0, 5)]),
                 (3, [(0, 1), (2, 1)])]) \
     == [(0, 5), (6, 1), (8, 1)]
-# 负对照：不计换行偏移必异。
 tap_neg = shift([(5, [(0, 5)]),
                  (3, [(0, 1)])]) != [(0, 5), (5, 1)]
 
 # ── 行为模型：待办标记后 tab ──
-# 标记附件宽恒 = textStart，后随 tab
-# 跳过文起点把正文挤下行/吞没（300
-# 真机深浅两图，2cc 漏本面）；只非
-# 任务项加 tab。负对照：无条件 tab
-# 旧形态必异。
 def tab_after(checked):
     return checked is None
 tab_ok = (tab_after(True) is False
@@ -89,13 +86,6 @@ tab_neg = any(True != tab_after(c)
               for c in (True, False, None))
 
 # ── 行为模型：待办圆心锚首行字形中心 ──
-# 规范 2026-12-09 d8c16b2b：单行圆心=
-# 文本字形中心，多行锚首行不锚整段。
-# 附件面与正文共基线：字形中心在基线
-# 上 (asc+desc)/2（desc<0），附件圆心
-# = bounds.y + icon/2，须逐值相等。
-# 负对照：旧 y=-descender 圆心高出约
-# 9pt（301 真机文本下沉）必异。
 def marker_center(asc, desc, icon, y):
     return y + icon / 2
 def glyph_center(asc, desc):
@@ -114,68 +104,72 @@ align_neg = all(
                     (20.0, -5.0, 22.0)])
 
 checks = [
-    fb_ok and fb_neg and tap_ok and tap_neg,
+    host_ok and host_neg and tap_ok and tap_neg,
     tab_ok and tab_neg
-    and "if checked == nil {" in prev,
-    # 圆心对齐三面一致：B 附件面认
-    # TodoGeom.markerAttachmentY 单源、
-    # 旧 -descender 账零残留；SwiftUI
-    # 两面认 firstLineCenterOffset 同规范
+    and "if checked == nil {" in pieces,
     align_ok and align_neg
     and "markerAttachmentY" in icons
-    and "TodoGeom.markerAttachmentY(" in prev
-    and "-base.descender" not in prev
-    and "firstLineCenterOffset" in mdviews
+    and "TodoGeom.markerAttachmentY(" in pieces
+    and "-base.descender" not in pieces
     and "firstLineCenterOffset" in blockrow,
-    # 开关默认关：键单源 + @AppStorage
-    # 默认 false + 量帧臂优先于本开关
-    '"moment.mdSingleHost"' in prev
-    and "@AppStorage(MdSingleHostGate.key)"
-        in prev
-    and "private var mdSingleOn = false" in prev
-    and "mdSingleOn, arm == .current" in prev
-    and "single.fallback == nil" in prev,
-    # 分型回退全型在位 + 回退记 Diag 分责
-    'reason: "callout-folding"' in prev
-    and 'reason: "code-wide"' in prev
-    and 'reason: "table-wide"' in prev
-    and 'reason: "math-wide"' in prev
-    and 'reason: "footnotes"' in prev
-    and 'reason: "image"' in prev
-    and "SINGLEHOST md-preview fallback" in prev
-    and "src=md-single-host" in prev,
-    # 单承载：原生串同源 + 面附件同面语言
-    "MdRender.attributed(" in prev
-    and "SingleHostFace.quote(" in prev
-    and "SingleHostFace.callout(" in prev
-    and "SingleHostFace.table(" in prev
-    and ".todoMarker(" in prev,
-    # 点按映射：segs 同路/待办先序/公式
-    # 区间/wiki 保跳转
+    # 开关/Gate/回退/旧子树零残留
+    "mdSingleHost" not in allswift
+    and "MdSingleHostGate" not in allswift
+    and "SINGLEHOST" not in allswift
+    and "fallback" not in comp
+    and "struct MdBlockView" not in allswift
+    and "struct MdSegsView" not in allswift
+    and "struct MdMathView" not in allswift
+    and "struct MdCalloutView" not in allswift
+    and "moment.mdSingleHost" not in bridge,
+    # 唯一承载：预览恒单宿主（量帧臂除外）
+    "singleHostView(single" in prev
+    and "MdSingleHost.compile(" in prev
+    and "mdSingleOn" not in prev,
+    # 全型分发在位
+    all(f'case "{k}":' in comp for k in
+        ["Heading", "Para", "List", "Quote",
+         "Callout", "Code", "Math", "Table",
+         "Footnotes"])
+    and '"Divider"' in comp
+    and "imagePiece(" in comp
+    and "footnotesPiece(" in pieces
+    and "toggleFold(" in comp
+    and "unknownPiece(" in comp,
+    # 超宽 overlay 横滚 + 动图活帧
+    "faceOverlays" in carrier
+    and "MdFaceOverlayView" in carrier
+    and "directionalLockEnabled" in carrier
+    and "animationImages" in carrier
+    and "overlays.append(Overlay(" in pieces,
+    # 点按映射全路
     "handleMdPreviewCharTap(" in prev
+    and "handleMdTableCellTap(" in prev
+    and "mdCodeFaceCaret(" in prev
     and "toggleMdTaskItem(" in prev
-    and "ctx.taskNext += 1" in prev
-    and "wikiTap?(t)" in prev,
-    # 行内公式序号全局重编 + 计数不符剥
-    # 序号不串段
-    "renumberMath(&result)" in prev
-    and "math-index" in prev
-    and "inlineMathRanges(group)" in prev,
-    # 签名缓存上限整清 + 公式版本失效
-    "cache.count > 96" in prev
-    and "cacheMathVersion" in prev,
-    # 桥白名单入册：注册表+case 认
-    # MdSingleHostGate 单源（负对照：
-    # 键改名即不在注册表必异）
-    '"moment.mdSingleHost",' in bridge
-    and 'case "moment.mdSingleHost":' in bridge
-    and "MdSingleHostGate.set(value)" in bridge
-    and '"moment.mdSingleHost",'
-        not in bridge.replace(
-            "moment.mdSingleHost", "x"),
+    and "ctx.taskNext += 1" in pieces
+    and "wikiTap?(t)" in prev
+    and "routeFaceKind(" in prev,
+    # 行内公式序号重编 + 计数不符剥序号
+    "renumberMath(&result)" in comp
+    and "math-index mismatch" in comp
+    and "inlineMathRanges(groupSegs)" in comp,
+    # 签名缓存上限整清 + 版本失效
+    "cache.count > 96" in comp
+    and "cacheMathVersion" in comp
+    and "MdImageStore.shared.version" in comp
+    and "foldVersion" in comp,
+    # 面几何账
+    "innerOrigin" in face
+    and "titleRect" in face
+    and "cellRects" in face,
     # 单文件 ≤1000 行
-    len(open("MomentMdPreviewView.swift")
-        .read().split("\n")) <= 1001,
+    all(len(open(f).read().split("\n")) <= 1001
+        for f in ["MomentMdPreviewView.swift",
+                  "MomentMdSingleHost.swift",
+                  "MomentMdSingleHostPieces.swift",
+                  "MomentSingleHostFace.swift",
+                  "MomentMdTextGroupView.swift"]),
 ]
 bad = [i for i, c in enumerate(checks) if not c]
 print("CC431 FAIL " + ",".join(map(str, bad))

@@ -246,7 +246,7 @@ need("selection-text-family", "hitBlock?.isTextFamily" not in runv and "pickupAl
 need("empty-kb-delete", "func deleteEmptyTextBlock" in blocks and "sole block" in blocks)
 # 方案 A 承载绘制+菜单自动呈现/点蓝区重现（2026-12-22 裁定+真机）
 carrier = open("MomentMdTextGroupView.swift", encoding="utf-8").read()
-need("md-carrier-register", "registerMdCarrier" in carrier and "selectionEditor: editor" in open("MomentMdViews.swift", encoding="utf-8").read())
+need("md-carrier-register", "registerMdCarrier" in carrier and "selectionEditor: editor" in open("MomentMdPreviewView.swift", encoding="utf-8").read())  # 308 B 件整替：接线认预览
 need("md-carrier-paint", "applyFocusSelectAll" in carrier or "focusSelectAll" in carrier)
 need("carrier-menu-route", "copyFocusSelectAll() == true" in carrier and "pasteFocusSelectAllText()" in carrier or "deleteFocusSelectAll" in carrier)
 # 非焦点补绘+全篇块载荷（211 真机下半未绘蓝/原子混排粘贴成文本）

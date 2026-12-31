@@ -1042,7 +1042,9 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentSimUndoBlocks.swift",
                # compose-real真键组字景（2026-12-28）：sim夹具字面量面同性质豁免随立（线N补登记）
                "MomentSimComposeReal.swift",
-               "MomentSimWatchdog.swift"}
+               "MomentSimWatchdog.swift",
+               # 308 B 件整替全型景夹具同性质豁免随立
+               "MomentSimMdFull.swift"}
 FUNC_SPANS = {"envHeaderText", "buildExportFile",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
@@ -1612,8 +1614,9 @@ fi
 # J1-3 公式：块级可横滚 + 失败色令牌；行内MathImageStore 成像链 + mathTex run 键。沿革：拆分 B8 后
 # Md 族迁 MomentMdViews.swift，本组七腿全数在段内、改指 $MDVIEWS jsc_svg §3.6）：成像链整替后 store
 # 迁
-if census @f "$MSTORE" 'class MathImageStore' P @f "$MMVIEWS" 'ScrollView(.horizontal' P \
-   'showsIndicators: false' P 'T.mathFail' P @f "$MDVIEWSALL" '"mathTex"' P; then
+# 308 B 件整替改判：块公式超宽认 overlay 横滚、失败色认面令牌。
+if census @f "$MSTORE" 'class MathImageStore' P @f "$MDVIEWSALL" 'faceOverlays' P \
+   'contentSize' P 'T.mathFailUI' P '"mathTex"' P; then
   ok "J1-3 公式块级横滚 + 行内成像链在位"
 else
   bad "J1-3 公式实现缺件"
@@ -1641,10 +1644,13 @@ else
 fi
 # J1-6 MD 预览图片专用视图（自然比例 + radius 10，不走填充裁切的 ItemImageView）。沿革：
 # 原锁scaledToFit() 字面；审计批 3（AUD-D-01）MD图承载换 AnimImageView 的 fit 模式（自然比
-MDJ1=$(sed -n '/^struct MdImageView/,/^struct [A-Z]/p' "$MDVIEWSALL")
-if census @f "$MDVIEWSALL" 'struct MdImageView' P 'MdImageView(urlString: src' P @t MDJ1 "$MDJ1" \
-   'AnimImageView(image:' =1 'scaleAspectFit' =1 'scaleAspectFill' =0; then
-  ok "J1-6 MD 预览图 MdImageView 在位（AnimImageView fit 承载）"
+# 308 B 件整替改判：MD 图认单宿主图面+图仓+动图 overlay 活帧（自然比例封顶文宽、
+# radius mdImage，不走填充裁切）；旧 MdImageView 零残留为负对照腿。
+MDJ1=$(sed -n '/final class MdFaceOverlayView/,/^}/p' "$MDVIEWSALL")
+if census @f "$MDVIEWSALL" 'struct MdImageView' A 'imagePiece(' P 'MdImageStore' P \
+   'imagePlaceholder(' P @t MDJ1 "$MDJ1" \
+   'animationImages' P 'scaleAspectFit' P; then
+  ok "J1-6 MD 预览图单宿主图面在位（图仓+动图 overlay fit 承载）"
 else
   bad "J1-6 MD 预览图未换专用视图"
 fi
@@ -1679,10 +1685,11 @@ fi
 # J1-10 行内公式承载：MdTextGroupView 在位（只读UITextView、inset/padding 清零、
 # shouldInteractWith恒 false 转发），MdSegsView/MdBlockView 段内旧形态
 # Text(AttributedString(MdRender 直喂零残留
-SEG1=$(awk '/^struct MdSegsView/,/^struct MdBlockView/' "$MDVIEWSALL")
-SEG2=$(awk '/^struct MdBlockView/,/^struct MdCalloutView/' "$MDVIEWSALL")
+# 308 B 件整替改判：段面认编译面 nativeSegs + 预览单宿主承载段，旧段组/块视图零残留。
+SEG1=$(awk '/static func nativeSegs/,/static func imagePiece/' "$MDVIEWSALL")
+SEG2=$(awk '/func singleHostView/,/func routeTapSegs/' "$MDVIEWSALL")
 if census @f "$MDVIEWSALL" 'struct MdTextGroupView' P 'shouldInteractWith' P 'textContainerInset = .zero' P \
-   'lineFragmentPadding = 0' P @e SEG1 "$SEG1" 'MdTextGroupView(' P 'Text(AttributedString' A @e SEG2 \
+   'lineFragmentPadding = 0' P @e SEG1 "$SEG1" 'MdRender.attributed(' P 'Text(AttributedString' A @e SEG2 \
    "$SEG2" 'MdTextGroupView(' P 'Text(AttributedString' A; then
   ok "J1-10 行内公式承载换 UITextView（旧 Text 直喂零残留）"
 else

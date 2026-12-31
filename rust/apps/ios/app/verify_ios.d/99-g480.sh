@@ -94,13 +94,13 @@ checks = {
           "histLe209=", "histGt333=",
           "band167_25", "band25_33", "band33p",
           "matFingerP95=", "noMatFingerP95=",
-          "mdUpdateUIViewN=", "buildGroupAttrN=",
+          "mdUpdateUIViewN=", "mdCompileN=",
           "churnNote=armedOnly-stamp")),
   "maxfps_captured":
       "maximumFramesPerSecond" in perf,
   "churn_buckets":
       grp.count('"mdUpdateUIView"') == 1
-      and mdv.count('"buildGroupAttr"') == 1
+      and '"mdBody-' in open('rust/apps/ios/app/MomentMdSingleHost.swift').read()
       and '"rowSnap"' in vc,
   "band_thresholds":
       all(s in arm for s in (

@@ -19,7 +19,7 @@ blk = code("MomentBlockLayout.swift")
 plugin = code("MomentBridgePlugin.swift")
 detail = code("MomentBridgePluginDetail.swift")
 faces = "".join(code(f) for f in [
-    "MomentMdBlockViews.swift",
+    "MomentMdSingleHost.swift",  # 308 B 件整替
     "MomentEditorBlockRow.swift",
     "MomentEditorRunLayout.swift",
     "MomentEditorRunMap.swift",

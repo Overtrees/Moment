@@ -75,6 +75,15 @@ enum T {
     static var glassSubtitle: Color {
         dyn(0x626267, 0xD8D8DE)
     }
+    /// glassSubtitle 的 UIColor 面（308 单宿
+    /// 主代码面语言 chip 栅格消费，同值单源）。
+    static var glassSubtitleUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xD8D8DE)
+                : UIColor(rgb: 0x626267)
+        }
+    }
     /// 玻璃标签强调色（Web --glass-label-accent
     /// #005BBB/#72B7FF，tokens.css:54/251）：标签
     /// chip 文字专用（.glass-tag 口径）——与系统
@@ -428,7 +437,7 @@ enum T {
     /// 勾选框边/已选色 UIColor 变体（与 check-
     /// Border/checkChecked 同值）：导出 CSS 变量
     /// 面专用（MD 任务项圆形勾选面，与编辑页
-    /// MdBlockView / 真型 todo 同口径）。
+    /// 单宿主预览 / 真型 todo 同口径）。
     static var checkBorderUI: UIColor { UIColor { tc in
         UIColor(rgb: tc.userInterfaceStyle == .dark ? 0xB5B5BB : 0x73737A) } }
     static var checkCheckedUI: UIColor { UIColor { tc in
