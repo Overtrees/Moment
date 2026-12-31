@@ -119,8 +119,8 @@ extension EditorView {
         var kbAnimDuration: Double = 0.25
         /// 各滚动面 UIScrollView 弱注册（内容探针
         /// 沿 superview 链认领回写、非 Published）：
-        /// revealCaret scrollRectToVisible 执行面
-        /// （286 整替，系统最小滚动）。
+        /// revealCaret 预言落点直写执行面
+        /// （304 整替，预言与落点同账）。
         final class WeakScrollBox {
             weak var sv: UIScrollView?
         }
@@ -138,14 +138,10 @@ extension EditorView {
         /// 变化不记手动（followScrollUntil）。
         var userScrollAtByKey: [String: TimeInterval] = [:]
         var kbVisibleAtUserScrollByKey: [String: Bool] = [:]
-        /// reveal 已入 contentInset 的顶/底
-        /// 差额（按面分键，2026-12-29 系统单
-        /// 账）：期望 adjusted 使系统可见面
-        /// =真带，差额入账、键盘收起撤账，
-        /// 不累积（增量认期望-adj 差）。
-        var revealInsetByKey:
-            [String: (top: CGFloat,
-                      bottom: CGFloat)] = [:]
+        /// 避让差额认 SwiftUI contentMargins
+        /// 声明账（304 整替），无命令式 inset
+        /// 账面状态；差额派生认 EditorView
+        /// revealMarginTop/Bottom 单源。
         var followScrollUntilByKey: [String: TimeInterval] = [:]
         /// 揭示合并账（按面，2026-12-31 三条
         /// 根治①③）：caret/kb/settle 三路触
@@ -171,16 +167,22 @@ extension EditorView {
             [String: (predicted: CGFloat,
                       dir: CGFloat,
                       until: TimeInterval,
-                      at: TimeInterval)] = [:]
+                      at: TimeInterval,
+                      lastOffset: CGFloat)] = [:]
         /// reveal 预言 offset 账（按面分键，
         /// 2026-12-29 290 横屏崩落分责）：本
-        /// 线 scrollRectToVisible 后 offset 应
-        /// 落点+时刻；下拍实测偏离且非用户手
-        /// 势即外部写者（tv 私有揭示/SwiftUI
-        /// 锚定/系统钳位）改写，决策行点名。
+        /// 线预言落点直写后 offset 应落点+
+        /// 时刻+当拍 contentH/adj 真值；下拍
+        /// 实测偏离且非用户手势即外部写者
+        /// 改写，决策行以 adj/contentH 增量
+        /// 分责（inset 账变动/内容增高锚定/
+        /// 外部 offset 写者）。
         var revealExpectByKey:
             [String: (offset: CGFloat,
-                      at: TimeInterval)] = [:]
+                      at: TimeInterval,
+                      contentH: CGFloat,
+                      adjTop: CGFloat,
+                      adjBottom: CGFloat)] = [:]
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {

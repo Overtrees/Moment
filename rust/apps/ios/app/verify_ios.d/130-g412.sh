@@ -64,10 +64,10 @@ def audit(cp, cf):
     # inset 单账双边、target 只向下扩。
     if "EDIT caret reveal key=" not in rev:
         bad.append("reveal-diag-exits")
-    if "contentInset.top +=" not in rev \
-            or "contentInset.bottom +=" not in rev \
+    if "revealMarginTop" not in rev \
+            or "revealMarginBottom" not in rev \
             or "belowNeed" not in rev \
-            or "sv.scrollRectToVisible(" not in rev:
+            or "sv.setContentOffset(" not in rev:
         bad.append("reveal-band-moved")
     return bad
 cp = code("MomentEditorCompose.swift")
@@ -81,8 +81,8 @@ muts = [
     (cp.replace("DiagLog.shared.log(\n                .warn, entryText",
                 "DiagLog.shared.logOnce(\"x\", .warn, entryText", 1), cf),
     (cp, cf.replace("adjBottom=", "adjBot=", 1)),
-    (cp, cf.replace("contentInset.top +=",
-                    "contentInset.top -=", 1)),
+    (cp, cf.replace("revealMarginTop",
+                    "revealMarginGone")),
     (cp.replace("intentLoc + intentLen == markedLen",
                 "true", 1), cf),
 ]

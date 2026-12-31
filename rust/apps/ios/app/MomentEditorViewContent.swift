@@ -193,6 +193,9 @@ extension EditorView {
         .coordinateSpace(name: "editorScroll")
         .scrollDismissesKeyboard(.interactively)
         .editorIndicatorMargin(duoChrome)
+        .editorRevealMargins(
+            top: revealMarginTop,
+            bottom: revealMarginBottom)
         .onChange(of: caretScrollSig) { _ in
             revealCaret(surface: "single",
                         scope: nil)
@@ -238,41 +241,6 @@ extension EditorView {
     func rowUnits(for slice: [BlockState])
         -> [RunFormation.Unit] {
         RunFormation.units(for: slice, editor: editor)
-    }
-
-    /// 滚动跟随签名（caret 路）：焦点/编辑块 +
-    /// 块数 + 总字数（同块内回车拆行字数不变、
-    /// 块数变；同块续打字数变）+ 光标事件戳 +
-    /// 面板开合。219 去窗位项：caretWinTop/
-    /// Bottom 过渡值入签名自激触发（重置拍窗
-    /// 位跳变即触发 caret 路按过渡量测上拉）；
-    /// 消费方评估——打字由字数/块数覆盖、落
-    /// 焦由焦点块覆盖，唯同块纯选区移动（点
-    /// 他行/方向键）三者皆不覆盖，故以选区事
-    /// 件戳（noteCaretRect 真变化盖戳、非窗
-    /// 位值）承接该触发面，滚动自身不盖戳。
-    var caretScrollSig: String {
-        // O(1)（234 补移植）：旧形每 body 轮全
-        // 文 reduce 字数；同块续打跟随触发由
-        // caretEventAt 承接，拆/合块由块数承接。
-        let panel = editor.panelSessionActive
-        return "\(editor.focusBlockId ?? "")|"
-            + "\(editor.editingBlockId ?? "")|"
-            + "\(editor.blocks.count)|"
-            + "\(Int(editor.caretEventAt * 10000))|"
-            // 心跳独立项（根治④，不盖真动作戳）
-            + "\(Int(editor.composeHeartbeatAt * 10000))|"
-            + "\(panel ? 1 : 0)"
-    }
-
-    /// 键盘跟随签名（keyboard 路）：可见位 +
-    /// 帧高 + 胶囊呈现位（根治②：胶囊带是
-    /// 单账输入，让位须同拍重入账；旧签名
-    /// 不含键盘事实致升起后永不重判）。
-    var kbFollowSig: String {
-        "\(ui.kbVisible ? 1 : 0)|"
-            + "\(Int(ui.kbHeight))|"
-            + "\(mdBarPresented ? 1 : 0)"
     }
 
     /// 光标所在行单元键（scrollTo 锚）。
@@ -769,6 +737,9 @@ extension EditorView {
                 // 双栏指示条隐藏（栏界只认中分隔线，见 DuoRail 令牌注）；滚动独立不变。
                 .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
+                .editorRevealMargins(
+                    top: revealMarginTop,
+                    bottom: revealMarginBottom)
                 .onChange(of: caretScrollSig) { _ in
                     revealCaret(surface: "col0",
                                 scope: 0..<b)
@@ -847,6 +818,9 @@ extension EditorView {
                 .coordinateSpace(name: "editorScroll")
                 .scrollIndicators(.hidden, axes: .vertical)
                 .scrollDismissesKeyboard(.interactively)
+                .editorRevealMargins(
+                    top: revealMarginTop,
+                    bottom: revealMarginBottom)
                 .onChange(of: caretScrollSig) { _ in
                     revealCaret(surface: "col1",
                                 scope: b..<n)
@@ -947,6 +921,9 @@ duoChrome.dividerTopInset)
             .coordinateSpace(name: "editorScroll")
             .scrollDismissesKeyboard(.interactively)
             .editorIndicatorMargin(duoChrome)
+            .editorRevealMargins(
+                top: revealMarginTop,
+                bottom: revealMarginBottom)
             .onChange(of: caretScrollSig) { _ in
                 revealCaret(surface: "flow",
                             scope: nil)

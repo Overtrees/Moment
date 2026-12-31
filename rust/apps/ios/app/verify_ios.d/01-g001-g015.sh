@@ -2353,7 +2353,7 @@ fi
 # 区、胶囊占位删，避让认 reveal 单账，
 # kbPad 三账整删；量测面忽略键盘安全区
 # 保 viewH 满屏语义。占位回潮即红。
-if census @f "$EVIEWALL" '.safeAreaInset(edge: .bottom' A 'ignoresSafeArea(.keyboard,' P 'applyRevealInset' P 'var kbPad: CGFloat' A 'editorKbBottomPad' A 'scrollRectToVisible' P; then
+if census @f "$EVIEWALL" '.safeAreaInset(edge: .bottom' A 'ignoresSafeArea(.keyboard,' P 'editorRevealMargins' P 'var kbPad: CGFloat' A 'editorKbBottomPad' A 'setContentOffset' P 'applyRevealInset' A; then
   ok "T15-8 避让单账（正文退键盘安全区+占位删）"
 else
   bad "T15-8 避让单账缺失/占位回潮"

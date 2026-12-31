@@ -75,7 +75,7 @@ type need >/dev/null 2>&1 || need() {
   else bad "392 $3 缺失：$1"; fi
 }
 need 'userScrollAtByKey' "MomentEditorUI.swift" '手动账按面分键'
-need 'revealInsetByKey\[surface\]' "MomentEditorCaretFollow.swift" 'inset单账按面分键'
+need 'revealMarginTop' "MomentEditorCaretFollow.swift" '避让差额声明账单源（304改判）'
 # 287 W13 血统：滚动回报段迁 HotZone 保体量锁，锚随迁。
 need 'noteUserScrollGesture' "MomentEditorHotZone.swift" '逐栏手动记账'
 need 'seg.range.location' "MomentEditorCaretFollow.swift" '段末 marked 派生'
@@ -149,7 +149,7 @@ else
   ok "392 caretRevealReserve 死账零残留"
 fi
 need 'safeAreaInset' "MomentEditorView.swift" '键盘期底距认系统inset（286改判）'
-need 'contentInset.top +=' "MomentEditorCaretFollow.swift" 'inset单账顶边（290系统整替）'
+need 'editorRevealMargins' "MomentEditorCaretFollow.swift" '避让声明账应用单点（304整替）'
 need 'frozenFlowBoundaryActive' "MomentEditorModelDragExport.swift" 'iOS flow分界冻结'
 need 'frozen_flow_boundary' "../../web/src/editor.rs" 'Web flow分界冻结'
 if grep -q '+ ui.kbPad)' "MomentEditorViewContent.swift"; then

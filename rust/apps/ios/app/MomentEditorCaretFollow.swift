@@ -1,10 +1,19 @@
 // 编辑页光标揭示（2026-12-29 用户裁定
 // 系统层面整替）：避让记账与滚动执行全
-// 认系统——键盘帧事实换算 contentInset
-// 单账（顶认页眉坞底、底认键盘顶扣胶
-// 囊带），系统可见面即真带；执行只认
-// scrollRectToVisible 最小滚动/钳位/动
-// 画。isScrollEnabled=false 文本视图嵌
+// 认系统——键盘帧事实换算避让单账（顶
+// 认页眉坞底、底认键盘顶扣胶囊带），系
+// 统可见面即真带。2026-12-31 304 真机
+// 恒差整替：避让账不再命令式写 SwiftUI
+// 滚动面的 contentInset（SwiftUI 自有账
+// 布局拍重置并锚定补偿 offset，恒差
+// +108≈顶差额、预言账永不归零），改认
+// SwiftUI 声明式 contentMargins
+// （scrollContent）单账，adjusted 只读
+// 回账；执行不再认 scrollRectToVisible
+// （其可见面不认避让 inset、带内目标恒
+// 不滚，光标沉键盘下），改认预言落点
+// setContentOffset 直写单点，预言与落
+// 点同账。isScrollEnabled=false 文本视图嵌
 // 外层 ScrollView 系统不自动揭示光标
 // （外查已证），自研只剩认光标矩形一
 // 件事：光标行向下扩作 target（点击
@@ -18,8 +27,9 @@
 // ①三路触发合并窗+飞行中抑制/单调改
 // 向/反向尾随；②键盘避让单账（正文
 // 面退出系统键盘安全区、胶囊占位层
-// 删，contentInset 差额为唯一账，入
-// 账不依赖光标块/手动守卫）；③折行
+// 删，避让差额为唯一账，入账不依赖
+// 光标块/手动守卫；304 起差额认
+// contentMargins 声明账，见上）；③折行
 // 决策认布局落定后终几何单拍落位、
 // 预言钳位后比幂等；④心跳分账+手
 // 动守卫覆盖 caret 路。
@@ -55,6 +65,41 @@ extension EditorView {
     static func revealKey(
         rowKey: String?, blockId: String
     ) -> String { rowKey ?? blockId }
+
+    /// 滚动跟随签名（caret 路）：焦点/编辑块 +
+    /// 块数 + 总字数（同块内回车拆行字数不变、
+    /// 块数变；同块续打字数变）+ 光标事件戳 +
+    /// 面板开合。219 去窗位项：caretWinTop/
+    /// Bottom 过渡值入签名自激触发（重置拍窗
+    /// 位跳变即触发 caret 路按过渡量测上拉）；
+    /// 消费方评估——打字由字数/块数覆盖、落
+    /// 焦由焦点块覆盖，唯同块纯选区移动（点
+    /// 他行/方向键）三者皆不覆盖，故以选区事
+    /// 件戳（noteCaretRect 真变化盖戳、非窗
+    /// 位值）承接该触发面，滚动自身不盖戳。
+    var caretScrollSig: String {
+        // O(1)（234 补移植）：旧形每 body 轮全
+        // 文 reduce 字数；同块续打跟随触发由
+        // caretEventAt 承接，拆/合块由块数承接。
+        let panel = editor.panelSessionActive
+        return "\(editor.focusBlockId ?? "")|"
+            + "\(editor.editingBlockId ?? "")|"
+            + "\(editor.blocks.count)|"
+            + "\(Int(editor.caretEventAt * 10000))|"
+            // 心跳独立项（根治④，不盖真动作戳）
+            + "\(Int(editor.composeHeartbeatAt * 10000))|"
+            + "\(panel ? 1 : 0)"
+    }
+
+    /// 键盘跟随签名（keyboard 路）：可见位 +
+    /// 帧高 + 胶囊呈现位（根治②：胶囊带是
+    /// 单账输入，让位须同拍重入账；旧签名
+    /// 不含键盘事实致升起后永不重判）。
+    var kbFollowSig: String {
+        "\(ui.kbVisible ? 1 : 0)|"
+            + "\(Int(ui.kbHeight))|"
+            + "\(mdBarPresented ? 1 : 0)"
+    }
 
     /// 揭示触发源：caret=落焦/选区/打字/面
     /// 板开合（恒揭示）；keyboard=键盘升起/
@@ -133,77 +178,48 @@ extension EditorView {
         }
     }
 
-    /// 键盘避让单账入账（根治②）：正文面
-    /// 已退出系统键盘安全区、胶囊占位层
-    /// 已删，adjustedContentInset 只剩设
-    /// 备安全区基底+本账差额——期望
-    /// adjusted 使系统可见面=真带（页眉坞
-    /// 底..键盘顶-胶囊带），差额入
-    /// contentInset 一次写定、无第二层随
-    /// 键盘动画改账补写。入账不依赖光标
-    /// 块/scope/手动守卫：标题编辑、双栏
-    /// 非焦点栏、手动滚开后键盘帧变，底
-    /// 账恒与真带同拍。键盘收起撤账。
-    /// 返回入账后 adjusted。
-    func applyRevealInset(surface: String,
-                          sv: UIScrollView)
-        -> UIEdgeInsets {
-        let svWin = sv.convert(sv.bounds, to: nil)
-        let bandTop = editorTopPadNow + 8
+    /// 键盘避让单账（根治②，304 整替）：
+    /// 正文面已退出系统键盘安全区、胶囊
+    /// 占位层已删，避让差额认 SwiftUI 声
+    /// 明式 contentMargins（scrollContent）
+    /// 入账——adjusted = 滚动面安全区基底
+    /// + 本账差额，系统可见面=真带（页眉
+    /// 坞底..键盘顶-胶囊带）。差额认窗安
+    /// 全区派生（duoChrome.insets 单源）：
+    /// 滚动面帧可越窗（横屏 svWin.minY<0），
+    /// 其安全区基底随帧移同量补偿，差额
+    /// 公式与面帧无关、四面同账。命令式
+    /// 写 contentInset 已整删：SwiftUI 滚
+    /// 动面自有账布局拍重置该值并锚定补
+    /// 偿 offset（304 恒差 +108≈顶差额、
+    /// 负向 -108 档同源），双账相争即上
+    /// 推下拉本体。入账不依赖光标块/
+    /// scope/手动守卫：标题编辑、双栏非
+    /// 焦点栏、手动滚开后键盘帧变，底账
+    /// 恒与真带同拍（body 认 kbVisible/
+    /// kbHeight/mdBarPresented 重演算）。
+    /// 键盘收起差额归零、系统锚定回位。
+    var revealMarginTop: CGFloat {
+        guard ui.kbVisible else { return 0 }
+        return max(0, editorTopPadNow + 8
+            - duoChrome.insets.top)
+    }
+    var revealMarginBottom: CGFloat {
+        guard ui.kbVisible else { return 0 }
         let capsuleBand = mdBarPresented
             ? duoChrome.mdBarCapsuleH
                 + duoChrome.kbCapsuleGap : 0
-        var adj = sv.adjustedContentInset
-        if ui.kbVisible, ui.kbTopWinY > 0 {
-            let wantTop = max(0, bandTop - svWin.minY)
-            let wantBottom = max(0, svWin.maxY
-                - (ui.kbTopWinY - capsuleBand))
-            let dTop = wantTop - adj.top
-            let dBottom = wantBottom - adj.bottom
-            if abs(dTop) > 0.5 || abs(dBottom) > 0.5 {
-                sv.contentInset.top += dTop
-                sv.contentInset.bottom += dBottom
-                var applied = ui.revealInsetByKey[surface]
-                    ?? (top: 0, bottom: 0)
-                applied.top += dTop
-                applied.bottom += dBottom
-                ui.revealInsetByKey[surface] = applied
-                adj = sv.adjustedContentInset
-                DiagLog.shared.logOnce(
-                    "caret-reveal-inset-\(surface)"
-                        + "-\(Int(wantTop))"
-                        + "-\(Int(wantBottom))",
-                    .info,
-                    "EDIT caret reveal inset "
-                    + "surface=\(surface) "
-                    + "wantTop=\(Int(wantTop)) "
-                    + "wantBottom="
-                    + "\(Int(wantBottom)) "
-                    + "capsule="
-                    + "\(Int(capsuleBand)) "
-                    + "src=editor-caret")
-            }
-        } else if let applied =
-                ui.revealInsetByKey[surface],
-                applied.top != 0
-                    || applied.bottom != 0 {
-            sv.contentInset.top = max(
-                0, sv.contentInset.top - applied.top)
-            sv.contentInset.bottom = max(
-                0, sv.contentInset.bottom
-                    - applied.bottom)
-            ui.revealInsetByKey[surface] = (0, 0)
-            adj = sv.adjustedContentInset
-        }
-        return adj
+        return max(0, ui.kbHeight + capsuleBand
+            - duoChrome.insets.bottom)
     }
 
-    /// 揭示裁决（合并后单拍）：先入避让账，
-    /// 再认光标 target=光标行向下扩
-    /// revealBelowLines 行（组字恒 1、点
-    /// 击手机 1/大屏 2），系统
-    /// scrollRectToVisible 最小滚动一次落
-    /// 位。手动守卫两路同界（根治④）：键
+    /// 揭示裁决（合并后单拍）：避让账认
+    /// contentMargins 声明账、adjusted 只
+    /// 读回账，再认光标 target=光标行向
+    /// 下扩 revealBelowLines 行（组字恒
+    /// 1、点击手机 1/大屏 2），最小滚动
+    /// 预言落点直写一次落位。手动守卫两
+    /// 路同界（根治④）：键
     /// 盘在位时手动滚开、其后无真光标动
     /// 作（caretEventAt 未更新，心跳不盖
     /// 此戳），caret/kb/settle 任一路均
@@ -223,8 +239,10 @@ extension EditorView {
                 + "src=editor-caret")
             return
         }
-        let adj = applyRevealInset(
-            surface: surface, sv: sv)
+        // adjusted 只读回账：避让差额已由
+        // contentMargins 声明账入系统账，
+        // 本拍不写 inset（304 双账整替）。
+        let adj = sv.adjustedContentInset
         guard let bid = editor.editingBlockId
                 ?? editor.focusBlockId,
               let idx = editor.blocks.firstIndex(
@@ -379,11 +397,15 @@ extension EditorView {
         target.size.width = max(target.width, 1)
         let caretWin = tv.convert(rect, to: nil)
         // offset 外部写者分责（L1 决策行）：
-        // 上拍系统落点预言与本拍实测偏离
-        // >4、动画窗已过且非用户手势，即
-        // offset 被本线外写者改写（tv 私有
-        // containing-scroll 揭示/SwiftUI 锚
-        // 定/系统钳位），一行分责不抢修。
+        // 上拍落点预言与本拍实测偏离 >4、
+        // 动画窗已过且非用户手势，即 offset
+        // 被本线外写者改写。同行带 adj/
+        // contentH 增量与原始 inset/安全区
+        // 真值一行分责：adj 增量≈delta 认
+        // inset 账变动锚定、contentH 增量
+        // ≈delta 认内容增高锚定、两者皆零
+        // 认外部 offset 写者（tv 私有揭示/
+        // 系统钳位），不抢修。
         if let exp = ui.revealExpectByKey[surface],
            abs(sv.contentOffset.y - exp.offset) > 4,
            CFAbsoluteTimeGetCurrent()
@@ -401,6 +423,19 @@ extension EditorView {
                 + "offset=\(Int(sv.contentOffset.y)) "
                 + "delta="
                 + "\(Int(sv.contentOffset.y - exp.offset)) "
+                + "dAdjTop=\(Int(adj.top - exp.adjTop)) "
+                + "dAdjBottom="
+                + "\(Int(adj.bottom - exp.adjBottom)) "
+                + "dContentH="
+                + "\(Int(sv.contentSize.height - exp.contentH)) "
+                + "insetTop="
+                + "\(Int(sv.contentInset.top)) "
+                + "insetBottom="
+                + "\(Int(sv.contentInset.bottom)) "
+                + "safeTop="
+                + "\(Int(sv.safeAreaInsets.top)) "
+                + "safeBottom="
+                + "\(Int(sv.safeAreaInsets.bottom)) "
                 + "src=editor-caret")
         }
         DiagLog.shared.logOnce(
@@ -422,6 +457,12 @@ extension EditorView {
             + " band=\(Int(bandTop))"
             + "..\(Int(svWin.maxY - adj.bottom))"
             + " targetH=\(Int(target.height))"
+            + " targetY=\(Int(target.minY))"
+            + " contentH="
+            + "\(Int(sv.contentSize.height))"
+            + " marginTop=\(Int(revealMarginTop))"
+            + " marginBottom="
+            + "\(Int(revealMarginBottom))"
             + " below=\(Int(belowNeed))"
             + " lineH=\(Int(lineH))"
             + " comp=\(composing ? 1 : 0)"
@@ -459,9 +500,30 @@ extension EditorView {
         // 飞行落定后以终几何重裁（gen 守
         // 卫防旧尾随误发）。手动拖拽清飞行
         // 账（noteUserScrollGesture 同点）。
+        // 实测已同向越过预言落点即飞行账
+        // 失效（304：pred 与实测恒差约 130
+        // 仍 hold 抑制、光标沉键盘下约 3s）：
+        // 动画不可能再落回预言，清账按实测
+        // offset 重裁，不认陈旧虚拟现位。
         if let flight =
             ui.revealFlightByKey[surface],
-           now < flight.until,
+           (sv.contentOffset.y - flight.predicted)
+               * flight.dir > 0.5 {
+            ui.revealFlightByKey[surface] = nil
+            DiagLog.shared.logOnce(
+                "caret-reveal-flight-overshoot"
+                    + "-\(surface)"
+                    + "-\(Int(flight.predicted))",
+                .info,
+                "EDIT caret reveal flight "
+                + "surface=\(surface) "
+                + "act=overshoot pred="
+                + "\(Int(flight.predicted)) "
+                + "offset=\(Int(sv.contentOffset.y)) "
+                + "src=editor-caret")
+        }
+        if let flight =
+            ui.revealFlightByKey[surface],
            !sv.isDragging, !sv.isTracking,
            (ui.userScrollAtByKey[surface] ?? 0)
                <= flight.at {
@@ -469,68 +531,95 @@ extension EditorView {
                 flight.predicted)
             let delta = virt - flight.predicted
             if abs(delta) <= 0.5 {
+                // 长距离动画窗外仍在推进（304
+                // caretBottom1080 kb 拍长动画）：
+                // 实测向预言推进即续窗 hold，不
+                // 重发重启；窗外且静止未达预言
+                // 认动画被外部取消，清账重裁。
+                let moved = (sv.contentOffset.y
+                    - flight.lastOffset)
+                    * flight.dir > 0.5
+                if now < flight.until || moved {
+                    var f = flight
+                    f.lastOffset = sv.contentOffset.y
+                    f.until = max(f.until,
+                                  now + 0.3)
+                    ui.revealFlightByKey[surface] = f
+                    DiagLog.shared.logOnce(
+                        "caret-reveal-flight-hold"
+                            + "-\(surface)"
+                            + "-\(Int(flight.predicted))"
+                            + "-\(Int(sv.contentOffset.y / 26))",
+                        .info,
+                        "EDIT caret reveal flight "
+                        + "surface=\(surface) "
+                        + "act=hold pred="
+                        + "\(Int(flight.predicted)) "
+                        + "offset="
+                        + "\(Int(sv.contentOffset.y)) "
+                        + "src=editor-caret")
+                    return
+                }
+                ui.revealFlightByKey[surface] = nil
+            } else if now >= flight.until {
+                // 窗外 target 已变：按实测重裁，
+                // 不认过期飞行账延伸/尾随。
+                ui.revealFlightByKey[surface] = nil
+            } else {
+                let sameDir = (delta > 0)
+                    == (flight.dir > 0)
+                if !sameDir
+                    || abs(delta) < lineH * 0.5 {
+                    let gen = (ui.revealGenByKey[
+                        surface] ?? 0) + 1
+                    ui.revealGenByKey[surface] = gen
+                    DiagLog.shared.logOnce(
+                        "caret-reveal-flight-tail"
+                            + "-\(surface)"
+                            + "-\(Int(virt))",
+                        .info,
+                        "EDIT caret reveal flight "
+                        + "surface=\(surface) "
+                        + "act=trailing pred="
+                        + "\(Int(flight.predicted)) "
+                        + "virt=\(Int(virt)) "
+                        + "src=editor-caret")
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now()
+                            + max(0.02,
+                                  flight.until - now)
+                    ) { [self] in
+                        guard ui.revealGenByKey[
+                                surface] == gen
+                        else { return }
+                        ui.revealFlightByKey[
+                            surface] = nil
+                        revealCaret(
+                            surface: surface,
+                            scope: scope,
+                            reason: reason)
+                    }
+                    return
+                }
                 DiagLog.shared.logOnce(
-                    "caret-reveal-flight-hold"
-                        + "-\(surface)"
-                        + "-\(Int(flight.predicted))",
+                    "caret-reveal-flight-ext"
+                        + "-\(surface)-\(Int(virt))",
                     .info,
                     "EDIT caret reveal flight "
                     + "surface=\(surface) "
-                    + "act=hold pred="
-                    + "\(Int(flight.predicted)) "
-                    + "src=editor-caret")
-                return
-            }
-            let sameDir = (delta > 0)
-                == (flight.dir > 0)
-            if !sameDir
-                || abs(delta) < lineH * 0.5 {
-                let gen = (ui.revealGenByKey[
-                    surface] ?? 0) + 1
-                ui.revealGenByKey[surface] = gen
-                DiagLog.shared.logOnce(
-                    "caret-reveal-flight-tail"
-                        + "-\(surface)"
-                        + "-\(Int(virt))",
-                    .info,
-                    "EDIT caret reveal flight "
-                    + "surface=\(surface) "
-                    + "act=trailing pred="
+                    + "act=extend pred="
                     + "\(Int(flight.predicted)) "
                     + "virt=\(Int(virt)) "
                     + "src=editor-caret")
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now()
-                        + max(0.02,
-                              flight.until - now)
-                ) { [self] in
-                    guard ui.revealGenByKey[
-                            surface] == gen
-                    else { return }
-                    ui.revealFlightByKey[
-                        surface] = nil
-                    revealCaret(
-                        surface: surface,
-                        scope: scope,
-                        reason: reason)
-                }
-                return
             }
-            DiagLog.shared.logOnce(
-                "caret-reveal-flight-ext"
-                    + "-\(surface)-\(Int(virt))",
-                .info,
-                "EDIT caret reveal flight "
-                + "surface=\(surface) "
-                + "act=extend pred="
-                + "\(Int(flight.predicted)) "
-                + "virt=\(Int(virt)) "
-                + "src=editor-caret")
         }
         let predicted = predictedFrom(
             sv.contentOffset.y)
         ui.revealExpectByKey[surface] = (
-            offset: predicted, at: now)
+            offset: predicted, at: now,
+            contentH: sv.contentSize.height,
+            adjTop: adj.top,
+            adjBottom: adj.bottom)
         // 幂等门认钳位后预言（根治③）：文
         // 末 target 越内容界时旧形未钳预言
         // 恒差>0.5，逐触发重发被系统钳回
@@ -550,9 +639,26 @@ extension EditorView {
             dir: predicted - sv.contentOffset.y,
             until: now + ui.kbAnimDuration
                 + 0.25,
-            at: now)
-        sv.scrollRectToVisible(
-            target, animated: true)
+            at: now,
+            lastOffset: sv.contentOffset.y)
+        // 执行单点（304 整替）：预言即最小
+        // 滚动落点、直写 offset 落位，预言
+        // 账与执行同账。scrollRectToVisible
+        // 可见面不认避让 inset（带内但键
+        // 盘下目标恒不滚）整删，不再双账。
+        DiagLog.shared.logOnce(
+            "caret-reveal-scroll-\(surface)"
+                + "-\(Int(predicted))",
+            .info,
+            "EDIT caret reveal scroll "
+            + "surface=\(surface) "
+            + "from=\(Int(sv.contentOffset.y)) "
+            + "pred=\(Int(predicted)) "
+            + "src=editor-caret")
+        sv.setContentOffset(
+            CGPoint(x: sv.contentOffset.x,
+                    y: predicted),
+            animated: true)
     }
 
     /// 内容几何落定补揭示（底距/图卡定高/
@@ -567,5 +673,23 @@ extension EditorView {
         revealCaret(surface: surface,
                     scope: scope,
                     reason: .keyboard)
+    }
+}
+
+extension View {
+    /// 避让差额声明账应用单点（304 整
+    /// 替）：四滚动面（单列/col0/col1/
+    /// flow）同挂，差额认 EditorView
+    /// revealMarginTop/Bottom 单源，系统
+    /// adjusted 可见面即真带。命令式写
+    /// contentInset 回潮即与 SwiftUI 自有
+    /// 账双账相争（恒差锚定补偿）。
+    func editorRevealMargins(
+        top: CGFloat, bottom: CGFloat
+    ) -> some View {
+        contentMargins(.top, top,
+                       for: .scrollContent)
+            .contentMargins(.bottom, bottom,
+                            for: .scrollContent)
     }
 }

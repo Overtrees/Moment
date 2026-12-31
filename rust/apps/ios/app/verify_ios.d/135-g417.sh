@@ -1,6 +1,6 @@
 # verify_ios 分段 135：组 [417] 横屏上推
 # 系统单账（2026-12-29 用户裁定整替）：
-# 键盘帧→contentInset 双边单账使系统可
+# 键盘帧→contentMargins 双边声明单账使系统可
 # 见面=真带，target 向下扩（点击下方
 # 手机 1 行/大屏 2 行、组字态恒 1
 # 行，2026-12-30 裁定，令牌
@@ -164,11 +164,15 @@ def animator_lifecycle_safe():
 
 checks = [
     lands() and not old_patch_lands(),
-    # 系统单账单点：双边差额入 contentInset
-    "contentInset.top +=" in cf
-    and "contentInset.bottom +=" in cf
-    and "revealInsetByKey" in cf
-    and "scrollRectToVisible" in cf,
+    # 系统单账单点（304 改判）：双边差额
+    # 入 contentMargins 声明账，命令式
+    # contentInset 写与 scrollRect 执行整删
+    "revealMarginTop" in cf
+    and "revealMarginBottom" in cf
+    and "editorRevealMargins" in cf
+    and "contentMargins(.top" in cf
+    and "contentInset.top +=" not in cf
+    and "setContentOffset" in cf,
     # target 分源单账：光标行+belowNeed，
     # marked 全域矩形回潮即红（291 超长
     # 组字留行过大/offset 震荡）
@@ -229,7 +233,7 @@ checks = [
     and "followScrollUntilByKey[surface]" in cf
     and "editorTopPadNow + 8" in cf,
     # 301 回退 reveal 认 292 形态：系统
-    # scrollRectToVisible animated:true 直滚，
+    # 预言落点 setContentOffset animated 直写，
     # animator 单写者整面退场（293 闪退触
     # 发面随之消失）；2026-12-31 用户令
     # 合并窗根治①，pending 合并账为现行

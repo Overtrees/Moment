@@ -7034,7 +7034,8 @@ need("RD253-38 rhythm-scroll-anchor",
      # 迁 RunSpan（fix_plain_text_enter_sync）。
      and "applySegmentStyle" in runspan253
      and "applySegmentStyle" in runview253
-     and "scrollRectToVisible" in content253
+     and "setContentOffset" in content253
+     and "editorRevealMargins" in content253
      and "adjustedContentInset" in content253
      and "caretMarkerWinYByKey" not in content253
      and "kbTopWinY" in content253
@@ -7042,7 +7043,7 @@ need("RD253-38 rhythm-scroll-anchor",
      and "EDIT caret reveal" in content253
      and "EDIT caret scroll" not in content253
      and "adjBottom=" in content253
-     and "caretBottom=" in content253)  # RD253-38 287 改判（286 整替）：滚动锚认系统 inset+scrollRectToVisible，旧 marker/delta/clamped 三账零残留为负对照
+     and "caretBottom=" in content253)  # RD253-38 304 改判：滚动锚认 contentMargins 声明账+预言落点直写，旧 marker/delta/clamped 三账与命令式 inset 写零残留为负对照
 # RD253-39 面板卡死根治 + 控件裁定（2026-12-08
 # 真机四面卡死）：量测通道同值不发布（caretWin
 # Bottom/liveSel/height 三面守卫）/ pending 同拍
@@ -9244,7 +9245,7 @@ def need(name, cond):
 _kb_surfaces = ["single", "col0", "col1", "flow"]
 need("KBAVOID-1 kb-trigger", "var kbFollowSig" in vc and vc.count("onChange(of: kbFollowSig)") == len(_kb_surfaces) and all('surface: "%s"' % s in vc for s in _kb_surfaces) and "ui.kbVisible" in vc and "ui.kbPad" not in vc)
 need("KBAVOID-2 fresh-caret-rect", "tv.caretRect(for: pos)" in vc and "editor.tvForBlock(bid)" in vc)
-need("KBAVOID-3 system-reveal", "scrollRectToVisible" in vc and "adjustedContentInset" in vc and "sv.contentOffset = CGPoint(" not in vc)
+need("KBAVOID-3 predicted-write", "setContentOffset" in vc and "adjustedContentInset" in vc and "sv.scrollRectToVisible" not in vc and "sv.contentOffset = CGPoint(" not in vc)
 need("KBAVOID-4 user-scroll-guard", "reason=userScrolled" in vc and "kbVisibleAtUserScroll" in vc and "caretEventAt" in src.get("MomentEditorModel.swift", ""))
 need("KBAVOID-5 panel-sig", "caretScrollSig" in vc)
 need("KBAVOID-6 negative-old-sig-only", "onChange(of: caretScrollSig)" in vc and vc.count("reason: .keyboard") >= vc.count("onChange(of: kbFollowSig)"))
@@ -9255,7 +9256,7 @@ need("KBAVOID-9 diag-decision", "EDIT caret reveal key=" in vc and "caretBottom=
 need("KBAVOID-10 tail-scene", '"kb-avoid-tail"' in scenes and "func planKbAvoidTail()" in scenes and scenes.count("kbavoidtail ") >= 7)
 # 290 系统整替改判：inset 单账双边、target
 # 只向下扩、重试/exhausted/守卫拒绝整删。
-need("KBAVOID-11 inset-single-account", "revealInsetByKey" in vc and "contentInset.top +=" in vc and "contentInset.bottom +=" in vc and "caretRevealMargin" not in vc and "exhausted" not in vc)
+need("KBAVOID-11 margin-single-account", "revealMarginTop" in vc and "revealMarginBottom" in vc and "editorRevealMargins" in vc and "contentInset.top +=" not in vc and "contentInset.bottom +=" not in vc and "caretRevealMargin" not in vc and "exhausted" not in vc)
 need("KBAVOID-12 no-retry", "scheduleRevealRetry" not in vc and "followRetry" not in vc and "segmentFrames[bid]" in vc)
 need("KBAVOID-13 user-scroll-gesture", "isDragging" in vc and "isDecelerating" in vc)
 need("KBAVOID-14 settle-trigger", "func settleRevealCaret(" in vc and "reason: .keyboard" in vc)

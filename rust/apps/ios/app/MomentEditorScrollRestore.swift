@@ -486,7 +486,11 @@ extension EditorView {
                 : restored
             ui.revealExpectByKey[item.surface] = (
                 offset: sv.contentOffset.y,
-                at: CFAbsoluteTimeGetCurrent())
+                at: CFAbsoluteTimeGetCurrent(),
+                contentH: sv.contentSize.height,
+                adjTop: sv.adjustedContentInset.top,
+                adjBottom:
+                    sv.adjustedContentInset.bottom)
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore apply "
                 + "surface=\(item.surface) "

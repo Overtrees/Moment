@@ -284,8 +284,8 @@ extension EditorView {
 /// 滚动面认领探针（fix_ios_kb_caret_visibi-
 /// lity）：挂滚动内容背景，沿 superview 链认
 /// 领宿主 UIScrollView（排除 UITextView）弱注
-/// 册进 EditorUI，供 revealCaret 系统
-/// scrollRectToVisible。layoutSubviews/didMove-
+/// 册进 EditorUI，供 revealCaret 预言
+/// 落点直写。layoutSubviews/didMove-
 /// ToWindow 双点认领（宽屏形态切换滚动面重建
 /// 时新面自认领、旧面弱引用自失效）。
 struct EditorScrollSurfaceProbe: UIViewRepresentable {

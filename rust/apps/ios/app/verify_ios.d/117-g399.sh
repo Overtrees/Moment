@@ -141,7 +141,8 @@ checks = {
       all(k + "ByKey" in ui and k + "ByKey[surface" in follow
           for k in ("scrollView", "userScrollAt",
                     "kbVisibleAtUserScroll",
-                    "followScrollUntil", "revealInset"))
+                    "followScrollUntil"))
+      and "revealInset" not in ui + follow
       and "followRetry" not in ui + follow
       and "followChainSeq" not in ui + follow
       and "fallback=marker-miss" not in follow

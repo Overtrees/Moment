@@ -474,16 +474,17 @@ struct EditorView: View {
         return ZStack(alignment: .top) {
             // 286 整替：自研三账（顶距回收/
             // kbPad/followCaret）整删，reveal
-            // 只认 scrollRectToVisible。
+            // 只认预言落点直写（304）。
             // 2026-12-31 避让单账整替（根治
             // ②）：旧三层账（系统键盘安全区
             // 动画改账+胶囊 safeAreaInset 占
             // 位+reveal 差额补写）落账时序不
             // 一致致偶发上推下拉——正文面退
             // 出系统键盘安全区、占位层删，键
-            // 盘/胶囊避让只认 reveal
-            // contentInset 差额一账（入账单
-            // 点 applyRevealInset）。胶囊本体
+            // 盘/胶囊避让只认 reveal 差额一账
+            // （304 起认 contentMargins 声明账、
+            // 差额单源 revealMarginTop/Bottom）。
+            // 胶囊本体
             // 悬浮层认键盘帧停靠不变
             // （mdBarLayer 下挂）。
             contentArea

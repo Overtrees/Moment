@@ -43,7 +43,8 @@ def flight_act(pred, virt, dir_, line_h=26):
     return "extend"
 
 def inset_once(base_adj, want):
-    # 单账：差额一次写定，adjusted=want
+    # 单账（304 改判）：声明差额入系统账，
+    # adjusted=安全区基底+差额=want
     return base_adj + (want - base_adj)
 
 def old_three_layer(base_adj, want, kb_h,
@@ -92,15 +93,15 @@ checks = [
     and "mdBarInsetSpacer" not in vw
     and "mdBarInsetSpacer" not in bar
     and ".safeAreaInset(edge: .bottom" not in vw
-    and "applyRevealInset" in cf
-    # 入账在光标块/守卫之前（标题/非焦点
-    # 栏/手动滚开后底账恒同拍）
-    and cf.index("applyRevealInset(")
-        < cf.index("reason=no-block")
-    and cf.index("applyRevealInset(")
-        < cf.index("reason=userScrolled")
+    and "revealMarginTop" in cf
+    and "revealMarginBottom" in cf
+    # 声明账四面同挂（标题/非焦点栏/手动
+    # 滚开后底账恒同拍，不依赖光标块/守卫）
+    and vc.count("editorRevealMargins(")
+        == len(["single", "col0", "col1", "flow"])
+    and "contentInset.top +=" not in cf
     # 胶囊呈现位入 kb 签名（让位同拍重入账）
-    and "mdBarPresented ? 1 : 0" in vc
+    and "mdBarPresented ? 1 : 0" in cf
     and vc.count(".onAppear { revealCaret(") == 4,
     # ③折行：合并后终几何单拍（coalesce
     # 模型同①）；钳位幂等——文末未钳预言
@@ -112,7 +113,8 @@ checks = [
     and "settlePendingByKey" not in cf
     and "settlePendingByKey" not in ui
     and "func settleRevealCaret" in cf
-    and cf.count("scrollRectToVisible(") == 1,
+    and cf.count("setContentOffset(") == 1
+    and "scrollRectToVisible(" not in cf,
     # ④心跳分账+守卫两路：手动后心跳挡下、
     # 真打字盖戳后放行；旧形心跳抢回
     guard(100, 90, 110) is True
@@ -121,7 +123,7 @@ checks = [
     and "composeHeartbeatAt" in md
     and "composeHeartbeatAt = now" in cf
     and "caretEventAt = now" not in cf
-    and "composeHeartbeatAt" in vc
+    and "composeHeartbeatAt" in cf
     # 守卫不再限 keyboard 路
     and "if reason == .keyboard," not in cf
     and "reason=userScrolled" in cf
@@ -132,7 +134,7 @@ checks = [
     all(x in cf for x in (
         "EDIT caret reveal coalesce",
         "EDIT caret reveal flight",
-        "EDIT caret reveal inset",
+        "EDIT caret reveal scroll",
         "src=editor-caret")),
 ]
 bad = [i for i, c in enumerate(checks) if not c]
