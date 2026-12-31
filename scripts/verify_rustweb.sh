@@ -349,13 +349,19 @@ fi
 # 增量归因运行状态/应用权限/诊断入口三批
 # Web 面入链，非编译器漂移。DIST 基数=
 # 总-津贴2,365,536+3,000，WASM=实测+3,000。
+# 2026-12-31 302 卡片骨架批 CI 实测（c90630bb rust轮
+# 52874798752）：dist 总 8,960,771 B、主 wasm
+# 4,457,458 B（预算内不改）；增量归因风景照封面
+# 两图 64,048 B 入 dist + 卡片骨架/域名族/导出/
+# 设置面 Web 代码入 wasm，非编译器漂移。DIST 基数=
+# 总-津贴2,365,536+3,000，WASM 不变。
 # 2026-12-30 点扩展重进根治（ec973bce）本地
 # 构建实测 dist 总 8,859,423 B、主 wasm
 # 4,468,052 B；增量归因面板快照体积双门+
 # MD 总量门+体积决策行入 wasm，非编译器
 # 漂移。DIST 基数=总-津贴2,365,536+3,000，
 # WASM=实测+3,000。
-DIST_BUDGET=6496887
+DIST_BUDGET=6598235
 WASM_BUDGET=4471052
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
@@ -2604,7 +2610,8 @@ B, N = "var(--font-weight-bold)", "var(--font-weight-normal)"
 # base.css bold 18→19：idle 预警「继续使用」钮粗体入册（锁定过渡批二）
 # base.css bold 19→18：线I 左滑三钮去文字（0ca9ed42）删一处粗体消费，登记随实测下调（线C 部署门核）
 # panels.css bold 19→21：独立应用权限页 hero 摘要/互链两处粗体入册（2026-12-30 差项B）
-REG = {"styles/base.css": {B: 18, N: 3}, "styles/editor.css": {B: 38},
+# editor.css bold 38→39：来源角标胶囊白字粗体一处入册（2026-12-31 胶囊可读性根治）
+REG = {"styles/base.css": {B: 18, N: 3}, "styles/editor.css": {B: 39},
        "styles/panels.css": {B: 21, N: 2}, "styles/splash.css": {}, "styles/tokens.css": {},
        "index.html": {"400": 2, "700": 5},
        "src/settings.rs": {B: 2}, "src/editor/export.rs": {B: 12}}  # 线AE2 callout 头行 chip/标题两处粗体变量入册 10→12
@@ -2727,7 +2734,7 @@ for t in ("--fs-body:", "--launch-bg:", "--launch-border:",
 # 过迁移后基数（只许减、减后随笔下调基数）；
 # 未登记文件基数 0。已迁落点类在位。
 ceil = {
-    "src/blocks.rs": 11,
+    "src/blocks.rs": 6,  # 12->6 骨架线宽三档迁 editor.css 类（2026-12-31 CI c906 清账，余动态几何）
     "src/editor/layers.rs": 3,
     "src/editor/render.rs": 2,  # 3->2 选区浮条整删（2026-12-09 用户裁定），余 slash-panel 两处动态几何；斜杠语义色认 .icon-tone-* 类不增内联（2026-12-27）
     "src/icons.rs": 1,

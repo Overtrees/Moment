@@ -1487,9 +1487,9 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                     div { class: "link-card-skeleton",
                         div { class: "link-card-skeleton-cover" }
                         div { class: "link-card-skeleton-body",
-                            div { class: "link-card-skeleton-line", style: "width:75%" }
-                            div { class: "link-card-skeleton-line", style: "width:50%" }
-                            div { class: "link-card-skeleton-line", style: "width:35%" }
+                            div { class: "link-card-skeleton-line link-card-skeleton-line-w75" }
+                            div { class: "link-card-skeleton-line link-card-skeleton-line-w50" }
+                            div { class: "link-card-skeleton-line link-card-skeleton-line-w35" }
                         }
                     }
                 }
@@ -1616,9 +1616,9 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                     div { class: "link-card-skeleton",
                         div { class: "link-card-skeleton-cover" }
                         div { class: "link-card-skeleton-body",
-                            div { class: "link-card-skeleton-line", style: "width:75%" }
-                            div { class: "link-card-skeleton-line", style: "width:50%" }
-                            div { class: "link-card-skeleton-line", style: "width:35%" }
+                            div { class: "link-card-skeleton-line link-card-skeleton-line-w75" }
+                            div { class: "link-card-skeleton-line link-card-skeleton-line-w50" }
+                            div { class: "link-card-skeleton-line link-card-skeleton-line-w35" }
                         }
                     }
                 }
