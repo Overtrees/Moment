@@ -7,7 +7,7 @@
 | 项 | 现行状态 |
 |---|---|
 | iOS 现行包 | 2.2.0/303（源码 build；已交付包 302，真机终判未报） |
-| Web 生产戳 | `76c00d1e36` |
+| Web 生产戳 | `2f6a8f9a13` |
 | L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
 

@@ -728,12 +728,9 @@ extension ListView {
 }
 extension AuditMdRunner {
     func planAtomTapReal() {
-        // 多原子相邻逐面真触摸（fix/ios-atom-
-        // tap-accuracy）：文本+代码+提示+引用同
-        // 行（用户真机形态），每面中心/左缘+3/
-        // 右缘-3 共 9 点，workflow idb 逐点真
-        // tap，opened 型/id 须与 expect 逐一对
-        // 应（旧 frac 前格抢答在此必红）。
+        // 多原子相邻逐面真触摸：每面中心/
+        // 左缘+3/右缘-3 共 9 点真 tap，
+        // opened 型/id 与 expect 逐一对应。
         step(0.9) {
             self.ed.wantsInitialFocus = false
             self.ed.blocks = [
@@ -757,10 +754,40 @@ extension AuditMdRunner {
                 #selector(UIResponder.resignFirstResponder),
                 to: nil, from: nil, for: nil)
         }
-        step(1.5) {
-            guard let tv = self.ed.tvForBlock("st9")
+        // 帧落定条件等待（L1 frame-missing
+        // 根治）：固定延时冷启动/Lazy 慢拍下
+        // target 缺失；认入窗+段帧+三原子齐。
+        stepWait(15, {
+            guard let tv = self.ed
+                    .tvForBlock("st9"),
+                  tv.window != nil,
+                  tv.bounds.width > 0,
+                  let rc = tv.delegate
+                    as? RunCoordinator,
+                  rc.segmentFrames["st9"] != nil
+            else { return false }
+            var atoms = 0
+            tv.textStorage.enumerateAttribute(
+                Marks.atomKey,
+                in: NSRange(
+                    location: 0,
+                    length: tv.textStorage.length)
+            ) { value, _, _ in
+                if value is String { atoms += 1 }
+            }
+            return atoms == 3
+        }) { ok in
+            guard ok,
+                  let tv = self.ed.tvForBlock("st9")
             else {
-                self.log("realtap st9 tv=nil")
+                let t = self.ed.tvForBlock("st9")
+                let seg = (t?.delegate
+                    as? RunCoordinator)?
+                    .segmentFrames["st9"] != nil
+                self.log("realtap st9 FAIL"
+                    + " frame-missing tv=\(t == nil ? 0 : 1)"
+                    + " win=\(t?.window == nil ? 0 : 1)"
+                    + " seg=\(seg ? 1 : 0)")
                 return
             }
             let full = NSRange(

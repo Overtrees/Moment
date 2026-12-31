@@ -472,21 +472,23 @@ struct EditorView: View {
         // 时计数，普通打开零开销（guard 即返回）。
         editor.noteBodyPass()
         return ZStack(alignment: .top) {
-            // 286 整替：系统键盘安全区在位、内容
-            // 可见带由系统 inset 派生；自研三账
-            // （顶距回收/kbPad/followCaret）整删，
-            // reveal 只认 scrollRectToVisible。
-            // 287 W11 分账：safeAreaInset 只挂遮
-            // 挡占位（mdBarInsetSpacer，胶囊高入
-            // 底账），胶囊本体悬浮层认键盘帧停
-            // 靠（mdBarLayer 下挂）——inset 内容
-            // 横屏紧凑高落键盘后（286 真机双栏
-            // 仅露淡影、12-11 首页胶囊同证）。
+            // 286 整替：自研三账（顶距回收/
+            // kbPad/followCaret）整删，reveal
+            // 只认 scrollRectToVisible。
+            // 2026-12-31 避让单账整替（根治
+            // ②）：旧三层账（系统键盘安全区
+            // 动画改账+胶囊 safeAreaInset 占
+            // 位+reveal 差额补写）落账时序不
+            // 一致致偶发上推下拉——正文面退
+            // 出系统键盘安全区、占位层删，键
+            // 盘/胶囊避让只认 reveal
+            // contentInset 差额一账（入账单
+            // 点 applyRevealInset）。胶囊本体
+            // 悬浮层认键盘帧停靠不变
+            // （mdBarLayer 下挂）。
             contentArea
-                .safeAreaInset(edge: .bottom,
-                               spacing: 0) {
-                    mdBarInsetSpacer
-                }
+                .ignoresSafeArea(.keyboard,
+                                 edges: .bottom)
                 .onTapGesture {
                     // 卡编辑态点外退出（惰性区域路）：
                     // 本容器级 tap 只达行间空白/热区
@@ -515,8 +517,9 @@ struct EditorView: View {
             // 份挂 ZStack、认键盘帧停靠键盘上
             // 方，呈现谓词 mdBarPresented 单源
             // （面板/查找期让位、双栏左右焦点
-            // 同账）；遮挡占位在 contentArea
-            // safeAreaInset 同谓词占带。
+            // 同账）；遮挡避让认 reveal 单账
+            // 同谓词入 capsuleBand（2026-12-31
+            // 占位层删）。
             mdBarLayer
             findBar
             // 外接键盘 Cmd+F 开查找（轻量版）。

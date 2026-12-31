@@ -783,7 +783,8 @@ else
   bad "SA78-2 读数消费点漂移（bottom=$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$SETALL") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.bottom' "$EVIEWALL") )) writes=$(grep -cE 'ui.safeBottom =($| sb)' "$EVIEWALL") top=$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$SETALL") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.top' "$EVIEWALL") )) eng=$(grep -c 'view.safeAreaInsets.top' MomentStatusBarEngine.swift))"
 fi
 # SA78-3 ignoresSafeArea 点位普查（守恒）：MomentApp 内裸式恰 6（选图 sheet ×5 独立呈现语境 +
-# 根段满幅 SB-17）、键盘式恰 1（编辑内容层键盘免疫）；开屏宿主裸式恰
+# 根段满幅 SB-17）、键盘式恰 2（编辑量测面满屏语义+2026-12-31 正文面退键盘安全区避让单账）；
+# 开屏宿主裸式恰
 SA78SHEETS=(showGalleryAddPicker showGalleryReplacePicker showBgImagePicker showPhotoPicker showReplacePicker showFilePicker)
 # 改判（2026-12-27 锁定批，同 SB-17）：MomentApp
 # 裸式恰二逐名——根容器满幅 + 隐私遮屏 overlay
@@ -799,11 +800,11 @@ SA78SHEETS=(showGalleryAddPicker showGalleryReplacePicker showBgImagePicker show
 # 裸式总量恒等破裂即红、摘根裸式文件计数即红。
 ha_sa78=$((1 + $(grep -c 'NoteLockPrivacyShieldView()' "$SRC")))
 if census @f "$SRC" '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "=$ha_sa78" 'NoteLockPrivacyShieldView()' P \
-   && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =1W @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1 \
+   && census @f "$EVIEWALL" 'ignoresSafeArea(.keyboard, edges: .bottom)' =2W @f MomentSplashHost.swift  '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' =1 'ignoresSafeArea(.container, edges: .all)' =1 \
    && census @f MomentEditorMdBar.swift 'struct EditorAccessoryRootView' =0 \
    && allIn "$EVIEWALL" "${SA78SHEETS[@]}" \
    && [ "$(grep -cE '^[[:space:]]*\.ignoresSafeArea\(\)[[:space:]]*$' "$EVIEWALL")" -eq "${#SA78SHEETS[@]}" ]; then
-  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + 键盘 1（301 回退 accessory 根退役） / 开屏宿主裸 1 + container 1）"
+  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 2：根容器+隐私遮屏，选图 sheet 6 + 键盘 2（量测面+正文单账，301 回退 accessory 根退役） / 开屏宿主裸 1 + container 1）"
 else
   bad "SA78-3 ignoresSafeArea 点位漂移（app=$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEWALL") )) kb=$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEWALL") host=$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift))"
 fi

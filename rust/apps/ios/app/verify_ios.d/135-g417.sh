@@ -198,11 +198,23 @@ checks = [
     and "comp=" in cf
     and "large=" in cf
     and "revealBelowLines(" in kb
-    and "caretH * 2" not in kb,
-    # 文末钳内容界+幂等门+settle 合并
-    # （291 文末多轮点按卡死面）
+    and "caretH * 2" not in kb
+    # 行高认行片段实测不认 caret 钳高
+    # （L1 gap54 need59 恒差 5：落焦拍
+    # typing 字号未落定 caret 高 21、
+    # 片段高 26，belowNeed 短 5）；负
+    # 对照旧式 lineH=rect.height 独占
+    # below 账必差 5 不得冒充
+    and "lineFragmentRect" in cf
+    and "fr.height > lineH" in cf
+    and (33 + 26 - (33 + 21) == 5),
+    # 文末钳内容界+钳位幂等+三路合并账
+    # （291 文末卡死面；2026-12-31 根治
+    # ①③ settle 自有合并账退役并入统一
+    # 合并账，详锁 457）
     "contentSize.height" in cf
-    and "settlePendingByKey" in cf
+    and "revealPendingByKey" in cf
+    and "settlePendingByKey" not in cf
     and "DispatchQueue.main.async" in cf,
     # 补丁层零残留（任一回潮红）
     all(x not in cf for x in (
@@ -218,9 +230,11 @@ checks = [
     and "editorTopPadNow + 8" in cf,
     # 301 回退 reveal 认 292 形态：系统
     # scrollRectToVisible animated:true 直滚，
-    # 触发合并/animator 单写者整面退场
-    # （293 闪退触发面随之消失）；任一
-    # animator/pending 回潮即红。lag 校正
+    # animator 单写者整面退场（293 闪退触
+    # 发面随之消失）；2026-12-31 用户令
+    # 合并窗根治①，pending 合并账为现行
+    # 机制（锁 457），animator 回潮仍红。
+    # lag 校正
     # 保留：fix 写选区至组字尾、commit-skip
     # 带 maxLag（用户 2026-12-30 分账）。
     fold_offsets_monotonic()
@@ -228,7 +242,7 @@ checks = [
     and "UIViewPropertyAnimator" not in cf
     and "revealAnimatorByKey" not in cf
     and "revealAnimatorByKey" not in ui
-    and "revealPendingByKey" not in cf
+    and "revealPendingByKey" in cf
     and "retireRevealAnimator" not in ui
     and "writeMarkedCaretEnd(target)" in cp
     and "commit-skip" in cp

@@ -1195,7 +1195,7 @@ jobs:
               atom-tap-real)
                 # 多原子逐面真触摸：9 点逐一 idb tap，
                 # opened 型/id 与 expect 逐一对应断言。
-                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 9 ] && break; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -a -q "frame-missing" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; [ "$(grep -a -c "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge 9 ] && break; sleep 2; done
                 cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
                 grep -a "realtap target" "$CONTAINER/Documents/audit-md-${scene}.txt" > /tmp/realtap-targets.txt

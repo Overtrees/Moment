@@ -202,6 +202,7 @@ extension EditorView {
                         scope: nil,
                         reason: .keyboard)
         }
+        .onAppear { revealCaret(surface: "single", scope: nil, reason: .keyboard) }
         }
         .transition(.identity)
         }
@@ -259,18 +260,19 @@ extension EditorView {
             + "\(editor.editingBlockId ?? "")|"
             + "\(editor.blocks.count)|"
             + "\(Int(editor.caretEventAt * 10000))|"
+            // 心跳独立项（根治④，不盖真动作戳）
+            + "\(Int(editor.composeHeartbeatAt * 10000))|"
             + "\(panel ? 1 : 0)"
     }
 
     /// 键盘跟随签名（keyboard 路）：可见位 +
-    /// 帧高。键盘升起/切输入法帧变任一变化
-    /// 重判光标行可视（升起后才被盖，落定
-    /// 复检在 revealCaret 内）
-    /// （fix_ios_kb_caret_visibility 根因路：
-    /// 旧签名不含键盘事实，升起后永不重判）。
+    /// 帧高 + 胶囊呈现位（根治②：胶囊带是
+    /// 单账输入，让位须同拍重入账；旧签名
+    /// 不含键盘事实致升起后永不重判）。
     var kbFollowSig: String {
         "\(ui.kbVisible ? 1 : 0)|"
-            + "\(Int(ui.kbHeight))"
+            + "\(Int(ui.kbHeight))|"
+            + "\(mdBarPresented ? 1 : 0)"
     }
 
     /// 光标所在行单元键（scrollTo 锚）。
@@ -776,6 +778,8 @@ extension EditorView {
                                 scope: 0..<b,
                                 reason: .keyboard)
                 }
+                // 挂载入账（根治②，onChange 不首发）
+                .onAppear { revealCaret(surface: "col0", scope: 0..<b, reason: .keyboard) }
                 }
                 // 拖拽期放行裁剪（P-08 跨栏）：被
                 // 拖行横移越栏时不被本栏滚动视口
@@ -852,6 +856,8 @@ extension EditorView {
                                 scope: b..<n,
                                 reason: .keyboard)
                 }
+                // 挂载入账（根治②，onChange 不首发）
+                .onAppear { revealCaret(surface: "col1", scope: b..<n, reason: .keyboard) }
                 }
                 .scrollClipDisabled(
                     editor.draggingId != nil)
@@ -950,6 +956,7 @@ duoChrome.dividerTopInset)
                             scope: nil,
                             reason: .keyboard)
             }
+            .onAppear { revealCaret(surface: "flow", scope: nil, reason: .keyboard) }
             }
         }
     }

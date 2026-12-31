@@ -6345,14 +6345,17 @@ def need(name, cond):
 # 认键盘帧 kbHeight+kbCapsuleGap+底双免疫，
 # safeAreaInset 只挂遮挡占位 spacer；谓词
 # mdBarPresented 单源双账同进同退。286
-# inset 本体停靠形态为负对照（inset 内直挂
-# mdBarLayer 即红，详锁 414）。
+# inset 本体停靠形态为负对照。2026-12-31
+# 改判：占位层删、正文退系统键盘安全区，
+# 避让认 reveal 单账（详锁 414/457），占
+# 位回潮即红。
 need("KB256-1 floating-bar",
      "var mdBarLayer" in menus
      and "var mdBarPresented" in menus
      and "mdBarLayer" in view
-     and "mdBarInsetSpacer" in view
-     and ".safeAreaInset(edge: .bottom" in view
+     and "mdBarInsetSpacer" not in view
+     and ".safeAreaInset(edge: .bottom" not in view
+     and ".ignoresSafeArea(.keyboard," in view
      and "ui.kbHeight" in bar
      and "duoChrome.kbCapsuleGap" in menus
      and "ui.kbHeight + 1" not in menus

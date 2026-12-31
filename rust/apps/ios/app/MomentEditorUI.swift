@@ -147,13 +147,31 @@ extension EditorView {
             [String: (top: CGFloat,
                       bottom: CGFloat)] = [:]
         var followScrollUntilByKey: [String: TimeInterval] = [:]
-        /// settle 揭示合并账（按面）：几何落
-        /// 定触发移出布局拍异步合并，防
-        /// onGeometryChange 布局期内写
-        /// contentInset/发滚动与 SwiftUI
-        /// 重布局互触发不收敛（291 文末
-        /// 多轮点按卡死面）。
-        var settlePendingByKey: Set<String> = []
+        /// 揭示合并账（按面，2026-12-31 三条
+        /// 根治①③）：caret/kb/settle 三路触
+        /// 发同入一账，下一 runloop 以最新几
+        /// 何裁决一次——同拍多触发只发一次滚
+        /// 动，折行拍布局落定后才裁决（内容
+        /// 高/contentSize 终值），不再先按旧
+        /// 几何推、settle 再补推。reason 合
+        /// 并认 caret 优先（手动守卫两路同界
+        /// 后仅 diag 分账）；gen 作废尾随排程。
+        var revealPendingByKey:
+            [String: (scope: Range<Int>?,
+                      keyboard: Bool)] = [:]
+        var revealGenByKey: [String: Int] = [:]
+        /// 揭示飞行账（按面）：系统动画在飞
+        /// 时的预言落点/方向/截止。飞行中决
+        /// 策认预言落点为虚拟 offset 裁决：
+        /// 落点已覆盖 target 抑制重发；同向
+        /// 延伸≥半行（真折行）才改向续推；
+        /// 反向/微差排尾随一拍落定后重裁，
+        /// 不中途重启反向动画。手动拖拽清账。
+        var revealFlightByKey:
+            [String: (predicted: CGFloat,
+                      dir: CGFloat,
+                      until: TimeInterval,
+                      at: TimeInterval)] = [:]
         /// reveal 预言 offset 账（按面分键，
         /// 2026-12-29 290 横屏崩落分责）：本
         /// 线 scrollRectToVisible 后 offset 应

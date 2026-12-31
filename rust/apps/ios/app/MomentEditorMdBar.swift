@@ -1,9 +1,10 @@
 // 编辑页 MD 悬浮条承载面（SZ216 体量拆分自
 // MomentEditorMenus.swift 迁出，纯搬移零行
 // 为变更）：mdBarLayer 胶囊悬浮层、停靠认
-// 键盘帧 kbHeight+kbCapsuleGap、遮挡占位认
-// mdBarInsetSpacer（287 W11 整替，extension
-// EditorView）。
+// 键盘帧 kbHeight+kbCapsuleGap（287 W11
+// 整替，extension EditorView）。遮挡避让
+// 2026-12-31 起认 reveal contentInset 单
+// 账 capsuleBand，占位层已删（根治②）。
 import Combine
 import Foundation
 import SwiftUI
@@ -22,8 +23,9 @@ extension EditorView {
     /// 板未开 ∧ 原子面板未开（两面板在位时条
     /// 均让位，2026-12-28 双栏审计：原子面板
     /// 期胶囊与面板重叠）。
-    /// 呈现谓词单源（287 W11）：悬浮层与遮挡
-    /// 占位同认本谓词，两账恒同进同退；谓词
+    /// 呈现谓词单源（287 W11）：悬浮层与
+    /// reveal 避让账 capsuleBand 同认本谓
+    /// 词，两账恒同进同退；谓词
     /// 无栏别项——双栏左右焦点切换同账，胶囊
     /// 恒整页一份不入单栏。底位单占（线E
     /// F1/F3）：面板会话（含链接表单）/查找
@@ -41,24 +43,6 @@ extension EditorView {
                 || editor.focusBlockId != nil)
     }
 
-    /// 遮挡占位（287 W11）：contentArea 的
-    /// safeAreaInset(edge:.bottom) 内容只占带
-    /// 不渲染——胶囊高+间距入系统底账，滚动
-    /// adjustedContentInset 与 reveal 带界口
-    /// 径同 286 不变；呈现谓词不满足时高 0
-    /// 不占带。禁命中防挡胶囊点按（占位带与
-    /// 悬浮胶囊同位）。
-    var mdBarInsetSpacer: some View {
-        Color.clear
-            .frame(height: mdBarPresented
-                       ? duoChrome.mdBarCapsuleH
-                           + duoChrome.kbCapsuleGap
-                       : 0)
-            .frame(maxWidth: .infinity)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
     /// 停靠（287 W11 整替，286 真机横屏双栏
     /// 胶囊被键盘覆盖仅露淡影定因）：286 把胶
     /// 囊本体作 safeAreaInset 内容，横屏紧凑
@@ -70,8 +54,8 @@ extension EditorView {
     /// 与窗重叠高、KeyboardFrameFact 单点，
     /// 含主屏指示条区）+ kbCapsuleGap，层自
     /// 身忽略底安全区防容器 inset 双计（同
-    /// 286 前与首页胶囊口径）；遮挡占位仍认
-    /// safeAreaInset（mdBarInsetSpacer）。胶
+    /// 286 前与首页胶囊口径）；遮挡避让认
+    /// reveal 单账 capsuleBand 同谓词。胶
     /// 囊底边恒距键盘顶 kbCapsuleGap（≤1），
     /// 单列/双栏/左右焦点同账。
     var mdBarLayer: some View {
