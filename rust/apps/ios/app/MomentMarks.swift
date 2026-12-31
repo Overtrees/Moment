@@ -281,8 +281,9 @@ enum Marks {
     /// 量 0.2 ≈ 11° 与 SF 斜体角同量级。消费
     /// 面：attributed runs 构建 + 编辑面
     /// paintInlineInner 涂装，清涂摘矩阵同点；
-    /// runs(from:) 回读认 traitItalic 不消费矩
-    /// 阵，数据零侵入。
+    /// runs(from:) 回读认 traitItalic 或倾斜矩
+    /// 阵（CJK trait 不保留，308 定因），数据
+    /// 零侵入。
     static let italicSkew: CGFloat = 0.2
 
     static func skewedFont(_ f: UIFont) -> UIFont {
@@ -782,8 +783,25 @@ enum Marks {
                     && !baseTraits.contains(.traitBold) {
                     r["bold"] = true
                 }
-                if traits.contains(.traitItalic)
-                    && !baseTraits.contains(.traitItalic) {
+                // CJK 斜体只编码在合成倾斜矩阵
+                // （traitItalic 对苹方回落不保留，
+                // 308 mix-head-bold 实证：剥星后
+                // runItalic=0、skew=0）：回读同认
+                // 矩阵 c≈italicSkew，基准自带倾斜
+                // 时扣除（与 trait 基准扣除同理）。
+                let skewC = (f.fontDescriptor
+                    .object(forKey: .matrix)
+                    as? NSValue)?
+                    .cgAffineTransformValue.c ?? 0
+                let baseSkewC = (base.fontDescriptor
+                    .object(forKey: .matrix)
+                    as? NSValue)?
+                    .cgAffineTransformValue.c ?? 0
+                if (traits.contains(.traitItalic)
+                    && !baseTraits.contains(.traitItalic))
+                    || (skewC > Self.italicSkew / 2
+                        && baseSkewC
+                            <= Self.italicSkew / 2) {
                     r["italic"] = true
                 }
                 if traits.contains(.traitMonoSpace) {

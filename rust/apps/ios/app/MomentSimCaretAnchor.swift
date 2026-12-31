@@ -71,8 +71,11 @@ extension AuditMdRunner {
         // 前；嵌套 append 会落 flush 后永不记行）。
         var m1H: CGFloat = -1
         var m1Fs: CGFloat = -1
+        // 量测落定门认量测本体非空（入窗≠段
+        // 注册/行片段落定，308 measure-nil
+        // 实证），超时仍量测记 FAIL 真值。
         stepWait(10, {
-            self.ed.tvForBlock("ca-geo")?.window != nil
+            self.measureCaretGeo(ok: true) != nil
         }) { ok in
             // 光标贴行（2026-12-23 改判）：caretRect
             // 自研覆盖整替退役后光标高回原生行片段
@@ -97,7 +100,10 @@ extension AuditMdRunner {
                 + "fs=\(Int(m1Fs.rounded())) "
                 + "ratio=\(self.fmt(ratio1)) "
                 + "lineH=\(Int((m1?.line.height ?? -1).rounded())) "
-                + "glyphH=\(Int(((m1?.glyphBottom ?? 0) - (m1?.glyphTop ?? 0)).rounded()))")
+                + "glyphH=\(Int(((m1?.glyphBottom ?? 0) - (m1?.glyphTop ?? 0)).rounded())) "
+                + "tv=\(self.ed.tvForBlock("ca-geo")?.window != nil ? 1 : 0) "
+                + "seg=\((self.ed.tvForBlock("ca-geo")?.delegate as? RunCoordinator)?.runMap.segment(forBlockId: "ca-geo") != nil ? 1 : 0) "
+                + "storage=\(self.ed.tvForBlock("ca-geo")?.textStorage.length ?? -1)")
             self.logCaretNegCtl(m1)
             // 字号升档后置 compose-marked 之后
             // （227 步序）：226 头 fs=21 退化矩形
@@ -401,6 +407,8 @@ extension AuditMdRunner {
         stepWait(10, {
             m1Fs > 0
                 && self.measureCaretFs() > m1Fs * 1.2
+                && self.measureCaretGeo(ok: true)
+                    != nil
         }) { scaled in
             let m2 = self.measureCaretGeo(ok: true)
             let m2H = m2?.caret.height ?? -1

@@ -43,7 +43,16 @@ extension RunCoordinator {
                 .userInterfaceStyle.rawValue,
             attrGen: attrGen,
             epoch: FontHub.shared.epoch)
-        if sig == laidOutSig && !segmentFrames.isEmpty {
+        // 签名命中还须段帧覆盖全部成员段：
+        // 成员集变化（MD 段入编辑游程）而宽/
+        // 高/文本代次同值时旧帧缺新段、签名
+        // 命中永不补量（308 next-caret
+        // heading frame=0 seg=1 实证）。
+        let framesCoverAll = runMap.segments
+            .allSatisfy {
+                segmentFrames[$0.block.id] != nil
+            }
+        if sig == laidOutSig && framesCoverAll {
             // 手势引擎未武装（首帧早于入窗）时
             // 签名命中也重试注册：入窗后首拍布
             // 局即补武装，不等内容/宽度变化。

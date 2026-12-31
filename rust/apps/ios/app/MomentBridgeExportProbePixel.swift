@@ -152,6 +152,7 @@ extension BridgeExportProbe {
                 cy: Double(cy0 + cy1) / 2,
                 r: Double(cw) / 2))
         }
+        if rows.isEmpty { rows = todoRowsByWindowScan(w: w, h: s.h, px: px, leftPx: s.leftPx, rightPx: s.rightPx, baseY: baseY, bg: bg) }
         if rows.isEmpty { rows = todoRowsByTextAnchor(doc: doc, w: w, h: s.h, px: px, leftPx: s.leftPx, bg: bg) }
         return (s.w, s.h, s.px, rows)
     }
@@ -165,7 +166,6 @@ extension BridgeExportProbe {
         todoRowBoxes(doc: doc, bg: bg,
             code: code)?.rows.first?.diam
     }
-
     /// 待办圆内像素判读（fix_export_todo_
     /// check_20261205）：几何夹具打印产物逐
     /// 待办行采样圆内盘（半径 0.30×径、避描

@@ -209,6 +209,7 @@ extension ListView {
         }
         // 状态机 begin→pub1→wait1→pub2→wait2 逐块串行
         // 握手，等待全有界、超时显式 FAIL。
+        var stablePt: CGPoint? = nil; var stableTicks = 0
         func drive(_ idx: Int, _ phase: String,
                    base: Int, sel1: Int, left: Int) {
             guard idx < blocks.count else {
@@ -238,11 +239,11 @@ extension ListView {
                     }
                     return
                 }
-                lines.append("nextcaret target \(names[idx]) "
-                    + (phase == "pub1" ? "tap1" : "tap2")
-                    + " x=\(Int(t.pt.x)) y=\(Int(t.pt.y))"
-                    + " selBefore=\(t.selRel)"
-                    + " frBefore=\(t.fr ? 1 : 0)")
+                // 坐标帧稳3拍再发布（308 plain tap陈旧实证）。
+                if let sp = stablePt, abs(sp.x - t.pt.x) <= 1, abs(sp.y - t.pt.y) <= 1 { stableTicks += 1 } else { stablePt = t.pt; stableTicks = 0 }
+                if stableTicks < 3, left > 0 { after(0.5) { drive(idx, phase, base: base, sel1: sel1, left: left - 1) }; return }
+                stablePt = nil; stableTicks = 0
+                lines.append("nextcaret target \(names[idx]) " + (phase == "pub1" ? "tap1" : "tap2") + " x=\(Int(t.pt.x)) y=\(Int(t.pt.y))" + " selBefore=\(t.selRel)" + " frBefore=\(t.fr ? 1 : 0)")
                 flush()
                 after(0.5) {
                     drive(idx, phase == "pub1" ? "wait1" : "wait2",
@@ -994,7 +995,5 @@ extension AuditMdRunner {
             self.snap("caretfeel", "final")
         }
     }
-
 }
-
 #endif

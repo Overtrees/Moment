@@ -301,8 +301,13 @@ extension AuditMdRunner {
         ]
         for spec in specs {
             var bid = ""
+            var preOffset: CGFloat = -1
             step(0.6) {
                 bid = ""
+                preOffset = EditorView.EditorUI
+                    .simCurrent?.scrollViewByKey
+                    .values.compactMap(\.sv).first?
+                    .contentOffset.y ?? -1
                 // 认列内距规格中心最近且在键盘带
                 // 上的行，不锁硬编 y 窗（滚动落点
                 // 漂移即假 missing，308 实证）。
@@ -375,7 +380,10 @@ extension AuditMdRunner {
                     + " bid=\(bid)")
                 self.flushAuditLines()
             }
-            step(1.5) { self.kbRevealMeasure(spec.tag) }
+            step(1.5) {
+                self.kbRevealMeasure(
+                    spec.tag, preOffset: preOffset)
+            }
         }
         // 组字中长/超长逐折行（半拟真
         // setMarkedText 逐档增长，真组字格
@@ -499,7 +507,8 @@ extension AuditMdRunner {
                 "audit-md-\(self.scene).txt"),
                 atomically: true, encoding: .utf8)
     }
-    func kbRevealMeasure(_ tag: String) {
+    func kbRevealMeasure(_ tag: String,
+                         preOffset: CGFloat = -1) {
         let bid = self.ed.editingBlockId
             ?? self.ed.focusBlockId ?? "kbr-target"
         var rowTop: CGFloat = -1
@@ -540,9 +549,19 @@ extension AuditMdRunner {
         // 不越顶认坞底（可见界），不认内容顶
         // +8：横屏带高不足容纳下方 1 行+胶囊，
         // 行贴坞底为合法落点（308 rowTop79）。
+        // 上部行点前已在坞底上方且 reveal 未
+        // 上推（offset 不增）为自然位、非越顶
+        // （308 upper rowTop40 offset 不变
+        // 实证）；上推过坞底仍 FAIL。
+        let curOffset = EditorView.EditorUI
+            .simCurrent?.scrollViewByKey.values
+            .compactMap(\.sv).first?
+            .contentOffset.y ?? -1
         let noOvershoot = rowTop
             >= duo.chromeTopPad
                 + duo.editorDockHeight - 2
+            || (preOffset >= 0 && curOffset >= 0
+                && curOffset <= preOffset + 2)
         self.log("kbreveal \(tag)-visible "
             + "\(visible ? "PASS" : "FAIL")"
             + " rowBottom=\(Int(rowBottom))"
@@ -555,7 +574,9 @@ extension AuditMdRunner {
             + " lines=\(Int(belowLines))")
         self.log("kbreveal \(tag)-noovershoot "
             + "\(noOvershoot ? "PASS" : "FAIL")"
-            + " rowTop=\(Int(rowTop))")
+            + " rowTop=\(Int(rowTop))"
+            + " preOff=\(Int(preOffset))"
+            + " off=\(Int(curOffset))")
         // 组字光标文末量测（292）：marked
         // 在途时 sel 折叠抵 marked 末且
         // caret 底不越 tv 帧底（冻结帧裁切

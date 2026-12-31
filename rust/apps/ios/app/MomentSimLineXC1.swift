@@ -317,8 +317,12 @@ extension AuditMdRunner {
         }
         // 项7：字体直写同拍更新 + 颜色负对照。
         step(1.0) {
-            guard let tv = self.ed
-                .tvForBlock("xc1-target"),
+            // 活宿主认 xc1TV（持焦窗内游走），
+            // 注册表 tv 可能陈旧未入窗、其
+            // coordinator tvRef 已迁新宿主致
+            // handleLayout 量错面（308 gen 增
+            // meas 不增实证）。
+            guard let tv = self.xc1TV(),
                   let rc = tv.delegate
                     as? RunCoordinator,
                   let seg = rc.runMap.segment(
@@ -351,7 +355,10 @@ extension AuditMdRunner {
                 + " meas=\(m0)->\(rc.layoutMeasureCount)"
                 + " h=\(Int(h0))->\(Int(h1))"
                 + " marked=\(tv.markedTextRange != nil ? 1 : 0)"
-                + " bounds=\(Int(tv.bounds.width))x\(Int(tv.bounds.height))")
+                + " bounds=\(Int(tv.bounds.width))x\(Int(tv.bounds.height))"
+                + " win=\(tv.window != nil ? 1 : 0)"
+                + " fr=\(tv.isFirstResponder ? 1 : 0)"
+                + " tvRefSame=\(rc.tvRef === tv ? 1 : 0)")
             let m1 = rc.layoutMeasureCount
             let g1 = rc.attrGen
             tv.textStorage.beginEditing()

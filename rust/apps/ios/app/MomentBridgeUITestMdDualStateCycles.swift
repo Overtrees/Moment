@@ -874,6 +874,32 @@ extension UITestScenarioMdDualState {
         }.count
     }
 
+    /// 活宿主落焦：置 focus 意图走产品认领
+    /// 链，轮询内每拍重取注册表 tv（长夹具
+    /// 下方段宿主入窗/换宿主后旧 tv 陈旧，
+    /// 一次性 becomeFirstResponder 必失败，
+    /// 308 focus not landed 实证）；入窗未
+    /// 持焦即重试落焦，超时回 nil 如实失败。
+    static func focusLiveTV(
+        _ ctx: UITestRunContext,
+        _ ed: EditorModel, _ pid: String,
+        done: @escaping (EditorTextView?) -> Void
+    ) {
+        ed.focusBlockId = pid
+        ed.focusCaretEnd = false
+        ctx.poll(timeoutMs: 5000) {
+            guard let tv = ed.tvForBlock(pid)
+            else { return false }
+            if tv.isFirstResponder { return true }
+            if tv.window != nil {
+                _ = tv.becomeFirstResponder()
+            }
+            return tv.isFirstResponder
+        } done: { ok in
+            done(ok ? ed.tvForBlock(pid) : nil)
+        }
+    }
+
 }
 
 // 安全下标（夹具段序读取）：越界回 nil 走步

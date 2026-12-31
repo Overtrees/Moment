@@ -102,6 +102,15 @@ extension EditorModel {
     }
 
     func registerTV(_ tv: EditorTextView, blockId: String) {
+        // 入窗宿主优先：陈旧游程 update 每拍
+        // 重注册全部成员，未入窗 tv 不得覆盖
+        // 已入窗宿主（308 dual-state/linex
+        // 落焦与量测读到陈旧 tv 实证）。
+        if let cur = tvRegistry[blockId]?.tv,
+           cur !== tv, cur.window != nil,
+           tv.window == nil {
+            return
+        }
         let box = WeakTVBox()
         box.tv = tv
         tvRegistry[blockId] = box

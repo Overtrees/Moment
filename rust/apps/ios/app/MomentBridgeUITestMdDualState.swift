@@ -559,8 +559,7 @@ enum UITestScenarioMdDualState {
                         "paragraphIds"]
                         as? [String])?[safe: 1],
                       let block = ed.blocks.first(
-                        where: { $0.id == pid }),
-                      let tv = ed.tvForBlock(pid)
+                        where: { $0.id == pid })
                 else {
                     out.ok = false
                     out.note = "fixture block missing"
@@ -569,11 +568,8 @@ enum UITestScenarioMdDualState {
                 }
                 ctx.store["selBlockId"] = pid
                 let baseText = block.text
-                _ = tv.becomeFirstResponder()
-                ctx.poll(timeoutMs: 5000) {
-                    tv.isFirstResponder
-                } done: { focused in
-                    guard focused else {
+                focusLiveTV(ctx, ed, pid) { tv in
+                    guard let tv else {
                         out.ok = false
                         out.note = "focus not landed"
                         done(out)
@@ -622,8 +618,7 @@ enum UITestScenarioMdDualState {
                         "paragraphIds"]
                         as? [String])?[safe: 2],
                       let block = ed.blocks.first(
-                        where: { $0.id == pid }),
-                      let tv = ed.tvForBlock(pid)
+                        where: { $0.id == pid })
                 else {
                     out.ok = false
                     out.note = "fixture block missing"
@@ -631,11 +626,8 @@ enum UITestScenarioMdDualState {
                     return
                 }
                 ctx.store["inlineBlockId"] = pid
-                _ = tv.becomeFirstResponder()
-                ctx.poll(timeoutMs: 5000) {
-                    tv.isFirstResponder
-                } done: { focused in
-                    guard focused else {
+                focusLiveTV(ctx, ed, pid) { tv in
+                    guard let tv else {
                         out.ok = false
                         out.note = "focus not landed"
                         done(out)
@@ -685,7 +677,6 @@ enum UITestScenarioMdDualState {
                         as? [String])?[safe: 3],
                       let block = ed.blocks.first(
                         where: { $0.id == pid }),
-                      let tv = ed.tvForBlock(pid),
                       let panel = ctx.surface(
                         "editor.slashPanel")
                 else {
@@ -694,11 +685,9 @@ enum UITestScenarioMdDualState {
                     done(out)
                     return
                 }
-                _ = tv.becomeFirstResponder()
-                ctx.poll(timeoutMs: 5000) {
-                    tv.isFirstResponder
-                } done: { focused in
-                    guard focused else {
+                _ = block
+                focusLiveTV(ctx, ed, pid) { tv in
+                    guard let tv else {
                         out.ok = false
                         out.note = "focus not landed"
                         done(out)

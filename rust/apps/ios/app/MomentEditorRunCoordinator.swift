@@ -663,6 +663,14 @@ final class RunCoordinator: NSObject,
         guard let ed = editor else { return }
         ed.noteNativeSelection(
             length: tv.selectedRange.length)
+        // 选区记行是观察面、不随呈现/在途守卫
+        // 早退吞账：collapse 发生在 present
+        // 还原拍时 clear 行须照记（308
+        // selection-crossline 实证）。组字期
+        // 选区非终态不记。
+        if tv.markedTextRange == nil {
+            noteSelSpan(tv)
+        }
         if presentingFromModel { DiagLog.shared.logOnce("sel-presenting-hold", .info, "EDIT sel presenting hold sel=\(tv.selectedRange.location) src=editor-run"); return }
         // 组字期选区不迁移会话（任务28）：marked
         // 中间态非焦点转移事实（与下方 commit-
@@ -794,9 +802,6 @@ final class RunCoordinator: NSObject,
                     ed.editingBlockId = caret.block.id
                 }
             }
-        }
-        if tv.markedTextRange == nil {
-            noteSelSpan(tv)
         }
         // 选区条分流源回写（MD 菜单入口②③）：
         // 选区起点块 + 非零选区位单点回写（块

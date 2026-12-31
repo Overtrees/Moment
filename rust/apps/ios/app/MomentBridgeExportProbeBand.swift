@@ -64,9 +64,13 @@ extension BridgeExportProbe {
             var runStart: Int? = nil
             var best: (Int, Int)? = nil
             var count = 0
+            var extentL: Int? = nil
+            var extentR = -1
             for x in 0..<w {
                 if isBand(x, y) {
                     count += 1
+                    if extentL == nil { extentL = x }
+                    extentR = x
                     if runStart == nil {
                         runStart = x
                     }
@@ -86,9 +90,13 @@ extension BridgeExportProbe {
                     runStart = nil
                 }
             }
-            if let b = best {
+            if let b = best, let el = extentL {
+                // left/right 认带色外延（字形/
+                // 钮打断连续段时最长 run 缩水、
+                // 外延仍为带宽，308 双栏
+                // run144/count239/外延259 实证）。
                 rows.append((b.1 - b.0 + 1,
-                             b.0, b.1, count))
+                             el, extentR, count))
             } else {
                 rows.append((0, 0, -1, 0))
             }
@@ -109,13 +117,14 @@ extension BridgeExportProbe {
     }
 
 
-    /// 带区选段纯函数（线 CS-①b）：合格行 =
-    /// run ≥ minRun；已绘行 = 带色像素数 ≥ 最宽
-    /// 合格 run 之半（绘制矩形行多半带色、字形行
-    /// 亦然，待办白勾远不及半）；已绘连续段中含
-    /// 合格行者为候选，取最宽段（段内最大 run），
-    /// 同宽取最上；左/右认段内合格行极值，底认
-    /// 段底行。无合格行回 nil。
+    /// 带区选段纯函数（线 CS-①b，308 改判）：
+    /// 合格行 = 带色像素数 ≥ minRun（连续
+    /// run 被字形/钮打断即缩水、总数与外延
+    /// 才是带宽真值）；已绘行 = 带色像素数
+    /// ≥ 最宽合格计数之半；已绘连续段中含
+    /// 合格行者为候选，取外延最宽段，同宽
+    /// 取最上；左/右认段内合格行外延极值，
+    /// 底认段底行。无合格行回 nil。
     static func bandRegion(
         rows: [(run: Int, left: Int,
                 right: Int, count: Int)],
@@ -123,10 +132,10 @@ extension BridgeExportProbe {
         -> (left: Int, right: Int,
             bottom: Int)? {
         let qual = rows.indices.filter {
-            rows[$0].run >= minRun
+            rows[$0].count >= minRun
         }
         guard let widest = qual.map({
-            rows[$0].run
+            rows[$0].count
         }).max() else { return nil }
         func drawn(_ y: Int) -> Bool {
             rows[y].count * 2 >= widest
@@ -148,7 +157,7 @@ extension BridgeExportProbe {
                 $0 >= y && $0 <= end
             }
             if let segWidest = segQual.map({
-                rows[$0].run
+                rows[$0].right - rows[$0].left + 1
             }).max() {
                 if bestSeg == nil
                     || segWidest > bestSeg!.width {
@@ -203,10 +212,147 @@ extension BridgeExportProbe {
         else { return false }
         // 例三：无合格行
         let rows3 = [row(100, 100), row(120, 120)]
-        return bandRegion(rows: rows3,
-                          minRun: 150) == nil
+        guard bandRegion(rows: rows3,
+                         minRun: 150) == nil
+        else { return false }
+        // 例四（308）：连续 run 被打断至 144、
+        // 带色总数 239、外延 259——认总数+
+        // 外延合格（旧 run 判据必 nil 负对照）。
+        var rows4: [(run: Int, left: Int,
+                     right: Int, count: Int)] = []
+        for _ in 0..<6 {
+            rows4.append((144, 25, 283, 239))
+        }
+        guard let r4 = bandRegion(rows: rows4,
+                                  minRun: 153),
+              r4.left == 25, r4.right == 283
+        else { return false }
+        return true
     }
 
+
+    /// 待办行窗签名扫描（308）：分组被邻块
+    /// 左缘墨并组（off=0）且打印文本层无锚
+    /// 时的回落——期望行高窗逐 2px 滑移，
+    /// 签名同 todoRowBoxes（圆偏距/簇宽/
+    /// 空隙/文本墨）+ 圆竖延 ≈ 圆径 + 圆
+    /// 簇上下行无同列墨（环形判据，段落/
+    /// 卡片左缘长竖线被拒，负对照面）。
+    /// 命中按圆心 y 去重（≥0.6H 间隔）。
+    static func todoRowsByWindowScan(
+        w: Int, h: Int, px: [UInt8],
+        leftPx: Int, rightPx: Int,
+        baseY: Int,
+        bg: (CGFloat, CGFloat, CGFloat))
+        -> [(circle: Double, diam: Double,
+             text: Double, cx: Double,
+             cy: Double, r: Double)] {
+        func ink(_ x: Int, _ y: Int) -> Bool {
+            guard x >= 0, x < w, y >= 0, y < h
+            else { return false }
+            let i = (y * w + x) * 4
+            return abs(CGFloat(px[i]) / 255
+                       - bg.0) > 0.06
+                || abs(CGFloat(px[i + 1]) / 255
+                       - bg.1) > 0.06
+                || abs(CGFloat(px[i + 2]) / 255
+                       - bg.2) > 0.06
+        }
+        let expectH = max(4, Int(
+            todoDiamExpect() * Double(w)))
+        let winH = Int(1.3 * Double(expectH))
+        var out: [(circle: Double,
+                   diam: Double, text: Double,
+                   cx: Double, cy: Double,
+                   r: Double)] = []
+        var top = baseY + 1
+        while top + winH < h {
+            defer { top += 2 }
+            var cols = [Bool](
+                repeating: false, count: w)
+            for y in top..<(top + winH) {
+                for x in leftPx...rightPx
+                where ink(x, y) {
+                    cols[x] = true
+                }
+            }
+            guard let c0 = cols.firstIndex(
+                    where: { $0 }) else { continue }
+            let off = c0 - leftPx
+            guard off >= Int(0.010 * Double(w)),
+                  off <= Int(0.065 * Double(w))
+            else { continue }
+            var gapStart = c0
+            var empty = 0
+            var t0: Int? = nil
+            var x = c0
+            while x <= rightPx {
+                if cols[x] {
+                    if empty >= Int(
+                        0.010 * Double(w)) {
+                        t0 = x
+                        break
+                    }
+                    empty = 0
+                    gapStart = x + 1
+                } else { empty += 1 }
+                x += 1
+            }
+            guard let t0,
+                  gapStart - c0
+                    <= Int(0.075 * Double(w)),
+                  gapStart - c0
+                    >= Int(0.03 * Double(w))
+            else { continue }
+            var cy0 = Int.max, cy1 = Int.min
+            for y in top..<(top + winH) {
+                for xx in c0..<gapStart
+                where ink(xx, y) {
+                    cy0 = min(cy0, y)
+                    cy1 = max(cy1, y)
+                    break
+                }
+            }
+            guard cy1 >= cy0 else { continue }
+            let cw = gapStart - c0
+            let ch = cy1 - cy0 + 1
+            guard Double(ch)
+                    >= 0.6 * Double(cw),
+                  Double(ch)
+                    <= 1.4 * Double(cw)
+            else { continue }
+            // 环形判据：圆簇列在圆上下
+            // 0.3H 处无墨（长竖线拒）。
+            let probe = max(3, Int(
+                0.3 * Double(expectH)))
+            var lineLike = false
+            for xx in c0..<gapStart {
+                if ink(xx, cy0 - probe)
+                    || ink(xx, cy1 + probe) {
+                    lineLike = true
+                    break
+                }
+            }
+            if lineLike { continue }
+            let cy = Double(cy0 + cy1) / 2
+            if let last = out.last,
+               cy - last.cy
+                < 0.6 * Double(expectH) {
+                continue
+            }
+            out.append((
+                circle: Double(c0) / Double(w),
+                diam: Double(cw) / Double(w),
+                text: Double(t0) / Double(w),
+                cx: Double(c0) + Double(cw) / 2,
+                cy: cy, r: Double(cw) / 2))
+            if out.count >= 4 { break }
+        }
+        DiagLog.shared.log(.error,
+            "EXPORT pdf todowin rows=\(out.count)"
+            + " src=export-probe")
+        return out
+    }
 
     /// 待办行分组（线 CS-① 根治）：旧式固定
     /// 3px 空行拆组与行几何无关——行内文
