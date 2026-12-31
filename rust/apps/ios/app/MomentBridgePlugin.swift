@@ -61,6 +61,7 @@ struct BridgePluginManifest: Identifiable {
     var themeLayoutHash: String? = nil // 原始 themeLayout 规范 JSON 哈希（themeL 段）
     var noteCardLayoutRaw: Any? = nil // 首页笔记卡样式声明原文（noteCardLayout v1，宽容降级）
     var noteCardLayoutHash: String? = nil // 原始 noteCardLayout 规范 JSON 哈希（noteL 段）
+    var exportThemeRaw: Any? = nil; var exportThemeHash: String? = nil // 导出主题声明原文/规范哈希（expT 段）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
@@ -186,6 +187,7 @@ enum BridgePluginPackageParser {
         let cardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["cardLayout"])
         let themeLayoutHash = ThemeLayoutSchema.layoutHash(raw: dict["themeLayout"])
         let noteCardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["noteCardLayout"])
+        let cardLayoutHash = CardLayoutSchema.layoutHash(raw: dict["cardLayout"]); let exportThemeHash = CardLayoutSchema.layoutHash(raw: dict["exportTheme"])
         // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
         let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
@@ -206,6 +208,7 @@ enum BridgePluginPackageParser {
             cardLayoutRaw: dict["cardLayout"], cardLayoutHash: cardLayoutHash,
             themeLayoutRaw: dict["themeLayout"], themeLayoutHash: themeLayoutHash,
             noteCardLayoutRaw: dict["noteCardLayout"], noteCardLayoutHash: noteCardLayoutHash,
+            exportThemeRaw: dict["exportTheme"], exportThemeHash: exportThemeHash,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
@@ -372,6 +375,7 @@ enum BridgePluginPackageParser {
             + (m.cardLayoutHash.map { "\ncardL:" + $0 } ?? "")
             + (m.themeLayoutHash.map { "\nthemeL:" + $0 } ?? "")
             + (m.noteCardLayoutHash.map { "\nnoteL:" + $0 } ?? "")
+            + (m.exportThemeHash.map { "\nexpT:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""

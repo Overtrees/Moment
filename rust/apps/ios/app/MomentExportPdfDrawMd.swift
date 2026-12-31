@@ -429,7 +429,7 @@ extension PdfDrawFlow {
         let total = h + langH + 24
         keepTogether(height: total)
         guard let c = pageCtx else { return }
-        let fits = total <= PdfDrawEngine.contentBottom
+        let fits = total <= themeContentBottom
             - contentTopY
         if fits {
             let rect = CGRect(x: x, y: cursor,
@@ -478,7 +478,7 @@ extension PdfDrawFlow {
         let total = innerH + 20
         keepTogether(height: total)
         guard let c = pageCtx else { return }
-        let fits = total <= PdfDrawEngine.contentBottom
+        let fits = total <= themeContentBottom
             - contentTopY
         if fits {
             let rect = CGRect(x: x, y: cursor,
@@ -560,7 +560,7 @@ extension PdfDrawFlow {
             + (innerH > 0 ? 4 : 0) + innerH + 12
         keepTogether(height: total)
         guard let c = pageCtx else { return }
-        let fits = total <= PdfDrawEngine.contentBottom
+        let fits = total <= themeContentBottom
             - contentTopY
         if fits {
             let rect = CGRect(x: x, y: cursor,
@@ -729,9 +729,10 @@ extension PdfDrawFlow {
             var natural: CGFloat = 0
             func consider(_ cell: [Any], headCell: Bool) {
                 let font = Marks.dynFont(
-                    size: headCell
+                    size: (headCell
                         ? T.mdTableHeadSize
-                        : T.mdTableFontSize,
+                        : T.mdTableFontSize)
+                        * theme.tokens.typeFactor,
                     weight: headCell ? .bold : .regular,
                     style: .subheadline)
                 let attr = MdRender.attributed(
@@ -772,8 +773,9 @@ extension PdfDrawFlow {
                          align: Int, block b: BlockState)
         -> NSAttributedString {
         let font = Marks.dynFont(
-            size: headCell
-                ? T.mdTableHeadSize : T.mdTableFontSize,
+            size: (headCell
+                ? T.mdTableHeadSize : T.mdTableFontSize)
+                * theme.tokens.typeFactor,
             weight: headCell ? .bold : .regular,
             style: .subheadline)
         let alignment: NSTextAlignment = align == 1
@@ -834,7 +836,7 @@ extension PdfDrawFlow {
         let totalH = measureMdTable(lv, width: width,
                                     block: b)
         keepTogether(height: totalH)
-        let fits = totalH <= PdfDrawEngine.contentBottom
+        let fits = totalH <= themeContentBottom
             - contentTopY
         if fits {
             let rect = CGRect(x: x, y: cursor,

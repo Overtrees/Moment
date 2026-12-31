@@ -99,6 +99,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/video.o"
 # 图片页拆分文件（refactor_godfile_split
 # B3 立）：primary 一遍。
@@ -198,6 +199,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/imgpage.o"
 # 诊断管线拆分文件（refactor_godfile_split
 # B4 立）：primary 一遍。
@@ -297,6 +299,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/diag.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -397,6 +400,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/ios27.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -497,6 +501,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/spotlight.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -597,6 +602,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/spotlightscene.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -696,6 +702,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/diagcoverage.o"
 # 诊断页拆分文件（refactor_godfile_split
 # B4 立）：primary 一遍。
@@ -795,6 +802,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/diagview.o"
 # 行内标记拆分文件（refactor_godfile_split
 # B5 立）：primary 一遍。
@@ -894,6 +902,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/marks.o"
 # 语言拆分文件（refactor_godfile_split
 # B5 立）：primary 一遍。
@@ -993,6 +1002,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/lang.o"
 # 语言拆分文件（refactor_godfile_split
 # B5 立）：primary 一遍。
@@ -1094,6 +1104,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/gesture_hint.o"
 # 媒体解码拆分文件（refactor_godfile_split
 # B6 立）：primary 一遍。
@@ -1193,6 +1204,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/mediadecode.o"
 # 媒体解码拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1292,6 +1304,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/media_pin.o"
 # 媒体解码拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1391,6 +1404,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/media_bg.o"
 # 媒体解码拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1490,6 +1504,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/media_generation.o"
 # 媒体解码拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1589,6 +1604,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/media_prefetch.o"
 # 媒体解码拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1688,6 +1704,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/media_avatar.o"
 # 媒体解码拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1787,6 +1804,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/media_thumbstore.o"
 # 媒体解码拆分文件（refactor_godfile_round2 媒体+桥工具道）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -1886,6 +1904,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/image_loader.o"
 # 令牌与玻璃拆分文件（refactor_godfile_split
 # B7 立）：primary 一遍。
@@ -1985,6 +2004,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/tokens.o"
 # 玻璃族拆分文件（2026-12-28 SZ216 自 MomentTokens 迁出）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2083,6 +2103,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/glass.o"
 # MD 渲染拆分文件（refactor_godfile_split
 # B8 立）：primary 一遍。
@@ -2185,6 +2206,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/mdface.o"
 # MD 渲染拆分文件（refactor_godfile_split
 # B8 立）：primary 一遍。
@@ -2287,6 +2309,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/mdface_tokens.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -2387,6 +2410,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/atom_kind.o"
 # MD 渲染拆分文件（refactor_godfile_split
 # B8 立）：primary 一遍。
@@ -2488,6 +2512,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/mdviews.o"
 # MomentMdTextGroupView.swift（线X路B 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2588,6 +2613,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/md_text_group_view.o"
 # MomentMdPreviewView.swift（线X路B 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2688,6 +2714,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/md_preview_view.o"
 
 
@@ -2790,6 +2817,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/scroll_arm.o"
 # 波0 单宿主判别原型新文件入册（2026-12-29）：primary 一遍。
 
@@ -2894,6 +2922,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/single_host_face.o"
 
 
@@ -2996,6 +3025,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/md_blockviews.o"
 # MomentEditorMdPreviewMap.swift（线X路B 入册）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3095,6 +3125,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/editor_md_preview_map.o"
 
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3194,6 +3225,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/md_widthcappedlayout.o"
 # 公式成像拆分文件（refactor_math_jsc_svg
 # §3.3 立）：primary 一遍。
@@ -3293,6 +3325,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/math_engine.o"
 # 公式成像拆分文件（refactor_math_jsc_svg
 # §3.3 立）：primary 一遍。
@@ -3392,6 +3425,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/math_raster.o"
 # 公式成像拆分文件（refactor_math_jsc_svg
 # §3.3 立）：primary 一遍。
@@ -3491,6 +3525,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/math_store.o"
 # 公式成像拆分文件（refactor_math_jsc_svg
 # §3.3 立）：primary 一遍。
@@ -3590,4 +3625,5 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCardStyleSettings.swift" \
   "$HERE/MomentThemeLayout.swift" \
   "$HERE/MomentThemeLayoutDetail.swift" \
+  "$HERE/MomentExportThemeSettings.swift" \
   $COMMON -o "$OUT/math_views.o"

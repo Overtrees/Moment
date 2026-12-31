@@ -433,6 +433,7 @@ export function aiGateDecision(ctx, args) {
 // 样本、themeLayout 只声明主题令牌档，均不扩权限，不进 permissionDiff
 // 呈现结构、cardLayout/noteCardLayout 只声明样式/预览
 // 样本，均不扩权限，不进 permissionDiff
+// 样本、exportTheme 只声明导出主题，均不扩权限，不进 permissionDiff
 // （改排版/样式不触发重勾授权，插件更新
 // 走索引独立发布即生效）。索引专属字段
 // （minHost/nameI18n/descriptionI18n，
@@ -463,6 +464,7 @@ export function indexEntry(manifest, opts) {
       "net", "config", "configLayout", "cardLayout",
       "themeLayout",
       "noteCardLayout",
+      "exportTheme",
       "share",
       "contributes", "triggers", "ai",
       "minHost", "nameI18n",

@@ -619,6 +619,32 @@ function validateNoteCardLayout(manifest) {
   return raw;
 }
 
+// ── exportTheme 导出主题（docs/EXPORT-THEME.md）──
+// 工具严：未知键/令牌、version≠1 拒；宿主宽：
+// 未知令牌逐字段降级默认文档、未知 version
+// 整表默认，永不拒包。expT 段紧随 cardL，认
+// 规范 JSON 全量哈希（含未知字段）。
+const EXPORT_THEME_TOKENS = {
+  palette: ["paper", "sepia", "ink", "forest"],
+  typeScale: ["compact", "regular", "large"],
+  margin: ["narrow", "regular", "wide"],
+};
+function validateExportTheme(manifest) {
+  const bad = () => { throw new Error(
+    "plugin export theme declaration invalid"); };
+  const raw = (manifest || {}).exportTheme;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw,
+        ["version", ...Object.keys(EXPORT_THEME_TOKENS)])
+      || raw.version !== 1) bad();
+  for (const [k, allowed]
+      of Object.entries(EXPORT_THEME_TOKENS))
+    if (raw[k] !== undefined
+        && !allowed.includes(raw[k])) bad();
+  return raw;
+}
+
 function validateNet(manifest) {
   const decl = validateNetDeclaration(manifest);
   if (!decl.ok)
@@ -859,6 +885,7 @@ function payload(manifest, body) {
   const themeLayout = validateThemeLayout(manifest);
   const noteCardLayout =
     validateNoteCardLayout(manifest);
+  const exportTheme = validateExportTheme(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -906,6 +933,11 @@ function payload(manifest, body) {
             "utf8")
           .digest("hex")
       : "")
+    + (exportTheme
+      ? "\nexpT:" + createHash("sha256")
+          .update(layoutCanonical(exportTheme), "utf8")
+          .digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + (phase3Rows
@@ -931,6 +963,7 @@ function verifySignature(manifest, body) {
   validateCardLayout(manifest);
   validateThemeLayout(manifest);
   validateNoteCardLayout(manifest);
+  validateExportTheme(manifest);
   if (!manifest.publicKey || !manifest.signature)
     return false;
   if (manifest.signatureV2) return false;
@@ -971,6 +1004,7 @@ export { parse, payload,
   configCanonical, validateConfigLayout, validateCardLayout,
   validateThemeLayout,
   validateNoteCardLayout,
+  validateExportTheme,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
@@ -1073,6 +1107,7 @@ if (!isMain) {
     validateCardLayout(manifest);
     validateThemeLayout(manifest);
     validateNoteCardLayout(manifest);
+    validateExportTheme(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "

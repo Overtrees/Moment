@@ -780,7 +780,7 @@
   }
   // 签名载荷与 iOS signingPayload / 作者工具
   // sign-plugin.mjs 逐字同式：ui/net/share/
-  // cfg/cfgL/att/p3/icon/net2 段非空才追加
+  // cfg/cfgL/cardL/expT/att/p3/icon/net2 段非空才追加
   // （cfg 在 share 后、值为 config schema
   // 哈希；cfgL 紧随 cfg 后、值为
   // configLayout 规范 JSON 哈希，config 缺
@@ -853,6 +853,11 @@
             && manifest.noteCardLayout !== null
         ? "\nnoteL:" + sha256HexSync(enc.encode(
             canonical(manifest.noteCardLayout)))
+        : "")
+      + (manifest.exportTheme !== undefined
+            && manifest.exportTheme !== null
+        ? "\nexpT:" + sha256HexSync(enc.encode(
+            canonical(manifest.exportTheme)))
         : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")

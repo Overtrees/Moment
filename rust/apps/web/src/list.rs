@@ -2046,6 +2046,7 @@ pub(crate) fn multi_export_go(
                 &subtitle,
                 avatar.as_deref(),
                 &page_bg,
+                crate::scheme_is_dark(),
                 &files,
                 &ex::manifest_att_names(&manifest_raw),
                 image_opts,

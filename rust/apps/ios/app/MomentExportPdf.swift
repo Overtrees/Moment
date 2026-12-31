@@ -778,6 +778,31 @@ extension PdfDrawFlow {
         NSAttributedString.Key("moment.pdf.atomRun")
     }
 
+    /// 字阶缩放：逐 run 字体 pointSize 同乘
+    /// 主题倍率（段落行高倍数相对字号不变）。
+    func pdfTypeScaled(
+        _ attr: NSAttributedString
+    ) -> NSAttributedString {
+        let factor = theme.tokens.typeFactor
+        guard factor != 1 else { return attr }
+        let out = NSMutableAttributedString(
+            attributedString: attr)
+        let full = NSRange(location: 0,
+                           length: attr.length)
+        attr.enumerateAttribute(
+            .font, in: full
+        ) { value, range, _ in
+            guard let font = value as? UIFont
+            else { return }
+            out.addAttribute(
+                .font,
+                value: font.withSize(
+                    font.pointSize * factor),
+                range: range)
+        }
+        return out
+    }
+
     /// PDF 原子占位变换单点：Marks.attributed
     /// 的 attachment 面 CoreText 不渲——含原
     /// 子段时整串复制、原子格换 CTRunDelegate
@@ -787,6 +812,10 @@ extension PdfDrawFlow {
     func pdfAtomified(_ attr: NSAttributedString,
                       width: CGFloat = 0)
         -> NSAttributedString {
+        // 字阶档（exportTheme typeScale）：文本
+        // 量测/绘制共用漏斗同乘字体倍率，默认
+        // 档零成本原样返回。
+        let attr = pdfTypeScaled(attr)
         let full = NSRange(location: 0,
                            length: attr.length)
         var hits: [(NSRange, [String: Any])] = []

@@ -863,6 +863,7 @@
       "paintpalette": "palette",
       "rectangle.compress.vertical": "columns",
       "rectangle.ratio.16.to.9": "image",
+      "doc.richtext": "paragraph",
     };
     const pluginIconHtml = (icon) => {
       const glyph = PLUGIN_SYMBOL_GLYPH[
@@ -1227,6 +1228,46 @@
         color:var(--glass-control-fg,
           var(--text-main));
         box-shadow:0 3px 10px var(--glass-shadow-color)}
+      /* 导出主题详情段（exportTheme v1）：
+         呈现走类不走内联（棘轮只减不增）。 */
+      #mn-plugin-panel .mn-export-theme-head{
+        display:flex;align-items:center;gap:10px}
+      #mn-plugin-panel .mn-export-theme-title{
+        flex:1;font-size:16px}
+      #mn-plugin-panel .mn-export-theme-status{
+        font-size:12px;font-weight:700;
+        border-radius:999px;padding:2px 10px}
+      #mn-plugin-panel .mn-export-theme-status.is-current{
+        color:var(--color-success-fg);
+        background:color-mix(in srgb,
+          var(--color-success-fg) 14%,transparent)}
+      #mn-plugin-panel .mn-export-theme-status.is-idle{
+        color:var(--text-secondary);
+        background:color-mix(in srgb,
+          var(--text-secondary) 14%,transparent)}
+      #mn-plugin-panel .mn-export-theme-status.is-off{
+        color:var(--color-warning-fg);
+        background:color-mix(in srgb,
+          var(--color-warning-fg) 14%,transparent)}
+      #mn-plugin-panel .mn-export-theme-preview{
+        margin-top:12px}
+      #mn-plugin-panel .mn-export-theme-warn{
+        font-size:12px;margin-top:10px;
+        color:var(--icon-warn)}
+      #mn-plugin-panel .mn-export-theme-actions{
+        display:flex;gap:12px;margin-top:12px}
+      #mn-plugin-panel .mn-export-theme-set{
+        flex:1;padding:12px;border:0;
+        background:var(--color-switch-on);
+        color:var(--color-white);
+        border-radius:999px;font-weight:700}
+      #mn-plugin-panel .mn-export-theme-set:disabled{
+        opacity:.45}
+      #mn-plugin-panel .mn-export-theme-restore{
+        flex:1;padding:12px;
+        background:var(--card-bg);color:inherit;
+        border:1px solid var(--border-color);
+        border-radius:999px;font-weight:700}
       /* 无容器查询降级：视口宽派生 472=
          容器432+双侧内距40（旧700谓词退役），
          与容器段同体。 */
@@ -3008,6 +3049,89 @@
     // 插件+默认骨架末行，点行只换预览不
     // 写键；行图标裸图标语义配色、无正方
     // 形包裹。窄档 CSS 隐藏。
+    // 导出主题宿主注入段（exportTheme v1，
+    // 同 iOS）：仅已装且 manifest.exportTheme
+    // 声明有效时呈现；预览认本插件声明，设为
+    // 当前单选写选择键、恢复默认清键（键认
+    // export-theme.js 单源），停用不可选、已选
+    // 停用回落默认并提示，重新启用恢复所选。
+    function exportThemeDetailHtml(m, installedId) {
+      const ET = global.MomentExportTheme;
+      if (!ET || !installedId) return "";
+      const decl = ET.parseDeclaration(m.exportTheme);
+      if (!decl) return "";
+      const options = ET.optionsFromInstalled(plugins);
+      const selected = ET.loadSelected();
+      const effId = ET.effectiveId(selected, options);
+      const owner = options.find(
+        (o) => o.id === installedId);
+      const enabled = owner ? owner.enabled : false;
+      const isCurrent = effId === installedId;
+      const isSelected = selected === installedId;
+      const fallen = isSelected
+        && ET.isFallenBack(selected, options);
+      const status = isCurrent
+        ? [lt("bridge.export_theme_current", "当前生效"),
+           "is-current"]
+        : enabled
+          ? [lt("bridge.export_theme_not_current",
+                "未设为当前"), "is-idle"]
+          : [lt("bridge.export_theme_disabled", "已停用"),
+             "is-off"];
+      const currentName = (options.find(
+        (o) => o.id === effId) || {}).name
+        || lt("bridge.export_theme_default", "默认");
+      const warn = (text) =>
+        `<div class="mn-export-theme-warn">
+          ${esc(text)}</div>`;
+      return card(
+        `<div class="mn-export-theme-head">
+          <strong class="mn-export-theme-title">
+            ${esc(lt("bridge.export_theme_title",
+              "导出主题"))}</strong>
+          <span class="mn-export-theme-status ${status[1]}">
+            ${esc(status[0])}</span></div>
+        <div class="mn-export-theme-preview">
+          ${ET.previewHtml(decl, esc,
+            (k) => lt(k, k))}</div>`
+        + (fallen
+          ? warn(lt("bridge.export_theme_fallback",
+              "所选主题已停用或卸载，已回落默认"))
+          : !enabled
+            ? warn(lt(
+                "bridge.export_theme_enable_to_select",
+                "已停用，启用后可设为当前主题"))
+            : "")
+        + (!isCurrent
+          ? note(lt("bridge.export_theme_current_is",
+              "当前生效主题：{name}")
+              .replace("{name}", currentName))
+          : "")
+        + `<div class="mn-export-theme-actions">
+          <button type="button"
+            data-export-theme-set="${esc(installedId)}"
+            ${isCurrent || !enabled ? "disabled" : ""}
+            aria-pressed="${isCurrent}"
+            class="mn-export-theme-set">
+            ${isCurrent ? "✓ " : ""}${esc(lt(
+              "bridge.export_theme_set_current",
+              "设为当前主题"))}</button>`
+        + (isSelected
+          ? `<button type="button"
+              data-export-theme-restore="${esc(installedId)}"
+              class="mn-export-theme-restore">
+              ${esc(lt(
+                "bridge.export_theme_restore_default",
+                "恢复默认"))}</button>`
+          : "")
+        + `</div>`,
+        `data-role="export-theme-detail"`,
+        "padding:14px 16px");
+    }
+    // 横屏对比左列表（同 iOS）：已装样式
+    // 插件+默认骨架末行，点行只换预览不
+    // 写键；行图标裸图标语义配色、无正方
+    // 形包裹。窄档 CSS 隐藏。
     function cardStyleListHtml(m, installedId) {
       const CS = global.MomentCardStyle;
       if (!CS || !installedId
@@ -3409,6 +3533,7 @@
         + cardStyleDetailHtml(m, installedId)
         + themeDetailHtml(m, installedId)
         + noteCardStyleDetailHtml(m, installedId)
+        + exportThemeDetailHtml(m, installedId)
         + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
@@ -4380,6 +4505,34 @@
             return;
           NS.saveSelected(null);
           log("plugin note-card-style select=default"
+            + " src=plugin-panel");
+          rerender();
+        });
+      // 导出主题详情段接线：写前复验声明与
+      // 启用态（不信 DOM），恢复默认只清所
+      // 选键；键认 export-theme.js 单源。
+      colEl.querySelectorAll("[data-export-theme-set]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.exportThemeSet;
+          const ET = global.MomentExportTheme;
+          if (!ET) return;
+          const rec = plugins[id];
+          if (!rec || rec.enabled === false
+              || !ET.parseDeclaration(
+                rec.manifest.exportTheme)) return;
+          ET.saveSelected(id);
+          log("plugin export-theme select=" + id
+            + " src=plugin-panel");
+          rerender();
+        });
+      colEl.querySelectorAll(
+        "[data-export-theme-restore]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.exportThemeRestore;
+          const ET = global.MomentExportTheme;
+          if (!ET || ET.loadSelected() !== id) return;
+          ET.saveSelected(null);
+          log("plugin export-theme select=default"
             + " src=plugin-panel");
           rerender();
         });

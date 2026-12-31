@@ -37,12 +37,16 @@ enum ExportHtml {
         // 壳规则已删净、变量保留为包装层画源
         // 单点。合并文档不定义此变量（分段底
         // 色各自内联、互不压平）。
-        let root = ExportTheme.rootDecl(dark: ctx.dark)
-            + ";--page-bg:\(ctx.pageBgCSS)"
+        let theme = ExportThemeStore.active
+        let pageBg = theme.pageBg(dark: ctx.dark)
+            ?? ctx.pageBgCSS
+        let root = ExportTheme.rootDecl(
+            dark: ctx.dark, theme: theme)
+            + ";--page-bg:\(pageBg)"
         return """
         <!doctype html>
-        <html lang="\(escapeAttr(text: ctx.langCode))" data-export-theme="\(mode)" style="\(escapeAttr(text: root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(escapeText(text: ctx.displayTitle))</title><style>:root{\(root)}
-        \(ExportTheme.css)</style></head><body style="background-color:\(ctx.pageBgCSS);color:var(--text-main)"><div class="moment-export-page">\(ExportChrome.backgroundLayer(ctx))<main class="moment-export-shell">\(ExportChrome.header(ctx))<div class="editor-body">\(bodyContent(ctx: ctx))</div></main></div></body></html>
+        <html lang="\(escapeAttr(text: ctx.langCode))" data-export-theme="\(mode)"\(theme.marginAttr) style="\(escapeAttr(text: root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(escapeText(text: ctx.displayTitle))</title><style>:root{\(root)}
+        \(ExportTheme.css)</style></head><body style="background-color:\(pageBg);color:var(--text-main)"><div class="moment-export-page">\(ExportChrome.backgroundLayer(ctx))<main class="moment-export-shell">\(ExportChrome.header(ctx))<div class="editor-body">\(bodyContent(ctx: ctx))</div></main></div></body></html>
         """
     }
 
@@ -96,14 +100,16 @@ enum ExportHtml {
         // 合并时末篇之后到页框底的尾段此前无人
         // 绘画（与单篇 C1 同型）。屏面不给包装
         // 层任何规则，呈现零变化。
-        let root = ExportTheme.rootDecl(dark: first.dark)
-            + ";--merged-tail:\(last.pageBgCSS)"
+        let theme = ExportThemeStore.active
+        let root = ExportTheme.rootDecl(
+            dark: first.dark, theme: theme)
+            + ";--merged-tail:\(theme.pageBg(dark: last.dark) ?? last.pageBgCSS)"
         let sections = ctxs.enumerated().map { (i, ctx) in
             let brk = (pageBreaks && i > 0)
                 ? ";page-break-before:always" : ""
             return "<section class=\"moment-export-section\""
                 + " style=\"background-color:"
-                + "\(ctx.pageBgCSS);color:var(--text-main)"
+                + "\(theme.pageBg(dark: ctx.dark) ?? ctx.pageBgCSS);color:var(--text-main)"
                 + "\(brk)\">"
                 + ExportChrome.backgroundLayer(ctx)
                 + "<main class=\"moment-export-shell\">"
@@ -114,9 +120,9 @@ enum ExportHtml {
         }.joined(separator: "\n")
         return """
         <!doctype html>
-        <html lang="\(escapeAttr(text: first.langCode))" data-export-theme="\(mode)" style="\(escapeAttr(text: root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(escapeText(text: first.displayTitle))</title><style>:root{\(root)}
+        <html lang="\(escapeAttr(text: first.langCode))" data-export-theme="\(mode)"\(theme.marginAttr) style="\(escapeAttr(text: root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(escapeText(text: first.displayTitle))</title><style>:root{\(root)}
         \(ExportTheme.css)
-        \(sectionCSS)</style></head><body style="background-color:\(first.pageBgCSS);color:var(--text-main)"><div class="moment-export-merged">\(sections)</div></body></html>
+        \(sectionCSS)</style></head><body style="background-color:\(theme.pageBg(dark: first.dark) ?? first.pageBgCSS);color:var(--text-main)"><div class="moment-export-merged">\(sections)</div></body></html>
         """
     }
 

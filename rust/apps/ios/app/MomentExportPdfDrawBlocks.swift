@@ -428,8 +428,8 @@ extension PdfDrawFlow {
         keepTogether(height: total)
         guard let c = pageCtx else { return }
         // 跨页超高代码回落分帧绘（底随段）。
-        if total > PdfDrawEngine.contentBottom
-            - PdfDrawEngine.margin {
+        if total > themeContentBottom
+            - theme.margin {
             let bg = theme.codeBg
             if let langAttr {
                 flowText(langAttr, x: colX + 14 * k,
