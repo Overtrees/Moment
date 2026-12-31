@@ -509,7 +509,7 @@ pub const EXPORT_CARD_LAYOUT_CSS: &str = "\
 .note-link-card.lkc-layout-row.lkc-spacing-compact .lkc-body{padding-left:8px}\
 .note-link-card.lkc-layout-row.lkc-spacing-roomy .lkc-body{padding-left:16px}\
 .note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{margin-top:0}\
-.note-link-card.lkc-subtitle-pos-above-title .lkc-subtitle{margin-top:0}";
+.note-link-card.lkc-subtitle-pos-above-title .lkc-subtitle{margin-top:0}\
 .note-link-card.lkc-source-badge:not(.lkc-badge-pos-tail):not(:has(.lkc-cover)) .lkc-source{display:none}\
 .note-link-card.lkc-layout-compact.lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{display:none}\
 .note-link-card[class*=\"lkc-layout-\"].lkc-source-badge:not(.lkc-badge-pos-tail) .lkc-source{margin-top:0}\

@@ -7,7 +7,7 @@
 | 项 | 现行状态 |
 |---|---|
 | iOS 现行包 | 2.2.0/304（源码 build；已交付包 303，真机终判未报） |
-| Web 生产戳 | `2f6a8f9a13` |
+| Web 生产戳 | `9319144485` |
 | L1 判定 | 272 头 `63677c20` ios-simulator push 51975522824 success、matrix 三形态 51975563043 duo/iphone/ipad success、rust-web 51975522771 success（见 `docs/reports/v2.1.md`） |
 | 待办大项 | 3 条（见待办大项节） |
 
@@ -98,7 +98,7 @@ iOS 第三、四章）；入口：构建
 
 
 - **iOS**：现行包 2.2.0/304（304 汇合包出包中，未交付不记达标；303 为已交付包：301 回退移植后汇合包后根治：待办圆心/组字点击一行高/灵动岛调用触发与开关门控深链/兜底补读；2026-12-30 用户 18:20 裁定回退移植：以 292 编辑面为底、现头删整替面——A 整篇单宿主/C 锚定与 scrollPosition/D 组字系统揭示整替/G accessory 退役，reveal/组字/accessory 悬浮/落位回 292 形态，lag 校正保留恒开；保留 B MD 单宿主+待办根治、E 状态栏采样现行、桥后台常连、ui_drive 四件、灵动岛系统面与失败不误报/0-1 根治/桥按次进度、三指撤销、callout 底角、量帧驱动、内容层玻璃加回终态、CI 静态收口；animator 随 reveal 回 292 直滚整面退场、293 闪退触发面随之消失）。STATIC ALL PASS、typecheck primary 327 文件 0 error、doctor 18/18；L1 定向景与真机一趟清单未验，不记达标。隔离保全分支 `refactor-isolated-75ab88f6`。包账见 `docs/reports/v2.2.md`，交付口径见 `docs/WORKFLOW.md` 3.8。
-- **Web**：生产戳见上表（2026-12-30 部署：点扩展重进根治 ec973bce 与 ui_drive Web 同步、Script error 定因批；verify_rustweb 与 verify_live 字节核对账见 `CHANGELOG.md`）；云端浏览器+app 内置浏览器双路生产端测未验、待主线实跑。
+- **Web**：生产戳见上表（2026-12-31 部署：304 汇合 main 5c001b375 含 Web 插件页 UIUX a85ff7c92，汇合编译两红根治+体积预算汇合对账；verify_rustweb ALL PASS、verify_live 字节 LIVE == ARCHIVE，账见 `CHANGELOG.md`）；本地同字节无头探针设置/扩展子页逐页过，云端浏览器+app 内置浏览器双路生产端测未验、待主线实跑（云端缓存不记绿）。
 - **天气根治口径（2026-12-28）**：天气为官方插件、插件页单一入口，独立天气页与扩展页独立行退役；坐标/单位/密钥（secret）归天气插件配置，首页天气卡认插件配置、未配置走内置来源。插件联网文案如实分档：有 net 声明为单独授权逐次确认，仅 legacy network 为未声明联网权限。
 - **定案正文**：导出/网格/Duo 见 `DESIGN.md` 一、五；存储（纯 SQLite 默认、IDB 降级救援）见 `ARCHITECTURE.md` 三。
 

@@ -52,6 +52,10 @@
 
 只留现行生产戳与近两戳终局；更早逐戳迭代账见 `docs/reports/v1.4.md`「CHANGELOG 迭代账迁入」节。
 
+### 2026-12-31 · Web 生产戳 9319144485
+
+- 304 汇合 main `5c001b375`（含 Web 插件页 UIUX `a85ff7c92`：页眉弹性三栏商店钮单行、筛选/刷新同高、根色单源、扩展子页统一、裸图标、弹窗/开关全局组件）生产部署。汇合编译两红根治：core card_layout CSS 串提前闭合致 7 行规则落串外（并入串内、规则不变）、Web plugin_host 选区 node moved 后借用（clone）；体积预算汇合对账（dist 9,291,557 B/wasm 4,629,444 B，基数=实测-津贴+3,000，增量归因汇合多支 Web 面）；STATIC 两红处置：[272] css_num 51>35 系 §182 抄产品数值字面，整段相对化回 35/35 基线不抬，CC372 刷新玻璃锁认 .mn-store-refresh 规则块注血统，STATIC ALL PASS（1598 ✓）、verify_rustweb ALL PASS（574 ✓）。归档 `~/workspace/moment-releases/9319144485`，staging br11+天气双 key 仓外注入部署 production（462cdaf6）、staging 已销毁；verify_live 字节面 files ok=48 bad=0、sw 戳一致、双 key True，LIVE == ARCHIVE。本地同字节无头探针（393×852）：设置主页+界面视觉/语言/备份/回收站/指南/权限逐页与扩展主页/商店/已安装/开发者/后台任务/记录与诊断逐页全过（无横溢、无原生勾选框、锤子钮 84×46 单行、筛选卡 52/刷新 50 同顶对齐），商店索引拉取本机隧道失败呈失败态不记数据绿。未验：云端浏览器（缓存抓取只证壳渲染、不记绿）+app 内置浏览器双路生产端测与真机目视待主线实跑；verify_live deploy 档探针已跑段三红登记（probe_char_md_transitions AL-4 有序续项、smoke-rustweb-w3、probe_caret_cover_seq，与本 diff 无关面、非 UIUX 面）。
+
 ### 2026-12-30 · Web 生产戳 76c00d1e36
 
 - 点扩展重进根治（ec973bce）：扩展面板快照生成前 manifest size 估算门+生成后实量门（HTML 首篇同门）、MD 总量门、快照体积决策行，大附件页不再无界进快照串致 Safari 标签重载走开屏；§174 锁负对照。verify_rustweb ALL PASS（525 ✓，dist 8,859,423 B/wasm 4,468,052 B 预算按实测续更）。归档 `~/workspace/moment-releases/76c00d1e36`，staging br11+天气双 key 注入部署 production（51f3ac39）；verify_live --no-l1 字节面 files ok=38 bad=0、sw 戳一致、双 key True，LIVE == ARCHIVE。未验：云端+内置双路生产端测待主线实跑、verify_live L1 探针档未跑。

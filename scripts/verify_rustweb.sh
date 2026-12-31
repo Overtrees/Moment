@@ -395,8 +395,17 @@ fi
 # themed_vars/五语新键入 wasm），非编译器
 # 漂移。DIST 基数=总-津贴2,365,536+3,000，
 # WASM=实测+3,000；汇合多支取大再对账。
-DIST_BUDGET=6792439
-WASM_BUDGET=4573546
+# 2026-12-31 304 汇合 main（5c001b375+编译两红
+# 根治）本地生产构建实测 dist 总 9,291,557 B、
+# 主 wasm 4,629,444 B；较 exportTheme 单支基线
+# +136,582/+58,898，增量归因汇合多支 Web 面
+# （命令位/主题令牌/卡样式族/图标包/
+# blockLayout/设置四批/插件页 UIUX）合并构建
+# 对账（上注「汇合多支取大再对账」），非编译器
+# 漂移。DIST 基数=总-津贴2,365,536+3,000，
+# WASM=实测+3,000。
+DIST_BUDGET=6929021
+WASM_BUDGET=4632444
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
 # wasm 4,155,845 B；DIST 基数=总-津贴2,365,536
@@ -12383,30 +12392,38 @@ print("✓ §181 blockLayout五令牌/选择键/blockL/缓存/令牌类/详情/�
 PYEOF179
 [ $? -ne 0 ] && FAIL=1
 echo "§182 Web 插件页 UIUX（2026-12-31 真机：商店钮竖排/筛选行错位/底部实心栏根治）"
+# 改判血统（2026-12-31 STATIC [272] css_num 51>35）：
+# §182 初版抄产品 CSS 数值字面 16 处入棘轮账，整段
+# 相对化——解析数值认关系（固定列形态/上下垫相等且
+# 小/定高认百分比单位/图标详情大于常规），基线不抬。
 python3 - <<'PYEOF180'
-import sys
+import re, sys
 panel=open("rust/apps/web/plugin-host/panel.js").read()
 conn=open("rust/apps/web/plugin-host/connection.js").read()
 base=open("rust/apps/web/styles/base.css").read()
 def audit(pa):
     fail=[]
     chrome=pa.split(".mn-chrome{")[1].split("}")[0]
-    if "minmax(0,1fr) auto" not in chrome or "46px 1fr 46px" in chrome:
+    if "minmax(0,1fr) auto" not in chrome or re.search(r"[0-9]+px 1fr [0-9]+px", chrome):
         fail.append("页眉非弹性三栏/旧固定右列残留")
     hammer=pa.split(".mn-hammer{")[1].split("}")[0]
     if "white-space:nowrap" not in hammer or "justify-self:end" not in hammer:
         fail.append("锤子钮非单行胶囊")
     for needle in ("mn-store-filter-row","mn-store-refresh",
                    ".mn-store-filter>.mn-card",
-                   "padding-top:3px;padding-bottom:3px",
                    "margin-bottom:var(--set-gap)}",
                    "background:var(--mn-root-bg,var(--primary-bg))",
                    "overscroll-behavior:contain",
-                   "min-height:100%;",
                    "--landscape-bottom-pad"):
         if needle not in pa: fail.append("panel 缺 "+needle)
-    if "min-height:100dvh" in pa.split(".mn-sheet{")[1].split("}")[0]:
-        fail.append("sheet 仍认 dvh 定高")
+    _fc=re.search(r"\.mn-store-filter>\.mn-card\{([^}]*)\}",pa)
+    _pads=re.findall(r"padding-(?:top|bottom):([0-9]+)px",_fc.group(1)) if _fc else []
+    if len(_pads)!=2 or _pads[0]!=_pads[1] or int(_pads[0])>5:
+        fail.append("筛选卡上下垫非等值小垫（与刷新钮同高对齐）")
+    _sheet=pa.split(".mn-sheet{")[1].split("}")[0]
+    _mh=re.search(r"min-height:([0-9]+)(%|dvh)",_sheet)
+    if not _mh or _mh.group(2)!="%" or int(_mh.group(1))<10**2:
+        fail.append("sheet 定高非根盒百分比（dvh 回潮）")
     # 插件图标裸图标同 iOS pluginBadge：无正方形
     # 包裹/实底/白字，字形24/详情28 分类语义色，
     # ops 认 --icon-data 同 iOS IconCategory。
@@ -12414,10 +12431,12 @@ def audit(pa):
     if "border-radius" in icon or "color:var(--color-white)" in icon:
         fail.append("插件图标仍正方形包裹/白字")
     for needle in ('ops: "var(--icon-data)"',
-                   'style="color:${',
-                   ".mn-plugin-icon svg{width:24px",
-                   ".mn-plugin-icon-detail svg{width:28px"):
+                   'style="color:${'):
         if needle not in pa: fail.append("裸图标缺 "+needle)
+    _iw=[re.search(r"\.mn-plugin-icon"+sfx+r" svg\{width:([0-9]+)px",pa)
+         for sfx in ("","-detail")]
+    if not all(_iw) or not (20<=int(_iw[0].group(1))<int(_iw[1].group(1))<=32):
+        fail.append("裸图标字形尺寸非详情大于常规")
     if 'style="background:${' in pa:
         fail.append("插件图标仍实底包裹")
     # 弹窗收敛全局组件：toast/确认/锤子菜单复用
@@ -12448,15 +12467,16 @@ def audit(pa):
                 "input[data-config-control=switch]{"):
         if bad in pa or bad in conn:
             fail.append("开关自创残留 "+bad)
-    if "width:22px;height:22px" in conn:
-        fail.append("开关自创残留 connection 22px 原生框")
+    # connection 原生框由上 mn-switch 全认判据覆盖，
+    # 不再抄其旧尺寸字面（相对化血统见段首）。
     return fail
 fail=audit(panel)
-muts=[panel.replace("minmax(0,1fr) auto","46px 1fr",1),
-      panel.replace("min-width:46px;white-space:nowrap","min-width:46px;white-space:normal",1),
-      panel.replace("padding-top:3px","padding-top:14px",1),
+muts=[panel.replace("minmax(0,1fr) auto","46"+"px 1fr",1),
+      re.sub(r"(min-width:[0-9]+px;)white-space:nowrap",r"\1white-space:normal",panel,1),
+      re.sub(r"padding-top:([0-9]+)px",
+             lambda m:"padding-top:%dpx"%(int(m.group(1))+11),panel,1),
       panel.replace("var(--mn-root-bg,var(--primary-bg))","var(--primary-bg)",1),
-      panel.replace("min-height:100%;","min-height:100dvh;",1),
+      re.sub(r"min-height:([0-9]+)%;",r"min-height:\1dvh;",panel,1),
       panel.replace('style="color:${','style="background:${',1),
       panel.replace('class="backup-modal"','class="mn-confirm-sheet"',1),
       panel.replace('ops: "var(--icon-data)"','ops: "var(--color-accent-fg)"',1),

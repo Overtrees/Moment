@@ -1153,6 +1153,7 @@ pub(crate) fn PluginCommandBar(
                                         {
                                             use wasm_bindgen::JsCast;
                                             let el = node
+                                                .clone()
                                                 .dyn_into::<web_sys::Element>()
                                                 .ok()
                                                 .or_else(|| node

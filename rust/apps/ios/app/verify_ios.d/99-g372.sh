@@ -5,7 +5,7 @@
 # 删项/门控删/三组同页任一即红。
 echo "[372] 插件专属页锤子菜单/其他安装门控（负对照：删菜单项/删门控即红）"
 ord372=$(python3 - <<'PYEOF'
-import json
+import json, re
 def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
@@ -31,6 +31,14 @@ def gated(src):
     j = src.find("otherInstallGroup", i)
     return 0 <= i < j and \
         ".transition(" in src[j:j + 300]
+# 改判血统（2026-12-31 a85ff7c92 Web UIUX）：刷新钮
+# 玻璃令牌在 .mn-store-refresh 样式规则块，旧锁认
+# refresh-store 按钮标记后 700 字窗口随标记重排漂移
+# 假红；改认规则块本体，判据（同档玻璃/实色回潮红）
+# 不变，负对照同认规则块变异。
+_m372 = re.search(
+    r"\.mn-store-refresh\{([^}]*)\}", panel)
+refresh_rule = _m372.group(1) if _m372 else ""
 checks = {
   "pages_three": pages_ok(pl),
   "pages_mutation_red": not pages_ok(
@@ -140,18 +148,11 @@ checks = {
           "storeRefreshButton"):]
       and ".glassCard(radius: Radius.panel)"
           in fl
-      and "var(--glass-content-bg)" in panel[
-          panel.find("refresh-store"):
-          panel.find("refresh-store") + 700]
+      and "var(--glass-content-bg)" in refresh_rule
       and "var(--glass-content-filter)"
-          in panel[panel.find("refresh-store"):
-          panel.find("refresh-store") + 700]
-      and "var(--card-bg)" not in panel[
-          panel.find("refresh-store"):
-          panel.find("refresh-store") + 700]
-      and "backdrop-filter:none" not in panel[
-          panel.find("refresh-store"):
-          panel.find("refresh-store") + 700],
+          in refresh_rule
+      and "var(--card-bg)" not in refresh_rule
+      and "backdrop-filter:none" not in refresh_rule,
   "refresh_glass_mutation_red":
       "GlassCompositeFace(shape: Circle())"  # 2026-12-30 加回改判：刷新圆面内容档合成面
           in fl[fl.find("storeRefreshButton"):]
@@ -160,11 +161,9 @@ checks = {
               "storeRefreshButton"):].replace(
               "GlassCompositeFace(shape: Circle())",
               "Circle().fill(T.cardBg)")
-      and "var(--glass-content-bg)" not in panel[
-          panel.find("refresh-store"):
-          panel.find("refresh-store") + 700
-          ].replace("var(--glass-content-bg)",
-                    "var(--card-bg)"),
+      and "var(--glass-content-bg)" not in refresh_rule.replace(
+          "var(--glass-content-bg)",
+          "var(--card-bg)"),
   "row_dividers_breathing":
       pl.count("pluginRowDivider()") >= 2
       and "developerModeCard" in pl
