@@ -55,41 +55,43 @@ checks = {
       and "ForgeGlyphIcon" not in bs + ic
       and "Icons.hammer" not in bs + ic,
   "hammer_weight_follow":
-      # 线宽认系统字重两档：iOS FontHub
-      # legibility 驱动 2/1.5↔2.6/2，
-      # Web 计算字重驱动同两档；固定线宽
-      # 回潮（删 legibility/apply）即红。
+      # Phosphor hammer regular +
+      # 爪尖左上三短芒火花（2026-12-31 定 B，
+      # MIT 声明入 THIRD_PARTY_NOTICES）：
+      # 双端单色 currentColor、偶奇
+      # 填充；旧自绘/警告色回潮即红。
       "fontHub.legibility == .bold" in ic
-      and "bold ? 2.6 : 2.0" in ic
-      and "bold ? 2.0 : 1.5" in ic
-      and "bodyStroke * k" in ic
-      and "sparkStroke * k" in ic
+      and "eoFill: true" in ic
+      and "(23.56, 10.50)" in ic
+      and "T.warning" not in ic.split(
+          "struct HammerSparkIcon")[1]
       and "applyHammerWeight" in panel
-      and "data-hammer-body" in panel
-      and "data-hammer-spark" in panel
-      and 'bold ? "2.6" : "2"' in panel
-      and 'bold ? "2" : "1.5"' in panel,
+      and 'data-hammer-body fill="currentColor"'
+          in panel
+      and 'data-hammer-spark stroke="currentColor"'
+          in panel
+      and "M1.9 3.8 0.4 3.0" in panel
+      and "color-warning" not in panel.split(
+          "plugin-page-menu")[1].split("</button>")[0]
+      and "M251.34,112" in panel
+      and "Copyright (c) 2023 Phosphor Icons"
+          in open("../../../../THIRD_PARTY_NOTICES.md").read(),
   "hammer_icon_consistency":
-      # 与自绘图标族同账：字形盒 22 双端、
-      # 常规描边 2 同族、光学偏移 -1.5
-      # 居中、iOS 乘 chromeScale 同铬面
-      # 缩放；盒 24/无偏移回潮即红。
+      # 字形盒 22 双端、Phosphor 256
+      # 坐标等比缩放、iOS 乘
+      # chromeScale 同铬面缩放；盒 24/
+      # 旧几何回潮即红。
       "size: 22 * SubpageLayout" in bs
       and "HammerSparkIcon(size: 24)" not in bs
-      and "ctx.translateBy(x: -1.5 * k, y: 0)"
-          in ic
       and 'width="22" height="22"' in panel
-      and 'transform="translate(-1.5 0)"'
-          in panel,
+      and 'scale(0.084375)' in panel,
   "hammer_consistency_mutation_red":
-      "ctx.translateBy(x: -1.5 * k, y: 0)"
-          not in ic.replace(
-              "ctx.translateBy(x: -1.5 * k, y: 0)",
-              "ctx")
-      and 'transform="translate(-1.5 0)"'
+      "M251.34,112" not in panel.replace(
+              "M251.34,112", "M0,0")
+      and 'data-hammer-spark stroke="currentColor"'
           not in panel.replace(
-              'transform="translate(-1.5 0)"',
-              ""),
+              'data-hammer-spark stroke="currentColor"',
+              'data-hammer-spark stroke="red"'),
   "hammer_weight_mutation_red":
       "fontHub.legibility == .bold" not in
           ic.replace(

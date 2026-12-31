@@ -1434,7 +1434,7 @@
           data-role="panel-title">${esc(t.title)}</strong>
         <button class="mn-chrome-btn mn-hammer"
           data-act="plugin-page-menu" aria-haspopup="menu"
-          aria-expanded="false" style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 0)"><g data-hammer-body fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 18.5 12.5 11"/><rect x="8" y="6.75" width="12" height="4.5" rx="2.25" transform="rotate(35 14 9)"/></g><g data-hammer-spark stroke="var(--color-warning-fg)" stroke-width="1.5" stroke-linecap="round"><path d="M20 16.5 21.5 18M20.75 13.25 22.75 13.5M17.75 17.75 18.25 19.75"/></g></g></svg><span data-role="plugin-page-current"></span></button>
+          aria-expanded="false" style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g data-hammer-body fill="currentColor"><path transform="translate(2.2 2.2) scale(0.084375)" d="M251.34,112,183.88,44.08a96.1,96.1,0,0,0-135.77,0l-.09.09L34.25,58.4A8,8,0,0,0,45.74,69.53L59.47,55.35a79.92,79.92,0,0,1,18.71-13.9L124.68,88l-96,96a16,16,0,0,0,0,22.63l20.69,20.69a16,16,0,0,0,22.63,0l96-96,14.34,14.34h0L200,163.3a16,16,0,0,0,22.63,0l28.69-28.69A16,16,0,0,0,251.34,112ZM60.68,216,40,195.31l68-68L128.68,148ZM162.34,114.32,140,136.67,119.31,116l22.35-22.35a8,8,0,0,0,0-11.32L94.32,35a80,80,0,0,1,78.23,20.41l44.22,44.51L188,128.66l-14.34-14.34A8,8,0,0,0,162.34,114.32Zm49,37.66-12-12L228,111.25l12,12Z"/></g><g data-hammer-spark stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M1.9 3.8 0.4 3.0M2.9 2.5 1.8 1.0M4.7 1.9 5.0 0.8"/></g></svg><span data-role="plugin-page-current"></span></button>
         <span data-role="chrome-spacer"></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;
@@ -1465,20 +1465,23 @@
       ["installed",
         "bridge.plugin_tab_installed"],
       ["developer", "bridge.adv_developer"]];
-    // 锤子线宽认字重两档（与 iOS
-    // FontHub legibility 同值：常规
-    // 2/1.5、加粗 2.6/2，字形盒 22
-    // 同自绘图标族、光学偏移 -1.5
-    // 居中圆钮）；Web 无
+    // Phosphor hammer regular +
+    // 爪尖左上三短芒火花（定 B），双端单色
+    // currentColor、字形盒 22；
+    // 粗体档锤体描边加粗、火花
+    // 放大（与 iOS 同义）。Web 无
     // 粗体文本媒体查询，认钮计算字重
     // （字重令牌/浏览器映射升档即跟随）。
     function applyHammerWeight() {
       const w = parseInt(getComputedStyle(
         pageMenuBtn).fontWeight, 10) || 400;
       const bold = w >= 600;
-      pageMenuBtn.querySelector(
-        "[data-hammer-body]")?.setAttribute(
-          "stroke-width", bold ? "2.6" : "2");
+      const hb = pageMenuBtn.querySelector(
+        "[data-hammer-body]");
+      hb?.setAttribute("stroke",
+        bold ? "currentColor" : "none");
+      hb?.setAttribute("stroke-width",
+        bold ? "6.4" : "0");
       pageMenuBtn.querySelector(
         "[data-hammer-spark]")?.setAttribute(
           "stroke-width", bold ? "2" : "1.5");

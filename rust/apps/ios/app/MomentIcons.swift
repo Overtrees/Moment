@@ -886,24 +886,15 @@ struct PermExclusionBadge: View {
     }
 }
 
-/// 锤子火花图标（2026-12-28 用户选定
-/// 变体 B）：35° 极简线条锤 + 三短芒
-/// 火花，几何认 24 坐标系、字形盒 22。
-/// 插件页专属页菜单钮
-/// 专用；锤体认调用方色、火花认警告
-/// 语义色，深浅可辨。与自绘图标族同账
-/// （2026-12-28 一致性审计）：字形盒 22
-/// 同导出/权限字形、常规描边 2 同族线
-/// 宽（火花次级 1.5）、墨迹光学偏移
-/// -1.5 坐标单位居中圆钮（原墨迹中心
-/// 右偏 3.1、盒 24 与 Web 22 不一致、
-/// 描边 1.7 薄于同排粗体铬面图标）。
-/// 线宽认系统字重两档（FontHub
-/// legibility 单源：常规锤体 2/火花
-/// 1.5，粗体文本开锤体 2.6/火花 2，
-/// 与 SF 符号随粗体文本加粗同义，自绘
-/// Canvas 不自响应须显式认档）。Web
-/// 同几何同盒同两档线宽同偏移。
+/// 锤子火花图标（2026-12-31 用户裁定
+/// 用 Phosphor hammer regular + 火花
+/// 保留）：Phosphor Icons 256 坐标系
+/// 路径等比缩放至 24、字形盒 22，
+/// 爪尖左上三短芒火花（用户定 B），
+/// 锤体与火花同认调用方色单色
+/// （currentColor 口径）。MIT 声明见
+/// 仓根 THIRD_PARTY_NOTICES.md。
+/// 粗体文本开时描边加粗同义跟随。
 struct HammerSparkIcon: View {
     var color: Color = T.textMain
     var size: CGFloat = 22
@@ -912,65 +903,73 @@ struct HammerSparkIcon: View {
     private var bold: Bool {
         fontHub.legibility == .bold
     }
-    private var bodyStroke: CGFloat {
-        bold ? 2.6 : 2.0
-    }
-    private var sparkStroke: CGFloat {
-        bold ? 2.0 : 1.5
-    }
     var body: some View {
         Canvas { ctx, size in
             let k = size.width / 24
-            // 光学居中：墨迹视觉中心右偏，
-            // 左移 1.5 坐标单位对齐圆钮心
-            // （同 RowChevron 光学偏移口径）。
-            var ctx = ctx
-            ctx.translateBy(x: -1.5 * k, y: 0)
             func pt(_ x: CGFloat,
                     _ y: CGFloat) -> CGPoint {
-                CGPoint(x: x * k, y: y * k)
+                CGPoint(x: (x * 0.90 + 2.2) * k,
+                        y: (y * 0.90 + 2.2) * k)
             }
-            // 锤柄与锤头：统一线宽圆头描边。
-            var handle = Path()
-            handle.move(to: pt(7.5, 18.5))
-            handle.addLine(to: pt(12.5, 11))
-            ctx.stroke(
-                handle, with: .color(color),
-                style: StrokeStyle(
-                    lineWidth: bodyStroke * k,
-                    lineCap: .round,
-                    lineJoin: .round))
-            var headCtx = ctx
-            headCtx.translateBy(
-                x: 14 * k, y: 9 * k)
-            headCtx.rotate(
-                by: .degrees(35))
-            let head = Path(
-                roundedRect: CGRect(
-                    x: -6 * k, y: -2.25 * k,
-                    width: 12 * k,
-                    height: 4.5 * k),
-                cornerRadius: 2.25 * k)
-            headCtx.stroke(
-                head, with: .color(color),
-                style: StrokeStyle(
-                    lineWidth: bodyStroke * k,
-                    lineCap: .round,
-                    lineJoin: .round))
-            // 火花：三短芒放射。
+            // Phosphor hammer regular 路径
+            // （弧段采样折线，偶奇填充）。
+            let subs: [[(CGFloat, CGFloat)]] = [
+                [(23.56, 10.50), (17.24, 4.13), (14.32, 2.18), (10.87, 1.50),
+                 (7.43, 2.18), (4.51, 4.13), (4.50, 4.14), (3.21, 5.47),
+                 (3.06, 5.72), (3.01, 6.01), (3.07, 6.29), (3.24, 6.52),
+                 (3.48, 6.68), (3.76, 6.74), (4.05, 6.68), (4.29, 6.52),
+                 (5.58, 5.19), (5.98, 4.82), (6.40, 4.47), (6.86, 4.16),
+                 (7.33, 3.89), (11.69, 8.25), (2.69, 17.25), (2.36, 17.74),
+                 (2.25, 18.31), (2.36, 18.88), (2.69, 19.37), (4.63, 21.31),
+                 (5.12, 21.64), (5.69, 21.75), (6.26, 21.64), (6.75, 21.31),
+                 (15.75, 12.31), (17.09, 13.66), (17.09, 13.66), (18.75, 15.31),
+                 (19.24, 15.63), (19.81, 15.75), (20.38, 15.63), (20.87, 15.31),
+                 (23.56, 12.62), (23.89, 12.13), (24.00, 11.56), (23.89, 10.99),
+                 (23.56, 10.50)],
+                [(5.69, 20.25), (3.75, 18.31), (10.12, 11.94), (12.06, 13.88)],
+                [(15.22, 10.72), (13.12, 12.81), (11.19, 10.88), (13.28, 8.78),
+                 (13.44, 8.54), (13.50, 8.25), (13.44, 7.96), (13.28, 7.72),
+                 (8.84, 3.28), (10.80, 3.00), (12.77, 3.24), (14.60, 3.99),
+                 (16.18, 5.19), (20.32, 9.37), (17.62, 12.06), (16.28, 10.72),
+                 (16.04, 10.55), (15.75, 10.50), (15.46, 10.55), (15.22, 10.72)],
+                [(19.81, 14.25), (18.69, 13.12), (21.38, 10.43), (22.50, 11.55)]
+            ]
+            var hammer = Path()
+            for sub in subs {
+                guard let first = sub.first
+                else { continue }
+                hammer.move(to: pt(first.0, first.1))
+                for p in sub.dropFirst() {
+                    hammer.addLine(to: pt(p.0, p.1))
+                }
+                hammer.closeSubpath()
+            }
+            ctx.fill(
+                hammer, with: .color(color),
+                style: FillStyle(eoFill: true))
+            if bold {
+                ctx.stroke(
+                    hammer, with: .color(color),
+                    style: StrokeStyle(
+                        lineWidth: 0.6 * k,
+                        lineJoin: .round))
+            }
+            // 火花：爪尖左上三短芒，同色。
             var sparks = Path()
             for (x1, y1, x2, y2) in [
-                (20.0, 16.5, 21.5, 18.0),
-                (20.75, 13.25, 22.75, 13.5),
-                (17.75, 17.75, 18.25, 19.75),
+                (1.9, 3.8, 0.4, 3.0),
+                (2.9, 2.5, 1.8, 1.0),
+                (4.7, 1.9, 5.0, 0.8),
             ] {
-                sparks.move(to: pt(x1, y1))
-                sparks.addLine(to: pt(x2, y2))
+                sparks.move(to: CGPoint(
+                    x: x1 * k, y: y1 * k))
+                sparks.addLine(to: CGPoint(
+                    x: x2 * k, y: y2 * k))
             }
             ctx.stroke(
-                sparks, with: .color(T.warning),
+                sparks, with: .color(color),
                 style: StrokeStyle(
-                    lineWidth: sparkStroke * k,
+                    lineWidth: (bold ? 2.0 : 1.5) * k,
                     lineCap: .round))
         }
         .frame(width: size, height: size)
