@@ -635,13 +635,19 @@ struct MdSegsView: View {
     private func buildGroupAttr(
         _ segs: [Any], textWidth: CGFloat = 0)
         -> NSAttributedString {
-        let attr = NSMutableAttributedString(
-            attributedString: MdRender.attributed(
-                segs, base: base, block: block, dark: colorScheme == .dark,
-                textWidth: textWidth))
-        InlineDerive.applyDoneStyle(attr, done: done)
-        logBuildIfMath(segs, attr: attr)
-        return attr
+        // churn 构造计数桶（308 扩桶）：组串
+        // 构建次数+耗时，measure 起臂才计时、
+        // 未起臂直通零时间读；输出逐值不变。
+        return ScrollPerfBuckets.measure(
+            "buildGroupAttr") {
+            let attr = NSMutableAttributedString(
+                attributedString: MdRender.attributed(
+                    segs, base: base, block: block, dark: colorScheme == .dark,
+                    textWidth: textWidth))
+            InlineDerive.applyDoneStyle(attr, done: done)
+            logBuildIfMath(segs, attr: attr)
+            return attr
+        }
     }
     /// 呈现构建记行（fix_math_display_link 永
     /// 久留痕）：含公式组每次构建记块 id、各

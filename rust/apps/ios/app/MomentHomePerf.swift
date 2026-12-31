@@ -200,6 +200,9 @@ final class ScrollFrameMeter: NSObject {
     private var longMsTotal = 0.0
     private var longWorkTotal = 0.0
     private var longCount = 0
+    /// 分带账（308，账体 ScrollBandLedger）。
+    private var bands = ScrollBandLedger()
+    private var maxFps = 0
     /// 会话上下文快照（编辑页滚动判别
     /// fix_editor_scrollperf）：起臂时求值一次存
     /// 串（字符/块/原子计数与形态标记），逐帧零
@@ -403,6 +406,8 @@ final class ScrollFrameMeter: NSObject {
         longMsTotal = 0
         longWorkTotal = 0
         longCount = 0
+        bands = ScrollBandLedger()
+        maxFps = UIScreen.main.maximumFramesPerSecond
         lastTick = 0
         let l = CADisplayLink(target: self,
                               selector: #selector(tick(_:)))
@@ -529,7 +534,8 @@ final class ScrollFrameMeter: NSObject {
                 + "max=\(fmtMs(s.maxMs)) "
                 + "p95=\(fmtMs(s.p95Ms)) "
                 + originFields(s) + " "
-                + "peakWork=\(fmtMs(s.peakWorkMs)) "
+                + bands.fields(maxFps: maxFps, frames: s.frames, buckets: s.buckets)
+                + " peakWork=\(fmtMs(s.peakWorkMs)) "
                 + "sbEvalMs="
                 + "\(fmtMs(sbEval?.totalMs ?? 0)) "
                 + "sbEvalN=\(sbEval?.count ?? 0) "
@@ -624,7 +630,8 @@ final class ScrollFrameMeter: NSObject {
                 + "max=\(fmtMs(s.maxMs)) "
                 + "p95=\(fmtMs(s.p95Ms)) "
                 + originFields(s) + " "
-                + "peakWork=\(fmtMs(s.peakWorkMs)) "
+                + bands.fields(maxFps: maxFps, frames: s.frames, buckets: s.buckets)
+                + " peakWork=\(fmtMs(s.peakWorkMs)) "
                 + "buckets \(bucketSummary(s.buckets))")
         }
         contextSnapshot = ""
@@ -654,6 +661,10 @@ final class ScrollFrameMeter: NSObject {
         // 行同口径；残差含被过滤小桶与父体
         // 外工作（longResidNote 明示）。
         let topMs = Self.topLevelMs(frame)
+        bands.record(dtMs: dtMs,
+                     topWorkMs: topMs,
+                     origin: frameOrigin,
+                     matN: matN)
         if dtMs > 25 {
             longCount += 1
             longMsTotal += dtMs
