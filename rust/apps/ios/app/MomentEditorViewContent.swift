@@ -438,7 +438,9 @@ extension EditorView {
             + "atomDense=\(dense ? 1 : 0) "
             + "scrollArm=\(ScrollArmGate.current.rawValue) "
             + "restoreOff=\(ScrollRestoreGate.off ? 1 : 0) "
-            + "lazyOff=\(ScrollLazyGate.off ? 1 : 0)"
+            + "lazyOff=\(ScrollLazyGate.off ? 1 : 0) "
+            + "kbCacheOff="
+            + "\(KbBackdropChain.cacheOff ? 1 : 0)"
     }
 
     /// 反向链接区（Web .wiki-backlinks 口径）：宽

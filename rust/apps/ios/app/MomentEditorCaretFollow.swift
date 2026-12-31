@@ -270,6 +270,8 @@ extension EditorView {
                 + "key=\(key) surface=\(surface) "
                 + "expect=\(Int(exp.offset)) "
                 + "offset=\(Int(sv.contentOffset.y)) "
+                + "delta="
+                + "\(Int(sv.contentOffset.y - exp.offset)) "
                 + "src=editor-caret")
         }
         DiagLog.shared.logOnce(

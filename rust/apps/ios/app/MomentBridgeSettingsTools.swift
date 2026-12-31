@@ -109,6 +109,7 @@ enum BridgeSettingsTools {
         "moment.systemUndoGestureProto",
         "moment.statusBarDataFirst",
         "moment.mdSingleHost",
+        "moment.kbClearCacheOff",
     ]
 
     static func setToggle(
@@ -140,7 +141,8 @@ enum BridgeSettingsTools {
                 + "moment.scrollMeasure2x2, "
                 + "moment.systemUndoGestureProto, "
                 + "moment.statusBarDataFirst, "
-                + "moment.mdSingleHost)"))
+                + "moment.mdSingleHost, "
+                + "moment.kbClearCacheOff)"))
         }
         switch key {
         case "diagAutodel":
@@ -220,6 +222,17 @@ enum BridgeSettingsTools {
             StatusBarEngine.shared.inputChanged()
             DiagLog.shared.log(.info,
                 "STATUSBAR datafirst toggle "
+                + "\(value ? "on" : "off") "
+                + "src=bridge-settings")
+        case "moment.kbClearCacheOff":
+            // kbClear 面缓存判别臂认
+            // KbBackdropChain.cacheOffKey
+            // 单源，clear 逐拍现读。
+            UserDefaults.standard.set(
+                value,
+                forKey: KbBackdropChain.cacheOffKey)
+            DiagLog.shared.log(.info,
+                "SCROLLARM kbCacheOff toggle "
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         case "moment.mdSingleHost":

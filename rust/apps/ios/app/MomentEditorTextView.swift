@@ -365,6 +365,14 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.layoutSubviews()
         onLayoutSubviews?()
     }
+    // offset 单写者整替（2026-12-31 真机
+    // offsetjump 恒+108/+147）：系统私有
+    // tv 揭示按整帧对齐与 revealCaret 抢
+    // 写、光标推至带上；本点只记分叉决策
+    // 行不执行，揭示恒认 revealCaret 单点。
+    override func scrollRectToVisible(_ rect: CGRect, animated: Bool) {
+        DiagLog.shared.logOnce("caret-tv-reveal-\(Int(rect.minY / 26))-\(Int(rect.height))", .info, "EDIT caret tv-reveal suppressed rectY=\(Int(rect.minY)) rectH=\(Int(rect.height)) coY=\(Int(contentOffset.y)) src=editor-caret")
+    }
     // 光标位置/亲和全认系统（2026-12-23 系统
     // 层面对齐）：旧覆盖只改 y/高、x 认原生，
     // 组字近满行折行亲和时原生 x 已落次行行

@@ -417,6 +417,9 @@ extension EditorView {
                    surface: surface,
                    blockId: anchor.blockId) {
                 if !materialized.contains(matKey) {
+                    // 物化 scrollTo 同为 offset 写者：
+                    // 预言账作废防误报 offsetjump。
+                    ui.revealExpectByKey[surface] = nil
                     scrollTo(unitKey)
                     DiagLog.shared.log(.info,
                         "EDIT scroll-restore "
@@ -440,6 +443,13 @@ extension EditorView {
                     topPad: Double(
                         editorRestingTopPad))
             let sv = item.sv
+            // 写者分叉账：写前 offset 与 reveal
+            // 预言同行定责，写后预言账认本写点
+            // 落点（单账整替，不再误报外部写者）。
+            let beforeY = sv.contentOffset.y
+            let expectBefore = ui
+                .revealExpectByKey[item.surface]?
+                .offset ?? -1
             let minY = -sv.adjustedContentInset.top
             let maxY = max(minY,
                 sv.contentSize.height
@@ -474,13 +484,20 @@ extension EditorView {
             sState.scrollY = sState.seedMode == 2
                 ? max(sState.colY[0], sState.colY[1])
                 : restored
+            ui.revealExpectByKey[item.surface] = (
+                offset: sv.contentOffset.y,
+                at: CFAbsoluteTimeGetCurrent())
             DiagLog.shared.log(.info,
                 "EDIT scroll-restore apply "
                 + "surface=\(item.surface) "
                 + "block=\(item.anchor.blockId) "
                 + "frac=\(Int(item.anchor.frac * 100)) "
                 + "target=\(Int(target)) "
+                + "before=\(Int(beforeY)) "
                 + "offset=\(Int(sv.contentOffset.y)) "
+                + "delta="
+                + "\(Int(sv.contentOffset.y - beforeY)) "
+                + "expectBefore=\(Int(expectBefore)) "
                 + "curTop=\(Int(item.row.top)) "
                 + "src=editor-scroll")
         }

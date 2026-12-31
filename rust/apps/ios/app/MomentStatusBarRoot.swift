@@ -2,33 +2,11 @@ import Combine
 import SwiftUI
 import UIKit
 
-// ── 状态栏根容器（impl_statusbar_native_adaptation）
-// 用户 2026-11-28 方案第三条回答面：本容器是全应用
-// 唯一实现 preferredStatusBarStyle 的控制器，
-// childForStatusBarStyle 恒 nil；判定本体在
-// StatusBarEngine 单点，容器只回答与送达触发。
-// UIApplication 旧 setter 在 iOS 27 为空操作不用。
-//
-// 承载形态（与三轮根容器换根的区别，即本批不
-// 重蹈闪现覆辙的构造）：容器不是启动后换上的
-// window 根，而是 WindowGroup 根视图本体——
-// 经 UIViewControllerRepresentable 在首帧即为
-// 框架根承载的子控制器，内嵌一个 UIHosting
-// Controller 持有原根 SwiftUI 视图（ListView/
-// RescueView 分流 + 开屏层 + 铬面探针，逐项原
-// 样）。无 window.rootViewController 替换、无
-// 呈现、无根切换；开屏单承载序列（fix_splash_
-// flash_sequence）结构零改动。
-//
-// 转发链前提（真机终判点，报告 §留账 1）：框架
-// 根承载把状态栏询问沿 childForStatusBarStyle
-// 转发给子控制器——本应用编辑/图片承载的
-// override 在 0.9.5x 多轮真机生效即此链的实证
-// （询问确达导航栈顶层承载）；本容器是根承载
-// 的直接子控制器、同链受问。引擎在首次受问时
-// 记 STATUSBAR answerer live 一行，装机后桥回
-// 读有此行即链活、无此行即链断（届时改走每页
-// 自答的回退评估，不在此预埋第二机制）。
+// ── 状态栏根容器：全应用唯一 preferredStatusBarStyle 回答者，
+// childForStatusBarStyle 恒 nil，判定本体在 StatusBarEngine。
+// 容器是 WindowGroup 根视图本体的子控制器（非换根），内嵌
+// UIHostingController 持原根视图；转发链前提与开屏序列见
+// docs/reports 与 git 历史（fix_statusbar_appearance_toggle）。
 
 /// 根托管控制器（fix_statusbar_appearance_
 /// toggle）：托管树的每一次布局 pass（页面
@@ -61,29 +39,39 @@ final class StatusBarHostingController<Content: View>:
     }
 }
 
-/// 键盘 backdrop 背景面（fix_ios_launch_
-/// underlay_spin 判别 3 定案）：根 ZStack 背
-/// 层的 UIKit 绘制面。远程键盘 backdrop 只采
-/// 样应用窗层级内的 UIKit 绘制面——SwiftUI
-/// 色层不采样（角区回落白）、窗背/过渡背/容
-/// 器背不采样、根背外来子视图采样但序位归
-/// SwiftUI 管理（每趟重钉平台宿主 index0，
-/// 外来子视图被顶到内容之上满幅盖内容，真
-/// 机盖层实锤）。本面由 SwiftUI 管放置与序
-/// 位（ZStack 背层恒在内容之下），结构上不
-/// 可能盖内容；采样判别实证（run
-/// 49783164399）：内托管 index0 红面搜索/天
-/// 气×浅/深四景角区全红。底色认 T.bgUI 动
-/// 态色，identifier 供 kbDecisionLog 判定与
-/// 模拟器景断言认面（不认类名）。
-/// 采样链清理单点：面→窗祖先链+窗内满幅
-/// 前挡层全清底色+非不透明（窗本体除外，
-/// 窗底页色兜底）。三调用点收敛：容器布局
-/// （applyBackdrop）、面更新
-/// （updateUIView）、托管布局落定
-/// （StatusBarHostingController）——框架任
-/// 一时点复位宿主底色，下个调用点即收敛。
+/// 键盘 backdrop 背景面：根 ZStack 背层的 UIKit 绘制面（远程键盘
+/// backdrop 只采样窗层级内 UIKit 绘制面，SwiftUI 色层不采样）。
+/// 本面由 SwiftUI 管放置与序位恒在内容之下；底色认 T.bgUI 动态
+/// 色，identifier 供判定与景断言认面。采样链清理单点：面→窗
+/// 祖先链+窗内满幅前挡层清底色+非不透明，三调用点收敛。
 enum KbBackdropChain {
+    /// 面缓存判别臂（2026-12-31 滚动残差
+    /// 同篇 AB）：默认开缓存+值未变不写；
+    /// moment.kbClearCacheOff 开回逐拍全窗
+    /// DFS+无条件写，桥 toggle 白名单入册。
+    static let cacheOffKey =
+        "moment.kbClearCacheOff"
+    static var cacheOff: Bool {
+        UserDefaults.standard.bool(
+            forKey: cacheOffKey)
+    }
+    private static weak var cachedSurface: UIView?
+    private static weak var cachedWindow: UIWindow?
+    static func surface(
+        in window: UIWindow
+    ) -> UIView? {
+        if !cacheOff, let s = cachedSurface,
+           cachedWindow === window,
+           s.window === window,
+           s.accessibilityIdentifier
+               == "kb-backdrop-surface" {
+            return s
+        }
+        let s = findSurface(window)
+        cachedSurface = s
+        cachedWindow = window
+        return s
+    }
     static func findSurface(
         _ v: UIView
     ) -> UIView? {
@@ -103,12 +91,22 @@ enum KbBackdropChain {
         // 键盘链清理判别桶（289）：全窗 DFS 属性写逐拍入桶。
         let kbStamp = ScrollPerfBuckets.stamp()
         defer { ScrollPerfBuckets.addStamp("kbClear", since: kbStamp) }
-        let surface = findSurface(window)
+        let surface = surface(in: window)
         if let surface {
             var a: UIView? = surface.superview
             while let cur = a, cur !== window {
-                cur.backgroundColor = .clear
-                cur.isOpaque = false
+                // 值未变不写：属性写触发重绘/
+                // 布局失效，逐布局拍无条件写
+                // 是 kbClear 残差构成（AB 臂
+                // cacheOff 回无条件写对照）。
+                if cacheOff
+                    || (cur.backgroundColor?
+                        .cgColor.alpha ?? 0) > 0 {
+                    cur.backgroundColor = .clear
+                }
+                if cacheOff || cur.isOpaque {
+                    cur.isOpaque = false
+                }
                 a = cur.superview
             }
         }
@@ -122,7 +120,11 @@ enum KbBackdropChain {
                    != "memo-background",
                v.frame == window.bounds,
                v.layer.contents == nil,
-               let bg = v.backgroundColor {
+               let bg = v.backgroundColor,
+               // alpha 预检：透明/半透明底不走
+               // resolvedColor 全解析（逐拍全
+               // 树大头），不透明才解析判读。
+               bg.cgColor.alpha > 0.95 {
                 var r: CGFloat = 0, g: CGFloat = 0
                 var b: CGFloat = 0, a: CGFloat = 0
                 bg.resolvedColor(with: trait)
@@ -130,7 +132,9 @@ enum KbBackdropChain {
                             blue: &b, alpha: &a)
                 if a > 0.95 {
                     v.backgroundColor = .clear
-                    v.isOpaque = false
+                    if v.isOpaque {
+                        v.isOpaque = false
+                    }
                 }
             }
             v.subviews.forEach(front)
@@ -152,7 +156,9 @@ struct KbBackdropSurface: UIViewRepresentable {
 
     func updateUIView(
         _ v: UIView, context: Context) {
-        v.backgroundColor = T.bgUI
+        if v.backgroundColor != T.bgUI {
+            v.backgroundColor = T.bgUI
+        }
         // 采样链重认（run 49798323780 实锤）：
         // SwiftUI 更新会复位平台宿主不透明，
         // 面自身更新点同步清链，与容器/托管
@@ -332,24 +338,9 @@ struct StatusBarRootContainer<Content: View>:
         /// 不重复记，限频防刷屏。
         private var kbDiagSig = ""
 
-        /// 键盘分层决策账（fix_ios_kb_corner_
-        /// white2 分层诊断覆盖，2026-12-16 代码
-        /// 层对账后落）：didShow 单行 info 常开
-        /// 记四层决策——绘制覆盖（采样面内满
-        /// 幅绘制面归属）、本地宿主层（宿主类
-        /// 名层不透明覆盖判定）、外观与第一响
-        /// 应者、键盘顶。判读口径：coverage=
-        /// repr-surface 即背景面在位（identifier
-        /// +帧底延展+不透明事实判定，fix_ios_
-        /// launch_underlay_spin 改判：旧口径查
-        /// 外来子视图序位，序位战已被 SwiftUI
-        /// 每趟重钉证伪，背景面改认 SwiftUI 自
-        /// 有 representable）；coverage=none:*
-        /// 即背景面缺失/隐藏/帧不足；host=
-        /// opaque:<类名> 即本地宿主兜底实锤
-        /// （届时单点清该层）；全 clear 且
-        /// coverage 缺失即远程回落。只读判定不
-        /// 改层，清层须证据先行。
+        /// 键盘分层决策账：didShow 单行记覆盖/宿主/外观/键盘顶四层
+        /// 决策（identifier+帧+链透明事实判定，不认类名子串）；只读
+        /// 不改层，清层须证据先行。细则见 git 历史与 v1.x 报告。
         private func kbDecisionLog() {
             var frName = "none"
             func findFR(_ v: UIView) {
@@ -736,11 +727,17 @@ struct StatusBarRootContainer<Content: View>:
             }
             var v: UIView? = view
             while let cur = v, cur !== window {
-                cur.backgroundColor = .clear
-                cur.isOpaque = false
+                if (cur.backgroundColor?
+                    .cgColor.alpha ?? 0) > 0 {
+                    cur.backgroundColor = .clear
+                }
+                if cur.isOpaque {
+                    cur.isOpaque = false
+                }
                 v = cur.superview
             }
-            if let inner = view?.subviews.first {
+            if let inner = view?.subviews.first,
+               inner.isOpaque {
                 inner.isOpaque = false
             }
             KbBackdropChain.clear(
