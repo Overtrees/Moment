@@ -99,10 +99,21 @@ final class BridgeDispatcher {
         // 盖内。判据是「有调用到达」本身，不以工
         // 具名/结果/时长过滤（连接与心跳不经分发
         // 器，天然不在覆盖内）。
-        MomentLiveOps.shared.bridgeWorkBegan(
-            label: name,
-            title: Lang.t("liveops.bridge_session"),
-            detail: coordinator.bridgeLiveDetail)
+        // 诊断回读/测试面不挂岛：内部轮询
+        // （diag_tail 进度报每轮拉日志）不是
+        // 用户工作，挂岛只剩「后台任务/已完
+        // 成」尾驻噪音（2026-12-31 真机照片
+        // 定因：连接本身不挂岛，挂岛的是诊
+        // 断调用）。真实工作照常按调用触发。
+        let presentIsland =
+            !Self.diagOpsTools.contains(name)
+            && !Self.bridgeTestTools.contains(name)
+        if presentIsland {
+            MomentLiveOps.shared.bridgeWorkBegan(
+                label: name,
+                title: MomentLiveOps.toolTitle(name),
+                detail: coordinator.bridgeLiveDetail)
+        }
         func done(_ result: [String: Any], code: String) {
             if let queueId {
                 Self.markQueueExecuted(queueId)
@@ -128,8 +139,10 @@ final class BridgeDispatcher {
                         Self.diagOpsTools.contains(name)
                         || Self.bridgeTestTools
                             .contains(name))
-            MomentLiveOps.shared.bridgeWorkEnded(
-                success: presentOk)
+            if presentIsland {
+                MomentLiveOps.shared.bridgeWorkEnded(
+                    success: presentOk)
+            }
             if let liveOpId {
                 MomentContinuedProcessing.shared.finish(
                     id: liveOpId,

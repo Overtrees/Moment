@@ -510,6 +510,21 @@ final class MomentLiveOps {
     /// 在位活动的步名（最近一次工作的标签）：收
     /// 口终态帧沿用，不另造文案。
     private var bridgeLiveStep = ""
+    /// 在位活动标题（最近一次工作的用户话名）：
+    /// 终态帧沿用，岛面标题动态认当前工作，
+    /// 不恒显会话名（2026-12-31 真机照片：
+    /// 「桥连接/已完成」无动态描述）。
+    private var bridgeLiveTitle = ""
+
+    /// 工具名→用户话标题单点：认语言包
+    /// tool.<name> 既有文案（与调用记录同源），
+    /// 无文案回落「后台任务」，永不直显工具名。
+    static func toolTitle(_ label: String) -> String {
+        let key = "tool.\(label)"
+        let t = Lang.t(key)
+        return t == key
+            ? Lang.t("liveops.bridge_session") : t
+    }
 
     var bridgeLiveActive: Bool { bridgeLiveId != nil }
 
@@ -529,6 +544,10 @@ final class MomentLiveOps {
             }
             return
         }
+        // 标题单点派生用户话（调用方 title 仅
+        // 兼容入参，不再决定岛面文案）。
+        let title = Self.toolTitle(label)
+        bridgeLiveTitle = title
         switch bridgeScheduler.workBegan(label: label) {
         case .start:
             stopBridgeIdleTimer()
@@ -614,8 +633,9 @@ final class MomentLiveOps {
                 : .running)
         MomentContinuedProcessing.shared
             .noteBridgeTask(
-                title: Lang.t(
-                    "liveops.bridge_session"),
+                title: bridgeLiveTitle.isEmpty
+                    ? Self.toolTitle(bridgeLiveStep)
+                    : bridgeLiveTitle,
                 detail: bridgeLiveStep,
                 done: bridgeScheduler.completed,
                 total: bridgeScheduler.begun,

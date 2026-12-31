@@ -259,7 +259,8 @@ final class MomentContinuedProcessing:
     /// 60s 尾驻无新调用即 endBridgeSession 清
     /// 退；长工作在飞续期保活。
     func beginBridgeSession(renewal: Bool = false,
-                            subtitle: String? = nil) {
+                            subtitle: String? = nil,
+                            title: String? = nil) {
         // 实况开关门控 BG 系统面（2026-12-30 全面
         // 排查缺格）：开关此前只门控自有 Activity
         // （LiveOps.start user-off），会话照常登记、
@@ -287,7 +288,8 @@ final class MomentContinuedProcessing:
               renewal
                 || UIApplication.shared.applicationState
                 == .active else { return }
-        let title = Lang.t("liveops.bridge_session")
+        let title = title
+            ?? Lang.t("liveops.bridge_session")
         let id = Self.identifierPrefix
             + "bridge."
             + UUID().uuidString.lowercased()
@@ -649,8 +651,9 @@ final class MomentContinuedProcessing:
             bridgeIdleEnd?.cancel()
             bridgeIdleEnd = nil
             beginBridgeSession(
-                subtitle: "\(detail) "
-                    + "\(done)/\(max(total, 1))")
+                subtitle: Lang.t("liveops.running")
+                    + " \(done)/\(max(total, 1))",
+                title: title)
         }
         lock.lock()
         bridgeTaskClear?.cancel()
@@ -678,11 +681,15 @@ final class MomentContinuedProcessing:
         // 具名经 systemSubtitle 遮蔽）、终态=
         // 完成/失败词；detail 空或与标题同词时
         // 回落保活词，标题副题永不重复。
+        // 动态描述分工：标题=当前工作用户话
+        // （noteBridgeTask title 入参，LiveOps
+        // toolTitle 单点派生），副题=状态+计数，
+        // 不再把工具名折成「进行中」充描述。
         var subtitle = finished
             ? Lang.t(success
                 ? "liveops.done" : "liveops.failed")
-            : Self.systemSubtitle(
-                "\(detail) \(done)/\(max(total, 1))")
+            : Lang.t("liveops.running")
+                + " \(done)/\(max(total, 1))"
         if subtitle.isEmpty || subtitle == title {
             subtitle = Lang.t(
                 "liveops.bridge_standby")
@@ -713,6 +720,7 @@ final class MomentContinuedProcessing:
         bridgeTaskClear?.cancel()
         bridgeTaskClear = nil
         let had = bridgeTask != nil
+        let hadTitle = bridgeTask?.title
         bridgeTask = nil
         let standby = bridgeSessionId
             .flatMap { sessions[$0] }
@@ -725,8 +733,8 @@ final class MomentContinuedProcessing:
         // 会话清退岛面消失（调用触发口径，不回
         // 待命常挂）。
         if had {
-            let title = Lang.t(
-                "liveops.bridge_session")
+            let title = hadTitle
+                ?? Lang.t("liveops.bridge_session")
             let standby = Lang.t("liveops.done")
             writer?(title, standby)
             DiagLog.shared.log(.info,

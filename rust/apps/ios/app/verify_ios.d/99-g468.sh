@@ -19,7 +19,7 @@ live = code("MomentLiveOps.swift")
 # 中、scenario/uitest 归场景运行、计数保留）
 STAGE = {"已完成", "已失败", "进行中",
          "已取消", "插件运行", "场景运行",
-         "导出备份", "导入备份", "桥连接"}
+         "导出备份", "导入备份", "后台任务"}
 def stage_label(step):
     if not step:
         return step
@@ -55,15 +55,12 @@ def judge(cont, live):
         "register_writer":
             "subtitle: Self.systemSubtitle(subtitle))"
             in cont,
-        # updateTitle 副题过单点，无工具名直写
+        # updateTitle 副题认状态+计数（2026-
+        # 12-31 改判：动态描述移标题认工具用
+        # 户话，副题不再折工具名；锁477核）
         "update_writer":
-            "Self.systemSubtitle(" in cont
-            and '"\\(detail) \\(done)/' in cont
-            and ': "\\(detail) \\(done)/'
-                not in cont.replace(
-                    "Self.systemSubtitle(\n"
-                    "                "
-                    '"\\(detail) \\(done)/', ""),
+            'Lang.t("liveops.running")' in cont
+            and "writer?(title, subtitle)" in cont,
         # 自有面 stageLabel 本体未动（同口径源）
         "stage_source":
             "static func stageLabel(_ step: String)"
