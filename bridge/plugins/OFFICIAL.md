@@ -429,3 +429,19 @@ conformance 对账），expT 签名段绑定声明
 私钥签完即丢弃不入仓，索引五十件；宿主
 解释器汇合前旧宿主不认声明、导出回默认
 文档，真机/Web 安装待汇合后验。
+## 图标包·实心/描线 1.0.0（2026-12-31）
+iconPack v1 首批两件官方图标包（美观扩围
+线 5/6，docs/ICON-PACK.md）：30 语义槽位
+SF Symbol+tint 档纯声明，宿主渲染不收
+SVG；锁定/权限/危险面不设槽位且危险字形
+禁冒充。实心件认实心变体+tint 档、描线件
+认描线变体+中性档；选择键宿主存
+`moment.iconPack.selectedPluginId.v1`，
+仅安装不生效、停用/卸载回落默认。索引
+四十九件，条目镜像 iconPack/configLayout
+（publish 产出、conformance 对账），
+minHost=1.1。诚实边界：宿主 manifest 校
+验要求 tools 非空，声明只读 notes_list
+但脚本不调用、不读笔记。逐件新钥签名、
+私钥签完即丢弃不入仓；索引推送即生效不
+等出包，宿主 iconPack 解释器随汇合包。

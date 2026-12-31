@@ -2777,6 +2777,380 @@
       ],
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-theme-forest.mplugin",
       "version": "1.0.0"
+    },
+    {
+      "id": "app.moment.official.icon-pack-filled",
+      "name": "图标包·实心",
+      "version": "1.0.0",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "实心图标包：30 个语义槽位实心变体与 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "n907FzWE22kAWvzEscJbWxKXFlYFoxVKasw5DgOH/E8=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/icon-pack-filled.mplugin",
+      "sha256": "cb89829b8eeb94b4456bc28f56f65b1f1da2866337b866a3c8cd4131184f03f3",
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "style",
+            "title": "样式说明",
+            "titleI18n": {
+              "zh-CN": "样式说明",
+              "zh-TW": "樣式說明",
+              "en-US": "About this style",
+              "ja-JP": "スタイルについて",
+              "ko-KR": "스타일 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                "textI18n": {
+                  "zh-CN": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                  "zh-TW": "在下方圖示包段點「設為目前圖示包」即可套用；停用或解除安裝後自動回復預設圖示。鎖定、權限與危險圖示不替換。改圖示只更新本插件，不用等 app 新版。",
+                  "en-US": "Tap “Use as current icon pack” below to apply it. Disabling or removing it restores default icons. Lock, permission and danger icons are never replaced.",
+                  "ja-JP": "下のアイコンパック欄で「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。更新は本プラグインのみで完結します。",
+                  "ko-KR": "아래 아이콘 팩 영역에서 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다. 업데이트는 이 플러그인만으로 됩니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass.circle.fill",
+            "tint": "connector"
+          },
+          "pin": {
+            "symbol": "pin.fill",
+            "tint": "create"
+          },
+          "unpin": {
+            "symbol": "pin.slash.fill",
+            "tint": "create"
+          },
+          "edit": {
+            "symbol": "pencil.circle.fill",
+            "tint": "create"
+          },
+          "share": {
+            "symbol": "square.and.arrow.up.fill",
+            "tint": "connector"
+          },
+          "import": {
+            "symbol": "square.and.arrow.down.fill",
+            "tint": "ops"
+          },
+          "photo": {
+            "symbol": "photo.fill",
+            "tint": "create"
+          },
+          "gallery": {
+            "symbol": "photo.on.rectangle.angled",
+            "tint": "create"
+          },
+          "camera": {
+            "symbol": "camera.fill",
+            "tint": "diag"
+          },
+          "music": {
+            "symbol": "music.note.list",
+            "tint": "create"
+          },
+          "video": {
+            "symbol": "play.rectangle.fill",
+            "tint": "connector"
+          },
+          "link": {
+            "symbol": "link.circle.fill",
+            "tint": "connector"
+          },
+          "attach": {
+            "symbol": "paperclip.circle.fill",
+            "tint": "ops"
+          },
+          "note": {
+            "symbol": "note.text",
+            "tint": "diag"
+          },
+          "tag": {
+            "symbol": "tag.fill",
+            "tint": "create"
+          },
+          "calendar": {
+            "symbol": "calendar",
+            "tint": "diag"
+          },
+          "bell": {
+            "symbol": "bell.fill",
+            "tint": "create"
+          },
+          "globe": {
+            "symbol": "globe",
+            "tint": "connector"
+          },
+          "palette": {
+            "symbol": "paintpalette.fill",
+            "tint": "create"
+          },
+          "plugin": {
+            "symbol": "puzzlepiece.extension.fill",
+            "tint": "connector"
+          },
+          "guide": {
+            "symbol": "lightbulb.fill",
+            "tint": "create"
+          },
+          "backup": {
+            "symbol": "archivebox.fill",
+            "tint": "ops"
+          },
+          "weather": {
+            "symbol": "cloud.sun.fill",
+            "tint": "diag"
+          },
+          "columns": {
+            "symbol": "rectangle.split.2x1.fill",
+            "tint": "connector"
+          },
+          "checklist": {
+            "symbol": "checklist",
+            "tint": "ops"
+          },
+          "quote": {
+            "symbol": "quote.opening",
+            "tint": "create"
+          },
+          "table": {
+            "symbol": "tablecells.fill",
+            "tint": "diag"
+          },
+          "formula": {
+            "symbol": "function",
+            "tint": "diag"
+          },
+          "undo": {
+            "symbol": "arrow.uturn.backward.circle.fill",
+            "tint": "ops"
+          },
+          "redo": {
+            "symbol": "arrow.uturn.forward.circle.fill",
+            "tint": "ops"
+          }
+        }
+      },
+      "minHost": "1.1",
+      "nameI18n": {
+        "zh-CN": "图标包·实心",
+        "zh-TW": "圖示包·實心",
+        "en-US": "Icon Pack · Filled",
+        "ja-JP": "アイコンパック・塗り",
+        "ko-KR": "아이콘 팩 · 채움"
+      },
+      "descriptionI18n": {
+        "zh-CN": "实心图标包：30 个语义槽位实心变体与 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+        "zh-TW": "實心圖示包：30 個語意槽位實心變體與 tint 檔。在插件詳情裡設為目前圖示包，停用即回復預設；鎖定、權限與危險圖示不替換。",
+        "en-US": "Filled icon pack: filled variants and tint tiers for 30 semantic slots. Set it as the current icon pack in the plugin details; disabling restores defaults. Lock, permission and danger icons are never replaced.",
+        "ja-JP": "塗りアイコンパック：30 の意味スロットに塗りバリアントと tint 階層。プラグイン詳細で現在のアイコンパックに設定でき、無効化するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。",
+        "ko-KR": "채움 아이콘 팩: 30개 의미 슬롯의 채움 변형과 tint 단계. 플러그인 상세에서 현재 아이콘 팩으로 설정하고, 사용 중지하면 기본으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다."
+      }
+    },
+    {
+      "id": "app.moment.official.icon-pack-outline",
+      "name": "图标包·描线",
+      "version": "1.0.0",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "CqD6H2MpXqRqXwBf9aR37Jif0zEGsiOEeUCL+UyNMBI=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/icon-pack-outline.mplugin",
+      "sha256": "5d143d438a64206ac8029d6758a15377e4bf653d1bccda3f4f7a9b408c11f0bb",
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "connector"
+      },
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "style",
+            "title": "样式说明",
+            "titleI18n": {
+              "zh-CN": "样式说明",
+              "zh-TW": "樣式說明",
+              "en-US": "About this style",
+              "ja-JP": "スタイルについて",
+              "ko-KR": "스타일 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                "textI18n": {
+                  "zh-CN": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                  "zh-TW": "在下方圖示包段點「設為目前圖示包」即可套用；停用或解除安裝後自動回復預設圖示。鎖定、權限與危險圖示不替換。改圖示只更新本插件，不用等 app 新版。",
+                  "en-US": "Tap “Use as current icon pack” below to apply it. Disabling or removing it restores default icons. Lock, permission and danger icons are never replaced.",
+                  "ja-JP": "下のアイコンパック欄で「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。更新は本プラグインのみで完結します。",
+                  "ko-KR": "아래 아이콘 팩 영역에서 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다. 업데이트는 이 플러그인만으로 됩니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass",
+            "tint": "neutral"
+          },
+          "pin": {
+            "symbol": "pin",
+            "tint": "neutral"
+          },
+          "unpin": {
+            "symbol": "pin.slash",
+            "tint": "neutral"
+          },
+          "edit": {
+            "symbol": "pencil",
+            "tint": "neutral"
+          },
+          "share": {
+            "symbol": "square.and.arrow.up",
+            "tint": "neutral"
+          },
+          "import": {
+            "symbol": "square.and.arrow.down",
+            "tint": "neutral"
+          },
+          "photo": {
+            "symbol": "photo",
+            "tint": "neutral"
+          },
+          "gallery": {
+            "symbol": "photo.stack",
+            "tint": "neutral"
+          },
+          "camera": {
+            "symbol": "camera",
+            "tint": "neutral"
+          },
+          "music": {
+            "symbol": "music.note",
+            "tint": "neutral"
+          },
+          "video": {
+            "symbol": "play.rectangle",
+            "tint": "neutral"
+          },
+          "link": {
+            "symbol": "link",
+            "tint": "neutral"
+          },
+          "attach": {
+            "symbol": "paperclip",
+            "tint": "neutral"
+          },
+          "note": {
+            "symbol": "doc.text",
+            "tint": "neutral"
+          },
+          "tag": {
+            "symbol": "tag",
+            "tint": "neutral"
+          },
+          "calendar": {
+            "symbol": "calendar",
+            "tint": "neutral"
+          },
+          "bell": {
+            "symbol": "bell",
+            "tint": "neutral"
+          },
+          "globe": {
+            "symbol": "globe",
+            "tint": "neutral"
+          },
+          "palette": {
+            "symbol": "paintpalette",
+            "tint": "neutral"
+          },
+          "plugin": {
+            "symbol": "puzzlepiece.extension",
+            "tint": "neutral"
+          },
+          "guide": {
+            "symbol": "book",
+            "tint": "neutral"
+          },
+          "backup": {
+            "symbol": "externaldrive",
+            "tint": "neutral"
+          },
+          "weather": {
+            "symbol": "cloud.sun",
+            "tint": "neutral"
+          },
+          "columns": {
+            "symbol": "rectangle.split.2x1",
+            "tint": "neutral"
+          },
+          "checklist": {
+            "symbol": "checklist",
+            "tint": "neutral"
+          },
+          "quote": {
+            "symbol": "quote.bubble",
+            "tint": "neutral"
+          },
+          "table": {
+            "symbol": "tablecells",
+            "tint": "neutral"
+          },
+          "formula": {
+            "symbol": "sum",
+            "tint": "neutral"
+          },
+          "undo": {
+            "symbol": "arrow.uturn.backward",
+            "tint": "neutral"
+          },
+          "redo": {
+            "symbol": "arrow.uturn.forward",
+            "tint": "neutral"
+          }
+        }
+      },
+      "minHost": "1.1",
+      "nameI18n": {
+        "zh-CN": "图标包·描线",
+        "zh-TW": "圖示包·描線",
+        "en-US": "Icon Pack · Outline",
+        "ja-JP": "アイコンパック・線画",
+        "ko-KR": "아이콘 팩 · 외곽선"
+      },
+      "descriptionI18n": {
+        "zh-CN": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+        "zh-TW": "描線圖示包：30 個語意槽位描線變體與中性 tint 檔。在插件詳情裡設為目前圖示包，停用即回復預設；鎖定、權限與危險圖示不替換。",
+        "en-US": "Outline icon pack: outline variants and neutral tint tiers for 30 semantic slots. Set it as the current icon pack in the plugin details; disabling restores defaults. Lock, permission and danger icons are never replaced.",
+        "ja-JP": "線画アイコンパック：30 の意味スロットに線画バリアントと中性 tint 階層。プラグイン詳細で現在のアイコンパックに設定でき、無効化するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。",
+        "ko-KR": "외곽선 아이콘 팩: 30개 의미 슬롯의 외곽선 변형과 중성 tint 단계. 플러그인 상세에서 현재 아이콘 팩으로 설정하고, 사용 중지하면 기본으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다."
+      }
     }
   ],
   "updatedAt": "2026-12-31T04:45:08+00:00",

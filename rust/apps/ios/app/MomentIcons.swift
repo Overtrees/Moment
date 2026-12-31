@@ -12,7 +12,11 @@ import UIKit
 // icon 字段定义点）只引 Icons.<名>，符号名字面量
 // 不得散落他文件（verify [113] GS113 零残留锁）。
 // 只收编「符号名」一维：字号/字重/颜色/渲染模式等
-// 呈现参数留在各消费点不动。
+// 呈现参数留在各消费点不动。iconPack 30 语义
+// 槽位对应常量改认生效声明派生（MomentIconPack，
+// 无生效包回默认符号逐字不变）；锁/权限/危险
+// 常量（lock/trash/warning/faceid 等）恒字面
+// 不入槽位，插件不可替换。
 // 判外自持（不在本单源面内，理由逐项）：
 // ① MomentLiveOpsWidget.swift 的 LiveOpStyle
 //    .symbol/kindSymbol——小组件扩展单独编译
@@ -25,12 +29,18 @@ import UIKit
 //    面，自持于 MomentHome.swift 首页族（拆分
 //    B15 后所在文件）。
 enum Icons {
-    static let photo = "photo"
+    static var photo: String {
+        IconPackStore.shared.symbol("photo")
+    }
     static let photoBadgePlus = "photo.badge.plus"
     static let photoBadgeExclamationmark = "photo.badge.exclamationmark"
-    static let photoOnRectangleAngled = "photo.on.rectangle.angled"
+    static var photoOnRectangleAngled: String {
+        IconPackStore.shared.symbol("gallery")
+    }
     static let lockFill = "lock.fill"
-    static let magnifyingglass = "magnifyingglass"
+    static var magnifyingglass: String {
+        IconPackStore.shared.symbol("search")
+    }
     static let xmarkCircleFill = "xmark.circle.fill"
     static let xmarkOctagonFill = "xmark.octagon.fill"
     static let trash = "trash"
@@ -40,9 +50,15 @@ enum Icons {
     /// 弱于锁定/删除）；描边名保留给菜单/
     /// 指南等行面消费，不撞形。
     static let trashFill = "trash.fill"
-    static let pencil = "pencil"
-    static let pin = "pin"
-    static let pinSlash = "pin.slash"
+    static var pencil: String {
+        IconPackStore.shared.symbol("edit")
+    }
+    static var pin: String {
+        IconPackStore.shared.symbol("pin")
+    }
+    static var pinSlash: String {
+        IconPackStore.shared.symbol("unpin")
+    }
     static let pinFill = "pin.fill"
     static let pinSlashFill = "pin.slash.fill"
     static let exclamationmarkTriangle = "exclamationmark.triangle"
@@ -53,20 +69,38 @@ enum Icons {
     static let exclamationmarkBubble = "exclamationmark.bubble"
     static let infoCircleFill = "info.circle.fill"
     static let lightbulbFill = "lightbulb.fill"
-    static let noteText = "note.text"
-    static let number = "number"
-    static let link = "link"
-    static let musicNote = "music.note"
-    static let playRectangle = "play.rectangle"
+    static var noteText: String {
+        IconPackStore.shared.symbol("note")
+    }
+    static var number: String {
+        IconPackStore.shared.symbol("tag")
+    }
+    static var link: String {
+        IconPackStore.shared.symbol("link")
+    }
+    static var musicNote: String {
+        IconPackStore.shared.symbol("music")
+    }
+    static var playRectangle: String {
+        IconPackStore.shared.symbol("video")
+    }
     static let playCircleFill = "play.circle.fill"
     static let videoBadgeExclamationmark = "video.badge.exclamationmark"
-    static let paperclip = "paperclip"
-    static let squareAndArrowUp = "square.and.arrow.up"
-    static let squareAndArrowDown = "square.and.arrow.down"
+    static var paperclip: String {
+        IconPackStore.shared.symbol("attach")
+    }
+    static var squareAndArrowUp: String {
+        IconPackStore.shared.symbol("share")
+    }
+    static var squareAndArrowDown: String {
+        IconPackStore.shared.symbol("import")
+    }
     static let chevronRight = "chevron.right"
     /// 拼图只归插件面（插件行/空态）；扩展
     /// 入口认 PermGlyph.hub，勿再同形（§162）。
-    static let puzzlePiece = "puzzlepiece.extension.fill"
+    static var puzzlePiece: String {
+        IconPackStore.shared.symbol("plugin")
+    }
     static let chevronLeft = "chevron.left"
     static let chevronDown = "chevron.down"
     static let chevronUp = "chevron.up"
@@ -76,50 +110,72 @@ enum Icons {
     static let checkmark = "checkmark"
     static let checkmarkCircle = "checkmark.circle"
     static let checkmarkCircleFill = "checkmark.circle.fill"
-    static let rectangleSplit2x1 = "rectangle.split.2x1"
+    static var rectangleSplit2x1: String {
+        IconPackStore.shared.symbol("columns")
+    }
     static let xmark = "xmark"
     static let circle = "circle"
     static let square = "square"
     static let textformatSize = "textformat.size"
     static let textAlignleft = "text.alignleft"
     static let textCursor = "text.cursor"
-    static let quoteOpening = "quote.opening"
-    static let checklist = "checklist"
+    static var quoteOpening: String {
+        IconPackStore.shared.symbol("quote")
+    }
+    static var checklist: String {
+        IconPackStore.shared.symbol("checklist")
+    }
     static let minus = "minus"
     static let bold = "bold"
     static let italic = "italic"
     static let highlighter = "highlighter"
     static let sum = "sum"
-    static let tablecells = "tablecells"
+    static var tablecells: String {
+        IconPackStore.shared.symbol("table")
+    }
     static let listBullet = "list.bullet"
     static let listNumber = "list.number"
-    static let function = "function"
+    static var function: String {
+        IconPackStore.shared.symbol("formula")
+    }
     static let strikethrough = "strikethrough"
     static let docRichtext = "doc.richtext"
     static let docTextMagnifyingglass = "doc.text.magnifyingglass"
     static let scissors = "scissors"
     static let docOnDoc = "doc.on.doc"
     static let docOnClipboard = "doc.on.clipboard"
-    static let arrowUturnBackward = "arrow.uturn.backward"
-    static let arrowUturnForward = "arrow.uturn.forward"
+    static var arrowUturnBackward: String {
+        IconPackStore.shared.symbol("undo")
+    }
+    static var arrowUturnForward: String {
+        IconPackStore.shared.symbol("redo")
+    }
     static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"
     static let arrowCounterclockwiseCircle = "arrow.counterclockwise.circle"
-    static let paintpalette = "paintpalette"
+    static var paintpalette: String {
+        IconPackStore.shared.symbol("palette")
+    }
     static let bellBadge = "bell.badge"
     static let location = "location"
-    static let camera = "camera"
+    static var camera: String {
+        IconPackStore.shared.symbol("camera")
+    }
     static let mic = "mic"
     static let waveform = "waveform"
     static let faceid = "faceid"
     static let touchid = "touchid"
     static let network = "network"
-    static let calendar = "calendar"
+    static var calendar: String {
+        IconPackStore.shared.symbol("calendar")
+    }
     static let timer = "timer"
     static let paperplane = "paperplane"
     static let eye = "eye"
     static let eyeSlash = "eye.slash"
     // 配对能力行无框特性图标（方案 A）。
-    static let archivebox = "archivebox"
+    static var archivebox: String {
+        IconPackStore.shared.symbol("backup")
+    }
     static let handDraw = "hand.draw"
     static let handTap = "hand.tap"
     static let personCropCircle = "person.crop.circle"
@@ -130,15 +186,23 @@ enum Icons {
     // 272 批退役、queue 图标随行删）。
     static let shortcuts = "bolt"
     static let bolt = "bolt"
-    static let bell = "bell"
+    static var bell: String {
+        IconPackStore.shared.symbol("bell")
+    }
     static let warning = "exclamationmark.triangle"
     static let list = "list.bullet"
     // 设置入口行图标（设置族批，outline 规律）。
-    static let globe = "globe"
-    static let lightbulb = "lightbulb"
+    static var globe: String {
+        IconPackStore.shared.symbol("globe")
+    }
+    static var lightbulb: String {
+        IconPackStore.shared.symbol("guide")
+    }
     static let envelope = "envelope"
     static let infoCircle = "info.circle"
-    static let cloudSun = "cloud.sun"
+    static var cloudSun: String {
+        IconPackStore.shared.symbol("weather")
+    }
     static let stethoscope = "stethoscope"
     static let lock = "lock"
     static let lockOpen = "lock.open"

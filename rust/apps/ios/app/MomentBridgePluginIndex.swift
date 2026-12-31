@@ -26,6 +26,9 @@ struct BridgePluginIndexEntry: Identifiable {
     /// download）。
     let iconSymbol: String
     let iconTint: String
+    /// 图标包声明镜像哈希（与 manifest iconPack
+    /// 规范 JSON 哈希对账，下载后不一致拒绝）。
+    var iconPackHash: String? = nil
     /// 五语展示名/说明（索引侧可选字段，键为语言码
     /// zh-CN/zh-TW/en-US/ja-JP/ko-KR；缺失回落 name/description，
     /// manifest 本体不承载本地化）。
@@ -139,6 +142,8 @@ enum BridgePluginIndex {
                 iconTint: ((d["icon"]
                     as? [String: Any])?["tint"]
                     as? String) ?? "",
+                iconPackHash: IconPackDeclaration
+                    .packHash(raw: d["iconPack"]),
                 uiDrive: (d["uiDrive"] as? [Any])?
                     .compactMap { $0 as? String }
                     ?? [],
@@ -323,7 +328,9 @@ enum BridgePluginIndex {
                           m.publicKey == entry.publicKey,
                           m.iconSymbol
                               == entry.iconSymbol,
-                          m.iconTint == entry.iconTint
+                          m.iconTint == entry.iconTint,
+                          m.iconPackHash
+                              == entry.iconPackHash
                     else {
                         completion(.failure(
                             BridgeToolError(

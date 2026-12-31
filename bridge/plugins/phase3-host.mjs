@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import { validateConfig, validateConfigLayout,
   validateNoteCardLayout,
+  validateIconPack,
   validatePhase3 } from "./sign-plugin.mjs";
 
 export const LIMITS = {
@@ -434,6 +435,8 @@ export function aiGateDecision(ctx, args) {
 // 呈现结构、cardLayout/noteCardLayout 只声明样式/预览
 // 样本，均不扩权限，不进 permissionDiff
 // 样本、exportTheme 只声明导出主题，均不扩权限，不进 permissionDiff
+// 样本、iconPack 只声明图标槽位，均不扩
+// 权限，不进 permissionDiff
 // （改排版/样式不触发重勾授权，插件更新
 // 走索引独立发布即生效）。索引专属字段
 // （minHost/nameI18n/descriptionI18n，
@@ -447,6 +450,7 @@ export function indexEntry(manifest, opts) {
   validateConfig(manifest.config);
   validateConfigLayout(manifest);
   validateNoteCardLayout(manifest);
+  validateIconPack(manifest);
   validatePhase3(manifest);
   const entry = {
     id: manifest.id, name: manifest.name,
@@ -465,6 +469,7 @@ export function indexEntry(manifest, opts) {
       "themeLayout",
       "noteCardLayout",
       "exportTheme",
+      "iconPack",
       "share",
       "contributes", "triggers", "ai",
       "minHost", "nameI18n",

@@ -1010,6 +1010,30 @@
         font-size:13px;line-height:1.55}
       #mn-plugin-panel .mn-note-sm{color:var(--glass-label-color);
         font-size:12px;line-height:1.5}
+      #mn-plugin-panel .mn-iconpack-head{display:flex;
+        align-items:center;gap:10px}
+      #mn-plugin-panel .mn-iconpack-title{flex:1;
+        font-size:16px}
+      #mn-plugin-panel .mn-iconpack-chip{font-size:12px;
+        font-weight:700;border-radius:999px;
+        padding:2px 10px}
+      #mn-plugin-panel .mn-iconpack-preview{
+        margin-top:12px}
+      #mn-plugin-panel .mn-iconpack-warn{font-size:12px;
+        margin-top:10px;color:var(--icon-warn)}
+      #mn-plugin-panel .mn-iconpack-actions{display:flex;
+        gap:12px;margin-top:12px}
+      #mn-plugin-panel .mn-iconpack-primary{flex:1;
+        padding:12px;background:var(--color-switch-on);
+        color:var(--color-white);border:0;
+        border-radius:999px;font-weight:700}
+      #mn-plugin-panel .mn-iconpack-restore{flex:1;
+        padding:12px;background:var(--card-bg);
+        color:inherit;border:1px solid
+        var(--border-color);border-radius:999px;
+        font-weight:700}
+      #mn-plugin-panel .mn-iconpack-primary:disabled{
+        opacity:.45}
       #mn-plugin-panel .mn-head{font-weight:700;font-size:15px;
         margin-bottom:8px}
       #mn-plugin-panel .mn-row{display:flex;align-items:center;
@@ -3331,6 +3355,90 @@
         `data-role="note-card-style-detail"`,
         "padding:14px 16px");
     }
+    // 图标包宿主注入段（iconPack v1，同 iOS）：
+    // 仅已装且 manifest.iconPack 声明有效时
+    // 呈现（商店未装不注入、不可选）。预览
+    // 30 槽认本插件声明（未声明槽默认字形、
+    // tint 档宿主渲染）；设为当前单选写选择
+    // 键、恢复默认清键（键认 icon-pack.js
+    // 单源，不写笔记数据），停用不可选、已选
+    // 停用回落默认并提示，重新启用恢复所选。
+    function iconPackDetailHtml(m, installedId) {
+      const IP = global.MomentIconPack;
+      if (!IP || !installedId) return "";
+      const decl = IP.parseDeclaration(m.iconPack);
+      if (!decl) return "";
+      const options = IP.optionsFromInstalled(plugins);
+      const selected = IP.loadSelected();
+      const effId = IP.effectiveId(selected, options);
+      const isCurrent = effId === installedId;
+      const isSelected = selected === installedId;
+      const rec = plugins[installedId];
+      const enabled = !!rec && rec.enabled !== false;
+      const fallen = isSelected
+        && IP.isFallenBack(selected, options);
+      const status = isCurrent
+        ? [lt("bridge.icon_pack_current", "当前生效"),
+           "var(--color-success-fg)"]
+        : enabled
+          ? [lt("bridge.icon_pack_not_current",
+                "未设为当前"),
+             "var(--text-secondary)"]
+          : [lt("bridge.icon_pack_disabled", "已停用"),
+             "var(--color-warning-fg)"];
+      const currentName = (options.find(
+        (o) => o.id === effId) || {}).name
+        || lt("bridge.icon_pack_default", "默认");
+      const warn = (text) =>
+        `<div class="mn-iconpack-warn">
+          ${esc(text)}</div>`;
+      return card(
+        `<div class="mn-iconpack-head">
+          ${IP.glyphSvg("palette", "create", 22)}
+          <strong class="mn-iconpack-title">
+            ${esc(lt("bridge.icon_pack_title",
+              "图标包"))}</strong>
+          <span class="mn-iconpack-chip"
+            style="color:${status[1]};
+            background:color-mix(in srgb,
+              ${status[1]} 14%,transparent)">
+            ${esc(status[0])}</span></div>
+        <div class="mn-iconpack-preview">
+          ${IP.previewHtml(decl, esc)}</div>`
+        + (fallen
+          ? warn(lt("bridge.icon_pack_fallback",
+              "所选图标包已停用或卸载，已回落默认"))
+          : !enabled
+            ? warn(lt(
+                "bridge.icon_pack_enable_to_select",
+                "已停用，启用后可设为当前图标包"))
+            : "")
+        + (!isCurrent
+          ? note(lt("bridge.icon_pack_current_is",
+              "当前生效图标包：{name}")
+              .replace("{name}", currentName))
+          : "")
+        + `<div class="mn-iconpack-actions">
+          <button type="button"
+            data-icon-pack-set="${esc(installedId)}"
+            ${isCurrent || !enabled ? "disabled" : ""}
+            aria-pressed="${isCurrent}"
+            class="mn-iconpack-primary">
+            ${isCurrent ? "✓ " : ""}${esc(lt(
+              "bridge.icon_pack_set_current",
+              "设为当前图标包"))}</button>`
+        + (isSelected
+          ? `<button type="button"
+              data-icon-pack-restore="${esc(installedId)}"
+              class="mn-iconpack-restore">
+              ${esc(lt(
+                "bridge.icon_pack_restore_default",
+                "恢复默认"))}</button>`
+          : "")
+        + `</div>`,
+        `data-role="icon-pack-detail"`,
+        "padding:14px 16px");
+    }
     function detailHtml(m, desc, installedId) {
       // 详情 UX 定版（2026-12-28，与 iOS
       // 同构）：头部整合卡（状态胶囊+详细
@@ -3534,6 +3642,7 @@
         + themeDetailHtml(m, installedId)
         + noteCardStyleDetailHtml(m, installedId)
         + exportThemeDetailHtml(m, installedId)
+        + iconPackDetailHtml(m, installedId)
         + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
@@ -4533,6 +4642,36 @@
           if (!ET || ET.loadSelected() !== id) return;
           ET.saveSelected(null);
           log("plugin export-theme select=default"
+            + " src=plugin-panel");
+          rerender();
+        });
+      // 图标包详情段接线：写前复验声明与
+      // 启用态（不信 DOM），恢复默认只清所
+      // 选键；键认 icon-pack.js 单源。选择
+      // 变更后主面图标认 Rust 生效派生重渲染
+      // （面板关闭回主面即认新账）。
+      colEl.querySelectorAll("[data-icon-pack-set]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.iconPackSet;
+          const IP = global.MomentIconPack;
+          if (!IP) return;
+          const rec = plugins[id];
+          if (!rec || rec.enabled === false
+              || !IP.parseDeclaration(
+                rec.manifest.iconPack)) return;
+          IP.saveSelected(id);
+          log("plugin icon-pack select=" + id
+            + " src=plugin-panel");
+          rerender();
+        });
+      colEl.querySelectorAll(
+        "[data-icon-pack-restore]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.iconPackRestore;
+          const IP = global.MomentIconPack;
+          if (!IP || IP.loadSelected() !== id) return;
+          IP.saveSelected(null);
+          log("plugin icon-pack select=default"
             + " src=plugin-panel");
           rerender();
         });

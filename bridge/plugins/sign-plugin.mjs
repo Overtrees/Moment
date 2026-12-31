@@ -32,7 +32,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 // net 声明校验/规范段认契约单源（NET.md
 // §2），作者工具不另抄判定防三端漂移；
-// 签名段序 ui/net/share/cfg/cfgL/att/p3/icon/net2。
+// 签名段序 ui/net/share/cfg/cfgL/cardL/iconP/att/p3/icon/net2。
 import { validateNetDeclaration,
   canonicalNetSegment }
   from "../contract/net-contract.mjs";
@@ -70,7 +70,7 @@ function parse(source) {
 // 规范形；三端同式同回码。schema 哈希 =
 // sha256(规范形 UTF-8) 小写 hex，载荷 cfg 段
 // 在 share 后、att/p3/icon/net2 前（段序
-// ui/net/share/cfg/cfgL/att/p3/icon/net2）；
+// ui/net/share/cfg/cfgL/cardL/iconP/att/p3/icon/net2）；
 // 缺省载荷逐字节不变。
 // 可选 min/max/placeholder（2026-12-28 天气
 // 根治，与 iOS/Web 同形）：min/max 仅
@@ -645,6 +645,61 @@ function validateExportTheme(manifest) {
   return raw;
 }
 
+// ── iconPack 图标包（docs/ICON-PACK.md）──
+// 工具严：未知/禁替换槽位、危险字形、未知
+// 键、坏 symbol/tint、超限拒；宿主宽：逐槽
+// 丢弃回默认（口径不变，永不拒包）。iconP
+// 段紧随 cardL，认规范 JSON 全量哈希（含
+// 未知字段）。不收 SVG/路径/裸色值：symbol
+// 只认 SF Symbol 名形态，tint 只认宿主档位。
+const ICON_PACK_SLOTS = [
+  "search", "pin", "unpin", "edit", "share",
+  "import", "photo", "gallery", "camera",
+  "music", "video", "link", "attach", "note",
+  "tag", "calendar", "bell", "globe",
+  "palette", "plugin", "guide", "backup",
+  "weather", "columns", "checklist", "quote",
+  "table", "formula", "undo", "redo"];
+const ICON_PACK_TINTS = ["ops", "diag",
+  "create", "connector", "neutral"];
+// 锁/权限/危险字形禁冒充普通槽位（整名或
+// 点分段前缀命中即拒，宿主同表丢弃）。
+const ICON_PACK_FORBIDDEN_SYMBOL = [
+  "lock", "trash", "exclamationmark",
+  "xmark.octagon", "shield", "faceid",
+  "touchid"];
+const iconPackSymbolOk = (s) =>
+  typeof s === "string" && s.length <= 64
+  && /^[a-z][a-z0-9]*(\.[a-z0-9]+)*$/.test(s)
+  && !ICON_PACK_FORBIDDEN_SYMBOL.some(
+    (f) => s === f || s.startsWith(f + "."));
+function validateIconPack(manifest) {
+  const bad = () => { throw new Error(
+    "plugin icon pack declaration invalid"); };
+  const raw = (manifest || {}).iconPack;
+  if (raw === undefined || raw === null)
+    return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw, ["version", "slots"])
+      || raw.version !== 1
+      || !layoutObject(raw.slots)) bad();
+  const keys = Object.keys(raw.slots);
+  if (keys.length < 1
+      || keys.length > ICON_PACK_SLOTS.length)
+    bad();
+  for (const k of keys) {
+    if (!ICON_PACK_SLOTS.includes(k)) bad();
+    const v = raw.slots[k];
+    if (!layoutObject(v)
+        || !layoutKeysOnly(v, ["symbol", "tint"])
+        || !iconPackSymbolOk(v.symbol)
+        || (v.tint !== undefined
+          && !ICON_PACK_TINTS.includes(v.tint)))
+      bad();
+  }
+  return raw;
+}
+
 function validateNet(manifest) {
   const decl = validateNetDeclaration(manifest);
   if (!decl.ok)
@@ -886,6 +941,7 @@ function payload(manifest, body) {
   const noteCardLayout =
     validateNoteCardLayout(manifest);
   const exportTheme = validateExportTheme(manifest);
+  const iconPack = validateIconPack(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -938,6 +994,11 @@ function payload(manifest, body) {
           .update(layoutCanonical(exportTheme), "utf8")
           .digest("hex")
       : "")
+    + (iconPack
+      ? "\niconP:" + createHash("sha256")
+          .update(layoutCanonical(iconPack), "utf8")
+          .digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
     + (phase3Rows
@@ -964,6 +1025,7 @@ function verifySignature(manifest, body) {
   validateThemeLayout(manifest);
   validateNoteCardLayout(manifest);
   validateExportTheme(manifest);
+  validateIconPack(manifest);
   if (!manifest.publicKey || !manifest.signature)
     return false;
   if (manifest.signatureV2) return false;
@@ -1005,6 +1067,7 @@ export { parse, payload,
   validateThemeLayout,
   validateNoteCardLayout,
   validateExportTheme,
+  validateIconPack, ICON_PACK_SLOTS,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
@@ -1108,6 +1171,7 @@ if (!isMain) {
     validateThemeLayout(manifest);
     validateNoteCardLayout(manifest);
     validateExportTheme(manifest);
+    validateIconPack(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "

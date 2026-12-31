@@ -859,6 +859,11 @@
         ? "\nexpT:" + sha256HexSync(enc.encode(
             canonical(manifest.exportTheme)))
         : "")
+      + (manifest.iconPack !== undefined
+            && manifest.iconPack !== null
+        ? "\niconP:" + sha256HexSync(enc.encode(
+            canonical(manifest.iconPack)))
+        : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
       + (phase3Rows
@@ -1240,6 +1245,14 @@
         || (ei && (ei.symbol !== mi.symbol
             || ei.tint !== mi.tint)))
       bad.push("icon");
+    // iconPack 条目镜像认规范 JSON 对账
+    // （键序无关；一侧缺席即漂移，同
+    // conformance 口径）。
+    const iconPackOf = (x) => x.iconPack
+      === undefined ? null
+      : canonical(x.iconPack);
+    if (iconPackOf(e) !== iconPackOf(m))
+      bad.push("iconPack");
     if (e.nameI18n
         && e.nameI18n["zh-CN"] !== e.name)
       bad.push("nameI18n");

@@ -254,6 +254,7 @@ extension BridgePluginSectionView {
                         target, dual: dual)
                     themeDetailSectionView(target)
                         target, dual: dual); exportThemeDetailSectionView(target)
+                    iconPackDetailSectionView(target)
                     detailActions(target, data, part: .scroll)
                 }
                 .safeAreaInset(edge: .bottom) {

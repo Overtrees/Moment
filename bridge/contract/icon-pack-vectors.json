@@ -1,0 +1,501 @@
+{
+  "version": 1,
+  "slots": {
+    "search": "magnifyingglass",
+    "pin": "pin",
+    "unpin": "pin.slash",
+    "edit": "pencil",
+    "share": "square.and.arrow.up",
+    "import": "square.and.arrow.down",
+    "photo": "photo",
+    "gallery": "photo.on.rectangle.angled",
+    "camera": "camera",
+    "music": "music.note",
+    "video": "play.rectangle",
+    "link": "link",
+    "attach": "paperclip",
+    "note": "note.text",
+    "tag": "number",
+    "calendar": "calendar",
+    "bell": "bell",
+    "globe": "globe",
+    "palette": "paintpalette",
+    "plugin": "puzzlepiece.extension.fill",
+    "guide": "lightbulb",
+    "backup": "archivebox",
+    "weather": "cloud.sun",
+    "columns": "rectangle.split.2x1",
+    "checklist": "checklist",
+    "quote": "quote.opening",
+    "table": "tablecells",
+    "formula": "function",
+    "undo": "arrow.uturn.backward",
+    "redo": "arrow.uturn.forward"
+  },
+  "tints": [
+    "ops",
+    "diag",
+    "create",
+    "connector",
+    "neutral"
+  ],
+  "forbiddenSlots": [
+    "lock",
+    "unlock",
+    "faceId",
+    "touchId",
+    "permission",
+    "shield",
+    "danger",
+    "delete",
+    "trash",
+    "warning",
+    "error",
+    "confirm"
+  ],
+  "cases": [
+    {
+      "name": "basic-two-slots",
+      "tool": "accept",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass.circle.fill",
+            "tint": "connector"
+          },
+          "pin": {
+            "symbol": "pin.fill",
+            "tint": "create"
+          }
+        }
+      },
+      "expect": {
+        "search": {
+          "symbol": "magnifyingglass.circle.fill",
+          "tint": "connector"
+        },
+        "pin": {
+          "symbol": "pin.fill",
+          "tint": "create"
+        }
+      }
+    },
+    {
+      "name": "tint-absent-keeps-host-color",
+      "tool": "accept",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "music": {
+            "symbol": "music.note.list"
+          }
+        }
+      },
+      "expect": {
+        "music": {
+          "symbol": "music.note.list",
+          "tint": null
+        }
+      }
+    },
+    {
+      "name": "full-thirty-slots",
+      "tool": "accept",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass",
+            "tint": "neutral"
+          },
+          "pin": {
+            "symbol": "pin",
+            "tint": "neutral"
+          },
+          "unpin": {
+            "symbol": "pin.slash",
+            "tint": "neutral"
+          },
+          "edit": {
+            "symbol": "pencil",
+            "tint": "neutral"
+          },
+          "share": {
+            "symbol": "square.and.arrow.up",
+            "tint": "neutral"
+          },
+          "import": {
+            "symbol": "square.and.arrow.down",
+            "tint": "neutral"
+          },
+          "photo": {
+            "symbol": "photo",
+            "tint": "neutral"
+          },
+          "gallery": {
+            "symbol": "photo.on.rectangle.angled",
+            "tint": "neutral"
+          },
+          "camera": {
+            "symbol": "camera",
+            "tint": "neutral"
+          },
+          "music": {
+            "symbol": "music.note",
+            "tint": "neutral"
+          },
+          "video": {
+            "symbol": "play.rectangle",
+            "tint": "neutral"
+          },
+          "link": {
+            "symbol": "link",
+            "tint": "neutral"
+          },
+          "attach": {
+            "symbol": "paperclip",
+            "tint": "neutral"
+          },
+          "note": {
+            "symbol": "note.text",
+            "tint": "neutral"
+          },
+          "tag": {
+            "symbol": "number",
+            "tint": "neutral"
+          },
+          "calendar": {
+            "symbol": "calendar",
+            "tint": "neutral"
+          },
+          "bell": {
+            "symbol": "bell",
+            "tint": "neutral"
+          },
+          "globe": {
+            "symbol": "globe",
+            "tint": "neutral"
+          },
+          "palette": {
+            "symbol": "paintpalette",
+            "tint": "neutral"
+          },
+          "plugin": {
+            "symbol": "puzzlepiece.extension.fill",
+            "tint": "neutral"
+          },
+          "guide": {
+            "symbol": "lightbulb",
+            "tint": "neutral"
+          },
+          "backup": {
+            "symbol": "archivebox",
+            "tint": "neutral"
+          },
+          "weather": {
+            "symbol": "cloud.sun",
+            "tint": "neutral"
+          },
+          "columns": {
+            "symbol": "rectangle.split.2x1",
+            "tint": "neutral"
+          },
+          "checklist": {
+            "symbol": "checklist",
+            "tint": "neutral"
+          },
+          "quote": {
+            "symbol": "quote.opening",
+            "tint": "neutral"
+          },
+          "table": {
+            "symbol": "tablecells",
+            "tint": "neutral"
+          },
+          "formula": {
+            "symbol": "function",
+            "tint": "neutral"
+          },
+          "undo": {
+            "symbol": "arrow.uturn.backward",
+            "tint": "neutral"
+          },
+          "redo": {
+            "symbol": "arrow.uturn.forward",
+            "tint": "neutral"
+          }
+        }
+      },
+      "expect": {
+        "search": {
+          "symbol": "magnifyingglass",
+          "tint": "neutral"
+        },
+        "pin": {
+          "symbol": "pin",
+          "tint": "neutral"
+        },
+        "unpin": {
+          "symbol": "pin.slash",
+          "tint": "neutral"
+        },
+        "edit": {
+          "symbol": "pencil",
+          "tint": "neutral"
+        },
+        "share": {
+          "symbol": "square.and.arrow.up",
+          "tint": "neutral"
+        },
+        "import": {
+          "symbol": "square.and.arrow.down",
+          "tint": "neutral"
+        },
+        "photo": {
+          "symbol": "photo",
+          "tint": "neutral"
+        },
+        "gallery": {
+          "symbol": "photo.on.rectangle.angled",
+          "tint": "neutral"
+        },
+        "camera": {
+          "symbol": "camera",
+          "tint": "neutral"
+        },
+        "music": {
+          "symbol": "music.note",
+          "tint": "neutral"
+        },
+        "video": {
+          "symbol": "play.rectangle",
+          "tint": "neutral"
+        },
+        "link": {
+          "symbol": "link",
+          "tint": "neutral"
+        },
+        "attach": {
+          "symbol": "paperclip",
+          "tint": "neutral"
+        },
+        "note": {
+          "symbol": "note.text",
+          "tint": "neutral"
+        },
+        "tag": {
+          "symbol": "number",
+          "tint": "neutral"
+        },
+        "calendar": {
+          "symbol": "calendar",
+          "tint": "neutral"
+        },
+        "bell": {
+          "symbol": "bell",
+          "tint": "neutral"
+        },
+        "globe": {
+          "symbol": "globe",
+          "tint": "neutral"
+        },
+        "palette": {
+          "symbol": "paintpalette",
+          "tint": "neutral"
+        },
+        "plugin": {
+          "symbol": "puzzlepiece.extension.fill",
+          "tint": "neutral"
+        },
+        "guide": {
+          "symbol": "lightbulb",
+          "tint": "neutral"
+        },
+        "backup": {
+          "symbol": "archivebox",
+          "tint": "neutral"
+        },
+        "weather": {
+          "symbol": "cloud.sun",
+          "tint": "neutral"
+        },
+        "columns": {
+          "symbol": "rectangle.split.2x1",
+          "tint": "neutral"
+        },
+        "checklist": {
+          "symbol": "checklist",
+          "tint": "neutral"
+        },
+        "quote": {
+          "symbol": "quote.opening",
+          "tint": "neutral"
+        },
+        "table": {
+          "symbol": "tablecells",
+          "tint": "neutral"
+        },
+        "formula": {
+          "symbol": "function",
+          "tint": "neutral"
+        },
+        "undo": {
+          "symbol": "arrow.uturn.backward",
+          "tint": "neutral"
+        },
+        "redo": {
+          "symbol": "arrow.uturn.forward",
+          "tint": "neutral"
+        }
+      }
+    },
+    {
+      "name": "unknown-slot-degrades",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "home": {
+            "symbol": "house"
+          },
+          "pin": {
+            "symbol": "pin.fill"
+          }
+        }
+      },
+      "expect": {
+        "pin": {
+          "symbol": "pin.fill",
+          "tint": null
+        }
+      }
+    },
+    {
+      "name": "forbidden-lock-slot",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "lock": {
+            "symbol": "lock.open"
+          },
+          "permission": {
+            "symbol": "shield"
+          },
+          "danger": {
+            "symbol": "exclamationmark.triangle"
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "danger-symbol-disguise",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "trash.fill"
+          },
+          "pin": {
+            "symbol": "pin.fill"
+          }
+        }
+      },
+      "expect": {
+        "pin": {
+          "symbol": "pin.fill",
+          "tint": null
+        }
+      }
+    },
+    {
+      "name": "svg-symbol-rejected",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "<svg><path d=\"M0 0\"/></svg>"
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "uppercase-symbol-degrades",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "Magnifyingglass"
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "bad-tint-degrades-field",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass.circle",
+            "tint": "#ff0000"
+          }
+        }
+      },
+      "expect": {
+        "search": {
+          "symbol": "magnifyingglass.circle",
+          "tint": null
+        }
+      }
+    },
+    {
+      "name": "unknown-field-degrades",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass.circle",
+            "glow": "on"
+          }
+        }
+      },
+      "expect": {
+        "search": {
+          "symbol": "magnifyingglass.circle",
+          "tint": null
+        }
+      }
+    },
+    {
+      "name": "bad-version-default",
+      "tool": "reject",
+      "iconPack": {
+        "version": 2,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass.circle"
+          }
+        }
+      },
+      "expect": {}
+    },
+    {
+      "name": "empty-slots-default",
+      "tool": "reject",
+      "iconPack": {
+        "version": 1,
+        "slots": {}
+      },
+      "expect": {}
+    }
+  ]
+}
