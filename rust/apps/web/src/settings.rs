@@ -42,6 +42,60 @@ fn local_set(key: &str, val: &str) {
     }
 }
 
+/// 键盘高监听（设置审计批三）：指南搜索/锁定
+/// PIN 在编辑器外，--mn-kb-h 无写者、软键盘
+/// 覆盖底表与搜索结果。装 visualViewport 监听
+/// 写同编辑器变量（core.js syncKbVar 同口径：
+/// kb = innerHeight − vv 带底，iOS 设备面 kb≥120
+/// 加附件栏预留 56），消费面 panels.css 指南
+/// 底距/base.css 锁定遮罩上抬；卸载撤监听清
+/// 变量。引用计数防指南与锁定门叠开互撤。
+pub(crate) fn kb_watch(on: bool) {
+    let js = if on {
+        "window.__mnKbRefs = (window.__mnKbRefs || 0) + 1; \
+         if (!window.__mnKbWatch && window.visualViewport) { \
+           const vv = window.visualViewport; \
+           const f = () => { const kb = Math.max(0, \
+             innerHeight - (vv.height + vv.offsetTop)); \
+             const ua = navigator.userAgent || ''; \
+             const plat = navigator.platform || ''; \
+             const ios = /iPhone|iPad|iPod/.test(ua + plat) \
+               || (/Macintosh|MacIntel/.test(ua + plat) \
+                 && (navigator.maxTouchPoints || 0) > 1); \
+             const h = kb + (kb >= 120 && ios ? 56 : 0); \
+             if (h > 0) document.documentElement.style \
+               .setProperty('--mn-kb-h', h + 'px'); \
+             else document.documentElement.style \
+               .removeProperty('--mn-kb-h'); }; \
+           f(); vv.addEventListener('resize', f); \
+           vv.addEventListener('scroll', f); \
+           window.__mnKbWatch = () => { \
+             vv.removeEventListener('resize', f); \
+             vv.removeEventListener('scroll', f); \
+             document.documentElement.style \
+               .removeProperty('--mn-kb-h'); \
+             window.__mnKbWatch = null; }; } \
+         dioxus.send(null);"
+    } else {
+        "window.__mnKbRefs = Math.max(0, \
+           (window.__mnKbRefs || 0) - 1); \
+         if (!window.__mnKbRefs && window.__mnKbWatch) \
+           window.__mnKbWatch(); dioxus.send(null);"
+    };
+    spawn(async move {
+        let mut eval = document::eval(js);
+        let _ = eval.recv::<serde_json::Value>().await;
+    });
+}
+
+/// 可点 div 行键盘激活判据（批三）：Enter/Space
+/// 与点按同动作，Space 防页面滚动。设置族各
+/// role=button 行共用单点。
+pub(crate) fn is_activate_key(e: &Event<KeyboardData>) -> bool {
+    matches!(e.key(), Key::Enter)
+        || e.key() == Key::Character(" ".to_string())
+}
+
 /// 页面过渡时长（原版 getPageTransitionMs 口径）：reduced-
 /// motion 为 0；编辑器为 320（出场字面 280ms + 原版 +40
 /// 余量，与 editor.js handleClose 的等待同值）；其余页读根
@@ -620,17 +674,29 @@ pub(crate) fn SettingsView(
                 | "recycle" | "guide" | "lockManage"
                 | "appPermissions" => {
                     let key = row.key;
+                    // 键盘可达（批三）：整行 role=button
+                    // 入 Tab 序，Enter/Space 与点按同
+                    // 动作单点 activate。
+                    let mut activate = move || match key {
+                        "visual" => on_visual.call(()),
+                        "language" => on_language.call(()),
+                        "extensions" => crate::plugin_host::open(data, manifest),
+                        "backup" => on_backup.call(()),
+                        "recycle" => on_recycle.call(()),
+                        "guide" => on_guide.call(()),
+                        "appPermissions" => on_permissions.call(()),
+                        _ => lock_manage_open.set(true),
+                    };
                     row_elements.push(rsx! {
                         div { class: "set-row",
-                            onclick: move |_| match key {
-                                "visual" => on_visual.call(()),
-                                "language" => on_language.call(()),
-                                "extensions" => crate::plugin_host::open(data, manifest),
-                                "backup" => on_backup.call(()),
-                                "recycle" => on_recycle.call(()),
-                                "guide" => on_guide.call(()),
-                                "appPermissions" => on_permissions.call(()),
-                                _ => lock_manage_open.set(true),
+                            role: "button",
+                            tabindex: "0",
+                            onclick: move |_| { let mut a = activate; a(); },
+                            onkeydown: move |e: Event<KeyboardData>| {
+                                if is_activate_key(&e) {
+                                    e.prevent_default();
+                                    let mut a = activate; a();
+                                }
                             },
                             SetRowIcon { name: icon, color }
                             div { class: "item-left",
@@ -641,7 +707,7 @@ pub(crate) fn SettingsView(
                                     div { class: "item-meta",
                                         "{meta}"
                                         if key == "backup" && backup_fresh_stale {
-                                            span { style: "color:var(--color-warning);", " {i18n::t(\"settings.backup_stale_warn\")}" }
+                                            span { style: "color:var(--color-warning-fg);", " {i18n::t(\"settings.backup_stale_warn\")}" }
                                         }
                                         if key == "recycle" && recycle_n > 0 { " · {recycle_n}" }
                                     }
@@ -761,8 +827,18 @@ fn PermStateRow(
     };
     rsx! {
         div { class: "{row_class}",
+            // 可请求行键盘可达（批三）；静态行不入
+            // Tab 序、不冒充按钮。
+            role: if actionable { "button" } else { "" },
+            tabindex: if actionable { "0" } else { "-1" },
             onclick: move |_| {
                 if actionable {
+                    on_request.call(prow.id);
+                }
+            },
+            onkeydown: move |e: Event<KeyboardData>| {
+                if actionable && is_activate_key(&e) {
+                    e.prevent_default();
                     on_request.call(prow.id);
                 }
             },
@@ -973,11 +1049,15 @@ pub(crate) fn VisualView(
                                             span { class: "item-title-text", "{title}" }
                                         }
                                     }
-                                    div { class: "seg-row",
+                                    // 分段 aria（批三）：组认
+                                    // 行标题、选中态认
+                                    // aria-pressed，不只靠色。
+                                    div { class: "seg-row", role: "group", aria_label: "{title}",
                                         for (key, label) in [("system", "settings.theme_system"), ("light", "settings.theme_light"), ("dark", "settings.theme_dark")] {
                                             button {
                                                 class: if theme_now == key { "seg-btn sel" } else { "seg-btn" },
                                                 key: "{key}",
+                                                aria_pressed: if theme_now == key { "true" } else { "false" },
                                                 "data-theme-pref": "{key}",
                                                 onclick: move |_| {
                                                     crate::apply_theme_pref(key, true);
@@ -1004,11 +1084,12 @@ pub(crate) fn VisualView(
                                             span { class: "item-title-text", "{title}" }
                                         }
                                     }
-                                    div { class: "seg-row",
+                                    div { class: "seg-row", role: "group", aria_label: "{title}",
                                         for (key, label, cls) in [("small", "settings.font_small", "seg-font-s"), ("medium", "settings.font_medium", "seg-font-m"), ("large", "settings.font_large", "seg-font-l")] {
                                             button {
                                                 class: if fs == key { "seg-btn sel {cls}" } else { "seg-btn {cls}" },
                                                 key: "{key}",
+                                                aria_pressed: if fs == key { "true" } else { "false" },
                                                 onclick: move |_| {
                                                     local_set("sj_fontsize", key);
                                                     font_size.set(key.to_string());
@@ -1327,10 +1408,20 @@ pub(crate) fn BackupView(
                         if row.key == "export" {
                     div {
                         class: "set-row backup-set-row",
+                        role: "button",
+                        tabindex: "0",
                         aria_disabled: "{backup_busy}",
                         onclick: move |_| {
                             if !*busy.read() {
                                 modal.set(Some("export".to_string()));
+                            }
+                        },
+                        onkeydown: move |e: Event<KeyboardData>| {
+                            if is_activate_key(&e) {
+                                e.prevent_default();
+                                if !*busy.read() {
+                                    modal.set(Some("export".to_string()));
+                                }
                             }
                         },
                         span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::export_icon_markup()}" }
@@ -1352,11 +1443,15 @@ pub(crate) fn BackupView(
                         div { class: "backup-row-right",
                             crate::icons::RowChevron {}
                         }
+                        // 键盘可达（批三）：视觉隐藏但
+                        // 入 Tab 序，环呈整行
+                        // （panels.css .file-input-kb）。
                         input {
                             id: "file-import",
+                            class: "file-input-kb",
                             r#type: "file",
                             accept: ".zip",
-                            style: "display:none",
+                            aria_label: "{i18n::t(row.title_key)}",
                             disabled: backup_busy,
                             onchange: move |_| {
                                 if *busy.read() {
@@ -1490,9 +1585,10 @@ pub(crate) fn BackupView(
                         }
                         input {
                             id: "md-file-import",
-                            class: "hidden-input",
+                            class: "file-input-kb",
                             r#type: "file",
                             accept: ".zip,.md,.markdown,image/*",
+                            aria_label: "{i18n::t(row.title_key)}",
                             multiple: true,
                             disabled: backup_busy,
                             onchange: move |_| {
@@ -1573,7 +1669,7 @@ pub(crate) fn BackupView(
                                     _ => i18n::t("backup.kind_export"),
                                 };
                                 let ok = h.get("ok").and_then(|v| v.as_bool()).unwrap_or(true);
-                                let dot = if ok { "var(--color-success)" } else { "var(--color-danger-bright-fg)" };
+                                let dot = if ok { "var(--color-success-fg)" } else { "var(--color-danger-bright-fg)" };
                                 let title = h.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let detail = h.get("detail").and_then(|v| v.as_str()).unwrap_or("").to_string();
                                 let at = h.get("at").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -1612,12 +1708,20 @@ pub(crate) fn BackupView(
             }
             if let Some(m) = modal.read().as_ref() {
                 div { class: "backup-modal-scrim",
-                    // 点遮罩关闭（与取消钮同口径清暂存）；
-                    // 内层 stop_propagation 防误关。Esc
-                    // 认内层 onkeydown（挂载聚焦内层）。
+                    // 点遮罩/Esc 关闭（与取消钮同口径
+                    // 清暂存）；内层 stop_propagation
+                    // 防误关，Esc 焦点在表内钮时冒泡至
+                    // 遮罩同收口（批一清暂存+批三可达）。
                     onclick: move |_| close_backup_modal(
                         modal, pending, pending_pkg,
                         pending_plan, pending_md_plan, busy),
+                    onkeydown: move |e: Event<KeyboardData>| {
+                        if e.key() == Key::Escape {
+                            close_backup_modal(
+                                modal, pending, pending_pkg,
+                                pending_plan, pending_md_plan, busy);
+                        }
+                    },
                     // MODAL 量测（审计 §6 第 0 步）：
                     // 挂载后记 open 行（根色快照 + 整屏层普
                     // 查）；导出/导入两模式共用此挂载点。关
@@ -1637,11 +1741,13 @@ pub(crate) fn BackupView(
                     div { class: "backup-modal",
                         role: "alertdialog",
                         aria_modal: "true",
+                        aria_label: if m == "export" { i18n::t("backup.sheet_export_title") } else if m == "md-import" { i18n::t("backup.md_import_title") } else { i18n::t("backup.sheet_import_title") },
                         tabindex: -1,
                         onclick: move |e| e.stop_propagation(),
                         onkeydown: move |e: Event<KeyboardData>| {
                             if e.key() == Key::Escape {
                                 e.prevent_default();
+                                e.stop_propagation();
                                 close_backup_modal(
                                     modal, pending, pending_pkg,
                                     pending_plan, pending_md_plan, busy);
@@ -1829,7 +1935,7 @@ pub(crate) fn BackupView(
                     if toast_kind == "info" {
                         span { class: "backup-toast-spinner" }
                     } else if toast_kind == "success" {
-                        span { class: "backup-toast-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"check-circle\", 19, \"2.5\", \"var(--color-success)\")}" }
+                        span { class: "backup-toast-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"check-circle\", 19, \"2.5\", \"var(--color-success-fg)\")}" }
                     } else {
                         span { class: "backup-toast-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"x-circle\", 19, \"2.5\", \"var(--color-danger-fg)\")}" }
                     }

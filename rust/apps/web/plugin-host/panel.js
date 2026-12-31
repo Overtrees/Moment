@@ -1024,6 +1024,32 @@
             var(--rail-body-right,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)))}
         #mn-plugin-panel .mn-chrome{margin-bottom:12px}}
+      /* 手机横屏形态细分（批三）：432 容器阈值
+         在 667 横（内容 527）硬上双列致条目/
+         详情列 250、对比预览 309 挤压。手机横
+         屏且窗宽 <768（852 横列 342 不挤压保
+         双列）条目网格/详情双列/主从对比回单
+         列整页（对比列表隐藏同窄档），主页语
+         义双栏 mn-cols 为当页特性保留。本段后
+         写于容器段与降级段胜出；cardStyle-
+         CompareWide 同谓词镜像。 */
+      @media (orientation:landscape) and (max-height:560px)
+          and (pointer:coarse) and (max-width:767px){
+        #mn-plugin-panel .mn-entry-grid,
+        #mn-plugin-panel .mn-detail-cols,
+        #mn-plugin-panel .mn-detail-cols.mn-compare{
+          grid-template-columns:1fr}
+        #mn-plugin-panel .mn-card-style-list{
+          display:none}}
+      /* 焦点环（批三）：面板钮/输入/选择统一认
+         --glass-focus-ring，仅键盘聚焦呈现。 */
+      #mn-plugin-panel button:focus-visible,
+      #mn-plugin-panel input:focus-visible,
+      #mn-plugin-panel select:focus-visible,
+      #mn-plugin-panel textarea:focus-visible,
+      #mn-plugin-panel [tabindex]:focus-visible{
+        outline:3px solid var(--glass-focus-ring,#005bbb);
+        outline-offset:2px}
       @keyframes mnCapIn{from{opacity:0;
         transform:translateY(8px)}
         to{opacity:1;transform:none}}
@@ -2480,11 +2506,21 @@
     // 重新启用自动恢复所选。
     // 对比容器内容宽（sheet 内容盒，同 CSS
     // @container 口径）：≥432 入主从对比，
-    // 窄档预览恒本插件逐个详情。
+    // 窄档预览恒本插件逐个详情。手机横屏形
+    // 态细分（批三）与注入样式同谓词：横+
+    // 高≤560+粗指针+窗宽<768 不入对比（667
+    // 横预览仅 309 挤压），852 横照常对比。
     function cardStyleCompareWide() {
       const CS = global.MomentCardStyle;
       const sheet = root.querySelector(".mn-sheet");
       if (!CS || !sheet) return false;
+      if (global.matchMedia
+          && global.matchMedia(
+            "(orientation:landscape)"
+            + " and (max-height:560px)"
+            + " and (pointer:coarse)"
+            + " and (max-width:767px)").matches)
+        return false;
       const cs = getComputedStyle(sheet);
       const w = sheet.clientWidth
         - parseFloat(cs.paddingLeft || 0)
@@ -2536,13 +2572,13 @@
         && CS.isFallenBack(selected, options);
       const status = isCurrent
         ? [lt("bridge.card_style_current", "当前生效"),
-           "var(--color-success)"]
+           "var(--color-success-fg)"]
         : enabled
           ? [lt("bridge.card_style_not_current",
                 "未设为当前"),
              "var(--text-secondary)"]
           : [lt("bridge.card_style_disabled", "已停用"),
-             "var(--color-warning)"];
+             "var(--color-warning-fg)"];
       const currentName = (options.find(
         (o) => o.id === effId) || {}).name
         || lt("bridge.card_style_default", "默认");
@@ -2700,10 +2736,10 @@
             : lt("bridge.card_style_disabled",
                 "已停用"),
         effId === o.id
-          ? "var(--color-success)"
+          ? "var(--color-success-fg)"
           : o.enabled
             ? "var(--text-secondary)"
-            : "var(--color-warning)",
+            : "var(--color-warning-fg)",
         previewKey !== "" && previewId === o.id)
       ).join("")
         + row("", lt(
@@ -2715,7 +2751,7 @@
             : lt("bridge.card_style_not_current",
                 "未设为当前"),
           effId == null
-            ? "var(--color-success)"
+            ? "var(--color-success-fg)"
             : "var(--text-secondary)",
           previewKey === "");
       return `<div class="mn-card-style-list">`
@@ -2750,8 +2786,8 @@
             ? "bridge.plugin_manual_run"
             : "bridge.plugin_auto_chip",
             manual ? "需手动运行" : "安装即生效"),
-            manual ? "var(--color-warning)"
-              : "var(--color-success)")
+            manual ? "var(--color-warning-fg)"
+              : "var(--color-success-fg)")
         : chip(lt("bridge.plugin_not_installed",
             "未安装"), "var(--text-secondary)");
       const kv = (label, value) =>
@@ -2764,8 +2800,8 @@
       const headerCardHtml = (decl) => card(
         `<div style="display:flex;gap:8px;flex-wrap:wrap">`
         + chip(m.signature ? t.signed : t.unsigned,
-            m.signature ? "var(--color-success)"
-              : "var(--color-warning)")
+            m.signature ? "var(--color-success-fg)"
+              : "var(--color-warning-fg)")
         + modeChip + `</div>`
         + `<div style="margin-top:6px">`
         + skeletonJoin(decl.rows || [], {
@@ -2804,8 +2840,8 @@
           + `<strong>${esc(layerName(g.layer))}</strong>`
           + `<span style="flex:1;text-align:right;`
           + `color:${g.granted
-              ? "var(--color-success)"
-              : "var(--color-warning)"}">`
+              ? "var(--color-success-fg)"
+              : "var(--color-warning-fg)"}">`
           + `${esc(g.granted ? t.granted
               : t.notGranted)}</span></div>`
           + `<div style="opacity:.75;margin-top:4px;`
@@ -2817,7 +2853,7 @@
           + `style="padding:8px 0;border-top:.5px `
           + `solid var(--border-color);font-size:12px;`
           + (line.warn
-            ? `color:var(--color-warning)">`
+            ? `color:var(--color-warning-fg)">`
             : `opacity:.75">`)
           + `${esc(line.text)}</div>`).join(""));
       // 启用+配置合并卡：只读件卡内绿字

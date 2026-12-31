@@ -326,7 +326,7 @@
         color: var(--text-secondary);
         font-weight: var(--font-weight-bold);
     }
-    .pin-dot { width: 6px; height: 6px; border-radius: var(--radius-circle); background: var(--color-warning); flex-shrink: 0; }
+    .pin-dot { width: 6px; height: 6px; border-radius: var(--radius-circle); background: var(--color-warning-fg); flex-shrink: 0; }
     .item-meta { font-size: 0.75rem; color: var(--text-secondary); }
     /* 新建卡天气块（W-3，原版 SwipeRow 内联样式转类规则，
        取值逐项同原版）：右对齐列；宽屏由 .list-item >
@@ -1448,7 +1448,15 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-idle-warn-text { flex: 1; min-width: 0; font-size: var(--font-13); line-height: 1.5; color: var(--text-main); }
 .lock-idle-keep { flex: 0 0 auto; padding: 8px 14px; border-radius: var(--radius-999); border: none; background: var(--color-accent); color: var(--color-white); font-size: var(--font-14); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-no-recovery { color: var(--color-danger-fg); }
-.lock-gate { display: flex; flex-direction: column; gap: 12px; animation: none; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px); overflow-y: auto; overscroll-behavior: contain; }
+/* 键盘避让（批三）：PIN 聚焦软键盘覆盖底表，
+   旧 max-height 只扣安全区、输入与确认钮沉键
+   盘下。--mn-kb-h 由门组件装 visualViewport
+   监听写（settings::kb_watch，同编辑器变量与
+   附件栏预留口径）：遮罩底距随键盘高上抬整
+   表、限高同步扣键盘高表内滚动；无键盘变量
+   缺省 0 逐值不变。 */
+.lock-gate-scrim { padding-bottom: calc(env(safe-area-inset-bottom) + 14px + var(--mn-kb-h, 0px)); }
+.lock-gate { display: flex; flex-direction: column; gap: 12px; animation: none; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px - var(--mn-kb-h, 0px)); overflow-y: auto; overscroll-behavior: contain; }
 .lock-gate-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lock-gate-subtitle { font-size: var(--font-13); line-height: 1.45; color: var(--text-secondary); }
 /* 错误槽预留一行高：红字/status 出现不推布局 */
@@ -1463,7 +1471,9 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-gate-note { margin: 0; font-size: var(--font-13); line-height: 1.55; color: var(--text-secondary); }
 .lock-gate-error { margin: 0; font-size: var(--font-13); line-height: 1.5; color: var(--color-danger-fg); }
 .lock-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-13); color: var(--text-secondary); }
-.lock-pin-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--radius-14); border: 0.5px solid var(--glass-overlay-border); background: var(--fill-accent-08); color: var(--text-main); font-size: var(--font-15); font-family: inherit; letter-spacing: 0.35em; }
+/* 字号恒 16（批三）：旧 15px 触发 iOS Safari
+   聚焦自动缩放且不回缩；16 为系统不缩放下限。 */
+.lock-pin-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--radius-14); border: 0.5px solid var(--glass-overlay-border); background: var(--fill-accent-08); color: var(--text-main); font-size: var(--font-16); font-family: inherit; letter-spacing: 0.35em; }
 .lock-pin-input:focus-visible { outline: 2px solid var(--color-accent-fg); outline-offset: 1px; }
 .lock-primary, .lock-secondary, .lock-cancel, .lock-danger, .lock-danger-outline { width: 100%; padding: 13px 16px; border-radius: var(--radius-14); border: none; font-size: var(--font-15); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-primary { background: var(--color-switch-on); color: var(--color-white); }
@@ -1473,6 +1483,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-danger-outline { background: color-mix(in srgb, var(--color-danger) 12%, transparent); color: var(--color-danger-fg); border: 0.5px solid color-mix(in srgb, var(--color-danger) 35%, transparent); }
 .lock-cancel { background: none; color: var(--text-secondary); font-weight: var(--font-weight-normal); }
 .lock-primary:disabled, .lock-secondary:disabled, .lock-danger:disabled, .lock-danger-outline:disabled { opacity: 0.45; }
+.lock-primary:focus-visible, .lock-secondary:focus-visible, .lock-cancel:focus-visible, .lock-danger:focus-visible, .lock-danger-outline:focus-visible, .lock-platform-toggle:focus-visible, .lock-idle-keep:focus-visible { outline: 3px solid var(--glass-focus-ring); outline-offset: 2px; }
 .lock-platform-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: none; color: var(--text-main); font-size: var(--font-14); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-switch { flex: 0 0 auto; width: 42px; height: 26px; border-radius: 999px; background: var(--fill-accent-20); display: inline-flex; align-items: center; padding: 3px; box-sizing: border-box; transition: background 0.18s ease; }
 .lock-switch.on { background: var(--color-switch-on); }

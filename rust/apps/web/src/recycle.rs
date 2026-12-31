@@ -638,6 +638,10 @@ fn RecycleCard(
             role: "button",
             aria_pressed: if selecting { "{checked}" } else { "" },
             aria_label: "{title_text} {meta_prefix}",
+            // 多选态键盘可达（批三）：入 Tab 序，
+            // Enter/Space 与点按同勾选；普通态纯
+            // 展示不入 Tab 序。
+            tabindex: if selecting { "0" } else { "-1" },
             onclick: {
                 let mid = mid.clone();
                 move |_| {
@@ -649,6 +653,17 @@ fn RecycleCard(
                         on_toggle.call(mid.clone());
                     } else {
                         on_single.call(mid.clone());
+                    }
+                }
+            },
+            onkeydown: {
+                let mid = mid.clone();
+                move |e: Event<KeyboardData>| {
+                    if selecting
+                        && crate::settings::is_activate_key(&e)
+                    {
+                        e.prevent_default();
+                        on_toggle.call(mid.clone());
                     }
                 }
             },
@@ -1119,8 +1134,16 @@ pub(crate) fn RecycleBinView(
                 div {
                     class: "backup-modal-scrim",
                     onclick: move |_| confirm_purge.set(false),
+                    onkeydown: move |e: Event<KeyboardData>| {
+                        if e.key() == Key::Escape {
+                            confirm_purge.set(false);
+                        }
+                    },
                     div {
                         class: "backup-modal",
+                        role: "dialog",
+                        aria_modal: "true",
+                        aria_label: "{i18n::t(\"recycle.purge_batch_title\")}",
                         onclick: move |e| e.stop_propagation(),
                         div { class: "backup-modal-title",
                             "{i18n::t(\"recycle.purge_batch_title\")}"

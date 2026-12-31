@@ -164,9 +164,9 @@ pub(crate) fn FailToastOverlay() -> Element {
         return rsx! {};
     };
     let (icon, color) = if item.kind == "WARN" {
-        ("warning", "var(--color-warning)")
+        ("warning", "var(--color-warning-fg)")
     } else if item.kind == "SAVED" {
-        ("check-circle", "var(--color-success)")
+        ("check-circle", "var(--color-success-fg)")
     } else {
         ("x-circle", "var(--color-danger-fg)")
     };
