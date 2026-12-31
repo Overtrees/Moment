@@ -61,42 +61,49 @@ extension BridgeExportProbe {
         var rows: [(run: Int, left: Int,
                     right: Int, count: Int)] = []
         for y in 0..<h {
+            // 带色簇：间隙 ≤24px 的连续段合并
+            // （字形/钮打断），簇外他块浅底不
+            // 入外延（308 双栏整宽外延误选）。
+            // 行账认带色数最大簇：run=簇内最
+            // 长连续段、left/right=簇界、
+            // count=簇内带色数。
+            var clusters: [(l: Int, r: Int,
+                            run: Int,
+                            count: Int)] = []
             var runStart: Int? = nil
-            var best: (Int, Int)? = nil
-            var count = 0
-            var extentL: Int? = nil
-            var extentR = -1
+            func closeRun(_ end: Int) {
+                guard let s = runStart else {
+                    return
+                }
+                let len = end - s + 1
+                if var last = clusters.last,
+                   s - last.r - 1 <= 24 {
+                    last.r = end
+                    last.run = max(last.run, len)
+                    last.count += len
+                    clusters[clusters.count - 1]
+                        = last
+                } else {
+                    clusters.append(
+                        (s, end, len, len))
+                }
+                runStart = nil
+            }
             for x in 0..<w {
                 if isBand(x, y) {
-                    count += 1
-                    if extentL == nil { extentL = x }
-                    extentR = x
                     if runStart == nil {
                         runStart = x
                     }
-                    if x == w - 1, let s = runStart,
-                       best == nil
-                        || (best != nil
-                            && x - s
-                                > best!.1 - best!.0) {
-                        best = (s, x)
-                    }
-                } else if let s = runStart {
-                    if best == nil
-                        || x - 1 - s
-                            > best!.1 - best!.0 {
-                        best = (s, x - 1)
-                    }
-                    runStart = nil
+                } else {
+                    closeRun(x - 1)
                 }
             }
-            if let b = best, let el = extentL {
-                // left/right 认带色外延（字形/
-                // 钮打断连续段时最长 run 缩水、
-                // 外延仍为带宽，308 双栏
-                // run144/count239/外延259 实证）。
-                rows.append((b.1 - b.0 + 1,
-                             el, extentR, count))
+            closeRun(w - 1)
+            if let c = clusters.max(by: {
+                $0.count < $1.count
+            }) {
+                rows.append((c.run, c.l, c.r,
+                             c.count))
             } else {
                 rows.append((0, 0, -1, 0))
             }
@@ -131,17 +138,16 @@ extension BridgeExportProbe {
         minRun: Int)
         -> (left: Int, right: Int,
             bottom: Int)? {
-        // 合格还须带色密度 ≥65%：整宽碎色行
-        // （他块浅底/字形散点）总数可过 minRun
-        // 但外延整宽、密度低，误选段把双栏窄
-        // 带与无带负对照全吞（308 实证；双栏
-        // 窄带 count242/外延>284 密度<85%、
-        // 85% 门误杀，65% 分隔碎色 36%）。
+        // 合格认总数+连续段双门：整宽碎色行
+        // 总数可过 minRun 但连续段短，误选段
+        // 把双栏窄带与无带负对照全吞；双栏窄
+        // 带字形打断后 run144/count242、外延
+        // 含他块浅底密度门误杀（308 实证），
+        // run≥0.75minRun 分隔碎色 run80。
         let qual = rows.indices.filter {
             let r = rows[$0]
             return r.count >= minRun
-                && r.count * 100
-                    >= (r.right - r.left + 1) * 65
+                && r.run * 4 >= minRun * 3
         }
         guard let widest = qual.map({
             rows[$0].count

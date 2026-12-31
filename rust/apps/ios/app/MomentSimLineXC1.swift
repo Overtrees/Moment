@@ -112,7 +112,12 @@ extension AuditMdRunner {
                     "下方长尾段落。"),
             ]
             self.ed.editingBlockId = nil
-            self.ed.focusBlockId = nil
+            // 先落焦目标段使 reveal/键盘滚动
+            // 落定再发布原子坐标：未落焦 tap
+            // 先触发滚动、原子移位 105pt 落空
+            // （308 y287→392 实证）。
+            self.ed.focusBlockId = "xc1-target"
+            self.ed.focusCaretEnd = false
         }
         // 坐标帧稳 8 拍（2s）再发布：入场
         // reveal/键盘滚动中坐标陈旧、真 tap
@@ -126,6 +131,7 @@ extension AuditMdRunner {
                     as? RunCoordinator,
                   rc.segmentFrames["xc1-target"]
                     != nil, tv.window != nil,
+                  tv.isFirstResponder,
                   let pt = self.xc1AtomPoint(tv)
             else { return false }
             if let sp = stablePt,
