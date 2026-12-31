@@ -13,6 +13,7 @@
 
 ## 未发布
 
+- 文末组字推拉定责面（2026-12-31 307 真机目视+桥拍序，分支 fix/reveal308-offset-reset，未合 main）：底账三轮生效、揭示终态正确，外部写者周期把 offset 真写回 -3（col1）/回退约 6300（single）、contentH 估高态跳变伴随，揭示被迫长距离重飞即推拉。已排除：wide 分支翻转（全程仅两次）、恢复写者（仅进入有界重试、同期零 apply 行）、键盘 inset（dAdj 恒 0）、scrollPosition 绑定（仓内零使用）、tv 私有揭示（suppressed 行在位）。未定责单一写者，不落 reveal 侧抑制补丁；认领点加身份变更决策行（svId/oldId/oldInWin/offset/contentH/bounds 四元组）、offsetjump 带 svId/contentH、四滚动面显式 id 身份恒定，308 真机一轮分责（claim 同刻认重建、svId 不变认同面外部写者）后整替二选一（身份恒定+id 型 ScrollPosition 锚行删手动飞行 / 滚动容器下沉 UIScrollView 精确行高账）报裁定。锁 [481]（汇合顺延）五负对照。未验：真机归零拍 claim 对账、L1 定向景。
 - PDF 叠字三轮根治（2026-12-31 306 真机 route=print 实证 grid 同格仍落图下）：absolute 与 grid 叠放均在 WKWebView 打印 formatter 分片面失效（WebKit 打印 absolute 已知缺陷 bug 268687 同族），整替普通流负边距叠放——文区 aspect-ratio 认 --cl-ratio-eff 与封面同高、margin-top:-100%/ratio-eff 按包含块宽百分比精确上拉与封面同盒，flex 列 justify-end 文案贴底、渐变认下半幅；不认 absolute/grid/:has，HTML/PDF 同一份 CSS，卡高恒封面高。锁 [474] 改判负边距判据+grid/absolute 双负对照。未验：307 真机 PDF 目视。
 - 点击/组字可视区底账三轮根治（2026-12-31 306 真机）：任意点击光标行键盘上方一行可视失效、组字中长超长换行越长越下不自然上推。最后一轮拍 marginBottom=64/adjBottom=98/带底 754（kbTop478），反推捕获式 deviceSafeBottom=343 被入页/键盘过渡拍污染恒驻。底基底整替 UIWindow 安全区现读单源（键盘不污染、无捕获时序，窗缺失回 0 安全侧），决策行加 base 分责；预言带底回 445，点击下方 1 行与组字逐折行上推同账恢复。锁 [472] 改判窗源+捕获污染负对照。未验：307 真机点击靠下行/快速短组字+超长组字+双栏左右栏同轮。
 

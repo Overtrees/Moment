@@ -206,6 +206,10 @@ extension EditorView {
                         reason: .keyboard)
         }
         .onAppear { revealCaret(surface: "single", scope: nil, reason: .keyboard) }
+        // 滚动面身份恒定（308 推拉定责）：显式
+        // id 认面名，祖先条件分支增删不漂移结
+        // 构身份致新 UIScrollView 出生归零。
+        .id("editor-scroll-single")
         }
         .transition(.identity)
         }
@@ -751,6 +755,7 @@ extension EditorView {
                 }
                 // 挂载入账（根治②，onChange 不首发）
                 .onAppear { revealCaret(surface: "col0", scope: 0..<b, reason: .keyboard) }
+                .id("editor-scroll-col0")
                 }
                 // 拖拽期放行裁剪（P-08 跨栏）：被
                 // 拖行横移越栏时不被本栏滚动视口
@@ -832,6 +837,7 @@ extension EditorView {
                 }
                 // 挂载入账（根治②，onChange 不首发）
                 .onAppear { revealCaret(surface: "col1", scope: b..<n, reason: .keyboard) }
+                .id("editor-scroll-col1")
                 }
                 .scrollClipDisabled(
                     editor.draggingId != nil)
@@ -934,6 +940,7 @@ duoChrome.dividerTopInset)
                             reason: .keyboard)
             }
             .onAppear { revealCaret(surface: "flow", scope: nil, reason: .keyboard) }
+            .id("editor-scroll-flow")
             }
         }
     }
