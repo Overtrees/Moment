@@ -187,8 +187,20 @@ extension EditorView {
         let capsuleBand = mdBarPresented
             ? duoChrome.mdBarCapsuleH
                 + duoChrome.kbCapsuleGap : 0
+        // 底基底认无键盘设备安全区
+        // （deviceSafeBottom 单源），不认
+        // duoChrome.insets.bottom：根探针
+        // 不忽略键盘安全区，键盘升起时该
+        // 值即键盘高（305 真机 safeB=374
+        // =kbHeight），相减把键盘高整段
+        // 吃掉，差额只剩胶囊 33；而滚动
+        // 面忽略键盘安全区、adjusted 基
+        // 底只有设备安全区 34，带底落
+        // 785、远在 kbTop478 之下，组字
+        // 行恒被键盘压。顶基底无此病
+        // （insets.top 不含键盘）。
         return max(0, ui.kbHeight + capsuleBand
-            - duoChrome.insets.bottom)
+            - ui.deviceSafeBottom)
     }
 
     /// 揭示裁决（合并后单拍）：避让账认

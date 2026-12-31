@@ -106,7 +106,14 @@ checks = [
     "var revealMarginTop" in cf
     and "var revealMarginBottom" in cf
     and "duoChrome.insets.top" in cf
-    and "duoChrome.insets.bottom" in cf
+    # 底基底认无键盘设备安全区：根探针
+    # insets.bottom 键盘升起时即键盘高
+    # （305 safeB=374=kbHeight），认它
+    # 相减吃掉键盘高、带底785>kbTop478
+    # 组字行被压；负对照模型同账必越界
+    and "ui.deviceSafeBottom" in cf
+    and "duoChrome.insets.bottom" not in cf
+    and 852 - (34 + max(0, 374 + 33 - 374)) > 478
     and "contentMargins(.top" in cf
     and "contentMargins(.bottom" in cf
     and cf.count("for: .scrollContent") == 2
