@@ -645,6 +645,9 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     @keyframes mynoteSkeletonPulse { from { background-color: var(--border-color); } to { background-color: var(--glass-content-border); } }
     @media (prefers-reduced-motion: reduce) { .editor-body .link-card-skeleton-cover, .editor-body .link-card-skeleton-line { animation: none; } }
     .link-card-skeleton-body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .link-card-skeleton-line-w75 { width: 75%; }
+    .link-card-skeleton-line-w50 { width: 50%; }
+    .link-card-skeleton-line-w35 { width: 35%; }
     .link-card-skeleton-line { height: 12px; border-radius: var(--radius-6); background: var(--border-color); animation: mynoteSkeletonPulse 1.4s ease-in-out infinite alternate; }
     /* 音乐输入/兜底胶囊（原版渲染器内联样式转类） */
     .editor-body .music-input-pill { padding: 12px 18px; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); color: var(--text-main); display: flex; align-items: center; gap: 10px; }
@@ -1976,7 +1979,7 @@ code.mn-kv-chip { display: inline-block; box-sizing: border-box; max-width: calc
 .editor-body .lkc-layout-overlay .lkc-title,
 .editor-body .lkc-layout-overlay .lkc-subtitle,
 .editor-body .lkc-layout-overlay .lkc-source { color: #fff; }
-.editor-body .lkc-tone-platform .lkc-source { color: var(--color-accent); }
+.editor-body .lkc-tone-platform .lkc-source { color: var(--color-accent-fg); }
 .editor-body .lkc-tone-dark .lkc-body { background: #1c1c1e; }
 .editor-body .lkc-tone-dark .lkc-title { color: #fff; }
 
