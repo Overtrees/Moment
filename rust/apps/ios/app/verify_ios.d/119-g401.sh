@@ -171,10 +171,13 @@ checks = {
   "mutation_index_red":
       "plugin_not_in_index" not in ptools.replace(
           "plugin_not_in_index", "allowed"),
-  "mutation_count_red":
+  "mutation_count_red":  # 改判血统（272相对化）：合成摘一工具名计数必变，不抄旧总数
       len(re.findall(r'"[a-z0-9_]+",',
           proto.split("toolNames: [String] = [")[1]
-          .split("]")[0])) != 62,
+          .split("]")[0].replace('"plugins_run",', "", 1)))
+      != len(re.findall(r'"[a-z0-9_]+",',
+          proto.split("toolNames: [String] = [")[1]
+          .split("]")[0])),
   "mutation_desc_red":
       "仅支持最近一篇" in (relay
           + "仅支持最近一篇"),

@@ -12,7 +12,8 @@ checks={
  "five_lang_store": all(langs[l].get("bridge.plugin_tab_store")==v and "bridge.plugin_tab_store_count" not in langs[l] for l,v in store.items()) and all("bridge.plugin_index_title" not in d for d in langs.values()),
  "no_old_name_userface": all(not any(o in str(v) for o in old) for d in langs.values() for v in d.values()),
  # 改判（2026-12-27 独立卡组定案）：指南认商店卡组/已安装卡组（产品面同词），旧「商店分组」为判据旧词、非指南漂移。
- "guide_store": "锤子菜单" in langs["zh-CN"].get("guide.s6c_body","") and "商店/已安装/开发者" in langs["zh-CN"].get("guide.s6c_body","") and "42" in langs["zh-CN"].get("guide.s6c_body",""),
+ # 改判血统（2026-12-31 六变体补齐索引47件+指南审计455）：件数认 index.json 实算派生，不抄字面。
+ "guide_store": "锤子菜单" in langs["zh-CN"].get("guide.s6c_body","") and "商店/已安装/开发者" in langs["zh-CN"].get("guide.s6c_body","") and str(len(__import__("json").load(open("../../../../bridge/plugins/index.json"))["plugins"])) in langs["zh-CN"].get("guide.s6c_body",""),
  "internal_index_kept": "bridge.plugin_tab_store" in open("MomentBridgePluginSettings.swift").read(),
 }
 print(",".join(k for k,v in checks.items() if not v))

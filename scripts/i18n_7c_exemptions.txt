@@ -21,7 +21,6 @@ ja-JP:bridge.uidrive_stop
 ja-JP:callout.important
 ja-JP:callout.warning
 ja-JP:diag.level_warn
-ja-JP:editor.saving
 ja-JP:group.month_of_year
 ja-JP:group.year
 ja-JP:guide.level_daily

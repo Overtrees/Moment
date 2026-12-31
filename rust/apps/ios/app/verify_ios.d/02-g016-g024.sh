@@ -1371,11 +1371,35 @@ CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 # 硬编清理 A 路：下限认面集派生（图文双形态/链接音乐四面逐面在位）。
 ha_r215s=$(printf '%s' "$IT" | partA ge - 'contentCard(radius: Radius.cardS)' 'if block.type == "imgTextCard"' '} else {')
 ha_r215l=$(printf '%s' "$CB" | partA ge - 'contentCard(radius: Radius.cardL)' 'private var errCard' 'private var skeleton' 'private var errorCard')
+# 改判血统（2026-12-31 cardLayout v2 几何单点）：三档派生迁 MomentCardStyleCore
+# CardLayoutGeometry（纯核心独立编译、不引 SwiftUI/Radius，字面为设计）；判据改相对
+# 对账——几何 s/m/缺省/rowCover 字面逐值恒等 MomentTokens Radius.mdImage/cardS/cardL
+# 实算值（令牌改值而几何未跟即红，负对照同强），ready 消费 cardRadius 不变。
+ha_r215geo=$(python3 - <<'PYEOF'
+import re
+tok = open("MomentTokens.swift", encoding="utf-8").read()
+geo = open("MomentCardStyleCore.swift", encoding="utf-8").read()
+def tv(name):
+    m = re.search(r"static let %s: CGFloat = ([0-9.]+)" % name, tok)
+    return float(m.group(1)) if m else None
+seg = geo[geo.find("var radius: CGFloat"):]
+seg = seg[:seg.find("var rowCoverRadius")]
+def gv(pat):
+    m = re.search(pat, seg)
+    return float(m.group(1)) if m else None
+ok = (gv(r'case "s": return ([0-9.]+)') == tv("mdImage")
+      and gv(r'case "m": return ([0-9.]+)') == tv("cardS")
+      and gv(r"default: return ([0-9.]+)") == tv("cardL")
+      and (lambda m: float(m.group(1)) if m else None)(
+          re.search(r"var rowCoverRadius: CGFloat \{ ([0-9.]+) \}", geo)) == tv("mdImage")
+      and None not in (tv("mdImage"), tv("cardS"), tv("cardL")))
+print(1 if ok else 0)
+PYEOF
+)
 if census @e IT "$IT" 'contentCard(radius: Radius.cardS)' ">=$ha_r215s" @e CB "$CB" \
    'contentCard(radius: Radius.cardL)' ">=$ha_r215l" 'contentCard(radius: cardRadius)' P \
-   'case "s": return Radius.mdImage' P 'case "m": return Radius.cardS' P \
-   'default: return Radius.cardL' P 'contentCard(radius: Radius.pill)' P @f "$SRC" \
-   'contentCard\(radius: (22|32|999)\)' AE @f "$BVIEWSALL" 'contentCard\(radius: (22|32|999)\)' AE && [ "$ha_r215s" -gt 1 ] && [ "$ha_r215l" -gt 1 ]; then
+   'contentCard(radius: Radius.pill)' P @f "$SRC" \
+   'contentCard\(radius: (22|32|999)\)' AE @f "$BVIEWSALL" 'contentCard\(radius: (22|32|999)\)' AE && [ "$ha_r215s" -gt 1 ] && [ "$ha_r215l" -gt 1 ] && [ "$ha_r215geo" = 1 ]; then
   ok "R21-5 图文/链接/音乐卡面全走 Radius 令牌（ready 认 cardRadius 派生单点）"
 else
   bad "R21-5 卡面仍有写死半径"

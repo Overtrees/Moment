@@ -36,7 +36,7 @@ num_keys = {
     # 改判：双栏口径认 6.1 寸机型（旧
     # 768/1100 宽度档文案已整替）。
     "guide.s4_body": ["6.1"],
-    "guide.s6c_body": ["42"],  # 线N改判：官方插件实数42
+    "guide.s6c_body": [str(len(json.load(open("../../../../bridge/plugins/index.json"))["plugins"]))],  # 改判血统（2026-12-31 六变体补齐）：官方插件件数认 index 实算派生五语对齐，不抄字面
     "guide.recycle_body": ["30"],
     "guide.queue_body": ["24", "50"],
 }

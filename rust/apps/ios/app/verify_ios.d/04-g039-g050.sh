@@ -727,7 +727,7 @@ import re, sys
 # 改判（2026-12-08 FailToast 整替徽章）：根宿主面 ErrBadgeOverlay hub 派生喂点 6（f9–f14 面板
 # 字号集）随面板退役，FailToastOverlay 喂点 2（f14 文字 / f19 图标），观察恰一不变。
 want = {
-    "ListView": 12, "FailToastOverlay": 2,
+    "ListView": 12, "FailToastOverlay": 3,  # 改判血统（2026-12-31 保存toast d281184d）：trailing 时间 f12 喂点新增，2→3，观察恰一不变
     "DiagView": 7, "DiagLogPage": 2,
     "CompactTitle": 1, "ChromeView": 1,
     "SectionHeader": 1, "SetRow": 2,

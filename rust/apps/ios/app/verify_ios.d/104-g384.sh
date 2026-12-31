@@ -41,9 +41,10 @@ def mode_keys(src, mode, nxt):
 def advanced_ok(src):
     seg = segment(src, 'key: "advanced", children: [',
                   '.init(key: "actionBar")')
+    # 改判血统（272相对化）：可折叠数认子段键数派生
     return keys(seg)[1:] == ["commands", "ai",
                              "triggers", "net"] \
-        and seg.count("collapsible: true") == 4 \
+        and seg.count("collapsible: true") == len(keys(seg)[1:]) \
         and re.findall(r'labelKey:\s*"([^"]+)"', seg) \
             == ["bridge.plugin_commands",
                 "bridge.plugin_ai_title",

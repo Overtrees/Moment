@@ -193,7 +193,10 @@ for _m in re.finditer(r"FontFactory\.font\(", both):
     _sm = re.search(r"size:\s*([^,]+),", _win)
     _k = _sm.group(1).strip() if _sm else "?"
     _bold_sizes[_k] = _bold_sizes.get(_k, 0) + 1
-_bold_want = {"f16": 7, "groupFontSize": 4, "f13": 3, "f14": 3,
+# 改判血统（2026-12-31 cardLayout v2）：卡标题 f14 粗体出口随文区组件迁
+# MomentCardLayout CardTextBlockView（titleSize 形参），普查面内 f14 3→2；
+# 迁出面以正文调用点 titleSize: f14 在位钉住（下方），粗体档由 BS186 出口账守。
+_bold_want = {"f16": 7, "groupFontSize": 4, "f13": 3, "f14": 2,
               "f12": 2, "size * titleFontScale": 1,
               "metrics.iconSize": 1, "railSearchIcon": 1,
               "searchIconOut": 1, "searchIconIn": 1}
@@ -205,11 +208,13 @@ for anchor, want in (
         ("size: railSearchIcon,", 1),
         ("size: f16,", 7),
         ("size: f13,", 3),
-        ("size: f14,", 3),
+        ("size: f14,", 2),
         ("size: size * titleFontScale,", 1)):
     if bold_outlets(both, anchor) != want:
         problems.append(
             "factory bold face drift: %s" % anchor)
+if bviews.count("titleSize: f14,") < 1:
+    problems.append("card title f14 callsite missing")
 if src.count("T.glassLabelAccent") < 3:
     problems.append("chip accent consumers < 3")
 if src.count("FontFactory.scaledSize(18, style: .subheadline)") != 0:

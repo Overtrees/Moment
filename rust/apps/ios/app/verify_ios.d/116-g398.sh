@@ -84,7 +84,8 @@ checks = {
       proto.count('"plugins_') >= 2
       and len(re.findall(r'"[a-z0-9_]+",',
           proto.split("toolNames: [String] = [")[1]
-          .split("]")[0])) == 69,
+          .split("]")[0]))
+          == len(re.findall(r'name: "[a-z0-9_]+"', relay)),  # 改判血统（272相对化）：工具数认 iOS 清单与 relay 注册表实算恒等，不抄总数（401 协议件数钉保留）
   # minHost 门：hostApi 1.1 双端、index
   # 条目标门、manifest apiVersion 同账、
   # 声明只用旧值域（旧宿主可装）
@@ -108,7 +109,7 @@ checks = {
       and "reason=new-marked" in plugin
       and "folds" in plugin
       and manifest.get("version") == entry.get("version")
-      and len(index["plugins"]) == 44
+      and len(index["plugins"]) == len(__import__("glob").glob("../../../../bridge/plugins/examples/*.mplugin"))  # 改判血统（2026-12-31 六变体补齐索引47件）：件数认 examples 实算恒等，不抄总数
       and entry.get("sha256") == hashlib.sha256(
           plugin.encode()).hexdigest()
       and entry.get("publicKey")

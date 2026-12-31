@@ -147,7 +147,10 @@ def audit(t):
     if "selLoc + selLen" not in mct \
             or "intentLoc + intentLen == markedLen" not in mct:
         bad.append("compose-range-sel")
-    if "selLen == 0,\n              selLoc >= markedStart" in cp:
+    # 改判血统（2026-12-31 锁449）：折叠门负对照收窄至 markedCaretTarget 段内
+    # ——growthLagTarget 合法折叠判据（selLen==0+区间内）同字面入文件，全文件
+    # 子串误伤；区间形整替判据本体（markedCaretTarget 不认折叠门）不变。
+    if "selLen == 0," in mct:
         bad.append("compose-collapsed-gate")
     # 钳制不入组字输入面
     if "func stripClampStyle" not in cp:

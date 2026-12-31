@@ -25,6 +25,9 @@ styles = code("MomentExportStyles.swift")
 pdf = code("MomentExportPdfDrawMedia.swift")
 probe = code("MomentBridgeExportProbe.swift")
 web = code("../../web/src/editor/export.rs")
+# 改判血统（2026-12-31 锁452 生效单源）：Web 存储面迁 card_layout_hosts
+# 单点（INSTALLED_KEY），导出只经 effective_declaration 供数；判据改指两面。
+web_hosts = code("../../web/src/card_layout_hosts.rs")
 
 def judge(core, html, blocks, styles, pdf, web):
     return {
@@ -58,7 +61,8 @@ def judge(core, html, blocks, styles, pdf, web):
           and "isOverlay" in pdf and "isRow" in pdf,
       # Web 供数认 LS 账 + styled + CSS 拼接
       "web_export":
-          "moment_web_plugins_v1" in web
+          "moment_web_plugins_v1" in web_hosts
+          and "effective_declaration" in web
           and "export_link_card_html_styled" in web
           and "EXPORT_CARD_LAYOUT_CSS" in web,
       # FFI 三函在位

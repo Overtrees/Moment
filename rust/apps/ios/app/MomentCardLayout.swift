@@ -109,7 +109,7 @@ struct CardSourceBadgeView: View {
                 Image(systemName: icon)
                     .font(FontFactory.font(
                         size: iconSize,
-                        weight: .semibold))
+                        weight: .bold))
                     .frame(width: 14, height: 14)
                     .accessibilityHidden(true)
             }
@@ -123,12 +123,12 @@ struct CardSourceBadgeView: View {
             Text(text)
                 .font(FontFactory.font(
                     size: textSize,
-                    weight: .semibold))
+                    weight: .bold))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(height: 14)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(T.onAccent)
         .padding(.horizontal,
                  geometry.badgePadH(style: style))
         .padding(.vertical,
