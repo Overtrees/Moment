@@ -5438,21 +5438,35 @@
       banner.setAttribute("role", "status");
       banner.setAttribute("data-moment-safety",
         "uidrive-banner");
-      banner.style.cssText = "position:fixed;top:8px;"
+      // 横幅收敛全局浮层令牌（同 .multi-bar 玻璃
+      // overlay 族），不自持底色/圆角/阴影数值。
+      banner.style.cssText = "position:fixed;"
+        + "top:calc(env(safe-area-inset-top) + 8px);"
         + "left:50%;transform:translateX(-50%);"
-        + "z-index:9000;display:flex;gap:12px;"
-        + "align-items:center;padding:10px 14px;"
-        + "border-radius:12px;max-width:92vw;"
-        + "background:var(--primary-bg,#fff);"
-        + "color:var(--text-main,#111);"
-        + "box-shadow:0 4px 24px rgba(0,0,0,.25);"
-        + "font-size:13px;font-weight:600";
+        + "z-index:var(--z-top);display:flex;gap:12px;"
+        + "align-items:center;padding:14px 16px;"
+        + "border-radius:var(--radius-28);max-width:92vw;"
+        + "background:var(--glass-overlay-bg);"
+        + "backdrop-filter:var(--glass-overlay-filter);"
+        + "-webkit-backdrop-filter:"
+        + "var(--glass-overlay-filter);"
+        + "border:.5px solid var(--glass-overlay-border);"
+        + "color:var(--text-main);"
+        + "box-shadow:var(--glass-shadow);"
+        + "font-size:var(--font-13);"
+        + "font-weight:var(--font-weight-bold)";
       const label = document.createElement("span");
       label.textContent = text;
       const stop = document.createElement("button");
       stop.type = "button";
       stop.textContent = hooks.uiStopText || "Stop";
       stop.setAttribute("data-act", "uidrive-stop");
+      stop.style.cssText = "font:inherit;cursor:pointer;"
+        + "min-height:44px;padding:6px 14px;"
+        + "border-radius:var(--radius-999);"
+        + "background:var(--glass-control-bg);"
+        + "border:.5px solid var(--glass-control-border);"
+        + "color:var(--color-danger-fg)";
       stop.onclick = () => {
         uiStopped = true;
         label.textContent = text;

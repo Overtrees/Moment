@@ -140,18 +140,18 @@
     font-family: inherit;
 }
 .backup-btn.primary {
-    background: rgba(0,122,255,0.86);
+    background: color-mix(in srgb, var(--color-accent) 86%, transparent);
     color: var(--color-white);
-    border-color: rgba(255,255,255,0.24);
+    border-color: color-mix(in srgb, var(--color-white) 24%, transparent);
 }
 .backup-btn.secondary {
     background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter);
     color: var(--text-main);
 }
 .backup-btn.danger {
-    background: rgba(255,69,58,0.14);
+    background: color-mix(in srgb, var(--color-danger) 14%, transparent);
     color: var(--color-danger-fg);
-    border-color: rgba(255,69,58,0.18);
+    border-color: color-mix(in srgb, var(--color-danger) 18%, transparent);
 }
 .backup-btn:focus-visible {
     outline: 3px solid var(--glass-focus-ring);
@@ -202,7 +202,7 @@
    持自然尺寸不放大，不变形、不裁切；img 由内容区
    flex 居中（上下留白均分）。适配后整图首屏完整可
    见、页面不再需要滚动。 */
-.img-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.img-page { background: var(--mn-root-bg, var(--primary-bg)); display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 /* 缩放查看（feat_web_image_page_zoom，2026-11-30；
    用户 2026-11-26 裁定含 Web 落地）：内容盒 touch-
    action:none 掐断浏览器自身捏合缩放/滚动与兼容
@@ -228,7 +228,7 @@
 .seg-row { display: flex; gap: 6px; flex-shrink: 0; }
 /* 界面视觉二级页（条12）：页根/静态标题类化（不增
    内联样式普查），文字大小三档钮字号按档位呈现。 */
-.page-root { background: var(--primary-bg); min-height: 100vh; }
+.page-root { background: var(--mn-root-bg, var(--primary-bg)); min-height: 100vh; min-height: 100dvh; }
 .page-title-static { visibility: visible; opacity: 1; pointer-events: none; }
 .seg-btn.seg-font-s { font-size: 0.8125rem; }
 .seg-btn.seg-font-m { font-size: 0.9375rem; }
@@ -348,10 +348,10 @@
    （fixed 浮置、glass-control 面、46 槽高），横内距
    16、字 14 粗体；行卡沿 .backup-card 呈现，行内布局
    与设置行同构（item-left/item-title/item-meta）。 */
-.recycle-page { background: var(--primary-bg); min-height: 100vh; }
+.recycle-page { background: var(--mn-root-bg, var(--primary-bg)); min-height: 100vh; min-height: 100dvh; }
 /* 指南页（Web 四组+搜索）：图标无框分类色，
    与 iOS 同体系；无内联样式。 */
-.guide-page { background: var(--primary-bg); min-height: 100vh; }
+.guide-page { background: var(--mn-root-bg, var(--primary-bg)); min-height: 100vh; min-height: 100dvh; }
 .guide-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
 .guide-search { padding: 4px 0 8px; position: relative; }
 /* 字号恒 16：小于 16 时 iOS Safari 聚焦自动缩放
@@ -493,7 +493,7 @@
    fade、说明文字色 --text-secondary。日志卡（.diag-
    body）圆角与设置页数据分组卡（.backup-card）对齐
    同值同源：同走 --radius-28（用户口径）。 */
-.diag-page { background: var(--primary-bg); min-height: 100vh; }
+.diag-page { background: var(--mn-root-bg, var(--primary-bg)); min-height: 100vh; min-height: 100dvh; }
 .diag-note { padding: 0 16px 12px; color: var(--text-secondary); font-size: var(--font-11); line-height: 1.45; }
 /* 自动删除开关：视觉沿用编辑器开关轨道（42x26），命中
    区按全应用 P-U5 口径以 ::after 上下外扩至 40px（视觉
@@ -547,7 +547,7 @@
 .diag-body.is-empty { text-align: center; }
 /* 日志视窗页：根层与 .img-page 同形（flex 列 + 100dvh
    定高），终端卡撑满页头以下可用区滚动。 */
-.diag-log-page { background: var(--primary-bg); display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.diag-log-page { background: var(--mn-root-bg, var(--primary-bg)); display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .diag-log-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .diag-fill { flex: 1; max-height: none; }
 .diag-export-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 7px); z-index: var(--z-scrim); width: var(--chrome-fab); height: var(--chrome-fab); padding: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-main); cursor: pointer; touch-action: manipulation; transition: transform var(--motion-fade) ease; }

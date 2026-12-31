@@ -782,7 +782,7 @@
       }
     };
     const catDot = (cat) => ({
-      ops: "var(--color-accent-fg)",
+      ops: "var(--icon-data)",
       diag: "var(--icon-diag)",
       create: "var(--icon-create)",
       connector: "var(--icon-connect)",
@@ -873,17 +873,22 @@
       "photo": "image",
       "rectangle.expand.vertical": "columns",
     };
-    const pluginIconHtml = (icon) => {
+    // 裸图标（同 iOS pluginBadge）：38 槽保对齐、
+    // 字形 24 分类语义色直显，无正方形包裹/实底/
+    // 白字；详情档字形 28、槽 44（iOS pluginDetail
+    // 槽 56 被头部 frame 44 收窄同值）。
+    const pluginIconHtml = (icon, detail) => {
       const glyph = PLUGIN_SYMBOL_GLYPH[
         icon && icon.symbol] || "puzzle";
       const d = PLUGIN_GLYPHS[glyph];
       const paths = d.split("|").map((seg) =>
         `<path d="${seg}"/>`).join("");
-      return `<span class="mn-plugin-icon"
-        aria-hidden="true" style="background:${
+      return `<span class="mn-plugin-icon${
+          detail ? " mn-plugin-icon-detail" : ""}"
+        aria-hidden="true" style="color:${
           catDot(icon && icon.tint)}">`
         + `<svg viewBox="0 0 24 24" fill="none"`
-        + ` stroke="currentColor" stroke-width="2"`
+        + ` stroke="currentColor" stroke-width="2.2"`
         + ` stroke-linecap="round"`
         + ` stroke-linejoin="round">${paths}</svg></span>`;
     };
@@ -984,9 +989,11 @@
     // 子页族整页：根认 --primary-bg、内容
     // 限宽认 --subpage-cap、页眉玻璃控件档、
     // 卡认 glass-content 令牌单源。
-    root.style.cssText = "position:fixed;inset:0;z-index:7000;"
-      + "background:var(--primary-bg);"
-      + "overflow:auto;-webkit-overflow-scrolling:touch";
+    root.style.cssText = "position:fixed;inset:0;"
+      + "z-index:var(--z-plugin-panel);"
+      + "background:var(--mn-root-bg,var(--primary-bg));"
+      + "overflow:auto;-webkit-overflow-scrolling:touch;"
+      + "overscroll-behavior:contain";
     root.innerHTML = `<style>
       #mn-plugin-panel button{font:inherit;color:inherit;
         background:var(--glass-control-bg);
@@ -996,16 +1003,23 @@
           var(--glass-control-border));
         border-radius:999px;padding:6px 14px;cursor:pointer;
         min-height:44px;font-weight:600}
+      /* 页眉三栏弹性（2026-12-31 真机根治）：
+         旧 46px 固定右列把锤子钮「商店」挤成
+         竖排换行。左右 minmax(0,1fr) 均分余宽、
+         标题恒居中，右钮胶囊按内容宽单行。 */
       #mn-plugin-panel .mn-chrome{display:grid;
-        grid-template-columns:46px 1fr 46px;align-items:center;
+        grid-template-columns:minmax(0,1fr) auto
+          minmax(0,1fr);align-items:center;column-gap:10px;
         position:sticky;z-index:var(--z-sticky,2000);
         top:calc(env(safe-area-inset-top,0px) + 14px);
         margin-bottom:var(--set-gap)}
       #mn-plugin-panel .mn-chrome-btn{width:46px;height:46px;
-        border-radius:50%;padding:0;display:flex;
-        align-items:center;justify-content:center}
+        border-radius:50%;padding:0;display:flex;flex:none;
+        align-items:center;justify-content:center;
+        justify-self:start}
       #mn-plugin-panel .mn-title-capsule{justify-self:center;
         min-height:46px;display:flex;align-items:center;
+        max-width:100%;overflow:hidden;text-overflow:ellipsis;
         padding:0 20px;border-radius:999px;
         background:var(--glass-control-bg);
         backdrop-filter:var(--glass-control-filter);
@@ -1094,16 +1108,37 @@
       #mn-plugin-panel .mn-enable{display:inline-flex;
         align-items:center;gap:6px;min-height:44px;
         min-width:44px;cursor:pointer;font-size:13px}
-      #mn-plugin-panel .mn-enable input{width:20px;height:20px}
       #mn-plugin-panel .mn-plugin-icon{width:38px;height:38px;
-        border-radius:11px;flex:none;display:flex;
-        align-items:center;justify-content:center;color:var(--color-white)}
-      #mn-plugin-panel .mn-plugin-icon svg{width:22px;height:22px}
+        flex:none;display:flex;background:none;border:0;
+        align-items:center;justify-content:center}
+      #mn-plugin-panel .mn-plugin-icon svg{width:24px;height:24px}
+      #mn-plugin-panel .mn-plugin-icon-detail{width:44px;height:44px}
+      #mn-plugin-panel .mn-plugin-icon-detail svg{width:28px;height:28px}
       #mn-plugin-panel .mn-manual-note{color:var(--icon-create);
         font-size:12px;margin-top:2px}
       #mn-plugin-panel .mn-hammer{gap:6px;width:auto;
+        min-width:46px;white-space:nowrap;justify-self:end;
         border-radius:999px;padding:0 14px;font-size:13px;
         font-weight:700}
+      #mn-plugin-panel [data-role=chrome-spacer]{
+        width:46px;height:46px;justify-self:end}
+      /* 商店筛选行与刷新圆钮同高对齐（旧筛选卡
+         72 高对圆钮 50 错位）：筛选卡纵内距收
+         至钮高 44+上下 3=50，行距认 --set-gap。 */
+      #mn-plugin-panel .mn-store-filter-row{display:flex;
+        gap:12px;align-items:flex-start;
+        margin-bottom:var(--set-gap)}
+      #mn-plugin-panel .mn-store-filter{flex:1;min-width:0}
+      #mn-plugin-panel .mn-store-filter>.mn-card{
+        margin-bottom:0;padding-top:3px;padding-bottom:3px}
+      #mn-plugin-panel .mn-store-refresh{width:50px;
+        height:50px;flex:none;align-self:flex-start;
+        border-radius:50%;background:var(--glass-content-bg);
+        color:var(--text-main);
+        border:.5px solid var(--glass-content-border);
+        backdrop-filter:var(--glass-content-filter);
+        -webkit-backdrop-filter:var(--glass-content-filter);
+        padding:0;font-size:17px;line-height:1}
       #mn-plugin-panel .mn-menu-item{display:flex;width:100%;
         align-items:center;justify-content:space-between;
         gap:10px;min-height:44px}
@@ -1122,7 +1157,7 @@
       #mn-plugin-panel .mn-list-desc{font-size:13px;color:var(--glass-label-color)}
       #mn-plugin-panel .mn-list-meta{font-size:12px;color:var(--glass-label-color)}
       #mn-plugin-panel .mn-list-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-      #mn-plugin-panel .mn-home-row{width:100%;text-align:left;background:none;border:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;min-height:44px;color:inherit;font:inherit;cursor:pointer;padding:14px 0;display:flex;align-items:center;gap:10px}
+      #mn-plugin-panel .mn-home-row{width:100%;text-align:left;background:none;border:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;min-height:44px;color:inherit;font:inherit;cursor:pointer;padding:14px 0;display:flex;align-items:center;gap:12px}
       #mn-plugin-panel .mn-home-row.divided{border-top:.5px solid var(--border-color)}
       #mn-plugin-panel .mn-home-icon{flex:none;width:28px;display:flex;justify-content:center}
       #mn-plugin-panel .mn-home-title{font-size:16px}
@@ -1145,16 +1180,19 @@
       #mn-plugin-panel .mn-ceiling{opacity:.65;font-size:12px;margin-top:4px}
       #mn-plugin-panel .mn-decl-line{padding:8px 0;border-top:.5px solid var(--border-color);font-size:12px;opacity:.75}
       #mn-plugin-panel .mn-decl-line.warn{color:var(--color-warning-fg);opacity:1}
-      .mn-toast{display:none;position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:9002;max-width:560px;margin-inline:auto;padding:12px 16px;border-radius:var(--radius-28,28px);background:var(--glass-overlay-bg);backdrop-filter:var(--glass-overlay-filter);-webkit-backdrop-filter:var(--glass-overlay-filter);border:.5px solid var(--glass-overlay-border);color:var(--text-main);font-size:14px;line-height:1.45;white-space:pre-line;max-height:40dvh;overflow:auto;box-shadow:0 12px 32px var(--glass-shadow-color)}
-      .mn-confirm-sheet{width:min(560px,100%);box-sizing:border-box;background:var(--glass-overlay-bg);backdrop-filter:var(--glass-overlay-filter);-webkit-backdrop-filter:var(--glass-overlay-filter);border:.5px solid var(--glass-overlay-border);border-radius:var(--radius-28,28px);padding:18px;color:var(--text-main);max-height:80dvh;overflow:auto}
-      .mn-confirm-title{font-weight:700;font-size:17px;text-align:center}
-      .mn-confirm-body{margin-top:10px;font-size:14px;line-height:1.55;color:var(--text-secondary);white-space:pre-line}
-      .mn-confirm-actions{margin-top:16px;display:flex;flex-direction:column;gap:10px}
-      .mn-confirm-btn{min-height:46px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
-      .mn-confirm-btn.danger{background:var(--color-danger);color:var(--color-white);border:0}
-      .mn-confirm-btn.danger-outline{background:color-mix(in srgb,var(--color-danger) 12%,transparent);color:var(--color-danger-fg);border:.5px solid var(--color-danger-fg)}
-      .mn-confirm-btn.primary{background:var(--color-accent);color:var(--color-white);border:0}
-      .mn-confirm-btn.cancel{font-weight:600;background:var(--glass-control-bg);color:var(--text-main);border:.5px solid var(--glass-control-border)}
+      /* 弹窗收敛全局组件单源：toast 复用
+         .backup-toast（base.css）、确认复用
+         .backup-modal-scrim/.backup-modal/
+         .backup-btn 族（panels.css），此处只留
+         差异修饰（层级抬 --z-top 越插件根层、
+         多行文左对齐），不自持玻璃/圆角/字号/
+         阴影/限宽数值族。 */
+      .mn-toast{display:none;z-index:var(--z-top);
+        white-space:pre-line;max-height:40dvh;
+        overflow:auto;pointer-events:auto}
+      .mn-confirm-scrim{z-index:var(--z-top)}
+      .mn-confirm-body{white-space:pre-line;
+        text-align:left;font-size:var(--font-14)}
       #mn-plugin-panel .mn-dim{color:var(--glass-label-color)}
       #mn-plugin-panel .mn-seg{display:inline-flex;gap:2px;background:var(--fill-hover);border-radius:999px;padding:2px}
       #mn-plugin-panel .mn-seg-btn{border:0;padding:5px 12px;background:none}
@@ -1178,7 +1216,6 @@
       #mn-plugin-panel .mn-perm-row.divided{border-top:.5px solid var(--border-color)}
       #mn-plugin-panel .mn-perm-tools{color:var(--glass-label-color);margin-top:4px;padding-left:50px}
       #mn-plugin-panel .mn-cap-slot{position:relative;flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center}
-      #mn-plugin-panel input[type=checkbox]{accent-color:var(--color-switch-on)}
       #mn-plugin-panel input[type=url],
       #mn-plugin-panel input[type=text],
       #mn-plugin-panel input[type=password],
@@ -1190,25 +1227,11 @@
           var(--glass-control-border));
         border-radius:12px;padding:8px 12px;min-height:44px;
         box-sizing:border-box}
-      /* 配置骨架 switch 控件（layout 声明才
-         挂 data-config-control，无 layout 的
-         boolean 勾选框形态不变） */
-      #mn-plugin-panel input[data-config-control=switch]{
-        appearance:none;-webkit-appearance:none;
-        width:44px;height:26px;border-radius:999px;
-        background:var(--glass-control-border);
-        position:relative;cursor:pointer;flex:none;
-        transition:background .2s ease}
-      #mn-plugin-panel input[data-config-control=switch]::before{
-        content:"";position:absolute;top:2px;left:2px;
-        width:22px;height:22px;border-radius:50%;
-        background:var(--color-white);transition:left .2s ease}
-      #mn-plugin-panel input[data-config-control=switch]:checked{
-        background:var(--color-switch-on)}
-      #mn-plugin-panel input[data-config-control=switch]:checked::before{
-        left:20px}
+      /* 开关认全局 input.mn-switch 组件
+         （base.css 同 editor toggle 令牌族），
+         本面不自持开关样式。 */
       /* pair 并排两格均分，输入可收缩不溢出 */
-      #mn-plugin-panel [data-config-pair] input,
+      #mn-plugin-panel [data-config-pair] input:not(.mn-switch),
       #mn-plugin-panel [data-config-pair] textarea{
         min-width:0 !important;width:100%;
         box-sizing:border-box}
@@ -1224,7 +1247,7 @@
       #mn-plugin-panel .mn-sheet{
         container-type:inline-size;
         width:min(var(--subpage-cap,720px),100%);
-        margin-inline:auto;min-height:100dvh;
+        margin-inline:auto;min-height:100%;
         box-sizing:border-box;
         padding:calc(env(safe-area-inset-top,0px) + 14px)
           calc(var(--page-padding-x,20px)
@@ -1255,7 +1278,7 @@
       #mn-plugin-panel .mn-entry-grid{
         display:grid;gap:0;align-items:start}
       #mn-plugin-panel .mn-entry-grid>.mn-card{
-        margin-bottom:12px}
+        margin-bottom:var(--set-gap)}
       @container (min-width:432px){
         #mn-plugin-panel .mn-detail-cols{
           grid-template-columns:1fr 1fr;
@@ -1352,6 +1375,9 @@
           padding-right:calc(max(var(--page-padding-x,20px),
             var(--rail-body-right,70px) - max(0px,
             (var(--axis-w,100vw) - var(--subpage-cap,720px))/2)))}
+        #mn-plugin-panel .mn-sheet{
+          padding-bottom:calc(var(--landscape-bottom-pad,32px)
+            + env(safe-area-inset-bottom,0px))}
         #mn-plugin-panel .mn-chrome{margin-bottom:var(--set-gap)}}
       /* 手机横屏形态细分（批三）：432 容器阈值
          在 667 横（内容 527）硬上双列致条目/
@@ -1405,14 +1431,16 @@
         <span data-role="chrome-spacer"></span>
         <div data-role="plugin-page-panel" role="menu"
           style="display:none;position:absolute;right:0;top:48px;
-          z-index:5;min-width:168px;padding:6px;
-          background:var(--primary-bg,var(--color-white));
-          border:.5px solid var(--glass-control-border);
-          border-radius:16px;
-          box-shadow:0 12px 32px var(--glass-shadow-color)"></div></div>
+          z-index:var(--z-popover);min-width:168px;padding:6px;
+          background:var(--glass-overlay-bg);
+          backdrop-filter:var(--glass-overlay-filter);
+          -webkit-backdrop-filter:var(--glass-overlay-filter);
+          border:.5px solid var(--glass-overlay-border);
+          border-radius:var(--radius-22);
+          box-shadow:var(--glass-shadow)"></div></div>
       <div data-role="body">
         ${esc(t.loading)}</div></div>
-      <div data-role="toast" role="status" class="mn-toast"></div>`;
+      <div data-role="toast" role="status" class="backup-toast mn-toast"></div>`;
     document.body.appendChild(root);
     const bodyEl = root.querySelector("[data-role=body]");
     const toastEl = root.querySelector("[data-role=toast]");
@@ -1570,27 +1598,26 @@
           "moment.safety.confirm");
         scrim.setAttribute("data-moment-safety",
           "confirm");
-        scrim.style.cssText = "position:fixed;inset:0;"
-          + "z-index:9003;background:rgba(0,0,0,.22);"
-          + "display:flex;align-items:flex-end;"
-          + "justify-content:center;padding:16px;"
-          + "padding-bottom:calc(env(safe-area-inset-bottom)"
-          + " + 16px);box-sizing:border-box";
-        const tone = o.tone || "primary";
+        scrim.className = "backup-modal-scrim"
+          + " mn-confirm-scrim";
+        const tone = { primary: "primary",
+          danger: "danger-solid",
+          "danger-outline": "danger" }[o.tone]
+          || "primary";
         const lines = Array.isArray(o.body)
           ? o.body : [o.body || ""];
         scrim.innerHTML = `<div role="alertdialog"
           aria-modal="true" aria-label="${esc(o.title)}"
-          class="mn-confirm-sheet">
-          <div class="mn-confirm-title">${esc(o.title)}</div>
-          <div class="mn-confirm-body">${lines.map(
+          class="backup-modal">
+          <div class="backup-modal-title">${esc(o.title)}</div>
+          <div class="backup-modal-msg mn-confirm-body">${lines.map(
               (l) => esc(l)).join("\n")}</div>
-          <div class="mn-confirm-actions">
+          <div class="backup-modal-actions">
             <button type="button" data-confirm-ok
-              class="mn-confirm-btn ${tone}">${esc(o.confirmLabel
+              class="backup-btn ${tone}">${esc(o.confirmLabel
                 || t.confirmAction)}</button>
             <button type="button" data-confirm-cancel
-              class="mn-confirm-btn cancel">
+              class="backup-btn secondary">
               ${esc(o.cancelLabel || t.cancel)}</button>
           </div></div>`;
         document.body.appendChild(scrim);
@@ -2375,10 +2402,18 @@
       }
       return { memos, forward, notes, receipts };
     }
-    const card = (inner, attrs, styleExtra) =>
-      `<div class="mn-card" ${attrs || ""}`
-      + (styleExtra ? ` style="${styleExtra}"` : "")
-      + `>${inner}</div>`;
+    // attrs 携 class 时并入 mn-card 同一属性
+    // （旧重复 class 属性后者被浏览器丢弃，
+    // mn-cap-in 等附加类恒失效）。
+    const card = (inner, attrs, styleExtra) => {
+      const extra = /class="([^"]*)"/.exec(attrs || "");
+      const rest = (attrs || "").replace(
+        /class="[^"]*"/, "");
+      return `<div class="mn-card`
+        + (extra ? " " + extra[1] : "") + `" ${rest}`
+        + (styleExtra ? ` style="${styleExtra}"` : "")
+        + `>${inner}</div>`;
+    };
     const note = (s) =>
       `<div class="mn-note-sm">${esc(s)}</div>`;
     const head = (s) =>
@@ -2548,7 +2583,7 @@
                 + `${esc(t.configClear)}</button>`
               : "");
         } else if (s.type === "boolean") {
-          control = `<input type="checkbox"
+          control = `<input type="checkbox" class="mn-switch" role="switch"
             data-config-key="${esc(s.key)}"
             data-config-type="boolean"${meta}
             ${controlKind === "switch"
@@ -3788,7 +3823,7 @@
       const rows = decl.modes.map((mode) =>
         `<label style="display:flex;gap:8px;
           align-items:center;margin-top:6px">
-          <input type="checkbox"
+          <input type="checkbox" class="mn-switch" role="switch"
             data-ai-mode="${esc(m.id)}:${esc(mode)}"
             data-safety="moment.safety.ai-grant"
             ${effective.includes(mode)
@@ -3869,7 +3904,7 @@
             ct.title))}</div>` + rows
         + `<label style="display:flex;gap:8px;
             align-items:center;margin-top:8px">
-            <input type="checkbox"
+            <input type="checkbox" class="mn-switch" role="switch"
               data-command-grant="${esc(m.id)}"
               ${grant.commands ? "checked" : ""}>
             <span>${esc(ct.grant)}</span></label>`
@@ -3932,7 +3967,7 @@
         <div class="mn-dim70">${esc(tt.note)}</div>
         <label style="display:flex;gap:8px;
           align-items:center;margin-top:6px">
-          <input type="checkbox"
+          <input type="checkbox" class="mn-switch" role="switch"
             data-trigger-grant="${esc(m.id)}"
             data-safety="moment.safety.config"
             ${grant.granted ? "checked" : ""}>
@@ -3961,7 +3996,7 @@
         return `<label style="display:flex;gap:8px;
             align-items:flex-start;margin-top:6px;
             ${grant.net ? "" : "opacity:.55"}">
-          <input type="checkbox"
+          <input type="checkbox" class="mn-switch" role="switch"
             data-net-entry-plugin="${esc(m.id)}"
             data-net-entry-key="${esc(key)}"
             data-safety="moment.safety.net-grant"
@@ -3986,7 +4021,7 @@
         <div class="mn-dim70">${esc(nt.note)}</div>
         <label style="display:flex;gap:8px;
             align-items:center;margin-top:6px">
-          <input type="checkbox"
+          <input type="checkbox" class="mn-switch" role="switch"
             data-net-grant="${esc(m.id)}"
             data-safety="moment.safety.net-grant"
             ${grant.net ? "checked" : ""}>
@@ -4197,7 +4232,7 @@
       const ic = HOME_ICONS[icon];
       const iconHtml = ic
         ? `<span class="mn-home-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24"
+            <svg viewBox="0 0 24 24" width="17" height="17"
             fill="none" stroke="${ic[0]}" stroke-width="1.8"
             stroke-linecap="round" stroke-linejoin="round">`
           + ic[1].split("|").map((d) =>
@@ -4310,9 +4345,9 @@
                 aria-label="${esc(t[layer])}，${esc(granted
                   ? t.granted : t.notGranted)}"
                 style="display:flex;align-items:center;gap:10px;
-                min-height:64px;box-sizing:border-box;
+                min-height:56px;box-sizing:border-box;
                 padding:12px;
-                text-align:left;border-radius:16px;border:0;
+                text-align:left;border-radius:12px;border:0;
                 font:inherit;
                 color:${granted
                   ? "inherit" : "var(--text-secondary)"};
@@ -4480,7 +4515,7 @@
                     t.unsigned + " {count}").replace(
                       "{count}", unsignedN))
                 : ""))}</span>
-            <input type="checkbox" data-act="dev-mode"
+            <input type="checkbox" class="mn-switch" role="switch" data-act="dev-mode"
               data-safety="moment.safety.config"
               aria-label="${esc(t.devMode)}"
               ${devMode ? "checked" : ""}>
@@ -4492,7 +4527,7 @@
             <span class="mn-grow"><strong>${esc(lt(
               "bridge.plugin_share", t.shareMode))}</strong>
             ${note(shareOn() ? t.enabled : t.disabled)}</span>
-            <input type="checkbox" data-act="share-mode"
+            <input type="checkbox" class="mn-switch" role="switch" data-act="share-mode"
               data-safety="moment.safety.config"
               aria-label="${esc(t.shareMode)}"
               ${shareOn() ? "checked" : ""}>
@@ -4565,7 +4600,7 @@
               + (enabled ? t.enabled : t.disabled)
               + (m.signature ? "" : " · " + t.unsigned),
             `<label class="mn-enable">
-               <input type="checkbox" data-enable="${esc(id)}"
+               <input type="checkbox" class="mn-switch" role="switch" data-enable="${esc(id)}"
                  ${enabled ? "checked" : ""}>
                ${esc(enabled ? t.enabled : t.disabled)}</label>
              ${up ? `<button data-update="${esc(id)}"
@@ -5360,7 +5395,7 @@
       const up = rec ? updates[id] : null;
       const headActions = rec
         ? `<label class="mn-enable">
-             <input type="checkbox" data-enable="${esc(id)}"
+             <input type="checkbox" class="mn-switch" role="switch" data-enable="${esc(id)}"
                ${enabled ? "checked" : ""}>
              ${esc(enabled ? t.enabled : t.disabled)}</label>
            ${up ? `<button data-update="${esc(id)}"
@@ -5377,7 +5412,7 @@
         + card(`<div data-role="detail-head-actions" `
           + `class="mn-detail-head">`
           + pluginIconHtml((disp && disp.icon)
-              || m.icon)
+              || m.icon, true)
           + `<div class="mn-head-actions">`
           + `${headActions}</div></div>`)
         + detailHtml(m, desc, rec ? id : null)
@@ -5430,7 +5465,7 @@
           "moment.safety.share");
         mark.setAttribute("aria-hidden", "true");
         mark.style.cssText = "position:fixed;inset:0;"
-          + "z-index:9001;background:transparent";
+          + "z-index:var(--z-top);background:transparent";
         document.body.appendChild(mark);
         try { return await shareFn(payload); }
         finally { mark.remove(); }
@@ -5469,7 +5504,7 @@
             "moment.safety.net-confirm");
           mark.setAttribute("aria-hidden", "true");
           mark.style.cssText = "position:fixed;inset:0;"
-            + "z-index:9001;background:transparent";
+            + "z-index:var(--z-top);background:transparent";
           document.body.appendChild(mark);
           try {
             const lines = [
@@ -5830,10 +5865,9 @@
       // 圆钮直径对齐筛选行高、间距 12，面认
       // 筛选卡同档玻璃合成（--glass-content
       // -bg/filter，实色 card-bg 提亮退役）。
-      const filterCard = `<div style="display:flex;
-          gap:12px;align-items:stretch">
-        <div data-role="store-filter" style="flex:1;
-          min-width:0">`
+      const filterCard = `<div class="mn-store-filter-row">
+        <div data-role="store-filter"
+          class="mn-store-filter">`
         + card(`<button data-act="filter-toggle"
             aria-expanded="${categoryOpen}"
             style="display:flex;width:100%;gap:10px;
@@ -5875,22 +5909,12 @@
                     countLabel(catCount(cat)))}</span>
                 </button>`).join("")
               + `</div>`
-            : ""), "", "margin-bottom:0")
+            : ""))
         + `</div>
         <button data-act="refresh-store"
+          class="mn-store-refresh"
           aria-label="${esc(t.refresh)}"
-          ${storeRefreshing ? "disabled" : ""}
-          style="width:50px;height:50px;flex:none;
-          align-self:flex-start;border-radius:50%;
-          background:var(--glass-content-bg);
-          color:var(--text-main);
-          border:.5px solid
-            var(--glass-content-border);
-          backdrop-filter:
-            var(--glass-content-filter);
-          -webkit-backdrop-filter:
-            var(--glass-content-filter);
-          padding:0;font-size:17px;line-height:1">
+          ${storeRefreshing ? "disabled" : ""}>
           <span aria-hidden="true" style="display:
             inline-block;${storeRefreshing
               ? "animation:mn-spin .9s linear infinite"
@@ -6243,7 +6267,7 @@
                 : notifyPerm === "denied"
                   ? t.notifyDenied : t.notifyDefault)}
             </span>
-            <input type="checkbox" data-act="notify-toggle"
+            <input type="checkbox" class="mn-switch" role="switch" data-act="notify-toggle"
               data-safety="moment.safety.config"
               aria-label="${esc(t.notifyTitle)}"
               ${notifyOn() ? "checked" : ""}>

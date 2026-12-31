@@ -488,6 +488,7 @@
   --z-modal-bar: 5001;
   --z-splash: 5900;
   --z-multi-sheet: 6000;
+  --z-plugin-panel: 7000;
   --z-top: 9999;
   --chrome-avatar: calc(72px * var(--chrome-scale));
   /* 首页头像圆径单源：竖屏同编辑页 72×scale，手机

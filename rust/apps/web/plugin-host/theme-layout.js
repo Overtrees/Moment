@@ -117,6 +117,42 @@
       return o.id === id;
     }).declaration;
   }
+  // 根色深浅对（与 tokens.css --primary-bg
+  // 四档逐值同源，verify §180 对账）：浏览器
+  // 铬面 theme-color 认同一对，主题切换后顶/
+  // 底栏不残留缺省雾蓝实心栏。
+  var ROOT_BG = {
+    mistBlue: ["#DAE3F0", "#000000"],
+    warmPaper: ["#f3ead9", "#171310"],
+    inkMist: ["#dce8df", "#0b1512"],
+    deepSpace: ["#dde1f2", "#070812"] };
+  function syncThemeColor(tokens, doc) {
+    var head = doc && doc.head;
+    if (!head || !doc.createElement) return;
+    var pair = ROOT_BG[tokens.rootBackground]
+      || ROOT_BG.mistBlue;
+    // 强制深浅档双 meta 同值（同 Rust
+    // distribute_theme_color 口径）。
+    var forced = doc.documentElement
+      && doc.documentElement.getAttribute(
+        "data-theme");
+    if (forced === "light") pair = [pair[0], pair[0]];
+    if (forced === "dark") pair = [pair[1], pair[1]];
+    [["(prefers-color-scheme: light)", pair[0]],
+     ["(prefers-color-scheme: dark)", pair[1]]
+    ].forEach(function (entry) {
+      var meta = head.querySelector(
+        'meta[name="theme-color"][media="'
+        + entry[0] + '"]');
+      if (!meta) {
+        meta = doc.createElement("meta");
+        meta.setAttribute("name", "theme-color");
+        meta.setAttribute("media", entry[0]);
+        head.appendChild(meta);
+      }
+      meta.setAttribute("content", entry[1]);
+    });
+  }
   // 应用到根属性 + 写首帧镜像；缺省摘属性
   // 并清镜像（回落逐像素不变）。
   function applyTokens(tokens, doc, storage) {
@@ -127,6 +163,7 @@
         "data-theme-layout", attr);
       else el.removeAttribute("data-theme-layout");
     }
+    syncThemeColor(tokens, doc);
     try {
       var ls = storage || global.localStorage;
       if (ls) {

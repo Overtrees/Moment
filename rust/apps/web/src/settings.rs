@@ -809,7 +809,7 @@ pub(crate) fn SettingsView(
         "page-content page-slide-in"
     };
     rsx! {
-        div { style: "background:var(--primary-bg);min-height:100vh;",
+        div { class: "page-root",
             button {
                 class: "editor-fab left",
                 aria_label: "{i18n::t(\"editor.back_aria\")}",
@@ -1434,7 +1434,7 @@ pub(crate) fn BackupView(
     let backup_busy = *busy.read();
 
     rsx! {
-        div { style: "background:var(--primary-bg);min-height:100vh;",
+        div { class: "page-root",
             button {
                 class: "editor-fab left",
                 aria_label: "{i18n::t(\"editor.back_aria\")}",

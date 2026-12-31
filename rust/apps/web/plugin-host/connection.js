@@ -449,10 +449,10 @@
             + `rgba(35,121,220,.14))">${esc(badge)}</span>` : "")
         + `<br><span style="font-size:12px;opacity:.65">`
         + `${esc(t(noteKey))}</span></span>`
-        + `<input type="checkbox" data-grant="${scope}" `
+        + `<input type="checkbox" class="mn-switch" role="switch" data-grant="${scope}" `
         + `${checked ? "checked" : ""} ${disabled ? "disabled" : ""} `
         + `aria-label="${esc(scopeName(scope))}" `
-        + `style="width:22px;height:22px"></label>`;
+        + `></label>`;
     }
     function pendingHtml(st) {
       const expired = Date.now() > st.pending.expiresAtMs;
@@ -576,10 +576,10 @@
         + `${esc(statusText(st))}</strong>`
         + `<label style="display:flex;align-items:center;gap:6px;`
         + `font-size:13px"><span>${esc(t("bridge.enable"))}</span>`
-        + `<input type="checkbox" data-act="enable-toggle" `
+        + `<input type="checkbox" class="mn-switch" role="switch" data-act="enable-toggle" `
         + `role="switch" ${st.enabled ? "checked" : ""} `
         + `aria-label="${esc(t("bridge.enable"))}" `
-        + `style="width:22px;height:22px"></label></div>`
+        + `></label></div>`
         + body);
     }
     function keyHtml(st) {

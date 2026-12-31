@@ -6233,7 +6233,7 @@ fn ImagePage(
         crate::imgzoom::Fx::None => {}
     };
     rsx! {
-        div { class: "img-page", style: "background:var(--primary-bg);",
+        div { class: "img-page",
             PageHead {
                 title,
                 on_back: move |_| {
@@ -6771,7 +6771,7 @@ fn LanguageView(
         "page-content page-slide-in"
     };
     rsx! {
-        div { style: "background:var(--primary-bg);min-height:100vh;",
+        div { class: "page-root",
             PageHead { title: i18n::t("lang.title"), on_back }
             div { class: "{content_class} cq",
                 div { class: "list-group lang-group",

@@ -552,6 +552,49 @@
   .editor-column-toggle-track,
   .editor-column-toggle-knob { transition: none; }
 }
+/* 全局开关组件单源（input 形态）：与
+   .editor-column-toggle-track 同令牌族
+   （42×26/旋钮20/行程16/内距3），插件面
+   一切启停/授权勾选认此类，不再原生勾选框
+   或自持尺寸。 */
+input.mn-switch {
+  appearance: none; -webkit-appearance: none;
+  box-sizing: border-box; position: relative;
+  width: var(--editor-column-switch-width);
+  height: var(--editor-column-switch-height);
+  flex: 0 0 var(--editor-column-switch-width);
+  margin: 0; border: 0; cursor: pointer;
+  border-radius: var(--radius-999);
+  background: var(--editor-column-switch-off-bg);
+  transition: background-color 160ms ease;
+}
+input.mn-switch::before {
+  content: ""; position: absolute;
+  top: var(--editor-column-switch-inset);
+  left: var(--editor-column-switch-inset);
+  width: var(--editor-column-switch-knob-size);
+  height: var(--editor-column-switch-knob-size);
+  border-radius: var(--radius-circle);
+  background: var(--editor-column-switch-knob-bg);
+  transition: transform 160ms ease;
+}
+input.mn-switch:checked {
+  background: var(--editor-column-switch-on-bg);
+}
+input.mn-switch:checked::before {
+  transform: translateX(
+    var(--editor-column-switch-knob-travel));
+}
+input.mn-switch:disabled { opacity: 0.45; cursor: default; }
+input.mn-switch:focus-visible {
+  outline: 3px solid var(--glass-focus-ring);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  input.mn-switch, input.mn-switch::before {
+    transition: none;
+  }
+}
 
 .glass-search-panel {
     position: absolute; right: 20px; top: 7px; height: var(--chrome-capsule-h);
@@ -1430,7 +1473,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-skel .lock-skel-bar:nth-child(3) { width: 54%; display: none; }
 .lock-skel-row .lock-skel-bar { width: 46%; }
 .backup-locked-note { margin-top: 8px; color: var(--color-danger-fg); }
-.lock-shield { position: fixed; inset: 0; z-index: var(--z-top); background: var(--primary-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lock-shield { position: fixed; inset: 0; z-index: var(--z-top); background: var(--mn-root-bg, var(--primary-bg)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; border: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-shield:focus-visible { outline: 3px solid var(--color-accent-fg); outline-offset: -3px; }
 /* 门 160ms 淡入 / 120ms 淡出（整表同拍、无位移） */
 @keyframes lockGateIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1441,7 +1484,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 @keyframes lockRevealIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes lockVeilOut { from { opacity: 1; } to { opacity: 0; } }
 #editor-root.page-anim-reveal { animation: lockRevealIn 180ms ease both; }
-.lock-reveal-veil { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--primary-bg); display: flex; align-items: center; justify-content: center; pointer-events: none; animation: lockVeilOut 180ms ease both; }
+.lock-reveal-veil { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--mn-root-bg, var(--primary-bg)); display: flex; align-items: center; justify-content: center; pointer-events: none; animation: lockVeilOut 180ms ease both; }
 .lock-sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* idle 预警横幅：fixed 不占布局流，续期不丢滚动位 */
 .lock-idle-warn { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: var(--z-multi-sheet); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-14); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); box-shadow: var(--glass-shadow); animation: lockGateIn 160ms ease both; }
@@ -1489,7 +1532,7 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-switch.on { background: var(--color-switch-on); }
 .lock-switch-knob { width: 20px; height: 20px; border-radius: 50%; background: var(--color-white); transition: transform 0.18s ease; }
 .lock-switch.on .lock-switch-knob { transform: translateX(16px); }
-.lock-screen { position: relative; min-height: 100dvh; animation: slideInFromRight var(--motion-page-transition, 280ms) cubic-bezier(0.22,0.61,0.36,1) backwards; background: var(--primary-bg); color: var(--text-main); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); }
+.lock-screen { position: relative; min-height: 100dvh; animation: slideInFromRight var(--motion-page-transition, 280ms) cubic-bezier(0.22,0.61,0.36,1) backwards; background: var(--mn-root-bg, var(--primary-bg)); color: var(--text-main); box-sizing: border-box; padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); }
 .lock-screen-body { min-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
 /* 锁定页横屏适配（2026-12-28 与 iOS 门面同账）：内容收玻璃卡居中限宽、上下认横屏呼吸令牌，验证钮认浅蓝 switch-on（.lock-primary 上）。 */
 @media (orientation: landscape) and (max-height: 560px) {

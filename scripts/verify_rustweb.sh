@@ -11403,10 +11403,11 @@ for needle in ("mn-chrome","mn-title-capsule","mn-card",
   "HOME_ICONS",'view !== "home"'):
     if needle not in panel: fail.append("panel 缺 "+needle)
 if "glass-content-bg" not in conn: fail.append("connection 卡未认玻璃令牌")
-if panel.count("align-items:flex-end") != 1 \
-        or "moment.safety.confirm" not in panel:
+if panel.count("align-items:flex-end") != 0 \
+        or "moment.safety.confirm" not in panel \
+        or "backup-modal-scrim" not in panel:
     fail.append("旧 sheet 形态残留 align-items:flex-end"
-                "（仅确认底表一处合法）")
+                "（确认底表复用全局 backup-modal-scrim）")
 for bad in ("max-height:88vh",
   "+ homeRow(\"plugins\"",'ui: "界面操控"',
   "border-radius:24px 24px 0 0","← ${esc(t.back)}",
@@ -12381,6 +12382,93 @@ if fail:
 print("✓ §181 blockLayout五令牌/选择键/blockL/缓存/令牌类/详情/官方件+七负对照")
 PYEOF179
 [ $? -ne 0 ] && FAIL=1
+echo "§182 Web 插件页 UIUX（2026-12-31 真机：商店钮竖排/筛选行错位/底部实心栏根治）"
+python3 - <<'PYEOF180'
+import sys
+panel=open("rust/apps/web/plugin-host/panel.js").read()
+conn=open("rust/apps/web/plugin-host/connection.js").read()
+base=open("rust/apps/web/styles/base.css").read()
+def audit(pa):
+    fail=[]
+    chrome=pa.split(".mn-chrome{")[1].split("}")[0]
+    if "minmax(0,1fr) auto" not in chrome or "46px 1fr 46px" in chrome:
+        fail.append("页眉非弹性三栏/旧固定右列残留")
+    hammer=pa.split(".mn-hammer{")[1].split("}")[0]
+    if "white-space:nowrap" not in hammer or "justify-self:end" not in hammer:
+        fail.append("锤子钮非单行胶囊")
+    for needle in ("mn-store-filter-row","mn-store-refresh",
+                   ".mn-store-filter>.mn-card",
+                   "padding-top:3px;padding-bottom:3px",
+                   "margin-bottom:var(--set-gap)}",
+                   "background:var(--mn-root-bg,var(--primary-bg))",
+                   "overscroll-behavior:contain",
+                   "min-height:100%;",
+                   "--landscape-bottom-pad"):
+        if needle not in pa: fail.append("panel 缺 "+needle)
+    if "min-height:100dvh" in pa.split(".mn-sheet{")[1].split("}")[0]:
+        fail.append("sheet 仍认 dvh 定高")
+    # 插件图标裸图标同 iOS pluginBadge：无正方形
+    # 包裹/实底/白字，字形24/详情28 分类语义色，
+    # ops 认 --icon-data 同 iOS IconCategory。
+    icon=pa.split(".mn-plugin-icon{")[1].split("}")[0]
+    if "border-radius" in icon or "color:var(--color-white)" in icon:
+        fail.append("插件图标仍正方形包裹/白字")
+    for needle in ('ops: "var(--icon-data)"',
+                   'style="color:${',
+                   ".mn-plugin-icon svg{width:24px",
+                   ".mn-plugin-icon-detail svg{width:28px"):
+        if needle not in pa: fail.append("裸图标缺 "+needle)
+    if 'style="background:${' in pa:
+        fail.append("插件图标仍实底包裹")
+    # 弹窗收敛全局组件：toast/确认/锤子菜单复用
+    # backup-toast/backup-modal/backup-btn 与
+    # glass-overlay 令牌，不自持 z900x/实心底/阴影。
+    for needle in ('class="backup-toast mn-toast"',
+                   '"backup-modal-scrim"',
+                   'class="backup-modal"',
+                   'class="backup-btn ${tone}"',
+                   "z-index:var(--z-plugin-panel)",
+                   "background:var(--glass-overlay-bg);\n          backdrop-filter"):
+        if needle not in pa: fail.append("弹窗收敛缺 "+needle)
+    for bad in ("mn-confirm-sheet","mn-confirm-btn",
+                "z-index:900","rgba(0,0,0,.22)"):
+        if bad in pa: fail.append("弹窗自创残留 "+bad)
+    # 开关全局组件：panel/connection 全部启停
+    # 勾选认 input.mn-switch（base.css 同 editor
+    # toggle 令牌），无原生框/自持开关样式。
+    import re as _re
+    for src,name in ((pa,"panel"),(conn,"connection")):
+        boxes=_re.findall(r'<input type="checkbox"[^>]*',src)
+        if not boxes or any("mn-switch" not in b for b in boxes):
+            fail.append(name+" 勾选未全认 mn-switch")
+    if "input.mn-switch" not in base \
+            or "--editor-column-switch-width" not in base.split("input.mn-switch")[1]:
+        fail.append("全局开关组件缺失/未认令牌")
+    for bad in ("input[type=checkbox]{accent-color",
+                "input[data-config-control=switch]{"):
+        if bad in pa or bad in conn:
+            fail.append("开关自创残留 "+bad)
+    if "width:22px;height:22px" in conn:
+        fail.append("开关自创残留 connection 22px 原生框")
+    return fail
+fail=audit(panel)
+muts=[panel.replace("minmax(0,1fr) auto","46px 1fr",1),
+      panel.replace("min-width:46px;white-space:nowrap","min-width:46px;white-space:normal",1),
+      panel.replace("padding-top:3px","padding-top:14px",1),
+      panel.replace("var(--mn-root-bg,var(--primary-bg))","var(--primary-bg)",1),
+      panel.replace("min-height:100%;","min-height:100dvh;",1),
+      panel.replace('style="color:${','style="background:${',1),
+      panel.replace('class="backup-modal"','class="mn-confirm-sheet"',1),
+      panel.replace('ops: "var(--icon-data)"','ops: "var(--color-accent-fg)"',1),
+      panel.replace('class="mn-switch"','class="mn-native"',1)]
+for i,m in enumerate(muts):
+    if not audit(m): fail.append(f"负对照变异{i}未红")
+if fail:
+    print("§182 FAIL: "+"; ".join(fail)); sys.exit(1)
+print("✓ §182 页眉弹性三栏/商店单行/筛选刷新同高/根色单源/底距安全区/裸图标语义色/弹窗全局组件收敛/开关全局组件+负对照")
+PYEOF180
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
