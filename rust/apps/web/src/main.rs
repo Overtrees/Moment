@@ -5897,6 +5897,7 @@ fn App() -> Element {
         }
         if *multi_auth_open.read() {
             note_lock::AuthGate {
+                danger: false,
                 title: i18n::t("lock.export_verify_title"),
                 subtitle: i18n::tf(
                     "lock.reason_export",
@@ -5936,6 +5937,7 @@ fn App() -> Element {
         }
         if let Some((target, ids, from_multi)) = lock_auth.read().clone() {
             note_lock::AuthGate {
+                danger: !target,
                 title: i18n::t(if target { "lock.menu_lock" } else { "lock.menu_remove" }),
                 subtitle: format!(
                     "{} · {}",
@@ -6301,6 +6303,9 @@ fn DiagView(
     on_open_log: EventHandler<diag::LogViewReq>,
 ) -> Element {
     let mut autodel = use_signal(diag::autodel_enabled);
+    // 开启自动删除确认态：Some(将立即删除的过期归
+    // 档份数)；关闭不确认、开启先报份数再落偏好。
+    let mut autodel_confirm = use_signal(|| Option::<usize>::None);
     // trace 流水档开关（波次 2 Diag 分级，默认关）：
     // 与自动删除行同形态，切换经 set_trace_enabled
     // 落偏好 + 记决策行（原生 Diag 页同行）。
@@ -6358,6 +6363,11 @@ fn DiagView(
                             aria_label: "{i18n::t(\"diag.autodel\")}",
                             onclick: move |_| {
                                 let on = !*autodel.read();
+                                if on {
+                                    autodel_confirm
+                                        .set(Some(diag::autodel_expired_count()));
+                                    return;
+                                }
                                 diag::set_autodel(on);
                                 autodel.set(on);
                                 let t = *tick.read();
@@ -6521,6 +6531,52 @@ fn DiagView(
                     }
                 }
                 }
+                }
+            }
+            if let Some(n) = *autodel_confirm.read() {
+                div { class: "backup-modal-scrim",
+                    onclick: move |_| autodel_confirm.set(None),
+                    onmounted: move |_| {
+                        let _ = document::eval(
+                            "const el = document.querySelector('.backup-modal'); if (el) el.focus();",
+                        );
+                    },
+                    div { class: "backup-modal",
+                        role: "alertdialog",
+                        aria_modal: "true",
+                        tabindex: -1,
+                        onclick: move |e| e.stop_propagation(),
+                        onkeydown: move |e: Event<KeyboardData>| {
+                            if e.key() == Key::Escape {
+                                e.prevent_default();
+                                autodel_confirm.set(None);
+                            }
+                        },
+                        div { class: "backup-modal-title",
+                            "{i18n::t(\"diag.autodel\")}"
+                        }
+                        div { class: "backup-modal-msg",
+                            "{i18n::tf(\"diag.autodel_confirm\", &[(\"n\", &n.to_string())])}"
+                        }
+                        div { class: "backup-modal-actions",
+                            button {
+                                class: "backup-btn danger-solid",
+                                onclick: move |_| {
+                                    autodel_confirm.set(None);
+                                    diag::set_autodel(true);
+                                    autodel.set(true);
+                                    let t = *tick.read();
+                                    tick.set(t.wrapping_add(1));
+                                },
+                                "{i18n::t(\"diag.autodel_confirm_btn\")}"
+                            }
+                            button {
+                                class: "backup-btn secondary",
+                                onclick: move |_| autodel_confirm.set(None),
+                                "{i18n::t(\"action.cancel\")}"
+                            }
+                        }
+                    }
                 }
             }
         }

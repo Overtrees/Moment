@@ -138,6 +138,10 @@ pub(crate) fn remove_gate_trap() {
 /// 留（备份确认表/多选勾选不丢）。
 #[component]
 pub(crate) fn AuthGate(
+    // 危险分级：验证通过即执行不可撤销动作（移除
+    // 凭据/定删锁定篇）时主验证钮恒实红、次验证
+    // 钮描边红；普通解锁/导出验证保持原色。
+    danger: bool,
     title: String,
     subtitle: String,
     on_success: EventHandler<()>,
@@ -533,7 +537,7 @@ pub(crate) fn AuthGate(
                 } else {
                     if has_cred {
                         button {
-                            class: "lock-primary",
+                            class: if danger { "lock-danger" } else { "lock-primary" },
                             "data-lock-autofocus": "true",
                             aria_live: "polite",
                             disabled: *busy.read() || *closing.read(),
@@ -585,7 +589,15 @@ pub(crate) fn AuthGate(
                                 }
                             }
                             button {
-                                class: if has_cred { "lock-secondary" } else { "lock-primary" },
+                                class: if danger && has_cred {
+                                    "lock-danger-outline"
+                                } else if danger {
+                                    "lock-danger"
+                                } else if has_cred {
+                                    "lock-secondary"
+                                } else {
+                                    "lock-primary"
+                                },
                                 disabled: *busy.read() || *closing.read() || cooldown_s > 0,
                                 onclick: move |_| { let mut f = submit_pin; f(); },
                                 if cooldown_s > 0 {

@@ -177,6 +177,7 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
     if *stage.read() == 1 {
         return rsx! {
             AuthGate {
+                danger: *action.read() == 3,
                 title: i18n::t("lock.manage_verify_title"),
                 subtitle: i18n::t(crate::note_lock::credential_status_key()),
                 on_success: after_verify,
@@ -273,7 +274,7 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
                         "{i18n::t(\"lock.manage_remove_warn\")}"
                     }
                     button {
-                        class: "lock-primary",
+                        class: "lock-danger",
                         onclick: move |_| {
                             action.set(3);
                             stage.set(1);
@@ -317,7 +318,7 @@ pub(crate) fn CredentialManage(on_close: EventHandler<()>) -> Element {
                         "{i18n::t(\"lock.manage_reregister\")}"
                     }
                     button {
-                        class: "lock-secondary",
+                        class: "lock-danger-outline",
                         disabled: *busy.read(),
                         onclick: move |_| stage.set(3),
                         "{i18n::t(\"lock.manage_remove\")}"
@@ -488,6 +489,7 @@ pub(crate) fn LockScreen(
             }
             if *gate_open.read() {
                 AuthGate {
+                    danger: false,
                     title: i18n::t("lock.unlock_title"),
                     subtitle: i18n::t("lock.reason_unlock"),
                     on_success: {

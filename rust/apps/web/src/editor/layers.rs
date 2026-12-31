@@ -1358,6 +1358,7 @@ pub(super) fn MenuLayer(
                 }
                 if let Some(purpose) = *auth_purpose.read() {
                     crate::note_lock::AuthGate {
+                        danger: purpose != 2 && locked_state,
                         title: if purpose == 2 {
                             crate::i18n::t("lock.export_verify_title")
                         } else if locked_state {

@@ -1237,8 +1237,9 @@
   // 安装/配对/吊销/配置/分享/网络确认/锁定面
   // 以 data-safety=moment.safety.<id> 标记
   // DOM，驱动钩子命中即拒（plugin_host.rs）；
-  // 确认面为原生 confirm() 对话框，DOM 驱动
-  // 无从命中、注册登记其形态。conformance
+  // 确认面为自研弹窗 DOM（data-safety=
+  // moment.safety.confirm），驱动命中即拒。
+  // conformance
   // 静态扫描标记在位。锁定验证面整面标记，
   // 界面操控不得代点验证面（与 iOS 同 id）。
   const SAFETY_SURFACES = [
@@ -1260,7 +1261,7 @@
       marker: "moment.safety.net-grant" },
     { id: "commands", kind: "dom",
       marker: "moment.safety.commands" },
-    { id: "confirm", kind: "native",
+    { id: "confirm", kind: "dom",
       marker: "moment.safety.confirm" },
     { id: "note-lock-verify", kind: "dom",
       marker: "moment.safety.note-lock-verify" },

@@ -1035,7 +1035,14 @@ fn start_backup_export(
     data: Signal<BackupFile>,
     manifest: Signal<String>,
     toast: Toast,
+    mut busy: Signal<bool>,
 ) {
+    // 防重复：忙碌期二次启动直接拒（确认钮/验证门
+    // 连点不叠组包），忙碌位由本单点置位与回收。
+    if *busy.read() {
+        return;
+    }
+    busy.set(true);
     let mut backup = data.read().clone();
     backup
         .memos
@@ -1043,7 +1050,30 @@ fn start_backup_export(
     let manifest_json = manifest.read().clone();
     spawn(async move {
         handle_export(backup, manifest_json, toast).await;
+        busy.set(false);
     });
+}
+
+/// 关备份确认表单点：取消钮/Esc/点遮罩共用——关表
+/// 并清全部暂存（与原取消钮同口径）；忙碌期不关
+/// （在飞动作确认面已摘除，此处只防误触清暂存）。
+fn close_backup_modal(
+    mut modal: Signal<Option<String>>,
+    mut pending: Signal<Option<Vec<u8>>>,
+    mut pending_pkg: Signal<Option<moment_core::BackupPackage<web_sys::Blob>>>,
+    mut pending_plan: Signal<Option<moment_core::MergePlan>>,
+    mut pending_md_plan: Signal<Option<moment_core::MdImportPlan>>,
+    busy: Signal<bool>,
+) {
+    if *busy.read() {
+        return;
+    }
+    diag::log_modal("backup", "close");
+    modal.set(None);
+    pending.set(None);
+    pending_pkg.set(None);
+    pending_plan.set(None);
+    pending_md_plan.set(None);
 }
 
 /// 备份页（原版 BackupView 复刻）：状态总览 hero + 本地备份
@@ -1115,6 +1145,10 @@ pub(crate) fn BackupView(
     let backup_stale = fresh.stale;
     // modal: None | "export" | "import"（导入时已暂存校验过的包）
     let mut modal = use_signal(|| Option::<String>::None);
+    // 备份忙碌位（导出/校验/导入/MD 导入全程）：置位
+    // 期操作行与文件入口禁用、确认钮禁用，防连点叠
+    // 跑；进度认 toast show_progress 进行中条。
+    let mut busy = use_signal(|| false);
     // 整库备份含锁定先验证：锁定计数认 note_lock
     // 单源，确认导出时含锁定先过验证门再组包。
     let locked_n = crate::note_lock::count_locked_live(data.read().memos.iter());
@@ -1214,6 +1248,7 @@ pub(crate) fn BackupView(
     let toast_seq = *toast.seq.read();
     let toast_kind = *toast.kind.read();
     let status_text = toast.msg.read().clone();
+    let backup_busy = *busy.read();
 
     rsx! {
         div { style: "background:var(--primary-bg);min-height:100vh;",
@@ -1254,7 +1289,12 @@ pub(crate) fn BackupView(
                         if row.key == "export" {
                     div {
                         class: "set-row backup-set-row",
-                        onclick: move |_| modal.set(Some("export".to_string())),
+                        aria_disabled: "{backup_busy}",
+                        onclick: move |_| {
+                            if !*busy.read() {
+                                modal.set(Some("export".to_string()));
+                            }
+                        },
                         span { class: "backup-row-icon", dangerous_inner_html: "{crate::icons::export_icon_markup()}" }
                         div { class: "backup-row-left",
                             div { class: "backup-row-title", "{i18n::t(row.title_key)}" }
@@ -1279,8 +1319,15 @@ pub(crate) fn BackupView(
                             r#type: "file",
                             accept: ".zip",
                             style: "display:none",
+                            disabled: backup_busy,
                             onchange: move |_| {
+                                if *busy.read() {
+                                    return;
+                                }
+                                busy.set(true);
+                                toast.show_progress(i18n::t("status.import_validating"));
                                 spawn(async move {
+                                    yield_frame().await;
                                     if let Some((name, bytes)) = crate::backup::current().fetch().await {
                                         diag::log("IMPORT", &format!("zip {}B staged", bytes.len()));
                                         // 校验面走流式读 + 计数 sink：附件边解边
@@ -1371,6 +1418,9 @@ pub(crate) fn BackupView(
                                                 pending.set(Some(bytes));
                                                 pending_name.set(name);
                                                 pending_md_plan.set(None);
+                                                // 进确认表先收进度条：
+                                                // 取消后不复现进行中态。
+                                                toast.dismiss();
                                                 modal.set(Some("import".to_string()));
                                             }
                                             Err(e) => {
@@ -1382,7 +1432,10 @@ pub(crate) fn BackupView(
                                                 toast.show("error", i18n::t("status.import_invalid"));
                                             }
                                         }
+                                    } else {
+                                        toast.dismiss();
                                     }
+                                    busy.set(false);
                                 });
                             },
                         }
@@ -1403,10 +1456,19 @@ pub(crate) fn BackupView(
                             r#type: "file",
                             accept: ".zip,.md,.markdown,image/*",
                             multiple: true,
+                            disabled: backup_busy,
                             onchange: move |_| {
+                                if *busy.read() {
+                                    return;
+                                }
+                                busy.set(true);
+                                toast.show_progress(i18n::t("status.import_validating"));
                                 spawn(async move {
+                                    yield_frame().await;
                                     let files = crate::backup::fetch_md_import_files().await;
                                     if files.is_empty() {
+                                        toast.dismiss();
+                                        busy.set(false);
                                         return;
                                     }
                                     match moment_core::parse_md_import_files(files) {
@@ -1420,6 +1482,7 @@ pub(crate) fn BackupView(
                                             pending_pkg.set(None);
                                             pending_plan.set(None);
                                             pending_md_plan.set(Some(plan));
+                                            toast.dismiss();
                                             modal.set(Some("md-import".to_string()));
                                         }
                                         Err(e) => {
@@ -1427,6 +1490,7 @@ pub(crate) fn BackupView(
                                             toast.show("error", i18n::t("status.md_import_invalid"));
                                         }
                                     }
+                                    busy.set(false);
                                 });
                             },
                         }
@@ -1510,11 +1574,22 @@ pub(crate) fn BackupView(
             }
             if let Some(m) = modal.read().as_ref() {
                 div { class: "backup-modal-scrim",
+                    // 点遮罩关闭（与取消钮同口径清暂存）；
+                    // 内层 stop_propagation 防误关。Esc
+                    // 认内层 onkeydown（挂载聚焦内层）。
+                    onclick: move |_| close_backup_modal(
+                        modal, pending, pending_pkg,
+                        pending_plan, pending_md_plan, busy),
                     // MODAL 量测（审计 §6 第 0 步）：
                     // 挂载后记 open 行（根色快照 + 整屏层普
                     // 查）；导出/导入两模式共用此挂载点。关
                     // 闭在确认/取消 handler 摘除前记 close。
-                    onmounted: move |_| diag::log_modal("backup", "open"),
+                    onmounted: move |_| {
+                        diag::log_modal("backup", "open");
+                        let _ = document::eval(
+                            "const el = document.querySelector('.backup-modal'); if (el) el.focus();",
+                        );
+                    },
                     // 无压暗登记：本层为透明遮罩（原版
                     // fixedOverlay 口径）——2026-11-23 用户
                     // 裁定 C 撤掉 0.28 压暗呈现，根色不随本
@@ -1522,6 +1597,18 @@ pub(crate) fn BackupView(
                     // 24 随图片页化整删（见 main.rs 根色模
                     // 型注）。
                     div { class: "backup-modal",
+                        role: "alertdialog",
+                        aria_modal: "true",
+                        tabindex: -1,
+                        onclick: move |e| e.stop_propagation(),
+                        onkeydown: move |e: Event<KeyboardData>| {
+                            if e.key() == Key::Escape {
+                                e.prevent_default();
+                                close_backup_modal(
+                                    modal, pending, pending_pkg,
+                                    pending_plan, pending_md_plan, busy);
+                            }
+                        },
                         div { class: "backup-modal-title",
                             if m == "export" { "{i18n::t(\"backup.sheet_export_title\")}" } else if m == "md-import" { "{i18n::t(\"backup.md_import_title\")}" } else { "{i18n::t(\"backup.sheet_import_title\")}" }
                         }
@@ -1551,8 +1638,19 @@ pub(crate) fn BackupView(
                         // （primary）在上、取消在下。
                         div { class: "backup-modal-actions",
                             button {
-                                class: "backup-btn primary",
+                                // 危险分级：无合并计划时主钮即
+                                // 整库替换（不可撤销）恒实红；
+                                // 导出/MD 新增/合并主钮保持蓝。
+                                class: if m == "import" && plan_snap.is_none() {
+                                    "backup-btn danger-solid"
+                                } else {
+                                    "backup-btn primary"
+                                },
+                                disabled: backup_busy,
                                 onclick: move |_| {
+                                    if *busy.read() {
+                                        return;
+                                    }
                                     // 整库备份含锁定先验证：门在
                                     // 确认表之上，取消回确认表、
                                     // 通过才关表组包。
@@ -1578,12 +1676,14 @@ pub(crate) fn BackupView(
                                         let plan = pending_md_plan.read().clone();
                                         pending_md_plan.set(None);
                                         if let Some(plan) = plan {
+                                            busy.set(true);
                                             spawn(async move {
                                                 apply_md_import(plan, data, manifest, toast, gen).await;
+                                                busy.set(false);
                                             });
                                         }
                                     } else if kind.as_deref() == Some("export") {
-                                        start_backup_export(data, manifest, toast);
+                                        start_backup_export(data, manifest, toast, busy);
                                     } else if let (Some(pkg), Some(plan)) =
                                         (pend_pkg, pend_plan) {
                                         // 合并导入（P-05 主钮）：
@@ -1594,8 +1694,10 @@ pub(crate) fn BackupView(
                                         pending_pkg.set(None);
                                         pending_plan.set(None);
                                         let fname = pending_name.read().clone();
+                                        busy.set(true);
                                         spawn(async move {
                                             apply_merge_import(pkg, plan, fname, data, manifest, toast, gen).await;
+                                            busy.set(false);
                                         });
                                     } else {
                                         let pend = pending.read().clone();
@@ -1604,8 +1706,10 @@ pub(crate) fn BackupView(
                                             pending_pkg.set(None);
                                             pending_plan.set(None);
                                             let fname = pending_name.read().clone();
+                                            busy.set(true);
                                             spawn(async move {
                                                 apply_import(bytes, fname, data, manifest, toast, gen).await;
+                                                busy.set(false);
                                             });
                                         }
                                     }
@@ -1619,7 +1723,11 @@ pub(crate) fn BackupView(
                                 div { class: "backup-danger-note", "{i18n::t(\"backup.replace_consequence\")}" }
                                 button {
                                     class: "backup-btn danger",
+                                    disabled: backup_busy,
                                     onclick: move |_| {
+                                        if *busy.read() {
+                                            return;
+                                        }
                                         diag::log_modal("backup", "close");
                                         modal.set(None);
                                         let pend = pending.read().clone();
@@ -1628,8 +1736,10 @@ pub(crate) fn BackupView(
                                         pending_plan.set(None);
                                         if let Some(bytes) = pend {
                                             let fname = pending_name.read().clone();
+                                            busy.set(true);
                                             spawn(async move {
                                                 apply_import(bytes, fname, data, manifest, toast, gen).await;
+                                                busy.set(false);
                                             });
                                         }
                                     },
@@ -1638,14 +1748,10 @@ pub(crate) fn BackupView(
                             }
                             button {
                                 class: "backup-btn secondary",
-                                onclick: move |_| {
-                                    diag::log_modal("backup", "close");
-                                    modal.set(None);
-                                    pending.set(None);
-                                    pending_pkg.set(None);
-                                    pending_plan.set(None);
-                                    pending_md_plan.set(None);
-                                },
+                                disabled: backup_busy,
+                                onclick: move |_| close_backup_modal(
+                                    modal, pending, pending_pkg,
+                                    pending_plan, pending_md_plan, busy),
                                 "{i18n::t(\"action.cancel\")}"
                             }
                         }
@@ -1654,6 +1760,7 @@ pub(crate) fn BackupView(
             }
             if *export_auth.read() {
                 crate::note_lock::AuthGate {
+                    danger: false,
                     title: i18n::t("lock.backup_verify_title"),
                     subtitle: i18n::tf(
                         "lock.backup_locked_msg",
@@ -1663,7 +1770,7 @@ pub(crate) fn BackupView(
                         export_auth.set(false);
                         diag::log_modal("backup", "close");
                         modal.set(None);
-                        start_backup_export(data, manifest, toast);
+                        start_backup_export(data, manifest, toast, busy);
                     },
                     // 取消保留确认表态（与 iOS 同档）：
                     // 只关门、modal/暂存不动，可重试。
@@ -1680,6 +1787,7 @@ pub(crate) fn BackupView(
                 // （审计 G1）；计时到点由 Toast::show 卸载
                 // （审计 G3）；形态为原版全宽条（审计 G2）。
                 div { key: "{toast_seq}", class: "backup-toast",
+                    role: if toast_kind == "error" { "alert" } else { "status" },
                     if toast_kind == "info" {
                         span { class: "backup-toast-spinner" }
                     } else if toast_kind == "success" {
@@ -1706,6 +1814,8 @@ async fn apply_import(
     toast: Toast,
     mut gen: Signal<u32>,
 ) {
+    toast.show_progress(i18n::t("status.importing"));
+    yield_frame().await;
     // 解析走 core 流式读 + Blob 组装 sink（任务36）：
     // 逐条目增量解码、附件逐块合成 Blob，落库时
     // persist::save_all 按引用取 pkg.attachments 的
@@ -1804,6 +1914,8 @@ async fn apply_md_import(
     toast: Toast,
     mut gen: Signal<u32>,
 ) {
+    toast.show_progress(i18n::t("status.md_importing"));
+    yield_frame().await;
     let now_ms = js_sys::Date::now() as i64;
     let Some(ts) = moment_core::Timestamp::from_millis(now_ms) else {
         diag::log("IMPORT", "md import invalid timestamp src=md-import");
@@ -2007,6 +2119,8 @@ async fn apply_merge_import(
     toast: Toast,
     mut gen: Signal<u32>,
 ) {
+    toast.show_progress(i18n::t("status.importing"));
+    yield_frame().await;
     // 覆盖门（C3-6）：合并落库前同 require_complete 判
     // 据复核——校验段（validate incomplete）已拦一道，
     // 本门使 apply 本体不依赖调用方先行校验的约定，
@@ -2154,6 +2268,8 @@ async fn handle_export(
     manifest_json: String,
     toast: Toast,
 ) {
+    toast.show_progress(i18n::t("export.exporting"));
+    yield_frame().await;
     backup.exported_at = Some(Timestamp(crate::timeutil::now_iso()));
     // avatars 只在本篇头像功能写过时带出（editor pick_avatar 写
     // backup.avatars[memoId]，导入时随 BackupFile 整体落库，见
@@ -2222,6 +2338,7 @@ async fn handle_export(
                 }
                 crate::backup::StoreOutcome::Cancelled => {
                     diag::log("EXPORT", "share cancelled by user");
+                    toast.dismiss();
                 }
                 crate::backup::StoreOutcome::Downloaded => {
                     // 原版条目：message「备份已下载」+ detail 文件名
