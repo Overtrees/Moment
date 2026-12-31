@@ -125,7 +125,6 @@ zh-TW:lang.active
 zh-TW:list.collapse
 zh-TW:list.multi_package
 zh-TW:list.multi_zip
-zh-TW:liveops.bridge_standby
 zh-TW:liveops.done
 zh-TW:lock.manage_change_pin
 zh-TW:lock.manage_done_pin

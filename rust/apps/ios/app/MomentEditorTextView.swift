@@ -327,7 +327,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         stripMarkedClampStyle(markedText,
                                phase: "marked")
         runCoordinator?.msMarked += (CFAbsoluteTimeGetCurrent()-t0)*1000
-        ScrollFrameMeter.shared.noteComposeBeat()
+        noteMarkedEnd()
     }
     // 系统组字双入口（2026-12-31 真机零
     // marked-call 行定因）：IME 实际走
@@ -337,6 +337,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         stripMarkedClampStyle(markedText?.string, phase: "typing")
         super.setAttributedMarkedText(markedText, selectedRange: selectedRange)
         stripMarkedClampStyle(markedText?.string, phase: "marked")
+        noteMarkedEnd()
+    }
+    private func noteMarkedEnd() {
         // SCROLLPERF 分源：组字拍窗帧账归
         // compose，不混纯滚动 finger 账。
         ScrollFrameMeter.shared.noteComposeBeat()
