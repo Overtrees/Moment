@@ -353,8 +353,35 @@ struct EditorScrollSurfaceProbe: UIViewRepresentable {
             while let c = cur {
                 if let sv = c as? UIScrollView,
                    !(c is UITextView) {
-                    if ui.scrollViewByKey[surface]?.sv
-                        !== sv {
+                    let old = ui
+                        .scrollViewByKey[surface]?.sv
+                    if old !== sv {
+                        // 身份变更决策行（308 推拉
+                        // 定责）：新 UIScrollView 出
+                        // 生 offset=-inset.top，与
+                        // offsetjump 归零拍同刻即认
+                        // 身份重建写者；旧面仍在窗
+                        // 认分支翻转、旧面已离窗认
+                        // 整树重建。四元组 sv 身份/
+                        // contentH/offset/bounds 一
+                        // 行分责，导出可见级。
+                        DiagLog.shared.log(.info,
+                            "EDIT scroll-surface claim "
+                            + "surface=\(surface) "
+                            + "svId="
+                            + "\(ObjectIdentifier(sv).hashValue % 100000) "
+                            + "oldId="
+                            + "\(old.map { ObjectIdentifier($0).hashValue % 100000 } ?? -1) "
+                            + "oldInWin="
+                            + "\(old?.window != nil ? 1 : 0) "
+                            + "offset="
+                            + "\(Int(sv.contentOffset.y)) "
+                            + "contentH="
+                            + "\(Int(sv.contentSize.height)) "
+                            + "bounds="
+                            + "\(Int(sv.bounds.width))x"
+                            + "\(Int(sv.bounds.height)) "
+                            + "src=editor-scroll")
                         let box = EditorView.EditorUI
                             .WeakScrollBox()
                         box.sv = sv

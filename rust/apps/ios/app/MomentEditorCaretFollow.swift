@@ -441,6 +441,10 @@ extension EditorView {
                 + "\(Int(sv.safeAreaInsets.top)) "
                 + "safeBottom="
                 + "\(Int(sv.safeAreaInsets.bottom)) "
+                + "svId="
+                + "\(ObjectIdentifier(sv).hashValue % 100000) "
+                + "contentH="
+                + "\(Int(sv.contentSize.height)) "
                 + "src=editor-caret")
         }
         DiagLog.shared.logOnce(
