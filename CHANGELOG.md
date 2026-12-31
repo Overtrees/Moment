@@ -13,6 +13,7 @@
 
 ## 未发布
 
+- SCROLLPERF 分带账扩桶（2026-12-31 308 判别，分支 fix/scroll308-buckets）：306 真机 B 开三篇 finger p95=20.8、gt33≈0，旧长帧归因只统计 dt>25ms 帧、p95 所在 16.7–25ms 带无构成账。会话行加三带（16.7–25/25–33/>33）帧数+帧时+顶层桶工作和+残差、dt 累计直方图（≤8.4/16.7/20.9/25/33.3 与 >33.3）、maxFps、gt83/gt83Pct、入窗/无入窗 finger 帧分开 N/p95（物化 churn 假说判别），churn 计数桶 mdUpdateUIView/buildGroupAttr（rowSnap 既有）显式字段+量测税自报 churnNote；只扩量测不动产品行为，起臂才计时。锁 [480] 分带/直方图/入窗分账行为模型+负对照。未验：308 包真机三篇分带会话行、Swift 真编译待汇合 CI。
 - PDF 叠字三轮根治（2026-12-31 306 真机 route=print 实证 grid 同格仍落图下）：absolute 与 grid 叠放均在 WKWebView 打印 formatter 分片面失效（WebKit 打印 absolute 已知缺陷 bug 268687 同族），整替普通流负边距叠放——文区 aspect-ratio 认 --cl-ratio-eff 与封面同高、margin-top:-100%/ratio-eff 按包含块宽百分比精确上拉与封面同盒，flex 列 justify-end 文案贴底、渐变认下半幅；不认 absolute/grid/:has，HTML/PDF 同一份 CSS，卡高恒封面高。锁 [474] 改判负边距判据+grid/absolute 双负对照。未验：307 真机 PDF 目视。
 - 点击/组字可视区底账三轮根治（2026-12-31 306 真机）：任意点击光标行键盘上方一行可视失效、组字中长超长换行越长越下不自然上推。最后一轮拍 marginBottom=64/adjBottom=98/带底 754（kbTop478），反推捕获式 deviceSafeBottom=343 被入页/键盘过渡拍污染恒驻。底基底整替 UIWindow 安全区现读单源（键盘不污染、无捕获时序，窗缺失回 0 安全侧），决策行加 base 分责；预言带底回 445，点击下方 1 行与组字逐折行上推同账恢复。锁 [472] 改判窗源+捕获污染负对照。未验：307 真机点击靠下行/快速短组字+超长组字+双栏左右栏同轮。
 

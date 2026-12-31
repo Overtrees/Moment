@@ -582,3 +582,133 @@ final class ScrollArmMeasure: NSObject {
             + "src=scroll-arm")
     }
 }
+
+// ── SCROLLPERF 分带账（308 扩桶判别，
+// 2026-12-31）：306 真机 B 开三篇 finger
+// p95=20.8、gt33≈0，稳态税约 4.1ms；
+// 旧长帧归因只统计 dt>25ms 帧，p95 所在
+// 16.7–25ms 带无构成账、残差不可外推。
+// 本账只扩量测不动产品行为：三带帧数+
+// 帧时+顶层桶工作和（残差=帧时-工作，
+// 口径同 longResidNote）、dt 累计直方图、
+// gt8.3 占比、入窗/无入窗 finger 帧分开
+// p95（物化 churn 假说判别：入窗帧 p95
+// 显著高于无入窗才支持 churn 为稳态税
+// 主源，两者同档则证伪转查合成/观察者）。
+// 计数税：每帧常数次整数/浮点累加，
+// finger 帧多存一个 Double 入分账数组
+// （与 frameDts 同量级），会话收口排序
+// 一次；未起臂零执行（tick 只在会话内）。
+struct ScrollBandLedger {
+    struct Band {
+        var frames = 0
+        var dtMs = 0.0
+        var workMs = 0.0
+    }
+    private(set) var band167_25 = Band()
+    private(set) var band25_33 = Band()
+    private(set) var band33p = Band()
+    private(set) var histLe84 = 0
+    private(set) var histLe167 = 0
+    private(set) var histLe209 = 0
+    private(set) var histLe25 = 0
+    private(set) var histLe333 = 0
+    private(set) var histGt333 = 0
+    private(set) var gt83 = 0
+    private var matFingerDts: [Double] = []
+    private var noMatFingerDts: [Double] = []
+
+    mutating func record(dtMs: Double,
+                         topWorkMs: Double,
+                         origin: String,
+                         matN: Int) {
+        if dtMs <= 8.4 { histLe84 += 1 }
+        if dtMs <= 16.7 { histLe167 += 1 }
+        if dtMs <= 20.9 { histLe209 += 1 }
+        if dtMs <= 25 { histLe25 += 1 }
+        if dtMs <= 33.3 {
+            histLe333 += 1
+        } else {
+            histGt333 += 1
+        }
+        if dtMs > 8.3 { gt83 += 1 }
+        if dtMs > 16.7, dtMs <= 25 {
+            band167_25.frames += 1
+            band167_25.dtMs += dtMs
+            band167_25.workMs += topWorkMs
+        } else if dtMs > 25, dtMs <= 33 {
+            band25_33.frames += 1
+            band25_33.dtMs += dtMs
+            band25_33.workMs += topWorkMs
+        } else if dtMs > 33 {
+            band33p.frames += 1
+            band33p.dtMs += dtMs
+            band33p.workMs += topWorkMs
+        }
+        // 入窗分账只认 finger：idle 尾帧与
+        // reveal/compose 帧混入会稀释判别。
+        if origin == "finger" {
+            if matN > 0 {
+                matFingerDts.append(dtMs)
+            } else {
+                noMatFingerDts.append(dtMs)
+            }
+        }
+    }
+
+    static func p95(_ dts: [Double]) -> Double {
+        guard !dts.isEmpty else { return 0 }
+        let s = dts.sorted()
+        return s[min(s.count - 1,
+                     Int(Double(s.count) * 0.95))]
+    }
+
+    /// 会话行扩桶字段（缺席记 0，零值可读）：
+    /// churn 三计数认既有桶（rowSnap 已有
+    /// 显式字段不重复），量测税自报认
+    /// churnNote（起臂才 stamp、未起臂零
+    /// 时间读，与既有桶同门控）。
+    func fields(
+        maxFps: Int, frames: Int,
+        buckets: [String: ScrollFrameMeter
+            .BucketStat]) -> String {
+        func f(_ v: Double) -> String {
+            String(format: "%.1f", v)
+        }
+        func band(_ name: String,
+                  _ b: Band) -> String {
+            "\(name)N=\(b.frames) "
+                + "\(name)Ms=\(f(b.dtMs)) "
+                + "\(name)WorkMs=\(f(b.workMs)) "
+                + "\(name)ResidMs="
+                + f(max(0, b.dtMs - b.workMs))
+        }
+        let upd = buckets["mdUpdateUIView"]
+        let grp = buckets["buildGroupAttr"]
+        return "maxFps=\(maxFps) "
+            + "gt83=\(gt83) gt83Pct="
+            + "\(frames > 0 ? gt83 * 100 / frames : 0) "
+            + "histLe84=\(histLe84) "
+            + "histLe167=\(histLe167) "
+            + "histLe209=\(histLe209) "
+            + "histLe25=\(histLe25) "
+            + "histLe333=\(histLe333) "
+            + "histGt333=\(histGt333) "
+            + band("band167_25", band167_25) + " "
+            + band("band25_33", band25_33) + " "
+            + band("band33p", band33p) + " "
+            + "matFingerN=\(matFingerDts.count) "
+            + "matFingerP95="
+            + f(Self.p95(matFingerDts)) + " "
+            + "noMatFingerN=\(noMatFingerDts.count) "
+            + "noMatFingerP95="
+            + f(Self.p95(noMatFingerDts)) + " "
+            + "mdUpdateUIViewMs="
+            + f(upd?.totalMs ?? 0) + " "
+            + "mdUpdateUIViewN=\(upd?.count ?? 0) "
+            + "buildGroupAttrMs="
+            + f(grp?.totalMs ?? 0) + " "
+            + "buildGroupAttrN=\(grp?.count ?? 0) "
+            + "churnNote=armedOnly-stamp"
+    }
+}

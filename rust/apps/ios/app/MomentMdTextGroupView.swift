@@ -247,6 +247,15 @@ struct MdTextGroupView: UIViewRepresentable {
 
     func updateUIView(_ tv: MdCarrierTextView,
                       context: Context) {
+        // churn 构造计数桶（308 扩桶）：承载
+        // 更新次数+耗时，起臂才 stamp 计时、
+        // 未起臂零时间读（量测税自报认会话
+        // 行 churnNote）；行为逐字不变。
+        let updStamp = ScrollPerfBuckets.stamp()
+        defer {
+            ScrollPerfBuckets.addStamp(
+                "mdUpdateUIView", since: updStamp)
+        }
         context.coordinator.parent = self
         context.coordinator.syncMathTap(tv)
         tv.textColor = textColor
