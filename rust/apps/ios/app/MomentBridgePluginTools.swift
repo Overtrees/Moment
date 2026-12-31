@@ -24,11 +24,15 @@ enum BridgePluginTools {
         let store = BridgePluginStore.shared
         store.reload()
         store.refreshIndex()
+        let slimById = Dictionary(
+            uniqueKeysWithValues:
+                (store.indexMeta?.slim ?? [])
+                .map { ($0.id, $0) })
+        let loadedById = store.loadedEntriesById
         let installed: [[String: Any]] =
             store.installed.map { item in
                 let m = item.package.manifest
-                let entry = store.indexEntries
-                    .first(where: { $0.id == item.id })
+                let entry = slimById[item.id]
                 let update = entry.map {
                     BridgePluginIndex.compareVersion(
                         $0.version, m.version) > 0
@@ -107,47 +111,59 @@ enum BridgePluginTools {
                 ]
                 return row
             }
+        // 商店行认 slim 全账（真分页）：id/name/
+        // version + installed/updateAvailable 恒
+        // 在；author/description/apiVersion/
+        // minHost 仅已加载条目有则带、无则省略
+        // （不为盘点拉全量，与 Web 同形）。
         let storeRows: [[String: Any]] =
-            store.indexEntries.map { entry in
+            (store.indexMeta?.slim ?? []).map { slim in
                 let item = store.installed
-                    .first(where: { $0.id == entry.id })
+                    .first(where: { $0.id == slim.id })
                 let update = item.map {
                     BridgePluginIndex.compareVersion(
-                        entry.version,
+                        slim.version,
                         $0.package.manifest.version) > 0
                 } ?? false
+                let loaded = loadedById[slim.id]
                 var row: [String: Any] = [
-                    "id": entry.id,
-                    "name": entry.displayName,
-                    "version": entry.version,
-                    "author": entry.author,
-                    "description":
-                        entry.displayDescription,
-                    "apiVersion": entry.apiVersion,
+                    "id": slim.id,
+                    "name": loaded?.displayName
+                        ?? slim.name,
+                    "version": slim.version,
                     "installed": item != nil,
                     "updateAvailable": update,
                 ]
+                if let loaded {
+                    row["author"] = loaded.author
+                    row["description"] =
+                        loaded.displayDescription
+                    row["apiVersion"] =
+                        loaded.apiVersion
+                    if !loaded.minHost.isEmpty {
+                        row["minHost"] =
+                            loaded.minHost
+                        row["hostGateSatisfied"] =
+                            loaded.hostGateSatisfied
+                    }
+                }
                 if let item {
                     row["installedVersion"] =
                         item.package.manifest.version
-                }
-                if !entry.minHost.isEmpty {
-                    row["minHost"] = entry.minHost
-                    row["hostGateSatisfied"] =
-                        entry.hostGateSatisfied
                 }
                 return row
             }
         let state = store.indexLoading
             ? "loading"
             : store.indexFailed
-                && store.indexEntries.isEmpty
+                && store.indexMeta == nil
                 ? "failed"
-                : store.indexUpdatedAt == nil
+                : store.indexMeta == nil
                     ? "not_loaded" : "loaded"
         var index: [String: Any] = [
             "state": state,
-            "count": store.indexEntries.count,
+            "count": store.indexMeta?.total ?? 0,
+            "loadedCount": loadedById.count,
         ]
         if let at = store.indexUpdatedAt {
             index["updatedAtMs"] = Int(
@@ -160,7 +176,7 @@ enum BridgePluginTools {
                 "installed": installed.count,
                 "enabled": store.installed
                     .filter(\.enabled).count,
-                "store": storeRows.count,
+                "store": store.indexMeta?.total ?? 0,
                 "updates": store.updateCount,
             ],
             "updateCount": store.updateCount,
@@ -585,23 +601,12 @@ extension BridgePluginTools {
             if op == "update", existing == nil {
                 notFound(); return
             }
-            // 索引现读：缓存空先拉取再对账，
-            // 不拿陈旧/空索引假报无此件。
+            // 索引现读（真分页）：已加载命中直
+            // 用，未加载认 slim.page 拉单页定位，
+            // 不拿陈旧/空索引假报无此件、不拉全量。
             func withEntry(
-                _ entries: [BridgePluginIndexEntry]
+                _ entry: BridgePluginIndexEntry
             ) {
-                guard let entry = entries.first(
-                    where: { $0.id == pluginId })
-                else {
-                    done(.failure(BridgeToolError(
-                        code: "plugin_not_in_index",
-                        message: "plugin not in "
-                            + "store index: "
-                            + pluginId
-                            + " (index-only "
-                            + "install)")))
-                    return
-                }
                 if !entry.hostGateSatisfied {
                     done(.failure(BridgeToolError(
                         code: "plugin_host_gate_unmet",
@@ -686,20 +691,19 @@ extension BridgePluginTools {
                     }
                 }
             }
-            if store.indexEntries.isEmpty {
-                BridgePluginIndex.fetch { result in
-                    switch result {
-                    case .failure(let e):
-                        done(.failure(e))
-                    case .success(let entries):
-                        store.indexEntries = entries
-                        store.indexUpdatedAt = Date()
-                        withEntry(entries)
-                    }
-                }
-            } else {
+            // meta 在位先走 TTL 刷新口径；缺位由
+            // resolve 自拉 meta，不双拉。
+            if store.indexMeta != nil {
                 store.refreshIndex()
-                withEntry(store.indexEntries)
+            }
+            store.resolveIndexEntry(id: pluginId) {
+                result in
+                switch result {
+                case .failure(let e):
+                    done(.failure(e))
+                case .success(let entry):
+                    withEntry(entry)
+                }
             }
         }
     }

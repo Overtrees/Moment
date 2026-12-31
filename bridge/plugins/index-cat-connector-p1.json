@@ -1,0 +1,673 @@
+{
+  "version": 1,
+  "category": "connector",
+  "page": 1,
+  "pageSize": 16,
+  "total": 11,
+  "plugins": [
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成适合微博发布的内容，确认后生成，不会直接发布。",
+      "id": "app.moment.official.weibo-publish",
+      "name": "微博发布准备",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "2126500cdfc2db032c35bef9e17bf42b74079d94d493a4256cf44d7cca3cc2dc",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weibo-publish.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "megaphone",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "微博发布准备",
+        "zh-TW": "微博發布準備",
+        "en-US": "Weibo Post Prep",
+        "ja-JP": "Weibo投稿準備",
+        "ko-KR": "웨이보 게시 준비"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成适合微博发布的内容，确认后生成，不会直接发布。",
+        "zh-TW": "把最近一篇筆記整理成適合微博發布的內容，確認後產生，不會直接發布。",
+        "en-US": "Turns your most recent note into a Weibo-ready post after you confirm. It does not publish directly.",
+        "ja-JP": "最近のノートを微博に投稿しやすい形に整え、確認後に作成します。直接投稿はしません。",
+        "ko-KR": "최근 노트를 웨이보에 올리기 좋은 형태로 정리하고 확인 후 만듭니다. 바로 게시하지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
+      "id": "app.moment.official.telegram-channel",
+      "name": "Telegram 频道连接器",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "64e9f8e007963af43ab040c05e2fa9c31c48ed2d0603965ae9eb216db68a4d12",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/telegram-channel.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "paperplane",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Telegram 频道连接器",
+        "zh-TW": "Telegram 頻道連接器",
+        "en-US": "Telegram Channel Connector",
+        "ja-JP": "Telegramチャンネル連携",
+        "ko-KR": "Telegram 채널 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
+        "zh-TW": "把最近一篇筆記整理成適合 Telegram 頻道發布的內容，確認後產生，不會直接傳送。",
+        "en-US": "Turns your most recent note into a Telegram channel post after you confirm. It does not send directly.",
+        "ja-JP": "最近のノートを Telegram チャンネルに投稿しやすい形に整え、確認後に作成します。直接送信はしません。",
+        "ko-KR": "최근 노트를 Telegram 채널에 올리기 좋은 형태로 정리하고 확인 후 만듭니다. 바로 보내지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
+      "id": "app.moment.official.threads-publish",
+      "name": "Threads 发布连接器",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "f83df1fcf5fdd3ba96e1c6e84abdba07f566f69be22a21fa67e8d3d2e2b87f14",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/threads-publish.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "bubble.left.and.bubble.right",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Threads 发布连接器",
+        "zh-TW": "Threads 發布連接器",
+        "en-US": "Threads Publisher Connector",
+        "ja-JP": "Threads投稿連携",
+        "ko-KR": "Threads 게시 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
+        "zh-TW": "把最近一篇筆記整理成適合 Threads 發布的內容，最多 500 字，確認後產生，不會直接發布。",
+        "en-US": "Turns your most recent note into a Threads post of up to 500 characters after you confirm. It does not publish directly.",
+        "ja-JP": "最近のノートを最大 500 文字の Threads 投稿に整え、確認後に作成します。直接投稿はしません。",
+        "ko-KR": "최근 노트를 최대 500자의 Threads 게시물로 정리하고 확인 후 만듭니다. 바로 게시하지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成公众号草稿，包含标题、摘要和正文，确认后生成，不会直接推送。",
+      "id": "app.moment.official.wechat-oa-draft",
+      "name": "公众号草稿推送准备",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "abd66a0affb5d3c823cd5c85a498fc081f385310abca3cca266021d8cf660275",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "network": [
+        "api.weixin.qq.com"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wechat-oa-draft.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "newspaper",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "公众号草稿推送准备",
+        "zh-TW": "公眾號草稿推送準備",
+        "en-US": "WeChat Draft Prep",
+        "ja-JP": "WeChat下書き準備",
+        "ko-KR": "위챗 초안 준비"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成公众号草稿，包含标题、摘要和正文，确认后生成，不会直接推送。",
+        "zh-TW": "把最近一篇筆記整理成公眾號草稿，包含標題、摘要和正文，確認後產生，不會直接推送。",
+        "en-US": "Turns your most recent note into a WeChat Official Account draft with title, summary and body after you confirm. It does not push directly.",
+        "ja-JP": "最近のノートをタイトル、要約、本文を含む微信公式アカウントの下書きに整え、確認後に作成します。直接送信はしません。",
+        "ko-KR": "최근 노트를 제목, 요약, 본문이 들어간 위챗 공식 계정 초안으로 정리하고 확인 후 만듭니다. 바로 보내지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成音乐分享卡，包含标题、摘要、来源和音乐链接，确认后生成，不会直接分享。",
+      "id": "app.moment.official.music-share-card",
+      "name": "音乐分享卡",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "99e4ea565c2ac5542926c692f9828f34935e0f627a880d7114427deced9819b5",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/music-share-card.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "music.note",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "音乐分享卡",
+        "zh-TW": "音樂分享卡",
+        "en-US": "Music Share Card",
+        "ja-JP": "音楽シェアカード",
+        "ko-KR": "음악 공유 카드"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成音乐分享卡，包含标题、摘要、来源和音乐链接，确认后生成，不会直接分享。",
+        "zh-TW": "把最近一篇筆記整理成音樂分享卡，包含標題、摘要、來源和音樂連結，確認後產生，不會直接分享。",
+        "en-US": "Turns your most recent note into a music share card with title, summary, source and music link after you confirm. It does not share directly.",
+        "ja-JP": "最近のノートをタイトル、要約、出典、音楽リンクを含む音楽シェアカードに整え、確認後に作成します。直接共有はしません。",
+        "ko-KR": "최근 노트를 제목, 요약, 출처, 음악 링크가 들어간 음악 공유 카드로 정리하고 확인 후 만듭니다. 바로 공유하지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出最近 50 篇笔记里的 Spotify 链接，确认后在笔记里加上引用卡；不会同步歌曲信息。",
+      "id": "app.moment.official.spotify-reference",
+      "name": "Spotify 引用",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "b62ac167541044340867ec001260592184da97c7776f5c555602941aff7d04a6",
+      "tools": [
+        "notes_list",
+        "notes_get",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/spotify-reference.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "music.note.list",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Spotify 引用",
+        "zh-TW": "Spotify 引用",
+        "en-US": "Spotify Reference",
+        "ja-JP": "Spotify 参照",
+        "ko-KR": "Spotify 참조"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出最近 50 篇笔记里的 Spotify 链接，确认后在笔记里加上引用卡；不会同步歌曲信息。",
+        "zh-TW": "找出最近 50 篇筆記裡的 Spotify 連結，確認後在筆記裡加上引用卡；不會同步歌曲資訊。",
+        "en-US": "Finds Spotify links in your 50 most recent notes and, after you confirm, adds a reference card. Track details are not synced.",
+        "ja-JP": "最近 50 件のノート内の Spotify リンクを見つけ、確認後に引用カードを追加します。曲情報は同期しません。",
+        "ko-KR": "최근 50개 노트에서 Spotify 링크를 찾아 확인 후 인용 카드를 붙입니다. 곡 정보는 동기화하지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "按你填写的位置获取今天的天气，并写进日记。联网默认关闭，开启后每次都会先问你。",
+      "id": "app.moment.official.weather",
+      "name": "天气",
+      "publicKey": "HDskuQQU+lSKy8GwjS0CWUt9BkP7vGLIRfNjN07/sEk=",
+      "sha256": "1eaf45dd86e6881914eae01b7842f4815c654e6a71cf2b000cfd0b9dfa220574",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weather-official.mplugin",
+      "version": "1.2.2",
+      "icon": {
+        "symbol": "cloud.sun",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "天气",
+        "zh-TW": "天氣",
+        "en-US": "Weather",
+        "ja-JP": "天気",
+        "ko-KR": "날씨"
+      },
+      "descriptionI18n": {
+        "zh-CN": "按你填写的位置获取今天的天气，并写进日记。联网默认关闭，开启后每次都会先问你。",
+        "zh-TW": "按你填寫的位置取得今天的天氣，並寫進日記。連網預設關閉，開啟後每次都會先問你。",
+        "en-US": "Gets today's weather for the location you set and writes it into your diary. Online access is off by default and asks you each time when on.",
+        "ja-JP": "設定した場所の今日の天気を取得して日記に書きます。ネット接続は初期状態でオフで、オンにしても毎回確認します。",
+        "ko-KR": "설정한 위치의 오늘 날씨를 가져와 일기에 씁니다. 온라인 연결은 기본으로 꺼져 있고, 켜도 매번 먼저 묻습니다."
+      },
+      "network": [
+        "api.open-meteo.com"
+      ],
+      "net": [
+        {
+          "host": "api.open-meteo.com",
+          "methods": [
+            "GET"
+          ],
+          "paths": [
+            "/v1/forecast"
+          ],
+          "purpose": "获取当日天气预报"
+        }
+      ],
+      "config": [
+        {
+          "key": "lat",
+          "type": "number",
+          "label": "纬度",
+          "required": true,
+          "min": -90,
+          "max": 90,
+          "placeholder": "31.2304"
+        },
+        {
+          "key": "lon",
+          "type": "number",
+          "label": "经度",
+          "required": true,
+          "min": -180,
+          "max": 180,
+          "placeholder": "121.4737"
+        },
+        {
+          "key": "units",
+          "type": "select",
+          "label": "温度单位",
+          "required": false,
+          "options": [
+            "摄氏",
+            "华氏"
+          ],
+          "default": "摄氏"
+        },
+        {
+          "key": "qweatherKey",
+          "type": "secret",
+          "label": "和风密钥",
+          "required": false
+        },
+        {
+          "key": "caiyunKey",
+          "type": "secret",
+          "label": "彩云密钥",
+          "required": false
+        }
+      ],
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "location",
+            "title": "位置",
+            "titleI18n": {
+              "zh-CN": "位置",
+              "zh-TW": "位置",
+              "en-US": "Location",
+              "ja-JP": "位置",
+              "ko-KR": "위치"
+            },
+            "rows": [
+              {
+                "row": "pair",
+                "fields": [
+                  "lat",
+                  "lon"
+                ]
+              },
+              {
+                "row": "action",
+                "action": "useCurrentLocation",
+                "style": "capsule"
+              }
+            ]
+          },
+          {
+            "id": "display",
+            "title": "显示",
+            "titleI18n": {
+              "zh-CN": "显示",
+              "zh-TW": "顯示",
+              "en-US": "Display",
+              "ja-JP": "表示",
+              "ko-KR": "표시"
+            },
+            "rows": [
+              {
+                "row": "field",
+                "field": "units",
+                "control": "segmented"
+              }
+            ]
+          },
+          {
+            "id": "keys",
+            "title": "密钥",
+            "titleI18n": {
+              "zh-CN": "密钥",
+              "zh-TW": "密鑰",
+              "en-US": "Keys",
+              "ja-JP": "キー",
+              "ko-KR": "키"
+            },
+            "collapsed": true,
+            "rows": [
+              {
+                "row": "field",
+                "field": "qweatherKey",
+                "control": "secretBox"
+              },
+              {
+                "row": "field",
+                "field": "caiyunKey",
+                "control": "secretBox"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "统计最近 100 篇笔记里的外链来自哪些网站。只查看，不打开链接。",
+      "id": "app.moment.official.link-inventory",
+      "name": "外链盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "ca87522eb55469a4ebe6f9166633f49fb9f87211ecab495a5c5ed5f99252cf2b",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/link-inventory.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "link",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "外链盘点",
+        "zh-TW": "外鏈盤點",
+        "en-US": "External Link Inventory",
+        "ja-JP": "外部リンク一覧",
+        "ko-KR": "외부 링크 목록"
+      },
+      "descriptionI18n": {
+        "zh-CN": "统计最近 100 篇笔记里的外链来自哪些网站。只查看，不打开链接。",
+        "zh-TW": "統計最近 100 篇筆記裡的外部連結來自哪些網站。只查看，不開啟連結。",
+        "en-US": "Counts which websites the external links in your 100 most recent notes point to. View only; links are not opened.",
+        "ja-JP": "最近 100 件のノート内の外部リンクがどのサイトを指すか集計します。確認のみでリンクは開きません。",
+        "ko-KR": "최근 100개 노트의 외부 링크가 어떤 사이트를 가리키는지 집계합니다. 보기만 하며 링크를 열지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "保存 RSS 订阅地址，并建一篇订阅笔记。目前只登记地址，不抓取文章。",
+      "id": "app.moment.official.rss-subscribe",
+      "name": "RSS 订阅连接器",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "89f6cf30dceb310c4d27393f72f514975e6e7ab825a7edcbc3532311ac1f011c",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/rss-subscribe.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "dot.radiowaves.up.forward",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "RSS 订阅连接器",
+        "zh-TW": "RSS 訂閱連接器",
+        "en-US": "RSS Subscription Connector",
+        "ja-JP": "RSS購読連携",
+        "ko-KR": "RSS 구독 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "保存 RSS 订阅地址，并建一篇订阅笔记。目前只登记地址，不抓取文章。",
+        "zh-TW": "保存 RSS 訂閱地址，並建一篇訂閱筆記。目前只登記地址，不抓取文章。",
+        "en-US": "Saves an RSS feed address and creates a subscription note. For now it only records the address and does not fetch articles.",
+        "ja-JP": "RSS フィードのアドレスを保存し、購読ノートを作成します。現在はアドレスを記録するだけで記事は取得しません。",
+        "ko-KR": "RSS 구독 주소를 저장하고 구독 노트를 만듭니다. 지금은 주소만 기록하며 글은 가져오지 않습니다."
+      },
+      "config": [
+        {
+          "key": "feed_url",
+          "type": "text",
+          "label": "RSS 订阅地址（https）",
+          "required": true
+        }
+      ]
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "保存网页地址，并建一篇剪藏笔记。目前只登记地址，不抓取正文。",
+      "id": "app.moment.official.web-clip",
+      "name": "网页剪藏连接器",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "089730505333d4423d45dd05575dbffaec2d6c53967497e875f1c90007fe2d35",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/web-clip.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "scissors",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "网页剪藏连接器",
+        "zh-TW": "網頁剪藏連接器",
+        "en-US": "Web Clip Connector",
+        "ja-JP": "Webクリップ連携",
+        "ko-KR": "웹 클립 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "保存网页地址，并建一篇剪藏笔记。目前只登记地址，不抓取正文。",
+        "zh-TW": "保存網頁地址，並建一篇剪藏筆記。目前只登記地址，不抓取正文。",
+        "en-US": "Saves a web page address and creates a clipping note. For now it only records the address and does not fetch the page text.",
+        "ja-JP": "ウェブページのアドレスを保存し、クリッピングノートを作成します。現在はアドレスを記録するだけで本文は取得しません。",
+        "ko-KR": "웹페이지 주소를 저장하고 스크랩 노트를 만듭니다. 지금은 주소만 기록하며 본문은 가져오지 않습니다."
+      },
+      "config": [
+        {
+          "key": "page_url",
+          "type": "text",
+          "label": "网页地址（https）",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "app.moment.official.icon-pack-outline",
+      "name": "图标包·描线",
+      "version": "1.0.0",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "CqD6H2MpXqRqXwBf9aR37Jif0zEGsiOEeUCL+UyNMBI=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/icon-pack-outline.mplugin",
+      "sha256": "5d143d438a64206ac8029d6758a15377e4bf653d1bccda3f4f7a9b408c11f0bb",
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "connector"
+      },
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "style",
+            "title": "样式说明",
+            "titleI18n": {
+              "zh-CN": "样式说明",
+              "zh-TW": "樣式說明",
+              "en-US": "About this style",
+              "ja-JP": "スタイルについて",
+              "ko-KR": "스타일 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                "textI18n": {
+                  "zh-CN": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                  "zh-TW": "在下方圖示包段點「設為目前圖示包」即可套用；停用或解除安裝後自動回復預設圖示。鎖定、權限與危險圖示不替換。改圖示只更新本插件，不用等 app 新版。",
+                  "en-US": "Tap “Use as current icon pack” below to apply it. Disabling or removing it restores default icons. Lock, permission and danger icons are never replaced.",
+                  "ja-JP": "下のアイコンパック欄で「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。更新は本プラグインのみで完結します。",
+                  "ko-KR": "아래 아이콘 팩 영역에서 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다. 업데이트는 이 플러그인만으로 됩니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "iconPack": {
+        "version": 1,
+        "slots": {
+          "search": {
+            "symbol": "magnifyingglass",
+            "tint": "neutral"
+          },
+          "pin": {
+            "symbol": "pin",
+            "tint": "neutral"
+          },
+          "unpin": {
+            "symbol": "pin.slash",
+            "tint": "neutral"
+          },
+          "edit": {
+            "symbol": "pencil",
+            "tint": "neutral"
+          },
+          "share": {
+            "symbol": "square.and.arrow.up",
+            "tint": "neutral"
+          },
+          "import": {
+            "symbol": "square.and.arrow.down",
+            "tint": "neutral"
+          },
+          "photo": {
+            "symbol": "photo",
+            "tint": "neutral"
+          },
+          "gallery": {
+            "symbol": "photo.stack",
+            "tint": "neutral"
+          },
+          "camera": {
+            "symbol": "camera",
+            "tint": "neutral"
+          },
+          "music": {
+            "symbol": "music.note",
+            "tint": "neutral"
+          },
+          "video": {
+            "symbol": "play.rectangle",
+            "tint": "neutral"
+          },
+          "link": {
+            "symbol": "link",
+            "tint": "neutral"
+          },
+          "attach": {
+            "symbol": "paperclip",
+            "tint": "neutral"
+          },
+          "note": {
+            "symbol": "doc.text",
+            "tint": "neutral"
+          },
+          "tag": {
+            "symbol": "tag",
+            "tint": "neutral"
+          },
+          "calendar": {
+            "symbol": "calendar",
+            "tint": "neutral"
+          },
+          "bell": {
+            "symbol": "bell",
+            "tint": "neutral"
+          },
+          "globe": {
+            "symbol": "globe",
+            "tint": "neutral"
+          },
+          "palette": {
+            "symbol": "paintpalette",
+            "tint": "neutral"
+          },
+          "plugin": {
+            "symbol": "puzzlepiece.extension",
+            "tint": "neutral"
+          },
+          "guide": {
+            "symbol": "book",
+            "tint": "neutral"
+          },
+          "backup": {
+            "symbol": "externaldrive",
+            "tint": "neutral"
+          },
+          "weather": {
+            "symbol": "cloud.sun",
+            "tint": "neutral"
+          },
+          "columns": {
+            "symbol": "rectangle.split.2x1",
+            "tint": "neutral"
+          },
+          "checklist": {
+            "symbol": "checklist",
+            "tint": "neutral"
+          },
+          "quote": {
+            "symbol": "quote.bubble",
+            "tint": "neutral"
+          },
+          "table": {
+            "symbol": "tablecells",
+            "tint": "neutral"
+          },
+          "formula": {
+            "symbol": "sum",
+            "tint": "neutral"
+          },
+          "undo": {
+            "symbol": "arrow.uturn.backward",
+            "tint": "neutral"
+          },
+          "redo": {
+            "symbol": "arrow.uturn.forward",
+            "tint": "neutral"
+          }
+        }
+      },
+      "minHost": "1.1",
+      "nameI18n": {
+        "zh-CN": "图标包·描线",
+        "zh-TW": "圖示包·描線",
+        "en-US": "Icon Pack · Outline",
+        "ja-JP": "アイコンパック・線画",
+        "ko-KR": "아이콘 팩 · 외곽선"
+      },
+      "descriptionI18n": {
+        "zh-CN": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+        "zh-TW": "描線圖示包：30 個語意槽位描線變體與中性 tint 檔。在插件詳情裡設為目前圖示包，停用即回復預設；鎖定、權限與危險圖示不替換。",
+        "en-US": "Outline icon pack: outline variants and neutral tint tiers for 30 semantic slots. Set it as the current icon pack in the plugin details; disabling restores defaults. Lock, permission and danger icons are never replaced.",
+        "ja-JP": "線画アイコンパック：30 の意味スロットに線画バリアントと中性 tint 階層。プラグイン詳細で現在のアイコンパックに設定でき、無効化するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。",
+        "ko-KR": "외곽선 아이콘 팩: 30개 의미 슬롯의 외곽선 변형과 중성 tint 단계. 플러그인 상세에서 현재 아이콘 팩으로 설정하고, 사용 중지하면 기본으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다."
+      }
+    }
+  ]
+}

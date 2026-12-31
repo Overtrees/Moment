@@ -1,0 +1,667 @@
+{
+  "version": 1,
+  "page": 2,
+  "pageSize": 16,
+  "total": 61,
+  "plugins": [
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把带“读书”或“摘录”标签的笔记引用汇成一篇，最多 30 篇；同一天只建一篇。",
+      "id": "app.moment.official.reading-excerpts",
+      "name": "读书摘录整理",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "adc877623af8caa682186d4adb4e16674b0d5b95a3864edaf07eba561fbc0c0b",
+      "tools": [
+        "notes_list",
+        "notes_get",
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/reading-excerpts.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "text.book.closed",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "读书摘录整理",
+        "zh-TW": "讀書摘錄整理",
+        "en-US": "Reading Excerpts",
+        "ja-JP": "読書抜粋整理",
+        "ko-KR": "독서 발췌 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把带“读书”或“摘录”标签的笔记引用汇成一篇，最多 30 篇；同一天只建一篇。",
+        "zh-TW": "把帶「讀書」或「摘錄」標籤的筆記引用彙成一篇，最多 30 篇；同一天只建一篇。",
+        "en-US": "Collects quotes from up to 30 notes tagged for reading or excerpts into one note. One collection per day.",
+        "ja-JP": "「読書」や「抜粋」タグのノートから引用を集めて 1 件にまとめます。最大 30 件、同じ日に作るのは 1 件だけです。",
+        "ko-KR": "‘독서’나 ‘발췌’ 태그가 있는 노트의 인용을 모아 하나로 만듭니다. 최대 30개, 같은 날에는 하나만 만듭니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "新建一篇会议纪要，包含议程、讨论、决议、待办和参会人，内容可以让 AI 补写。",
+      "id": "app.moment.official.meeting-notes",
+      "name": "会议纪要模板",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "855e3d95443d1613bfd40aa749e404996f4828bbefa80c9d3e7178d7696a616b",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/meeting-notes.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "person.3",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "会议纪要模板",
+        "zh-TW": "會議紀要模板",
+        "en-US": "Meeting Notes Template",
+        "ja-JP": "会議メモテンプレート",
+        "ko-KR": "회의록 템플릿"
+      },
+      "descriptionI18n": {
+        "zh-CN": "新建一篇会议纪要，包含议程、讨论、决议、待办和参会人，内容可以让 AI 补写。",
+        "zh-TW": "新建一篇會議紀要，包含議程、討論、決議、待辦和與會者，內容可以讓 AI 補寫。",
+        "en-US": "Creates meeting notes with agenda, discussion, decisions, action items and attendees, ready for AI to fill in.",
+        "ja-JP": "議題、議論、決定、やること、参加者を含む会議メモを作成し、AI に内容を補わせることができます。",
+        "ko-KR": "안건, 논의, 결정, 할 일, 참석자가 들어간 회의록을 만들며, 내용은 AI가 채울 수 있습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "从 30 天没更新的旧笔记里每天挑一篇，确认后在篇尾加上回顾标记，方便重温。",
+      "id": "app.moment.official.inspiration-revival",
+      "name": "灵感随机复活",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "02fd7b6076552439a342053a1bc94b5f592d4ada78f7e95e43bd122e6763de9c",
+      "tools": [
+        "notes_list",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/inspiration-revival.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "lightbulb",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "灵感随机复活",
+        "zh-TW": "靈感隨機復活",
+        "en-US": "Inspiration Revival",
+        "ja-JP": "ひらめき復活",
+        "ko-KR": "영감 되살리기"
+      },
+      "descriptionI18n": {
+        "zh-CN": "从 30 天没更新的旧笔记里每天挑一篇，确认后在篇尾加上回顾标记，方便重温。",
+        "zh-TW": "從 30 天沒更新的舊筆記裡每天挑一篇，確認後在篇尾加上回顧標記，方便重溫。",
+        "en-US": "Each day picks one note untouched for 30 days and, after you confirm, adds a revisit marker at the end.",
+        "ja-JP": "30 日更新していない古いノートから毎日 1 件を選び、確認後に末尾へ見直しマークを付けます。",
+        "ko-KR": "30일간 업데이트하지 않은 오래된 노트 중 매일 하나를 골라, 확인 후 끝에 다시 보기 표시를 붙입니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
+      "id": "app.moment.official.telegram-channel",
+      "name": "Telegram 频道连接器",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "64e9f8e007963af43ab040c05e2fa9c31c48ed2d0603965ae9eb216db68a4d12",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/telegram-channel.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "paperplane",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Telegram 频道连接器",
+        "zh-TW": "Telegram 頻道連接器",
+        "en-US": "Telegram Channel Connector",
+        "ja-JP": "Telegramチャンネル連携",
+        "ko-KR": "Telegram 채널 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
+        "zh-TW": "把最近一篇筆記整理成適合 Telegram 頻道發布的內容，確認後產生，不會直接傳送。",
+        "en-US": "Turns your most recent note into a Telegram channel post after you confirm. It does not send directly.",
+        "ja-JP": "最近のノートを Telegram チャンネルに投稿しやすい形に整え、確認後に作成します。直接送信はしません。",
+        "ko-KR": "최근 노트를 Telegram 채널에 올리기 좋은 형태로 정리하고 확인 후 만듭니다. 바로 보내지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
+      "id": "app.moment.official.threads-publish",
+      "name": "Threads 发布连接器",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "f83df1fcf5fdd3ba96e1c6e84abdba07f566f69be22a21fa67e8d3d2e2b87f14",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/threads-publish.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "bubble.left.and.bubble.right",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Threads 发布连接器",
+        "zh-TW": "Threads 發布連接器",
+        "en-US": "Threads Publisher Connector",
+        "ja-JP": "Threads投稿連携",
+        "ko-KR": "Threads 게시 커넥터"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
+        "zh-TW": "把最近一篇筆記整理成適合 Threads 發布的內容，最多 500 字，確認後產生，不會直接發布。",
+        "en-US": "Turns your most recent note into a Threads post of up to 500 characters after you confirm. It does not publish directly.",
+        "ja-JP": "最近のノートを最大 500 文字の Threads 投稿に整え、確認後に作成します。直接投稿はしません。",
+        "ko-KR": "최근 노트를 최대 500자의 Threads 게시물로 정리하고 확인 후 만듭니다. 바로 게시하지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "给没加标签的笔记按关键词推荐标签，先预览确认，再逐篇加上。一次最多 20 篇。",
+      "id": "app.moment.official.tag-auto-classify",
+      "name": "标签自动归类",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "698208ece2d2e2518c88e827de2e2e182cee54cd7891343406885f354367eb19",
+      "tools": [
+        "notes_list",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-auto-classify.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "square.grid.2x2",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "标签自动归类",
+        "zh-TW": "標籤自動歸類",
+        "en-US": "Auto Tag Classify",
+        "ja-JP": "タグ自動分類",
+        "ko-KR": "태그 자동 분류"
+      },
+      "descriptionI18n": {
+        "zh-CN": "给没加标签的笔记按关键词推荐标签，先预览确认，再逐篇加上。一次最多 20 篇。",
+        "zh-TW": "給沒加標籤的筆記按關鍵字推薦標籤，先預覽確認，再逐篇加上。一次最多 20 篇。",
+        "en-US": "Suggests tags by keyword for untagged notes; preview and confirm before they are added, up to 20 notes at a time.",
+        "ja-JP": "タグのないノートにキーワードからタグを提案し、プレビューで確認してから付けます。一度に最大 20 件です。",
+        "ko-KR": "태그 없는 노트에 키워드로 태그를 제안하고, 미리보기로 확인한 뒤 붙입니다. 한 번에 최대 20개입니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最多 50 篇笔记，找出提到其他笔记标题却还没加链接的地方。只查看，不修改。",
+      "id": "app.moment.official.wikilink-suggest",
+      "name": "双链补全建议",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "a6211a2020dd7389d449401306647a1c3e1516f72eb2f737fbfe015f32966724",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wikilink-suggest.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "link",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "双链补全建议",
+        "zh-TW": "雙鏈補全建議",
+        "en-US": "Wiki-link Suggestions",
+        "ja-JP": "双方向リンク提案",
+        "ko-KR": "위키링크 제안"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最多 50 篇笔记，找出提到其他笔记标题却还没加链接的地方。只查看，不修改。",
+        "zh-TW": "檢查最多 50 篇筆記，找出提到其他筆記標題卻還沒加連結的地方。只查看，不修改。",
+        "en-US": "Checks up to 50 notes for mentions of other note titles that are not linked yet. View only.",
+        "ja-JP": "最大 50 件のノートで、他のノートのタイトルに触れているのにリンクされていない箇所を見つけます。確認のみです。",
+        "ko-KR": "최대 50개 노트에서 다른 노트 제목을 언급했지만 아직 링크되지 않은 곳을 찾습니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
+      "id": "app.moment.official.overdue-todos",
+      "name": "过期待办扫描",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "14cae612aaf7689c39b1e9503381c46343c08e13ee3dc09466efc78db8a0c142",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/overdue-todos.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "calendar.badge.exclamationmark",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "过期待办扫描",
+        "zh-TW": "逾期待辦掃描",
+        "en-US": "Overdue Todos Scan",
+        "ja-JP": "期限切れタスク走査",
+        "ko-KR": "기한 지난 할 일 스캔"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
+        "zh-TW": "檢查最近 50 篇筆記裡沒完成的待辦，列出已經過期和很久沒動的。只查看，不修改。",
+        "en-US": "Checks unfinished to-dos in your 50 most recent notes and lists overdue or long-untouched ones. View only.",
+        "ja-JP": "最近 50 件のノートの未完了のやることを確認し、期限切れや長く触れていないものを示します。確認のみです。",
+        "ko-KR": "최근 50개 노트의 끝나지 않은 할 일을 확인하고 기한이 지났거나 오래 손대지 않은 것을 보여줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成公众号草稿，包含标题、摘要和正文，确认后生成，不会直接推送。",
+      "id": "app.moment.official.wechat-oa-draft",
+      "name": "公众号草稿推送准备",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "abd66a0affb5d3c823cd5c85a498fc081f385310abca3cca266021d8cf660275",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "network": [
+        "api.weixin.qq.com"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wechat-oa-draft.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "newspaper",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "公众号草稿推送准备",
+        "zh-TW": "公眾號草稿推送準備",
+        "en-US": "WeChat Draft Prep",
+        "ja-JP": "WeChat下書き準備",
+        "ko-KR": "위챗 초안 준비"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成公众号草稿，包含标题、摘要和正文，确认后生成，不会直接推送。",
+        "zh-TW": "把最近一篇筆記整理成公眾號草稿，包含標題、摘要和正文，確認後產生，不會直接推送。",
+        "en-US": "Turns your most recent note into a WeChat Official Account draft with title, summary and body after you confirm. It does not push directly.",
+        "ja-JP": "最近のノートをタイトル、要約、本文を含む微信公式アカウントの下書きに整え、確認後に作成します。直接送信はしません。",
+        "ko-KR": "최근 노트를 제목, 요약, 본문이 들어간 위챗 공식 계정 초안으로 정리하고 확인 후 만듭니다. 바로 보내지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成音乐分享卡，包含标题、摘要、来源和音乐链接，确认后生成，不会直接分享。",
+      "id": "app.moment.official.music-share-card",
+      "name": "音乐分享卡",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "99e4ea565c2ac5542926c692f9828f34935e0f627a880d7114427deced9819b5",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/music-share-card.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "music.note",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "音乐分享卡",
+        "zh-TW": "音樂分享卡",
+        "en-US": "Music Share Card",
+        "ja-JP": "音楽シェアカード",
+        "ko-KR": "음악 공유 카드"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成音乐分享卡，包含标题、摘要、来源和音乐链接，确认后生成，不会直接分享。",
+        "zh-TW": "把最近一篇筆記整理成音樂分享卡，包含標題、摘要、來源和音樂連結，確認後產生，不會直接分享。",
+        "en-US": "Turns your most recent note into a music share card with title, summary, source and music link after you confirm. It does not share directly.",
+        "ja-JP": "最近のノートをタイトル、要約、出典、音楽リンクを含む音楽シェアカードに整え、確認後に作成します。直接共有はしません。",
+        "ko-KR": "최근 노트를 제목, 요약, 출처, 음악 링크가 들어간 음악 공유 카드로 정리하고 확인 후 만듭니다. 바로 공유하지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出最近 50 篇笔记里的 Spotify 链接，确认后在笔记里加上引用卡；不会同步歌曲信息。",
+      "id": "app.moment.official.spotify-reference",
+      "name": "Spotify 引用",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "b62ac167541044340867ec001260592184da97c7776f5c555602941aff7d04a6",
+      "tools": [
+        "notes_list",
+        "notes_get",
+        "editor_insert_block"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/spotify-reference.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "music.note.list",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "Spotify 引用",
+        "zh-TW": "Spotify 引用",
+        "en-US": "Spotify Reference",
+        "ja-JP": "Spotify 参照",
+        "ko-KR": "Spotify 참조"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出最近 50 篇笔记里的 Spotify 链接，确认后在笔记里加上引用卡；不会同步歌曲信息。",
+        "zh-TW": "找出最近 50 篇筆記裡的 Spotify 連結，確認後在筆記裡加上引用卡；不會同步歌曲資訊。",
+        "en-US": "Finds Spotify links in your 50 most recent notes and, after you confirm, adds a reference card. Track details are not synced.",
+        "ja-JP": "最近 50 件のノート内の Spotify リンクを見つけ、確認後に引用カードを追加します。曲情報は同期しません。",
+        "ko-KR": "최근 50개 노트에서 Spotify 링크를 찾아 확인 후 인용 카드를 붙입니다. 곡 정보는 동기화하지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
+      "id": "app.moment.official.stale-batch-cleanup",
+      "name": "陈旧笔记批量清理",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "40e42d6a39d6e7ee1db911b6cd7964f018baaae7bae63ae33becceb66e6e60dc",
+      "tools": [
+        "notes_list",
+        "notes_soft_delete"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/stale-batch-cleanup.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "陈旧笔记批量清理",
+        "zh-TW": "陳舊筆記批量清理",
+        "en-US": "Stale Note Cleanup",
+        "ja-JP": "古いノート一括整理",
+        "ko-KR": "오래된 노트 일괄 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
+        "zh-TW": "找出沒置頂且超過 180 天沒更新的筆記，預覽確認後移入回收筒，可以還原。一次最多 50 篇。",
+        "en-US": "Finds unpinned notes untouched for over 180 days; preview and confirm to move up to 50 at a time to the trash, where they can be restored.",
+        "ja-JP": "ピン留めされておらず 180 日以上更新していないノートを見つけ、プレビューで確認して一度に最大 50 件までゴミ箱へ移します。復元できます。",
+        "ko-KR": "고정되지 않았고 180일 넘게 업데이트하지 않은 노트를 찾아, 미리보기로 확인한 뒤 한 번에 최대 50개까지 휴지통으로 옮깁니다. 복원할 수 있습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "统计最近 100 篇笔记主要用中文、日文、韩文还是英文。只查看，不修改。",
+      "id": "app.moment.official.language-inventory",
+      "name": "语言分布盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "67561c0450cb8b7f6ece10d958169f68636a95dc83e7fec0280c8c273a8c1e66",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/language-inventory.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "globe",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "语言分布盘点",
+        "zh-TW": "語言分布盤點",
+        "en-US": "Language Inventory",
+        "ja-JP": "言語分布",
+        "ko-KR": "언어 분포"
+      },
+      "descriptionI18n": {
+        "zh-CN": "统计最近 100 篇笔记主要用中文、日文、韩文还是英文。只查看，不修改。",
+        "zh-TW": "統計最近 100 篇筆記主要用中文、日文、韓文還是英文。只查看，不修改。",
+        "en-US": "Counts whether your 100 most recent notes are mainly in Chinese, Japanese, Korean or English. View only.",
+        "ja-JP": "最近 100 件のノートが主に中国語、日本語、韓国語、英語のどれで書かれているか集計します。確認のみです。",
+        "ko-KR": "최근 100개 노트가 주로 중국어, 일본어, 한국어, 영어 중 어떤 언어로 쓰였는지 집계합니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
+      "id": "app.moment.official.recycle-inventory",
+      "name": "回收站容量盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "ce921a908984802883da29da369fc6e3b1ae6fafabcdeca7c880a1949f6465a4",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-inventory.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "trash",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "回收站容量盘点",
+        "zh-TW": "回收站容量盤點",
+        "en-US": "Trash Inventory",
+        "ja-JP": "ゴミ箱容量",
+        "ko-KR": "휴지통 용량"
+      },
+      "descriptionI18n": {
+        "zh-CN": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
+        "zh-TW": "統計回收筒裡有多少篇筆記、多少內容，以及最早和最近刪除的時間。只查看，不修改。",
+        "en-US": "Counts notes and content in the trash, with the oldest and most recent deletion times. View only.",
+        "ja-JP": "ゴミ箱内のノート数と内容量、最も古い削除日時と最新の削除日時を集計します。確認のみです。",
+        "ko-KR": "휴지통에 노트가 몇 개, 내용이 얼마나 있는지와 가장 오래된 삭제 시간, 최근 삭제 시간을 집계합니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "按你填写的位置获取今天的天气，并写进日记。联网默认关闭，开启后每次都会先问你。",
+      "id": "app.moment.official.weather",
+      "name": "天气",
+      "publicKey": "HDskuQQU+lSKy8GwjS0CWUt9BkP7vGLIRfNjN07/sEk=",
+      "sha256": "1eaf45dd86e6881914eae01b7842f4815c654e6a71cf2b000cfd0b9dfa220574",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weather-official.mplugin",
+      "version": "1.2.2",
+      "icon": {
+        "symbol": "cloud.sun",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "天气",
+        "zh-TW": "天氣",
+        "en-US": "Weather",
+        "ja-JP": "天気",
+        "ko-KR": "날씨"
+      },
+      "descriptionI18n": {
+        "zh-CN": "按你填写的位置获取今天的天气，并写进日记。联网默认关闭，开启后每次都会先问你。",
+        "zh-TW": "按你填寫的位置取得今天的天氣，並寫進日記。連網預設關閉，開啟後每次都會先問你。",
+        "en-US": "Gets today's weather for the location you set and writes it into your diary. Online access is off by default and asks you each time when on.",
+        "ja-JP": "設定した場所の今日の天気を取得して日記に書きます。ネット接続は初期状態でオフで、オンにしても毎回確認します。",
+        "ko-KR": "설정한 위치의 오늘 날씨를 가져와 일기에 씁니다. 온라인 연결은 기본으로 꺼져 있고, 켜도 매번 먼저 묻습니다."
+      },
+      "network": [
+        "api.open-meteo.com"
+      ],
+      "net": [
+        {
+          "host": "api.open-meteo.com",
+          "methods": [
+            "GET"
+          ],
+          "paths": [
+            "/v1/forecast"
+          ],
+          "purpose": "获取当日天气预报"
+        }
+      ],
+      "config": [
+        {
+          "key": "lat",
+          "type": "number",
+          "label": "纬度",
+          "required": true,
+          "min": -90,
+          "max": 90,
+          "placeholder": "31.2304"
+        },
+        {
+          "key": "lon",
+          "type": "number",
+          "label": "经度",
+          "required": true,
+          "min": -180,
+          "max": 180,
+          "placeholder": "121.4737"
+        },
+        {
+          "key": "units",
+          "type": "select",
+          "label": "温度单位",
+          "required": false,
+          "options": [
+            "摄氏",
+            "华氏"
+          ],
+          "default": "摄氏"
+        },
+        {
+          "key": "qweatherKey",
+          "type": "secret",
+          "label": "和风密钥",
+          "required": false
+        },
+        {
+          "key": "caiyunKey",
+          "type": "secret",
+          "label": "彩云密钥",
+          "required": false
+        }
+      ],
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "location",
+            "title": "位置",
+            "titleI18n": {
+              "zh-CN": "位置",
+              "zh-TW": "位置",
+              "en-US": "Location",
+              "ja-JP": "位置",
+              "ko-KR": "위치"
+            },
+            "rows": [
+              {
+                "row": "pair",
+                "fields": [
+                  "lat",
+                  "lon"
+                ]
+              },
+              {
+                "row": "action",
+                "action": "useCurrentLocation",
+                "style": "capsule"
+              }
+            ]
+          },
+          {
+            "id": "display",
+            "title": "显示",
+            "titleI18n": {
+              "zh-CN": "显示",
+              "zh-TW": "顯示",
+              "en-US": "Display",
+              "ja-JP": "表示",
+              "ko-KR": "표시"
+            },
+            "rows": [
+              {
+                "row": "field",
+                "field": "units",
+                "control": "segmented"
+              }
+            ]
+          },
+          {
+            "id": "keys",
+            "title": "密钥",
+            "titleI18n": {
+              "zh-CN": "密钥",
+              "zh-TW": "密鑰",
+              "en-US": "Keys",
+              "ja-JP": "キー",
+              "ko-KR": "키"
+            },
+            "collapsed": true,
+            "rows": [
+              {
+                "row": "field",
+                "field": "qweatherKey",
+                "control": "secretBox"
+              },
+              {
+                "row": "field",
+                "field": "caiyunKey",
+                "control": "secretBox"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
+      "id": "app.moment.official.title-normalize",
+      "name": "无标题笔记盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "b3a923a616d3abb5e843990aca4c5492f25717be637df427ce3fbc0ee5cee297",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/title-normalize.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "textformat",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "无标题笔记盘点",
+        "zh-TW": "無標題筆記盤點",
+        "en-US": "Untitled Note Inventory",
+        "ja-JP": "無題ノート一覧",
+        "ko-KR": "제목 없는 노트"
+      },
+      "descriptionI18n": {
+        "zh-CN": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
+        "zh-TW": "在最多 1000 篇裡列出沒標題、標題太長或只有符號的筆記，方便你逐篇改好。只查看，不修改。",
+        "en-US": "Lists, among up to 1,000 notes, those with no title, an overlong title or a symbols-only title so you can fix them. View only.",
+        "ja-JP": "最大 1,000 件の中から、タイトルがない、長すぎる、記号だけのノートを示し、直しやすくします。確認のみです。",
+        "ko-KR": "최대 1,000개 노트 중 제목이 없거나 너무 길거나 기호뿐인 노트를 보여줘 고치기 쉽게 합니다. 보기만 합니다."
+      }
+    }
+  ]
+}

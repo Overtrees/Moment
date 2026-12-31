@@ -27,6 +27,39 @@ PR 入册、签名 + 评审、轻运营；不自建分发服务器，
 | `updatedAt` | string | ISO 8601 带时区；每次条目变更同 PR 更新，供客户端判新鲜度与缓存失效 |
 | `plugins` | array | 条目数组，一插件一条（同 id 不得重复；历史版本不入索引，只挂现行版） |
 
+## 分页分发（2026-12-31 真分页）
+
+插件页进页卡定因：全量索引（61 条约 166KB）
+整拉 + 全量行构建。分发改后端真分页，仍不
+自建服务器：`index.json` 为条目真源，
+`gen-index-pages.mjs` 派生静态分页面随仓
+发布，客户端经同目录 raw 拉取：
+
+- `index-meta.json`：`total`/`counts`（all
+  与四分类）/`pages`/`pageSize` + `slim`
+  账（每条 id/name/version/tint/page，供
+  更新判定、分类计数与按 id 定位所在页，
+  不承载全字段）。
+- `index-p{n}.json`：全部分类第 n 页；
+  `index-cat-{ops|diag|create|connector}-p{n}.json`：
+  分类第 n 页。页形 `{version,page,pageSize,total,plugins}`，
+  条目与 `index.json` 逐字一致。
+- 页长 16：单列行高约 92pt、852 高视口可见
+  约 7–8 行（16 约两屏）；双列卡约 110pt、
+  两列可见约 12–14 件（16 覆盖首屏加余量，
+  进页不追拉第二页）。10 条双列不足一屏、
+  进页即追拉，字节差（约 15KB vs 24KB）
+  远小于一趟 RTT，故 16。
+- 客户端进页只拉 meta + 当前分类第 1 页，
+  滚动近底懒加载下一页；切分类拉该分类
+  第 1 页。永不全量下载 `index.json`（旧
+  宿主仍可拉全量，兼容不破）。
+- 条目变更同 PR 跑 `node gen-index-pages.mjs`
+  再生派生面（`plugin-cli publish
+  --write-index` 自动再生）；锁 [473] 核
+  分页重构与 `index.json` 逐字一致、陈旧
+  页零残留。
+
 ## 条目字段
 
 | 字段 | 类型 | 口径 |

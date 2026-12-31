@@ -1365,9 +1365,19 @@
   }
   // ── 插件商店/已安装单源（面板与桥只读工
   // 具 plugins_list 共用，计数不双算）──
-  const PLUGIN_INDEX_URL =
+  // 真分页（2026-12-31 插件页进入卡根治）：
+  // 后端静态派生 index-meta.json（total/counts/
+  // pages+slim 账）+ index-p{n}.json（全部）+
+  // index-cat-{cat}-p{n}.json（分类），页长 16；
+  // 进页只拉 meta+当前分类第 1 页，滚动近底懒
+  // 加载下一页，永不全量拉索引（61 条全量
+  // DOM/玻璃绘制是进入卡定因，解析仅
+  // 0.73ms）。旧全量进页路整退役。
+  const PLUGIN_INDEX_BASE =
     "https://raw.githubusercontent.com/"
-    + "Overtrees/Moment/main/bridge/plugins/index.json";
+    + "Overtrees/Moment/main/bridge/plugins/";
+  const PLUGIN_CATEGORIES = ["all", "ops", "diag",
+    "create", "connector"];
   const LS_PLUGINS = "moment_web_plugins_v1";
   const parseSemver = (v) => {
     const m = /^(\d+)\.(\d+)\.(\d+)$/
@@ -1382,42 +1392,207 @@
         return pa[i] < pb[i] ? -1 : 1;
     return 0;
   };
-  const pluginIndexCache = { entries: null,
-    state: "not_loaded", updatedAtMs: null };
-  async function fetchPluginIndex() {
+  // 分页缓存单源：meta（总数/计数/页数/slim）
+  // + loadedPages（分类→页号→已校验条目）+
+  // entries（已加载条目并集，按 id 去重，详情/
+  // 安装定位与 plugins_list 已加载字段认此）；
+  // hasMore(cat) 认 meta.pages 与已加载最大页。
+  const pluginIndexCache = { meta: null,
+    entries: [], loadedPages: {},
+    state: "not_loaded", updatedAtMs: null,
+    hasMore(category) {
+      const pages = this.meta && this.meta.pages
+        ? this.meta.pages[category] : null;
+      if (!Number.isInteger(pages)) return false;
+      const loaded = Object.keys(
+        this.loadedPages[category] || {})
+        .map(Number);
+      const through = loaded.length
+        ? Math.max(...loaded) : 0;
+      return through < pages;
+    },
+  };
+  // 条目过滤校验单源（复用旧全量 filter 口径）：
+  // id/name/semver/https url/sha256 64hex 齐才
+  // 入账；分类页另认 icon.tint 与分类一致。
+  const validStoreEntry = (p, category) => !!(p
+    && p.id && p.name && parseSemver(p.version)
+    && typeof p.url === "string"
+    && p.url.startsWith("https://")
+    && /^[0-9a-f]{64}$/.test(p.sha256 || "")
+    && (category === "all"
+      || (p.icon && p.icon.tint) === category));
+  const metaSignature = (meta) => JSON.stringify(
+    [meta.total, meta.counts, meta.pages,
+     meta.slim]);
+  let metaInFlight = null;
+  // 页账世代：meta 变更清账时递增，在飞旧页
+  // 迟到不回填新账（条目仍回调用方自判）。
+  let pageGeneration = 0;
+  async function fetchPluginMeta(force) {
+    if (pluginIndexCache.meta && !force)
+      return pluginIndexCache.meta;
+    if (metaInFlight) return metaInFlight;
     pluginIndexCache.state = "loading";
-    try {
-      const resp = await fetch(PLUGIN_INDEX_URL);
+    metaInFlight = (async () => {
+      try {
+        const resp = await fetch(
+          PLUGIN_INDEX_BASE + "index-meta.json");
+        if (!resp.ok)
+          throw err("plugin_index_fetch_failed");
+        const meta = await resp.json();
+        const slimOk = meta && Array.isArray(meta.slim)
+          && meta.slim.every((s) => s && s.id
+            && s.name && parseSemver(s.version)
+            && Number.isInteger(s.page) && s.page >= 1);
+        if (!meta || meta.version !== 1
+            || !Number.isInteger(meta.total)
+            || meta.total < 0 || !slimOk
+            || meta.slim.length !== meta.total
+            || !meta.counts
+            || typeof meta.counts !== "object"
+            || !meta.pages
+            || typeof meta.pages !== "object"
+            || PLUGIN_CATEGORIES.some((cat) =>
+              !Number.isInteger(meta.pages[cat])
+              || meta.pages[cat] < 0
+              || !Number.isInteger(meta.counts[cat])
+              || meta.counts[cat] < 0))
+          throw err("plugin_index_invalid");
+        // meta 变更（条目/版本/分页任一变）即清
+        // 已加载页账，旧页条目不与新 meta 混账；
+        // 未变更保留已加载页（刷新不重拉已加载）。
+        // 首拉 meta 与第 1 页并行时页可能先到：
+        // 无旧 meta 不整清，只剔与 slim id/version
+        // 对不上的条目及其所在页（防并行竞态丢页）。
+        if (pluginIndexCache.meta
+            && metaSignature(pluginIndexCache.meta)
+              !== metaSignature(meta)) {
+          pluginIndexCache.loadedPages = {};
+          pluginIndexCache.entries = [];
+          pageGeneration++;
+        } else if (!pluginIndexCache.meta
+            && pluginIndexCache.entries.length) {
+          const slimById = new Map(meta.slim.map(
+            (s) => [s.id, s.version]));
+          const keep = (p) =>
+            slimById.get(p.id) === p.version;
+          pluginIndexCache.entries =
+            pluginIndexCache.entries.filter(keep);
+          for (const cat of Object.keys(
+              pluginIndexCache.loadedPages)) {
+            const pages =
+              pluginIndexCache.loadedPages[cat];
+            for (const pg of Object.keys(pages))
+              if (!pages[pg].every(keep))
+                delete pages[pg];
+          }
+        }
+        pluginIndexCache.meta = meta;
+        pluginIndexCache.state = "loaded";
+        pluginIndexCache.updatedAtMs = Date.now();
+        return meta;
+      } catch (ex) {
+        pluginIndexCache.state =
+          pluginIndexCache.meta ? "loaded" : "failed";
+        throw ex;
+      } finally { metaInFlight = null; }
+    })();
+    return metaInFlight;
+  }
+  const pageInFlight = new Map();
+  async function fetchPluginPage(category, page) {
+    if (!PLUGIN_CATEGORIES.includes(category)
+        || !Number.isInteger(page) || page < 1)
+      throw err("plugin_index_invalid");
+    const cached = (pluginIndexCache
+      .loadedPages[category] || {})[page];
+    if (cached) return cached;
+    const key = category + ":" + page;
+    if (pageInFlight.has(key))
+      return pageInFlight.get(key);
+    const generation = pageGeneration;
+    const task = (async () => {
+      const name = category === "all"
+        ? "index-p" + page + ".json"
+        : "index-cat-" + category + "-p" + page
+          + ".json";
+      const resp = await fetch(
+        PLUGIN_INDEX_BASE + name);
       if (!resp.ok)
         throw err("plugin_index_fetch_failed");
-      const index = await resp.json();
-      if (!index || index.version !== 1
-          || !Array.isArray(index.plugins))
+      const data = await resp.json();
+      // 坏页整页拒：结构/页号/分类任一不符不入
+      // 账（不以部分条目冒充一页）；条目级仍认
+      // validStoreEntry 过滤口径。
+      if (!data || data.version !== 1
+          || data.page !== page
+          || !Array.isArray(data.plugins)
+          || (category !== "all"
+            && data.category !== category))
         throw err("plugin_index_invalid");
-      pluginIndexCache.entries = index.plugins
-        .filter((p) => p && p.id && p.name
-          && parseSemver(p.version)
-          && typeof p.url === "string"
-          && p.url.startsWith("https://")
-          && /^[0-9a-f]{64}$/.test(p.sha256 || ""));
-      pluginIndexCache.state = "loaded";
-      pluginIndexCache.updatedAtMs = Date.now();
-    } catch (ex) {
-      pluginIndexCache.state =
-        pluginIndexCache.entries ? "loaded" : "failed";
-      throw ex;
+      const seen = new Set();
+      const entries = data.plugins.filter((p) => {
+        if (!validStoreEntry(p, category)
+            || seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      });
+      if (generation === pageGeneration) {
+        if (!pluginIndexCache.loadedPages[category])
+          pluginIndexCache.loadedPages[category] = {};
+        pluginIndexCache.loadedPages[category][page] =
+          entries;
+        for (const p of entries) {
+          const at = pluginIndexCache.entries
+            .findIndex((e) => e.id === p.id);
+          if (at >= 0)
+            pluginIndexCache.entries[at] = p;
+          else pluginIndexCache.entries.push(p);
+        }
+      }
+      if (pluginIndexCache.meta)
+        pluginIndexCache.state = "loaded";
+      return entries;
+    })();
+    pageInFlight.set(key, task);
+    try { return await task; }
+    finally { pageInFlight.delete(key); }
+  }
+  // 按 id 定位完整条目（plugins_manage 安装/更
+  // 新与面板更新共用）：已加载直接认；未加载认
+  // slim.page 只拉该页定位，不全量。slim 无此
+  // id 且 meta 是旧缓存时强制刷 meta 一次再判，
+  // 不拿陈账误拒新上架件。
+  async function fetchStoreEntryById(id) {
+    const loaded = pluginIndexCache.entries
+      .find((p) => p.id === id);
+    if (loaded) return loaded;
+    const hadMeta = !!pluginIndexCache.meta;
+    let meta = await fetchPluginMeta(false);
+    let slim = meta.slim.find((s) => s.id === id);
+    if (!slim && hadMeta) {
+      meta = await fetchPluginMeta(true);
+      slim = meta.slim.find((s) => s.id === id);
     }
-    return pluginIndexCache.entries;
+    if (!slim) return null;
+    const entries = await fetchPluginPage(
+      "all", slim.page);
+    return entries.find((p) => p.id === id) || null;
   }
   const pluginStore = {
-    INDEX_URL: PLUGIN_INDEX_URL, LS_PLUGINS,
+    INDEX_BASE: PLUGIN_INDEX_BASE, LS_PLUGINS,
     parseSemver, compareVersion,
     loadInstalled: () => lsGet(LS_PLUGINS) || {},
     indexCache: pluginIndexCache,
-    fetchIndex: fetchPluginIndex,
-    updatesOf(entries, installed) {
+    fetchMeta: fetchPluginMeta,
+    fetchPage: fetchPluginPage,
+    fetchEntryById: fetchStoreEntryById,
+    // 更新判定只认 slim（id/version 即够），不
+    // 认已加载条目：未滚动到的插件更新不漏报。
+    updatesOf(slim, installed) {
       const updates = {};
-      for (const p of entries || []) {
+      for (const p of slim || []) {
         const cur = (installed || {})[p.id];
         if (cur && compareVersion(p.version,
             cur.manifest.version) > 0)
@@ -3271,13 +3446,19 @@
       async plugins_list() {
         const installedMap =
           pluginStore.loadInstalled();
-        if (!pluginIndexCache.entries
+        // 只补拉 meta（计数/store 行/更新判定认
+        // slim），不为列表全量拉页；已加载条目仅
+        // 给 store 行补 description/apiVersion。
+        if (!pluginIndexCache.meta
             && pluginIndexCache.state !== "loading")
-          fetchPluginIndex().catch(() => {});
-        const entries =
-          pluginIndexCache.entries || [];
+          fetchPluginMeta(false).catch(() => {});
+        const meta = pluginIndexCache.meta;
+        const slim = meta ? meta.slim : [];
+        const loadedById = new Map(
+          pluginIndexCache.entries.map(
+            (p) => [p.id, p]));
         const updates = pluginStore.updatesOf(
-          entries, installedMap);
+          slim, installedMap);
         const installed = Object.values(installedMap)
           .map((rec) => {
             const m = rec.manifest || {};
@@ -3355,14 +3536,22 @@
             };
             return row;
           });
-        const store = entries.map((p) => {
+        // store 行认 slim（id/name/version+
+        // installed/updateAvailable，与 iOS 同
+        // 形）；description/apiVersion 仅该条目
+        // 已加载（滚动到/定位过）才带，未加载不
+        // 造空值冒充。
+        const store = slim.map((p) => {
           const cur = installedMap[p.id];
           const row = { id: p.id, name: p.name,
-            version: p.version, author: p.author,
-            description: p.description || "",
-            apiVersion: p.apiVersion,
+            version: p.version,
             installed: !!cur,
             updateAvailable: !!updates[p.id] };
+          const loaded = loadedById.get(p.id);
+          if (loaded) {
+            row.description = loaded.description || "";
+            row.apiVersion = loaded.apiVersion;
+          }
           if (cur)
             row.installedVersion =
               cur.manifest.version;
@@ -3370,7 +3559,7 @@
         });
         const index = { state:
             pluginIndexCache.state,
-          count: entries.length };
+          count: meta ? meta.total : 0 };
         if (pluginIndexCache.updatedAtMs)
           index.updatedAtMs =
             pluginIndexCache.updatedAtMs;
@@ -3378,7 +3567,7 @@
           counts: { installed: installed.length,
             enabled: installed
               .filter((r) => r.enabled).length,
-            store: store.length,
+            store: meta ? meta.total : 0,
             updates: Object.keys(updates).length },
           updateCount: Object.keys(updates).length,
           index };
@@ -3590,11 +3779,14 @@
         if (op === "update" && !existing)
           throw err("plugin_not_found",
             "plugin not installed: " + pluginId);
-        if (!pluginIndexCache.entries)
-          await fetchPluginIndex();
-        else fetchPluginIndex().catch(() => {});
-        const entry = (pluginIndexCache.entries || [])
-          .find((p) => p.id === pluginId);
+        // 按 id 定位：已加载直接认，未加载认
+        // slim.page 只拉该页（fetchEntryById 单
+        // 源），不全量拉索引；已加载时后台刷
+        // meta 保更新账新鲜（同旧口径不阻塞）。
+        const entry =
+          await fetchStoreEntryById(pluginId);
+        if (entry)
+          fetchPluginMeta(true).catch(() => {});
         if (!entry)
           throw err("plugin_not_in_index",
             "plugin not in store index (index-only "

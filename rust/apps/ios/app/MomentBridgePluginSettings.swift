@@ -210,7 +210,10 @@ struct BridgePluginSectionView: View {
                 "bridge.adv_dev_confirm_note"))
         }
         .onAppear {
-            store.reload()
+            // 已装集后台校准不挡首帧；索引拉
+            // meta+当前分类首屏（真分页）。
+            store.reloadInBackground()
+            store.selectIndexCategory(ui.category)
             store.refreshIndex()
         }
     }
@@ -273,7 +276,7 @@ struct BridgePluginSectionView: View {
                     }
                 }
             } else {
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     ForEach(Array(store.installed
                         .enumerated()),
                         id: \.element.id) { pair in
@@ -450,19 +453,20 @@ struct BridgePluginSectionView: View {
         /// secret 项同列标签不显值）。
         var configLabels: [String] = []
     }
-    /// 可更新判定单点（已安装组生命周期面）：
-    /// 商店索引同 id 且版本更高才算可更新，
-    /// 与 store.updateCount 同口径。
-    func updateEntry(
+    /// 可更新行判定（已安装组）：认 slim
+    /// 恒显（未滚动到该页不漏更新入口）；
+    /// 点按更新认 resolveIndexEntry 按页
+    /// 定位全字段再下载。
+    func updateVersion(
         _ item: BridgePluginInstalled
-    ) -> BridgePluginIndexEntry? {
-        guard let entry = store.indexEntries
-            .first(where: { $0.id == item.id }),
+    ) -> String? {
+        guard let slim = store.indexMeta?
+            .slimEntry(item.id),
             BridgePluginIndex.compareVersion(
-                entry.version,
+                slim.version,
                 item.package.manifest.version) > 0
         else { return nil }
-        return entry
+        return slim.version
     }
     /// 列表行间分割线（2026-12-28 用户裁定
     /// 呼吸感）：0.5 borderSoft（Web
@@ -548,7 +552,7 @@ struct BridgePluginSectionView: View {
             // 可更新行（272 批）：更新执行面
             // 只在已安装组——下载对账后入既有
             // 待安装确认，机制不变。
-            if let entry = updateEntry(item),
+            if let version = updateVersion(item),
                let badge = BridgePluginSkeleton
                 .rowBadge(surface: .installed,
                           installed: true,
@@ -557,7 +561,7 @@ struct BridgePluginSectionView: View {
                     BridgeCapsule(
                         text: Lang.tf(
                             badge.labelKey,
-                            ["version": entry.version]),
+                            ["version": version]),
                         color: badge.tone == .accent
                             ? T.accentFg : T.success)
                     Spacer()
@@ -565,7 +569,19 @@ struct BridgePluginSectionView: View {
                         ui.downloadingId == item.id
                         ? "bridge.plugin_link_downloading"
                         : "bridge.plugin_index_update")) {
-                        downloadFromIndex(entry)
+                        ui.downloadingId = item.id
+                        store.resolveIndexEntry(
+                            id: item.id) { result in
+                            ui.downloadingId = nil
+                            switch result {
+                            case .success(let entry):
+                                downloadFromIndex(entry)
+                            case .failure:
+                                showToast(Lang.t(
+                                    "bridge.plugin_rejected"),
+                                    ok: false)
+                            }
+                        }
                     }
                     .font(FontFactory.font(
                         size: f14, weight: .bold))
@@ -614,72 +630,59 @@ struct BridgePluginSectionView: View {
         .padding(12)
         .glassCard(radius: Radius.panel)
     }
-    /// Git 索引区（阶段五裁定 B）：刷新拉索引、
-    /// 条目呈现版本与更新标记，安装/更新走下载
-    /// 对账（sha256+验签+声明）后入既有确认页，
-    /// 不自动安装。
+    /// Git 索引区（真分页）：只呈当前分类已加载条目，单列
+    /// LazyVStack/双列 LazyVGrid 懒建行，末哨兵+近底预取
+    /// 逐页懒加载；安装/更新下载对账后入确认页。
     @ViewBuilder
     private var indexSection: some View {
+        let entries = store.loadedEntries(category: ui.category)
         VStack(alignment: .leading, spacing: 0) {
-            if store.indexLoading
-                && store.indexEntries.isEmpty {
+            if entries.isEmpty && (store.indexLoading
+                || store.isIndexCategoryLoading(category: ui.category)) {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text(Lang.t(
-                        "bridge.plugin_store_loading"))
-                        .font(FontFactory.font(
-                            size: f13, weight: .regular))
-                        .foregroundStyle(
-                            T.textSecondary)
+                    Text(Lang.t("bridge.plugin_store_loading"))
+                        .font(FontFactory.font(size: f13, weight: .regular))
+                        .foregroundStyle(T.textSecondary)
                 }
                 .padding(.vertical, 12)
-            } else if store.indexFailed
-                && store.indexEntries.isEmpty {
+            } else if entries.isEmpty && (store.indexFailed
+                || store.isIndexCategoryFailed(category: ui.category)) {
                 BridgeResultBanner(
-                    text: Lang.t(
-                        "bridge.plugin_index_failed"),
+                    text: Lang.t("bridge.plugin_index_failed"),
                     ok: false,
-                    retry: {
-                        store.refreshIndex(force: true)
-                    })
-            } else if filteredEntries.isEmpty {
+                    retry: { store.retryIndex(category: ui.category) })
+            } else if entries.isEmpty {
                 SettingsEmptyCard(
                     icon: Icons.magnifyingglass,
-                    text: Lang.t(
-                        "bridge.plugin_index_empty"))
+                    text: Lang.t("bridge.plugin_index_empty"))
             } else if dualColumn {
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(),
-                            spacing: SubpageTier
-                                .cardGutter),
-                        GridItem(.flexible(),
-                            spacing: SubpageTier
-                                .cardGutter),
-                    ],
-                    alignment: .leading,
-                    spacing: SubpageTier
-                        .cardGutter) {
-                    ForEach(filteredEntries) { entry in
+                LazyVGrid(columns: [
+                    GridItem(.flexible(), spacing: SubpageTier.cardGutter),
+                    GridItem(.flexible(), spacing: SubpageTier.cardGutter),
+                ], alignment: .leading, spacing: SubpageTier.cardGutter) {
+                    ForEach(entries) { entry in
                         indexRow(entry)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 2)
-                            .frame(
-                                maxWidth: .infinity,
-                                alignment: .leading)
-                            .glassCard(
-                                radius: Radius.panel)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .glassCard(radius: Radius.panel)
+                            .onAppear {
+                                prefetchStoreIfNeeded(entry, entries) }
                     }
                 }
+                storeLoadMoreSentinel
             } else {
-                ForEach(Array(filteredEntries
-                    .enumerated()),
-                    id: \.element.id) { pair in
-                    if pair.offset > 0 {
-                        pluginRowDivider()
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(entries.enumerated()),
+                        id: \.element.id) { pair in
+                        if pair.offset > 0 { pluginRowDivider() }
+                        indexRow(pair.element)
+                            .onAppear {
+                                prefetchStoreIfNeeded(pair.element, entries) }
                     }
-                    indexRow(pair.element)
                 }
+                storeLoadMoreSentinel
             }
         }
     }
@@ -741,14 +744,6 @@ struct BridgePluginSectionView: View {
                    alignment: .leading)
             .glassCard(radius: Radius.panel)
         }
-    }
-    private var filteredEntries:
-        [BridgePluginIndexEntry] {
-        ui.category == "all"
-            ? store.indexEntries
-            : store.indexEntries.filter {
-                $0.iconTint == ui.category
-            }
     }
     /// 结果横幅单点：用户结果走横幅，原始
     /// 详情只留开发者 notice。

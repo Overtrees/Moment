@@ -35,7 +35,6 @@
 (function (global) {
   "use strict";
   const H = global.MomentPluginHost;
-  const INDEX_URL = H.pluginStore.INDEX_URL;
   const LS_PLUGINS = H.pluginStore.LS_PLUGINS;
   const LS_PLUGIN_DATA = "moment_web_plugin_data_v1";
   const LS_QUEUE = "moment_web_plugin_queue_v1";
@@ -747,8 +746,16 @@
       return triggerSched;
     }
     let updates = {};
-    let storeEntries = null;
+    // 商店真分页账（2026-12-31）：storeMeta 认
+    // host meta（counts/pages/slim），storeCats
+    // 按分类缓存已加载页条目与已加载至页号；
+    // 渲染只认已加载条目，计数认 meta.counts，
+    // 更新判定认 slim（未滚动到不漏报）。
+    let storeMeta = null;
+    let storeCats = {};
     let storeError = null;
+    let storeObserver = null;
+    let storeLoadInFlight = null;
     let busy = false;
     let runBusy = false;
     let view = "home"; // home | plugins | advanced | detail
@@ -2051,44 +2058,144 @@
       return installChain(source, { src: "file",
         sourceLabel: name });
     }
-    async function fetchIndex() {
-      // 索引拉取/更新判定认 host pluginStore
-      // 单源（与桥 plugins_list 同计数）。
-      try {
-        return await H.pluginStore.fetchIndex();
-      } catch (ex) {
-        throw ex.code ? ex
-          : err("plugin_index_fetch_failed");
-      }
-    }
-    function refreshUpdates(entries) {
-      updates = H.pluginStore
-        .updatesOf(entries, plugins);
+    const storeCatState = (cat) =>
+      storeCats[cat] || (storeCats[cat] = {
+        entries: [], loadedThrough: 0,
+        loading: false, pageError: null });
+    const storeHasMore = (cat) => !!(storeMeta
+      && storeCatState(cat).loadedThrough
+        < (storeMeta.pages[cat] || 0));
+    // 已加载条目并集（详情只认此：行来源天然
+    // 在位，未加载条目不进详情）。
+    const loadedStoreEntries = () => {
+      const seen = new Set(), out = [];
+      for (const cat of Object.keys(storeCats))
+        for (const p of storeCats[cat].entries)
+          if (!seen.has(p.id)) {
+            seen.add(p.id); out.push(p);
+          }
+      return out;
+    };
+    function refreshUpdates() {
+      // 更新判定认 meta.slim 单源（与桥
+      // plugins_list 同计数），不认已加载条目。
+      updates = H.pluginStore.updatesOf(
+        storeMeta ? storeMeta.slim : [], plugins);
       return updates;
     }
     async function loadStore(force) {
-      // 进页自动拉+过期静默重拉（TTL 6 小时，
-      // 旧数据先呈现；刷新圆钮强制重拉）。
-      if (storeEntries && !force
-          && Date.now() - storeLoadedAt < 6 * 3600e3)
-        return storeEntries;
-      storeRefreshing = true;
+      // 进页自动拉+过期静默重拉（TTL 6 小时认
+      // host meta 拉取时刻，旧数据先呈现；刷新
+      // 圆钮/检查更新强制重拉并重置已加载页）。
+      // 首拉 meta 与当前分类第 1 页并行；强制刷
+      // 新先 meta 后第 1 页（meta 变更 host 已清
+      // 页账，第 1 页必为新账，不混旧页）。
+      const cat = category;
+      const metaAt = storeLoadedAt || H.pluginStore
+        .indexCache.updatedAtMs || 0;
+      const fresh = metaAt
+        && Date.now() - metaAt < 6 * 3600e3;
+      if (storeMeta && !force && fresh
+          && storeCatState(cat).loadedThrough >= 1)
+        return storeCatState(cat).entries;
+      if (storeLoadInFlight) {
+        // 防重入：同路并发合并；强制刷新排在在
+        // 飞拉取之后执行，不拿非强制结果冒充。
+        if (!force) return storeLoadInFlight;
+        await storeLoadInFlight.catch(() => {});
+        return loadStore(true);
+      }
+      const task = (async () => {
+        storeRefreshing = true;
+        try {
+          let meta, firstPage;
+          if (force || (!fresh
+              && H.pluginStore.indexCache.meta)) {
+            meta = await H.pluginStore
+              .fetchMeta(true);
+            firstPage = await H.pluginStore
+              .fetchPage(cat, 1);
+            storeCats = {};
+          } else {
+            [meta, firstPage] = await Promise.all([
+              H.pluginStore.fetchMeta(false),
+              H.pluginStore.fetchPage(cat, 1)]);
+          }
+          storeMeta = meta;
+          const st = storeCatState(cat);
+          if (st.loadedThrough < 1) {
+            st.entries = firstPage.slice();
+            st.loadedThrough = 1;
+            st.pageError = null;
+          }
+          storeLoadedAt = H.pluginStore
+            .indexCache.updatedAtMs || Date.now();
+          storeError = null;
+          refreshUpdates();
+        } catch (ex) {
+          storeError = ex.code ? ex
+            : err("plugin_index_fetch_failed");
+        } finally { storeRefreshing = false; }
+        return storeCatState(cat).entries;
+      })();
+      storeLoadInFlight = task;
+      try { return await task; }
+      finally {
+        if (storeLoadInFlight === task)
+          storeLoadInFlight = null;
+      }
+    }
+    // 懒加载下一页（哨兵近底触发）：防重入认
+    // 分类 loading 闸；重置后旧账对象失效，迟
+    // 到结果不回填新账。成功只追加渲染新卡，
+    // 不整表重建已加载卡。
+    async function loadNextStorePage(cat) {
+      const st = storeCatState(cat);
+      if (st.loading || !storeHasMore(cat)) return;
+      st.loading = true;
+      st.pageError = null;
+      updateStoreSentinel(cat);
       try {
-        storeEntries = await fetchIndex();
-        storeLoadedAt = Date.now();
-        storeError = null;
-        refreshUpdates(storeEntries);
+        const page = st.loadedThrough + 1;
+        const entries = await H.pluginStore
+          .fetchPage(cat, page);
+        if (storeCats[cat] !== st) return;
+        const seen = new Set(
+          st.entries.map((p) => p.id));
+        const added = entries.filter(
+          (p) => !seen.has(p.id));
+        st.entries.push(...added);
+        st.loadedThrough = page;
+        if (view === "plugins"
+            && pluginPage === "store"
+            && category === cat)
+          appendStoreCards(added, cat);
       } catch (ex) {
-        storeError = ex;
-        if (!storeEntries) storeEntries = [];
-      } finally { storeRefreshing = false; }
-      return storeEntries;
+        if (storeCats[cat] === st)
+          st.pageError = ex.code ? ex
+            : err("plugin_index_fetch_failed");
+      } finally {
+        st.loading = false;
+        if (view === "plugins"
+            && pluginPage === "store"
+            && category === cat)
+          updateStoreSentinel(cat);
+      }
     }
     async function updateFromEntry(entry) {
-      const source = await downloadSource(new URL(entry.url));
+      // updates 认 slim（无 url/sha256）：更新执
+      // 行按 id 定位完整条目（已加载认已加载，
+      // 未加载只拉 slim.page 该页），不全量。
+      const full = entry && entry.url ? entry
+        : await H.pluginStore
+            .fetchEntryById(entry.id);
+      if (!full) throw err("plugin_not_in_index");
+      const source = await downloadSource(
+        new URL(full.url));
       return installChain(source, {
-        expectedSha: entry.sha256, entry, isUpdate: true,
-        src: "update", sourceLabel: entry.url });
+        expectedSha: full.sha256, entry: full,
+        isUpdate: true,
+        src: "update", sourceLabel: full.url });
     }
     // AI 四层 2×2 格（扩展融合，与 iOS 同路径同色）：
     // 查看 eye 蓝 / 修改 edit 粉 / 维护 wrench 青 /
@@ -4169,6 +4276,11 @@
       return connectionEl;
     }
     function render() {
+      // 离开插件页断商店哨兵 observer（商店页
+      // 内重渲染由 renderStore 先断旧再挂新）。
+      if (view !== "plugins"
+          || pluginPage !== "store")
+        disconnectStoreObserver();
       // 切视图前摘下连接面节点保活（innerHTML
       // 整替会销毁子节点，搬移回主页再挂回）。
       if (connectionEl && connectionEl.parentNode)
@@ -4462,6 +4574,8 @@
     // 插件页（2026-12-28）：锤子菜单三专属页
     // 单呈，开发模式归开发者页。
     function renderPlugins() {
+      if (pluginPage !== "store")
+        disconnectStoreObserver();
       // 专属页单呈（2026-12-28）：当前页
       // 只挂对应列，宽屏列内卡组双列由
       // mn-cols 承接不挤；切页淡入轻移。
@@ -5374,7 +5488,7 @@
       const id = detailId;
       const rec = id ? plugins[id] : null;
       const entry = !rec && id
-        ? (storeEntries || []).find(
+        ? loadedStoreEntries().find(
             (p) => p.id === id) : null;
       if (!rec && !entry) {
         view = "plugins"; renderPlugins(); return;
@@ -5842,21 +5956,152 @@
         });
       }
     }
+    // 商店条目卡单源（首渲染与懒加载追加共用，
+    // 追加只建新卡不整表重建已加载玻璃卡）。
+    function storeCardHtml(p) {
+      const inst = plugins[p.id];
+      // 商店只显状态徽章（点按展开已安装组
+      // 对应详情），更新执行只在已安装组。
+      const decl = rowBadge("store",
+        !!inst, !!updates[p.id]);
+      const btn = !decl ? ""
+        : decl.kind === "action"
+        ? `<button data-install="${esc(p.id)}"
+            data-badge-key="${esc(decl.key)}"
+            data-safety="moment.safety.install">
+            ${esc(lt(decl.labelKey,
+              t.install))}</button>`
+        : `<button data-view-installed="${esc(p.id)}"
+            data-badge-key="${esc(decl.key)}">
+            ${esc(lt(decl.labelKey,
+              decl.condition === "updatable"
+                ? t.updateAvailable
+                : t.detail))}</button>`;
+      return card(row(locName(p), locDesc(p),
+        `${p.version} · ${p.author}`,
+        btn + (inst ? "" :
+          `<button data-detail="${esc(p.id)}">
+          ${esc(t.detail)}</button>`),
+        "", { last: true,
+          iconHtml: pluginIconHtml(p.icon) }));
+    }
+    function wireStoreCards(scope) {
+      scope.querySelectorAll("[data-detail]")
+        .forEach((el) => el.onclick = () => {
+          resetCardStylePreview();
+          detailId = el.dataset.detail;
+          autoLocatedFor = null;
+          view = "detail"; render();
+        });
+      scope.querySelectorAll("[data-view-installed]")
+        .forEach((el) => el.onclick = () => {
+          resetCardStylePreview();
+          detailId = el.dataset.viewInstalled;
+          autoLocatedFor = null;
+          pluginPage = "installed";
+          view = "detail"; render();
+        });
+      scope.querySelectorAll("[data-install]")
+        .forEach((el) => el.onclick = () =>
+          guarded("store", async () => {
+            const entry = loadedStoreEntries().find(
+              (p) => p.id === el.dataset.install);
+            if (!entry)
+              throw err("plugin_not_in_index");
+            const source = await downloadSource(
+              new URL(entry.url));
+            const m = await installChain(source, {
+              expectedSha: entry.sha256, entry,
+              src: "store", sourceLabel: entry.url });
+            if (m) {
+              renderPlugins();
+              showResult(t.installedOk + " " + m.name
+                + " " + m.version);
+            }
+          }));
+    }
+    // 哨兵/observer 生命周期单点：至多一个
+    // observer，重渲染先断旧、离页（切视图/切
+    // 专属页/关面板）断开，不泄漏多 observer。
+    function disconnectStoreObserver() {
+      if (storeObserver) storeObserver.disconnect();
+      storeObserver = null;
+    }
+    function updateStoreSentinel(cat) {
+      const el = bodyEl.querySelector(
+        "[data-role=store-sentinel]");
+      if (!el) return;
+      if (!storeHasMore(cat)) {
+        disconnectStoreObserver();
+        el.remove();
+        return;
+      }
+      const st = storeCatState(cat);
+      el.innerHTML = st.loading
+        ? `<div style="text-align:center;opacity:.65;
+            padding:12px 0">${esc(t.loading)}</div>`
+        : st.pageError
+          ? `<div style="text-align:center;
+              padding:12px 0">
+              <button data-act="store-load-more">
+              ${esc(t.refresh)}</button></div>`
+          : "";
+      const btn = el.querySelector(
+        "[data-act=store-load-more]");
+      if (btn) btn.onclick = () =>
+        loadNextStorePage(cat);
+    }
+    function appendStoreCards(added, cat) {
+      const grid = bodyEl.querySelector(
+        "[data-role=store-grid]");
+      if (!grid) { renderStore(); return; }
+      if (added.length) {
+        grid.insertAdjacentHTML("beforeend",
+          added.map(storeCardHtml).join(""));
+        wireStoreCards(grid);
+      }
+      updateStoreSentinel(cat);
+    }
+    function observeStoreSentinel(cat) {
+      disconnectStoreObserver();
+      const el = bodyEl.querySelector(
+        "[data-role=store-sentinel]");
+      if (!el || !storeHasMore(cat)
+          || typeof IntersectionObserver
+            === "undefined") return;
+      storeObserver = new IntersectionObserver(
+        (hits) => {
+          // 错误态不自动重试（防哨兵高度变化反
+          // 复触发成环），只认哨兵按钮手动重试。
+          if (hits.some((h) => h.isIntersecting)
+              && !storeCatState(cat).pageError)
+            loadNextStorePage(cat);
+        }, { root, rootMargin: "600px 0px" });
+      storeObserver.observe(el);
+    }
     async function renderStore() {
       const listEl = bodyEl.querySelector(
         "[data-role=store-col]");
       if (!listEl) return;
-      if (!storeEntries)
+      disconnectStoreObserver();
+      if (!storeMeta)
         listEl.innerHTML = card(esc(t.loading));
       await loadStore(false);
+      // 等待期间切了分类：补拉当前分类第 1 页
+      // （按分类缓存，已加载分类不重拉）。
+      if (storeMeta && !storeError
+          && storeCatState(category)
+            .loadedThrough < 1)
+        await loadStore(false);
       if (view !== "plugins"
+          || pluginPage !== "store"
           || !bodyEl.querySelector(
             "[data-role=store-col]")) return;
-      const entries = storeEntries || [];
-      const catCount = (cat) => cat === "all"
-        ? entries.length
-        : entries.filter((p) =>
-            p.icon && p.icon.tint === cat).length;
+      const entries =
+        storeCatState(category).entries;
+      // 分类计数认 meta.counts，不认已加载条数。
+      const catCount = (cat) => storeMeta
+        ? (storeMeta.counts[cat] || 0) : 0;
       const catName = (cat) =>
         lt("bridge.plugin_cat_" + cat, cat);
       // 筛选卡独立第一位+刷新圆钮同行
@@ -5922,9 +6167,9 @@
         </div>
         <style>@keyframes mn-spin{
           to{transform:rotate(360deg)}}</style>`;
-      const visible = entries.filter((p) =>
-        category === "all"
-        || (p.icon && p.icon.tint) === category);
+      // 已加载条目即当前分类页账（分类页后端
+      // 已分流），只渲染已加载，不再全量过滤。
+      const visible = entries;
       // 其他安装独立卡（2026-12-28 自商店
       // 卡内分出、置商店卡下方）：仅开发者
       // 模式显，高度+透明度过渡衔接。
@@ -5953,41 +6198,21 @@
           + `</div>`
         : "";
       // 商店条目卡双列网格（空态/错误态卡
-      // 常驻）；详情整页化行内不展开。
+      // 常驻）；详情整页化行内不展开。只建已
+      // 加载页的卡；还有下一页时网格后挂哨兵，
+      // 近底懒加载追加（observer 单点管理）。
+      const sentinel = storeHasMore(category)
+        ? `<div data-role="store-sentinel"
+            style="min-height:1px"></div>` : "";
       listEl.innerHTML = filterCard
         + (storeError && !entries.length
           ? card(`<div data-role="store-error" style="padding:12px 0">
               ${esc(errText(storeError))}</div>`)
           : visible.length
             ? `<div class="mn-entry-grid" data-role="store-grid">`
-              + visible.map((p, idx) => {
-            const inst = plugins[p.id];
-            // 商店只显状态徽章（点按展开已安装组
-            // 对应详情），更新执行只在已安装组。
-            const decl = rowBadge("store",
-              !!inst, !!updates[p.id]);
-            const btn = !decl ? ""
-              : decl.kind === "action"
-              ? `<button data-install="${esc(p.id)}"
-                  data-badge-key="${esc(decl.key)}"
-                  data-safety="moment.safety.install">
-                  ${esc(lt(decl.labelKey,
-                    t.install))}</button>`
-              : `<button data-view-installed="${esc(p.id)}"
-                  data-badge-key="${esc(decl.key)}">
-                  ${esc(lt(decl.labelKey,
-                    decl.condition === "updatable"
-                      ? t.updateAvailable
-                      : t.detail))}</button>`;
-            return card(row(locName(p), locDesc(p),
-              `${p.version} · ${p.author}`,
-              btn + (inst ? "" :
-                `<button data-detail="${esc(p.id)}">
-                ${esc(t.detail)}</button>`),
-              "", { last: true,
-                iconHtml: pluginIconHtml(p.icon) }));
-          }).join("") + `</div>`
-            : entries.length
+              + visible.map(storeCardHtml).join("")
+              + `</div>` + sentinel
+            : storeMeta && storeMeta.total > 0
               ? card(`<div data-role="store-cat-empty"
                   class="mn-empty-card">
                   ${esc(t.storeCatEmpty)}</div>`
@@ -6031,37 +6256,9 @@
         categoryOpen = false;
         renderStore();
       };
-      listEl.querySelectorAll("[data-detail]")
-        .forEach((el) => el.onclick = () => {
-          resetCardStylePreview();
-          detailId = el.dataset.detail;
-          autoLocatedFor = null;
-          view = "detail"; render();
-        });
-      listEl.querySelectorAll("[data-view-installed]")
-        .forEach((el) => el.onclick = () => {
-          resetCardStylePreview();
-          detailId = el.dataset.viewInstalled;
-          autoLocatedFor = null;
-          pluginPage = "installed";
-          view = "detail"; render();
-        });
-      listEl.querySelectorAll("[data-install]")
-        .forEach((el) => el.onclick = () =>
-          guarded("store", async () => {
-            const entry = entries.find(
-              (p) => p.id === el.dataset.install);
-            const source = await downloadSource(
-              new URL(entry.url));
-            const m = await installChain(source, {
-              expectedSha: entry.sha256, entry,
-              src: "store", sourceLabel: entry.url });
-            if (m) {
-              renderPlugins();
-              showResult(t.installedOk + " " + m.name
-                + " " + m.version);
-            }
-          }));
+      wireStoreCards(listEl);
+      updateStoreSentinel(category);
+      observeStoreSentinel(category);
       const linkBtn = listEl.querySelector(
         "[data-act=link-install]");
       if (linkBtn) linkBtn.onclick = () =>
@@ -6382,6 +6579,7 @@
         }
         if (triggerTimer) clearInterval(triggerTimer);
         triggerTimer = null;
+        disconnectStoreObserver();
         root.remove(); opts.onClose && opts.onClose();
       };
     // 触发补跑闭环：开面板即 tick（到期槽位
@@ -6412,18 +6610,22 @@
       await runTick();
       triggerTimer = setInterval(runTick, 60000);
     })();
-    // 首渲染：共享文案与商店索引并行拉取，
-    // 主页状态先行呈现（索引只补摘要计数）。
+    // 首渲染：共享文案与商店 meta+第 1 页并行
+    // 拉取（不全量），主页状态先行呈现（商店
+    // 只补摘要计数与更新徽章）。
     if (!opts.headless) render();
     (async () => {
       if (opts.headless) return;
-      try {
-        const code = LANG_CODES.includes(opts.lang)
-          ? opts.lang : "zh-CN";
-        const resp = await fetch("./lang/" + code + ".json");
-        if (resp.ok) L = await resp.json();
-      } catch (_) { L = {}; }
-      await loadStore(false);
+      const langTask = (async () => {
+        try {
+          const code = LANG_CODES.includes(opts.lang)
+            ? opts.lang : "zh-CN";
+          const resp = await fetch(
+            "./lang/" + code + ".json");
+          if (resp.ok) L = await resp.json();
+        } catch (_) { L = {}; }
+      })();
+      await Promise.all([langTask, loadStore(false)]);
       if (document.getElementById("mn-plugin-panel") === root)
         render();
     })();

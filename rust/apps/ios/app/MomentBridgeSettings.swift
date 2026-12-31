@@ -752,7 +752,8 @@ struct BridgeSettingsView: View {
             // 不等前台轮询窗口（定案
             // fix_bridge_pairing_state.md）。
             bridge.revalidatePairing()
-            pluginStore.reload()
+            // 已装集后台校准不挡首帧（真分页批）。
+            pluginStore.reloadInBackground()
             pluginStore.refreshIndex()
         }
         .onChange(of: duo.winSize) { _ in

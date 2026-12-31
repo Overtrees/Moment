@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "category": "diag",
+  "page": 1,
+  "pageSize": 16,
+  "total": 6,
+  "plugins": [
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查连接、启动方式和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+      "id": "app.moment.official.health-check",
+      "name": "健康检查",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5d28f6489b5362d60d2672788ac3726aea49ff44dd39225a84881c4a75855e71",
+      "tools": [
+        "bridge_status",
+        "app_state",
+        "rescue_status",
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/health-check.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "stethoscope",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "健康检查",
+        "zh-TW": "健康檢查",
+        "en-US": "Health Check",
+        "ja-JP": "ヘルスチェック",
+        "ko-KR": "상태 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查连接、启动方式和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+        "zh-TW": "檢查連線、啟動方式和筆記數量是否正常，有問題逐項列出。只查看，不修改。",
+        "en-US": "Checks the connection, startup mode and note count, listing any problems one by one. View only.",
+        "ja-JP": "接続、起動方法、ノート数が正常か確認し、問題があれば一つずつ示します。確認のみです。",
+        "ko-KR": "연결, 시작 방식, 노트 수가 정상인지 확인하고 문제가 있으면 하나씩 보여줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
+      "id": "app.moment.official.data-audit",
+      "name": "数据审计",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "355212d8ccbea9c1f8c1e1147a72110bdca2e6124ff5564183f8ade62ed8cdab",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "tablecells.badge.ellipsis",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "数据审计",
+        "zh-TW": "資料審計",
+        "en-US": "Data Audit",
+        "ja-JP": "データ監査",
+        "ko-KR": "데이터 감사"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
+        "zh-TW": "檢查最多 1000 篇筆記有沒有重複、時間不對、空內容，或附件找不到原檔案。只出報告，不修改。",
+        "en-US": "Checks up to 1,000 notes for duplicates, wrong timestamps, empty content and attachments whose files are missing. Report only; nothing is changed.",
+        "ja-JP": "最大 1,000 件のノートに重複、時刻の異常、空の内容、ファイルが見つからない添付がないか確認します。報告のみで変更しません。",
+        "ko-KR": "최대 1,000개 노트에서 중복, 잘못된 시간, 빈 내용, 원본 파일을 찾을 수 없는 첨부를 확인합니다. 보고서만 내며 바꾸지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
+      "id": "app.moment.official.diag-linkage",
+      "name": "诊断联动",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "bda5c90361d310a8284e2400a6a41e36be0abc9776cee8c79b18a1c3442e9303",
+      "tools": [
+        "diag_stream_snapshot",
+        "bridge_status",
+        "app_state"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "waveform.path.ecg",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "诊断联动",
+        "zh-TW": "診斷聯動",
+        "en-US": "Diagnostics Link",
+        "ja-JP": "診断連携",
+        "ko-KR": "진단 연동"
+      },
+      "descriptionI18n": {
+        "zh-CN": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
+        "zh-TW": "彙總最近的異常紀錄、版本和授權狀態，方便排查問題。只查看，需要維護權限。",
+        "en-US": "Summarises recent error records, version and permission status to help troubleshoot. View only; needs maintenance permission.",
+        "ja-JP": "最近の異常記録、バージョン、権限の状態をまとめて、問題の切り分けを助けます。確認のみで、メンテナンス権限が必要です。",
+        "ko-KR": "최근 오류 기록, 버전, 권한 상태를 모아 문제 해결을 돕습니다. 보기만 하며 유지 관리 권한이 필요합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查连接、配对授权和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+      "id": "app.moment.official.sync-inventory",
+      "name": "同步状态盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "8573a429b462c3931a1d5849ea154c66a042d5ab2ad462788338ebd27de16f13",
+      "tools": [
+        "bridge_status",
+        "app_state",
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/sync-inventory.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "arrow.triangle.2.circlepath",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "同步状态盘点",
+        "zh-TW": "同步狀態盤點",
+        "en-US": "Sync Status Inventory",
+        "ja-JP": "同期状態一覧",
+        "ko-KR": "동기화 상태 목록"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查连接、配对授权和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+        "zh-TW": "檢查連線、配對授權和筆記數量是否正常，有問題逐項列出。只查看，不修改。",
+        "en-US": "Checks the connection, pairing permission and note count, listing any problems one by one. View only.",
+        "ja-JP": "接続、ペアリング権限、ノート数が正常か確認し、問題があれば一つずつ示します。確認のみです。",
+        "ko-KR": "연결, 페어링 권한, 노트 수가 정상인지 확인하고 문제가 있으면 하나씩 보여줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "用标题里的词实际搜索，确认笔记都能被搜到。只查看，不修改。",
+      "id": "app.moment.official.search-index-health",
+      "name": "搜索索引健康",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5fcf175fd619745b23cc81e9eecc0b262145a6ea485be47dc52b673ed2e45209",
+      "tools": [
+        "notes_list",
+        "notes_search"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/search-index-health.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "magnifyingglass",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "搜索索引健康",
+        "zh-TW": "搜尋索引健康",
+        "en-US": "Search Index Health",
+        "ja-JP": "検索インデックス健全性",
+        "ko-KR": "검색 인덱스 상태"
+      },
+      "descriptionI18n": {
+        "zh-CN": "用标题里的词实际搜索，确认笔记都能被搜到。只查看，不修改。",
+        "zh-TW": "用標題裡的詞實際搜尋，確認筆記都能被搜到。只查看，不修改。",
+        "en-US": "Searches using words from note titles to confirm every note can be found. View only.",
+        "ja-JP": "タイトルの言葉で実際に検索し、すべてのノートが見つかるか確認します。確認のみです。",
+        "ko-KR": "제목에 있는 단어로 실제로 검색해 모든 노트를 찾을 수 있는지 확인합니다. 보기만 합니다."
+      }
+    },
+    {
+      "id": "app.moment.official.input-selftest",
+      "name": "输入态自检",
+      "version": "1.2.1",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "一键半拟真自检输入与光标：模拟组字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置并在时限内跑完清理测试篇；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+      "tools": [
+        "app_state",
+        "notes_create",
+        "notes_get",
+        "notes_list",
+        "editor_open",
+        "editor_get_state",
+        "editor_focus_block",
+        "editor_insert_block",
+        "editor_update_block",
+        "editor_save_now",
+        "notes_soft_delete",
+        "diag_stream_snapshot"
+      ],
+      "publicKey": "gEyPOUjRZFIs4z8K4bsptpb0Ke0G5a/dhe+ztKvGEdU=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/input-selftest.mplugin",
+      "sha256": "bb76acad8fcb45e10c7684fcbfc877a496e68e30ff9983113c9998830ccbed50",
+      "icon": {
+        "symbol": "cursorarrow.rays",
+        "tint": "diag"
+      },
+      "uiDrive": [
+        "input"
+      ],
+      "minHost": "1.1",
+      "nameI18n": {
+        "zh-CN": "输入态自检",
+        "zh-TW": "輸入態自檢",
+        "en-US": "Input Self-Test",
+        "ja-JP": "入力セルフテスト",
+        "ko-KR": "입력 상태 자가 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "一键半拟真自检输入与光标：模拟组字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置并在时限内跑完清理测试篇；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+        "zh-TW": "一鍵半擬真自檢輸入與游標：模擬組字逐字增長、超長組字多折行、換行上推不抖、定位下方留行與快速連選上屏，逐格核對游標位置；不等價真輸入法，真機手打仍列手工清單。舊版 App 跳過組字項、其餘照跑。",
+        "en-US": "One-tap semi-real input and caret self-test: simulates composing growth, extra-long multi-fold composing, jitter-free line-fold push-up, two-line reveal reserve and rapid candidate commits, checking caret position per case. Not equivalent to a real IME; on-device typing stays on the manual checklist. Older app versions skip compose cases.",
+        "ja-JP": "入力とカーソルのワンタップ半擬似自己診断：変換の逐字成長・超長変換の多段折り返し・折り返し押し上げの安定性・位置決め下2行確保・高速候補確定をシミュレーションし、項目ごとにカーソル位置を確認します。実 IME と等価ではなく、実機入力は手動チェックリストに残ります。旧版アプリでは変換項目をスキップします。",
+        "ko-KR": "입력 및 커서 원탭 반실사 자가 점검: 조합 성장·초장문 다단 줄바꿈·줄바꿈 밀어올림 안정성·위치 지정 아래 2줄 확보·빠른 후보 확정을 시뮬레이션해 항목별로 커서 위치를 확인합니다. 실제 IME와 동등하지 않으며 실기기 입력은 수동 체크리스트에 남습니다. 구 버전 앱에서는 조합 항목을 건너뜁니다。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,535 @@
+{
+  "version": 1,
+  "page": 1,
+  "pageSize": 16,
+  "total": 61,
+  "plugins": [
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近的笔记导出成 Markdown、HTML、PDF 和内容卡是否完整，有没有缺附件。只查看，不改笔记。",
+      "id": "app.moment.official.export-audit",
+      "name": "导出核对",
+      "publicKey": "aE3o0TaZUnQ3Ak5fLAlN4NCpluEV1DBrlNEFGoNNGCk=",
+      "sha256": "e40f89036566cb264d38efad4c48023413c6c910cd4e15ad1d631855c23408f3",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-audit.mplugin",
+      "version": "1.4.0",
+      "icon": {
+        "symbol": "doc.text.magnifyingglass",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "导出核对",
+        "zh-TW": "匯出核對",
+        "en-US": "Export Audit",
+        "ja-JP": "エクスポート確認",
+        "ko-KR": "내보내기 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近的笔记导出成 Markdown、HTML、PDF 和内容卡是否完整，有没有缺附件。只查看，不改笔记。",
+        "zh-TW": "檢查最近的筆記匯出成 Markdown、HTML、PDF 和內容卡是否完整，有沒有缺附件。只查看，不改筆記。",
+        "en-US": "Checks that recent notes export completely to Markdown, HTML, PDF and content cards, with no missing attachments. View only; notes are not changed.",
+        "ja-JP": "最近のノートが Markdown、HTML、PDF、コンテンツカードへ完全に書き出せるか、添付が欠けていないか確認します。確認のみでノートは変更しません。",
+        "ko-KR": "최근 노트가 Markdown, HTML, PDF, 콘텐츠 카드로 온전히 내보내지는지, 빠진 첨부가 없는지 확인합니다. 보기만 하며 노트는 바꾸지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
+      "id": "app.moment.official.tag-audit",
+      "name": "标签审计",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "6f4782c1675e0cf316f4611c760d9eeb139ef10b33fac6a6699740689ade4783",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "chart.bar.doc.horizontal",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "标签审计",
+        "zh-TW": "標籤審計",
+        "en-US": "Tag Audit",
+        "ja-JP": "タグ監査",
+        "ko-KR": "태그 감사"
+      },
+      "descriptionI18n": {
+        "zh-CN": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
+        "zh-TW": "統計最多 1000 篇筆記的標籤使用情況，列出沒加標籤的篇數和只用過一次的標籤。只查看，不修改。",
+        "en-US": "Counts tag use across up to 1,000 notes, including untagged notes and tags used only once. View only.",
+        "ja-JP": "最大 1,000 件のノートのタグ使用状況を集計し、タグなしの件数と一度だけ使われたタグを示します。確認のみです。",
+        "ko-KR": "최대 1,000개 노트의 태그 사용 현황을 집계하고, 태그 없는 노트 수와 한 번만 쓰인 태그를 보여줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出空笔记，先给你看清单，确认后移入回收站，可以恢复。一次最多 50 篇。",
+      "id": "app.moment.official.empty-cleanup",
+      "name": "空笔记清理",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "3d7c473f93946e910ef51d996e2a06e09a3357de3098d4172630c2ba512db9b6",
+      "tools": [
+        "notes_list",
+        "notes_soft_delete"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/empty-cleanup.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "trash",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "空笔记清理",
+        "zh-TW": "空筆記清理",
+        "en-US": "Empty Note Cleanup",
+        "ja-JP": "空ノート整理",
+        "ko-KR": "빈 노트 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出空笔记，先给你看清单，确认后移入回收站，可以恢复。一次最多 50 篇。",
+        "zh-TW": "找出空筆記，先給你看清單，確認後移入回收筒，可以還原。一次最多 50 篇。",
+        "en-US": "Finds empty notes and shows a list first; after you confirm, moves up to 50 at a time to the trash, where they can be restored.",
+        "ja-JP": "空のノートを見つけて一覧を表示し、確認後に一度に最大 50 件までゴミ箱へ移します。復元できます。",
+        "ko-KR": "빈 노트를 찾아 목록을 먼저 보여주고, 확인하면 한 번에 최대 50개까지 휴지통으로 옮깁니다. 복원할 수 있습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查连接、启动方式和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+      "id": "app.moment.official.health-check",
+      "name": "健康检查",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5d28f6489b5362d60d2672788ac3726aea49ff44dd39225a84881c4a75855e71",
+      "tools": [
+        "bridge_status",
+        "app_state",
+        "rescue_status",
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/health-check.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "stethoscope",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "健康检查",
+        "zh-TW": "健康檢查",
+        "en-US": "Health Check",
+        "ja-JP": "ヘルスチェック",
+        "ko-KR": "상태 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查连接、启动方式和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
+        "zh-TW": "檢查連線、啟動方式和筆記數量是否正常，有問題逐項列出。只查看，不修改。",
+        "en-US": "Checks the connection, startup mode and note count, listing any problems one by one. View only.",
+        "ja-JP": "接続、起動方法、ノート数が正常か確認し、問題があれば一つずつ示します。確認のみです。",
+        "ko-KR": "연결, 시작 방식, 노트 수가 정상인지 확인하고 문제가 있으면 하나씩 보여줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
+      "id": "app.moment.official.data-audit",
+      "name": "数据审计",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "355212d8ccbea9c1f8c1e1147a72110bdca2e6124ff5564183f8ade62ed8cdab",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "tablecells.badge.ellipsis",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "数据审计",
+        "zh-TW": "資料審計",
+        "en-US": "Data Audit",
+        "ja-JP": "データ監査",
+        "ko-KR": "데이터 감사"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
+        "zh-TW": "檢查最多 1000 篇筆記有沒有重複、時間不對、空內容，或附件找不到原檔案。只出報告，不修改。",
+        "en-US": "Checks up to 1,000 notes for duplicates, wrong timestamps, empty content and attachments whose files are missing. Report only; nothing is changed.",
+        "ja-JP": "最大 1,000 件のノートに重複、時刻の異常、空の内容、ファイルが見つからない添付がないか確認します。報告のみで変更しません。",
+        "ko-KR": "최대 1,000개 노트에서 중복, 잘못된 시간, 빈 내용, 원본 파일을 찾을 수 없는 첨부를 확인합니다. 보고서만 내며 바꾸지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近 30 篇笔记能否完整导出，并确认回收站里有可以恢复的笔记。只查看，不修改。",
+      "id": "app.moment.official.backup-audit",
+      "name": "备份核对",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "9200de8ad64fb40f50ff0cf859207550c4172b437a72f9f38cec1235e5b210da",
+      "tools": [
+        "notes_list",
+        "export_note",
+        "app_state"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-audit.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "externaldrive.badge.checkmark",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "备份核对",
+        "zh-TW": "備份核對",
+        "en-US": "Backup Audit",
+        "ja-JP": "バックアップ確認",
+        "ko-KR": "백업 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近 30 篇笔记能否完整导出，并确认回收站里有可以恢复的笔记。只查看，不修改。",
+        "zh-TW": "檢查最近 30 篇筆記能否完整匯出，並確認回收筒裡有可以還原的筆記。只查看，不修改。",
+        "en-US": "Checks that the 30 most recent notes export completely and that restorable notes exist in the trash. View only.",
+        "ja-JP": "最近 30 件のノートが完全に書き出せるか、ゴミ箱に復元できるノートがあるか確認します。確認のみです。",
+        "ko-KR": "최근 30개 노트가 온전히 내보내지는지, 휴지통에 복원할 수 있는 노트가 있는지 확인합니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
+      "id": "app.moment.official.diag-linkage",
+      "name": "诊断联动",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "bda5c90361d310a8284e2400a6a41e36be0abc9776cee8c79b18a1c3442e9303",
+      "tools": [
+        "diag_stream_snapshot",
+        "bridge_status",
+        "app_state"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "waveform.path.ecg",
+        "tint": "diag"
+      },
+      "nameI18n": {
+        "zh-CN": "诊断联动",
+        "zh-TW": "診斷聯動",
+        "en-US": "Diagnostics Link",
+        "ja-JP": "診断連携",
+        "ko-KR": "진단 연동"
+      },
+      "descriptionI18n": {
+        "zh-CN": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
+        "zh-TW": "彙總最近的異常紀錄、版本和授權狀態，方便排查問題。只查看，需要維護權限。",
+        "en-US": "Summarises recent error records, version and permission status to help troubleshoot. View only; needs maintenance permission.",
+        "ja-JP": "最近の異常記録、バージョン、権限の状態をまとめて、問題の切り分けを助けます。確認のみで、メンテナンス権限が必要です。",
+        "ko-KR": "최근 오류 기록, 버전, 권한 상태를 모아 문제 해결을 돕습니다. 보기만 하며 유지 관리 권한이 필요합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "创建今天的日记，同一天只建一篇，之后可以让 AI 往里写。",
+      "id": "app.moment.official.diary-today",
+      "name": "今日日记",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "079bdab6080c0fbcbf743aa0682191e03dfb4378751015f05e7fa9e3762cac38",
+      "tools": [
+        "notes_list",
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diary-today.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "book.pages",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "今日日记",
+        "zh-TW": "今日日記",
+        "en-US": "Today's Diary",
+        "ja-JP": "今日の日記",
+        "ko-KR": "오늘의 일기"
+      },
+      "descriptionI18n": {
+        "zh-CN": "创建今天的日记，同一天只建一篇，之后可以让 AI 往里写。",
+        "zh-TW": "建立今天的日記，同一天只建一篇，之後可以讓 AI 往裡寫。",
+        "en-US": "Creates today's diary note, only one per day, ready for AI to write in.",
+        "ja-JP": "今日の日記を作成します。同じ日に作るのは 1 件だけで、その後 AI に書かせることができます。",
+        "ko-KR": "오늘의 일기를 만듭니다. 같은 날에는 하나만 만들며, 이후 AI가 이어서 쓸 수 있습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "新建一篇文案草稿，包含标题、开头、正文、行动号召和标签，内容可以让 AI 补写。",
+      "id": "app.moment.official.copywriting-draft",
+      "name": "文案草稿",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "1c8c6684c42035664a6633a14c1e534967ff9095e6e72fa4212ab21c3e5f60aa",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/copywriting-draft.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "text.quote",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "文案草稿",
+        "zh-TW": "文案草稿",
+        "en-US": "Copy Draft",
+        "ja-JP": "コピー下書き",
+        "ko-KR": "카피 초안"
+      },
+      "descriptionI18n": {
+        "zh-CN": "新建一篇文案草稿，包含标题、开头、正文、行动号召和标签，内容可以让 AI 补写。",
+        "zh-TW": "新建一篇文案草稿，包含標題、開頭、正文、行動呼籲和標籤，內容可以讓 AI 補寫。",
+        "en-US": "Creates a copy draft with title, hook, body, call to action and tags, ready for AI to fill in.",
+        "ja-JP": "タイトル、つかみ、本文、行動喚起、タグを含む原稿の下書きを作成し、AI に内容を補わせることができます。",
+        "ko-KR": "제목, 도입, 본문, 행동 촉구, 태그가 들어간 문안 초안을 만들며, 내용은 AI가 채울 수 있습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "新建一篇排版示例，包含标题、引用、提示和列表，照着写就可以。",
+      "id": "app.moment.official.layout-template",
+      "name": "排版模板",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "3ec823b64f3e1632251c59e45b8f7a5245bcc5706ca5ff8451425da9b9501aab",
+      "tools": [
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/layout-template.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "rectangle.3.group",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "排版模板",
+        "zh-TW": "排版範本",
+        "en-US": "Layout Template",
+        "ja-JP": "レイアウトテンプレート",
+        "ko-KR": "레이아웃 템플릿"
+      },
+      "descriptionI18n": {
+        "zh-CN": "新建一篇排版示例，包含标题、引用、提示和列表，照着写就可以。",
+        "zh-TW": "新建一篇排版範例，包含標題、引用、提示和清單，照著寫就可以。",
+        "en-US": "Creates a layout example with headings, quotes, callouts and lists that you can follow as you write.",
+        "ja-JP": "見出し、引用、注意書き、リストを含むレイアウト例を作成します。そのまま真似て書けます。",
+        "ko-KR": "제목, 인용, 안내, 목록이 들어간 서식 예시를 만듭니다. 그대로 따라 쓰면 됩니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "把最近一篇笔记整理成适合微博发布的内容，确认后生成，不会直接发布。",
+      "id": "app.moment.official.weibo-publish",
+      "name": "微博发布准备",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "2126500cdfc2db032c35bef9e17bf42b74079d94d493a4256cf44d7cca3cc2dc",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weibo-publish.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "megaphone",
+        "tint": "connector"
+      },
+      "nameI18n": {
+        "zh-CN": "微博发布准备",
+        "zh-TW": "微博發布準備",
+        "en-US": "Weibo Post Prep",
+        "ja-JP": "Weibo投稿準備",
+        "ko-KR": "웨이보 게시 준비"
+      },
+      "descriptionI18n": {
+        "zh-CN": "把最近一篇笔记整理成适合微博发布的内容，确认后生成，不会直接发布。",
+        "zh-TW": "把最近一篇筆記整理成適合微博發布的內容，確認後產生，不會直接發布。",
+        "en-US": "Turns your most recent note into a Weibo-ready post after you confirm. It does not publish directly.",
+        "ja-JP": "最近のノートを微博に投稿しやすい形に整え、確認後に作成します。直接投稿はしません。",
+        "ko-KR": "최근 노트를 웨이보에 올리기 좋은 형태로 정리하고 확인 후 만듭니다. 바로 게시하지는 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "在最多 1000 篇笔记里找出内容或标题相同的重复笔记，建议保留最新一篇。只查看，不删除。",
+      "id": "app.moment.official.duplicate-detect",
+      "name": "重复笔记检测",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "d3bc7e80d9016553efef541d3911d6b157f7079111e6f7234816faad1cc9df10",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/duplicate-detect.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "doc.on.doc",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "重复笔记检测",
+        "zh-TW": "重複筆記檢測",
+        "en-US": "Duplicate Notes",
+        "ja-JP": "重複ノート検出",
+        "ko-KR": "중복 노트 감지"
+      },
+      "descriptionI18n": {
+        "zh-CN": "在最多 1000 篇笔记里找出内容或标题相同的重复笔记，建议保留最新一篇。只查看，不删除。",
+        "zh-TW": "在最多 1000 篇筆記裡找出內容或標題相同的重複筆記，建議保留最新一篇。只查看，不刪除。",
+        "en-US": "Finds duplicate notes with the same content or title among up to 1,000 notes and suggests keeping the newest. View only; nothing is deleted.",
+        "ja-JP": "最大 1,000 件の中から内容やタイトルが同じ重複ノートを見つけ、最新の 1 件を残すよう提案します。確認のみで削除しません。",
+        "ko-KR": "최대 1,000개 노트에서 내용이나 제목이 같은 중복 노트를 찾아 가장 최신 것을 남기도록 제안합니다. 보기만 하며 삭제하지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
+      "id": "app.moment.official.attachment-orphan-cleanup",
+      "name": "附件孤儿检查",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "c733a5741e5a70820f745d15808172f181340cb33d45c7cedf28d992c3f1c4f3",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-orphan-cleanup.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "photo.on.rectangle.angled",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "附件孤儿检查",
+        "zh-TW": "附件孤兒檢查",
+        "en-US": "Orphan Attachment Check",
+        "ja-JP": "孤立添付チェック",
+        "ko-KR": "고아 첨부 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
+        "zh-TW": "檢查最近 50 篇筆記的附件是否還在，列出找不到檔案的附件。只查看，不刪除。",
+        "en-US": "Checks the attachments in your 50 most recent notes and lists any whose files are missing. View only; nothing is deleted.",
+        "ja-JP": "最近 50 件のノートの添付が残っているか確認し、ファイルが見つからない添付を示します。確認のみで削除しません。",
+        "ko-KR": "최근 50개 노트의 첨부가 남아 있는지 확인하고 파일을 찾을 수 없는 첨부를 보여줍니다. 보기만 하며 삭제하지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "提醒回收站里快到 30 天自动清理期限的笔记。只查看，不修改。",
+      "id": "app.moment.official.recycle-expiry-reminder",
+      "name": "回收站到期提醒",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5a25eed06d5d952d0bc7b5e75e45f414b65c7c3194fda2b2579294bb09300e45",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-expiry-reminder.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "回收站到期提醒",
+        "zh-TW": "回收筒到期提醒",
+        "en-US": "Trash Expiry Reminder",
+        "ja-JP": "ゴミ箱期限リマインダー",
+        "ko-KR": "휴지통 만료 알림"
+      },
+      "descriptionI18n": {
+        "zh-CN": "提醒回收站里快到 30 天自动清理期限的笔记。只查看，不修改。",
+        "zh-TW": "提醒回收筒裡快到 30 天自動清理期限的筆記。只查看，不修改。",
+        "en-US": "Reminds you about notes in the trash that are nearing the 30-day auto-cleanup deadline. View only.",
+        "ja-JP": "ゴミ箱の中で 30 日の自動削除期限が近づいているノートをお知らせします。確認のみです。",
+        "ko-KR": "휴지통에서 30일 자동 정리 기한이 다가온 노트를 알려줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出内容最长的笔记，建议可以从哪些标题处拆开。只查看，不改原文。",
+      "id": "app.moment.official.large-note-split",
+      "name": "大笔记拆分建议",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "4ceacfc3eaa58bbf6ca7c9a8ded6b0dcad3c026a1f5d17919a835dc74d41f98b",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/large-note-split.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "rectangle.split.2x1",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "大笔记拆分建议",
+        "zh-TW": "大筆記拆分建議",
+        "en-US": "Large Note Split Tips",
+        "ja-JP": "大きなノート分割提案",
+        "ko-KR": "큰 노트 분할 제안"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出内容最长的笔记，建议可以从哪些标题处拆开。只查看，不改原文。",
+        "zh-TW": "找出內容最長的筆記，建議可以從哪些標題處拆開。只查看，不改原文。",
+        "en-US": "Finds your longest notes and suggests headings where they could be split. View only; the original is not changed.",
+        "ja-JP": "最も長いノートを見つけ、どの見出しで分けられるか提案します。確認のみで原文は変更しません。",
+        "ko-KR": "가장 긴 노트를 찾아 어떤 제목에서 나눌 수 있는지 제안합니다. 보기만 하며 원문은 바꾸지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "汇总近 7 天更新的笔记，按标签生成本周周报，内容可以让 AI 补写；同一周只建一篇。",
+      "id": "app.moment.official.weekly-report",
+      "name": "周报汇总",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "55215026ed8f499419a984749be627731e80782b77ecb6719aa063ea0cb6e2f6",
+      "tools": [
+        "notes_list",
+        "notes_create"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/weekly-report.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "calendar.badge.clock",
+        "tint": "create"
+      },
+      "nameI18n": {
+        "zh-CN": "周报汇总",
+        "zh-TW": "週報彙總",
+        "en-US": "Weekly Report",
+        "ja-JP": "週間レポート",
+        "ko-KR": "주간 보고서"
+      },
+      "descriptionI18n": {
+        "zh-CN": "汇总近 7 天更新的笔记，按标签生成本周周报，内容可以让 AI 补写；同一周只建一篇。",
+        "zh-TW": "彙總近 7 天更新的筆記，按標籤產生本週週報，內容可以讓 AI 補寫；同一週只建一篇。",
+        "en-US": "Summarises notes updated in the last 7 days by tag into this week's report, ready for AI to fill in. One report per week.",
+        "ja-JP": "直近 7 日に更新したノートをタグ別にまとめ、今週の週報を作成します。内容は AI に補わせることができ、同じ週に作るのは 1 件だけです。",
+        "ko-KR": "최근 7일간 업데이트한 노트를 태그별로 모아 이번 주 주간 보고서를 만듭니다. 내용은 AI가 채울 수 있으며 같은 주에는 하나만 만듭니다."
+      }
+    }
+  ]
+}

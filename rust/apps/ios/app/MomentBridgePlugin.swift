@@ -458,17 +458,30 @@ final class BridgePluginStore: ObservableObject {
 
     @Published private(set) var installed:
         [BridgePluginInstalled] = []
-    /// 商店索引共享态（状态优先批）：主页面摘要与插件子页同源，进页自动
-    /// 拉取一次，失败留标记供重试行呈现。
-    @Published var indexEntries:
-        [BridgePluginIndexEntry] = []
+    /// 商店索引共享态（真分页，2026-12-31）：
+    /// meta（总数/计数/slim 账）+ 按分类已加
+    /// 载页账，主页面摘要与插件子页同源；转移
+    /// 逻辑在 MomentBridgePluginIndexPage。
+    @Published var indexMeta:
+        BridgePluginIndexMeta?
+    @Published var indexPages:
+        [String: BridgePluginIndexPageState] = [:]
     @Published var indexLoading = false
     @Published var indexFailed = false
     /// 索引更新时刻（新鲜度呈现）：失败不更新，旧索引保留时以此标陈旧，
     /// 不冒充新数据。
     @Published var indexUpdatedAt: Date?
+    /// 当前商店分类（refresh 首屏认此）与分页
+    /// 世代守卫（refresh 整替、旧页不回写）。
+    var indexCategory = "all"
+    var indexGeneration = 0
+    /// 已装集重读世代守卫（后台解析迟到不覆
+    /// 盖同步 reload 的新账）。
+    var reloadGeneration = 0
+    /// 可更新数认 slim 全账，不认已加载条目
+    /// （未滚动到的更新同样计数）。
     var updateCount: Int {
-        indexEntries.filter { entry in
+        (indexMeta?.slim ?? []).filter { entry in
             guard let item = installed.first(
                 where: { $0.id == entry.id })
             else { return false }
@@ -476,30 +489,6 @@ final class BridgePluginStore: ObservableObject {
                 entry.version,
                 item.package.manifest.version) > 0
         }.count
-    }
-    func refreshIndex(force: Bool = false) {
-        // 进页自动拉+过期静默重拉（2026-12-28
-        // 商店融合：刷新圆钮强制重拉，TTL 超
-        // 6 小时进页后台刷新、旧数据先呈现）。
-        let stale = indexUpdatedAt.map {
-            Date().timeIntervalSince($0) > 6 * 3600
-        } ?? true
-        guard !indexLoading,
-              force || indexEntries.isEmpty || stale
-        else { return }
-        indexLoading = true
-        indexFailed = false
-        BridgePluginIndex.fetch { [weak self] result in
-            guard let self else { return }
-            indexLoading = false
-            switch result {
-            case .success(let entries):
-                indexEntries = entries
-                indexUpdatedAt = Date()
-            case .failure:
-                indexFailed = true
-            }
-        }
     }
     /// 开发者模式（未签名可装）：默认关。
     @Published var developerMode: Bool {
@@ -565,20 +554,70 @@ final class BridgePluginStore: ObservableObject {
         }
     }
 
-    /// 重读已装集：解析失败的文件不呈现、不静默删除（Diag 记行，处置归
-    /// 用户卸载面外的文件清理——呈现面只认完好包）。
+    /// 重读已装集（同步单点）：装/卸/启停与桥
+    /// 工具认此即时账；解析失败的文件不呈现、
+    /// 不静默删除（Diag 记行）。
     func reload() {
-        guard let dir = directory,
+        reloadGeneration += 1
+        applyInstalled(Self.loadInstalledSnapshot(
+            directory: directory,
+            enabled: enabledIds,
+            unsigned: unsignedIds))
+    }
+
+    /// 进页重读（2026-12-31 移出首帧热路）：
+    /// 已装集启动 init 已 reload，进页重复全量
+    /// 解析只为校准外部落盘变化——后台队列解
+    /// 析、回主线发布，不阻塞首帧；期间同步
+    /// reload（装/卸/启停）世代递增，迟到快照
+    /// 丢弃不覆盖新账。
+    func reloadInBackground() {
+        reloadGeneration += 1
+        let generation = reloadGeneration
+        let dir = directory
+        let enabled = enabledIds
+        let unsigned = unsignedIds
+        DispatchQueue.global(qos: .userInitiated)
+            .async { [weak self] in
+                let out = Self.loadInstalledSnapshot(
+                    directory: dir,
+                    enabled: enabled,
+                    unsigned: unsigned)
+                DispatchQueue.main.async {
+                    guard let self,
+                          generation
+                              == self.reloadGeneration
+                    else { return }
+                    self.applyInstalled(out)
+                }
+            }
+    }
+
+    private func applyInstalled(
+        _ out: [BridgePluginInstalled]) {
+        installed = out
+        // 主题生效重派生（启停/卸载/安装同路，
+        // 仅安装不生效、停用回落缺省）。
+        ThemeLayoutStore.shared
+            .refresh(installed: out)
+        // 图标包生效快照随已装集重派生（装/卸/
+        // 启停同经 reload 单点，停用/卸载回落
+        // 默认、重新启用恢复所选）。
+        IconPackStore.shared.refresh(
+            installed: installed)
+    }
+
+    /// 已装集快照（纯读盘+解析，可后台跑）：
+    /// 呈现面只认完好包，坏文件记行跳过。
+    private static func loadInstalledSnapshot(
+        directory dir: URL?,
+        enabled: Set<String>,
+        unsigned: Set<String>
+    ) -> [BridgePluginInstalled] {
+        guard let dir,
               let names = try? FileManager.default
                 .contentsOfDirectory(atPath: dir.path)
-        else {
-            installed = []
-            ThemeLayoutStore.shared
-                .refresh(installed: [])
-            IconPackStore.shared.refresh(
-                installed: installed)
-            return
-        }
+        else { return [] }
         // 兼容期迁移：旧后缀落盘文件改名新后缀（内容不变、签名不受影响）；
         // 新名已存在时旧文件不覆盖、不删除，下方按 id 去重只呈现新名一
         // 份。
@@ -602,8 +641,6 @@ final class BridgePluginStore: ObservableObject {
         let current = (try? FileManager.default
             .contentsOfDirectory(atPath: dir.path))
             ?? names
-        let enabled = enabledIds
-        let unsigned = unsignedIds
         var out: [BridgePluginInstalled] = []
         var seenIds: Set<String> = []
         // 新后缀优先于同 id 旧后缀残留。
@@ -639,16 +676,7 @@ final class BridgePluginStore: ObservableObject {
                 enabled: enabled.contains(pkg.id),
                 unsigned: unsigned.contains(pkg.id)))
         }
-        installed = out
-        // 主题生效重派生（启停/卸载/安装同路，
-        // 仅安装不生效、停用回落缺省）。
-        ThemeLayoutStore.shared
-            .refresh(installed: out)
-        // 图标包生效快照随已装集重派生（装/卸/
-        // 启停同经 reload 单点，停用/卸载回落
-        // 默认、重新启用恢复所选）。
-        IconPackStore.shared.refresh(
-            installed: installed)
+        return out
     }
 
     /// 导入预览：解析 + 签名 + 声明三校验全过才回包供确认页呈现（声明认

@@ -16,8 +16,9 @@ extension BridgePluginSectionView {
             return DetailData(
                 name: m.name, version: m.version,
                 author: m.author,
-                description: store.indexEntries
-                    .first(where: { $0.id == id })?
+                // 描述回填认已加载条目，缺失空
+                // （不为描述拉全量）。
+                description: store.loadedEntry(id: id)?
                     .description ?? "",
                 tools: m.tools, uiDrive: m.uiDrive,
                 network: m.network, net: m.net,
@@ -27,8 +28,7 @@ extension BridgePluginSectionView {
             // 已装不显配置摘要（表单即呈现，
             // configLabels 只供安装确认）。
         case .index(let id):
-            guard let e = store.indexEntries
-                .first(where: { $0.id == id })
+            guard let e = store.loadedEntry(id: id)
             else { return nil }
             return DetailData(
                 name: e.name, version: e.version,
@@ -674,8 +674,7 @@ extension BridgePluginSectionView {
                     "moment.safety.plugin-detail-actions")
             }
         case .index(let id):
-            if let entry = store.indexEntries
-                .first(where: { $0.id == id }) {
+            if let entry = store.loadedEntry(id: id) {
                 ForEach(detailActionKeys(
                     .store, part)) { decl in
                     detailStoreAction(decl.key, entry)

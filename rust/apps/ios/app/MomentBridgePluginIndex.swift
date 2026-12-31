@@ -1,7 +1,9 @@
 // ── Moment 扩展插件 Git 索引分发（阶段五，
 // 裁定 B）──
-// 自有 Git 仓库索引，不自建服务器：客户端拉 index.json（格式见
-// bridge/plugins/INDEX.md）→ 下载单文件插件 → sha256 与索引对账 →既有
+// 自有 Git 仓库索引，不自建服务器：客户端分页拉
+// index-meta.json + index-p{n}.json（格式见
+// bridge/plugins/INDEX.md，分页状态机见
+// MomentBridgePluginIndexPage）→ 下载单文件插件 → sha256 与索引对账 →既有
 // preview（Ed25519 验签 + 逐工具声明校验）→ 用户确认安装。任一步失败拒
 // 绝并点名错误码，不降级、不静默。索引只承载元数据与下载地址，代码真值
 // 以签名 + 哈希双锁。更新提示：索引版本 semver 大于已装版本即在管理面标
@@ -198,40 +200,6 @@ enum BridgePluginIndex {
             out.append(entry)
         }
         return .success(out)
-    }
-
-    /// 拉取索引（用户点按刷新时才联网，不后台轮询）。完成回主线。
-    static func fetch(
-        urlString: String = defaultIndexURL,
-        completion: @escaping (
-            Result<[BridgePluginIndexEntry],
-                   BridgeToolError>) -> Void
-    ) {
-        guard let url = URL(string: urlString),
-              url.scheme == "https"
-        else {
-            completion(.failure(.invalidParams(
-                "index url must be https")))
-            return
-        }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 20
-        req.cachePolicy = .reloadIgnoringLocalCacheData
-        URLSession.shared.dataTask(with: req) {
-            data, _, error in
-            DispatchQueue.main.async {
-                guard let data, error == nil else {
-                    completion(.failure(
-                        BridgeToolError(
-                            code: "plugin_index_fetch_failed",
-                            message: "plugin index "
-                                + "fetch failed",
-                            retryable: true)))
-                    return
-                }
-                completion(parse(data))
-            }
-        }.resume()
     }
 
     /// 下载条目插件并对账：sha256 须与索引逐字一致、manifest

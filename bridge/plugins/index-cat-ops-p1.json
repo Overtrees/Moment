@@ -1,0 +1,475 @@
+{
+  "version": 1,
+  "category": "ops",
+  "page": 1,
+  "pageSize": 16,
+  "total": 14,
+  "plugins": [
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近的笔记导出成 Markdown、HTML、PDF 和内容卡是否完整，有没有缺附件。只查看，不改笔记。",
+      "id": "app.moment.official.export-audit",
+      "name": "导出核对",
+      "publicKey": "aE3o0TaZUnQ3Ak5fLAlN4NCpluEV1DBrlNEFGoNNGCk=",
+      "sha256": "e40f89036566cb264d38efad4c48023413c6c910cd4e15ad1d631855c23408f3",
+      "tools": [
+        "notes_list",
+        "export_note"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-audit.mplugin",
+      "version": "1.4.0",
+      "icon": {
+        "symbol": "doc.text.magnifyingglass",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "导出核对",
+        "zh-TW": "匯出核對",
+        "en-US": "Export Audit",
+        "ja-JP": "エクスポート確認",
+        "ko-KR": "내보내기 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近的笔记导出成 Markdown、HTML、PDF 和内容卡是否完整，有没有缺附件。只查看，不改笔记。",
+        "zh-TW": "檢查最近的筆記匯出成 Markdown、HTML、PDF 和內容卡是否完整，有沒有缺附件。只查看，不改筆記。",
+        "en-US": "Checks that recent notes export completely to Markdown, HTML, PDF and content cards, with no missing attachments. View only; notes are not changed.",
+        "ja-JP": "最近のノートが Markdown、HTML、PDF、コンテンツカードへ完全に書き出せるか、添付が欠けていないか確認します。確認のみでノートは変更しません。",
+        "ko-KR": "최근 노트가 Markdown, HTML, PDF, 콘텐츠 카드로 온전히 내보내지는지, 빠진 첨부가 없는지 확인합니다. 보기만 하며 노트는 바꾸지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
+      "id": "app.moment.official.tag-audit",
+      "name": "标签审计",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "6f4782c1675e0cf316f4611c760d9eeb139ef10b33fac6a6699740689ade4783",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "chart.bar.doc.horizontal",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "标签审计",
+        "zh-TW": "標籤審計",
+        "en-US": "Tag Audit",
+        "ja-JP": "タグ監査",
+        "ko-KR": "태그 감사"
+      },
+      "descriptionI18n": {
+        "zh-CN": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
+        "zh-TW": "統計最多 1000 篇筆記的標籤使用情況，列出沒加標籤的篇數和只用過一次的標籤。只查看，不修改。",
+        "en-US": "Counts tag use across up to 1,000 notes, including untagged notes and tags used only once. View only.",
+        "ja-JP": "最大 1,000 件のノートのタグ使用状況を集計し、タグなしの件数と一度だけ使われたタグを示します。確認のみです。",
+        "ko-KR": "최대 1,000개 노트의 태그 사용 현황을 집계하고, 태그 없는 노트 수와 한 번만 쓰인 태그를 보여줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出空笔记，先给你看清单，确认后移入回收站，可以恢复。一次最多 50 篇。",
+      "id": "app.moment.official.empty-cleanup",
+      "name": "空笔记清理",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "3d7c473f93946e910ef51d996e2a06e09a3357de3098d4172630c2ba512db9b6",
+      "tools": [
+        "notes_list",
+        "notes_soft_delete"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/empty-cleanup.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "trash",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "空笔记清理",
+        "zh-TW": "空筆記清理",
+        "en-US": "Empty Note Cleanup",
+        "ja-JP": "空ノート整理",
+        "ko-KR": "빈 노트 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出空笔记，先给你看清单，确认后移入回收站，可以恢复。一次最多 50 篇。",
+        "zh-TW": "找出空筆記，先給你看清單，確認後移入回收筒，可以還原。一次最多 50 篇。",
+        "en-US": "Finds empty notes and shows a list first; after you confirm, moves up to 50 at a time to the trash, where they can be restored.",
+        "ja-JP": "空のノートを見つけて一覧を表示し、確認後に一度に最大 50 件までゴミ箱へ移します。復元できます。",
+        "ko-KR": "빈 노트를 찾아 목록을 먼저 보여주고, 확인하면 한 번에 최대 50개까지 휴지통으로 옮깁니다. 복원할 수 있습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近 30 篇笔记能否完整导出，并确认回收站里有可以恢复的笔记。只查看，不修改。",
+      "id": "app.moment.official.backup-audit",
+      "name": "备份核对",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "9200de8ad64fb40f50ff0cf859207550c4172b437a72f9f38cec1235e5b210da",
+      "tools": [
+        "notes_list",
+        "export_note",
+        "app_state"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-audit.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "externaldrive.badge.checkmark",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "备份核对",
+        "zh-TW": "備份核對",
+        "en-US": "Backup Audit",
+        "ja-JP": "バックアップ確認",
+        "ko-KR": "백업 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近 30 篇笔记能否完整导出，并确认回收站里有可以恢复的笔记。只查看，不修改。",
+        "zh-TW": "檢查最近 30 篇筆記能否完整匯出，並確認回收筒裡有可以還原的筆記。只查看，不修改。",
+        "en-US": "Checks that the 30 most recent notes export completely and that restorable notes exist in the trash. View only.",
+        "ja-JP": "最近 30 件のノートが完全に書き出せるか、ゴミ箱に復元できるノートがあるか確認します。確認のみです。",
+        "ko-KR": "최근 30개 노트가 온전히 내보내지는지, 휴지통에 복원할 수 있는 노트가 있는지 확인합니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "在最多 1000 篇笔记里找出内容或标题相同的重复笔记，建议保留最新一篇。只查看，不删除。",
+      "id": "app.moment.official.duplicate-detect",
+      "name": "重复笔记检测",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "d3bc7e80d9016553efef541d3911d6b157f7079111e6f7234816faad1cc9df10",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/duplicate-detect.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "doc.on.doc",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "重复笔记检测",
+        "zh-TW": "重複筆記檢測",
+        "en-US": "Duplicate Notes",
+        "ja-JP": "重複ノート検出",
+        "ko-KR": "중복 노트 감지"
+      },
+      "descriptionI18n": {
+        "zh-CN": "在最多 1000 篇笔记里找出内容或标题相同的重复笔记，建议保留最新一篇。只查看，不删除。",
+        "zh-TW": "在最多 1000 篇筆記裡找出內容或標題相同的重複筆記，建議保留最新一篇。只查看，不刪除。",
+        "en-US": "Finds duplicate notes with the same content or title among up to 1,000 notes and suggests keeping the newest. View only; nothing is deleted.",
+        "ja-JP": "最大 1,000 件の中から内容やタイトルが同じ重複ノートを見つけ、最新の 1 件を残すよう提案します。確認のみで削除しません。",
+        "ko-KR": "최대 1,000개 노트에서 내용이나 제목이 같은 중복 노트를 찾아 가장 최신 것을 남기도록 제안합니다. 보기만 하며 삭제하지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
+      "id": "app.moment.official.attachment-orphan-cleanup",
+      "name": "附件孤儿检查",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "c733a5741e5a70820f745d15808172f181340cb33d45c7cedf28d992c3f1c4f3",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-orphan-cleanup.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "photo.on.rectangle.angled",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "附件孤儿检查",
+        "zh-TW": "附件孤兒檢查",
+        "en-US": "Orphan Attachment Check",
+        "ja-JP": "孤立添付チェック",
+        "ko-KR": "고아 첨부 점검"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
+        "zh-TW": "檢查最近 50 篇筆記的附件是否還在，列出找不到檔案的附件。只查看，不刪除。",
+        "en-US": "Checks the attachments in your 50 most recent notes and lists any whose files are missing. View only; nothing is deleted.",
+        "ja-JP": "最近 50 件のノートの添付が残っているか確認し、ファイルが見つからない添付を示します。確認のみで削除しません。",
+        "ko-KR": "최근 50개 노트의 첨부가 남아 있는지 확인하고 파일을 찾을 수 없는 첨부를 보여줍니다. 보기만 하며 삭제하지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "提醒回收站里快到 30 天自动清理期限的笔记。只查看，不修改。",
+      "id": "app.moment.official.recycle-expiry-reminder",
+      "name": "回收站到期提醒",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "5a25eed06d5d952d0bc7b5e75e45f414b65c7c3194fda2b2579294bb09300e45",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-expiry-reminder.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "回收站到期提醒",
+        "zh-TW": "回收筒到期提醒",
+        "en-US": "Trash Expiry Reminder",
+        "ja-JP": "ゴミ箱期限リマインダー",
+        "ko-KR": "휴지통 만료 알림"
+      },
+      "descriptionI18n": {
+        "zh-CN": "提醒回收站里快到 30 天自动清理期限的笔记。只查看，不修改。",
+        "zh-TW": "提醒回收筒裡快到 30 天自動清理期限的筆記。只查看，不修改。",
+        "en-US": "Reminds you about notes in the trash that are nearing the 30-day auto-cleanup deadline. View only.",
+        "ja-JP": "ゴミ箱の中で 30 日の自動削除期限が近づいているノートをお知らせします。確認のみです。",
+        "ko-KR": "휴지통에서 30일 자동 정리 기한이 다가온 노트를 알려줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出内容最长的笔记，建议可以从哪些标题处拆开。只查看，不改原文。",
+      "id": "app.moment.official.large-note-split",
+      "name": "大笔记拆分建议",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "4ceacfc3eaa58bbf6ca7c9a8ded6b0dcad3c026a1f5d17919a835dc74d41f98b",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/large-note-split.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "rectangle.split.2x1",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "大笔记拆分建议",
+        "zh-TW": "大筆記拆分建議",
+        "en-US": "Large Note Split Tips",
+        "ja-JP": "大きなノート分割提案",
+        "ko-KR": "큰 노트 분할 제안"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出内容最长的笔记，建议可以从哪些标题处拆开。只查看，不改原文。",
+        "zh-TW": "找出內容最長的筆記，建議可以從哪些標題處拆開。只查看，不改原文。",
+        "en-US": "Finds your longest notes and suggests headings where they could be split. View only; the original is not changed.",
+        "ja-JP": "最も長いノートを見つけ、どの見出しで分けられるか提案します。確認のみで原文は変更しません。",
+        "ko-KR": "가장 긴 노트를 찾아 어떤 제목에서 나눌 수 있는지 제안합니다. 보기만 하며 원문은 바꾸지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
+      "id": "app.moment.official.overdue-todos",
+      "name": "过期待办扫描",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "14cae612aaf7689c39b1e9503381c46343c08e13ee3dc09466efc78db8a0c142",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/overdue-todos.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "calendar.badge.exclamationmark",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "过期待办扫描",
+        "zh-TW": "逾期待辦掃描",
+        "en-US": "Overdue Todos Scan",
+        "ja-JP": "期限切れタスク走査",
+        "ko-KR": "기한 지난 할 일 스캔"
+      },
+      "descriptionI18n": {
+        "zh-CN": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
+        "zh-TW": "檢查最近 50 篇筆記裡沒完成的待辦，列出已經過期和很久沒動的。只查看，不修改。",
+        "en-US": "Checks unfinished to-dos in your 50 most recent notes and lists overdue or long-untouched ones. View only.",
+        "ja-JP": "最近 50 件のノートの未完了のやることを確認し、期限切れや長く触れていないものを示します。確認のみです。",
+        "ko-KR": "최근 50개 노트의 끝나지 않은 할 일을 확인하고 기한이 지났거나 오래 손대지 않은 것을 보여줍니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
+      "id": "app.moment.official.stale-batch-cleanup",
+      "name": "陈旧笔记批量清理",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "40e42d6a39d6e7ee1db911b6cd7964f018baaae7bae63ae33becceb66e6e60dc",
+      "tools": [
+        "notes_list",
+        "notes_soft_delete"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/stale-batch-cleanup.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "陈旧笔记批量清理",
+        "zh-TW": "陳舊筆記批量清理",
+        "en-US": "Stale Note Cleanup",
+        "ja-JP": "古いノート一括整理",
+        "ko-KR": "오래된 노트 일괄 정리"
+      },
+      "descriptionI18n": {
+        "zh-CN": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
+        "zh-TW": "找出沒置頂且超過 180 天沒更新的筆記，預覽確認後移入回收筒，可以還原。一次最多 50 篇。",
+        "en-US": "Finds unpinned notes untouched for over 180 days; preview and confirm to move up to 50 at a time to the trash, where they can be restored.",
+        "ja-JP": "ピン留めされておらず 180 日以上更新していないノートを見つけ、プレビューで確認して一度に最大 50 件までゴミ箱へ移します。復元できます。",
+        "ko-KR": "고정되지 않았고 180일 넘게 업데이트하지 않은 노트를 찾아, 미리보기로 확인한 뒤 한 번에 최대 50개까지 휴지통으로 옮깁니다. 복원할 수 있습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
+      "id": "app.moment.official.recycle-inventory",
+      "name": "回收站容量盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "ce921a908984802883da29da369fc6e3b1ae6fafabcdeca7c880a1949f6465a4",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-inventory.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "trash",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "回收站容量盘点",
+        "zh-TW": "回收站容量盤點",
+        "en-US": "Trash Inventory",
+        "ja-JP": "ゴミ箱容量",
+        "ko-KR": "휴지통 용량"
+      },
+      "descriptionI18n": {
+        "zh-CN": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
+        "zh-TW": "統計回收筒裡有多少篇筆記、多少內容，以及最早和最近刪除的時間。只查看，不修改。",
+        "en-US": "Counts notes and content in the trash, with the oldest and most recent deletion times. View only.",
+        "ja-JP": "ゴミ箱内のノート数と内容量、最も古い削除日時と最新の削除日時を集計します。確認のみです。",
+        "ko-KR": "휴지통에 노트가 몇 개, 내용이 얼마나 있는지와 가장 오래된 삭제 시간, 최근 삭제 시간을 집계합니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
+      "id": "app.moment.official.title-normalize",
+      "name": "无标题笔记盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "b3a923a616d3abb5e843990aca4c5492f25717be637df427ce3fbc0ee5cee297",
+      "tools": [
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/title-normalize.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "textformat",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "无标题笔记盘点",
+        "zh-TW": "無標題筆記盤點",
+        "en-US": "Untitled Note Inventory",
+        "ja-JP": "無題ノート一覧",
+        "ko-KR": "제목 없는 노트"
+      },
+      "descriptionI18n": {
+        "zh-CN": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
+        "zh-TW": "在最多 1000 篇裡列出沒標題、標題太長或只有符號的筆記，方便你逐篇改好。只查看，不修改。",
+        "en-US": "Lists, among up to 1,000 notes, those with no title, an overlong title or a symbols-only title so you can fix them. View only.",
+        "ja-JP": "最大 1,000 件の中から、タイトルがない、長すぎる、記号だけのノートを示し、直しやすくします。確認のみです。",
+        "ko-KR": "최대 1,000개 노트 중 제목이 없거나 너무 길거나 기호뿐인 노트를 보여줘 고치기 쉽게 합니다. 보기만 합니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "按附件多少给最近 100 篇笔记排名，列出附件最多的笔记。只查看，不删除。",
+      "id": "app.moment.official.attachment-heavy",
+      "name": "附件大户盘点",
+      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
+      "sha256": "a7d82e061c9758d9d4cd90a790b7e57084577c8d20a1048e94d006c88647dd08",
+      "tools": [
+        "notes_list",
+        "notes_get"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-heavy.mplugin",
+      "version": "1.1.0",
+      "icon": {
+        "symbol": "paperclip",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "附件大户盘点",
+        "zh-TW": "附件大戶盤點",
+        "en-US": "Heavy Attachment Inventory",
+        "ja-JP": "添付の多いノート一覧",
+        "ko-KR": "첨부 많은 노트 목록"
+      },
+      "descriptionI18n": {
+        "zh-CN": "按附件多少给最近 100 篇笔记排名，列出附件最多的笔记。只查看，不删除。",
+        "zh-TW": "按附件多少給最近 100 篇筆記排名，列出附件最多的筆記。只查看，不刪除。",
+        "en-US": "Ranks your 100 most recent notes by attachment count and lists those with the most. View only; nothing is deleted.",
+        "ja-JP": "最近 100 件のノートを添付数で並べ、添付が多いものを示します。確認のみで削除しません。",
+        "ko-KR": "최근 100개 노트를 첨부 수 순으로 정렬해 첨부가 많은 노트를 보여줍니다. 보기만 하며 삭제하지 않습니다."
+      }
+    },
+    {
+      "apiVersion": "1.0",
+      "author": "Moment 官方",
+      "description": "按上次备份日期提醒你备份：超过 7 天提醒，超过 30 天重点提醒。只查看，不修改。",
+      "id": "app.moment.official.backup-freshness",
+      "name": "备份提醒",
+      "publicKey": "+nDLIVWIrEdY0FM8DrNRIL7Xew2znhwEw/JYM9D2PPA=",
+      "sha256": "a9e2c30927375aa271b14e9200126dbe22b80c499d515f21d4cf14d5ef1c99b2",
+      "tools": [
+        "app_state",
+        "notes_list"
+      ],
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/backup-freshness.mplugin",
+      "version": "1.2.0",
+      "icon": {
+        "symbol": "clock.arrow.circlepath",
+        "tint": "ops"
+      },
+      "nameI18n": {
+        "zh-CN": "备份提醒",
+        "zh-TW": "備份提醒",
+        "en-US": "Backup Reminder",
+        "ja-JP": "バックアップのリマインダー",
+        "ko-KR": "백업 알림"
+      },
+      "descriptionI18n": {
+        "zh-CN": "按上次备份日期提醒你备份：超过 7 天提醒，超过 30 天重点提醒。只查看，不修改。",
+        "zh-TW": "按上次備份日期提醒你備份：超過 7 天提醒，超過 30 天重點提醒。只查看，不修改。",
+        "en-US": "Reminds you to back up based on your last backup date: a reminder after 7 days, a stronger one after 30. View only.",
+        "ja-JP": "前回のバックアップ日から、7 日を超えたらお知らせし、30 日を超えたら強くお知らせします。確認のみです。",
+        "ko-KR": "마지막 백업 날짜를 기준으로 7일이 지나면 알려주고 30일이 지나면 더 강하게 알려줍니다. 보기만 합니다."
+      },
+      "config": [
+        {
+          "key": "last_backup_date",
+          "type": "text",
+          "label": "上次备份日期（YYYY-MM-DD）",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

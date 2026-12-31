@@ -6,11 +6,53 @@
 import SwiftUI
 
 extension BridgePluginSectionView {
-    /// 分类计数（格式认日志 Fmt.count 单源）。
+    /// 分类计数认 meta.counts 全账（真分页，
+    /// 不认已加载条目；格式认 Fmt.count 单源）。
     func categoryCount(_ cat: String) -> Int {
-        cat == "all" ? store.indexEntries.count
-            : store.indexEntries.filter {
-                $0.iconTint == cat }.count
+        store.indexMeta?.counts[cat] ?? 0
+    }
+    /// 近底预取：已加载末尾第 4 行浮现即拉下
+    /// 一页（哨兵兜底），防重入认 store 账。
+    func prefetchStoreIfNeeded(
+        _ entry: BridgePluginIndexEntry,
+        _ entries: [BridgePluginIndexEntry]) {
+        if entries.count >= 4,
+           entry.id == entries[entries.count - 4].id {
+            store.loadNextPage(category: ui.category)
+        }
+    }
+    /// 列表末哨兵：有更多页时常驻末行，浮现
+    /// 触发懒加载下一页；加载中显转圈。
+    @ViewBuilder
+    var storeLoadMoreSentinel: some View {
+        if store.isIndexCategoryFailed(
+            category: ui.category),
+           !store.loadedEntries(
+               category: ui.category).isEmpty {
+            // 页失败留重试行（哨兵 onAppear 不
+            // 重触发，不靠滚动重试）。
+            BridgeResultBanner(
+                text: Lang.t(
+                    "bridge.plugin_index_failed"),
+                ok: false,
+                retry: {
+                    store.loadNextPage(
+                        category: ui.category)
+                })
+                .padding(.vertical, 12)
+        } else if store.hasMoreIndexPages(
+            category: ui.category) {
+            HStack {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+            .padding(.vertical, 12)
+            .onAppear {
+                store.loadNextPage(
+                    category: ui.category)
+            }
+        }
     }
     func categoryDot(_ cat: String) -> Color {
         IconCategory.color(cat)
@@ -69,6 +111,9 @@ extension BridgePluginSectionView {
                         let selected = ui.category == cat
                         Button {
                             ui.category = cat
+                            // 切分类未加载拉该分类
+                            // 第 1 页（真分页）。
+                            store.selectIndexCategory(cat)
                             SubpageTransition.perform {
                                 ui.categoryOpen = false }
                         } label: {

@@ -81,7 +81,7 @@ def check(overrides=None):
         "    /// 超时横幅")
     sideload = section(
         plug, "    private var otherInstallGroup",
-        "    private var filteredEntries", fails)
+        "    private func showToast", fails)  # 改判血统（2026-12-31 真分页）：filteredEntries 全量筛选退役，侧载段尾锚随迁 showToast
     store_row = section(
         plug, "    private func indexRow(",
         "    func downloadFromIndex(")
@@ -121,7 +121,8 @@ def check(overrides=None):
     # 商店行/商店详情零更新执行
     need("bridge.plugin_index_update\"" in installed_row
          and "downloadFromIndex(entry)" in installed_row
-         and "if let entry = updateEntry(item)"
+         and "if let version = updateVersion(item)"
+         and "resolveIndexEntry(" in installed_row  # 改判血统（2026-12-31 真分页）：更新行认 slim 恒显+按页定位
          in installed_row,
          "installed row missing update execution")
     need("bridge.plugin_index_update\"" not in store_row,

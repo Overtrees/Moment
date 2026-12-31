@@ -29,9 +29,12 @@
 // keygen|sign|verify|validate，声明校验与
 // 宿主同式同文案（phase3-host 复用之）。
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync,
-  writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync,
+  readFileSync, unlinkSync, writeFileSync }
+  from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { buildPages }
+  from "./gen-index-pages.mjs";
 import { parse, verifySignature,
   validateConfig, validateConfigLayout,
   validateIconPack, validatePhase3 }
@@ -413,6 +416,20 @@ function cmdPublish(o) {
       JSON.stringify(index, null, 2) + "\n");
     console.log("index written: " + o.index
       + " (" + index.plugins.length + " entries)");
+    // 分页派生面同批再生（真分页单源：条目
+    // 变更不再生即客户端拉到陈旧页，锁
+    // [473] 核重构一致）。
+    const indexDir = dirname(o.index) || ".";
+    const pageFiles = buildPages(index);
+    for (const [name, obj] of pageFiles)
+      writeFileSync(join(indexDir, name),
+        JSON.stringify(obj, null, 2) + "\n");
+    for (const name of readdirSync(indexDir))
+      if (/^index-(meta|p\d+|cat-[a-z]+-p\d+)\.json$/
+            .test(name) && !pageFiles.has(name))
+        unlinkSync(join(indexDir, name));
+    console.log("index pages regenerated: "
+      + pageFiles.size + " files");
   }
 }
 
