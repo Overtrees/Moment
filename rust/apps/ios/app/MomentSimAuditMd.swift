@@ -969,13 +969,17 @@ extension AuditMdRunner { // sel-pingpong：真机 08-04 形态，13字普通末
             guard ok, let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator, let f = rc.segmentFrames["sp-plain"] else { self.log("selping FAIL no-tv"); dump(); return }
             let w = tv.convert(f, to: nil); var caretX = w.maxX - 4
             if let pos = tv.position(from: tv.beginningOfDocument, offset: 13) { caretX = tv.convert(tv.caretRect(for: pos), to: nil).minX - 4 }
+            _ = caretX
+            // 两阶段发布：below 后 reveal 移位，plain 须重测（308）。
             self.log("selping target below x=\(Int(w.midX)) y=\(Int(w.maxY + 90))")
-            self.log("selping target plain x=\(Int(caretX)) y=\(Int(w.midY)) seg=\(self.fmt(w.minX)),\(self.fmt(w.minY)),\(self.fmt(w.width))x\(self.fmt(w.height))")
             self.snap("selping", "before"); dump() }
-        // 条件等待乒乓落点（真点回 plain 段
-        // 即收口，不固定睡满窗口；poll 账每
-        // 约 1s 记一行供 workflow 定性，120s
-        // 上界不变、超时照判 FAIL）。
+        stepWait(120, { self.ed.editingBlockId != nil && self.ed.editingBlockId != "sp-plain" }) { ok in
+            guard ok, let tv = self.ed.tvForBlock("sp-plain"), let rc = tv.delegate as? RunCoordinator, let f = rc.segmentFrames["sp-plain"] else { self.log("selping FAIL no-plain-after-below"); dump(); return }
+            let w = tv.convert(f, to: nil); var caretX = w.maxX - 4
+            if let pos = tv.position(from: tv.beginningOfDocument, offset: 13) { caretX = tv.convert(tv.caretRect(for: pos), to: nil).minX - 4 }
+            self.log("selping target plain x=\(Int(caretX)) y=\(Int(w.midY)) seg=\(self.fmt(w.minX)),\(self.fmt(w.minY)),\(self.fmt(w.width))x\(self.fmt(w.height))")
+            dump() }
+        // 条件等待乒乓落点，超时照判 FAIL。
         var selPollTick = 0
         stepWait(120, {
             selPollTick += 1

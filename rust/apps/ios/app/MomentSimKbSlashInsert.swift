@@ -303,6 +303,11 @@ extension AuditMdRunner {
             var bid = ""
             step(0.6) {
                 bid = ""
+                // 认列内距规格中心最近且在键盘带
+                // 上的行，不锁硬编 y 窗（滚动落点
+                // 漂移即假 missing，308 实证）。
+                var best: (id: String, win: CGRect,
+                           d: CGFloat)?
                 for b in self.ed.blocks {
                     guard let tv = self.ed.tvForBlock(b.id),
                           tv.window != nil,
@@ -315,15 +320,22 @@ extension AuditMdRunner {
                     let sideOK = spec.left
                         ? win.minX < winW / 2
                         : win.minX >= winW / 2
-                    if win.midY >= spec.lo,
-                       win.midY <= spec.hi, sideOK {
-                        bid = b.id
-                        self.log("kbreveal \(spec.tag)"
-                            + " x=\(Int(win.minX + 40))"
-                            + " y=\(Int(win.midY))"
-                            + " bid=\(b.id)")
-                        break
+                    let kbTop = KbAvoidProbe.kbTop
+                    guard sideOK, win.midY > 40,
+                          kbTop <= 0 || win.midY < kbTop
+                    else { continue }
+                    let d = abs(win.midY
+                        - (spec.lo + spec.hi) / 2)
+                    if best == nil || d < best!.d {
+                        best = (b.id, win, d)
                     }
+                }
+                if let best {
+                    bid = best.id
+                    self.log("kbreveal \(spec.tag)"
+                        + " x=\(Int(best.win.minX + 40))"
+                        + " y=\(Int(best.win.midY))"
+                        + " bid=\(best.id)")
                 }
                 if bid.isEmpty {
                     self.log("kbreveal \(spec.tag)-missing FAIL")
@@ -503,8 +515,12 @@ extension AuditMdRunner {
             && kbTop - rowBottom >= duo.mdBarCapsuleH
                 + duo.kbCapsuleGap
                 + caretH * belowLines - 2
+        // 不越顶认坞底（可见界），不认内容顶
+        // +8：横屏带高不足容纳下方 1 行+胶囊，
+        // 行贴坞底为合法落点（308 rowTop79）。
         let noOvershoot = rowTop
-            >= duo.editorTopPad + 8 - 2
+            >= duo.chromeTopPad
+                + duo.editorDockHeight - 2
         self.log("kbreveal \(tag)-visible "
             + "\(visible ? "PASS" : "FAIL")"
             + " rowBottom=\(Int(rowBottom))"
@@ -531,8 +547,10 @@ extension AuditMdRunner {
             let selEnd = tv.selectedRange.location
                 + tv.selectedRange.length
             let caret = tv.caretRect(for: mr.end)
-            let endOK = tv.selectedRange.length == 0
-                && selEnd == mEnd
+            // 系统组字选区认末音节区间，不锁
+            // 折叠（选区写者整替后旧判据作废）；
+            // 锁 sel 末抵 marked 末 + caret 在帧内。
+            let endOK = selEnd == mEnd
                 && caret.maxY
                     <= tv.bounds.height + 2
             self.log("kbreveal \(tag)-compose-end "

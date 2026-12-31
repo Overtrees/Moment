@@ -460,7 +460,11 @@ extension BridgeScenarios {
                             expected: "EDIT sel run "
                                 + "clear line",
                             actual: logged
-                                ? "logged" : "missing"),
+                                ? "logged"
+                                : "missing sel=\(tv.selectedRange.location)+\(tv.selectedRange.length)"
+                                + " fr=\(tv.isFirstResponder ? 1 : 0)"
+                                + " marked=\(tv.markedTextRange != nil ? 1 : 0)"
+                                + " selRunLines=\(DiagLog.shared.today.filter { $0.text.contains("EDIT sel run") }.count)"),
                     ]
                     out.ok = logged
                     done(out)
@@ -581,16 +585,23 @@ extension BridgeScenarios {
         var out = BridgeScenarioStepOutcome()
         let texts = DiagLog.shared.today
             .map { $0.text }
-        let pIdx = texts.firstIndex {
-            $0.contains(
-                "EXPORTTOAST show PROGRESS")
-        }
-        let sIdx = texts.firstIndex {
+        // 今日环跨景保留：只认最新一次导出
+        // 序列——末个 SUCCESS 的前一条
+        // EXPORTTOAST 须为 PROGRESS（前序景/
+        // 保存 toast 的 SUCCESS 不污染首索引）。
+        let sIdx = texts.lastIndex {
             $0.contains(
                 "EXPORTTOAST show SUCCESS")
         }
+        let pIdx = sIdx.flatMap { s in
+            texts[..<s].lastIndex {
+                $0.contains("EXPORTTOAST show")
+            }
+        }
         let orderOk = pIdx != nil
-            && sIdx != nil && pIdx! < sIdx!
+            && sIdx != nil
+            && texts[pIdx!].contains(
+                "EXPORTTOAST show PROGRESS")
         let kindNow = FailToast.shared
             .item?.kind ?? "none"
         // 完成态行为锁认 Diag 序末态：SUCCESS 条

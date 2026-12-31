@@ -1375,11 +1375,10 @@ jobs:
                 # 产品死循环复现（红+标记）；落定
                 # PASS=未复现；超时无乒乓=场景时序
                 # 不定性（红+INCONCLUSIVE），三者分开。
-                SEL_TAGS="below plain"; SEL_WANT=$(printf '%s\n' $SEL_TAGS | wc -l | tr -d ' ')
-                for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do [ "$(grep -a -c "selping target" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null || echo 0)" -ge "$SEL_WANT" ] && break; sleep 2; done
-                cat "$CONTAINER/Documents/audit-md-${scene}.txt" || true
                 export PATH=/tmp/idbvenv/bin:$PATH
-                for tag in $SEL_TAGS; do
+                # 两阶段坐标：below 落定后景重测 plain 再发布，逐 tag 等行再 tap。
+                for tag in below plain; do
+                  for i in $(seq 1 "$SIM_POLL_TRIES_DISPATCH"); do grep -a -q "selping target $tag" "$CONTAINER/Documents/audit-md-${scene}.txt" 2>/dev/null && break; sleep 2; done
                   LINE=$(grep -a -m1 "selping target $tag" "$CONTAINER/Documents/audit-md-${scene}.txt" || true)
                   echo "target $tag: $LINE"
                   TX=$(echo "$LINE" | sed -E 's/.* x=([0-9]+).*/\1/'); TY=$(echo "$LINE" | sed -E 's/.* y=([0-9]+).*/\1/')

@@ -138,7 +138,7 @@ extension AuditMdRunner {
         }
         // workflow 真点原子开面板。idb 依赖等待窗
         // 120s 锚派发延迟上界（线 S，108s 实证）。
-        stepWait(120, { self.ed.atomEdit != nil }) { ok in
+        stepWait(120, { self.ed.atomEdit != nil && (self.ed.atomPanelFrame?.width ?? 0) > 0 }) { ok in
             guard ok, let pf = self.ed.atomPanelFrame
             else {
                 self.log("linexc1 panel-open FAIL")
@@ -160,8 +160,14 @@ extension AuditMdRunner {
                 && Self.xc1PanelHoldsFocus(tv)
         }) { ok in
             let pass = ok
+            let dtv = self.ed.tvForBlock("xc1-target")
             self.log("linexc1 draft-focus"
-                + " \(pass ? "PASS" : "FAIL")")
+                + " \(pass ? "PASS" : "FAIL")"
+                + " atomEdit=\(self.ed.atomEdit != nil ? 1 : 0)"
+                + " panelFrame=\(self.ed.atomPanelFrame != nil ? 1 : 0)"
+                + " saveFrame=\(self.ed.atomPanelSaveFrame != nil ? 1 : 0)"
+                + " tvFR=\(dtv?.isFirstResponder == true ? 1 : 0)"
+                + " panelFocus=\(dtv.map { Self.xc1PanelHoldsFocus($0) } == true ? 1 : 0)")
             // 保存钮认逐钮实测帧（线 S）：行帧内
             // 偏移假设钮宽间距，布局变更即落空；
             // 帧缺失显式 FAIL 不静默发坐标。
@@ -224,7 +230,7 @@ extension AuditMdRunner {
                 + " y=\(Int(pt.y))")
             self.xc1Flush()
         }
-        stepWait(120, { self.ed.atomEdit != nil }) { ok in
+        stepWait(120, { self.ed.atomEdit != nil && (self.ed.atomPanelCancelFrame?.width ?? 0) > 0 }) { ok in
             let snap = self.ed.prePanelCaret
             self.log("linexc1 snapshot"
                 + " at=\(snap?.offset ?? -1)"

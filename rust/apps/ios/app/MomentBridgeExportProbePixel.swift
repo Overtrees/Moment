@@ -152,13 +152,11 @@ extension BridgeExportProbe {
                 cy: Double(cy0 + cy1) / 2,
                 r: Double(cw) / 2))
         }
+        if rows.isEmpty { rows = todoRowsByTextAnchor(doc: doc, w: w, h: s.h, px: px, leftPx: s.leftPx, bg: bg) }
         return (s.w, s.h, s.px, rows)
     }
 
-    /// 首个待办行圆径分数（pdf_todo_geo /
-    /// pdf_draw_todo_geo 圆径断言取数面：与
-    /// todoRowFrame 同行同式，量不到回 nil
-    /// 由消费面落红）。
+    /// 首个待办行圆径分数（与 todoRowFrame 同行同式）。
     static func todoRowDiameter(
         doc: PDFDocument,
         bg: (CGFloat, CGFloat, CGFloat),
@@ -180,14 +178,11 @@ extension BridgeExportProbe {
     static func pdfTodoPixelChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
-        // 分组机制自检先行（线 CS-①）：纯
-        // 函数合成三例锁分组行为，与产物
-        // 数据无关，分组回归在此先红。
+        // 分组机制自检先行（线 CS-①）。
         ck("pdf_todo_grouping_selfcheck",
            todoGroupingSelfCheck(),
            "merge/split/apart")
-        // 带区选段自检（线 CS-①b）：带底认
-        // 已绘段本体，同色卡面在下不拉底。
+        // 带区选段自检（线 CS-①b）。
         ck("pdf_todo_band_selfcheck",
            bandRegionSelfCheck(),
            "seg/widest/nil")
@@ -451,6 +446,11 @@ extension BridgeExportProbe {
         code: (CGFloat, CGFloat, CGFloat))
         -> (circle: Double, text: Double,
             bandLeft: Double)? {
+        if let boxes = todoRowBoxes(doc: doc, bg: bg, code: code),
+           let first = boxes.rows.first,
+           let s0 = bandScan(doc: doc, code: code, bg: bg, minRunFrac: 0.25) {
+            return (first.circle, first.text, Double(s0.leftPx) / Double(s0.w))
+        }
         guard let s = bandScan(doc: doc,
               code: code, bg: bg,
               minRunFrac: 0.25)
@@ -898,8 +898,10 @@ extension BridgeExportProbe {
     static func overlayProbeHtml() -> String {
         let decl = "[{\"version\":1,\"variants\":"
             + "[{\"layout\":\"overlay\"}]}]"
-        let red = "data:image/png;base64,"
-            + "iVBORw0KGgoAAAANSUhEUgAAAeAAAADICAIAAAC/PqUtAAACMklEQVR42u3UMQEAMAjAsDEh3PjXgxhkwJFI6NHorAfAPV8CAIMGwKABDBoAgwYwaAAMGgCDBjBoAAwawKABMGgADBrAoAEwaACDBsCgAQwaAIMGwKABDBoAgwYwaAAMGgCDBjBoAAwawKABMGgAgwbAoAEwaACDBsCgAQwaAIMGwKABDBoAgwYwaAAMGsCgATBoAAwawKABMGgAgwbAoAEwaACDBsCgAQwaAIMGwKABDBoAgwYwaAAMGsCgATBoAIMGwKABMGgADBoAgwYwaAAMGsCgATBoAAwawKABMGgAgwbAoAEMGgCDBsCgAQwaAIMGMGgADBoAgwYwaAAMGsCgATBoAIMGwKABMGgAgwbAoAEMGgCDBsCgAQwaAIMGMGgADBoAgwYwaAAMGsCgATBoAIMGwKABMGgAgwbAoAEMGgCDBsCgAQwaAIMGMGgADBoAgwYwaAAMGsCgATBoAIMGwKABDBqALQOziQKymQMxlgAAAABJRU5ErkJggg=="
+        let redImg = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 200)).image { c in
+            UIColor(red: 220/255, green: 30/255, blue: 40/255, alpha: 1).setFill()
+            c.fill(CGRect(x: 0, y: 0, width: 480, height: 200)) } // 程序化红封面：手写 base64 已实证损坏
+        let red = "data:image/png;base64," + (redImg.pngData()?.base64EncodedString() ?? "")
         let card = exportLinkCardHtmlStyled(
             isMusic: true,
             url: "https://music.example.com/s/1",

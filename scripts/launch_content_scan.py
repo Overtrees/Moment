@@ -25,12 +25,16 @@ def main() -> int:
     path = sys.argv[1]
     min_frac = float(sys.argv[2]) if len(sys.argv) > 2 else 0.02
     try:
-        page_bgs = list(tok.t_color("bg"))
+        # 页底认 rootBackground 四档全集明暗：
+        # 主题档任选其一均为纯底色形态。
+        page_bgs = [c for pair in
+                    tok.root_background_pairs()
+                    for c in pair]
     except tok.TokenParseError as e:
         print(f"LAUNCH-CONTENT FAIL token-parse {e}")
         return 1
-    print(tok.tokens_line(bgLight=page_bgs[0],
-                          bgDark=page_bgs[1]))
+    print(tok.tokens_line(bgLight=page_bgs[-2],
+                          bgDark=page_bgs[-1]))
     img = Image.open(path).convert("RGB")
     w, h = img.size
     # 中央区域：避开状态栏与底部手势条，认内容面

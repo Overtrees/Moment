@@ -231,8 +231,8 @@ extension ListView {
                     if left > 0 {
                         after(0.5) { drive(idx, phase, base: base, sel1: sel1, left: left - 1) }
                     } else {
-                        lines.append("nextcaret \(names[idx])"
-                            + " FAIL frame-missing phase=\(phase)")
+                        let tvD = ed.tvForBlock(b.id); let rcD = tvD?.delegate as? RunCoordinator
+                        lines.append("nextcaret \(names[idx]) FAIL frame-missing phase=\(phase) tv=\(tvD?.window != nil ? 1 : 0) rc=\(rcD != nil ? 1 : 0) frame=\(rcD?.segmentFrames[b.id] != nil ? 1 : 0) seg=\(rcD?.runMap.segment(forBlockId: b.id) != nil ? 1 : 0) kind=" + ed.mdKind(for: b) + " branch=" + ed.mdBranch(for: b) + " edit=\(ed.editingBlockId ?? "nil")")
                         flush()
                         drive(idx + 1, "begin", base: 0, sel1: -1, left: 0)
                     }

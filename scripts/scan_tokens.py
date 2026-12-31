@@ -152,18 +152,49 @@ def header_button():
     return diam, float(pm.group(1))
 
 
+def _rgb(h):
+    v = int(h, 16)
+    return (v >> 16 & 255, v >> 8 & 255, v & 255)
+
+
+def root_background_pairs():
+    """ThemePalette.rootBackground 四档明暗对（源码序）。
+
+    T.bg 已整替为委托 ThemePalette.rootBackground(
+    effective)（themeLayout 令牌包），扫描器跟随委托
+    解析全部档位，禁硬编回落。返回
+    [((lr,lg,lb),(dr,dg,db)), ...]，末档为 default。"""
+    tokens = _read("MomentTokens.swift")
+    _one(r"static var bg: Color \{\s*let pair = "
+         r"ThemePalette\.rootBackground\(",
+         tokens, "T.bg delegation")
+    text = _read("MomentThemeLayout.swift")
+    m = _one(r"static func rootBackground\("
+             r".*?switch tokens\.rootBackground \{(.*?)"
+             r"\n        \}\n    \}",
+             text, "ThemePalette.rootBackground", re.S)
+    pairs = [(_rgb(a), _rgb(b)) for a, b in re.findall(
+        r"return \(0x([0-9A-Fa-f]{6}),\s*"
+        r"0x([0-9A-Fa-f]{6})\)", m.group(1))]
+    if len(pairs) < 2:
+        raise TokenParseError(
+            "ThemePalette.rootBackground pairs unrecognized")
+    return pairs
+
+
 def t_color(name):
     """T.<name> 明暗双色：static var <name>: Color { dyn(0xL, 0xD) }
-    返回 ((lr,lg,lb), (dr,dg,db))。"""
+    返回 ((lr,lg,lb), (dr,dg,db))。bg 认委托的
+    default 档（mistBlue），四档全集见
+    root_background_pairs。"""
+    if name == "bg":
+        return root_background_pairs()[-1]
     text = _read("MomentTokens.swift")
     m = _one(r"static var " + re.escape(name)
              + r": Color \{\s*dyn\(0x([0-9A-Fa-f]{6}),"
              r"\s*0x([0-9A-Fa-f]{6})\)",
              text, f"T.{name}")
-    def rgb(h):
-        v = int(h, 16)
-        return (v >> 16 & 255, v >> 8 & 255, v & 255)
-    return rgb(m.group(1)), rgb(m.group(2))
+    return _rgb(m.group(1)), _rgb(m.group(2))
 
 
 def multiselect_inset():

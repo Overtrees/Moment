@@ -58,7 +58,8 @@ extension AuditMdRunner {
                    "markBold": 0, "markItalic": 0,
                    "markCode": 0, "traitBold": 0,
                    "traitItalic": 0, "traitMono": 0,
-                   "stroke": 0, "bg": 0, "atomFace": 0]
+                   "stroke": 0, "bg": 0, "atomFace": 0,
+                   "skew": 0, "runItalic": 0]
         guard let b = mhbTarget(),
               let tv = ed.tvForBlock(b.id),
               let at0 = tv.attributedText else {
@@ -112,6 +113,11 @@ extension AuditMdRunner {
             if t.contains(.traitMonoSpace) {
                 acc["traitMono"]! += 1
             }
+            // CJK 斜体认合成倾斜 matrix c≠0（无 traitItalic 面）。
+            if let mv = f.fontDescriptor.object(forKey: .matrix) as? NSValue,
+               abs(mv.cgAffineTransformValue.c) > 0.01 {
+                acc["skew"]! += 1
+            }
         }
         at.enumerateAttribute(
             .strokeWidth, in: r
@@ -128,6 +134,8 @@ extension AuditMdRunner {
         ) { v, _, _ in
             if v != nil { acc["atomFace"]! += 1 }
         }
+        acc["runItalic"] = b.runs.filter {
+            ($0["italic"] as? Bool) == true }.count
         log("mhb \(tag) marks "
             + acc.keys.sorted().map {
                 "\($0)=\(acc[$0]!)" }
@@ -403,6 +411,7 @@ extension AuditMdRunner {
                 lit = acc["lit1star"] ?? 0
                 painted = (acc["markItalic"] ?? 0) > 0
                     || (acc["traitItalic"] ?? 0) > 0
+                    || (acc["skew"] ?? 0) > 0
             case "code":
                 lit = acc["litTick"] ?? 0
                 painted = (acc["markCode"] ?? 0) > 0

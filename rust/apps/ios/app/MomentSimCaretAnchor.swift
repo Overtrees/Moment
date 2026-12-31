@@ -412,12 +412,18 @@ extension AuditMdRunner {
                 && (m2.map {
                     self.caretFitsLine($0, caret: $0.caret)
                 } ?? false)
+            let tv2 = self.ed.tvForBlock("ca-geo")
             self.log("caret-anchor caret-fontscale "
                 + "\(pass2 ? "PASS" : "FAIL") "
                 + "h=\(Int(m1H.rounded()))->"
                 + "\(Int(m2H.rounded())) "
                 + "fs=\(Int(m1Fs.rounded()))->"
-                + "\(Int(m2Fs.rounded()))")
+                + "\(Int(m2Fs.rounded())) "
+                + "tv=\(tv2?.window != nil ? 1 : 0) "
+                + "fr=\(tv2?.isFirstResponder == true ? 1 : 0) "
+                + "storage=\(tv2?.textStorage.length ?? -1) "
+                + "epoch=\(FontHub.shared.epoch) "
+                + "edit=\(self.ed.editingBlockId ?? "nil")")
             FontHub.shared.setTextSizeOverride(nil)
         }
         // compose-empty 跨步量测共享（227 步序
@@ -431,6 +437,7 @@ extension AuditMdRunner {
         var emptyReady = false
         var emptyPreH: CGFloat = -1
         var emptyPreTop: CGFloat = -1
+        var emptyPreCardBottom: CGFloat = -1
         step(0.6) {
             // 卡块下空段组字（222 行为锁，221
             // 真机照片+日志 tvH=14 sel=62）：图
@@ -485,6 +492,9 @@ extension AuditMdRunner {
             emptyPreH = tv.bounds.height
             emptyPreTop = tv.convert(
                 CGPoint.zero, to: nil).y
+            let preCard = self.ed.blocks.first
+            emptyPreCardBottom = (preCard?.winMinY ?? 0)
+                + (preCard?.height ?? 0)
             // 超一行宽（21:07 补充形态：候选行
             // 卡在一行、实际已超行不折）：marked
             // 须折行、段高随行数增长。225 增至
@@ -571,7 +581,10 @@ extension AuditMdRunner {
                     && diagHit
                     && topOK(tvTop)
                     && !topOK(cardBottom - fs * 2)
-                    && abs(tvTop - preTop) <= 1
+                    // 段顶相对卡底恒定（滚动同移两
+                    // 者，绝对窗顶锁滚动假红 308）。
+                    && abs((tvTop - cardBottom)
+                        - (preTop - emptyPreCardBottom)) <= 1
                     && self.ed.editingBlockId
                         == "ca-empty"
                 // 八合取逐项记行（287）：fits/

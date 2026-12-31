@@ -95,7 +95,15 @@ extension BridgeExportProbe {
         }
         guard let region = bandRegion(
             rows: rows, minRun: minRun)
-        else { return nil }
+        else {
+            DiagLog.shared.log(.error,
+                "EXPORT pdf bandscan nil page=\(w)x\(h)"
+                + " minRun=\(minRun) maxRun="
+                + "\(rows.map(\.run).max() ?? -1)"
+                + " maxCount="
+                + "\(rows.map(\.count).max() ?? -1)")
+            return nil
+        }
         return (w, h, px, region.left,
                 region.right, region.bottom)
     }
@@ -314,6 +322,98 @@ extension BridgeExportProbe {
         return merged.count == 1
             && split2.count == 2
             && apart.count == 2
+    }
+
+    /// 文本锚待办行（308 存量红根治）：像素行
+    /// 分组在打印面把两待办行与邻卡边框并为
+    /// 一组、首墨贴带左致签名拒行。行定位整
+    /// 替认 PDF 文本层锚（已办/未办字面），圆
+    /// 几何仍逐像素量、签名守卫（偏移/簇宽/
+    /// 空缺）逐值不变；无待办文本的负对照恒
+    /// 无行。锚缺失/签名不合记决策行定责。
+    static func todoRowsByTextAnchor(
+        doc: PDFDocument, w: Int, h: Int,
+        px: [UInt8], leftPx: Int,
+        bg: (CGFloat, CGFloat, CGFloat))
+        -> [(circle: Double, diam: Double,
+             text: Double, cx: Double,
+             cy: Double, r: Double)] {
+        guard let page = doc.page(at: 0)
+        else { return [] }
+        let bounds = page.bounds(for: .mediaBox)
+        let scale = Double(w) / Double(bounds.width)
+        func ink(_ x: Int, _ y: Int) -> Bool {
+            let o = (y * w + x) * 4
+            return max(
+                abs(CGFloat(px[o]) / 255 - bg.0),
+                abs(CGFloat(px[o + 1]) / 255 - bg.1),
+                abs(CGFloat(px[o + 2]) / 255 - bg.2))
+                > 0.08
+        }
+        var rows: [(circle: Double, diam: Double,
+                    text: Double, cx: Double,
+                    cy: Double, r: Double)] = []
+        for anchor in ["几何已办", "几何未办",
+                       "自绘已办", "自绘未办"] {
+            guard let sel = doc.findString(
+                    anchor, withOptions: []).first
+            else { continue }
+            let b = sel.bounds(for: page)
+            let textX = Int(b.minX * scale)
+            let cyPx = (Double(bounds.height)
+                - Double(b.midY)) * scale
+            let half = max(6, Int(
+                todoDiamExpect() * Double(w) / 2))
+            let y0 = max(0, Int(cyPx) - half)
+            let y1 = min(h - 1, Int(cyPx) + half)
+            var proj = [Bool](repeating: false,
+                              count: w)
+            for y in y0...y1 {
+                for x in leftPx..<max(leftPx, textX)
+                where ink(x, y) { proj[x] = true }
+            }
+            guard let c0 = (leftPx..<max(leftPx, textX))
+                    .first(where: { proj[$0] })
+            else {
+                DiagLog.shared.log(.error,
+                    "EXPORT pdf todogeo anchor="
+                    + anchor + " noink textX=\(textX)")
+                continue
+            }
+            var empty = 0, gapStart = 0
+            var t0: Int? = nil
+            for x in c0..<textX {
+                if proj[x] {
+                    if empty >= Int(0.010 * Double(w)) {
+                        t0 = x; gapStart = x - empty
+                        break
+                    }
+                    empty = 0
+                } else { empty += 1 }
+            }
+            if t0 == nil {
+                gapStart = textX - empty
+                t0 = textX
+            }
+            let off = c0 - leftPx
+            let cw = gapStart - c0
+            DiagLog.shared.log(.info,
+                "EXPORT pdf todogeo anchor=" + anchor
+                + " off=\(off) cw=\(cw)"
+                + " textX=\(textX) cy=\(Int(cyPx))")
+            guard off >= Int(0.010 * Double(w)),
+                  off <= Int(0.065 * Double(w)),
+                  cw > 0,
+                  cw <= Int(0.075 * Double(w))
+            else { continue }
+            rows.append((
+                circle: Double(c0) / Double(w),
+                diam: Double(cw) / Double(w),
+                text: Double(t0!) / Double(w),
+                cx: Double(c0) + Double(cw) / 2,
+                cy: cyPx, r: Double(cw) / 2))
+        }
+        return rows
     }
 
 }

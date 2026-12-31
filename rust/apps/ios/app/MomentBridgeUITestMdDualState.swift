@@ -212,11 +212,16 @@ enum UITestScenarioMdDualState {
                         after?.text == "- [ ] ",
                         "- [ ] ",
                         after?.text ?? "none"))
+                    // 空待办骨架分类恒 none（core
+                    // 空体列表不完整），isMdEditing
+                    // 必假——编辑会话落位认
+                    // mdSessionState，不认分类面。
                     out.assertions.append(a(
                         "editing_state",
                         ed.editingBlockId == pid
-                            && ed.isMdEditing(block),
-                        "editing \(pid)",
+                            && ed.mdSessionState(
+                                for: block) == .editing,
+                        "editing=\(pid)",
                         "editing="
                             + "\(ed.editingBlockId ?? "nil")"))
                     out.assertions.append(a(
