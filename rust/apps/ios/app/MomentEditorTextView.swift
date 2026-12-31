@@ -35,10 +35,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 块交接）。RunTextView.makeUIView 注入、
     /// dismantle 时清。
     weak var runCoordinator: RunCoordinator?
-    /// 组字末态账（双面单源，RunSig 提交拍
-    /// caret 校正消费）：setMarkedText 写者点
-    /// 记录，游程/块面同账不分叉。
-    var compose = ComposeSession()
     /// 布局回调钩（游程量测面）：RunTextView 注入
     /// ——layoutSubviews 后由 RunCoordinator 做
     /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
@@ -258,7 +254,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// lag/高桶，src=editor-caret。
     private var lastGeoBucket = -1
     private var lastGeoLag = Int.min
-    private var prevGeoMarkedLen = -1
+    /// 组字几何判别行（只记账零写选区，整替
+    /// 后选区恒系统单写者）：lag 仅作系统选区
+    /// 滞后观测，不校正、不回写。
     func noteComposeGeo() {
         guard let mr = markedTextRange else { return }
         let mStart = offset(
@@ -266,14 +264,6 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         let mEnd = offset(
             from: beginningOfDocument, to: mr.end)
         let lag = mEnd - selectedRange.location
-        compose.noteLag(lag)
-        // 增长拍 lag 校正（判据单点 growthLag-
-        // Target）：入口方法无关，横竖同机制。
-        if let t = ComposeSession.growthLagTarget(prevMarkedLen: prevGeoMarkedLen, markedStart: mStart, markedLen: mEnd - mStart, selLoc: selectedRange.location, selLen: selectedRange.length) {
-            selectedRange = NSRange(location: t, length: 0)
-            DiagLog.shared.logOnce("caret-marked-fix-growth-\(lag)", .info, "EDIT caret marked-fix via=sel-growth lag=\(lag) marked=\(mStart)+\(mEnd - mStart) src=editor-caret")
-        }
-        prevGeoMarkedLen = mEnd - mStart
         let fs = (typingAttributes[.font] as? UIFont)?
             .pointSize ?? 16
         // 231：常态拍（lag=0 且帧高足两行）零
@@ -336,25 +326,16 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.setMarkedText(markedText, selectedRange: selectedRange)
         stripMarkedClampStyle(markedText,
                                phase: "marked")
-        fixMarkedCaretEnd(intent: selectedRange, markedText: markedText, src: "editor-caret")
         runCoordinator?.msMarked += (CFAbsoluteTimeGetCurrent()-t0)*1000
-        noteMarkedEnd()
     }
     // 系统组字双入口（2026-12-31 真机零
     // marked-call 行定因）：IME 实际走
-    // attributed 入口，同校正同末态账。
+    // attributed 入口，同钳制净化。
     override func setAttributedMarkedText(_ markedText: NSAttributedString?, selectedRange: NSRange) {
         DiagLog.shared.logOnce("caret-marked-call-attr-\((markedText?.length ?? -1) / 10)-\(selectedRange.location + selectedRange.length)", .info, "EDIT caret marked-call via=attr intent=\(selectedRange.location)+\(selectedRange.length) markedTextLen=\(markedText?.length ?? -1) src=editor-caret")
         stripMarkedClampStyle(markedText?.string, phase: "typing")
         super.setAttributedMarkedText(markedText, selectedRange: selectedRange)
         stripMarkedClampStyle(markedText?.string, phase: "marked")
-        fixMarkedCaretEnd(intent: selectedRange, markedText: markedText?.string, src: "editor-caret")
-        noteMarkedEnd()
-    }
-    private func noteMarkedEnd() {
-        if let mr = markedTextRange {
-            compose.noteMarked(start: offset(from: beginningOfDocument, to: mr.start), len: offset(from: mr.start, to: mr.end), storageLen: textStorage.length)
-        }
     }
     override func draw(_ rect: CGRect) {
         let t0 = CFAbsoluteTimeGetCurrent()

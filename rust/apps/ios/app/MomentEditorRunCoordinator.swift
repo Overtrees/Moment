@@ -29,9 +29,8 @@ final class RunCoordinator: NSObject,
     /// 调度单点 scheduleComposeFlush 见 RunSig）。
     var composeFlushScheduled = false; var composeFlushBypass = false
     var textGen = 0 // 230
-    /// 组字量测冻结+成本账（232）：同行回冻结高零量测、折行放行一次；计数供结束决策行。
-    var composeKeys = 0; var composeSizeFits = 0
-    var composeFrozenHits = 0
+    /// 组字成本账：键数供结束决策行。
+    var composeKeys = 0
     var msCaret=0.0; var msMeasure=0.0; var msNote=0.0 // 243 flush 子段账（239 机制移植）
     // 245 补移植账：234 问高/body、236 预热、238 分段。
     var sizeCacheSig = ""; var sizeCacheH: CGFloat = -1; var sizeCacheHits = 0
@@ -634,7 +633,7 @@ final class RunCoordinator: NSObject,
                 }
             }
             if !wasComposing { composeRound += 1; composeBody0 = ed.bodyPassTotal; composePub0 = ed.publishTotal }; wasComposing = true
-            composeKeys += 1; noteComposeMarked(tv)
+            composeKeys += 1
             // 面层同拍跟随（fix_ios_atom_input_
             // overflow）：面层只随 layoutSubviews
             // 更新，单行打字高度不变布局拍不达、
@@ -645,14 +644,10 @@ final class RunCoordinator: NSObject,
         }
         guard tv.markedTextRange == nil else { return }
         if wasComposing {
-            // 组字每键成本决策行（232 R53）：sizeFits≈keys 且 frozenHits≈0 即冻结失效回潮。
-            fixComposeCommitCaret(tv) // wasComposing 消费归 flush 单点（263 hashtag 红：先清零致 commit-form 缺失）
-            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) sizeFits=\(composeSizeFits) frozenHits=\(composeFrozenHits) folds=\((tv as? EditorTextView)?.compose.folds ?? 0) body=\(ed.bodyPassTotal - composeBody0) pub=\(ed.publishTotal - composePub0) cacheHits=\(sizeCacheHits) storage=\(tv.textStorage.length) round=\(composeRound) cold=\(composeRound <= 1 ? 1 : 0) prewarm=\(prewarmDone ? 1 : 0) tk=2 msMarked=\(Int(msMarked)) msStorage=\(Int(msStorage)) msChange=\(Int(msChange)) msSel=\(Int(msSel)) msFlush=\(Int(msFlush)) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) msDraw=\(Int(msDraw)) attrOnly=\(nAttrOnly) src=editor-run")
-            composeKeys = 0; composeSizeFits = 0; composeFrozenHits = 0; sizeCacheHits = 0
+            // 组字每键成本决策行（232 R53）。
+            DiagLog.shared.log(.info, "EDIT compose cost keys=\(composeKeys) body=\(ed.bodyPassTotal - composeBody0) pub=\(ed.publishTotal - composePub0) cacheHits=\(sizeCacheHits) storage=\(tv.textStorage.length) round=\(composeRound) cold=\(composeRound <= 1 ? 1 : 0) prewarm=\(prewarmDone ? 1 : 0) tk=2 msMarked=\(Int(msMarked)) msStorage=\(Int(msStorage)) msChange=\(Int(msChange)) msSel=\(Int(msSel)) msFlush=\(Int(msFlush)) msCaret=\(Int(msCaret)) msMeasure=\(Int(msMeasure)) msNote=\(Int(msNote)) msDraw=\(Int(msDraw)) attrOnly=\(nAttrOnly) src=editor-run")
+            composeKeys = 0; sizeCacheHits = 0
             msCaret=0; msMeasure=0; msNote=0; msMarked=0; msStorage=0; msChange=0; msSel=0; msFlush=0; msDraw=0; nAttrOnly=0
-            if let etv = tv as? EditorTextView {
-                etv.compose.resetMeasure()
-            }
         }
         // 同步单点 flushUnsyncedEdit（RunSpan）：
         // didChange 与分发前冲刷共用同一对账体，

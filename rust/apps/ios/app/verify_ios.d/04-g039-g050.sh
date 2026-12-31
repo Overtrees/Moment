@@ -317,9 +317,9 @@ fi
 # E43-6 标题 Esc 组字守卫（m-01）：TTF 组字态声明 1 + 维护写点 2、handleEscape 标题支检查 1。
 # 取段沿革：拆分 B13 后 handleEscape 随EditorHeaderView 迁 MomentEditorView
 E43SEG_ESC=$(awk '/private func handleEscape/ {f=1} f {print} f && /^}$/ {exit}' MomentEditorHeader.swift)
-# 线N改判：组字态维护认noteComposeState单点双写点派生（键入/选区变更）。
-ha_composing=$(partA eq TitleTextField.swift 'control.composing = f.noteComposeState(' 'func editingChanged' 'func textFieldDidChangeSelection')
-if census @f "$TFIELD" 'var composing = false' =1 'control.composing = f.noteComposeState(' "=$ha_composing" @e \
+# 改判血统（2026-12-31 组字整替）：组字态认 markedTextRange 直读双写点派生（键入/选区变更），会话账整删。
+ha_composing=$(partA eq TitleTextField.swift 'control.composing = f.markedTextRange != nil' 'func editingChanged' 'func textFieldDidChangeSelection')
+if census @f "$TFIELD" 'var composing = false' =1 'control.composing = f.markedTextRange != nil' "=$ha_composing" @e \
    E43SEG_ESC "$E43SEG_ESC" 'titleControl.composing' =1 && [ "$ha_composing" -gt 1 ]; then
   ok "E43-6 标题 Esc 组字守卫（m-01）"
 else

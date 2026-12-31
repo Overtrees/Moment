@@ -31,32 +31,12 @@
 // 光标块/手动守卫；304 起差额认
 // contentMargins 声明账，见上）；③折行
 // 决策认布局落定后终几何单拍落位、
-// 预言钳位后比幂等；④心跳分账+手
-// 动守卫覆盖 caret 路。
+// 预言钳位后比幂等；④手动守卫覆盖 caret 路
+// （2026-12-31 整替：组字心跳整删，揭示
+// 只认系统事件回调）。
 import Foundation
 import SwiftUI
 import UIKit
-
-extension EditorModel {
-    /// 组字心跳重臂揭示：同行拍 flush 早退跳
-    /// 过 noteCaret 时心跳盖独立心跳戳触发
-    /// 跟随签名，revealCaret 据真矩形裁决、
-    /// 在带内静默。心跳不盖 caretEventAt
-    /// （根治④）：手动滚开后心跳触发被手
-    /// 动守卫挡下，不抢回；真打字/点按经
-    /// noteCaretRect 盖 caretEventAt 才恢
-    /// 复跟随。节流认两戳较新者，真动作后
-    /// 0.3s 内不重臂。
-    func noteComposeHeartbeat() {
-        let now = CFAbsoluteTimeGetCurrent()
-        guard ComposeSession.heartbeatDue(
-            now: now,
-            lastEventAt: max(caretEventAt,
-                             composeHeartbeatAt))
-        else { return }
-        composeHeartbeatAt = now
-    }
-}
 
 extension EditorView {
     /// 揭示行键单点（景直测面）：编辑块不在
@@ -86,8 +66,6 @@ extension EditorView {
             + "\(editor.editingBlockId ?? "")|"
             + "\(editor.blocks.count)|"
             + "\(Int(editor.caretEventAt * 10000))|"
-            // 心跳独立项（根治④，不盖真动作戳）
-            + "\(Int(editor.composeHeartbeatAt * 10000))|"
             + "\(panel ? 1 : 0)"
     }
 
@@ -127,7 +105,7 @@ extension EditorView {
 
     /// 光标揭示触发单点（单列/flow/双栏同
     /// 一机制，形态差只认几何）：三路触发
-    /// （caret 落焦/选区/打字/心跳、kb 键
+    /// （caret 落焦/选区/打字、kb 键
     /// 盘帧变、settle 内容几何落定）同入
     /// 合并账，下一 runloop 以最新几何裁
     /// 决一次（根治①③）——同拍多触发只
@@ -221,8 +199,8 @@ extension EditorView {
     /// 预言落点直写一次落位。手动守卫两
     /// 路同界（根治④）：键
     /// 盘在位时手动滚开、其后无真光标动
-    /// 作（caretEventAt 未更新，心跳不盖
-    /// 此戳），caret/kb/settle 任一路均
+    /// 作（caretEventAt 未更新），
+    /// caret/kb/settle 任一路均
     /// 不抢回；真打字/点按盖戳后恢复。
     func performRevealCaret(
         surface: String,

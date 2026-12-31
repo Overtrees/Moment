@@ -238,9 +238,8 @@ checks = [
     # 发面随之消失）；2026-12-31 用户令
     # 合并窗根治①，pending 合并账为现行
     # 机制（锁 457），animator 回潮仍红。
-    # lag 校正
-    # 保留：fix 写选区至组字尾、commit-skip
-    # 带 maxLag（用户 2026-12-30 分账）。
+    # 改判血统（2026-12-31 整替）：lag 校正
+    # 整删，选区恒系统单写者。
     fold_offsets_monotonic()
     and "animated: true" in cf
     and "UIViewPropertyAnimator" not in cf
@@ -248,16 +247,13 @@ checks = [
     and "revealAnimatorByKey" not in ui
     and "revealPendingByKey" in cf
     and "retireRevealAnimator" not in ui
-    and "writeMarkedCaretEnd(target)" in cp
-    and "commit-skip" in cp
-    and "maxLag" in cp,
-    # 292 光标文末：组字校正零通知对/零
-    # 全文档 ensure（提交拍面保留）、
-    # 写者点入口行在位、景音节 intent+
-    # compose-end 量测在位
+    and "fixMarkedCaretEnd" not in cp
+    and "commit-skip" not in cp,
+    # 整替后零通知对：marked-call 入口行
+    # 在位、景 compose-end 量测在位
     "marked-call" in tv
     and "compose-end" in kb
-    and cp.count("selectionWillChange") == 1,
+    and cp.count("selectionWillChange") == 0,
     # 景登记：L1 横屏景+下方留白量测在位
     "kb-reveal-landscape" in tsv
     and "planKbRevealLandscape" in kb

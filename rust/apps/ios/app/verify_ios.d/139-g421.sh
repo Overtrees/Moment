@@ -46,12 +46,12 @@ model_neg = (
     and overflow(10, 2, True, False) > 0
     and overflow(12, 2, False, False) <= -1)
 
-# 补量须在冻结/缓存写侧之前（同账），且
-# 只认末段 bottomPad 单源。
+# 补量须在缓存写侧之前（同账），且只认末
+# 段 bottomPad 单源。改判血统（2026-12-31
+# 整替）：冻结写侧整删，顺序只认缓存。
 iAdd = runview.find("RunStyle.bottomPad")
-iFrozen = runview.find("compose.frozenH = h")
 iCache = runview.find("sizeCacheH = h")
-addOrder_ok = 0 < iAdd < iFrozen and iAdd < iCache
+addOrder_ok = 0 < iAdd < iCache and "frozenH" not in runview
 
 checks = [
     # 回高补末段 bottomPad 单源

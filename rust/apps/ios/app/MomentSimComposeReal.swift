@@ -121,10 +121,9 @@ extension AuditMdRunner {
         let today = DiagLog.shared.today
         if today.count > state.diagSeen {
             for e in today[state.diagSeen...]
-            where e.text.contains("commit-fix")
-                || e.text.contains("commit-reassert")
-                || e.text.contains("commit-skip")
-                || e.text.contains("marked-entry") {
+            where e.text.contains("marked-call")
+                || e.text.contains("compose-geo")
+                || e.text.contains("compose measure") {
                 log("compose-real diag " + e.text)
                 composeRealWrite()
             }

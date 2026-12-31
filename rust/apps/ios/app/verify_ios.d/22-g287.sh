@@ -25,7 +25,9 @@ checks = {
   "census_diag": "func tapCensus" in tv
       and "CursorAccessory" in tv
       and "sysTaps=" in tv,
-  "commit_skip_diag": "commit-skip" in open("MomentEditorRunSig.swift").read(),
+  # 改判血统（2026-12-31 整替）：commit 决策行整删，改守零回写。
+  "zero_writeback": "fixMarkedCaretEnd" not in tv
+      and "growthLagTarget" not in tv,
 }
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF

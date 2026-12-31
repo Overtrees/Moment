@@ -23,8 +23,8 @@ import UIKit
 /// 开=正文面 editingInteraction=.default
 /// 系统投递、attach 点不绑自研两引擎、
 /// @AppStorage 整树重建旧识别器退场。
-/// 只动正文面；ComposeField/Draft/Md
-/// Carrier 第二轨登记、标题不动。
+/// 只动正文面；字段/草稿/MdCarrier 第二
+/// 轨登记、标题不动。
 enum SystemUndoGestureGate {
     static let key = "moment.systemUndoGestureProto"
     static var on: Bool {
@@ -203,37 +203,8 @@ struct BlockTextView: UIViewRepresentable {
             ? min(capW, Self.longestLineWidth(
                 tv.attributedText))
             : capW
-        // 组字量测冻结（232，游程面同账）：逐键
-        // 签名 miss 全文 ensureLayout+量测退役，
-        // 同行回冻结高、折行（caret 行顶变）才
-        // 真量测；代码块宽随最长行不冻结。
-        if tv.markedTextRange != nil,
-           block.type != "codeBlock" {
-            var top: CGFloat = -1
-            // 行顶认 marked 末位（284 同游程
-            // 面）：lag 选区行顶迟报折行。
-            let markedEndOff = tv.markedTextRange
-                .map {
-                    tv.offset(
-                        from: tv.beginningOfDocument,
-                        to: $0.end)
-                } ?? tv.selectedRange.location
-            if let end = tv.position(
-                from: tv.beginningOfDocument,
-                offset: markedEndOff) {
-                top = tv.caretRect(for: end).minY
-            }
-            let session = (tv as? EditorTextView)?.compose
-            if let session, session.frozenH > 0,
-               top >= 0,
-               abs(top - session.caretTop) < 0.5,
-               abs(w - tv.bounds.width) < 0.5 {
-                return CGSize(
-                    width: w,
-                    height: session.frozenH)
-            }
-            (tv as? EditorTextView)?.compose.caretTop = top
-        }
+        // 组字高认系统 sizeThatFits 逐拍自然
+        // 增高（整替删冻结高，游程面同账）。
         // TextKit 2 惰性布局：长文本 sizeThatFits 只统
         // 计已布局片段、回报偏小高度——内容总高被算小
         // 后 ScrollView 判定无可滚、超帧文本被裁（三
@@ -269,11 +240,6 @@ struct BlockTextView: UIViewRepresentable {
         }
         let h = tv.sizeThatFits(CGSize(
             width: w, height: .greatestFiniteMagnitude)).height
-        if tv.markedTextRange != nil,
-           abs(w - tv.bounds.width) < 0.5 {
-            (tv as? EditorTextView)?.compose.frozenH = h
-            (tv as? EditorTextView)?.compose.frozenW = w
-        }
         if !sigKey.isEmpty {
             context.coordinator.sizeCacheSig = sigKey
             context.coordinator.sizeCacheH = h

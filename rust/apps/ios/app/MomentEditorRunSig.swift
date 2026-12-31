@@ -263,267 +263,35 @@ extension RunCoordinator {
             self.composeFlushScheduled = false
             guard let tv = self.tvRef else { return }
             self.composeFlushBypass = true
-            // 组字期全量布局只认折行拍（229，
-            // 228 真机 lag=1/2 持续实证）：221
-            // defer 只挪时不减量——逐键 flush
-            // 全文 ensureLayout+段帧枚举+量测
-            // 回写+拖拽注册占主线程，快速连打
-            // 时系统选区落 marked 末尾恒排在
-            // flush 与下一键之后，lag 恒 1/2。
-            // 同行逐键段帧/面层/注册无变化，
-            // 全量布局只在帧高变化（折行）或
-            // 组字结束拍执行；同行拍只量 needed
-            // 判折行（系统量测认缓存布局）与
-            // 光标跟随。判别行带 layout 真值。
+            // 组字系统行为整替（2026-12-31）：
+            // 冻结高/折行账/心跳整删后，flush
+            // 只做两件事——失效固有尺寸使
+            // SwiftUI 下一布局轮认系统
+            // sizeThatFits 逐拍自然增高（超长
+            // 自动换行认系统 TextKit 折行），
+            // 与光标行底发布（系统事件回调
+            // 驱动揭示，无心跳重臂）。组字期
+            // 全量 handleLayout 仍 defer 至组
+            // 字结束拍（221 同步重活合并保留，
+            // 面层/段帧结束拍同账收敛）。
             let composing = tv.markedTextRange != nil
-            // 本拍 needed 锚定增量（304 根治，
-            // ComposeSession 锚账注）：组字支
-            // 派生、量测支消费，-1 = 未派生。
-            var composeNeeded: CGFloat = -1
-            var neededVia = "none"
             if !composing {
                 self.handleLayout()
             }
-            // 230：同行逐键 flush 零量测零发布——
-            // 229 同行仍逐键 sizeThatFits 全文量
-            // 测+noteCaret，15 键/秒主线程恒忙、
-            // 系统选区落 marked 末尾恒排其后
-            // （229 真机 lag=1/2 持续）。折行判别
-            // 只量 caret 行顶（单行布局），行顶
-            // 未变且帧高足两行即整拍跳过；折行/
-            // 矮帧/结束拍才走下方全量+失效+跟随。
-            if composing, tv.bounds.width > 0 {
-                let fs0 = (tv.typingAttributes[.font]
-                    as? UIFont)?.pointSize ?? 16
-                // 243（239 机制移植）：逐键
-                // caretRect 强制 marked 区重排是
-                // 同行拍唯一重活。折行判别降频：
-                // marked 增长满 6 字才查 caretTop，
-                // 其余拍认上次行顶（折行检出迟
-                // ≤6 键、看门狗容量拍兜底）。
-                let markedNow = tv.markedTextRange.map {
-                    tv.offset(from: $0.start, to: $0.end)
-                } ?? 0
-                var caretTop = (tv as? EditorTextView)?.compose.lastCaretTop ?? -1
-                var caretChecked = false
-                // 折行行顶认 marked 末位（284）：
-                // 旧认 selectedRange，caret lag
-                // 1–2 字时末位已折行、lag 位仍
-                // 上行，折行检出迟至冻结帧溢出
-                // 压盖下方注意卡。末位真值恒
-                // marked 区间末。
-                let markedEndOff = tv.markedTextRange
-                    .map {
-                        tv.offset(
-                            from: tv
-                                .beginningOfDocument,
-                            to: $0.end)
-                    } ?? tv.selectedRange.location
-                if ComposeSession.caretCheckDue(
-                    markedLen: markedNow,
-                    lastCheckLen: (tv as? EditorTextView)?.compose.caretCheckLen ?? -1),
-                   let end = tv.position(
-                    from: tv.beginningOfDocument,
-                    offset: markedEndOff) {
-                    let ct0 = CFAbsoluteTimeGetCurrent()
-                    caretTop = tv.caretRect(for: end).minY
-                    self.msCaret += (CFAbsoluteTimeGetCurrent()-ct0)*1000
-                    (tv as? EditorTextView)?.compose.caretCheckLen = markedNow
-                    caretChecked = true
-                }
-                // 233 看门狗：帧高冻结时 caret 越界
-                // 退化（minY=-1）使行顶判别恒假自锁
-                // （232 真机 folds=0 卡死一行）。判别
-                // 真值不认被冻结量测：退化即溢出、
-                // marked 增长超行容量恒放行。
-                let markedLen = tv.markedTextRange.map {
-                    tv.offset(from: $0.start, to: $0.end)
-                } ?? 0
-                let capacity = max(8, Int(
-                    tv.bounds.width / (fs0 * 0.6)))
-                let watchdog = ComposeSession.foldWatchdog(
-                    caretTop: caretChecked ? caretTop : 0,
-                    markedLen: markedLen,
-                    lastFoldLen: (tv as? EditorTextView)?.compose.foldMarkedLen ?? 0,
-                    capacity: capacity)
-                let prevTop = (tv as? EditorTextView)?
-                    .compose.lastCaretTop ?? -1
-                let folded = caretChecked
-                    && caretTop >= 0 && prevTop >= 0
-                    && caretTop - prevTop > 0.5
-                // 步长单点（typing 字体行高×段落
-                // 倍数，与量测下限同口径）。
-                let font0 = tv.typingAttributes[.font]
-                    as? UIFont
-                let mult0 = (tv.typingAttributes[
-                    .paragraphStyle]
-                    as? NSParagraphStyle)?
-                    .lineHeightMultiple ?? 0
-                let step0 = (font0?.lineHeight ?? fs0)
-                    * (mult0 > 0 ? mult0 : 1.2)
-                if caretChecked && caretTop >= 0,
-                   let etv = tv as? EditorTextView {
-                    // 锚首查播种（组字前冻结/帧高
-                    // 取大）；退化拍后锚已作废、
-                    // 本拍以现帧高重锚，位移自此
-                    // 计、已涨高度不重复计。
-                    if etv.compose.baseH < 0 {
-                        etv.compose.baseH = max(
-                            etv.compose.frozenH,
-                            tv.bounds.height)
-                        // 首锚认 marked 起点行顶：
-                        // 首查拍 marked 可能已多行
-                        // （快速连打 flush 合并），
-                        // 锚末位行顶会漏计已折行
-                        // 数；起点行顶与组字前帧高
-                        // 同账，位移=已折行高。退
-                        // 化重锚（baseCaretTop 已有
-                        // 值）认末位、已涨不重计。
-                        if etv.compose.baseCaretTop < 0,
-                           let mr = tv.markedTextRange {
-                            let st = tv.caretRect(
-                                for: mr.start).minY
-                            etv.compose.baseCaretTop =
-                                st >= 0 ? st
-                                    : CGFloat(caretTop)
-                        } else {
-                            etv.compose.baseCaretTop =
-                                CGFloat(caretTop)
-                        }
-                    }
-                    composeNeeded = max(
-                        ComposeSession.foldNeededDelta(
-                            baseH: etv.compose.baseH,
-                            baseCaretTop:
-                                etv.compose.baseCaretTop,
-                            caretTop: CGFloat(caretTop),
-                            step: step0),
-                        fs0 * 2)
-                    neededVia = "delta"
-                    etv.compose.lastCaretTop = caretTop
-                } else if watchdog {
-                    // 退化/未查拍：全宽最坏行数涨
-                    // 高（宁高勿矮），锚作废待下
-                    // 一有效行顶重锚。看门狗触发
-                    // 但行顶有效且 needed 未超帧
-                    // 高时上方 delta 支已覆盖、
-                    // 不入本支（拉丁窄字未折行
-                    // 不误涨）。
-                    let growth = markedLen
-                        - ((tv as? EditorTextView)?
-                            .compose.foldMarkedLen ?? 0)
-                    let lines = ComposeSession
-                        .worstCaseLines(
-                            growth: growth,
-                            width: tv.bounds.width,
-                            fontSize: fs0)
-                    composeNeeded = ComposeSession
-                        .foldNeeded(
-                            frozenH: (tv as? EditorTextView)?.compose.frozenH ?? -1,
-                            frameH: tv.bounds.height,
-                            step: step0, lines: lines)
-                    neededVia = caretTop < 0
-                        ? "degenerate" : "capacity"
-                    (tv as? EditorTextView)?
-                        .compose.baseH = -1
-                    DiagLog.shared.log(.info,
-                        "EDIT compose fold-detect "
-                        + "caretTop=\(Int(caretTop)) "
-                        + "markedLen=\(markedLen) "
-                        + "cap=\(capacity) "
-                        + "via=\(neededVia) "
-                        + "src=editor-run")
-                }
-                // 同行/裕量内早退：needed 未超帧
-                // 高即内容恒在帧内（锚定式含一
-                // 行裕量），零失效零发布。
-                if (!folded && !watchdog
-                    && tv.bounds.height >= fs0 * 2)
-                    || (composeNeeded > 0
-                    && composeNeeded
-                        <= tv.bounds.height + 0.5
-                    && tv.bounds.height >= fs0 * 2) {
-                    // 同行早退仍盖组字心跳重臂跟
-                    // 随（节流单点在 EditorModel，
-                    // 不量 caretRect）：输入行在
-                    // 带外时跟随不触发饥饿。
-                    self.editor?.noteComposeHeartbeat()
-                    self.composeFlushBypass = false
-                    return
-                }
-            }
-            // 帧高失效单点（223，222 真机证伪）：
-            // 组字期无 @Published 变化、SwiftUI
-            // 不重问 sizeThatFits，帧高冻结组字
-            // 前量测（空段 14pt）；caret 退化使
-            // noteCaretRect 同值守卫亦不发布，
-            // 鸡蛋互锁永不重测。flush（IME 事务
-            // 外）量测内容高与帧高不符即 bump
-            // 代次触发行面重测，只在行数变化拍。
             if tv.bounds.width > 0 {
-                // needed 不认钳制样式存储（224）：
-                // 空段钳制 maximumLineHeight 烘入
-                // 存储，tv.sizeThatFits 回 14pt 与
-                // 冻结帧高相等，223 失效单点恒不
-                // 触发、判别行零行。组字在途 needed
-                // 下限认一行节奏高（与量测下限同
-                // 口径），帧矮于两行必记行必失效。
-                let fs = (tv.typingAttributes[.font]
-                    as? UIFont)?.pointSize ?? 16
-                // 量测单点（304 根治）：组字折行
-                // needed 认锚定增量（上方派生，
-                // 零全文量测）；提交拍不自量——
-                // 旧形态 flush 全文 sizeThatFits
-                // 与 SwiftUI 问高同拍各量一次
-                // （ensureLayout 全文+量测双份），
-                // 现只失效、真量测归 sizeThatFits
-                // 单点（签名缓存命中时零量测）。
-                let mt0 = CFAbsoluteTimeGetCurrent()
-                let needed: CGFloat = composing
-                    ? max(composeNeeded, fs * 2)
-                    : tv.bounds.height
-                if !composing { neededVia = "commit" }
-                self.msMeasure += (CFAbsoluteTimeGetCurrent()-mt0)*1000
-                if !composing
-                    || abs(needed - tv.bounds.height)
-                    > 0.5
-                    || tv.bounds.height < fs * 2 {
-                    // 折行拍全量布局 defer 至组字
-                    // 结束（232）：handleLayout 全文
-                    // ensureLayout+段帧枚举+height
-                    // 逐块发布+拖拽注册，折行拍与系
-                    // 统选区落位抢主线程；段帧/面层
-                    // 组字期陈旧一折行、结束拍同账
-                    // 收敛（laidOutSig 未消费）。放
-                    // 行量测冻结一次 + 光标发布先行
-                    // （follow 同拍裁决、胶囊挡行窗
-                    // 口只剩一帧），再失效帧高。
-                    if composing {
-                        // 243：冻结高认增量 needed，
-                        // 不置 foldPending 放行全文真
-                        // 量测（SwiftUI 问高回冻结值）。
-                        (tv as? EditorTextView)?.compose.frozenH = needed
-                        (tv as? EditorTextView)?.compose.folds += 1
-                        (tv as? EditorTextView)?.compose.foldMarkedLen =
-                            tv.markedTextRange.map {
-                                tv.offset(
-                                    from: $0.start,
-                                    to: $0.end)
-                            } ?? 0
-                        self.noteCaretWinBottom(tv)
-                    }
-                    tv.invalidateIntrinsicContentSize()
-                    self.editor?.composeMeasureGen += 1
-                    DiagLog.shared.log(.info,
-                        "EDIT compose measure "
-                        + "frameH=\(Int(tv.bounds.height.rounded())) "
-                        + "needed=\(Int(needed.rounded())) "
-                        + "marked=\(tv.markedTextRange != nil ? 1 : 0) "
-                        + "via=\(neededVia) "
-                        + "layout=1 "
-                        + "edit=\(self.editor?.editingBlockId ?? "nil") "
-                        + "src=editor-run")
-                }
+                tv.invalidateIntrinsicContentSize()
+                self.editor?.composeMeasureGen += 1
+                DiagLog.shared.logOnce(
+                    "compose-measure-"
+                    + "\(Int(tv.bounds.height / 26))"
+                    + "-\(composing ? 1 : 0)",
+                    .info,
+                    "EDIT compose measure "
+                    + "frameH=\(Int(tv.bounds.height.rounded())) "
+                    + "marked=\(composing ? 1 : 0) "
+                    + "via=system-sizeThatFits "
+                    + "edit=\(self.editor?.editingBlockId ?? "nil") "
+                    + "src=editor-run")
             }
             let nt0 = CFAbsoluteTimeGetCurrent()
             self.noteCaretWinBottom(tv)
@@ -531,212 +299,9 @@ extension RunCoordinator {
             self.composeFlushBypass = false
         }
     }
-
-    /// 组字末态账（250 真机候选上屏光标跳末
-    /// 字左侧复现：marked 332/storage 7665，
-    /// lag=1/2 自 marked 224 起持续、自有分段
-    /// 成本近零——系统选区落 marked 末尾在超
-    /// 长 marked+大存储下恒滞后一拍，减负面
-    /// 已无可减）。提交拍 caret 真值单点：末
-    /// 态 marked 起点/长/存储长记账，提交拍
-    /// 以存储长差派生上屏文本长与上屏末位，
-    /// 系统选区呈 lag 签名（末位前 1–2）即校
-    /// 正至上屏末位；远选区（点按他处上屏）
-    /// 与零 lag 不扰。写入只在 marked 已清的
-    /// 提交拍（IME 事务外），组字期零自研选
-    /// 区写入 census 不变；部分上屏 marked
-    /// 仍在途不写、末态账随拍更新。
-    func noteComposeMarked(_ tv: UITextView) {
-        guard let mr = tv.markedTextRange,
-              let etv = tv as? EditorTextView
-        else { return }
-        etv.compose.noteMarked(
-            start: tv.offset(
-                from: tv.beginningOfDocument,
-                to: mr.start),
-            len: tv.offset(from: mr.start,
-                           to: mr.end),
-            storageLen: tv.textStorage.length)
-    }
-    func fixComposeCommitCaret(_ tv: UITextView) {
-        (tv as? EditorTextView)?
-            .fixComposeCommitCaret(
-                src: "editor-caret")
-    }
-}
-
-extension EditorTextView {
-    /// caret 矩形决策字段（分叉点判别：
-    /// 本位/前字位/分类/面宽同行，281
-    /// caretX=517 超屏宽与 caretX=0 两行
-    /// 无此账不可判坐标系与退化）。
-    func commitCaretFields(
-        end: Int
-    ) -> String {
-        func rectAt(_ off: Int) -> CGRect {
-            position(
-                from: beginningOfDocument,
-                offset: off)
-                .map { caretRect(for: $0) }
-                ?? .zero
-        }
-        let cr = rectAt(end)
-        let lastUnit: UInt16? =
-            end > 0 && end <= textStorage.length
-            ? (textStorage.string as NSString)
-                .character(at: end - 1)
-            : nil
-        let prevOff = ComposeSession
-            .reassertPrev(
-                end: end, lastUnit: lastUnit)
-            ?? end
-        let pr = rectAt(prevOff)
-        let cls = ComposeSession
-            .rectClass(
-                caretX: cr.minX, caretY: cr.minY,
-                prevX: pr.minX, prevY: pr.minY)
-        return "caretX=\(Int(cr.minX)) "
-            + "caretY=\(Int(cr.minY)) "
-            + "caretW=\(Int(cr.width)) "
-            + "caretH=\(Int(cr.height)) "
-            + "prevX=\(Int(pr.minX)) "
-            + "prevY=\(Int(pr.minY)) "
-            + "rect=\(cls) "
-            + "tvW=\(Int(bounds.width)) "
-            + "tvH=\(Int(bounds.height))"
-    }
-    /// 提交拍 caret 校正双面单点（游程/块
-    /// 面共用，旧块面零校正漏网）：同步相
-    /// 在提交拍内即重断言（快速连选下一
-    /// marked 起前显示帧先落位），defer 相
-    /// 在 flush 重涂/帧高塌缩后二次重断言
-    /// 防塌缩盖回；defer 被新组字/移光标
-    /// 吞必记 drop 行带 reason（旧静默
-    /// return 致真机日志不可判），新组字
-    /// 提交拍恒重断言自愈收口。affinity
-    /// 只记账不改写（backward 显示在前字
-    /// 右侧、非末字左侧成因，外查判别）。
-    func fixComposeCommitCaret(src: String) {
-        // 提交拍汇总零写账（reassert 保留）。
-        if compose.markedLen > 0 {
-        }
-        let start = compose.markedStart
-        let markedLen = compose.markedLen
-        let maxLag = compose.maxLag
-        let folds = compose.folds
-        guard let end = compose.takeCommitEnd(
-                storageLen: textStorage.length),
-              end <= textStorage.length
-        else {
-            DiagLog.shared.log(.info,
-                "EDIT caret commit-skip "
-                + "sel=\(selectedRange.location) "
-                + "selLen=\(selectedRange.length) "
-                + "start=\(start) "
-                + "markedLen=\(markedLen) "
-                + "maxLag=\(maxLag) folds=\(folds) "
-                + "reason=no-end src=\(src)")
-            return
-        }
-        let sel = selectedRange
-        let lagFix = ComposeSession
-            .lagFix(
-                selLoc: sel.location,
-                selLen: sel.length,
-                markedStart: start,
-                commitEnd: end)
-        let reassert = !lagFix && ComposeSession
-            .reassertDue(
-                selLoc: sel.location,
-                selLen: sel.length,
-                commitEnd: end)
-        guard lagFix || reassert else {
-            DiagLog.shared.log(.info,
-                "EDIT caret commit-skip "
-                + "sel=\(sel.location) "
-                + "selLen=\(sel.length) "
-                + "start=\(start) "
-                + "markedLen=\(markedLen) "
-                + "maxLag=\(maxLag) folds=\(folds) "
-                + "commitEnd=\(end) "
-                + "reason=sel-moved src=\(src)")
-            return
-        }
-        // 同步相：提交拍内落位，快速连续上
-        // 屏时下一 marked 起前显示帧已正。
-        // 同步相在 flush 重涂/handleLayout
-        // 之前（两面 didChange 同序），其后
-        // 塌缩可盖回，defer 相为落定终判；
-        // 双相各记一行分流盖回与去重。
-        reassertComposeCaret(at: end,
-                            text: textStorage.string)
-        DiagLog.shared.log(.info,
-            (lagFix
-                ? "EDIT caret commit-fix "
-                : "EDIT caret commit-reassert ")
-            + "phase=sync "
-            + "selBefore=\(sel.location) "
-            + "commitEnd=\(end) "
-            + "lag=\(end - sel.location) "
-            + "maxLag=\(maxLag) folds=\(folds) "
-            + commitCaretFields(end: end)
-            + " aff=\(selectionAffinity == .backward ? "b" : "f") "
-            + "src=\(src)")
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            let marked = self.markedTextRange != nil
-            let nowSel = self.selectedRange
-            guard !marked,
-                  nowSel.location == end,
-                  nowSel.length == 0
-            else {
-                DiagLog.shared.log(.info,
-                    "EDIT caret commit-reassert-drop "
-                    + "commitEnd=\(end) "
-                    + "sel=\(nowSel.location) "
-                    + "selLen=\(nowSel.length) "
-                    + "marked=\(marked ? 1 : 0) "
-                    + "reason="
-                    + "\(marked ? "new-marked" : "sel-moved") "
-                    + "src=\(src)")
-                return
-            }
-            DiagLog.shared.log(.info,
-                (lagFix
-                    ? "EDIT caret commit-fix "
-                    : "EDIT caret commit-reassert ")
-                + "phase=defer "
-                + "selBefore=\(sel.location) "
-                + "commitEnd=\(end) "
-                + "lag=\(end - sel.location) "
-                + "maxLag=\(maxLag) folds=\(folds) "
-                + self.commitCaretFields(end: end)
-                + " aff=\(self.selectionAffinity == .backward ? "b" : "f") "
-                + "src=\(src)")
-            self.reassertComposeCaret(
-                at: end,
-                text: self.textStorage.string)
-        }
-    }
 }
 
 extension RunCoordinator {
-    /// 组字冻结高判据单点（232，景直测面）：
-    /// 判据认 ComposeSession 单源，本面只记
-    /// 问高/命中计数账。
-    func composeFrozenSize(
-        _ tv: UITextView, width w: CGFloat
-    ) -> CGSize? {
-        composeSizeFits += 1
-        guard let h = (tv as? EditorTextView)?
-                .compose.frozenHeight(
-                    width: w,
-                    boundsW: tv.bounds.width)
-        else { return nil }
-        composeFrozenHits += 1
-        return CGSize(width: w, height: h)
-    }
-
     /// 装饰上下文刷新（reloadRun 尾段）：段表 +
     /// 列表标记账与 RunMap 同拍更新。
     func refreshDecorContext() {
@@ -790,10 +355,6 @@ extension RunCoordinator {
                 from: tv.beginningOfDocument,
                 offset: tv.selectedRange.location) {
                 _ = tv.caretRect(for: end)
-            }
-            if let etv = tv as? EditorTextView,
-               etv.compose.frozenH <= 0 {
-                etv.compose.frozenH = tv.bounds.height
             }
             DiagLog.shared.log(.info,
                 "EDIT compose prewarm storage="

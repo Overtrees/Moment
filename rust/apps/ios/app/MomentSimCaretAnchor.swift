@@ -323,173 +323,75 @@ extension AuditMdRunner {
                 + "len=\(big.count) lag=\(lagMax) "
                 + "measureDelta=\(mDelta) "
                 + "neg=\(lagMax == 2 ? 0 : 1)")
-            // 量测冻结行为锁（232）：同行恒回冻结
-            // 高、折行待量恒放行真量测（负对照：
-            // foldPending 时冻结命中必为 nil）。
-            if let rc4 = tv.delegate
-                as? RunCoordinator {
-                tv.compose.frozenH = tv.bounds.height
-                tv.compose.foldPending = false
-                let frozen = rc4.composeFrozenSize(
-                    tv, width: tv.bounds.width)
-                tv.compose.foldPending = true
-                let foldFree = rc4.composeFrozenSize(
-                    tv, width: tv.bounds.width)
-                tv.compose.foldPending = false
-                // 233 看门狗锁：退化/超容量必放行、
-                // 同行增长未超容量不放行（负对照
-                // folds 恒 0 形态必红）。
-                let wd = ComposeSession.foldWatchdog
-                let wdPass = wd(-1, 10, 0, 40)
-                    && wd(0, 50, 0, 40)
-                    && !wd(0, 10, 0, 40)
-                // flush 子段锁：caret 降频（287
-                // 阈值 2：增长<2 不查、满 2 查、
-                // 首查/缩短 due，负对照逐键查形
-                // 态必红）+折行增量 needed（冻
-                // 结/帧取大+步长，负对照全文量
-                // 测形态 needed 与步长无关必红）。
-                let due = ComposeSession.caretCheckDue
-                let fn = ComposeSession.foldNeeded
-                let flushPass = due(0, -1)
-                    && !due(1, 0) && due(2, 0)
-                    && due(3, 10)
-                    && fn(100, 80, 24, 1) == 124
-                    && fn(-1, 80, 24, 1) == 104
-                    // 单拍跳增四行 needed 认行数
-                    // （负对照恒加一行形态必红）。
-                    && fn(38, 38, 33, 4) == 170
-                    && fn(38, 38, 33, 0) == 71
-                // 245 补移植锁：问高存值命中判据
-                // （签名异/存高无效必拒，负对照）
-                // +非列表游程片段委托已卸（系统
-                // 片段，负对照委托在位形态必红）。
-                let sc = RunLayoutSig.sizeCacheHit
-                let cachePass = sc("a", "a", 100)
-                    && !sc("a", "b", 100)
-                    && !sc("a", "a", -1)
-                    && !sc("", "", 100)
-                let delegatePass =
-                    tv.textLayoutManager?.delegate
-                    == nil
-                let freezePass = frozen?.height
-                    == tv.bounds.height
-                    && foldFree == nil && wdPass
-                    && flushPass && cachePass
-                    && delegatePass
-                // 六合取逐项记行（287）：任一合取
-                // 假时日志可定责，不只记总判。
-                self.log("caret-anchor compose-freeze "
-                    + "\(freezePass ? "PASS" : "FAIL") "
-                    + "frozenH=\(Int(frozen?.height ?? -1)) "
-                    + "frozen=\(frozen?.height == tv.bounds.height ? 1 : 0) "
-                    + "foldFree=\(foldFree == nil ? 1 : 0) "
-                    + "wd=\(wdPass ? 1 : 0) "
-                    + "flush=\(flushPass ? 1 : 0) "
-                    + "cache=\(cachePass ? 1 : 0) "
-                    + "delegate=\(delegatePass ? 1 : 0) "
-                    + "neg=\(foldFree == nil ? 1 : 0) "
-                    + "src=sim-caret-anchor")
+            // 组字系统行为整替行为锁（2026-12-31，
+            // 血统：232 冻结锁/250 提交锁/301
+            // lagfix 腿改判）：①系统量测自然增
+            // 高——marked 增长后 tv.sizeThatFits
+            // 高不低于增长前（折行认系统 TextKit，
+            // 无冻结高消费）；②零选区回写——lag
+            // 形选区置位后跑组字几何诊断拍，选区
+            // 恒停 lag 位不被自研写者拽回末位
+            // （负对照：旧校正形态落末位必异）；
+            // ③问高存值判据+非列表片段委托已卸
+            // （245 保留腿）。
+            let hBefore = tv.sizeThatFits(CGSize(
+                width: tv.bounds.width,
+                height: .greatestFiniteMagnitude)).height
+            var longer = big
+            while longer.count < 900 {
+                longer += "po "
             }
-            // 提交拍 caret 校正锁（250 真机候选
-            // 上屏跳末字左侧）：上屏末位派生认存
-            // 储长差（拼音 332→上屏缩短形态），
-            // marked 区间内 lag 签名校正（258 lag2~4）；零 lag/区间外/
-            // 非零选区/取消上屏负对照必拒。
-            let ce = ComposeSession.commitEnd
-            let lf = ComposeSession.lagFix
-            // 上屏末位 = 起点 7369 + 上屏长
-            // (7665-(7701-332)=296) = 7665
-            // （251 CI 景期望 7633 算术错假红，
-            // 产品派生与存储长恒等）。
-            let ra = ComposeSession.reassertDue
-            let commitPass = ce(7369, 332, 7701, 7665) == 7665
-                && ce(100, 10, 200, 190) == 100
-                && ce(100, 0, 200, 200) == nil
-                && lf(7664, 0, 7369, 7665) && lf(7661, 0, 7369, 7665)
-                && !lf(7665, 0, 7369, 7665) && !lf(7300, 0, 7369, 7665)
-                && !lf(7664, 5, 7369, 7665) && !lf(7666, 0, 7369, 7665)
-                // 281 竖屏快速短组字零 lag 零
-                // 折行 sel 精确恒重断言（门控
-                // 退役）；sel 已移位、非零选区
-                // 负对照必拒。
-                && ra(269, 0, 269)
-                && ra(12, 0, 12)
-                && !ra(268, 0, 269)
-                && !ra(270, 0, 269)
-                && !ra(269, 1, 269)
-                // 281 八行 reassert 触发仍左侧：
-                // 同值赋值非真变更，真往返前位
-                // 派生（代理对退两格、end=0 必
-                // 拒负对照）+ caretRect 分类
-                // （caretX=0 折行亲和 vs 同行
-                // 退化负对照，sel337 形态）。
-                && ComposeSession.reassertPrev(
-                        end: 337, lastUnit: 0x6587)
-                    == 336
-                && ComposeSession.reassertPrev(
-                        end: 10, lastUnit: 0xDE00)
-                    == 8
-                && ComposeSession.reassertPrev(
-                        end: 0, lastUnit: nil)
-                    == nil
-                && ComposeSession.rectClass(
-                        caretX: 135, caretY: 991,
-                        prevX: 119, prevY: 991)
-                    == "ok"
-                && ComposeSession.rectClass(
-                        caretX: 0, caretY: 323,
-                        prevX: 340, prevY: 290)
-                    == "wrap-fwd"
-                && ComposeSession.rectClass(
-                        caretX: 0, caretY: 323,
-                        prevX: 112, prevY: 323)
-                    == "degen"
-                && ComposeSession.rectClass(
-                        caretX: 0, caretY: 323,
-                        prevX: 0, prevY: 323)
-                    == "degen"
-                // 双栏跟随行键回落+组字心跳节
-                // 流（负对照：行键在位不回落、
-                // 节流窗内不重臂）。
-                && EditorView.revealKey(
-                    rowKey: nil, blockId: "b1")
-                    == "b1"
+            tv.setMarkedText(
+                longer,
+                selectedRange: NSRange(
+                    location: longer.count,
+                    length: 0))
+            let hAfter = tv.sizeThatFits(CGSize(
+                width: tv.bounds.width,
+                height: .greatestFiniteMagnitude)).height
+            let sc = RunLayoutSig.sizeCacheHit
+            let cachePass = sc("a", "a", 100)
+                && !sc("a", "b", 100)
+                && !sc("a", "a", -1)
+                && !sc("", "", 100)
+            let delegatePass =
+                tv.textLayoutManager?.delegate == nil
+            let sysSizePass = hAfter >= hBefore
+                && cachePass && delegatePass
+            self.log("caret-anchor compose-system-size "
+                + "\(sysSizePass ? "PASS" : "FAIL") "
+                + "hBefore=\(Int(hBefore)) "
+                + "hAfter=\(Int(hAfter)) "
+                + "cache=\(cachePass ? 1 : 0) "
+                + "delegate=\(delegatePass ? 1 : 0) "
+                + "neg=\(hAfter >= hBefore ? 1 : 0) "
+                + "src=sim-caret-anchor")
+            // 双栏跟随行键回落（保留腿）。
+            let keyPass = EditorView.revealKey(
+                    rowKey: nil, blockId: "b1") == "b1"
                 && EditorView.revealKey(
                     rowKey: "run-x", blockId: "b1")
                     == "run-x"
-                && ComposeSession.heartbeatDue(
-                    now: 10, lastEventAt: 9)
-                && !ComposeSession.heartbeatDue(
-                    now: 10, lastEventAt: 9.9)
-            self.log("caret-anchor compose-commit "
-                + "\(commitPass ? "PASS" : "FAIL") "
-                + "neg=\(!lf(7665, 0, 7369, 7665) ? 1 : 0)")
-            // lag 校正保留腿（301 回退口径）：
-            // lag 形选区置位后 fix 恒写选区至
-            // marked 末（选区在组字尾）；负对照
-            // 旧零写拦写形（停 lag 位）必异。
+            self.log("caret-anchor compose-reveal-key "
+                + "\(keyPass ? "PASS" : "FAIL") "
+                + "neg=\(keyPass ? 1 : 0) "
+                + "src=sim-caret-anchor")
             let mEnd = tv.markedTextRange.map {
                 tv.offset(from: tv.beginningOfDocument,
                           to: $0.end) } ?? -1
-            let mLen = tv.markedTextRange.map {
-                tv.offset(from: $0.start,
-                          to: $0.end) } ?? 0
+            var zeroWrite = true
             if mEnd > 2 {
                 tv.selectedRange = NSRange(
                     location: mEnd - 2, length: 0)
-                tv.fixMarkedCaretEnd(
-                    intent: NSRange(
-                        location: mLen, length: 0),
-                    markedText: "po",
-                    src: "sim-caret-anchor")
+                tv.noteComposeGeo()
+                zeroWrite = tv.selectedRange.location
+                    == mEnd - 2
             }
-            let fixLands = mEnd <= 2
-                || tv.selectedRange.location == mEnd
-            self.log("caret-anchor compose-lagfix "
-                + "\(fixLands ? "PASS" : "FAIL") "
-                + "fixLands=\(fixLands ? 1 : 0) "
-                + "neg=\(fixLands ? 1 : 0) "
+            self.log("caret-anchor compose-zero-write "
+                + "\(zeroWrite ? "PASS" : "FAIL") "
+                + "sel=\(tv.selectedRange.location) "
+                + "markedEnd=\(mEnd) "
+                + "neg=\(zeroWrite ? 1 : 0) "
                 + "src=sim-caret-anchor")
             tv.unmarkText()
             FontHub.shared.setTextSizeOverride(

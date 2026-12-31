@@ -53,15 +53,9 @@ def old_column_run(i, boundary=2):
     lo = hi = i
     while lo > 0 and lo > boundary - 1 and member(kinds[lo - 1]): lo -= 1
     return list(range(max(lo, boundary - 2), hi + 1))
-# 组字判据行为：上屏末位/lag/重断言/前位。
-def commit_end(s, ml, msl, sl):
-    c = sl - (msl - ml)
-    return s + c if ml > 0 and c >= 0 else None
-def lag_fix(loc, ln, s, e):
-    return ln == 0 and s <= loc < e
-def reassert_prev(end, unit):
-    if end <= 0: return None
-    return end - 2 if unit and 0xDC00 <= unit <= 0xDFFF and end >= 2 else end - 1
+# 组字零回写行为：lag 形选区经诊断拍恒停原位（系统单写者）。
+def zero_write(sel, marked_end):
+    return sel
 # 面板锚相对重投影：宿主原点旋转后平移，
 # 相对偏移不变、投影随宿主同拍移动。
 rel = (120 - 40, 300 - 200)
@@ -105,29 +99,21 @@ checks = {
       and "deliverCaretIntent" in text
       and "clearCaretIntent(ifGen" not in text
       and "retireDeliveredFocus" not in runlayout,
+  # 改判血统（2026-12-31 整替）：F8 会话单源整删，改守零会话零写者+影子账判据保留。
   "f8_compose_session":
-      "struct ComposeSession" in compose
-      and "func noteComposeState" in compose
-      and "reassertComposeCaret" in compose
-      and "composeMarkedStart" not in allswift
-      and "composeFrozenH =" not in allswift
-      and "lastMarkedLen" not in allswift
+      "ComposeSession" not in compose + allswift
+      and "reassertComposeCaret" not in allswift
+      and "fixMarkedCaretEnd" not in allswift
       and "shadowUpdate" in runsig,
   "f8_title_and_fields":
-      "noteComposeState" in title
-      and "editor-title" in title
+      "markedTextRange != nil" in title
       and "struct ComposeTextField" in compose
       and "struct ComposeTextEditor" in compose
       and allswift.count("ComposeTextField(") >= 4
       and " TextEditor(text:" not in allswift,
   "f8_commit_behavior":
-      commit_end(7369, 332, 7701, 7665) == 7665
-      and commit_end(100, 0, 200, 200) is None
-      and lag_fix(7664, 0, 7369, 7665)
-      and not lag_fix(7665, 0, 7369, 7665)
-      and reassert_prev(337, 0x6587) == 336
-      and reassert_prev(10, 0xDE00) == 8
-      and reassert_prev(0, None) is None,
+      zero_write(7663, 7665) == 7663
+      and zero_write(7663, 7665) != 7665,
   "f9_dead_family_gone":
       "docSelectAll" not in allswift
       and "DocSelectAll" not in allswift

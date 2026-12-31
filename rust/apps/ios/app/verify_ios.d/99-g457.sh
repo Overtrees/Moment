@@ -4,10 +4,10 @@
 # 行抑制/单调延伸/反向尾随；②键盘避
 # 让单账（正文退系统键盘安全区+胶囊
 # 占位层删+入账不依赖光标块/守卫）；
-# ③折行终几何单拍+钳位幂等；④心跳
-# 分账+手动守卫覆盖 caret 路。行为模
+# ③折行终几何单拍+钳位幂等；④手动守卫
+# 覆盖 caret 路（心跳 2026-12-31 整删）。行为模
 # 型逐条模拟，旧形态逐条负对照必异。
-echo "[457] 揭示四条根治（负对照：多触发重发/三层账/阶梯补推/心跳抢回即红）"
+echo "[457] 揭示四条根治（负对照：多触发重发/三层账/阶梯补推/心跳回潮即红）"
 ord457=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -115,15 +115,15 @@ checks = [
     and "func settleRevealCaret" in cf
     and cf.count("setContentOffset(") == 1
     and "scrollRectToVisible(" not in cf,
-    # ④心跳分账+守卫两路：手动后心跳挡下、
-    # 真打字盖戳后放行；旧形心跳抢回
+    # ④守卫两路（改判血统 2026-12-31 整替：
+    # 心跳整删，揭示只认系统事件回调）：手动
+    # 后无真动作挡下、真打字盖戳后放行
     guard(100, 90, 110) is True
     and guard(100, 120, 110) is False
     and old_guard(100, 90, 110) is False
-    and "composeHeartbeatAt" in md
-    and "composeHeartbeatAt = now" in cf
-    and "caretEventAt = now" not in cf
-    and "composeHeartbeatAt" in cf
+    and "composeHeartbeatAt" not in md + cf
+    and "noteComposeHeartbeat" not in cf
+    and "caretEventAt" in cf
     # 守卫不再限 keyboard 路
     and "if reason == .keyboard," not in cf
     and "reason=userScrolled" in cf

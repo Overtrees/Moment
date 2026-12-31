@@ -1,5 +1,6 @@
-# verify_ios 分段 18：组 [283]（组字提交拍 caret 校正锁）。
-echo "[283] 候选上屏光标不跳末字左侧（末态 marked 账+提交拍 lag 签名校正至上屏末位、组字期零自研选区写入、geo 诊断零 caretRect 量测、selectAll 组字守卫；负对照：删校正回 lag 落点、组字期写选区、诊断回量测、删守卫任一即红）"
+# verify_ios 分段 18：组 [283]（组字提交拍 caret 锁）。
+# 改判血统（2026-12-31 组字整替）：提交校正三写者整删，改守零回写+诊断零量测+selectAll 守卫。
+echo "[283] 组字零回写（选区恒系统单写者、geo 诊断零 caretRect 量测、selectAll 组字守卫；负对照：校正写者回潮、诊断回量测、删守卫任一即红）"
 ord283=$(python3 - <<'PYEOF'
 def strip(p):
     return "\n".join(
@@ -9,16 +10,11 @@ sig = strip("MomentEditorRunSig.swift") + strip("MomentEditorCompose.swift") # �
 coord = strip("MomentEditorRunCoordinator.swift")
 tv = strip("MomentEditorTextView.swift")
 checks = {
-  # 末态账逐 marked 拍更新、提交拍校正单点
-  # 带决策行真值。
-  "commit_fix": "noteComposeMarked(tv)" in coord
-      and "fixComposeCommitCaret(tv)" in coord
-      and "EDIT caret commit-fix" in sig
-      and "src=\\(src)" in sig,
-  # 校正认 marked 区间内 lag 签名（258 整替 1-2 窗），派生认存储长差。
-  "lag_signature": "ComposeSession.lagFix(" in sig
-      and "takeCommitEnd(" in sig
-      and "selLoc >= markedStart" in sig and "selLoc < commitEnd" in sig,
+  # 整替后零回写：三写者与会话账零残留，
+  # marked-call 判别行保留。
+  "zero_writeback": "fixComposeCommitCaret" not in coord + sig
+      and "ComposeSession" not in sig
+      and "EDIT caret marked-call" in tv,
   # geo 诊断零量测：noteComposeGeo 体内无
   # caretRect 调用。
   "geo_no_measure": "caretRect" not in tv.split(
@@ -33,5 +29,5 @@ checks = {
 print(",".join(k for k, v in checks.items() if not v))
 PYEOF
 )
-[ -z "$ord283" ] && ok "CC283 提交拍 caret 校正+诊断零量测+selectAll 守卫在位" \
-  || bad "CC283 组字提交 caret 缺项：$ord283"
+[ -z "$ord283" ] && ok "CC283 组字零回写+诊断零量测+selectAll 守卫在位" \
+  || bad "CC283 组字零回写缺项：$ord283"

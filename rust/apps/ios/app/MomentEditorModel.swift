@@ -891,16 +891,9 @@ final class EditorModel: ObservableObject {
     /// 最近光标事件时刻（矩形真变化盖戳）：手动
     /// 滚动抢回裁决量 + 跟随签名选区事件项。
     /// 只认真光标动作（落焦/点按/打字/选区真
-    /// 变化经 noteCaretRect），组字心跳不入此
-    /// 账（2026-12-31 根治④：心跳盖此戳使手
-    /// 动滚动守卫恒失效、心跳抢回）。
+    /// 变化经 noteCaretRect，系统事件回调单
+    /// 源；组字心跳已整删）。
     @Published var caretEventAt: TimeInterval = 0
-    /// 组字心跳戳（独立账）：只作跟随触发源，
-    /// 不作手动滚动裁决量——手动滚开后心跳触
-    /// 发的揭示被守卫挡下，真打字/点按盖
-    /// caretEventAt 后才恢复跟随。
-    @Published var composeHeartbeatAt:
-        TimeInterval = 0
     /// 光标窗矩形喂入单点（体检线3 A3①）：选区回调/落点/present 尾/
     /// updateSlash 共用，纯选区移动亦刷新行底触发跟随（旧形态仅斜杠
     /// 在位时更新，下移到键盘下行不滚）。同值不发布（防 body 自激环）。

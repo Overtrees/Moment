@@ -29,9 +29,9 @@ extension BlockTextView {
         /// 属性代次（线X 项7，游程协调器同名同义）。
         var attrGen = 0
     var textGen = 0
-        /// 组字量测冻结账（232，游程面同口径）：
-        /// 同行恒回冻结高，caret 行顶变（折行）
-        /// 才真量测。
+        /// 问高存值账（234，游程面同口径）：
+        /// 签名命中回存值，组字逐键签名 miss
+        /// 认系统 sizeThatFits 自然增高。
         var sizeCacheSig = ""; var sizeCacheH: CGFloat = -1 // 234 问高存值
         var attrShadow: [RunLayoutSig.AttrRun] = []
         /// 选区行跨度记行签名（fix_editor_
@@ -528,19 +528,10 @@ extension BlockTextView {
                 // 作用、提交/取消拍由首个 unmarked
                 // didChange 单点消费。
                 wasComposing = true
-                parent.editor?.noteComposeHeartbeat()
             }
             guard tv.markedTextRange == nil else { return }
             let commitTransition = wasComposing
             wasComposing = false
-            // 提交拍 caret 校正双面同账（旧块面
-            // 零校正、快速上屏光标停末字左侧漏
-            // 网；单点在 EditorTextView）。
-            if commitTransition {
-                (tv as? EditorTextView)?
-                    .fixComposeCommitCaret(
-                        src: "editor-caret-block")
-            }
             // 输入延迟量测记点（量测口径统一批）：
             // 此处 = 变更提交点（组字中间态已在上
             // 方守卫早退、与 Web 非组字输入同语
@@ -604,7 +595,7 @@ extension BlockTextView {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
-            // 组字增长拍 lag 校正同游程面单点。
+            // 组字几何判别行（只记账零回写）。
             (tv as? EditorTextView)?.noteComposeGeo()
             parent.editor?.noteNativeSelection(
                 length: tv.selectedRange.length)
@@ -652,12 +643,10 @@ extension BlockTextView {
             }
             // 纯选区移动刷光标行底（体检线3 A3①，
             // 游程面同点同式）：块面点按/方向键下
-            // 移到键盘下行触发滚动跟随，旧形态选
-            // 区回调不更新行底、仅斜杠在位时经
-            // refreshSlash 顺带更新。组字期不刷
-            // （中间态非光标事实）。
-            if tv.markedTextRange == nil,
-               let ed = parent.editor,
+            // 移到键盘下行触发滚动跟随。组字期同
+            // 刷（整替删心跳：揭示只认系统选区回
+            // 调事件，行底真变化才发布）。
+            if let ed = parent.editor,
                let end = tv.position(
                    from: tv.beginningOfDocument,
                    offset: tv.selectedRange.location

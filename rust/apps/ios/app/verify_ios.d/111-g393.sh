@@ -24,8 +24,10 @@ checks = {
   "app_zero_injection": "setMarkedText" not in sim
       and "insertText" not in sim
       and "selectedRange =" not in sim,
+  # 改判血统（2026-12-31 整替）：commit 决策行整删，快照认 marked-call/compose-geo。
   "snapshot_diag": "compose-real snap" in sim
-      and "commit-reassert" in sim
+      and "marked-call" in sim
+      and "compose-geo" in sim
       and "audit-md-compose-real.txt" in sim,
   "uitest_real_keys": "app.keys[String(ch)]" in uitest
       and "key.tap()" in uitest

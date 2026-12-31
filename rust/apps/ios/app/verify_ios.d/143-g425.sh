@@ -6,7 +6,7 @@
 # Proto 默认关、桥白名单、route 分责、
 # 系统开自研不绑双投不可能。负对照：零写
 # gate 回潮/自研绑定回潮/route 同字面即红。
-echo "[425] 三指系统投递+lag校正保留（负对照：零写回潮/自研绑定/route同字面即红）"
+echo "[425] 三指系统投递+组字零回写（负对照：写者回潮/自研绑定/route同字面即红；改判血统 2026-12-31 整替）"
 ord425=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -31,16 +31,12 @@ def delivery(sys_on):
 deliv_ok = delivery(True) == ("system", False) \
     and delivery(False) == ("custom", True)
 def lag_decide(intent_end, marked_len, sel_end):
-    # lag 校正模型：intent 抵 marked 末且
-    # sel 落后 → 写至组字尾；否则不写。
-    if intent_end == marked_len and sel_end < marked_len:
-        return marked_len
+    # 改判血统（2026-12-31 整替）：零回写模型，
+    # lag 形选区恒停原位、系统单写者。
     return sel_end
 _m, _lag = 10, 2
-lag_ok = lag_decide(_m, _m, _m - _lag) == _m \
-    and lag_decide(_m, _m, _m) == _m \
-    and lag_decide(_m // 2, _m, _m // 2) == _m // 2 \
-    and lag_decide(_m, _m, _m - _lag) != _m - _lag
+lag_ok = lag_decide(_m, _m, _m - _lag) == _m - _lag \
+    and lag_decide(_m, _m, _m) == _m
 def bind_detector(src):
     i = src.find("if !SystemUndoGestureGate.on")
     j = src.find("UndoSwipeEngine.engine(for: sv)")
@@ -65,16 +61,10 @@ checks = [
     and "ComposeProtoLedger" not in allcode
     and "composeZeroWriteProto" not in allcode
     and "fix=blocked" not in compose,
-    # lag 校正恒开：fix 写选区+commit-skip
-    # maxLag+marked-entry 入口行+reassert
-    "writeMarkedCaretEnd(target)" in compose
-    and "commit-skip" in compose
-    and "maxLag" in compose
-    and "EDIT caret marked-entry" in compose
-    and "reassertComposeCaret" in compose
-    and compose.count("fixMarkedCaretEnd(") > 2
-    and "fixMarkedCaretEnd(" in tv
-    and "fixMarkedCaretEnd(" in title,
+    # 整替后零回写：三写者全域零残留
+    "fixMarkedCaretEnd" not in compose + tv + title
+    and "reassertComposeCaret" not in compose
+    and "growthLagTarget" not in compose + tv,
     # 三指开关默认关+桥白名单+显式 case
     '"moment.systemUndoGestureProto"' in etext
     and '"moment.systemUndoGestureProto",' in settings
@@ -86,7 +76,7 @@ checks = [
     and '.id("proto-' in eview
     and "SystemUndoGestureGate" in drag,
     # 景：caret lagfix 腿+UndoBlocks 系统投递
-    "compose-lagfix" in simcaret
+    "compose-zero-write" in simcaret
     and "system-undo-proto-on" in simundo
     and "system-undo-proto-off" in simundo,
     all(len(open(p).read().split("\n")) <= 1001

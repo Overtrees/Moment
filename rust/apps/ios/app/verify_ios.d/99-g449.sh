@@ -6,7 +6,7 @@
 # 四面 attributed 入口同校正+选区增长拍
 # lag 校正（未增长/区间选区不抢）。负
 # 对照：删 attributed 入口/增长判据必红。
-echo "[449] 组字末位双入口+增长拍校正（负对照：单入口/无增长判据即红）"
+echo "[449] 组字双入口钳制净化+零回写（负对照：单入口/写者回潮即红；改判血统 2026-12-31 整替）"
 ord449=$(python3 - <<'PYEOF'
 def read(p):
     try: return open(p).read()
@@ -18,20 +18,19 @@ coord = read("MomentEditorTextCoordinator.swift")
 run = read("MomentEditorRunCoordinator.swift")
 
 def judge(tv, comp, title, coord):
+    # 改判血统（2026-12-31 整替）：双入口校正/
+    # 增长拍校正整删，改守正文双入口钳制净化+
+    # 标题/字段零写者+双面诊断拍。
     return {
-      "attr_entry_all_surfaces":
+      "attr_entry_editor":
           tv.count("override func setAttributedMarkedText") == 1
-          and comp.count("override func setAttributedMarkedText") == 2
-          and title.count("override func setAttributedMarkedText") == 1,
-      "attr_entry_fix": "via=attr" in tv
-          and tv.count("fixMarkedCaretEnd(") >= 2,
-      "growth_predicate": "static func growthLagTarget" in comp
-          and "markedLen > prevMarkedLen" in comp
-          and "selLen == 0" in comp.split(
-              "growthLagTarget")[1].split("}")[0],
-      "growth_consumer": "growthLagTarget(" in tv
-          and "via=sel-growth" in tv
-          and "prevGeoMarkedLen" in tv,
+          and tv.count("override func setMarkedText") == 1
+          and "via=attr" in tv,
+      "clamp_both_entries":
+          tv.count("stripMarkedClampStyle(") >= 4,
+      "zero_writers":
+          "fixMarkedCaretEnd" not in tv + comp + title
+          and "growthLagTarget" not in tv + comp,
       "both_faces_selection": "noteComposeGeo()" in coord
           and "noteComposeGeo()" in run,
     }
@@ -43,11 +42,10 @@ old_tv = tv.replace(
     "func setAttributedMarkedTextUnused")
 neg1 = judge(old_tv, comp, title, coord)
 checks["neg_single_entry_red"] = not all(neg1.values())
-# 负对照二：增长判据退化为恒校正（删增长门）。
-old_comp = comp.replace(
-    "markedLen > prevMarkedLen", "markedLen > 0")
-neg2 = judge(tv, old_comp, title, coord)
-checks["neg_no_growth_gate_red"] = not all(neg2.values())
+# 负对照二：校正写者回潮。
+neg2 = judge(tv + "\nfunc fixMarkedCaretEnd() {}",
+             comp, title, coord)
+checks["neg_writer_back_red"] = not all(neg2.values())
 bad = [k for k, v in checks.items() if not v]
 print("OK" if not bad else "FAIL:" + ",".join(bad))
 PYEOF
@@ -55,5 +53,5 @@ PYEOF
 if [ "$ord449" != "OK" ]; then
   echo "  FAIL [449] $ord449"; fail=1
 else
-  echo "  ok [449] 双入口+增长拍校正+双负对照"
+  echo "  ok [449] 双入口净化+零回写+双负对照"
 fi

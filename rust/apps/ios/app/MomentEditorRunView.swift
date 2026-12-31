@@ -135,19 +135,10 @@ struct RunTextView: UIViewRepresentable {
                       context: Context) -> CGSize? {
         let w = RunLayoutSig.proposalWidth(
             proposal.width, boundsW: tv.bounds.width)
-        // 组字量测冻结（232 成本账）：textGen 逐
-        // 键 bump 使签名恒 miss，SwiftUI 布局轮
-        // 逐键问高即逐键 ensureLayout(全文)+全文
-        // 量测（231 真机同行 lag=1/2 持续、折行
-        // 拍外无发布，占用在此）。同行高恒不变：
-        // 组字期恒回冻结高零量测，flush 折行拍
-        // 置 foldPending 放行一次真量测并更新冻
-        // 结高；首问无冻结值走真量测播种。
-        if tv.markedTextRange != nil,
-           let frozen = context.coordinator
-            .composeFrozenSize(tv, width: w) {
-            return frozen
-        }
+        // 组字高认系统 sizeThatFits 逐拍自然
+        // 增高（整替删冻结高）：签名含 textGen
+        // 逐键 miss、真量测，超长换行认系统
+        // TextKit 折行；同文重复问高认存值。
         var sigKey = ""
         if let lm = tv.textLayoutManager {
             let sig = RunLayoutSig.make(
@@ -201,24 +192,14 @@ struct RunTextView: UIViewRepresentable {
         // 底。回高补末段 bottomPad 使 tv 高与
         // 段盒 Σ 账（末盒底 = 段帧底 +
         // bottomPad + inset.bottom）恒等，面底
-        // 落界内余 inset.bottom；补量在冻结/
-        // 缓存写侧之前同账，末段无面 bottomPad
+        // 落界内余 inset.bottom；补量在缓存
+        // 写侧之前同账，末段无面 bottomPad
         // =0 零变化。
         let h = tv.sizeThatFits(CGSize(
             width: w,
             height: .greatestFiniteMagnitude)).height
             + (memberBlocks.last.map(
                 RunStyle.bottomPad) ?? 0)
-        // 冻结写侧宽守卫（283）：探宽/nil 提议
-        // 量测不写冻结账，只栏宽（≈bounds 宽）
-        // 量测播种，防异宽高污染帧高跳变。
-        if tv.markedTextRange != nil,
-           abs(w - tv.bounds.width) < 0.5 {
-            (tv as? EditorTextView)?.compose.frozenH = h
-            (tv as? EditorTextView)?.compose.frozenW = w
-            (tv as? EditorTextView)?.compose
-                .foldPending = false
-        }
         if !sigKey.isEmpty {
             context.coordinator.sizeCacheSig = sigKey
             context.coordinator.sizeCacheH = h

@@ -21,29 +21,22 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 def audit(t):
     bad = []
+    # 改判血统（2026-12-31 整替）：意图校正整删，改守零写者+钳制净化保留。
     cp = t.get("MomentEditorCompose.swift", "")
-    if "static func markedCaretTarget" not in cp:
-        bad.append("marked-caret-predicate")
-    if "intentLoc + intentLen == markedLen" not in cp:
-        bad.append("marked-caret-intent")
-    if "func fixMarkedCaretEnd" not in cp:
-        bad.append("marked-caret-fix")
-    if "EDIT caret marked-fix" not in cp:
-        bad.append("marked-caret-diag")
-    for f in ("MomentEditorTextView.swift",
-              "TitleTextField.swift"):
-        if "fixMarkedCaretEnd(" not in t.get(f, ""):
-            bad.append("marked-caret-host:" + f)
+    if "fixMarkedCaretEnd" in cp or "markedCaretTarget" in cp:
+        bad.append("marked-writer-back")
+    if "func stripMarkedClampStyle" not in cp:
+        bad.append("clamp-strip-gone")
     tv = t.get("MomentEditorTextView.swift", "")
     if "UIView.noIntrinsicMetric" not in tv:
         bad.append("intrinsic-width")
     rs = t.get("MomentEditorRunSig.swift", "")
     if "static func proposalWidth" not in rs:
         bad.append("proposal-sanitize")
-    if "foldNeededDelta(" not in rs or "let trueH" in rs:
-        bad.append("fold-anchor-delta")
-    if "markedEndOff" not in rs:
-        bad.append("fold-marked-end")
+    if "foldNeeded" in rs or "frozenH" in rs:
+        bad.append("fold-ledger-back")
+    if "via=system-sizeThatFits" not in rs:
+        bad.append("system-measure-missing")
     for f in ("MomentEditorRunView.swift",
               "MomentEditorText.swift"):
         s = t.get(f, "")
@@ -71,12 +64,13 @@ texts = {p: code(p) for p in glob.glob("*.swift")}
 problems = audit(texts)
 muts = [
     ("MomentEditorCompose.swift",
-     "intentLoc + intentLen == markedLen", "true"),
+     "func stripMarkedClampStyle",
+     "func fixMarkedCaretEnd"),
     ("MomentEditorTextView.swift",
      "UIView.noIntrinsicMetric", "0"),
     ("MomentEditorRunSig.swift",
-     "foldNeededDelta(",
-     "foldNeeded("),
+     "via=system-sizeThatFits",
+     "via=foldNeeded"),
     ("MomentEditorRunView.swift",
      "RunLayoutSig.proposalWidth",
      "RunLayoutSig.make"),

@@ -76,14 +76,14 @@
   改判（开关/分类回潮、内容实色化、导出分叉
   负对照），GL80/CE86/CC372/EX257/
   CALLOUTPARITY/422/427 同批改判注血统。
-  **组字零写+三指系统投递原型**（2026-12-29 波0 §2/§4）：
-  `moment.composeZeroWriteProto` Int 两档默认 0=现行，
-  1=全冻（首 marked 拍冻结帧高、组字期 strip/fix/量测/
-  心跳 reveal 全停、提交 reassert 保留），2=算术折行
-  （容量算术+foldNeeded 估高、零 caretRect/trueH 真量）；
-  决策行 marked-call/entry 带 proto/fix=blocked、提交汇总
-  compose-proto round/keys/markedMax/lagMax/blocked。
-  下扩 2 行 target 妥协退役、纯系统揭示口径记代价。
+  **组字系统行为整替**（2026-12-31 用户放行，分支
+  fix/compose-system-behavior 未汇合）：删选区三写者
+  （marked 末位校正/增长拍校正/提交真往返）、冻结高/
+  折行账、组字心跳，选区恒系统单写者，组字高认系统
+  sizeThatFits 逐拍自然增高、超长换行认系统 TextKit
+  折行，揭示只认系统事件回调；留空段钳制样式净化与
+  点击定位/reveal 单账（contentMargins+
+  setContentOffset）。锁 [476]。
   `moment.systemUndoGestureProto` Bool 默认关=自研单主，
   开=正文面系统 `.default` 投递且 attach 不绑自研
   UndoSwipe/Bar、整树重建旧识别器退场；route 分责
@@ -281,18 +281,10 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
   空白点按在本栏新建不跳栏；Web 块载荷粘贴
   认选区删除、原子面板限高认键盘带。双栏
   输入跟随与竖屏同账（2026-12-28 全面审计，
-  锁 [392]；2026-12-28 281 补齐锁 [395]：
-  组字提交拍 caret 重断言恒触发不认 lag/折
-  行门、同步+落定双相、游程/块面同账，快
-  速连选 defer 被新组字吞记 drop 行下拍自
-  愈；281 八行 reassert 已触发仍停末字左
-  侧证同值赋值+成对通知不驱动 caret 层重
-  算，重断言改真往返 end→前字界→end 同拍
-  制造真选区变更、终态不变，双相决策行带
-  本位/前字位/rect 分类（ok/wrap-fwd/degen）
-  与面宽分流折行亲和与布局退化；双栏跟随
+  锁 [392]；组字选区恒系统单写者、零自研回写，
+  2026-12-31 整替锁 [476]；双栏跟随
   行键回落块 id、窗位未注册
-  重试、过渡门封顶、组字心跳节流重臂）：
+  重试、过渡门封顶）：
   触发三路（光标/键盘/落定）、
   目标线（键盘顶−揭示预留）、顶界、手动守卫
   四面（单列/flow/左右栏）同机制；键盘期
@@ -381,10 +373,10 @@ Web 落法（`icons.rs`）；iOS 图标单源为 `MomentIcons.swift`。
   区认独立单点，锁 [399]。落点投递认模型单点（F7：
   pending 换算/写选区/落会话/刷 typing/意图同步消费
   一序，宿主只供坐标换算与 typing 闭包）。组字认
-  ComposeSession 单源（F8：marked 末态/冻结高/折行
-  判据/心跳/影子账判据一账），正文/块面/标题/卡内/
-  原子/链接/查找字段同消费提交拍真往返重断言（标题
-  与字段面同 2148c517 机制）；系统 alert 内字段为系
+  系统行为（2026-12-31 整替）：正文/块面/标题/卡内/
+  原子/链接/查找字段选区恒系统单写者、零回写，组字
+  高认系统 sizeThatFits 逐拍自然增高，揭示只认系统
+  事件回调；只留空段钳制样式净化。系统 alert 内字段为系
   统承载无 marked 钩、属系统面边界不入覆盖。跟随链
   账按滚动面分键、标记锚回落必记触发行定责（F10）。
   面板锚认宿主相对坐标（F11）：三写者经单点存相对偏
