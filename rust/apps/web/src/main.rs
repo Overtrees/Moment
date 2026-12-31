@@ -6323,11 +6323,16 @@ fn DiagView(
     let summaries = diag::category_summaries(&all_today, cur_category);
     let today_lines = diag::filter_lines_category(
         &all_today, cur_category);
+    // 当天卡只呈摘要预览（末 8 行）：全文进
+    // 视窗页；卡面不整卡可点，滚动/选字手势
+    // 不被抢，打开认显式按钮。
     let today_text = if today_lines.is_empty() {
         i18n::t("diag.empty")
     } else {
-        today_lines.join("\n")
+        let start = today_lines.len().saturating_sub(8);
+        today_lines[start..].join("\n")
     };
+    let today_count = today_lines.len().to_string();
     let content_class = if closing {
         "page-content cq page-content-terminal page-slide-out"
     } else {
@@ -6466,21 +6471,27 @@ fn DiagView(
                     }
                 }
                 div { class: "page-gap" }
-                // 当天卡：绿字黑底既有形态，整卡可点进
-                // 视窗页（标题取打开时刻 + .log）。空态
-                // （过滤后无行）加 is-empty：空文居中。
+                // 当天卡摘要：绿字黑底末行预览 + 条数
+                // + 显式查看按钮；卡面可滚动选字、不
+                // 整卡可点抢手势。空态加 is-empty。
                 div {
                     class: if today_lines.is_empty() { "diag-body diag-today is-empty" } else { "diag-body diag-today" },
-                    role: "button",
-                    tabindex: "0",
-                    aria_label: "{i18n::t(\"diag.today\")}",
-                    onclick: move |_| {
-                        on_open_log.call(diag::LogViewReq {
-                            stamp: diag::now_stamp(),
-                            lines: diag::lines(),
-                        });
-                    },
                     "{today_text}"
+                }
+                div { class: "diag-today-foot",
+                    span { class: "diag-category-value",
+                        "{i18n::tf(\"diag.today_summary\", &[(\"count\", &today_count)])}"
+                    }
+                    button {
+                        class: "diag-open-btn",
+                        onclick: move |_| {
+                            on_open_log.call(diag::LogViewReq {
+                                stamp: diag::now_stamp(),
+                                lines: diag::lines(),
+                            });
+                        },
+                        "{i18n::t(\"diag.open_log\")}"
+                    }
                 }
                 }
                 div { class: "diag-side",
@@ -6543,13 +6554,30 @@ fn DiagLogPage(
     closing: bool,
     on_back: EventHandler<()>,
 ) -> Element {
-    let shown = diag::filter_lines_category(
-        &req.lines, diag::category_filter());
+    // 视窗页搜索/复制：搜索在分类过滤之上按
+    // 子串筛行（不分大小写），复制认当前显
+    // 示行；导出恒全量不受两者影响（页内明
+    // 说）。正文可滚动选字、不抢手势。
+    let mut query = use_signal(String::new);
+    let mut copied = use_signal(|| false);
+    let q = query.read().trim().to_lowercase();
+    let shown: Vec<String> = diag::filter_lines_category(
+        &req.lines, diag::category_filter())
+        .into_iter()
+        .filter(|line| {
+            q.is_empty() || line.to_lowercase().contains(&q)
+        })
+        .collect();
     let body = if shown.is_empty() {
-        i18n::t("diag.empty")
+        if q.is_empty() {
+            i18n::t("diag.empty")
+        } else {
+            i18n::t("diag.search_empty")
+        }
     } else {
         shown.join("\n")
     };
+    let copy_text = shown.join("\n");
     let title = format!("{}.log", req.stamp);
     let export_stamp = req.stamp.clone();
     let export_lines = req.lines.clone();
@@ -6577,6 +6605,48 @@ fn DiagLogPage(
                 }
             }
             div { class: "{content_class}",
+                div { class: "diag-toolbar",
+                    div { class: "guide-search diag-search",
+                        input {
+                            r#type: "search",
+                            placeholder: "{i18n::t(\"tool.diag_search\")}",
+                            aria_label: "{i18n::t(\"tool.diag_search\")}",
+                            value: "{query}",
+                            oninput: move |e| {
+                                query.set(e.value());
+                                copied.set(false);
+                            },
+                        }
+                    }
+                    button {
+                        class: "diag-open-btn",
+                        disabled: shown.is_empty(),
+                        onclick: move |_| {
+                            let text = copy_text.clone();
+                            spawn(async move {
+                                let js = format!(
+                                    "navigator.clipboard.writeText({}).then(()=>dioxus.send(true)).catch(()=>dioxus.send(false))",
+                                    serde_json::to_string(&text)
+                                        .unwrap_or_else(|_| "\"\"".to_string())
+                                );
+                                let mut eval = document::eval(&js);
+                                if let Ok(true) =
+                                    eval.recv::<bool>().await
+                                {
+                                    copied.set(true);
+                                }
+                            });
+                        },
+                        if *copied.read() {
+                            "{i18n::t(\"diag.copied\")}"
+                        } else {
+                            "{i18n::t(\"edit.copy\")}"
+                        }
+                    }
+                }
+                div { class: "diag-note diag-export-note",
+                    "{i18n::t(\"diag.export_full_note\")}"
+                }
                 div {
                     class: if shown.is_empty() { "diag-body diag-fill is-empty" } else { "diag-body diag-fill" },
                     "{body}"

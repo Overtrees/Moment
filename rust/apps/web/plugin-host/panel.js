@@ -109,6 +109,7 @@
       netQueryKeys: "查询参数：",
       storeEmpty: "暂无可用插件，点刷新重试。",
       installedEmpty: "暂无已安装插件，去商店安装。",
+      storeCatEmpty: "此分类暂无插件，商店其他分类仍有可用插件。", storeShowAll: "查看全部", goStore: "去商店", callsFailedEmpty: "暂无失败记录", grantedCeilingNote: "已授予指配对时勾选的上限，插件实际可用范围为其声明与上限的交集。",
       refresh: "刷新商店", otherInstall: "其他安装方式",
       queueTitle: "离线队列",
       queueEmpty: "队列为空",
@@ -189,6 +190,7 @@
       netQueryKeys: "查詢參數：",
       storeEmpty: "暫無可用外掛，點重新整理重試。",
       installedEmpty: "暫無已安裝外掛，去商店安裝。",
+      storeCatEmpty: "此分類暫無外掛，商店其他分類仍有可用外掛。", storeShowAll: "查看全部", goStore: "去商店", callsFailedEmpty: "暫無失敗記錄", grantedCeilingNote: "已授予指配對時勾選的上限，外掛實際可用範圍為其宣告與上限的交集。",
       refresh: "重新整理商店", otherInstall: "其他安裝方式",
       queueTitle: "離線佇列",
       queueEmpty: "佇列為空",
@@ -282,6 +284,7 @@
       netQueryKeys: "Query keys: ",
       storeEmpty: "No plugins available. Refresh to retry.",
       installedEmpty: "No plugins installed yet. Get some from the store.",
+      storeCatEmpty: "No plugins in this category. Other store categories still have plugins.", storeShowAll: "Show all", goStore: "Go to store", callsFailedEmpty: "No failed calls", grantedCeilingNote: "Granted means the ceiling chosen at pairing; a plugin can use only the overlap of its declarations and that ceiling.",
       refresh: "Refresh store",
       otherInstall: "Other ways to install",
       queueTitle: "Offline queue",
@@ -370,6 +373,7 @@
       netQueryKeys: "クエリキー：",
       storeEmpty: "利用可能なプラグインがありません。更新して再試行してください。",
       installedEmpty: "インストール済みプラグインがありません。ストアから入手してください。",
+      storeCatEmpty: "この分類にはプラグインがありません。他の分類には利用可能なプラグインがあります。", storeShowAll: "すべて表示", goStore: "ストアへ", callsFailedEmpty: "失敗した呼び出しはありません", grantedCeilingNote: "付与済みはペアリング時に選んだ上限を指し、プラグインが使えるのは宣言と上限の重なりだけです。",
       refresh: "ストアを更新",
       otherInstall: "その他のインストール方法",
       queueTitle: "オフラインキュー",
@@ -455,6 +459,7 @@
       netQueryKeys: "쿼리 키: ",
       storeEmpty: "사용 가능한 플러그인이 없습니다. 새로고침해 다시 시도하세요.",
       installedEmpty: "설치된 플러그인이 없습니다. 스토어에서 설치하세요.",
+      storeCatEmpty: "이 분류에는 플러그인이 없습니다. 다른 분류에는 사용 가능한 플러그인이 있습니다.", storeShowAll: "전체 보기", goStore: "스토어로 가기", callsFailedEmpty: "실패한 호출 없음", grantedCeilingNote: "부여됨은 페어링 때 선택한 상한을 뜻하며, 플러그인은 선언과 상한이 겹치는 범위만 사용할 수 있습니다.",
       refresh: "스토어 새로고침",
       otherInstall: "다른 설치 방법",
       queueTitle: "오프라인 대기열",
@@ -1221,32 +1226,37 @@
           granted: !!grants.ui,
           tools: m.uiDrive.map((u) => lt(
             "bridge.plugin_uidrive_" + u, u)) });
+      // 声明行警告分级：联网/分享/附件为高
+      // 敏感警告档，配置/命令/触发/AI 为普
+      // 通声明档，详情页不整片警告色误导。
       const lines = [];
+      const declLine = (text, warn) =>
+        lines.push({ text, warn: !!warn });
       if ((m.net || []).length) {
         // net 声明逐条目明示 host/方法/用途
         // （安装确认面，NET.md §2）；授权勾选
         // 归详情 net 段，本面只呈现不代勾。
         for (const e of m.net)
-          lines.push(t.network + e.host + " "
+          declLine(t.network + e.host + " "
             + (e.methods || []).join("/")
             + " " + (e.paths || []).join(" ")
-            + "。" + t.netPurpose + e.purpose);
-        lines.push(t.netNote);
+            + "。" + t.netPurpose + e.purpose, true);
+        declLine(t.netNote, true);
       } else if ((m.network || []).length)
-        lines.push(t.network + m.network.join(", ")
-          + "。" + t.networkNote);
+        declLine(t.network + m.network.join(", ")
+          + "。" + t.networkNote, true);
       // config 声明明示标签与必填（安装确认
       // 面，secret 只列标签不显值）。
       if (!hideConfig && (m.config || []).length)
-        lines.push(t.config + "："
+        declLine(t.config + "："
           + m.config.map((f) => f.label
             + (f.required
               ? "（" + t.configRequired + "）"
               : "")).join("、"));
       if ((m.share || []).length)
-        lines.push(t.sharePerm);
+        declLine(t.sharePerm, true);
       if (m.attachments === true)
-        lines.push(t.attPerm);
+        declLine(t.attPerm, true);
       // 命令位声明明示（PHASE3 §2）：标题+
       // 位，授权默认关须详情页勾选，安装
       // 确认不代勾。
@@ -1257,7 +1267,7 @@
             .declaredCommands(m)
         : ((m.contributes || {}).commands || []);
       for (const c of cmdDecl)
-        lines.push(ct.title + "：" + c.title
+        declLine(ct.title + "：" + c.title
           + "（" + (c.placements || [])
               .join("/") + "）");
       // 触发声明明示（PHASE3 §2）：种类+时形
@@ -1266,7 +1276,7 @@
       const tt = TRG_STR[opts.lang]
         || TRG_STR["zh-CN"];
       for (const trg of m.triggers || [])
-        lines.push(tt.title + "：" + trg.id
+        declLine(tt.title + "：" + trg.id
           + "（" + (tt[trg.kind] || trg.kind)
           + (trg.dailyAt ? " " + trg.dailyAt : "")
           + (trg.everyMinutes
@@ -1282,7 +1292,7 @@
         const modeLabel = (mode) =>
           mode === "on-device" ? at.onDevice
             : mode === "byok" ? at.byok : at.mcp;
-        lines.push(at.title + "："
+        declLine(at.title + "："
           + m.ai.modes.map(modeLabel).join("、")
           + (m.ai.host
             ? "，" + at.target + " " + m.ai.host
@@ -1305,7 +1315,7 @@
         + g.tools.join("、")
         + (g.granted ? ""
           : "（" + t.notGranted + "）"))
-        .concat(parts.decl);
+        .concat(parts.decl.map((d) => d.text));
     }
     // 运行模式审计判据（同 iOS
     // needsManualRun）：声明工具无写层、
@@ -2555,6 +2565,10 @@
       const permCard = card(
         `<div style="font-weight:700;font-size:15px">`
         + `${esc(t.declaredPerms)}</div>`
+        + `<div data-role="granted-ceiling-note" `
+        + `style="opacity:.65;font-size:12px;`
+        + `margin-top:4px">`
+        + `${esc(t.grantedCeilingNote)}</div>`
         + parts.groups.map((g, i) =>
           `<div style="padding:8px 0;`
           + (i ? `border-top:.5px solid `
@@ -2579,10 +2593,13 @@
           + `${esc(g.tools.join(" · "))}</div></div>`
         ).join("")
         + parts.decl.map((line) =>
-          `<div style="padding:8px 0;border-top:.5px `
-          + `solid var(--border-color);`
-          + `color:var(--color-warning);font-size:12px">`
-          + `${esc(line)}</div>`).join(""));
+          `<div data-decl-warn="${line.warn ? 1 : 0}" `
+          + `style="padding:8px 0;border-top:.5px `
+          + `solid var(--border-color);font-size:12px;`
+          + (line.warn
+            ? `color:var(--color-warning)">`
+            : `opacity:.75">`)
+          + `${esc(line.text)}</div>`).join(""));
       // 启用+配置合并卡：只读件卡内绿字
       // 生效状态；配置表单内嵌同卡。
       const configHtml = installedId
@@ -3507,7 +3524,15 @@
         }).join("") + `</div>`
         : card(`<div data-role="installed-empty"
             style="padding:16px 0;opacity:.7">
-            ${esc(t.installedEmpty)}</div>`));
+            ${esc(t.installedEmpty)}</div>`
+            + `<button data-act="go-store">`
+            + `${esc(t.goStore)}</button>`));
+      const goStoreBtn = colEl.querySelector(
+        "[data-act=go-store]");
+      if (goStoreBtn) goStoreBtn.onclick = () => {
+        pluginPage = "store";
+        renderPlugins();
+      };
       wireInstalledControls(colEl, renderInstalled);
     }
     // 已安装控件接线单点：列表页与详情整页
@@ -4107,19 +4132,14 @@
         : `<button data-install="${esc(id)}"
              data-safety="moment.safety.install">
              ${esc(t.install)}</button>`;
+      // 头部去重：名只在页眉标题、描述与版本
+      // 作者只在 detailHtml 头部整合卡，页首
+      // 卡只留启停/更新/安装动作不复述。
       bodyEl.innerHTML =
         `<div class="mn-cap-in" data-role="detail-page">`
-        + card(`<div style="font-weight:700;
-            font-size:17px">${esc(name)}</div>`
-          + (desc ? `<div style="font-size:13px;
-              opacity:.75;margin-top:4px">
-              ${esc(desc)}</div>` : "")
-          + `<div style="font-size:12px;opacity:.6;
-              margin-top:4px">${esc(m.version || "")}
-              · ${esc(m.author || "")}</div>`
-          + `<div style="margin-top:10px;display:flex;
-              gap:8px;flex-wrap:wrap;
-              align-items:center">${headActions}</div>`)
+        + card(`<div data-role="detail-head-actions" `
+          + `style="display:flex;gap:8px;flex-wrap:wrap;`
+          + `align-items:center">${headActions}</div>`)
         + detailHtml(m, desc, rec ? id : null)
         + `</div>`;
       wireNav(bodyEl);
@@ -4679,9 +4699,15 @@
                 ${esc(t.detail)}</button>`),
               "", { last: true }));
           }).join("") + `</div>`
-            : card(`<div data-role="store-empty"
-              style="padding:16px 0;opacity:.7">
-              ${esc(t.storeEmpty)}</div>`))
+            : entries.length
+              ? card(`<div data-role="store-cat-empty"
+                  style="padding:16px 0;opacity:.7">
+                  ${esc(t.storeCatEmpty)}</div>`
+                  + `<button data-act="store-show-all">`
+                  + `${esc(t.storeShowAll)}</button>`)
+              : card(`<div data-role="store-empty"
+                  style="padding:16px 0;opacity:.7">
+                  ${esc(t.storeEmpty)}</div>`))
         + other;
       const otherCard = listEl.querySelector(
         "[data-role=other-install-card]");
@@ -4709,6 +4735,13 @@
           detailId = null;
           renderStore();
         });
+      const showAllBtn = listEl.querySelector(
+        "[data-act=store-show-all]");
+      if (showAllBtn) showAllBtn.onclick = () => {
+        category = "all";
+        categoryOpen = false;
+        renderStore();
+      };
       listEl.querySelectorAll("[data-detail]")
         .forEach((el) => el.onclick = () => {
           detailId = el.dataset.detail;
@@ -4955,7 +4988,11 @@
           + (!calls.length
             ? `<div data-role="calls-empty" style="opacity:.7;
                 padding:8px 0">${esc(t.callsEmpty)}</div>`
-            : shown.map(callRow).join("")
+            : advFailedOnly && !failed.length
+              ? `<div data-role="calls-failed-empty" `
+                + `style="opacity:.7;padding:8px 0">`
+                + `${esc(t.callsFailedEmpty)}</div>`
+              : shown.map(callRow).join("")
               + (base.length > 3
                 ? `<button type="button"
                       data-act="calls-expand"

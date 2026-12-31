@@ -457,7 +457,7 @@
 .export-go { display: block; width: calc(100% - 18px); margin: 12px 9px 6px; min-height: 44px; border: none; border-radius: var(--radius-14); background: var(--color-accent); color: #fff; font-size: var(--font-14); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; transition: all 0.18s ease; }
 .export-go:active { transform: scale(0.975); }
 /* 诊断页（日志 UI 按用户指示保持原样） */
-.diag-body { background: #111; color: #7cfc9a; border-radius: var(--radius-28); padding: 12px; font-family: var(--font-family-mono); font-size: 11px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.diag-body { user-select: text; -webkit-user-select: text; touch-action: pan-y; background: #111; color: #7cfc9a; border-radius: var(--radius-28); padding: 12px; font-family: var(--font-family-mono); font-size: 11px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .diag-body::-webkit-scrollbar { display: none; }
 /* 诊断页改版（2026-11-25，用户定案）：旧三钮操作区
    随按钮退役整块删除。根层底色/高
@@ -498,8 +498,13 @@
    .diag-today-head 同值同口径、遵样式立规
    （不用内联样式）。 */
 .section-head-tight { padding-top: 4px; }
-.diag-today { cursor: pointer; transition: transform var(--motion-fade) ease; }
-.diag-today:active { transform: scale(0.975); }
+.diag-today { cursor: auto; }
+.diag-today-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; }
+.diag-open-btn { flex: none; padding: 8px 16px; border-radius: var(--radius-999); border: 0.5px solid var(--glass-content-border); background: var(--glass-content-bg); color: var(--color-accent-fg); font-family: inherit; font-size: var(--font-14); cursor: pointer; touch-action: manipulation; }
+.diag-open-btn[disabled] { color: var(--text-secondary); cursor: default; }
+.diag-toolbar { display: flex; align-items: center; gap: 12px; }
+.diag-search { flex: 1; min-width: 0; }
+.diag-export-note { padding: 0 4px 10px; }
 /* 历史归档日期卡片纵列（feat_diag_archive_date_
    cards，用户 2026-11-29 改判，取代胶囊流——原
    胶囊三规则已随唯一消费面退役删除、零残留）：
