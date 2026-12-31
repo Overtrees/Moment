@@ -184,7 +184,8 @@ checks = {
   "action_bar_row": all(x in detail for x in (
       'case "actionBar":', "HStack(spacing: 16)",
       "* 0.7", "* 0.3", "Capsule().stroke(",
-      "bridge.plugin_auto_effective"))
+      "? .leading : .center"))
+      and "bridge.plugin_auto_effective" not in detail
       and 'case "run":' not in detail
       and 'case "uninstall":' not in detail,
   "row_badges_table":

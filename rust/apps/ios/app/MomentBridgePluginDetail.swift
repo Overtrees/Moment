@@ -790,10 +790,10 @@ extension BridgePluginSectionView {
         case "advanced":
             detailAdvanced(item)
         case "actionBar":
-            // 底部动作栏（2026-12-28 定版）：
-            // 运行占 7、卸载描边胶囊占 3 同行
-            // 间距 16；只读件无运行钮，左侧
-            // 生效绿字、卸载右置同槽。
+            // 底部动作栏：运行占 7、卸载描边
+            // 胶囊占 3 同行间距 16；安装即生效
+            // 无运行钮时不留多余文本，卸载同宽
+            // 居中（2026-12-31 真机判读）。
             GeometryReader { geo in
                 HStack(spacing: 16) {
                     if item.package.needsManualRun {
@@ -806,18 +806,6 @@ extension BridgePluginSectionView {
                         ) { run(item) }
                         .frame(width:
                             (geo.size.width - 16) * 0.7)
-                    } else {
-                        Text(Lang.t(ui.runningId == id
-                            ? "bridge.plugin_running"
-                            : "bridge.plugin_auto_effective"))
-                            .font(FontFactory.font(
-                                size: f13,
-                                weight: .regular))
-                            .foregroundStyle(T.success)
-                            .frame(width:
-                                (geo.size.width - 16)
-                                    * 0.7,
-                                   alignment: .leading)
                     }
                     Button(role: .destructive) {
                         ui.confirmUninstallId = id
@@ -838,6 +826,10 @@ extension BridgePluginSectionView {
                     .frame(width:
                         (geo.size.width - 16) * 0.3)
                 }
+                .frame(maxWidth: .infinity,
+                       alignment: item.package
+                           .needsManualRun
+                           ? .leading : .center)
             }
             .frame(height: 48)
             .confirmationDialog(

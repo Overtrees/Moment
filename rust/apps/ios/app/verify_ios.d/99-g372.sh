@@ -220,11 +220,13 @@ checks = {
           "MomentBridgePluginStoreFilter.swift").read()
       and "needsManualRun" in open(
           "MomentBridgePluginDetail.swift").read()
-      and "plugin_auto_effective" in open(
+      and "plugin_auto_effective" not in open(
           "MomentBridgePluginDetail.swift").read()
+      and "autoEffective" not in panel
+      and "justify-content:center" in panel
       and "function needsManualRun" in panel
       and "maybeAutoRun" in panel
-      and all(p.get(
+      and all(not p.get(
           "bridge.plugin_auto_effective")
           for p in packs.values()),
   "run_mode_mutation_red":

@@ -189,7 +189,6 @@
   "bridge.plugin_signed": "署名済み",
   "bridge.plugin_unsigned": "未署名",
   "bridge.plugin_run": "実行",
-  "bridge.plugin_auto_effective": "インストールで有効化され、結果は自動更新されます",
   "bridge.plugin_detail_title": "プラグイン詳細",
   "bridge.plugin_manual_run": "手動実行",
   "bridge.plugin_auto_chip": "インストールで有効",

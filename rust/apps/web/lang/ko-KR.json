@@ -189,7 +189,6 @@
   "bridge.plugin_signed": "서명됨",
   "bridge.plugin_unsigned": "서명 없음",
   "bridge.plugin_run": "실행",
-  "bridge.plugin_auto_effective": "설치 즉시 적용되며 결과가 자동 업데이트됩니다",
   "bridge.plugin_detail_title": "플러그인 세부 정보",
   "bridge.plugin_manual_run": "수동 실행",
   "bridge.plugin_auto_chip": "설치 즉시 적용",

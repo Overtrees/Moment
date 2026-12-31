@@ -189,7 +189,6 @@
   "bridge.plugin_signed": "Signed",
   "bridge.plugin_unsigned": "Unsigned",
   "bridge.plugin_run": "Run",
-  "bridge.plugin_auto_effective": "Active on install; results update automatically",
   "bridge.plugin_detail_title": "Plugin details",
   "bridge.plugin_manual_run": "Runs manually",
   "bridge.plugin_auto_chip": "Active on install",

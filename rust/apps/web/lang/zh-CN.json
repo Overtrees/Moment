@@ -189,7 +189,6 @@
   "bridge.plugin_signed": "已签名",
   "bridge.plugin_unsigned": "未签名",
   "bridge.plugin_run": "运行",
-  "bridge.plugin_auto_effective": "安装即生效，结果自动更新",
   "bridge.plugin_detail_title": "插件详情",
   "bridge.plugin_manual_run": "需手动运行",
   "bridge.plugin_auto_chip": "安装即生效",

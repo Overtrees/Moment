@@ -55,7 +55,7 @@
     "create", "connector"];
   const STR = {
     "zh-CN": { title: "Moment 扩展", store: "插件商店",
-      installed: "已安装", install: "安装", run: "运行", autoEffective: "安装即生效，结果自动更新",
+      installed: "已安装", install: "安装", run: "运行",
       remove: "卸载", close: "关闭", empty: "暂无",
       grants: "授权", read: "查看", write: "修改",
       ops: "维护", loading: "加载中…", failed: "失败",
@@ -135,7 +135,7 @@
       firstCall: "最近：{source} · {tool} · {result}",
       runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", shareMode: "系统分享", sharePerm: "系统分享（由你选择去向）", attPerm: "附件读写（锁定笔记不可读）", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起",  config: "插件配置", configSave: "保存配置", configSaved: "配置已保存", configClear: "清除", configSet: "已设置", configUnset: "未设置", configRequired: "必填", configSecretNote: "密钥只存本机并加密保存，永不同步；同源脚本理论上可读取，请只安装可信插件。插件脚本看不到密钥明文。", configMissing: "必填配置未填写，请先在插件详情中补填。", configInvalid: "配置值不合规，未保存。", },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
-      installed: "已安裝", install: "安裝", run: "執行", autoEffective: "安裝即生效，結果自動更新",
+      installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
       grants: "授權", read: "查看", write: "修改",
       ops: "維護", loading: "載入中…", failed: "失敗",
@@ -216,7 +216,7 @@
       runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", shareMode: "系統分享", sharePerm: "系統分享（由你選擇去向）", attPerm: "附件讀寫（鎖定筆記不可讀）", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起",  config: "外掛設定", configSave: "儲存設定", configSaved: "設定已儲存", configClear: "清除", configSet: "已設定", configUnset: "未設定", configRequired: "必填", configSecretNote: "密鑰只存本機並加密保存，永不同步；同源腳本理論上可讀取，請只安裝可信外掛。外掛腳本看不到密鑰明文。", configMissing: "必填設定未填寫，請先在外掛詳情中補填。", configInvalid: "設定值不合規，未儲存。", },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
-      install: "Install", run: "Run", autoEffective: "Active on install; results update automatically", remove: "Remove",
+      install: "Install", run: "Run", remove: "Remove",
       close: "Close", empty: "None", grants: "Permissions",
       read: "View", write: "Modify", ops: "Maintain",
       loading: "Loading…", failed: "Failed",
@@ -311,7 +311,7 @@
       runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", shareMode: "System share", sharePerm: "System share (you pick the destination)", attPerm: "Attachment read/write (locked notes unreadable)", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less",  config: "Plugin settings", configSave: "Save settings", configSaved: "Settings saved", configClear: "Clear", configSet: "Set", configUnset: "Not set", configRequired: "Required", configSecretNote: "Secrets are encrypted on this device and never sync. Same-origin scripts could theoretically read them, so only install plugins you trust. Plugin scripts never see secret values.", configMissing: "Required settings are missing. Fill them in the plugin details first.", configInvalid: "Invalid setting value; not saved.", },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
-      run: "実行", autoEffective: "インストールで有効化され、結果は自動更新されます", remove: "削除", close: "閉じる",
+      run: "実行", remove: "削除", close: "閉じる",
       empty: "なし", grants: "権限", read: "表示",
       write: "変更", ops: "保守", loading: "読み込み中…",
       failed: "失敗",
@@ -398,7 +398,7 @@
       firstCall: "最新：{source} · {tool} · {result}",
       runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", shareMode: "システム共有", sharePerm: "システム共有（送信先はあなたが選択）", attPerm: "添付ファイルの読み書き（ロック中のノートは不可）", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる",  config: "プラグイン設定", configSave: "設定を保存", configSaved: "設定を保存しました", configClear: "消去", configSet: "設定済み", configUnset: "未設定", configRequired: "必須", configSecretNote: "シークレットはこの端末に暗号化保存され同期されません。同一オリジンのスクリプトからは理論上読めるため、信頼できるプラグインのみ入れてください。プラグインスクリプトは値を参照できません。", configMissing: "必須設定が未入力です。プラグイン詳細で入力してください。", configInvalid: "設定値が不正なため保存しませんでした。", },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
-      installed: "설치됨", install: "설치", run: "실행", autoEffective: "설치 즉시 적용되며 결과가 자동 업데이트됩니다",
+      installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
       grants: "권한", read: "보기", write: "수정",
       ops: "유지", loading: "로딩 중…", failed: "실패",
@@ -2589,14 +2589,16 @@
         ? configFormHtml(m) : "";
       const enableCard = installedId
         && configHtml ? card(configHtml) : "";
-      // 底部动作栏（2026-12-28 定版）：
-      // 运行 flex 7、卸载描边胶囊 flex 3
-      // 同行间距 16；只读件左侧生效绿字、
-      // 卸载右置同槽。卸载认既有 data-remove
-      // 接线+确认面。
+      // 底部动作栏：运行 flex 7、卸载描边
+      // 胶囊 flex 3 同行间距 16；安装即生效
+      // 无运行钮时不留多余文本，卸载同宽
+      // 居中（2026-12-31 真机判读）。卸载认
+      // 既有 data-remove 接线+确认面。
       const actionBar = installedId
         ? `<div style="display:flex;gap:16px;`
-          + `align-items:center">`
+          + `align-items:center`
+          + (manual ? `` : `;justify-content:center`)
+          + `">`
           + (manual
             ? `<button data-run="${esc(installedId)}" `
               + (plugins[installedId]
@@ -2606,12 +2608,11 @@
               + `background:var(--color-switch-on);`
               + `color:#fff;border:0;border-radius:999px;`
               + `font-weight:700">${esc(t.run)}</button>`
-            : `<div style="flex:7;`
-              + `color:var(--color-success)">`
-              + `${esc(t.autoEffective)}</div>`)
+            : ``)
           + `<button data-remove="${esc(installedId)}" `
           + `data-safety="moment.safety.install" `
-          + `style="flex:3;padding:12px;`
+          + `style="flex:${manual
+              ? "3" : "0 0 calc((100% - 16px) * 0.3)"};padding:12px;`
           + `background:var(--card-bg);`
           + `color:var(--color-danger-fg);`
           + `border:1px solid var(--color-danger-fg);`
