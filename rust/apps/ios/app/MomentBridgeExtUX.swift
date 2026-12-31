@@ -224,7 +224,7 @@ struct BridgeQueueDetailView: View {
                 .foregroundStyle(T.textMain)
             if let q = bridge.queueStatus,
                q.pending + q.done + q.failed
-                   + q.expired > 0 {
+                   + q.expired + q.dead > 0 {
                 row("bridge.queue_pending", q.pending,
                     T.textMain)
                 row("bridge.queue_done", q.done,
@@ -234,6 +234,9 @@ struct BridgeQueueDetailView: View {
                                  : T.textSecondary)
                 row("bridge.queue_expired", q.expired,
                     T.textSecondary)
+                row("bridge.queue_dead", q.dead,
+                    q.dead > 0 ? T.warning
+                               : T.textSecondary)
             } else {
                 Text(Lang.t("bridge.queue_empty"))
                     .font(FontFactory.font(

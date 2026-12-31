@@ -285,7 +285,7 @@ final class BridgeCoordinator: ObservableObject {
     /// 帧真源，扩展页呈现；nil=本会话未收到）。
     @Published var queueStatus:
         (pending: Int, done: Int, failed: Int,
-         expired: Int)?
+         expired: Int, dead: Int)?
     /// 队列计数截至时刻（新鲜度三件套）。
     @Published var queueStatusAt: Date?
     /// 状态迁移时刻 + 最近 pong（相对时间呈现）。
@@ -973,7 +973,8 @@ final class BridgeCoordinator: ObservableObject {
                 (obj[k] as? NSNumber)?.intValue ?? 0
             }
             queueStatus = (n("pending"), n("done"),
-                           n("failed"), n("expired"))
+                           n("failed"), n("expired"),
+                           n("dead"))
             queueStatusAt = Date()
             DiagLog.shared.log(.info,
                 "BRIDGE queue status pending="

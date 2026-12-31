@@ -119,6 +119,7 @@
       queueNote: "Web 端在页面打开或回到前台时按顺序执行排队指令；关闭标签页后暂停，重新打开自动继续。过期指令自动失效不补跑。",
       queuePending: "待执行", queueDone: "已完成",
       queueFailed: "失败", queueExpired: "已过期",
+      queueDead: "已失效",
       recentCalls: "最近调用",
       callsEmpty: "暂无调用，运行插件或配对后这里会显示结果。",
       callOk: "成功", callFailed: "未完成",
@@ -131,7 +132,7 @@
       notifyAsk: "请求通知授权",
       pluginsUpdateBadge: "可更新 {updates}",
       recordsDiag: "记录与诊断",
-      advSummaryQueue: "队列 {pending} 待执行 · {failed} 失败",
+      advSummaryQueue: "队列 {pending} 待执行 · {done} 已完成 · {failed} 失败 · {expired} 已过期 · {dead} 已失效",
       queueHint: "回前台自动执行 · 点看明细",
       queueDetail: "队列明细", failedRecords: "失败记录",
       callDetail: "调用详情", callsShowAll: "全部 {count} 条",
@@ -203,6 +204,7 @@
       queueNote: "Web 端在頁面開啟或回到前景時依序執行排隊指令；關閉分頁後暫停，重新開啟自動繼續。過期指令自動失效不補跑。",
       queuePending: "待執行", queueDone: "已完成",
       queueFailed: "失敗", queueExpired: "已過期",
+      queueDead: "已失效",
       recentCalls: "最近呼叫",
       callsEmpty: "暫無呼叫，執行外掛或配對後這裡會顯示結果。",
       callOk: "成功", callFailed: "未完成",
@@ -215,7 +217,7 @@
       notifyAsk: "請求通知授權",
       pluginsUpdateBadge: "可更新 {updates}",
       recordsDiag: "記錄與診斷",
-      advSummaryQueue: "佇列 {pending} 待執行 · {failed} 失敗",
+      advSummaryQueue: "佇列 {pending} 待執行 · {done} 已完成 · {failed} 失敗 · {expired} 已過期 · {dead} 已失效",
       queueHint: "回前景自動執行 · 點看明細",
       queueDetail: "佇列明細", failedRecords: "失敗記錄",
       callDetail: "呼叫詳情", callsShowAll: "全部 {count} 條",
@@ -301,6 +303,7 @@
       queueNote: "On Web, queued commands run in order while the page is open or returns to the foreground; closing the tab pauses them and reopening resumes. Expired commands are dropped, not replayed.",
       queuePending: "Pending", queueDone: "Done",
       queueFailed: "Failed", queueExpired: "Expired",
+      queueDead: "Dead",
       recentCalls: "Recent calls",
       callsEmpty: "No calls yet. Run a plugin or pair an assistant and results will appear here.",
       callOk: "Succeeded", callFailed: "Not completed",
@@ -313,7 +316,7 @@
       notifyAsk: "Request notification permission",
       pluginsUpdateBadge: "{updates} to update",
       recordsDiag: "Records & diagnostics",
-      advSummaryQueue: "Queue {pending} pending · {failed} failed",
+      advSummaryQueue: "Queue {pending} pending · {done} done · {failed} failed · {expired} expired · {dead} dead",
       queueHint: "Runs when you return · Tap for details",
       queueDetail: "Queue details", failedRecords: "Failed calls",
       callDetail: "Call details", callsShowAll: "All {count}",
@@ -393,6 +396,7 @@
       queueNote: "Web ではページを開いている間、または前面に戻ったときにキュー指令を順に実行します。タブを閉じると一時停止し、再度開くと再開します。期限切れは破棄され再実行されません。",
       queuePending: "待機中", queueDone: "完了",
       queueFailed: "失敗", queueExpired: "期限切れ",
+      queueDead: "失効",
       recentCalls: "最近の呼び出し",
       callsEmpty: "呼び出しはまだありません。プラグイン実行やペアリング後に結果が表示されます。",
       callOk: "成功", callFailed: "未完了",
@@ -405,7 +409,7 @@
       notifyAsk: "通知許可をリクエスト",
       pluginsUpdateBadge: "更新 {updates}",
       recordsDiag: "記録と診断",
-      advSummaryQueue: "キュー待機 {pending} · 失敗 {failed}",
+      advSummaryQueue: "キュー待機 {pending} · 完了 {done} · 失敗 {failed} · 期限切れ {expired} · 失効 {dead}",
       queueHint: "復帰時に自動実行 · タップで詳細",
       queueDetail: "キュー詳細", failedRecords: "失敗した呼び出し",
       callDetail: "呼び出し詳細", callsShowAll: "全{count}件",
@@ -482,6 +486,7 @@
       queueNote: "Web에서는 페이지가 열려 있거나 전경으로 돌아올 때 대기 명령을 순서대로 실행합니다. 탭을 닫으면 일시 중지되고 다시 열면 재개됩니다. 만료된 명령은 버려지며 다시 실행되지 않습니다.",
       queuePending: "대기 중", queueDone: "완료",
       queueFailed: "실패", queueExpired: "만료됨",
+      queueDead: "폐기됨",
       recentCalls: "최근 호출",
       callsEmpty: "아직 호출이 없습니다. 플러그인을 실행하거나 페어링하면 결과가 표시됩니다.",
       callOk: "성공", callFailed: "완료되지 않음",
@@ -494,7 +499,7 @@
       notifyAsk: "알림 권한 요청",
       pluginsUpdateBadge: "업데이트 {updates}",
       recordsDiag: "기록 및 진단",
-      advSummaryQueue: "대기열 {pending} 대기 · {failed} 실패",
+      advSummaryQueue: "대기열 {pending} 대기 · {done} 완료 · {failed} 실패 · {expired} 만료됨 · {dead} 폐기됨",
       queueHint: "복귀 시 자동 실행 · 눌러서 상세 보기",
       queueDetail: "대기열 상세", failedRecords: "실패한 호출",
       callDetail: "호출 상세", callsShowAll: "전체 {count}개",
@@ -3472,7 +3477,7 @@
     function queueCounts() {
       const local = load(LS_QUEUE, []);
       const counts = { pending: 0, done: 0,
-        failed: 0, expired: 0 };
+        failed: 0, expired: 0, dead: 0 };
       // 队列活动最新时刻：本地条目认
       // enqueuedAt/executedAt/startedAt 最大值，
       // 中继计数认 queue_status 到达 atMs；
@@ -3505,7 +3510,8 @@
     function backgroundStatus() {
       const { counts, queueTs } = queueCounts();
       const total = counts.pending + counts.done
-        + counts.failed + counts.expired;
+        + counts.failed + counts.expired
+        + counts.dead;
       const queue = total > 0 ? {
         ts: queueTs,
         text: tf(lt("bridge.queue_status",
@@ -5351,10 +5357,21 @@
       const shown = advCallsExpanded
         ? base : base.slice(0, 3);
       const total = counts.pending + counts.done
-        + counts.failed + counts.expired;
+        + counts.failed + counts.expired
+        + counts.dead;
       const statusLabel = { pending: t.queuePending,
         done: t.queueDone, failed: t.queueFailed,
-        expired: t.queueExpired };
+        expired: t.queueExpired, dead: t.queueDead };
+      // 条目按调用状态序显示（与计数行同序
+      // pending→done→failed→expired→dead），
+      // 同状态内入队时刻倒序。
+      const statusRank = { pending: 0, done: 1,
+        failed: 2, expired: 3, dead: 4 };
+      const sortedLocal = local.slice().sort((a, b) =>
+        ((statusRank[a.status] ?? 5)
+          - (statusRank[b.status] ?? 5))
+        || ((b.enqueuedAt || 0)
+          - (a.enqueuedAt || 0)));
       const queueLine = total > 0
         ? tf(lt("bridge.adv_queue_line",
             t.advSummaryQueue), counts)
@@ -5378,9 +5395,11 @@
                   t.queueFailed, counts.failed)
               + countRow("bridge.queue_expired",
                   t.queueExpired, counts.expired)
+              + countRow("bridge.queue_dead",
+                  t.queueDead, counts.dead)
             : `<div data-role="queue-empty" style="opacity:.7;
                 padding:8px 0">${esc(t.queueEmpty)}</div>`)
-          + local.slice().reverse().map((e) =>
+          + sortedLocal.map((e) =>
             `<div style="font-size:13px;padding:6px 0;
                 border-bottom:.5px solid var(--border-color)">
               ${esc(toolLabel(e.tool || ""))}
