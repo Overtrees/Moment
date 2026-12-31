@@ -157,12 +157,7 @@ struct CardBlockView: View {
         .background(T.contentBg)
         .overlay(alignment: .topLeading) {
             if tokens.source == "badge" {
-                sourceRow
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(.black.opacity(0.45),
-                                in: Capsule())
-                    .foregroundStyle(T.onAccent)
+                sourceBadge
                     .padding(8)
             }
         }
@@ -315,6 +310,39 @@ struct CardBlockView: View {
         case "video": return Icons.playRectangle
         default: return Icons.link
         }
+    }
+
+    /// 来源角标胶囊（2026-12-31 真机判读根治）：
+    /// 宽度随来源文本自适应（旧形态复用带
+    /// Spacer 的 sourceRow 撑满全宽成条）；前景
+    /// 恒白不认次级色（旧形态内层 textSecondary
+    /// 覆盖外层 onAccent、压亮封面不可读）；底
+    /// 衬深玻璃 0.55+白描边+投影，亮/暗封面
+    /// 与深浅主题下对比恒定。Web editor.css 与
+    /// 导出 CSS 同值。
+    private var sourceBadge: some View {
+        HStack(spacing: 5) {
+            Image(systemName: sourceIcon)
+                .font(FontFactory.font(size: f12,
+                                       weight: .semibold))
+            Circle()
+                .fill(.white.opacity(0.6))
+                .frame(width: 3, height: 3)
+            Text(sourceText)
+                .font(FontFactory.font(size: f11,
+                                       weight: .semibold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(.black.opacity(0.55),
+                    in: Capsule())
+        .overlay(Capsule().strokeBorder(
+            .white.opacity(0.18), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.18),
+                radius: 5, y: 2)
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var sourceRow: some View {

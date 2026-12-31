@@ -721,13 +721,20 @@ struct CardStylePreviewCard: View {
                         .font(FontFactory.font(
                             size: 11,
                             weight: .bold))
-                        .foregroundStyle(T.onAccent)
+                        .foregroundStyle(.white)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(
                             Color.black
-                                .opacity(0.45),
+                                .opacity(0.55),
                             in: Capsule())
+                        .overlay(Capsule()
+                            .strokeBorder(
+                                .white.opacity(0.18),
+                                lineWidth: 0.5))
+                        .shadow(color: .black
+                                    .opacity(0.18),
+                                radius: 5, y: 2)
                         .padding(small ? 6 : 8)
                         .frame(maxWidth: .infinity,
                                maxHeight: .infinity,
