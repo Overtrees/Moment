@@ -11539,6 +11539,128 @@ print("✓ §174 快照体积门首篇同门/估算+实量双门/MD门/决策行
 PYEOF174
 [ $? -ne 0 ] && FAIL=1
 
+echo "§175 Web设置审计批一（备份进度+防重复/扩展toast统一/危险恒红分级/自研确认弹窗替原生confirm七处/换钥明示/卸载清范围/诊断自动删除报份数/备份底表Esc点外）"
+python3 - <<'PYEOF175'
+import json, pathlib, re, sys
+W = pathlib.Path("rust/apps/web")
+def read(p): return (W / p).read_text(encoding="utf-8")
+src = {
+ "settings": read("src/settings.rs"),
+ "panel": read("plugin-host/panel.js"),
+ "host": read("plugin-host/host.js"),
+ "main": read("src/main.rs"),
+ "diag": read("src/diag.rs"),
+ "admin": read("src/note_lock_admin.rs"),
+ "gate": read("src/note_lock_gate.rs"),
+ "base": read("styles/base.css"),
+ "panels": read("styles/panels.css"),
+}
+langs = {c: json.loads(read(f"lang/{c}.json"))
+         for c in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR")}
+def audit(s, lg):
+    f = []
+    st, pa = s["settings"], s["panel"]
+    # 备份四路进度（校验×2/导出/替换/合并/MD）+忙碌禁用+关表单点
+    if st.count("toast.show_progress(") < 6:
+        f.append("备份show_progress调用不足六处")
+    for k in ("status.import_validating", "export.exporting",
+              "status.importing", "status.md_importing"):
+        if k not in st: f.append("备份进度键缺失 " + k)
+    if st.count("disabled: backup_busy") < 5:
+        f.append("备份忙碌禁用面不足")
+    if st.count("close_backup_modal(") < 4:
+        f.append("备份关表单点调用不足（取消/Esc/点外）")
+    if "Key::Escape" not in st or "stop_propagation" not in st:
+        f.append("备份底表Esc/点外关闭缺失")
+    if 'm == "import" && plan_snap.is_none()' not in st \
+            or "backup-btn danger-solid" not in st:
+        f.append("替换导入主钮未恒实红")
+    if "toast.dismiss()" not in st:
+        f.append("导出取消/进确认表收进度条缺失")
+    # 扩展反馈 toast 统一：pre/原始JSON/原生confirm零残留
+    if 'data-role="result"' in pa or "resultEl" in pa \
+            or "<pre" in pa:
+        f.append("扩展页底pre残留")
+    if "JSON.stringify(v, null, 2)" in pa:
+        f.append("扩展原始JSON上用户面残留")
+    if re.search(r"(?<![\w.])confirm\(", pa):
+        f.append("扩展原生confirm残留")
+    if pa.count("confirmDialog({") < 5 \
+            or "pluginConfirm" not in pa:
+        f.append("自研确认弹窗七处未全替")
+    if 'data-safety",\n          "moment.safety.confirm"' not in pa \
+            and "moment.safety.confirm" not in pa:
+        f.append("确认弹窗安全面标记缺失")
+    if "showToast" not in pa or 'data-role="toast"' not in pa:
+        f.append("扩展toast单点缺失")
+    if "setPanelBusy" not in pa or "runBusy" not in pa:
+        f.append("扩展忙碌禁用/运行防连点缺失")
+    # 换钥明示与卸载清范围五语在册（定义五处+消费）
+    for k in ("keyChanged", "removeScope", "cancel",
+              "confirmAction", "resultCount", "netSend"):
+        if pa.count(k + ":") < 5:
+            f.append("扩展五语键不足 " + k)
+    if "t.keyChanged" not in pa or "t.removeScope" not in pa:
+        f.append("换钥明示/卸载清范围未消费")
+    if pa.count("color:var(--color-danger-fg)") < 2:
+        f.append("卸载钮危险色不足（列表+详情）")
+    if '{ id: "confirm", kind: "dom"' not in s["host"]:
+        f.append("host确认安全面未改dom登记")
+    # 锁定移除恒红分级 + 验证门 danger
+    if "lock-danger\"" not in s["admin"] \
+            or "lock-danger-outline" not in s["admin"]:
+        f.append("锁定移除红分级缺失")
+    if "danger: bool" not in s["gate"] \
+            or "lock-danger" not in s["gate"]:
+        f.append("验证门danger分级缺失")
+    if ".lock-danger {" not in s["base"] \
+            or ".backup-btn:disabled" not in s["panels"]:
+        f.append("危险/禁用样式缺失")
+    # 诊断自动删除确认报份数
+    if "autodel_expired_count" not in s["diag"] \
+            or "autodel_confirm" not in s["main"] \
+            or 'tf(\\"diag.autodel_confirm\\"' not in s["main"]:
+        f.append("诊断自动删除确认报份数缺失")
+    # 五语新键齐备且报数占位在位
+    for c, pack in lg.items():
+        for k in ("status.importing", "status.md_importing",
+                  "status.import_validating",
+                  "diag.autodel_confirm",
+                  "diag.autodel_confirm_btn"):
+            if k not in pack:
+                f.append(f"{c}缺键{k}")
+        if "{n}" not in pack.get("diag.autodel_confirm", ""):
+            f.append(f"{c}自动删除报数占位缺失")
+    return f
+fail = audit(src, langs)
+def mut(key, old, new):
+    s = dict(src); s[key] = s[key].replace(old, new, 1); return s
+muts = [
+ mut("settings", "toast.show_progress(", "toast.show_gone("),
+ mut("settings", "close_backup_modal(", "close_gone("),
+ mut("settings", "backup-btn danger-solid", "backup-btn primary"),
+ mut("panel", 'data-role="toast"', 'data-role="result"'),
+ mut("panel", "confirmDialog({", "confirm({"),
+ mut("panel", "t.keyChanged", "t.gone"),
+ mut("panel", "t.removeScope", "t.gone"),
+ mut("host", '{ id: "confirm", kind: "dom"',
+     '{ id: "confirm", kind: "native"'),
+ mut("admin", "lock-danger\"", "lock-primary\""),
+ mut("main", 'tf(\\"diag.autodel_confirm\\"', 'tf(\\"diag.gone\\"'),
+]
+for i, m in enumerate(muts):
+    if not audit(m, langs):
+        fail.append(f"负对照变异{i}未红")
+bad_lang = {c: dict(p) for c, p in langs.items()}
+bad_lang["ko-KR"].pop("diag.autodel_confirm", None)
+if not audit(src, bad_lang):
+    fail.append("负对照五语缺键未红")
+if fail:
+    print("§175 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §175 设置批一进度/防重复/toast/恒红/自研确认/换钥/卸载范围/报份数/Esc点外+负对照")
+PYEOF175
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

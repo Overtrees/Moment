@@ -1465,11 +1465,14 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
 .lock-field { display: flex; flex-direction: column; gap: 6px; font-size: var(--font-13); color: var(--text-secondary); }
 .lock-pin-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: var(--radius-14); border: 0.5px solid var(--glass-overlay-border); background: var(--fill-accent-08); color: var(--text-main); font-size: var(--font-15); font-family: inherit; letter-spacing: 0.35em; }
 .lock-pin-input:focus-visible { outline: 2px solid var(--color-accent-fg); outline-offset: 1px; }
-.lock-primary, .lock-secondary, .lock-cancel { width: 100%; padding: 13px 16px; border-radius: var(--radius-14); border: none; font-size: var(--font-15); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lock-primary, .lock-secondary, .lock-cancel, .lock-danger, .lock-danger-outline { width: 100%; padding: 13px 16px; border-radius: var(--radius-14); border: none; font-size: var(--font-15); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-primary { background: var(--color-switch-on); color: var(--color-white); }
 .lock-secondary { background: var(--fill-accent-10); color: var(--color-accent-fg); }
+/* 危险分级恒红：主危险实红白字、次危险浅红描边红字，不随形态变色。 */
+.lock-danger { background: var(--color-danger); color: var(--color-white); }
+.lock-danger-outline { background: color-mix(in srgb, var(--color-danger) 12%, transparent); color: var(--color-danger-fg); border: 0.5px solid color-mix(in srgb, var(--color-danger) 35%, transparent); }
 .lock-cancel { background: none; color: var(--text-secondary); font-weight: var(--font-weight-normal); }
-.lock-primary:disabled, .lock-secondary:disabled { opacity: 0.45; }
+.lock-primary:disabled, .lock-secondary:disabled, .lock-danger:disabled, .lock-danger-outline:disabled { opacity: 0.45; }
 .lock-platform-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 2px; background: none; border: none; color: var(--text-main); font-size: var(--font-14); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .lock-switch { flex: 0 0 auto; width: 42px; height: 26px; border-radius: 999px; background: var(--fill-accent-20); display: inline-flex; align-items: center; padding: 3px; box-sizing: border-box; transition: background 0.18s ease; }
 .lock-switch.on { background: var(--color-switch-on); }

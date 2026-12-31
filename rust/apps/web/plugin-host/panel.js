@@ -133,7 +133,7 @@
       callDetail: "调用详情", callsShowAll: "全部 {count} 条",
       recordsGroup: "记录", liveUnavailable: "灵动岛 / 锁屏进度",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", shareMode: "系统分享", sharePerm: "系统分享（由你选择去向）", attPerm: "附件读写（锁定笔记不可读）", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起",  config: "插件配置", configSave: "保存配置", configSaved: "配置已保存", configClear: "清除", configSet: "已设置", configUnset: "未设置", configRequired: "必填", configSecretNote: "密钥只存本机并加密保存，永不同步；同源脚本理论上可读取，请只安装可信插件。插件脚本看不到密钥明文。", configMissing: "必填配置未填写，请先在插件详情中补填。", configInvalid: "配置值不合规，未保存。", },
+      runDisabled: "已停用，先启用再运行", backgroundTask: "后台任务", devMode: "开发模式", shareMode: "系统分享", sharePerm: "系统分享（由你选择去向）", attPerm: "附件读写（锁定笔记不可读）", unsigned: "未签名", devConfirmTitle: "开启开发模式", devConfirmNote: "开启后可安装未签名插件，未签名插件将常驻标记，请只安装可信来源。", adjust: "调整", collapse: "收起",  config: "插件配置", configSave: "保存配置", configSaved: "配置已保存", configClear: "清除", configSet: "已设置", configUnset: "未设置", configRequired: "必填", configSecretNote: "密钥只存本机并加密保存，永不同步；同源脚本理论上可读取，请只安装可信插件。插件脚本看不到密钥明文。", configMissing: "必填配置未填写，请先在插件详情中补填。", configInvalid: "配置值不合规，未保存。", cancel: "取消", confirmAction: "确认", keyChanged: "签名钥已变更：此包与已安装版不是同一签名者。继续将清除该插件已保存的密钥，请只在确认来源可信时继续。", removeScope: "将清除：插件本体、隔离数据、配置与密钥、联网、AI、命令与触发授权、待执行队列和事件订阅。笔记数据不受影响。", resultCount: "已完成 {n} 项", netSend: "确认发送", },
     "zh-TW": { title: "Moment 擴充", store: "外掛商店",
       installed: "已安裝", install: "安裝", run: "執行",
       remove: "移除", close: "關閉", empty: "暫無",
@@ -213,7 +213,7 @@
       callDetail: "呼叫詳情", callsShowAll: "全部 {count} 條",
       recordsGroup: "記錄", liveUnavailable: "靈動島 / 鎖屏進度",
       firstCall: "最近：{source} · {tool} · {result}",
-      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", shareMode: "系統分享", sharePerm: "系統分享（由你選擇去向）", attPerm: "附件讀寫（鎖定筆記不可讀）", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起",  config: "外掛設定", configSave: "儲存設定", configSaved: "設定已儲存", configClear: "清除", configSet: "已設定", configUnset: "未設定", configRequired: "必填", configSecretNote: "密鑰只存本機並加密保存，永不同步；同源腳本理論上可讀取，請只安裝可信外掛。外掛腳本看不到密鑰明文。", configMissing: "必填設定未填寫，請先在外掛詳情中補填。", configInvalid: "設定值不合規，未儲存。", },
+      runDisabled: "已停用，先啟用再執行", backgroundTask: "背景任務", devMode: "開發模式", shareMode: "系統分享", sharePerm: "系統分享（由你選擇去向）", attPerm: "附件讀寫（鎖定筆記不可讀）", unsigned: "未簽名", devConfirmTitle: "開啟開發模式", devConfirmNote: "開啟後可安裝未簽名外掛，未簽名外掛將常駐標記，請只安裝可信來源。", adjust: "調整", collapse: "收起",  config: "外掛設定", configSave: "儲存設定", configSaved: "設定已儲存", configClear: "清除", configSet: "已設定", configUnset: "未設定", configRequired: "必填", configSecretNote: "密鑰只存本機並加密保存，永不同步；同源腳本理論上可讀取，請只安裝可信外掛。外掛腳本看不到密鑰明文。", configMissing: "必填設定未填寫，請先在外掛詳情中補填。", configInvalid: "設定值不合規，未儲存。", cancel: "取消", confirmAction: "確認", keyChanged: "簽名金鑰已變更：此包與已安裝版不是同一簽名者。繼續將清除該外掛已儲存的密鑰，請只在確認來源可信時繼續。", removeScope: "將清除：外掛本體、隔離資料、設定與密鑰、聯網、AI、命令與觸發授權、待執行佇列和事件訂閱。筆記資料不受影響。", resultCount: "已完成 {n} 項", netSend: "確認傳送", },
     "en-US": { title: "Moment Extensions",
       store: "Plugin store", installed: "Installed",
       install: "Install", run: "Run", remove: "Remove",
@@ -308,7 +308,7 @@
       recordsGroup: "Records",
       liveUnavailable: "Dynamic Island / Lock Screen progress",
       firstCall: "Latest: {source} · {tool} · {result}",
-      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", shareMode: "System share", sharePerm: "System share (you pick the destination)", attPerm: "Attachment read/write (locked notes unreadable)", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less",  config: "Plugin settings", configSave: "Save settings", configSaved: "Settings saved", configClear: "Clear", configSet: "Set", configUnset: "Not set", configRequired: "Required", configSecretNote: "Secrets are encrypted on this device and never sync. Same-origin scripts could theoretically read them, so only install plugins you trust. Plugin scripts never see secret values.", configMissing: "Required settings are missing. Fill them in the plugin details first.", configInvalid: "Invalid setting value; not saved.", },
+      runDisabled: "Disabled; enable it before running", backgroundTask: "Background tasks", devMode: "Developer mode", shareMode: "System share", sharePerm: "System share (you pick the destination)", attPerm: "Attachment read/write (locked notes unreadable)", unsigned: "Unsigned", devConfirmTitle: "Turn on developer mode", devConfirmNote: "Unsigned plugins can then be installed and stay marked. Only install from sources you trust.", adjust: "Adjust", collapse: "Show less",  config: "Plugin settings", configSave: "Save settings", configSaved: "Settings saved", configClear: "Clear", configSet: "Set", configUnset: "Not set", configRequired: "Required", configSecretNote: "Secrets are encrypted on this device and never sync. Same-origin scripts could theoretically read them, so only install plugins you trust. Plugin scripts never see secret values.", configMissing: "Required settings are missing. Fill them in the plugin details first.", configInvalid: "Invalid setting value; not saved.", cancel: "Cancel", confirmAction: "Confirm", keyChanged: "Signing key changed: this package is not from the same signer as the installed version. Continuing clears this plugin's saved secrets. Only continue if you trust the source.", removeScope: "This removes the plugin, its isolated data, settings and secrets, network, AI, command and trigger permissions, queued jobs and event subscriptions. Your notes are not affected.", resultCount: "Done: {n} items", netSend: "Send", },
     "ja-JP": { title: "Moment 拡張", store: "プラグインストア",
       installed: "インストール済み", install: "インストール",
       run: "実行", remove: "削除", close: "閉じる",
@@ -396,7 +396,7 @@
       recordsGroup: "記録",
       liveUnavailable: "ダイナミックアイランド / ロック画面の進捗",
       firstCall: "最新：{source} · {tool} · {result}",
-      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", shareMode: "システム共有", sharePerm: "システム共有（送信先はあなたが選択）", attPerm: "添付ファイルの読み書き（ロック中のノートは不可）", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる",  config: "プラグイン設定", configSave: "設定を保存", configSaved: "設定を保存しました", configClear: "消去", configSet: "設定済み", configUnset: "未設定", configRequired: "必須", configSecretNote: "シークレットはこの端末に暗号化保存され同期されません。同一オリジンのスクリプトからは理論上読めるため、信頼できるプラグインのみ入れてください。プラグインスクリプトは値を参照できません。", configMissing: "必須設定が未入力です。プラグイン詳細で入力してください。", configInvalid: "設定値が不正なため保存しませんでした。", },
+      runDisabled: "無効です。有効化してから実行してください", backgroundTask: "バックグラウンドタスク", devMode: "開発者モード", shareMode: "システム共有", sharePerm: "システム共有（送信先はあなたが選択）", attPerm: "添付ファイルの読み書き（ロック中のノートは不可）", unsigned: "未署名", devConfirmTitle: "開発者モードを有効化", devConfirmNote: "未署名プラグインをインストールでき、常時マークされます。信頼できる入手元のみにしてください。", adjust: "調整", collapse: "閉じる",  config: "プラグイン設定", configSave: "設定を保存", configSaved: "設定を保存しました", configClear: "消去", configSet: "設定済み", configUnset: "未設定", configRequired: "必須", configSecretNote: "シークレットはこの端末に暗号化保存され同期されません。同一オリジンのスクリプトからは理論上読めるため、信頼できるプラグインのみ入れてください。プラグインスクリプトは値を参照できません。", configMissing: "必須設定が未入力です。プラグイン詳細で入力してください。", configInvalid: "設定値が不正なため保存しませんでした。", cancel: "キャンセル", confirmAction: "確認", keyChanged: "署名キーが変更されています：このパッケージはインストール済み版と同じ署名者ではありません。続けるとこのプラグインの保存済みシークレットが消去されます。入手元を信頼できる場合のみ続けてください。", removeScope: "プラグイン本体、隔離データ、設定とシークレット、ネットワーク、AI、コマンド、トリガーの許可、待機キュー、イベント購読を消去します。ノートには影響しません。", resultCount: "{n} 件完了", netSend: "送信する", },
     "ko-KR": { title: "Moment 확장", store: "플러그인 스토어",
       installed: "설치됨", install: "설치", run: "실행",
       remove: "제거", close: "닫기", empty: "없음",
@@ -481,7 +481,7 @@
       recordsGroup: "기록",
       liveUnavailable: "다이내믹 아일랜드 / 잠금 화면 진행",
       firstCall: "최근: {source} · {tool} · {result}",
-      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", shareMode: "시스템 공유", sharePerm: "시스템 공유(대상은 직접 선택)", attPerm: "첨부 파일 읽기/쓰기(잠긴 노트는 불가)", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기",  config: "플러그인 설정", configSave: "설정 저장", configSaved: "설정이 저장되었습니다", configClear: "지우기", configSet: "설정됨", configUnset: "설정 안 됨", configRequired: "필수", configSecretNote: "비밀 값은 이 기기에 암호화되어 저장되며 동기화되지 않습니다. 동일 출처 스크립트가 이론상 읽을 수 있으니 신뢰할 수 있는 플러그인만 설치하세요. 플러그인 스크립트는 비밀 값을 볼 수 없습니다.", configMissing: "필수 설정이 비어 있습니다. 플러그인 상세에서 먼저 입력하세요.", configInvalid: "설정 값이 올바르지 않아 저장하지 않았습니다.", },
+      runDisabled: "사용 안 함 상태입니다. 먼저 사용으로 바꾸세요", backgroundTask: "백그라운드 작업", devMode: "개발자 모드", shareMode: "시스템 공유", sharePerm: "시스템 공유(대상은 직접 선택)", attPerm: "첨부 파일 읽기/쓰기(잠긴 노트는 불가)", unsigned: "서명 없음", devConfirmTitle: "개발자 모드 켜기", devConfirmNote: "서명 없는 플러그인을 설치할 수 있으며 상시 표시됩니다. 신뢰할 수 있는 출처만 설치하세요.", adjust: "조정", collapse: "접기",  config: "플러그인 설정", configSave: "설정 저장", configSaved: "설정이 저장되었습니다", configClear: "지우기", configSet: "설정됨", configUnset: "설정 안 됨", configRequired: "필수", configSecretNote: "비밀 값은 이 기기에 암호화되어 저장되며 동기화되지 않습니다. 동일 출처 스크립트가 이론상 읽을 수 있으니 신뢰할 수 있는 플러그인만 설치하세요. 플러그인 스크립트는 비밀 값을 볼 수 없습니다.", configMissing: "필수 설정이 비어 있습니다. 플러그인 상세에서 먼저 입력하세요.", configInvalid: "설정 값이 올바르지 않아 저장하지 않았습니다.", cancel: "취소", confirmAction: "확인", keyChanged: "서명 키가 바뀌었습니다: 이 패키지는 설치된 버전과 같은 서명자가 아닙니다. 계속하면 이 플러그인의 저장된 비밀 값이 지워집니다. 출처를 신뢰할 때만 계속하세요.", removeScope: "플러그인 본체, 격리 데이터, 설정과 비밀 값, 네트워크, AI, 명령, 트리거 권한, 대기열, 이벤트 구독을 지웁니다. 노트 데이터에는 영향이 없습니다.", resultCount: "{n}개 완료", netSend: "전송", },
   };
   // 触发启用段文案（PHASE3 §4）：授权勾选/
   // 确认策略/待跑/运行账五语，面板专属串。
@@ -705,6 +705,7 @@
     let storeEntries = null;
     let storeError = null;
     let busy = false;
+    let runBusy = false;
     let view = "home"; // home | plugins | advanced | detail
     // 插件专属页（2026-12-28）：页眉锤子
     // 菜单三选一，默认商店，只呈对应面。
@@ -811,8 +812,9 @@
       if (code === "plugin_declaration_rejected"
           && ex.message && ex.message !== code)
         msg += "：" + ex.message;
-      return t.failed + ": " + msg
-        + (code ? " (" + code + ")" : "");
+      // 用户面只呈本地化文案，错误码只进 Diag
+      // （guarded/runInstalled 记行），不露原始码。
+      return t.failed + ": " + msg;
     };
     document.getElementById("mn-plugin-panel")?.remove();
     const root = document.createElement("div");
@@ -1051,12 +1053,24 @@
           border-radius:16px;
           box-shadow:0 12px 32px rgba(0,0,0,.18)"></div></div>
       <div data-role="body" style="margin-top:12px">
-        ${esc(t.loading)}</div>
-      <pre data-role="result" style="white-space:pre-wrap;
-        font-size:12px"></pre></div>`;
+        ${esc(t.loading)}</div></div>
+      <div data-role="toast" role="status"
+        style="display:none;position:fixed;left:16px;
+        right:16px;bottom:calc(env(safe-area-inset-bottom)
+        + 16px);z-index:9002;max-width:560px;
+        margin-inline:auto;padding:12px 16px;
+        border-radius:var(--radius-28,28px);
+        background:var(--glass-overlay-bg,rgba(255,255,255,.85));
+        backdrop-filter:var(--glass-overlay-filter);
+        -webkit-backdrop-filter:var(--glass-overlay-filter);
+        border:.5px solid var(--glass-overlay-border,rgba(128,128,128,.35));
+        color:var(--text-main,#111);font-size:14px;
+        line-height:1.45;white-space:pre-line;
+        max-height:40dvh;overflow:auto;
+        box-shadow:0 12px 32px rgba(0,0,0,.18)"></div>`;
     document.body.appendChild(root);
     const bodyEl = root.querySelector("[data-role=body]");
-    const resultEl = root.querySelector("[data-role=result]");
+    const toastEl = root.querySelector("[data-role=toast]");
     const titleEl = root.querySelector(
       "[data-role=panel-title]");
     // 页眉锤子菜单（2026-12-28）：插件页
@@ -1143,20 +1157,212 @@
       cardStyleWideBucket = wide;
       render();
     });
-    const showResult = (v) => {
-      resultEl.textContent = t.result + "\n"
-        + (typeof v === "string" ? v
-          : JSON.stringify(v, null, 2));
+    // 反馈统一 toast（页底 pre 与原始 JSON 退役）：
+    // 成功 3s、失败/信息 6s 自动收起，进行中常驻
+    // 待完成态顶替；新条顶替旧条并重置计时。
+    let toastTimer = null;
+    function showToast(msg, kind) {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastEl.textContent = String(msg || "");
+      toastEl.setAttribute("role",
+        kind === "error" ? "alert" : "status");
+      toastEl.style.color = kind === "error"
+        ? "var(--color-danger-fg)" : "var(--text-main,#111)";
+      toastEl.style.display = "block";
+      if (kind !== "progress") {
+        const ms = kind === "success" ? 3000 : 6000;
+        toastTimer = setTimeout(() => {
+          toastEl.style.display = "none";
+        }, ms);
+      }
+    }
+    // 运行结果人话摘要：字符串直呈、数组报项数、
+    // 对象只取 message/text/title 文案，其余报
+    // 已执行——原始 JSON 永不上用户面。
+    function summarizeResult(v) {
+      if (typeof v === "string")
+        return v.trim() ? v : t.opDone;
+      if (typeof v === "number"
+          || typeof v === "boolean") return String(v);
+      if (Array.isArray(v))
+        return tf(t.resultCount, { n: v.length });
+      if (v && typeof v === "object") {
+        for (const k of ["message", "text", "title"])
+          if (typeof v[k] === "string" && v[k].trim())
+            return v[k];
+      }
+      return t.opDone;
+    }
+    const showResult = (v, kind, notes) => {
+      let text = summarizeResult(v);
+      if (notes && notes.length)
+        text += "\n" + notes.join("\n");
+      const k = kind || (text.startsWith(t.failed + ":")
+        ? "error" : "success");
+      showToast(text, k);
     };
+    // 自研确认弹窗单点（原生 confirm 七处全替）：
+    // 文案认 app 语言 STR/lt，危险分级恒红（主危
+    // 险实红、次危险描边红），Esc/点遮罩=取消，
+    // 焦点陷阱+归还，安全面标记防界面操控驱动，
+    // 多个确认排队逐个呈现不叠层。
+    let confirmQueue = Promise.resolve();
+    function confirmDialog(o) {
+      const run = () => new Promise((resolve) => {
+        const prevFocus = document.activeElement;
+        const scrim = document.createElement("div");
+        scrim.setAttribute("data-safety",
+          "moment.safety.confirm");
+        scrim.setAttribute("data-moment-safety",
+          "confirm");
+        scrim.style.cssText = "position:fixed;inset:0;"
+          + "z-index:9003;background:rgba(0,0,0,.22);"
+          + "display:flex;align-items:flex-end;"
+          + "justify-content:center;padding:16px;"
+          + "padding-bottom:calc(env(safe-area-inset-bottom)"
+          + " + 16px);box-sizing:border-box";
+        const tone = o.tone || "primary";
+        const confirmStyle = tone === "danger"
+          ? "background:var(--color-danger);color:#fff;"
+            + "border:0"
+          : tone === "danger-outline"
+            ? "background:color-mix(in srgb,"
+              + "var(--color-danger) 12%,transparent);"
+              + "color:var(--color-danger-fg);"
+              + "border:.5px solid var(--color-danger-fg)"
+            : "background:var(--color-accent,#007aff);"
+              + "color:#fff;border:0";
+        const lines = Array.isArray(o.body)
+          ? o.body : [o.body || ""];
+        scrim.innerHTML = `<div role="alertdialog"
+          aria-modal="true" aria-label="${esc(o.title)}"
+          style="width:min(560px,100%);box-sizing:border-box;
+          background:var(--glass-overlay-bg,rgba(255,255,255,.9));
+          backdrop-filter:var(--glass-overlay-filter);
+          -webkit-backdrop-filter:var(--glass-overlay-filter);
+          border:.5px solid var(--glass-overlay-border,rgba(128,128,128,.35));
+          border-radius:var(--radius-28,28px);
+          padding:18px;color:var(--text-main,#111);
+          max-height:80dvh;overflow:auto">
+          <div style="font-weight:700;font-size:17px;
+            text-align:center">${esc(o.title)}</div>
+          <div style="margin-top:10px;font-size:14px;
+            line-height:1.55;color:var(--text-secondary,#666);
+            white-space:pre-line">${lines.map(
+              (l) => esc(l)).join("\n")}</div>
+          <div style="margin-top:16px;display:flex;
+            flex-direction:column;gap:10px">
+            <button type="button" data-confirm-ok
+              style="min-height:46px;border-radius:999px;
+              font:inherit;font-weight:700;cursor:pointer;
+              ${confirmStyle}">${esc(o.confirmLabel
+                || t.confirmAction)}</button>
+            <button type="button" data-confirm-cancel
+              style="min-height:46px;border-radius:999px;
+              font:inherit;font-weight:600;cursor:pointer;
+              background:var(--glass-control-bg,rgba(255,255,255,.6));
+              color:var(--text-main,#111);
+              border:.5px solid var(--glass-control-border,rgba(128,128,128,.35))">
+              ${esc(o.cancelLabel || t.cancel)}</button>
+          </div></div>`;
+        document.body.appendChild(scrim);
+        log("plugin confirm shown tone=" + tone
+          + " src=plugin-panel");
+        const okBtn = scrim.querySelector(
+          "[data-confirm-ok]");
+        const cancelBtn = scrim.querySelector(
+          "[data-confirm-cancel]");
+        let settled = false;
+        const done = (v) => {
+          if (settled) return;
+          settled = true;
+          document.removeEventListener(
+            "keydown", onKey, true);
+          scrim.remove();
+          if (prevFocus && prevFocus.isConnected
+              && prevFocus.focus) {
+            try {
+              prevFocus.focus({ preventScroll: true });
+            } catch (_) { prevFocus.focus(); }
+          }
+          resolve(v);
+        };
+        const onKey = (e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            done(false);
+          } else if (e.key === "Tab") {
+            const btns = [okBtn, cancelBtn];
+            const i = btns.indexOf(
+              document.activeElement);
+            e.preventDefault();
+            btns[e.shiftKey
+              ? (i <= 0 ? btns.length - 1 : i - 1)
+              : (i < 0 || i === btns.length - 1
+                ? 0 : i + 1)].focus();
+          }
+        };
+        document.addEventListener(
+          "keydown", onKey, true);
+        scrim.addEventListener("click", (e) => {
+          if (e.target === scrim) done(false);
+        });
+        okBtn.onclick = () => done(true);
+        cancelBtn.onclick = () => done(false);
+        (tone.startsWith("danger")
+          ? cancelBtn : okBtn).focus();
+      });
+      const p = confirmQueue.then(run, run);
+      confirmQueue = p.then(() => {}, () => {});
+      return p;
+    }
+    // 插件 moment.confirm 钩子单点（手动运行与离
+    // 线队列共用）：标题认插件名+插件标题，正文
+    // 认插件消息，按钮文案随 app 语言。
+    const pluginConfirm = (manifest, title, message) =>
+      confirmDialog({
+        title: manifest.name + " · " + title,
+        body: message,
+        confirmLabel: t.confirmAction,
+        tone: "primary",
+      });
+    // 忙碌禁用：guarded 全程禁用面板内控件防连点
+    // （确认弹窗挂 body 不受影响），结束只恢复仍
+    // 在文档且由本轮禁用的控件。
+    function setPanelBusy(on) {
+      if (on) {
+        const disabled = [];
+        root.querySelectorAll(
+          "button,input,select,textarea")
+          .forEach((el) => {
+            if (!el.disabled) {
+              el.disabled = true;
+              disabled.push(el);
+            }
+          });
+        root.setAttribute("aria-busy", "true");
+        return disabled;
+      }
+      root.removeAttribute("aria-busy");
+      return [];
+    }
     async function guarded(src, fn) {
       if (busy) return;
       busy = true;
+      const disabled = setPanelBusy(true);
       try { await fn(); }
       catch (ex) {
         log("plugin install failed src=" + src
           + " code=" + (ex.code || ex.message || ex));
         showResult(errText(ex));
-      } finally { busy = false; }
+      } finally {
+        busy = false;
+        setPanelBusy(false);
+        disabled.forEach((el) => {
+          if (el.isConnected) el.disabled = false;
+        });
+      }
     }
     async function downloadSource(url) {
       if (url.protocol !== "https:")
@@ -1394,10 +1600,20 @@
         && existing.manifest.publicKey !== m.publicKey;
       const head = o.isUpdate && !keyChanged
         ? t.confirmUpdate : t.confirmInstall;
-      if (!confirm(head + "\n" + m.name + " " + m.version
-          + " · " + m.author + "\n"
-          + permLines(m).join("\n") + "\n"
-          + t.source + o.sourceLabel)) return null;
+      // 换钥明示：签名者变更单独成行并升危险级，
+      // 不再只靠标题从「更新」变「安装」暗示。
+      const okInstall = await confirmDialog({
+        title: head,
+        body: [m.name + " " + m.version + " · "
+            + m.author,
+          ...(keyChanged ? [t.keyChanged] : []),
+          ...permLines(m),
+          t.source + o.sourceLabel],
+        confirmLabel: o.isUpdate && !keyChanged
+          ? t.update : t.install,
+        tone: keyChanged ? "danger" : "primary",
+      });
+      if (!okInstall) return null;
       const display = o.entry ? {
         name: o.entry.name,
         description: o.entry.description,
@@ -1723,8 +1939,12 @@
             restoreMemo(id);
             notes.push(name + ": " + t.opFailed
               + " (" + id + ")");
-          } else if (!confirm(t.confirmDeletePermanent
-              + "\n" + (orig.title || id))) {
+          } else if (!await confirmDialog({
+              title: t.confirmDeletePermanent,
+              body: orig.title || id,
+              confirmLabel: lt("action.delete", t.remove),
+              tone: "danger",
+            })) {
             restoreMemo(id);
             notes.push(name + ": " + t.opFailed
               + " (cancelled)");
@@ -3347,6 +3567,8 @@
             : opts.relay.onPair());
           log("plugin relay " + (paired ? "unpair" : "pair")
             + " ok src=plugin-panel");
+          showResult(paired
+            ? t.relayUnpaired : t.relayPaired);
         } catch (ex) {
           log("plugin relay toggle failed "
             + (ex.code || ex.message || ex)
@@ -3430,14 +3652,19 @@
               ${shareOn() ? "checked" : ""}>
           </div>`);
       colEl.querySelector("[data-act=dev-mode]")
-        .onchange = (el) => {
+        .onchange = async (el) => {
           const on = el.target.checked;
-          if (on && !confirm(
-              lt("bridge.adv_dev_confirm_title",
-                t.devConfirmTitle) + "\n"
-              + lt("bridge.adv_dev_confirm_note",
-                t.devConfirmNote))) {
+          el.target.disabled = true;
+          if (on && !await confirmDialog({
+              title: lt("bridge.adv_dev_confirm_title",
+                t.devConfirmTitle),
+              body: lt("bridge.adv_dev_confirm_note",
+                t.devConfirmNote),
+              confirmLabel: t.confirmAction,
+              tone: "danger-outline",
+            })) {
             el.target.checked = false;
+            el.target.disabled = false;
             return;
           }
           devMode = on;
@@ -3501,7 +3728,9 @@
              <button data-detail="${esc(id)}">
                ${esc(t.detail)}</button>
              <button data-remove="${esc(id)}"
-               data-safety="moment.safety.install">
+               data-safety="moment.safety.install"
+               style="color:var(--color-danger-fg);
+               border:1px solid var(--color-danger-fg)">
                ${esc(t.remove)}</button>`,
             "", { last: true }));
         }).join("") + `</div>`
@@ -3597,12 +3826,23 @@
           view = "detail"; render();
         });
       colEl.querySelectorAll("[data-remove]")
-        .forEach((el) => el.onclick = () => {
+        .forEach((el) => el.onclick = async () => {
           const id = el.dataset.remove;
           const name = plugins[id]
             ? plugins[id].manifest.name : id;
-          if (!confirm(t.confirmRemove + "\n" + name))
+          el.disabled = true;
+          // 卸载确认列清除范围（与 clearPluginData
+          // +授权/触发清除实账同口径），主钮实红。
+          const okRemove = await confirmDialog({
+            title: t.confirmRemove,
+            body: [name, t.removeScope],
+            confirmLabel: t.remove,
+            tone: "danger",
+          });
+          if (!okRemove) {
+            el.disabled = false;
             return;
+          }
           const cleared = clearPluginData(id);
           if (global.MomentPluginCommands)
             global.MomentPluginCommands
@@ -3615,6 +3855,7 @@
           save(LS_PLUGINS, plugins);
           log("plugin remove id=" + id
             + " cleared=" + cleared + " src=plugin-panel");
+          showResult(name + " · " + t.opDone);
           if (id === WEATHER_PLUGIN_ID)
             notifyWeatherConfigChanged();
           if (view === "detail") {
@@ -3627,7 +3868,8 @@
         });
       colEl.querySelectorAll("[data-run]")
         .forEach((el) => el.onclick = () =>
-          runInstalled(el.dataset.run));
+          runInstalled(el.dataset.run)
+            .catch(() => {}));
       colEl.querySelectorAll("[data-command-grant]")
         .forEach((el) => el.onchange = () => {
           const id = el.dataset.commandGrant;
@@ -3790,7 +4032,12 @@
         const status = form.querySelector(
           "[data-role=config-locate-status]");
         if (!latEl || !lonEl) return;
+        const locateBtn = form.querySelector(
+          "[data-config-locate]");
+        if (locateBtn) locateBtn.disabled = true;
         const denied = () => {
+          if (locateBtn && locateBtn.isConnected)
+            locateBtn.disabled = false;
           if (status) status.textContent = lt(
             "weather.location_denied_manual",
             "定位被拒，请手填坐标（经纬度）。");
@@ -3812,6 +4059,8 @@
               lonEl.value = fmt(
                 pos.coords.longitude);
             if (status) status.textContent = "";
+            if (locateBtn && locateBtn.isConnected)
+              locateBtn.disabled = false;
             latEl.dispatchEvent(new Event(
               "input", { bubbles: true }));
             log("plugin config_locate ok"
@@ -4179,7 +4428,7 @@
     // moment.net 钩子（276 合批接线）：判定/
     // 授权/传输认 net.js createNet，授权现读
     // 本机账（默认关、逐条目勾选，设置/扩展
-    // 面写入），确认面原生 confirm() 呈现
+    // 面写入），确认面自研弹窗呈现
     // preview 单源（凭据只显槽名、路径打码、
     // query 只显键名、正文截断明示）；呈现
     // 期间根层常驻安全面标记
@@ -4203,7 +4452,7 @@
             : null,
         foreground: () =>
           document.visibilityState === "visible",
-        confirm: (preview) => {
+        confirm: async (preview) => {
           const mark = document.createElement("div");
           mark.setAttribute("data-safety",
             "moment.safety.net-confirm");
@@ -4231,7 +4480,12 @@
               lines.push(preview.bodyPreview);
             if (preview.bodyTruncated)
               lines.push(t.netBodyTruncated);
-            return confirm(lines.join("\n"));
+            return await confirmDialog({
+              title: lines[0],
+              body: lines.slice(1),
+              confirmLabel: t.netSend,
+              tone: "danger-outline",
+            });
           } finally { mark.remove(); }
         },
         onDiag: (line) => log(line),
@@ -4405,8 +4659,15 @@
         throw err("plugin_not_installed", id);
       if (rec.enabled === false) {
         if (!runOpts.quiet)
-          showResult(t.runDisabled);
+          showResult(t.runDisabled, "error");
         throw err("plugin_disabled", id);
+      }
+      // 运行防连点：单并发闸，手动重复点只报进行
+      // 中不叠跑；静默自动运行忙碌期直接跳过。
+      if (runBusy) {
+        if (!runOpts.quiet)
+          showToast(t.loading, "info");
+        return undefined;
       }
       const grants = liveGrants();
       // 命令点击运行门（PHASE3 §3）：执行前
@@ -4421,6 +4682,18 @@
           inv.commandId, inv.placement,
           undefined, rec.enabled !== false);
       }
+      runBusy = true;
+      const runBtns = [];
+      root.querySelectorAll("[data-run]")
+        .forEach((el) => {
+          if (!el.disabled) {
+            el.disabled = true;
+            runBtns.push(el);
+          }
+        });
+      if (!runOpts.quiet)
+        showToast(rec.manifest.name + " · "
+          + t.loading, "progress");
       try {
         // 运行前刷新快照：不认面板打开时陈旧值，
         // apply 基准随之对齐现值（并发拒绝不假
@@ -4432,9 +4705,7 @@
           { allowUnsigned: devMode });
         const out = await H.runPlugin(pkg, opts.snapshot,
           grants, {
-            confirm: (manifest, title, message) =>
-              confirm(manifest.name + "\n" + title
-                + "\n" + message),
+            confirm: pluginConfirm,
             log: (manifest, message) =>
               opts.onLog && opts.onLog(
                 "plugin:" + manifest.id + " " + message),
@@ -4508,12 +4779,8 @@
             side.memos) !== JSON.stringify(baseMemos))
           await opts.onApply(side.memos, [],
             baseMemos);
-        if (!runOpts.quiet) {
-          showResult(out.result);
-          if (side.notes.length)
-            resultEl.textContent += "\n"
-              + side.notes.join("\n");
-        }
+        if (!runOpts.quiet)
+          showResult(out.result, "success", side.notes);
         notifyDone(rec.manifest.name, t.callOk);
         return out;
       } catch (ex) {
@@ -4522,6 +4789,11 @@
         notifyDone(rec.manifest.name, t.callFailed);
         if (!runOpts.quiet) showResult(errText(ex));
         throw ex;
+      } finally {
+        runBusy = false;
+        runBtns.forEach((el) => {
+          if (el.isConnected) el.disabled = false;
+        });
       }
     }
     async function renderStore() {
@@ -5111,9 +5383,7 @@
           resolveManifest: (id) => plugins[id]
             ? plugins[id].manifest : null,
           hooks: {
-            confirm: (manifest, title, message) =>
-              confirm(manifest.name + "\n" + title
-                + "\n" + message),
+            confirm: pluginConfirm,
             log: (manifest, message) =>
               opts.onLog && opts.onLog(
                 "plugin:" + manifest.id + " " + message),
@@ -5148,11 +5418,8 @@
               side.memos) !== JSON.stringify(baseMemos))
             await opts.onApply(side.memos, [],
               baseMemos);
-          showResult(out.results);
+          showResult(out.results, "success", side.notes);
           notifyDone(t.backgroundTask, t.opDone);
-          if (side.notes.length)
-            resultEl.textContent += "\n"
-              + side.notes.join("\n");
         }
       } catch (ex) {
         log("plugin queue drain failed code="

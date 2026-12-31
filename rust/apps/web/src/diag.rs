@@ -264,9 +264,19 @@ pub fn now_stamp() -> String {
 #[cfg(test)]
 mod trace_level_tests {
     use super::{
-        category_summaries, filter_lines_category, is_sanitized_external_error,
-        line_is_extension, line_level, CategoryFilter, Level,
+        category_summaries, expired_count, filter_lines_category,
+        is_sanitized_external_error, line_is_extension, line_level,
+        CategoryFilter, Level,
     };
+
+    /// 自动删除报数判据：截止前计入、恰截止与之后
+    /// 不计（负对照防 off-by-one 多删一份）。
+    #[test]
+    fn autodel_expired_count_boundary() {
+        assert_eq!(expired_count([10, 99, 100, 101].into_iter(), 100), 2);
+        assert_eq!(expired_count([100, 101].into_iter(), 100), 0);
+        assert_eq!(expired_count([].into_iter(), 100), 0);
+    }
 
     /// 跨源脱敏形判别锁（2026-12-30）：三字段全中才
     /// 判外部；负对照任一不中（有文件名/有 error 对
@@ -2054,6 +2064,20 @@ pub fn set_autodel(on: bool) {
     if on {
         purge_old_archives();
     }
+}
+
+/// 开启自动删除将立即删除的过期归档份数（确认面
+/// 报数与 purge 同判据单点：冻结时刻早于截止）。
+pub fn autodel_expired_count() -> usize {
+    let cutoff = now_ms() - AUTODEL_DAYS * 86_400_000;
+    expired_count(
+        ARCHIVES.lock().unwrap().iter().map(|a| a.at),
+        cutoff,
+    )
+}
+
+fn expired_count(ats: impl Iterator<Item = i64>, cutoff: i64) -> usize {
+    ats.filter(|at| *at < cutoff).count()
 }
 
 /// 删除冻结时刻超过 AUTODEL_DAYS 天的归档；删了才记

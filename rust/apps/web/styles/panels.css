@@ -330,6 +330,8 @@
    与原生 C6 主钮同义；既有 .backup-btn.danger 是浅色
    变体（他处在用），实色形态独立一类、不改浅色口径。 */
 .backup-btn.danger-solid { background: var(--color-danger); color: var(--color-white); border-color: transparent; }
+.backup-btn:disabled { opacity: 0.45; cursor: default; }
+.backup-set-row[aria-disabled="true"] { opacity: 0.45; }
 
 /* 回收页（feat_web_recycle_bin，原生多选规格等值）：
    根层与 .diag-page 同口径（根背景 + 全高，§39 F-2
