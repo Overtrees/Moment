@@ -22,16 +22,30 @@ settings = open("MomentBridgeSettings.swift").read()
 advanced = open("MomentBridgeAdvanced.swift").read()
 extux = open("MomentBridgeExtUX.swift").read()
 checks = {
+  # 2026-12-31 改判：摘要精简只显非零待办
+  # 态，长串键退役；五状态全账认明细行序
+  # （extux row 序）+ 新摘要键五语齐
   "summary_order": all(
-      placeholders(d["bridge.queue_status"]) == order
-      and placeholders(d["bridge.adv_queue_line"]) == order
+      "bridge.queue_status" not in d
+      and "bridge.adv_queue_line" not in d
+      and placeholders(d["bridge.queue_summary"])
+          == ["parts"]
+      and all("bridge.queue_part_" + k in d
+              for k in ("pending", "failed",
+                        "expired", "dead"))
       and "bridge.queue_dead" in d
-      for d in langs.values()),
+      for d in langs.values())
+      and [extux.index('row("bridge.queue_'
+             + k + '"') for k in order]
+          == sorted(extux.index(
+              'row("bridge.queue_' + k + '"')
+              for k in order),
   "ios_dead_parsed": 'n("dead")' in bridge
       and "dead: Int" in bridge,
-  "ios_totals_include_dead": all(
-      "q.expired + q.dead" in s
-      for s in (settings, advanced, extux)),
+  "ios_totals_include_dead":
+      "q.expired + q.dead" in settings
+      and "q.expired + q.dead" in extux
+      and "dead: q.dead" in advanced,
   "ios_detail_dead_row":
       'row("bridge.queue_dead", q.dead' in extux,
   "web_dead_counted": "dead: 0" in panel

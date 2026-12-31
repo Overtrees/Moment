@@ -10201,13 +10201,13 @@ def _lum(h):
     return 0.2126 * (v >> 16 & 255) + 0.7152 * (v >> 8 & 255) + 0.0722 * (v & 255)
 if len(_vals) < 2 or _lum(_vals[1]) >= _lum(_vals[0]):
     fail.append("update-badge 深色未压暗")
-# 2026-12-28 后台任务行只显时序最新一条：
-# backgroundStatus 单点单选（队列计数>0+
-# queueTs vs 调用 ts、同刻队列优先、皆无
-# 空串隐藏），诊断行无状态、主页无 callsEmpty
-# 常驻（子页保留），relay 队列到达时刻在位。
+# 2026-12-31 改判：后台任务行动态单选认
+# 待执行（有待执行显队列、无则显最近调用），
+# 旧时序竞时认帧到达时刻恒压调用已退役；
+# 诊断行无状态、主页无 callsEmpty 常驻。
 if "function backgroundStatus()" not in panel \
-        or "queue.ts >= call.ts" not in panel \
+        or "counts.pending > 0" not in panel \
+        or "queue.ts >= call.ts" in panel \
         or 'homeRow("advanced", t.backgroundTask,\n              backgroundStatus(), "", "background")' not in panel \
         or 'homeRow("diag", t.recordsDiag, "",\n              "", "records", true)' not in panel \
         or panel.count("t.callsEmpty") != 1 \

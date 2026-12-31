@@ -820,37 +820,28 @@ private func openSub(_ sub: Sub) {
                 "\(pluginStore.updateCount)"])
     }
 
-    /// 后台行状态只显时序最新一条：队列
-    /// （计数>0，时刻 queueStatusAt）与最近
-    /// 调用（atMs）竞时，缺戳降级最旧、同刻
-    /// 队列优先，两路皆无 nil 隐藏。
+    /// 后台行状态动态单选（2026-12-31 根治
+    /// 恒显队列）：有待执行显队列摘要，无待
+    /// 执行显最近调用，无调用回队列摘要，两
+    /// 路皆无 nil 隐藏。旧时序竞时认
+    /// queueStatusAt 帧到达时刻，中继每次重
+    /// 连 drain 恒推 queue_status 刷新该戳，
+    /// 恒压过调用时刻致动态显示失效；待执
+    /// 行是唯一需行动态，认它不认帧时刻。
     private var statusSummary: String? {
-        var queue: (text: String, atMs: Int64)?
+        var queue: String?
+        var pending = 0
         if let q = bridge.queueStatus,
            q.pending + q.done + q.failed
                + q.expired + q.dead > 0 {
-            queue = (Lang.tf("bridge.queue_status", [
-                "pending": "\(q.pending)",
-                "done": "\(q.done)",
-                "failed": "\(q.failed)",
-                 "expired": "\(q.expired)",
-                 "dead": "\(q.dead)"]),
-                bridge.queueStatusAt.map {
-                    Int64($0.timeIntervalSince1970
-                          * 1000)
-                } ?? 0)
+            pending = q.pending
+            queue = BridgeQueueSummary.text(
+                pending: q.pending, done: q.done,
+                failed: q.failed,
+                expired: q.expired, dead: q.dead)
         }
-        let call = firstCallSummary
-        switch (queue, call) {
-        case let (q?, c?):
-            return q.atMs >= c.atMs ? q.text : c.text
-        case let (q?, nil):
-            return q.text
-        case let (nil, c?):
-            return c.text
-        case (nil, nil):
-            return nil
-        }
+        if pending > 0 { return queue }
+        return firstCallSummary?.text ?? queue
     }
 
     /// 插件页锤子菜单钮（2026-12-28）：玻璃

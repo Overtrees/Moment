@@ -131,7 +131,7 @@
       notifyAsk: "请求通知授权",
       pluginsUpdateBadge: "可更新 {updates}",
       recordsDiag: "记录与诊断",
-      advSummaryQueue: "队列 {pending} 待执行 · {done} 已完成 · {failed} 失败 · {expired} 已过期 · {dead} 已失效",
+      queueIdle: "队列空闲", queueSummary: "队列 {parts}", queuePartPending: "{n} 待执行", queuePartFailed: "{n} 失败", queuePartExpired: "{n} 已过期", queuePartDead: "{n} 已作廢",
       queueHint: "回前台自动执行 · 点看明细",
       queueDetail: "队列明细", failedRecords: "失败记录",
       callDetail: "调用详情", callsShowAll: "全部 {count} 条",
@@ -216,7 +216,7 @@
       notifyAsk: "請求通知授權",
       pluginsUpdateBadge: "可更新 {updates}",
       recordsDiag: "記錄與診斷",
-      advSummaryQueue: "佇列 {pending} 待執行 · {done} 已完成 · {failed} 失敗 · {expired} 已過期 · {dead} 已失效",
+      queueIdle: "佇列空閒", queueSummary: "佇列 {parts}", queuePartPending: "{n} 待執行", queuePartFailed: "{n} 失敗", queuePartExpired: "{n} 已過期", queuePartDead: "{n} 已作廢",
       queueHint: "回前景自動執行 · 點看明細",
       queueDetail: "佇列明細", failedRecords: "失敗記錄",
       callDetail: "呼叫詳情", callsShowAll: "全部 {count} 條",
@@ -315,7 +315,7 @@
       notifyAsk: "Request notification permission",
       pluginsUpdateBadge: "{updates} to update",
       recordsDiag: "Records & diagnostics",
-      advSummaryQueue: "Queue {pending} pending · {done} done · {failed} failed · {expired} expired · {dead} dead",
+      queueIdle: "Queue idle", queueSummary: "Queue {parts}", queuePartPending: "{n} pending", queuePartFailed: "{n} failed", queuePartExpired: "{n} expired", queuePartDead: "{n} dead",
       queueHint: "Runs when you return · Tap for details",
       queueDetail: "Queue details", failedRecords: "Failed calls",
       callDetail: "Call details", callsShowAll: "All {count}",
@@ -408,7 +408,7 @@
       notifyAsk: "通知許可をリクエスト",
       pluginsUpdateBadge: "更新 {updates}",
       recordsDiag: "記録と診断",
-      advSummaryQueue: "キュー待機 {pending} · 完了 {done} · 失敗 {failed} · 期限切れ {expired} · 失効 {dead}",
+      queueIdle: "キューは空き", queueSummary: "キュー {parts}", queuePartPending: "待機 {n}", queuePartFailed: "失敗 {n}", queuePartExpired: "期限切れ {n}", queuePartDead: "失効 {n}",
       queueHint: "復帰時に自動実行 · タップで詳細",
       queueDetail: "キュー詳細", failedRecords: "失敗した呼び出し",
       callDetail: "呼び出し詳細", callsShowAll: "全{count}件",
@@ -498,7 +498,7 @@
       notifyAsk: "알림 권한 요청",
       pluginsUpdateBadge: "업데이트 {updates}",
       recordsDiag: "기록 및 진단",
-      advSummaryQueue: "대기열 {pending} 대기 · {done} 완료 · {failed} 실패 · {expired} 만료됨 · {dead} 폐기됨",
+      queueIdle: "대기열 대기 없음", queueSummary: "대기열 {parts}", queuePartPending: "{n} 대기", queuePartFailed: "{n} 실패", queuePartExpired: "{n} 만료됨", queuePartDead: "{n} 폐기됨",
       queueHint: "복귀 시 자동 실행 · 눌러서 상세 보기",
       queueDetail: "대기열 상세", failedRecords: "실패한 호출",
       callDetail: "호출 상세", callsShowAll: "전체 {count}개",
@@ -4219,33 +4219,52 @@
       return { counts, queueTs,
         local: Array.isArray(local) ? local : [] };
     }
-    // 后台任务行状态只显时序最新一条
-    // （2026-12-28，同 iOS）：队列活动
-    // （计数总和 >0 才成候选，队列空不产生
-    // 状态）与最近调用按时间戳单选，同刻
-    // 队列完成优先；两路皆无回空串整段隐藏。
+    // 队列摘要单源（2026-12-31 精简，同
+    // iOS BridgeQueueSummary）：只显非零
+    // 待办态按状态序拼段，零值不占行、已
+    // 完成历史数不进摘要；无待办有历史显
+    // 空闲，全零显为空。五状态全账在明细。
+    function queueSummaryText(counts) {
+      const parts = [
+        [lt("bridge.queue_part_pending",
+            t.queuePartPending), counts.pending],
+        [lt("bridge.queue_part_failed",
+            t.queuePartFailed), counts.failed],
+        [lt("bridge.queue_part_expired",
+            t.queuePartExpired), counts.expired],
+        [lt("bridge.queue_part_dead",
+            t.queuePartDead), counts.dead],
+      ].filter((p) => p[1] > 0)
+        .map((p) => tf(p[0], { n: p[1] }));
+      if (parts.length)
+        return tf(lt("bridge.queue_summary",
+          t.queueSummary),
+          { parts: parts.join(" · ") });
+      return counts.done > 0
+        ? lt("bridge.queue_idle", t.queueIdle)
+        : lt("bridge.queue_empty", t.queueEmpty);
+    }
+    // 后台任务行状态动态单选（2026-12-31
+    // 根治恒显队列，同 iOS）：有待执行显
+    // 队列摘要，无待执行显最近调用，无调用
+    // 回队列摘要，两路皆无回空串整段隐藏。
+    // 旧时序竞时认 queue_status 帧到达时刻，
+    // 每次重连刷新恒压过调用时刻致失效。
     function backgroundStatus() {
-      const { counts, queueTs } = queueCounts();
+      const { counts } = queueCounts();
       const total = counts.pending + counts.done
         + counts.failed + counts.expired
         + counts.dead;
-      const queue = total > 0 ? {
-        ts: queueTs,
-        text: tf(lt("bridge.queue_status",
-          t.advSummaryQueue), counts),
-      } : null;
+      const queue = total > 0
+        ? queueSummaryText(counts) : null;
+      if (counts.pending > 0) return queue;
       const first = mergedCalls()[0];
-      const call = first ? {
-        ts: first.ts || 0,
-        text: tf(t.firstCall, {
+      if (first)
+        return tf(t.firstCall, {
           source: first.source,
           tool: toolLabel(first.tool),
-          result: callResultLabel(first) }),
-      } : null;
-      if (queue && call)
-        return queue.ts >= call.ts
-          ? queue.text : call.text;
-      return (queue || call || {}).text || "";
+          result: callResultLabel(first) });
+      return queue || "";
     }
     // AI 连接面持久挂载：mount 一次、节点随
     // 主页重渲染搬移不重建，配对会话勾选与
@@ -6324,10 +6343,7 @@
           - (statusRank[b.status] ?? 5))
         || ((b.enqueuedAt || 0)
           - (a.enqueuedAt || 0)));
-      const queueLine = total > 0
-        ? tf(lt("bridge.adv_queue_line",
-            t.advSummaryQueue), counts)
-        : lt("bridge.queue_empty", t.queueEmpty);
+      const queueLine = queueSummaryText(counts);
       const countRow = (key, fallback, n) =>
         `<div style="display:flex;padding:6px 0;
             border-bottom:.5px solid var(--border-color)">

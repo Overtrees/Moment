@@ -78,11 +78,14 @@ checks = {
       and "MomentLiveOps.notifyEnabled" in ios27
       and "app.moment.official." in ios27,
   # 扩展页队列呈现 + 自动化指引 + 五语键齐
+  # 2026-12-31 改判：队列摘要精简单源
+  # BridgeQueueSummary，旧五状态长串键退役
   "settings_lang":
-      "bridge.queue_status" in settings
+      "BridgeQueueSummary" in settings
       and "bridge.adv_shortcuts" in settings
       and all(
-          "bridge.queue_status" in d
+          "bridge.queue_summary" in d
+          and "bridge.queue_status" not in d
           and "bridge.adv_shortcuts" in d
           and "bridge.intent_ops_title" in d
           and "bridge.intent_queue_title" in d

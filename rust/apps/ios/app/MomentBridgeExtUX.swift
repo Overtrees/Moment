@@ -201,7 +201,40 @@ enum BridgeCallLabel {
     }
 }
 
-/// 队列明细：四状态计数逐行 + 空态明示；
+/// 队列摘要单源（2026-12-31 用户图示太杂
+/// 精简）：主页行与后台任务卡只显关键态——
+/// 非零待办态（待执行/失败/已过期/已失效）
+/// 按状态序拼段，零值不占行、已完成历史数
+/// 不进摘要；无待办但有历史显空闲，全零显
+/// 为空。五状态全账只在明细页逐行。
+enum BridgeQueueSummary {
+    static func text(
+        pending: Int, done: Int, failed: Int,
+        expired: Int, dead: Int) -> String {
+        let parts: [(String, Int)] = [
+            (Lang.tf("bridge.queue_part_pending",
+                     ["n": "\(pending)"]), pending),
+            (Lang.tf("bridge.queue_part_failed",
+                     ["n": "\(failed)"]), failed),
+            (Lang.tf("bridge.queue_part_expired",
+                     ["n": "\(expired)"]), expired),
+            (Lang.tf("bridge.queue_part_dead",
+                     ["n": "\(dead)"]), dead),
+        ]
+        let shown = parts.filter { $0.1 > 0 }
+            .map { $0.0 }
+        if !shown.isEmpty {
+            return Lang.tf("bridge.queue_summary",
+                ["parts": shown.joined(
+                    separator: " · ")])
+        }
+        return Lang.t(done > 0
+            ? "bridge.queue_idle"
+            : "bridge.queue_empty")
+    }
+}
+
+/// 队列明细：五状态计数逐行 + 空态明示；
 /// 中继只回计数，明细到计数为止。
 struct BridgeQueueDetailView: View {
     @ObservedObject var bridge: BridgeCoordinator

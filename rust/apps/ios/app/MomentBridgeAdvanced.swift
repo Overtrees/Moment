@@ -159,17 +159,13 @@ struct BridgeStatusView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     private var queueLine: String {
-        guard let q = bridge.queueStatus,
-              q.pending + q.done + q.failed
-                  + q.expired + q.dead > 0 else {
+        guard let q = bridge.queueStatus else {
             return Lang.t("bridge.queue_empty")
         }
-        return Lang.tf("bridge.adv_queue_line",
-            ["pending": "\(q.pending)",
-             "done": "\(q.done)",
-             "failed": "\(q.failed)",
-             "expired": "\(q.expired)",
-             "dead": "\(q.dead)"])
+        return BridgeQueueSummary.text(
+            pending: q.pending, done: q.done,
+            failed: q.failed, expired: q.expired,
+            dead: q.dead)
     }
     private func runningRow(
         _ op: ContinuedSnapshot) -> some View {

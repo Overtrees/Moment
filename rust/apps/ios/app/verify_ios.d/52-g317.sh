@@ -29,13 +29,17 @@ checks = {
   # 组队列行退役（queue_title 键随行删）
   "queue_own_card":
       "queueCard" in settings
-      and "adv_queue_line" in settings
+      # 2026-12-31 改判：摘要认精简单源，
+      # adv_queue_line 长串键退役
+      and "BridgeQueueSummary" in settings
+      and "adv_queue_line" not in settings
       and "bridge.queue_title" not in settings
       # 2026-12-27 改判：高级改后台任务，
       # adv_status 退役认 background_tasks。
       and "background_tasks" in settings
       and "adv_status" not in settings
-      and all("bridge.adv_queue_line" in d
+      and all("bridge.adv_queue_line" not in d
+              and "bridge.queue_idle" in d
               for d in langs.values()),
   "recent_user_label":
       '"tool." + call.tool' in settings

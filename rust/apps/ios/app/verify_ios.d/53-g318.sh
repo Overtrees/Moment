@@ -42,11 +42,12 @@ checks = {
   # atMs、缺时间戳降级 0、同刻队列优先；
   # 主页无「队列为空」常驻与双行拼接、失败
   # 后缀退役，子页明细空态保留。
+  # 2026-12-31 改判：动态单选认待执行，
+  # 帧时刻竞时（queueStatusAt/atMs）退役
   "bg_status_latest_only":
       "private var statusSummary: String?" in home
-      and "bridge.queueStatusAt" in home
-      and "call.atMs" in home
-      and "q.atMs >= c.atMs" in home
+      and "if pending > 0 { return queue }" in home
+      and "q.atMs >= c.atMs" not in home
       and "bridge.queue_empty" not in home
       and "queue_failed_suffix" not in b
       and '"\\n" + first' not in home
