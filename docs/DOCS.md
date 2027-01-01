@@ -9,7 +9,7 @@
 - [场景路由（只读清单）](#场景路由只读清单)
 - [一、现行必读](#一现行必读)
 - [二、按主题查阅](#二按主题查阅)
-- [三、历史归档：docs/reports/（7 份）与 docs/archive/（26 份）](#三历史归档docsreports7-份与-docsarchive26-份)
+- [三、历史归档：docs/reports/（13 份）与 docs/archive/（26 份）](#三历史归档docsreports13-份与-docsarchive26-份)
 - [处置账（精简版）](#处置账精简版)
 
 ## 场景路由（只读清单）
@@ -54,6 +54,9 @@
 - [`docs/AI-ORCHESTRATION.md`](./AI-ORCHESTRATION.md)【双端 · AI 编排层契约】
 - [`docs/SOCIAL-PLATFORMS.md`](./SOCIAL-PLATFORMS.md)【双端 · 社交平台接入盘点】
 - [`docs/UI-DRIVE-DESIGN.md`](./UI-DRIVE-DESIGN.md)【iOS · 界面操控第四层权限设计】
+- [`docs/BLOCK-LAYOUT.md`](./BLOCK-LAYOUT.md)、[`docs/CARD-LAYOUT.md`](./CARD-LAYOUT.md)、[`docs/CARD-LAYOUT-HOSTS.md`](./CARD-LAYOUT-HOSTS.md)、[`docs/NOTE-CARD-LAYOUT.md`](./NOTE-CARD-LAYOUT.md)、[`docs/THEME-LAYOUT.md`](./THEME-LAYOUT.md)、[`docs/ICON-PACK.md`](./ICON-PACK.md)、[`docs/EXPORT-THEME.md`](./EXPORT-THEME.md)【双端 · 样式插件声明规格】
+- [`docs/CONTINUED-PROCESSING.md`](./CONTINUED-PROCESSING.md)【iOS · 持续处理与实况呈现】
+- [`docs/EDITOR-COVERAGE-CENSUS.md`](./EDITOR-COVERAGE-CENSUS.md)【双端 · 编辑面覆盖普查】
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md)、[`SECURITY.md`](../SECURITY.md)【双端 · 社区健康】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 

@@ -126,7 +126,7 @@ rust/Cargo.toml (workspace: core, storage, ffi, apps/web, tools/gen-index)
 | `idb.rs` | IndexedDB 直连层：v2 三店结构与分条读写 |
 | `diag.rs` | 诊断日志（见第四节末） |
 | `i18n.rs` | 语言包加载与 t()/tf() 查表 |
-| `weather.rs` | 天气子系统（和风主用、彩云兜底，缓存 30 分钟） |
+| `weather.rs` | 天气子系统（Web 和风主用、彩云兜底；iOS WeatherKit 默认、和风/彩云兜底，缓存 30 分钟） |
 | `wiki.rs` | Wiki 平台适配（Diag 留痕/预热入口；纯逻辑单源在 core `wiki`） |
 | `icons.rs` | UI 图标（规格见 `DESIGN.md` 三） |
 | `imgsize.rs` | 图片自然尺寸解析与几何预留 |
@@ -361,6 +361,15 @@ exit/toggle/span）与收敛门共用同一呈现入口，操作记行
 选区机制，不再维护影子选区状态。文本层游程化只换
 原生承载形态。
 
+### MD 预览单宿主（B 整替）与整篇单宿主（A 隔离）
+
+MD 预览认单宿主全型唯一承载（2026-12-31 整替补齐全型，
+旧逐子块子树与开关全删，不再双轨）；整篇单 UITextView
+宿主（A）未达真机终判、只在隔离线单独攻，主线编辑面
+认回退 292 形态保留能用项（1+2 口径，见 `CONTEXT.md`
+当前状态）。全选现行仍认焦点游程，整替落地后恢复系统
+全选（见 `docs/SPEC.md` 编辑面注）。
+
 ### 导出链结构
 
 导出 = 当前编辑页状态的一比一复刻，三格式同源派生：
@@ -418,14 +427,26 @@ storage-worker 独立 workspace 构建，Worker 三资产
   校验、落库与 UI 仍归备份页。现行实现只有
   `FileProvider`（本地文件通道，`current()` 返回它）；
   `ProviderId::CloudKit` 只留枚举位与接入条件注释——
-  无实现、无 UI 入口，等原生侧以自有开发者团队就绪后
-  才接（设计在 `docs/reports/v0.9.md`）。设置页
+  无实现、无 UI 入口；iCloud entitlement 已随 entitlements
+  全表声明在位，接入仍待同步机制立项（设计在
+  `docs/reports/v0.9.md`）。设置页
   不单设 iCloud 行，ZIP 导出/导入已覆盖 iCloud Drive
   路径。
 - **多人/同步**：已定案归原生 app 阶段，Web 端不做
   同步后端（见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 第五节）。
   Web 侧现存的跨设备通道只有 ZIP 导出/导入，导入后
   各设备各自演化、无跨设备冲突检测。
+- **appex 常驻与 entitlements**（2027-01-01 随 312）：
+  widget/实况扩展常驻捆绑，扩展 id 认主包派生
+  （`app.tiger4240.lychee1720.liveops`），灵动岛两态、
+  小组件、分享扩展与 CSIndex 随 appex 在位；主包
+  entitlements 17 键、appex 5 键，只声明有面项，
+  HealthKit/HomeKit/NFC/网络扩展无面不声明。签名时
+  Bundle ID 改证书 App ID、包名不改。
+- **插件商店真分页**：后端静态分页面随仓发布（索引
+  真源派生 meta+分类分页），双端进页只拉 meta+当前
+  分类首屏页、近底懒加载追加，全量进页路退役；计数
+  与更新判定认 meta，细则见 `DESIGN.md` 八。
 - **原生宿主**：iOS 为 SwiftUI 宿主经 `crates/ffi`
   UniFFI 消费 core + storage（default-members 即此
   两 crate，原生 target 编译与测试）；Web 宿主为
