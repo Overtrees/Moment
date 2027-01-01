@@ -8,22 +8,13 @@ import UIKit
 import ActivityKit
 #endif
 
-// Live Activity 扩展呈现（权限/实况批，定案
-// impl_ios_entitlements_liveops.md §5.2；按功能
-// 针对性样式设计批，定案 impl_liveops_design
-// .md）：扩展进程不能联网、不能读语言包——文
-// 案全部来自主 App 定格写入的属性（opTitle）
-// 与状态（stepLabel），本文件零硬编码语言串。
-// 呈现按 kind 分形态（图标/主题色单点 LiveOp
-// Style）、phase 参与渲染（终态/等待态以图标
-// 与色态覆盖 kind 本体），桥任务按次呈现
-// （已完成/已发起计数+完成态短驻消退，
-// 2026-12-30 定版）与一次性操作同认
-// done/total 进度条。部署目标 17.0
-// （2026-11-30 裁定）：
-// ActivityKit 恒可用，WidgetBundle 直纳；
-// 原 #available 条件纳入（16 期扩展空束形
-// 态）随 target 抬升退役。
+// Live Activity 扩展呈现（定案 impl_ios_
+// entitlements_liveops.md §5.2、impl_liveops_
+// design.md）：扩展不能联网/读语言包，文案全
+// 来自主 App 定格属性与状态，本文件零硬编码
+// 语言串。kind 分形态、phase 覆盖图标色态，
+// 桥任务按次呈现同认 done/total。部署目标
+// 17.0，ActivityKit 恒可用。
 
 @main
 struct MomentLiveOpsWidgetBundle: WidgetBundle {
@@ -84,17 +75,11 @@ private enum LiveOpStyle {
     }
     static var muted: Color { dyn(0x626267, 0x98989D) }
 
-    /// 岛面文字单源：灵动岛底恒黑、不随系统
-    /// 明暗翻转；展开区标题/步名原认 .primary/
-    /// .secondary，浅色模式下为黑/深灰压黑底
-    /// 不可见（2027-01-01 真机 313：展开态只
-    /// 左侧徽章可见、右侧空白）。岛面文字恒
-    /// 白/次白，tint 认深色档（islandDark 深色
-    /// 环境单点），锁屏卡明暗自适应不变。
+    /// 岛面文字单源：岛底恒黑，文字恒白/次白
+    /// （313 真机浅色黑字压黑底不可见），tint
+    /// 认 islandDark 深色档，锁屏卡自适应不变。
     static var islandText: Color { .white }
-    static var islandSecondary: Color {
-        .white.opacity(0.62)
-    }
+    static var islandSecondary: Color { .white.opacity(0.62) }
 
     static func kindSymbol(_ kind: LiveOpKind) -> String {
         switch kind {
@@ -159,51 +144,31 @@ private enum LiveOpStyle {
         }
     }
 
-    // ── 岛面样式（样式扩展，2027-01-01）──
-    // 色值复刻主 App ThemePalette 同值（扩展
-    // 跨进程无共享令牌，§164 同口径自包含）；
-    // 阶段语义色不随样式。缺省规格逐值等于
-    // 内建形态：category 分类色认 palette 档
-    // （classic = 现行 kind 色）、accent 认
-    // 主题强调色、mono 认主文本色。
-    static func accentColor(
-        _ spec: LiveStyleSpec
-    ) -> Color {
+    // ── 岛面样式（2027-01-01）── 色值复刻主
+    // App ThemePalette 同值自包含（§164）；阶段
+    // 语义色不随样式，缺省逐值等于内建形态。
+    static func accentColor(_ spec: LiveStyleSpec) -> Color {
         switch spec.accent {
-        case "warmAmber":
-            return dyn(0xA85B00, 0xFFB340)
-        case "inkGreen":
-            return dyn(0x0B6E4F, 0x4ADE80)
-        case "deepViolet":
-            return dyn(0x5E5CE6, 0x8E8BFF)
+        case "warmAmber": return dyn(0xA85B00, 0xFFB340)
+        case "inkGreen": return dyn(0x0B6E4F, 0x4ADE80)
+        case "deepViolet": return dyn(0x5E5CE6, 0x8E8BFF)
         default: return accentFg
         }
     }
 
     static func categoryColor(
-        _ spec: LiveStyleSpec, _ slot: String
-    ) -> Color {
+        _ spec: LiveStyleSpec, _ slot: String) -> Color {
         switch (spec.palette, slot) {
-        case ("warm", "ops"):
-            return dyn(0x8A5A00, 0xFFB340)
-        case ("warm", "diag"):
-            return dyn(0x0F766E, 0x5EEAD4)
-        case ("warm", "create"):
-            return dyn(0xC2410C, 0xFB923C)
-        case ("warm", "connector"):
-            return dyn(0xA16207, 0xFACC15)
-        case ("inkGreen", "ops"):
-            return dyn(0x166534, 0x4ADE80)
-        case ("inkGreen", "diag"):
-            return dyn(0x0F766E, 0x2DD4BF)
-        case ("inkGreen", "create"):
-            return dyn(0x15803D, 0x86EFAC)
-        case ("inkGreen", "connector"):
-            return dyn(0x854D0E, 0xFDE047)
-        case ("deepSpace", "ops"):
-            return dyn(0x5E5CE6, 0x8E8BFF)
-        case ("deepSpace", "diag"):
-            return dyn(0x0A84FF, 0x64D2FF)
+        case ("warm", "ops"): return dyn(0x8A5A00, 0xFFB340)
+        case ("warm", "diag"): return dyn(0x0F766E, 0x5EEAD4)
+        case ("warm", "create"): return dyn(0xC2410C, 0xFB923C)
+        case ("warm", "connector"): return dyn(0xA16207, 0xFACC15)
+        case ("inkGreen", "ops"): return dyn(0x166534, 0x4ADE80)
+        case ("inkGreen", "diag"): return dyn(0x0F766E, 0x2DD4BF)
+        case ("inkGreen", "create"): return dyn(0x15803D, 0x86EFAC)
+        case ("inkGreen", "connector"): return dyn(0x854D0E, 0xFDE047)
+        case ("deepSpace", "ops"): return dyn(0x5E5CE6, 0x8E8BFF)
+        case ("deepSpace", "diag"): return dyn(0x0A84FF, 0x64D2FF)
         case ("deepSpace", "create"):
             return dyn(0xBF5AF2, 0xDA8FFF)
         case ("deepSpace", "connector"):
@@ -269,6 +234,33 @@ private enum LiveOpStyle {
         return String(name.dropLast(5))
     }
 
+    /// 呈现字形单点（2027-01-01 314 真机：
+    /// 展开/紧凑右侧空白占位）：插件声明图标
+    /// 或 outline 剥后缀后可能不是系统字形，
+    /// Image(systemName:) 对无效名渲染空占位
+    /// 且保留槽宽。认系统字形表实查，无效回
+    /// 落 kind/阶段本体字形，任一态右侧必有
+    /// 可见图标、不留空槽。
+    static func resolvedSymbol(
+        kind: LiveOpKind, phase: LiveOpPhase,
+        icon: String, spec: LiveStyleSpec
+    ) -> String {
+        let name = glyph(symbol(
+            kind: kind, phase: phase, icon: icon),
+            spec: spec)
+        #if canImport(UIKit)
+        if UIImage(systemName: name) != nil {
+            return name
+        }
+        let base = symbol(kind: kind, phase: phase)
+        let styled = glyph(base, spec: spec)
+        return UIImage(systemName: styled) != nil
+            ? styled : base
+        #else
+        return name
+        #endif
+    }
+
     static func fontWeight(
         _ spec: LiveStyleSpec
     ) -> Font.Weight {
@@ -308,10 +300,10 @@ private struct LiveOpBadge: View {
     var spec: LiveStyleSpec = .fallback
 
     var body: some View {
-        Image(systemName: LiveOpStyle.glyph(
-            LiveOpStyle.symbol(
-                kind: kind, phase: phase,
-                icon: icon), spec: spec))
+        Image(systemName: LiveOpStyle
+            .resolvedSymbol(kind: kind,
+                phase: phase, icon: icon,
+                spec: spec))
             .font(.system(
                 size: size * 0.68,
                 weight: LiveOpStyle
@@ -326,37 +318,24 @@ private struct LiveOpBadge: View {
     }
 }
 
-/// 背景着色（锁屏卡以 kind 主题色淡染成卡面）：
-/// activityBackgroundTint 为 View 扩展（SDK 接口
-/// 实证 iOS 16.0+）；原 16.2 守卫系 target 16 期
-/// 的保守写法，部署目标 17.0（2026-11-30 裁定）
-/// 下恒真、随批退役直调。灵动岛描边（keyline）
-/// 不走本扩展——keylineTint 是 DynamicIsland
-/// 结构体自有方法（接口实证 iOS 16.1+），在
-/// dynamicIsland 闭包结果上直调；原把其包成
-/// View 扩展的写法类型不符，tree 构建实证报错
-/// （0.9.63 组版纠正，见 impl_liveops_design
-/// .md 组版附记）。
+/// 背景着色：锁屏卡 kind 色淡染；keylineTint
+/// 是 DynamicIsland 自有方法，在闭包结果直调
+/// （包成 View 扩展类型不符，0.9.63 实证）。
 private extension View {
     func liveOpsBackgroundTint(_ color: Color) -> some View {
         activityBackgroundTint(color)
     }
 
-    /// 岛面深色环境单点：灵动岛底恒黑，区内
-    /// 动态色（dyn 双值/primary/secondary/mono）
-    /// 恒认深色档，浅色模式不黑字压黑底。展开
-    /// 四区+紧凑两区+最小区同认，锁屏卡不挂
-    /// （明暗自适应面）。
+    /// 岛面深色环境单点：岛底恒黑，区内动态色
+    /// 恒认深色档；七区同认，锁屏卡不挂。
     func islandDark() -> some View {
         environment(\.colorScheme, .dark)
     }
 }
 
-/// 灵动岛 compact/minimal 进度环（2026-12-30
-/// 真机照片：黑圆圈内仅小图标、进度无呈现读
-/// 作未适配）：环认 done/total 分数、中心认
-/// kind/阶段图标，完成满环、失败停在实测分
-/// 数；无总数运行态认四分之一弧示进行中。
+/// compact/minimal 进度环：环认 done/total
+/// 分数、中心认 kind/阶段图标，完成满环、
+/// 失败停实测分数，无总数运行认四分之一弧。
 private struct LiveOpRing: View {
     let kind: LiveOpKind
     let phase: LiveOpPhase
@@ -390,10 +369,10 @@ private struct LiveOpRing: View {
                         lineWidth: 2.5,
                         lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Image(systemName: LiveOpStyle.glyph(
-                LiveOpStyle.symbol(
-                    kind: kind, phase: phase,
-                    icon: icon), spec: spec))
+            Image(systemName: LiveOpStyle
+                .resolvedSymbol(kind: kind,
+                    phase: phase, icon: icon,
+                    spec: spec))
                 .font(.system(
                     size: size * 0.45,
                     weight: LiveOpStyle
@@ -449,6 +428,14 @@ private struct LiveOpProgressLine: View {
                              total: Double(total)).tint(tint)
             } else if phase == .running {
                 ProgressView().tint(tint)
+            } else {
+                // 终态/等待无总数认确定分数（完成
+                // 满格、失败/等待空格轨道可见）：
+                // 旧形无 else 渲染空视图，标记面
+                // 固定宽框留右侧空白占位（314
+                // 真机展开/紧凑右侧空白同族）。
+                ProgressView(value: fraction)
+                    .tint(tint)
             }
         }
     }
@@ -469,9 +456,10 @@ private struct LiveOpProgressMark: View {
             let tint = LiveOpStyle.tint(kind: kind, phase: phase,
                 tint: tintName, spec: spec)
             HStack(spacing: 3) {
-                Image(systemName: LiveOpStyle.glyph(
-                    LiveOpStyle.symbol(kind: kind, phase: phase,
-                        icon: icon), spec: spec))
+                Image(systemName: LiveOpStyle
+                    .resolvedSymbol(kind: kind,
+                        phase: phase, icon: icon,
+                        spec: spec))
                     .font(.system(size: size * 0.55,
                         weight: LiveOpStyle.fontWeight(spec)))
                     .foregroundStyle(tint)
@@ -652,11 +640,11 @@ struct MomentLiveOpsWidget: Widget {
                                 .foregroundStyle(tint)
                         } else {
                             Image(systemName:
-                                LiveOpStyle.glyph(
-                                    LiveOpStyle.symbol(
-                                        kind: a.opKind,
-                                        phase: s.phase,
-                                        icon: a.opIcon),
+                                LiveOpStyle
+                                .resolvedSymbol(
+                                    kind: a.opKind,
+                                    phase: s.phase,
+                                    icon: a.opIcon,
                                     spec: spec))
                                 .font(.headline)
                                 .foregroundStyle(tint)
@@ -694,16 +682,16 @@ struct MomentLiveOpsWidget: Widget {
                                     .lineLimit(1)
                             }
                         }
-                        if s.total != nil
-                            || (s.phase == .running
-                                && a.opKind != .bridge) {
-                            LiveOpProgressLine(
-                                phase: s.phase,
-                                done: s.done,
-                                total: s.total,
-                                tint: tint,
-                                spec: spec)
-                        }
+                        // bottom 区恒有进度内容：旧条件
+                        // 终态无总数（或桥类）整区只剩
+                        // 空 HStack 占位；进度线每态
+                        // 必有内容（见 ProgressLine）。
+                        LiveOpProgressLine(
+                            phase: s.phase,
+                            done: s.done,
+                            total: s.total,
+                            tint: tint,
+                            spec: spec)
                     }
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
@@ -729,12 +717,25 @@ struct MomentLiveOpsWidget: Widget {
                             .monospacedDigit())
                         .foregroundStyle(tint)
                 } else if s.phase != .running {
-                    Image(systemName: LiveOpStyle.glyph(
-                        LiveOpStyle.symbol(
+                    Image(systemName: LiveOpStyle
+                        .resolvedSymbol(
                             kind: a.opKind,
                             phase: s.phase,
-                            icon: a.opIcon),
-                        spec: spec))
+                            icon: a.opIcon,
+                            spec: spec))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(tint)
+                } else if s.stepLabel.isEmpty {
+                    // 步名空（存量活动/异常帧）右侧
+                    // 认阶段图标，不显空文本占位；
+                    // 主 App stageLabel 已单点保非
+                    // 空，此为呈现面同口径兜底。
+                    Image(systemName: LiveOpStyle
+                        .resolvedSymbol(
+                            kind: a.opKind,
+                            phase: s.phase,
+                            icon: a.opIcon,
+                            spec: spec))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(tint)
                 } else {
@@ -772,75 +773,47 @@ struct MomentLiveOpsWidget: Widget {
 #endif
 
 
-// ── 主屏小组件（iOS 27 动态样式落点，2026-12-10）──
-// 扩展 target/编译面早已存在（Live Activity 同 appex）；
-// 真机交付阻因是签名 profile 双规则（diag_appex_
-// install.md：扩展 id 须以主程序 id 为前缀且被 profile
-// application-identifier 覆盖，现行卖家显式 id 下无合法
-// 排布，VEA/VEB 双败），BUNDLE_WIDGET_EXT=0 去捆绑
-// 过渡。代码先落地：个人 Developer 账号到位、一扩展一
-// profile + App Group 后置开关 1 即交付。无 App Group
-// 前不读笔记数据（不造假数据面），只做品牌/新建入口面；
-// 动态样式：accented 渲染模式适配、containerBackground
-// 系统面随透明度/着色动态适配。supportedMountingStyles
-// （26+ elevated/recessed）经实证与部署目标 17 的
-// WidgetBundleBuilder 无 availability 分支不兼容
-// （primary 编译 error），待部署目标抬升或个人账号
-// 阶段一并启用，不硬凑。
+// ── 主屏小组件 ──
+// 与 Live Activity 同 appex；内容/样式经共享
+// 钥匙串快照下发（不新增 App Group），空数据
+// 认空态文案永不空白。supportedMountingStyles
+// 与部署目标 17 不兼容，待抬升再启用。
 struct MomentHomeEntry: TimelineEntry {
     let date: Date
     var spec: LiveStyleSpec = .fallback
     var content: WidgetContentSnapshot = .fallback
 }
 
-/// 小组件样式读通道：共享钥匙串（主 App
-/// LiveStyleChannel 写、此处读；两端现行
-/// entitlements 同声明 keychain 组，不新增
-/// App Group）。读不到/坏串回内建缺省，
-/// 永不空白。样式变更由主 App 写后
-/// reloadAllTimelines 触发重读。
+/// 样式/内容读通道：共享钥匙串（主 App 写、
+/// 此处读，不新增 App Group）；读不到回缺省
+/// 永不空白，变更由主 App 写后重载时间线。
 private func sharedKeychainRaw(
-    service: String, account: String
-) -> String? {
+    service: String, account: String) -> String? {
     let query: [String: Any] = [
-        kSecClass as String:
-            kSecClassGenericPassword,
+        kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: service,
         kSecAttrAccount as String: account,
         kSecReturnData as String: true,
-        kSecMatchLimit as String:
-            kSecMatchLimitOne,
-    ]
+        kSecMatchLimit as String: kSecMatchLimitOne]
     var out: CFTypeRef?
-    guard SecItemCopyMatching(
-        query as CFDictionary, &out)
-        == errSecSuccess,
-        let data = out as? Data,
-        let raw = String(
-            data: data, encoding: .utf8)
+    guard SecItemCopyMatching(query as CFDictionary, &out)
+        == errSecSuccess, let data = out as? Data,
+        let raw = String(data: data, encoding: .utf8)
     else { return nil }
     return raw
 }
 
 private func liveStyleFromKeychain() -> LiveStyleSpec {
-    sharedKeychainRaw(
-        service: LiveStyleSpec.keychainService,
+    sharedKeychainRaw(service: LiveStyleSpec.keychainService,
         account: LiveStyleSpec.keychainAccount)
         .map(LiveStyleSpec.decode) ?? .fallback
 }
 
-/// 小组件内容读通道：共享钥匙串快照（主
-/// App WidgetContentChannel 写）；读不到回
-/// 新建型缺省，永不空白。
-private func widgetContentFromKeychain()
-    -> WidgetContentSnapshot {
+private func widgetContentFromKeychain() -> WidgetContentSnapshot {
     sharedKeychainRaw(
-        service: WidgetContentSnapshot
-            .keychainService,
-        account: WidgetContentSnapshot
-            .keychainAccount)
-        .map(WidgetContentSnapshot.decode)
-        ?? .fallback
+        service: WidgetContentSnapshot.keychainService,
+        account: WidgetContentSnapshot.keychainAccount)
+        .map(WidgetContentSnapshot.decode) ?? .fallback
 }
 
 struct MomentHomeProvider: TimelineProvider {
@@ -869,16 +842,12 @@ struct MomentHomeWidgetView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     var entry: MomentHomeEntry
     private var spec: LiveStyleSpec { entry.spec }
-    private var content: WidgetContentSnapshot {
-        entry.content
-    }
+    private var content: WidgetContentSnapshot { entry.content }
     private var accent: Color {
-        spec.tint == "mono"
-            ? .primary
+        spec.tint == "mono" ? .primary
             : LiveOpStyle.accentColor(spec)
     }
-    /// 型图标单源（内容型）：最近/待办/天气/
-    /// 新建四型，字形档认样式规格。
+    /// 型图标单源：最近/待办/天气/新建四型。
     private var kindSymbol: String {
         switch content.kind {
         case "recent": return "note.text"

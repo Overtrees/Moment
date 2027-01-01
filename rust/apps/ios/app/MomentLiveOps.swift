@@ -10,33 +10,15 @@ import BackgroundTasks
 import UserNotifications
 #endif
 
-// Live Activity 操作期保活封装（权限/实况批，定案
-// impl_ios_entitlements_liveops.md §五）：长操作（场景
-// 运行 / 桥长操作 / 导出导入）的可见存在感 + 一键回
-// 前台 + 切后台数十秒宽限。实况不是进程永生手段：
-// 挂起期不可达是平台事实，本文件不扩张稳定性批的
-// 保证域（§六诚实口径）。
-//
-// 桥实况（fix_live_activity_scheduling 改判，
-// 原 impl_bridge_live_keepalive 的连接态长驻口
-// 径退役）：同栈再承一种形态（kind=bridge）——
-// 起落只由实际桥工作驱动（调度纯核心
-// BridgeLiveScheduler，MomentLiveActivity.
-// swift），连接/心跳/重连一律不启动不续命；末
-// 次工作结束 5s 静默窗到期收口、终态驻留消退。
-// 在位期间只做两件真事：切后台时以在位实况申
-// 得后台宽限窗护在飞作业收口、锁屏呈现当前工
-// 作；不改变连通语义、不延长挂起后的套接字
-// 寿命。
-//
-// 节制口径（§5.5）：步进更新最小间隔 5s、间隔内只留
-// 最新一帧；终态与 phase 翻转不节流；staleDate =
-// start +10min；完成驻留 60s、失败驻留 120s 后消退
-// （2027-01-01 用户真机：锁屏卡从没见过——桥活动
-// 完成即 immediate 消退、操作类只驻 15s，用户锁屏
-// 时呈现窗口已过；驻留认 dismissalPolicy 时长，
-// 不加假活动常驻）。
-// Diag 五式：OPS live start/update/end/skip/grace。
+// Live Activity 操作期保活封装（定案 impl_ios_
+// entitlements_liveops.md §五）：长操作可见存在
+// 感+一键回前台+切后台宽限；实况非进程永生。
+// 桥实况 kind=bridge 起落只由实际桥工作驱动
+// （BridgeLiveScheduler），连接/心跳不启动不续
+// 命，末次工作结束静默窗收口、终态驻留消退。
+// 节制：步进 5s 合并、终态/phase 翻转不节流、
+// staleDate +10min、完成驻留 60s/失败 120s。
+// Diag：OPS live start/update/end/skip/grace。
 
 enum LiveOpResult {
     case ok, failed, aborted
@@ -161,7 +143,12 @@ final class MomentLiveOps {
     /// 前缀归「场景运行」。Diag 仍记原 step
     /// （内部账面不丢）。
     static func stageLabel(_ step: String) -> String {
-        if step.isEmpty { return step }
+        // 步名恒非空单点：空步名使岛面 center/
+        // compactTrailing 显空文本占位（314
+        // 真机右侧空白），归「进行中」阶段词。
+        if step.isEmpty {
+            return Lang.t("liveops.running")
+        }
         let stageWords = [
             "liveops.done", "liveops.failed",
             "liveops.running", "liveops.cancelled",
@@ -316,6 +303,11 @@ final class MomentLiveOps {
             return nil
         }
         #if canImport(ActivityKit)
+        // 标题恒非空单点：空标题使展开 center
+        // 区空白占位，归「后台任务」通用名。
+        let title = title.isEmpty
+            ? Lang.t("liveops.bridge_session")
+            : title
         let attrs = OpsActivityAttributes(
             opKind: kind, opTitle: title,
             opDetail: detail, opIcon: icon,
@@ -573,43 +565,15 @@ final class MomentLiveOps {
         }
     }
 
-    // ── 桥实况调度（fix_live_activity_scheduling）──
-    //
-    // 与操作类共用 sessions 栈与节流口径（步进 5s
-    // 合并、phase 翻转立即发、staleDate +10min），
-    // 不另起第二套实况栈。起落判据收敛到调度纯
-    // 核心 BridgeLiveScheduler（MomentLive
-    // Activity.swift）一台状态机：本段只执行其
-    // 命令（request/update/end 驻留消退），不自
-    // 设第二判据。连接/心跳/重连/前后台在本段零
-    // 入口——旧 bridgeLiveSync 的连接态收敛与残
-    // 留认领（adopt）整组退役：无实际工作即无
-    // 条，末次工作结束 5s 静默窗到期即收口，会
-    // 话终局（协调器 setState 终局态）即刻收口，
-    // 跨进程遗留由启动清扫一次全清。
-    // 实况被系统设置关闭/系统不支持时 start 返回
-    // nil：调度只摘在位账、计数保留收口，后
-    // 续工作到达时重试 request，桥功能零依赖于
-    // 它（降级口径，Diag 以 BRIDGE live
-    // unavailable 与 OPS live skip 成对留痕）。
-    // 桥实况同在 sessions 内，hasActive 恒含它：
-    // 在位期间切后台时 appDidEnterBackground 的
-    // 宽限组合自动覆盖——宽限窗（约 30s、系统给
-    // 定）内进程未挂起，在飞调用与场景 journal
-    // 得以收口落盘（调用期间的后台保活增强面）；
-    // 宽限过后照常挂起，本段不宣称宽限窗之外的
-    // 任何存活。
-    // Diag：BRIDGE live start tool=<触发工作名>
-    // / BRIDGE live end reason=<idle-timeout|
-    // session-end|sweep|system>（system = 系统
-    // 侧结束经状态观察收敛，见系统侧结束观察
-    // 段），起止行后 flushNow 出 1s 节流面
-    // （进程随后被杀亦留账）。
-    // 线程口径：三源钩子与协调器调用都经主队列
-    // 漏斗到达（分发在 handleFrameOnMain、引擎
-    // 步进在 main 跳板、协调器状态机在 main）；
-    // 入口仍以 isMainThread 兜底转发，调度状态
-    // 只在主线程被改写。
+    // ── 桥实况调度 ── 与操作类共用 sessions 栈
+    // 与节流口径，起落判据认 BridgeLiveScheduler
+    // 状态机单点，本段只执行其命令。无实际工作
+    // 即无条，末次工作结束静默窗到期收口，会话
+    // 终局即刻收口，跨进程遗留启动清扫全清。
+    // start 失败只摘在位账、计数保留，后续工作
+    // 重试，桥功能零依赖实况。在位切后台认宽限
+    // 窗护在飞收口，窗外不宣称存活。Diag 起止
+    // 行 flushNow；调度状态只在主线程改写。
 
     private var bridgeScheduler = BridgeLiveScheduler()
     private var bridgeLiveId: String?
