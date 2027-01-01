@@ -6,13 +6,17 @@
 # 不生效（314 regular/315 small 同宽约
 # 63pt）。用户 20:29 裁定就联网卡两开关
 # 有问题：缩放只认联网卡（momentNetSwitch
-# 定宽 52），其余面恢复原样不缩放。页眉遮罩认
+# 定宽 52），其余面恢复原样不缩放。316 中
+# 心锚缩放+居中定宽真机仍贴边（布局宽大
+# 于轨道宽、右缘被推出定宽框），改判右缘
+# 单源：固有宽+缩放锚右缘+定宽框右对齐，
+# 几何负对照锁中心锚右缘溢出。页眉遮罩认
 # 线性渐隐设计（用户 2027-01-01 17:14 裁
 # 定：页面透出与设置页等页一致，不要实
 # 心平台），详情/子页同认原形。
 # 负对照：非联网面借缩放/联网面回 small/
 # 实心平台回潮即红。
-echo "[504] 联网卡开关缩放+其余面不缩放+页眉线性渐隐（负对照：缩放扩围/联网回small/实心平台回潮即红）"
+echo "[504] 联网卡开关右缘锚定缩放+其余面不缩放+页眉线性渐隐（负对照：中心锚/无固有宽/缩放扩围/联网回small/实心平台回潮即红）"
 ord504=$(python3 - <<'PYEOF'
 def read(p):
     try: return open(p).read()
@@ -34,7 +38,22 @@ net_token = detail.split(
     "func momentNetSwitch()")[1].split("}")[0]
 def opacity_at(y, height):
     return 0.94 * (1 - y / height)
+def right_edge(layout_w, frame_w, scale, anchor):
+    # 轨道右缘认布局右缘；框内放置认对齐
+    if anchor == "trailing":
+        # 固有宽布局右对齐入框，缩放锚右缘
+        return frame_w
+    # 旧形：布局居中入框、中心锚缩放
+    center = frame_w / 2
+    return center + (layout_w / 2) * scale
 cases = {
+  # 布局宽 76>轨道 63 时旧中心锚右缘溢出
+  # 定宽框（贴边），右缘锚恒与框右缘重合
+  "center_anchor_overflows":
+      right_edge(76, 52, 52 / 63, "center") > 52,
+  "trailing_anchor_flush_frame":
+      right_edge(76, 52, 52 / 63, "trailing") == 52
+      and right_edge(63, 52, 52 / 63, "trailing") == 52,
   # 线性渐隐：顶近实、胶囊下沿透出、末端零
   "fade_top_near_opaque":
       opacity_at(0, 88) >= 0.9,
@@ -47,7 +66,9 @@ checks = {
   **cases,
   # 联网专用令牌认缩放定宽，通用令牌不缩放
   "net_token_scale_frame":
-      ".scaleEffect(T.switchScale)" in net_token
+      ".fixedSize(horizontal: true" in net_token
+      and "anchor: .trailing" in net_token
+      and "alignment: .trailing" in net_token
       and "width: T.switchWidth" in net_token
       and "height: T.switchHeight" in net_token
       and ".scaleEffect" not in token
@@ -82,9 +103,11 @@ checks = {
       and "location: 0.66" not in settings,
 }
 mutants = [
-  ".scaleEffect(T.switchScale)" in net_token.replace(
-      ".scaleEffect(T.switchScale)",
-      ".controlSize(.small)"),
+  "anchor: .trailing" in net_token.replace(
+      "anchor: .trailing", "anchor: .center"),
+  ".fixedSize(horizontal: true" in net_token.replace(
+      ".fixedSize(horizontal: true", ""),
+  right_edge(76, 52, 52 / 63, "center") == 52,
   sum(v.count(".momentNetSwitch()")
       for v in family.values()) == 2
       and ".momentNetSwitch()" in (
@@ -101,5 +124,5 @@ bad = [k for k, v in checks.items() if not v]
 print(",".join(bad) if bad or not neg_ok else "")
 PYEOF
 )
-[ -z "$ord504" ] && ok "CC504 联网卡开关缩放+其余面不缩放+线性渐隐在位" \
+[ -z "$ord504" ] && ok "CC504 联网卡开关右缘锚定缩放+其余面不缩放+线性渐隐在位" \
   || bad "CC504 缺项：$ord504"

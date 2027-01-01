@@ -16,18 +16,21 @@ extension View {
                        vertical: false)
             .tint(T.switchOn)
     }
-    /// 联网卡两开关专用缩放：高级卡折叠组内
-    /// 两开关上下叠排显放大（314/315 真机照
-    /// 片 60.7×28pt），iOS controlSize 对
-    /// Toggle 不生效，故系统本体不变、缩放定
-    /// 宽 52pt、高保 28 不塌行。只认联网卡，
-    /// 非点名面不得借用（锁 504）。
+    /// 联网卡两开关专用缩放：controlSize 对
+    /// Toggle 不生效（314/315 实证）；316 中心
+    /// 锚+居中定宽仍贴边（布局宽>轨道宽，右缘
+    /// 被推出框外）。根治认右缘单源：固有宽+
+    /// 缩放锚右缘+定宽框右对齐，高保 28（锁504）。
     func momentNetSwitch() -> some View {
         labelsHidden()
+            .fixedSize(horizontal: true,
+                       vertical: false)
             .tint(T.switchOn)
-            .scaleEffect(T.switchScale)
+            .scaleEffect(T.switchScale,
+                         anchor: .trailing)
             .frame(width: T.switchWidth,
-                   height: T.switchHeight)
+                   height: T.switchHeight,
+                   alignment: .trailing)
     }
 }
 
