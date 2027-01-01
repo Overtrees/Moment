@@ -10,6 +10,9 @@ ROOT="$PWD"
 APP_DIR="$ROOT/rust/apps/ios/app"
 OUT="$ROOT/build-sim"
 APP="$OUT/Moment.app"
+# bundle id 单源认 10-tail.sh Info.plist（烘焙签名身份后硬编旧 id 使 SSU 处理器拒生成）
+BUNDLE_ID=$(sed -n 's|.*<key>CFBundleIdentifier</key><string>\([^<]*\)</string>.*|\1|p' "$APP_DIR/build-app2.d/10-tail.sh" | head -1)
+test -n "$BUNDLE_ID"
 echo "== env =="; pwd; uname -a; xcodebuild -version; xcrun swiftc --version | head -2
 SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 echo "SDK=$SDK"
@@ -71,7 +74,7 @@ xcrun appintentsmetadataprocessor \
   --xcode-version "$(xcodebuild -version | head -1 | awk '{print $2}')" \
   --platform-family iOS \
   --deployment-target 17.0 \
-  --bundle-identifier com.canopies.moment \
+  --bundle-identifier "$BUNDLE_ID" \
   --target-triple arm64-apple-ios17.0-simulator \
   --source-file-list "$OUT/constvalues/sources.txt" \
   --swift-const-vals-list "$OUT/constvalues/list.txt" \
@@ -180,7 +183,7 @@ mkdir -p "$OUT/ssu"
 "$SSU_TOOL" \
   --infoplist-path "$APP/Info.plist" \
   --temp-dir-path "$OUT/ssu" \
-  --bundle-id com.canopies.moment \
+  --bundle-id "$BUNDLE_ID" \
   --product-path "$APP" \
   --extracted-metadata-path "$APP/Metadata.appintents" \
   --archive-ssu-assets
@@ -233,7 +236,7 @@ PY
 for k in CFBundleIdentifier CFBundleExecutable CFBundleShortVersionString MinimumOSVersion; do
   echo "$k = $(plutil -extract "$k" raw "$APP/Info.plist")"
 done
-test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = "com.canopies.moment"
+test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = "$BUNDLE_ID"
 test -s "$APP/Assets.car"
 test -s "$APP/lang/zh-CN.json"
 for loc in zh-Hans zh-Hant en ja ko; do

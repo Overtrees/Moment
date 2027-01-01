@@ -36,7 +36,7 @@ xcrun simctl install "$UDID" build-sim/Moment.app || {
   exit 0
 }
 CONTAINER=$(xcrun simctl get_app_container "$UDID" \
-  com.canopies.moment data || true)
+  app.tiger4240.lychee1720 data || true)
 [ -n "$CONTAINER" ] && rm -f \
   "$CONTAINER/Documents/audit-md-compose-real.txt"
 # 键盘预置：简体拼音置首、英文次之（测试内
@@ -67,7 +67,7 @@ set -e
 echo "COMPOSE-REAL xcodebuild exit=$XB"
 
 CONTAINER=$(xcrun simctl get_app_container "$UDID" \
-  com.canopies.moment data || true)
+  app.tiger4240.lychee1720 data || true)
 SNAP="$CONTAINER/Documents/audit-md-compose-real.txt"
 if [ -n "$CONTAINER" ] && [ -f "$SNAP" ]; then
   cp "$SNAP" compose-real.txt

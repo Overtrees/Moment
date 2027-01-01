@@ -210,14 +210,14 @@ jobs:
         timeout-minutes: 5
         run: |
           x86sim --phone prejudge locale --language zh-Hans --locale zh_Hans
-          x86sim --phone prejudge privacy grant location com.canopies.moment
+          x86sim --phone prejudge privacy grant location app.tiger4240.lychee1720
           echo "PHASE locale-privacy elapsed=$(( $(date +%s) - T0 ))s"
 
       - name: 安装并以景参数启动
         timeout-minutes: 5
         run: |
           x86sim --phone prejudge install build-sim/Moment.app
-          x86sim --phone prejudge launch com.canopies.moment -momentScene "$SCENE"
+          x86sim --phone prejudge launch app.tiger4240.lychee1720 -momentScene "$SCENE"
           echo "PHASE launch elapsed=$(( $(date +%s) - T0 ))s scene=$SCENE"
 
       # tally 判据与判定门通用门同口径（sim_ci_lib

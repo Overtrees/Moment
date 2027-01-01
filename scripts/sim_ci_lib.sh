@@ -196,7 +196,7 @@ matrix_gate() {
 # 场景落定条件等待：app 写 Documents/sim-ready.txt（场景名+时刻）
 wait_ready() { # udid scene [timeout_s]
   local udid=$1 scene=$2 limit=${3:-$SIM_READY_BUDGET} start=$(date +%s) container ready
-  container=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
+  container=$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data 2>/dev/null || true)
   while [ $(( $(date +%s) - start )) -lt "$limit" ]; do
     ready=$(cat "$container/Documents/sim-ready.txt" 2>/dev/null || true)
     case "$ready" in "$scene "*) echo "ready $scene after $(( $(date +%s) - start ))s"; return 0;; esac
@@ -206,7 +206,7 @@ wait_ready() { # udid scene [timeout_s]
 }
 clear_ready() { # udid
   local container
-  container=$(xcrun simctl get_app_container "$1" com.canopies.moment data 2>/dev/null || true)
+  container=$(xcrun simctl get_app_container "$1" app.tiger4240.lychee1720 data 2>/dev/null || true)
   [ -n "$container" ] && rm -f "$container/Documents/sim-ready.txt" || true
 }
 # 量测文件 DONE 条件等待
@@ -246,10 +246,10 @@ install_app() { # udid
   echo "::error::install 预算耗尽 ${SIM_INSTALL_BUDGET}s $1"; return 1
 }
 launch_app() { # udid scene
-  bounded "$SIM_OP_BUDGET" xcrun simctl launch "$1" com.canopies.moment -momentScene "$2" && return 0
+  bounded "$SIM_OP_BUDGET" xcrun simctl launch "$1" app.tiger4240.lychee1720 -momentScene "$2" && return 0
   echo "launch retry $2"
-  xcrun simctl terminate "$1" com.canopies.moment || true
-  bounded "$SIM_OP_BUDGET" xcrun simctl launch "$1" com.canopies.moment -momentScene "$2"
+  xcrun simctl terminate "$1" app.tiger4240.lychee1720 || true
+  bounded "$SIM_OP_BUDGET" xcrun simctl launch "$1" app.tiger4240.lychee1720 -momentScene "$2"
 }
 # orient 带重试与方向回读（#1220 matrix 实证：hinge orient 瞬态
 # 失败被 || echo 吞掉，景在错误方向跑、GRID-COLS 误红产品）。
@@ -286,7 +286,7 @@ orient_retry() { # udid landscape-left|portrait
 # 落定标记后状态，线 AB 口径）。
 subpage_diag_last() { # udid
   local c
-  c=$(xcrun simctl get_app_container "$1" com.canopies.moment data 2>/dev/null || true)
+  c=$(xcrun simctl get_app_container "$1" app.tiger4240.lychee1720 data 2>/dev/null || true)
   [ -n "$c" ] || { echo ""; return; }
   grep -a "SUBPAGE tier=" "$c/Library/Application Support/diag/today.json" 2>/dev/null | tail -1 || true
 }
@@ -336,7 +336,7 @@ wait_subpage_align() { # udid align lastline pagepat
   # INCONCLUSIVE；产品真错位同走此路登记（matrix NL，
   # §4.6 跟踪），不冒充落定后扫描 FAIL 误判时序。
   local udid=$1 want=$2 prev=$3 pagepat=${4:-} start=$(date +%s) c line win
-  c=$(xcrun simctl get_app_container "$udid" com.canopies.moment data 2>/dev/null || true)
+  c=$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data 2>/dev/null || true)
   [ -n "$c" ] || return 1
   local pybin="${PYBIN:-/tmp/simvenv/bin/python3}"
   [ -x "$pybin" ] || pybin=python3

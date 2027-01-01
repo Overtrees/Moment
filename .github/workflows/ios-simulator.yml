@@ -324,8 +324,8 @@ jobs:
           esac
           bounded "$SIM_BOOT_BUDGET" xcrun simctl boot "$UDID" || true
           install_app "$UDID"
-          xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
-          xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
+          xcrun simctl privacy "$UDID" grant location app.tiger4240.lychee1720 || true
+          xcrun simctl privacy "$UDID" grant notifications app.tiger4240.lychee1720 || true
           # 消 QuickPath 教程 sheet（2026-12-11 测量补图）：
           # 关 Slide to Type + 教程已看键散写候选域，
           # 真键盘玻璃/四角不受影响；读回记账。
@@ -342,7 +342,7 @@ jobs:
           if [ -n "${IDB_PID:-}" ]; then wait "$IDB_PID" || echo "idb install failed"; export PATH=/tmp/idbvenv/bin:$PATH; command -v idb || { python3 -m venv /tmp/idbvenv && /tmp/idbvenv/bin/pip install fb-idb 2>&1 | tail -3; }; idb connect "$UDID" || true; phase idb-ready; fi
           if [ -n "${HINGE_PID:-}" ]; then wait "$HINGE_PID" || true; phase hinge-ready; fi
           wait
-          CONTAINER=$(xcrun simctl get_app_container "$UDID" com.canopies.moment data || true)
+          CONTAINER=$(xcrun simctl get_app_container "$UDID" app.tiger4240.lychee1720 data || true)
           # 横屏/Duo 搜索保持景驱动（用户 2026-12-16）：
           # 景发布竖栏搜索钮无障碍帧中心，idb 真点按两次
           # （首点+收起再点）；横屏 HID 坐标系无先例，
@@ -423,7 +423,7 @@ jobs:
               else
                 hinge -d "$UDID" orient portrait || true; sleep 2
               fi
-              xcrun simctl terminate "$UDID" com.canopies.moment || true
+              xcrun simctl terminate "$UDID" app.tiger4240.lychee1720 || true
               clear_ready "$UDID"
               rm -f "$f"
               launch_app "$UDID" "$scene"
@@ -1183,7 +1183,7 @@ jobs:
             local scene="$1"
             BRIDGE_FAIL=0
             phase "audit-$scene"
-            xcrun simctl terminate "$UDID" com.canopies.moment || true
+            xcrun simctl terminate "$UDID" app.tiger4240.lychee1720 || true
             clear_ready "$UDID"
             rm -f "$CONTAINER/Documents/audit-md-${scene}.txt"
             launch_app "$UDID" "$scene"
@@ -1671,7 +1671,7 @@ jobs:
                     run_search_form duo-folded 1 || return 1
                     hinge -d "$UDID" open || echo "hinge open failed"; sleep 4
                     hinge -d "$UDID" posture || true
-                    xcrun simctl terminate "$UDID" com.canopies.moment || true
+                    xcrun simctl terminate "$UDID" app.tiger4240.lychee1720 || true
                     clear_ready "$UDID"
                     rm -f "$CONTAINER/Documents/audit-md-search-hold-form.txt"
                     launch_app "$UDID" "$scene"
@@ -2273,20 +2273,20 @@ jobs:
           # 的新鲜 app 数据等价态（判读口径不变；不用
           # shutdown/erase，冷 daemon 不变量）。
           if [ -n "${AUDIT:-}" ]; then
-            xcrun simctl terminate "$UDID" com.canopies.moment || true
-            bounded "$SIM_OP_BUDGET" xcrun simctl uninstall "$UDID" com.canopies.moment || true
+            xcrun simctl terminate "$UDID" app.tiger4240.lychee1720 || true
+            bounded "$SIM_OP_BUDGET" xcrun simctl uninstall "$UDID" app.tiger4240.lychee1720 || true
             phase core-uninstall-after-audit
           fi
           bounded "$SIM_BOOT_BUDGET" xcrun simctl boot "$UDID" || true
           install_app "$UDID"
-          xcrun simctl privacy "$UDID" grant location com.canopies.moment || true
-          xcrun simctl privacy "$UDID" grant notifications com.canopies.moment || true
+          xcrun simctl privacy "$UDID" grant location app.tiger4240.lychee1720 || true
+          xcrun simctl privacy "$UDID" grant notifications app.tiger4240.lychee1720 || true
           # 定向核心段（线 CD）：只跑映射命中的核心景
           # （CORE_LIST 由选景单点输出；full_matrix 时全核心）。
           for scene in $(printf '%s' "$CORE_LIST" | tr ',' ' '); do
             SCENE_T0=$(date +%s)
             phase "core-$scene"
-            xcrun simctl terminate "$UDID" com.canopies.moment || true
+            xcrun simctl terminate "$UDID" app.tiger4240.lychee1720 || true
             clear_ready "$UDID"
             launch_app "$UDID" "$scene"
             # 冷 daemon 首启 ready 可超 25s（run
@@ -2301,7 +2301,7 @@ jobs:
             for _try in 1 2 3; do
               if wait_ready "$UDID" "$scene"; then READY_OK=1; break; fi
               echo "core $scene ready retry $_try"
-              xcrun simctl terminate "$UDID" com.canopies.moment || true
+              xcrun simctl terminate "$UDID" app.tiger4240.lychee1720 || true
               clear_ready "$UDID"
               launch_app "$UDID" "$scene"
             done
@@ -2338,7 +2338,7 @@ jobs:
                 echo "CORE-CONTENT-RETRY scene=$scene try=$_shot pure-page-bg"
                 if [ "$_shot" = "2" ]; then
                   echo "CORE-CONTENT-RELAUNCH scene=$scene pure-page-bg-persist"
-                  xcrun simctl terminate "$UDID" com.canopies.moment || true
+                  xcrun simctl terminate "$UDID" app.tiger4240.lychee1720 || true
                   clear_ready "$UDID"
                   launch_app "$UDID" "$scene"
                   wait_ready "$UDID" "$scene" || true
@@ -2560,7 +2560,7 @@ jobs:
             if ! test -s "$2"; then echo "截图缺失 $2（基础设施，登记 INCONCLUSIVE）"; scene_inconclusive "matrix-$2" screenshot-missing; return 0; fi
             sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | tr '\n' ' ' && echo " <- $2" || echo "MISSING $2"
           }
-          relaunch() { bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$1" com.canopies.moment || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" || true; }
+          relaunch() { bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$1" app.tiger4240.lychee1720 || true; clear_ready "$1"; launch_app "$1" "$2" || true; wait_ready "$1" "$2" || true; }
           # 子页落定：relaunch 后等 SUBPAGE 决策行新行且 align 认期望
           # 形态才截图扫描（#1223 recycle 过渡帧误红根治）；未落定
           # 返回 1，调用方登记 INCONCLUSIVE 跳过该页门禁。
@@ -2598,7 +2598,7 @@ jobs:
           }
           # 断言落定：cp 前等 DONE（预算认注册表），无 DONE 记 inconclusive 不误判产品红。
           cp_audit() {
-            local cf; cf="$(xcrun simctl get_app_container "$1" com.canopies.moment data)/Documents/audit-md-$2.txt"
+            local cf; cf="$(xcrun simctl get_app_container "$1" app.tiger4240.lychee1720 data)/Documents/audit-md-$2.txt"
             wait_done "$cf" "$(scene_budget "$2")" || true
             cp "$cf" "$3" 2>/dev/null || true
             if grep -a -q "^DONE" "$3" 2>/dev/null; then return 0; fi
@@ -2618,11 +2618,11 @@ jobs:
             install_app "$udid" || exit 2
             # 图标回落证据（2026-12-15 car 合并 iphone-only）：
             # 已装包 Assets.car 档位清单 + 主屏截图（图标在位判读）
-            APPDIR=$(xcrun simctl get_app_container "$udid" com.canopies.moment app 2>/dev/null || true)
+            APPDIR=$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 app 2>/dev/null || true)
             echo "== icon $label app=$APPDIR ==" | tee "icon-${label}.txt"
             ls -l "$APPDIR/Assets.car" 2>/dev/null | tee -a "icon-${label}.txt" || true
             bounded "$SIM_OP_BUDGET" xcrun assetutil --info "$APPDIR/Assets.car" 2>/dev/null | grep -iE '"Name"|Idiom|Scale|PixelWidth|Appearance' | head -80 | tee -a "icon-${label}.txt" || true
-            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" com.canopies.moment || true
+            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" app.tiger4240.lychee1720 || true
             sleep 2
             # Duo 显示口无 "LCD (primary)" 名（四跑实证
             # display port 基础设施红）：折叠主屏认显示
@@ -2674,16 +2674,16 @@ jobs:
               fi
               echo "prodcar idiom-pad zero confirmed" | tee -a icon-ipad-prodcar.txt
               cp "$CARWORK/out/Assets.car" build-sim/Moment.app/Assets.car
-              bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" com.canopies.moment || true
+              bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" app.tiger4240.lychee1720 || true
               install_app "$udid" || exit 1
-              bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" com.canopies.moment || true
+              bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl terminate "$udid" app.tiger4240.lychee1720 || true
               sleep 3
               shot_retry "$udid" "sim-ipad-springboard-prodcar.png"
               "$PYBIN" scripts/ipad_icon_scan.py --selftest | tee -a icon-ipad-prodcar.txt
               "$PYBIN" scripts/ipad_icon_scan.py sim-ipad-springboard-prodcar.png sim-ipad-springboard.png | tee -a icon-ipad-prodcar.txt
             fi
-            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl privacy "$udid" grant location com.canopies.moment || true
-            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl privacy "$udid" grant notifications com.canopies.moment || true
+            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl privacy "$udid" grant location app.tiger4240.lychee1720 || true
+            bounded "$SIM_QUICK_OP_BUDGET" xcrun simctl privacy "$udid" grant notifications app.tiger4240.lychee1720 || true
             phase hinge-ready
             # 子页全量适配页集（线 AI）：备份/诊断/桥/高级双列+日志视窗页
             # 入栏，逐形态截图+钮心像素+双列扫描+SUBPAGE 决策行对账。
@@ -2725,9 +2725,9 @@ jobs:
                 if [ "$pg" != "diaglog" ]; then
                   "$PYBIN" scripts/settings_twocol_scan.py "sim-$prefix-subpage-$pg.png" "$expect" || { echo "TWOCOL $prefix $pg FAIL"; capture_rest; exit 1; }
                   two=0; [ "$expect" = "2" ] && two=1
-                  grep -a -q "SUBPAGE tier=.*twoCol=$two .*page=" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL $prefix $pg FAIL"; capture_rest; exit 1; }
+                  grep -a -q "SUBPAGE tier=.*twoCol=$two .*page=" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL $prefix $pg FAIL"; capture_rest; exit 1; }
                 else
-                  grep -a -q "SUBPAGE tier=.*col=terminal page=" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-DIAGLOG $prefix FAIL"; capture_rest; exit 1; }
+                  grep -a -q "SUBPAGE tier=.*col=terminal page=" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-DIAGLOG $prefix FAIL"; capture_rest; exit 1; }
                 fi
               done
             }
@@ -2755,7 +2755,7 @@ jobs:
               # 手机横屏恒三列门禁（fix/grid-landscape-3col）：852 横屏量测宽
               # （安全区内约 734）<768 仍须 cols=3，景内 land 档判读。
               relaunch "$udid" home-grid-cols
-              for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -q -a "land=1" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break; sleep 2; done
+              for i in $(seq 1 "$SIM_POLL_TRIES_OP"); do grep -q -a "land=1" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break; sleep 2; done
               shot "$udid" sim-iphone-landscape-home-grid.png
               cp_audit "$udid" home-grid-cols audit-md-iphone-landscape-home-grid-cols.txt iphone-landscape-home-grid-cols
               if grep -a -q "^DONE" audit-md-iphone-landscape-home-grid-cols.txt 2>/dev/null; then
@@ -2780,7 +2780,7 @@ jobs:
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-iphone-landscape-subpage-recycle.png
               subpage_center_gate "$udid" recycle rail sim-iphone-landscape-subpage-recycle.png "" "SUBPAGE-CENTER IPHONE-LAND RECYCLE FAIL" phone-land --subpage --expect --expect-count 2 --parity-home sim-iphone-landscape-home-grid.png || exit 1
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPHONE-LAND FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPHONE-LAND FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-iphone-landscape-recycle" "subpage-align-unsettled"
               fi
@@ -2814,7 +2814,7 @@ jobs:
               # iPad 尺寸令牌补景（线 CS-②）：SUBPAGE 决策行认令牌档位
               # （win≥1000 → tier=large、chromeScale=1.3，DuoChrome 单源），
               # 令牌漂移即红，不锁像素硬编值。
-              grep -a -q "SUBPAGE tier=large .* scale=1.3 .*page=Settings" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TOKEN IPAD-PORTRAIT FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=large .* scale=1.3 .*page=Settings" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TOKEN IPAD-PORTRAIT FAIL"; exit 1; }
               subpage_audit_pages ipad-portrait 2 ipad-portrait
               else
               scene_inconclusive "matrix-ipad-portrait-settings" "subpage-align-unsettled"
@@ -2822,7 +2822,7 @@ jobs:
               if relaunch_subpage "$udid" recycle column; then
               shot "$udid" sim-ipad-portrait-subpage-recycle.png
               subpage_center_gate "$udid" recycle column sim-ipad-portrait-subpage-recycle.png "" "SUBPAGE-CENTER IPAD-PORTRAIT RECYCLE FAIL" ipad-portrait --subpage --expect || exit 1
-              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-PORTRAIT FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-PORTRAIT FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-ipad-portrait-recycle" "subpage-align-unsettled"
               fi
@@ -2842,7 +2842,7 @@ jobs:
               shot "$udid" sim-ipad-landscape-subpage-settings.png
               subpage_center_gate "$udid" subpage-settings column sim-ipad-landscape-subpage-settings.png "" "SUBPAGE-CENTER IPAD-LAND SETTINGS FAIL" ipad-land --subpage --expect || exit 1
               "$PYBIN" scripts/settings_twocol_scan.py sim-ipad-landscape-subpage-settings.png 2 || { echo "TWOCOL IPAD-LAND FAIL"; exit 1; }
-              grep -a -q "SUBPAGE tier=large .* scale=1.3 .*page=Settings" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TOKEN IPAD-LAND FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=large .* scale=1.3 .*page=Settings" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TOKEN IPAD-LAND FAIL"; exit 1; }
               subpage_audit_pages ipad-land 2 ipad-landscape
               else
               scene_inconclusive "matrix-ipad-landscape-settings" "subpage-align-unsettled"
@@ -2850,7 +2850,7 @@ jobs:
               if relaunch_subpage "$udid" recycle column; then
               shot "$udid" sim-ipad-landscape-subpage-recycle.png
               subpage_center_gate "$udid" recycle column sim-ipad-landscape-subpage-recycle.png "" "SUBPAGE-CENTER IPAD-LAND RECYCLE FAIL" ipad-land --subpage --expect || exit 1
-              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-LAND FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=column" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN IPAD-LAND FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-ipad-landscape-recycle" "subpage-align-unsettled"
               fi
@@ -2903,7 +2903,7 @@ jobs:
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-duo-folded-subpage-recycle.png 1
               subpage_center_gate "$udid" recycle rail sim-duo-folded-subpage-recycle.png 1 "SUBPAGE-CENTER DUO-FOLDED RECYCLE FAIL" folded --subpage --expect --expect-count 2 || exit 1
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-FOLDED FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-FOLDED FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-duo-folded-recycle" "subpage-align-unsettled"
               fi
@@ -2916,7 +2916,7 @@ jobs:
                 bounded "$SIM_HINGE_OPEN_BUDGET" hinge -d "$udid" open || echo "hinge open failed"; sleep 4
                 bounded "$SIM_HINGE_OP_BUDGET" hinge -d "$udid" posture || true
                 relaunch "$udid" home-grid-cols
-                for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -q -a "w=951" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -q -a "w=951" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
                 echo "duo unfolded-land grid retry $attempt"
               done
               shot "$udid" sim-duo-unfolded-land-home-grid.png 3
@@ -2934,7 +2934,7 @@ jobs:
               relaunch "$udid" readme-gestures; shot "$udid" sim-duo-unfolded-land-gestures.png 3
               relaunch "$udid" readme-music; shot "$udid" sim-duo-unfolded-land-editor-music.png 3
               relaunch "$udid" readme-studio; shot "$udid" sim-duo-unfolded-land-editor-studio.png 3
-              cp "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-readme-studio.txt" audit-md-readme-studio-land.txt 2>/dev/null || true
+              cp "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Documents/audit-md-readme-studio.txt" audit-md-readme-studio-land.txt 2>/dev/null || true
               if relaunch_subpage "$udid" subpage-settings rail; then
               shot "$udid" sim-duo-unfolded-land-subpage-settings.png 3
               subpage_center_gate "$udid" subpage-settings rail sim-duo-unfolded-land-subpage-settings.png 3 "SUBPAGE-CENTER DUO-LAND SETTINGS FAIL" unfolded-land --subpage --expect --expect-count 1 || exit 1
@@ -2946,14 +2946,14 @@ jobs:
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-duo-unfolded-land-subpage-recycle.png 3
               subpage_center_gate "$udid" recycle rail sim-duo-unfolded-land-subpage-recycle.png 3 "SUBPAGE-CENTER DUO-LAND RECYCLE FAIL" unfolded-land --subpage --expect --expect-count 2 || exit 1
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-LAND FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-LAND FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-duo-land-recycle" "subpage-align-unsettled"
               fi
               for attempt in 1 2; do
                 bounded "$SIM_HINGE_OP_BUDGET" hinge -d "$udid" orient landscape-left || echo "hinge orient landscape failed"; sleep 3
                 relaunch "$udid" home-grid-cols
-                for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -q -a "w=669" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
+                for i in $(seq 1 "$SIM_POLL_TRIES_TARGET"); do grep -q -a "w=669" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Documents/audit-md-home-grid-cols.txt" 2>/dev/null && break 2; sleep 2; done
                 echo "duo unfolded grid retry $attempt"
               done
               shot "$udid" sim-duo-unfolded-home-grid.png 3
@@ -2989,15 +2989,15 @@ jobs:
               "$PYBIN" scripts/contact_stack_scan.py sim-duo-unfolded-subpage-settings.png || { echo "CONTACT-STACK DUO-UP FAIL"; exit 1; }
               if "$PYBIN" scripts/contact_stack_scan.py sim-duo-folded-subpage-settings.png; then echo "CONTACT-STACK NEG FAIL single-col-accepted"; exit 1; else echo "CONTACT-STACK NEG PASS"; fi
               subpage_audit_pages unfolded-portrait 2 duo-unfolded 3
-              grep -a -q "SUBPAGE tier=.*twoCol=1 stack=1" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL DUO-UP FAIL"; exit 1; }
-              grep -a -q "SETTINGS contact form=stacked .*trunc=0" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SETTINGS-CONTACT DUO-UP FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*twoCol=1 stack=1" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-TWOCOL DUO-UP FAIL"; exit 1; }
+              grep -a -q "SETTINGS contact form=stacked .*trunc=0" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SETTINGS-CONTACT DUO-UP FAIL"; exit 1; }
               else
               scene_inconclusive "matrix-duo-up-settings" "subpage-align-unsettled"
               fi
               if relaunch_subpage "$udid" recycle rail; then
               shot "$udid" sim-duo-unfolded-subpage-recycle.png 3
               subpage_center_gate "$udid" recycle rail sim-duo-unfolded-subpage-recycle.png 3 "SUBPAGE-CENTER DUO-UP RECYCLE FAIL" unfolded-portrait --subpage --expect --expect-count 2 || exit 1
-              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" com.canopies.moment data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-UP FAIL"; exit 1; }
+              grep -a -q "SUBPAGE tier=.*align=rail" "$(xcrun simctl get_app_container "$udid" app.tiger4240.lychee1720 data)/Library/Application Support/diag/today.json" || { echo "SUBPAGE-ALIGN DUO-UP FAIL"; exit 1; }
               if "$PYBIN" scripts/rail_center_scan.py sim-duo-unfolded-subpage-recycle.png unfolded-portrait --subpage --expect --expect-center 43; then echo "SUBPAGE-CENTER NEG FAIL old-center-accepted"; exit 1; else echo "SUBPAGE-CENTER NEG PASS"; fi
               else
               scene_inconclusive "matrix-duo-up-recycle" "subpage-align-unsettled"
