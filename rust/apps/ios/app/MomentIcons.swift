@@ -771,9 +771,10 @@ enum PermExclusionKind {
 }
 
 /// 授权徽章（2026-12-30 用户选 B 实心
-/// 小徽章）：已授 20pt 实心绿圆+白勾
-/// （T.success/T.onAccent），从属 28pt
-/// 主图标不抢焦点；未授灰空心圆灰勾。
+/// 小徽章）：已授 18pt 实心绿圆+白勾
+/// （T.success/T.onAccent），与格内图标/
+/// 标题统一 18 同水平线（2027-01-01）；
+/// 未授灰空心圆灰勾。
 /// Web capCheck 同几何同色。
 struct PermGrantCheck: View {
     let granted: Bool
@@ -807,9 +808,9 @@ struct PermGrantCheck: View {
                         lineCap: .round,
                         lineJoin: .round))
             }
-            .frame(width: 20, height: 20)
+            .frame(width: 18, height: 18)
         }
-        .frame(width: 20, height: 20)
+        .frame(width: 18, height: 18)
         .accessibilityHidden(true)
     }
 }

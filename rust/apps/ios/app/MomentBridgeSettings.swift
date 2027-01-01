@@ -99,6 +99,9 @@ struct BridgeSettingsView: View {
     var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
+    var f18: CGFloat {
+        FontFactory.scaledSize(18, style: .body)
+    }
     var f20: CGFloat {
         FontFactory.scaledSize(20, style: .title3)
     }
@@ -508,8 +511,10 @@ struct BridgeSettingsView: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
+            // 格间横纵距统一 10（双端同值，
+            // Web 不认卡组距 20）。
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 permCell(.eye, "read")
                 permCell(.pencil, "write")
                 permCell(.wrench, "ops")
@@ -557,16 +562,20 @@ struct BridgeSettingsView: View {
         let granted = bridge.isPaired
             && (scope == "read"
                 || bridge.scopes.contains(scope))
-        return HStack(spacing: 10) {
-            // 图标认令牌行档：字形盒 22、槽 28
-            // （同 SetRow/scopeRow，不再 28/32）。
+        // 格内图标/标题/圆勾统一 18、垂直
+        // 中心同一水平线；左右内距 12、
+        // 上下内距 15（格高 48 内容居中）、
+        // 图标-文本间距 10，双端同值。
+        return HStack(alignment: .center,
+                      spacing: 10) {
             PermGlyphIcon(glyph: glyph,
                 colorOverride: granted
-                    ? nil : T.textSecondary)
-                .frame(width: 28, height: 28)
+                    ? nil : T.textSecondary,
+                size: 18)
+                .frame(width: 18, height: 18)
             Text(scopeName(scope))
                 .font(FontFactory.font(
-                    size: f16, weight: .bold))
+                    size: f18, weight: .bold))
                 .foregroundStyle(granted
                     ? T.textMain : T.textSecondary)
                 .lineLimit(1)

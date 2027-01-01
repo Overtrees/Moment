@@ -2222,12 +2222,13 @@
     };
     // 授权徽章（与 iOS PermGrantCheck 同几何
     // 同色，2026-12-30 B 实心小徽章）：已授
-    // 20px 实心绿圆+白勾，未授灰空心圆灰勾。
+    // 18px 实心绿圆+白勾，与格内图标/标题
+    // 统一 18 同水平线；未授灰空心圆灰勾。
     const capCheck = (granted) => {
       const green =
         "var(--color-success,var(--icon-safe))";
       const grey = "var(--text-secondary)";
-      return `<svg viewBox="0 0 24 24" width="20" height="20"`
+      return `<svg viewBox="0 0 24 24" width="18" height="18"`
         + ` fill="none" aria-hidden="true" style="flex:none">`
         + (granted
           ? `<circle cx="12" cy="12" r="12"`
@@ -2245,7 +2246,8 @@
     // 几何）：查看/修改锁+斜杠（锁定笔记除
     // 外）、界面盾+斜杠（确认面除外）、维护
     // 无标；描述文字只在调整面详细说明保留。
-    const capExclusion = (layer, granted) => {
+    const capExclusion = (layer, granted, size) => {
+      const badge = size || 22;
       if (layer === "ops") return "";
       const tint = granted
         ? "var(--glass-label-color)"
@@ -2256,7 +2258,7 @@
         : `<rect x="6" y="11" width="12" height="9" rx="2"/>`
           + `<path d="M9 11V8a3 3 0 0 1 6 0v3"/>`;
       return `<span aria-hidden="true" style="position:absolute;`
-        + `right:-4px;bottom:-4px;width:22px;height:22px;`
+        + `right:-4px;bottom:-4px;width:${badge}px;height:${badge}px;`
         + `border-radius:50%;display:flex;align-items:center;`
         + `justify-content:center;`
         + `background:var(--glass-control-bg);`
@@ -2264,11 +2266,11 @@
         + `-webkit-backdrop-filter:var(--glass-control-filter);`
         + `border:.5px solid var(--glass-control-border);`
         + `box-sizing:border-box">`
-        + `<svg viewBox="0 0 24 24" width="15" height="15"`
+        + `<svg viewBox="0 0 24 24" width="${Math.round(badge * 15 / 22)}" height="${Math.round(badge * 15 / 22)}"`
         + ` fill="none" stroke="${tint}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round">`
         + `${glyph}</svg>`
-        + `<svg viewBox="0 0 22 22" width="22" height="22"`
+        + `<svg viewBox="0 0 22 22" width="${badge}" height="${badge}"`
         + ` style="position:absolute;inset:0" fill="none"`
         + ` stroke="${tint}" stroke-width="1.6"`
         + ` stroke-linecap="round">`
@@ -4463,7 +4465,7 @@
                 data-safety="moment.safety.config"
                 data-adjusting="${capAdjusting}"
                 style="display:grid;
-                grid-template-columns:1fr 1fr;gap:var(--subpage-card-gap,20px)">`
+                grid-template-columns:1fr 1fr;gap:10px">`
             + ["read", "write", "ops", "ui"].map((layer) => {
               const adjustable = capAdjusting && canAdjust
                 && layer !== "read";
@@ -4475,7 +4477,7 @@
                   ? t.granted : t.notGranted)}"
                 style="display:flex;align-items:center;gap:10px;
                 min-height:48px;box-sizing:border-box;
-                padding:10px 12px;
+                padding:15px 12px;
                 text-align:left;
                 border-radius:var(--radius-28,28px);border:0;
                 font:inherit;
@@ -4487,12 +4489,13 @@
                 cursor:${adjustable ? "pointer" : "default"};
                 opacity:1">
                 <span style="position:relative;flex:none;
-                  width:28px;height:28px;display:flex;
+                  width:18px;height:18px;display:flex;
                   align-items:center;justify-content:center">
-                  ${capSvg(layer, granted, 22)}
-                  ${capExclusion(layer, granted)}
+                  ${capSvg(layer, granted, 18)}
+                  ${capExclusion(layer, granted, 18)}
                 </span>
-                <strong style="flex:1;font-size:16px;
+                <strong style="flex:1;font-size:18px;
+                  line-height:18px;
                   font-weight:700;white-space:nowrap">
                   ${esc(t[layer])}</strong>
                 ${capCheck(granted)}
