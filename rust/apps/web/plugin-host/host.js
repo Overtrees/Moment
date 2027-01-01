@@ -876,6 +876,8 @@
         : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
+      + (manifest.notify === true
+        ? "\nntf:1" : "")
       + (phase3Rows
         ? "\np3:" + sha256HexSync(
             enc.encode(phase3Rows))
@@ -5300,14 +5302,23 @@
       // 认 hooks.share（面板以 share.js createShare
       // 构造，门序同 iOS）；无钩子回 share_disabled
       // 不假成功（features.share 同认此钩子）。
+      // moment.notify：声明 notify 才可发，
       // 认浏览器 Notification 授权（未授权回
+      // notify_not_granted 不假成功）；标题带
       // 插件名防冒充，单次运行限 3 条。
+      async notify(manifest, payload) {
+        preauthGate({ kind: "notify" });
         if (++calls > LIMITS.maxCalls)
           throw err("plugin_quota_exceeded");
+        if (manifest.notify !== true)
+          throw err("notify_not_declared",
+            "manifest does not declare notify");
         if (!payload || !payload.title)
           throw err("invalid_params",
+            "notify payload needs title");
         if (typeof Notification === "undefined"
             || Notification.permission !== "granted")
+          throw err("notify_not_granted",
             "browser notification not granted");
         new Notification(
           manifest.name + " · "
@@ -5512,6 +5523,8 @@
           capabilities(){return d.capabilities;},
           share(payload){return unwrap(syncRequest(
             {kind:"share",payload:payload||{}}));},
+          notify(payload){return unwrap(syncRequest(
+            {kind:"notify",payload:payload||{}}));},
           net:Object.freeze({
             request(payload){return unwrap(syncRequest(
               {kind:"net",payload:payload||{}}));},
@@ -5760,6 +5773,8 @@
             else if (req.kind === "config")
               value = dispatcher.config(
                 pkg.manifest, req.op, req.key);
+            else if (req.kind === "notify")
+              value = await dispatcher.notify(
                 pkg.manifest, req.payload);
             else if (req.kind === "share") {
               // 分享等待不计执行超时（同 confirm

@@ -293,6 +293,12 @@ struct ListView: View {
             bridgeInitialStatus = true
             openSettings()
         }
+        /// 备份提醒深链直达备份子页（同
+        /// settingsInitialSub 单点消费）。
+        func openBackup() {
+            settingsInitialSub = .backup
+            openSettings()
+        }
         /// 编辑器转场宿主（0.9.50 呈现重构）：新建/打
         /// 开/关联打开三路呈现都经它以 UIKit push 承
         /// 载（见 MomentEditorTransition.swift）；导航

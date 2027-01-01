@@ -61,6 +61,9 @@ extension Library {
             UserDefaults.standard.set(
                 Date().timeIntervalSince1970,
                 forKey: "lastExportTs")
+            // 备份提醒重排：新鲜度已更新，旧排程
+            // 取消/按新账重判（分发单点）。
+            MomentNotify.refreshBackupReminder()
             let url = URL(fileURLWithPath: path)
             recordOp(kind: "export", ok: true,
                      detail: url.lastPathComponent)

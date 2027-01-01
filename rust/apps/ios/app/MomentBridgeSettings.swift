@@ -111,6 +111,7 @@ struct BridgeSettingsView: View {
         @Published var grantWrite = false
         @Published var grantOps = false
         @Published var grantUI = false
+        @Published var grantNotify = false
         /// 单列二维码展开态（方案 A：QR 降次级
         /// 入口，点开才显；宽屏恒显于左列）。
         @Published var showQR = false
@@ -205,6 +206,7 @@ struct BridgeSettingsView: View {
         case "write": return Lang.t("bridge.cap_edit")
         case "ops": return Lang.t("bridge.cap_maintain")
         case "ui": return Lang.t("bridge.cap_uidrive")
+        case "notify": return Lang.t("bridge.cap_notify")
         default: return scope
         }
     }
@@ -307,6 +309,7 @@ struct BridgeSettingsView: View {
             ui.grantWrite = false
             ui.grantOps = false
             ui.grantUI = false
+            ui.grantNotify = false
             ui.showQR = false
         }
     }

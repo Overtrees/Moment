@@ -36,6 +36,11 @@ struct BridgeStatusView: View {
         // 授权行已随融合迁设置权限面，本页只以
         // 通知行警示色承拒绝态即时呈现。
         @Published var authStatus = "notDetermined"
+        @Published var notifyCats: [String: Bool] =
+            Dictionary(uniqueKeysWithValues:
+                MomentNotify.Kind.allCases.map {
+                    ($0.rawValue,
+                     MomentNotify.enabled($0)) })
     }
     @StateObject var ui = AdvUI()
     @ObservedObject var bridge = BridgeCoordinator.shared
@@ -267,6 +272,13 @@ struct BridgeStatusView: View {
     private func refreshNotifyState() {
         ui.notifyOn = MomentLiveOps.notifyEnabled
         ui.liveOn = MomentLiveOps.liveActivityEnabled
+        for kind in MomentNotify.Kind.allCases {
+            ui.notifyCats[kind.rawValue] =
+                MomentNotify.enabled(kind)
+        }
+        MomentLiveOps.notificationAuthStatus {
+            ui.authStatus = $0
+        }
     }
     private var notifyGroup: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -276,7 +288,10 @@ struct BridgeStatusView: View {
                 toggleRow(
                     title: Lang.t("bridge.notify"),
                     note: Lang.t(
-                        "bridge.adv_notify_note"),
+                        "bridge.adv_notify_note")
+                        + " · " + Lang.t(
+                            "notify.auth_"
+                            + ui.authStatus),
                     warn: ui.authStatus == "denied",
                     isOn: Binding(
                         get: { ui.notifyOn },
@@ -286,6 +301,31 @@ struct BridgeStatusView: View {
                                 $0
                             ) { ui.authStatus = $0 }
                         }))
+                // 分类开关（推送利用线）：总开关
+                // 下分任务/插件/备份/天气，认
+                // MomentNotify 偏好单源；系统授权
+                // 态与应用权限面同读一源。
+                ForEach(
+                    MomentNotify.Kind.allCases,
+                    id: \.rawValue) { kind in
+                    divider
+                    toggleRow(
+                        title: Lang.t(kind.titleKey),
+                        note: Lang.t(kind.noteKey),
+                        warn: false,
+                        isOn: Binding(
+                            get: {
+                                ui.notifyCats[
+                                    kind.rawValue]
+                                    ?? kind.defaultOn
+                            },
+                            set: {
+                                ui.notifyCats[
+                                    kind.rawValue] = $0
+                                MomentNotify.setEnabled(
+                                    kind, $0)
+                            }))
+                }
                 divider
                 toggleRow(
                     title: Lang.t("bridge.adv_live"),

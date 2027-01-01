@@ -9,6 +9,7 @@ enum BridgeStatusSummary {
         case "write": return Lang.t("bridge.cap_edit")
         case "ops": return Lang.t("bridge.cap_maintain")
         case "ui": return Lang.t("bridge.cap_uidrive")
+        case "notify": return Lang.t("bridge.cap_notify")
         default: return scope
         }
     }
@@ -429,6 +430,15 @@ extension BridgeSettingsView {
                         "bridge.pair_cap_uidrive_note"),
                     warning: true, isOn: $ui.grantUI,
                     disabled: locked)
+                pairDivider
+                // 通知独立勾选（与点触同级）：
+                // 默认关，插件声明 notify 才可发。
+                scopeRow(glyph: .bell,
+                    name: Lang.t("bridge.cap_notify"),
+                    note: Lang.t(
+                        "bridge.pair_cap_notify_note"),
+                    isOn: $ui.grantNotify,
+                    disabled: locked)
             }
             .accessibilityIdentifier(
                 "moment.safety.pairing-scopes")
@@ -462,6 +472,7 @@ extension BridgeSettingsView {
                     if ui.grantWrite { sel.append("write") }
                     if ui.grantOps { sel.append("ops") }
                     if ui.grantUI { sel.append("ui") }
+                    if ui.grantNotify { sel.append("notify") }
                     bridge.confirmPairing(scopes: sel)
                 }
             }

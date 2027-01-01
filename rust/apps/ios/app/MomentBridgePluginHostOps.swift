@@ -101,6 +101,67 @@ func ai(argsJSON: String) -> String {
     return outcome.envelope
 }
 
+/// moment.notify（推送利用线）：插件声明
+/// notify 且配对独立勾选 notify scope 才可发，
+/// 再认通知总开关/插件分类/前台三门（分发
+/// 单点 MomentNotify）；标题恒带插件名防冒充
+/// 系统提示，正文截断，单次运行限 3 条。
+/// 无声明/无勾选回 notify_not_declared /
+/// notify_not_granted，不静默吞。
+func notify(argsJSON: String) -> String {
+    func fail(_ code: String, _ msg: String) -> String {
+        Self.envelopeError(code: code, message: msg)
+    }
+    if let denied = preauthGate(kind: "notify") {
+        return denied
+    }
+    if cancelled {
+        return fail("plugin_cancelled",
+            "plugin run cancelled by user or system")
+    }
+    guard Date() < currentDeadline else {
+        return fail("plugin_timeout",
+            "plugin execution deadline exceeded")
+    }
+    callCount += 1; notifyCount += 1
+    onProgress?(callCount)
+    guard callCount <= BridgePluginHost.maxCallsPerRun,
+          notifyCount <= 3
+    else { return fail("plugin_quota_exceeded",
+                "notify quota exceeded") }
+    guard package.manifest.notify else {
+        DiagLog.shared.log(.warn,
+            "PLUGIN notify_refused "
+            + "code=notify_not_declared "
+            + "src=plugin:\(package.id)")
+        return fail("notify_not_declared",
+            "manifest does not declare notify")
+    }
+    guard coordinator.scopes.contains("notify")
+    else {
+        DiagLog.shared.log(.warn,
+            "PLUGIN notify_refused "
+            + "code=notify_not_granted "
+            + "src=plugin:\(package.id)")
+        return fail("notify_not_granted",
+            "notify scope not granted in pairing")
+    }
+    guard let args = BridgeJSON.parseObject(argsJSON),
+          let title = args["title"] as? String,
+          !title.isEmpty
+    else { return fail("invalid_params",
+                "notify payload needs title") }
+    let body = (args["body"] as? String) ?? ""
+    MomentNotify.post(
+        kind: .plugin, source: .ext,
+        title: package.manifest.name + " · "
+            + String(title.prefix(80)),
+        body: String(body.prefix(200)))
+    return BridgeJSON.stringify(
+        ["ok": true, "result": ["posted": true]])
+        ?? fail("internal", "result encode failed")
+}
+
 /// moment.share（二期，features.share 默认开）：
 /// 门序与 Web share.js 同式——取消/deadline/配额
 /// → 开关 → 声明/载荷校验 → 前台呈现。目标由

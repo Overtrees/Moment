@@ -25,16 +25,25 @@ import UIKit
 /// 扳手/应用权限盾全区分。Web icons.rs
 /// hub 同几何（锁 §162）。
 enum PermGlyph {
-    case shield, eye, pencil, wrench, cursor, hub
+    case shield, eye, pencil, wrench, cursor, hub, bell
 
     var color: Color {
         switch self {
+        case .bell:
+            return [
+                [(12, 4), (16, 7), (17, 12),
+                 (18.5, 16), (5.5, 16), (7, 12),
+                 (8, 7), (12, 4)],
+                [(10, 19), (14, 19)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
         case .hub: return T.iconConnect
         case .shield: return T.iconSafe
         case .eye: return T.accentFg
         case .pencil: return T.iconCreate
         case .wrench: return T.iconDiag
         case .cursor: return T.iconConnect
+        case .bell: return T.dangerFg
         }
     }
 
@@ -51,7 +60,7 @@ enum PermGlyph {
         case .eye: return (0.95, 1.15)
         case .pencil, .wrench: return (1.08, 1.08)
         case .cursor: return (1.0, 0.95)
-        case .shield, .hub: return (1.0, 1.0)
+        case .shield, .hub, .bell: return (1.0, 1.0)
         }
     }
 

@@ -410,6 +410,9 @@ final class WeatherService: NSObject, ObservableObject,
     }
 
     private func writeCache(_ w: Now, provider: String = "") {
+        // 天气异常通知（默认关）：落盘单点判
+        // 异常状况键，同日同况去重认分发单点。
+        MomentNotify.weatherAlert(condKey: w.condKey)
         var obj: [String: Any] = [
             "temp": w.temp, "city": w.city, "text": w.text,
             "ts": Date().timeIntervalSince1970,

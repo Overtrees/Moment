@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 #if canImport(UserNotifications)
 import UserNotifications
 #endif
@@ -58,7 +59,9 @@ extension MomentLiveOps {
         _ on: Bool,
         completion: @escaping (String) -> Void) {
         migrateNotifyPrefs()
+        MomentNotify.installDelegate()
         UserDefaults.standard.set(on, forKey: notifyPrefKey)
+        MomentNotify.refreshBackupReminder()
         if on {
             #if canImport(UserNotifications)
             UNUserNotificationCenter.current()
@@ -130,3 +133,239 @@ extension MomentLiveOps {
         #endif
     }
 }
+
+// ── 本地通知分发单点（2027-01-01 推送利用线）──
+// 既有触发点主账（扩展/桥任务类，真机已收到）：
+// 持续处理收尾（插件/长任务，后台才发）与快捷
+// 指令 Intent 结果（运维套件/指定插件/触发器）。
+// 本单点收敛两路并扩分类偏好与深链，不另造通道、
+// 不重复轰炸：同事件只经一处 post，前台恒不发
+// （岛面完成停留同源呈现，前台用户已在场）。
+// 远程 APNs 不在此列：entitlements 仅声明
+// aps-environment=development、无 token 注册代码、
+// 无推送服务端，现行侧载签名开不了（05 口径），
+// 恢复条件为自有开发者账号+生产环境+服务端。
+enum MomentNotify {
+    enum Kind: String, CaseIterable {
+        case task, plugin, backup, weather
+        var prefKey: String {
+            "notifyCat." + rawValue
+        }
+        /// 缺省：任务/插件/备份随总开关开，
+        /// 天气异常默认关（可选开，防噪声）。
+        var defaultOn: Bool { self != .weather }
+        var titleKey: String {
+            "notify.cat_" + rawValue
+        }
+        var noteKey: String {
+            "notify.cat_" + rawValue + "_note"
+        }
+    }
+
+    static func enabled(_ kind: Kind) -> Bool {
+        let d = UserDefaults.standard
+        if d.object(forKey: kind.prefKey) == nil {
+            return kind.defaultOn
+        }
+        return d.bool(forKey: kind.prefKey)
+    }
+
+    static func setEnabled(_ kind: Kind, _ on: Bool) {
+        UserDefaults.standard.set(
+            on, forKey: kind.prefKey)
+        if kind == .backup {
+            refreshBackupReminder()
+        }
+        DiagLog.shared.log(.info,
+            "NOTIFY pref kind=\(kind.rawValue) "
+            + "on=\(on ? 1 : 0) src=notify")
+    }
+
+    /// 分发判据纯函数（断言锁行为）：总开关/
+    /// 分类/前台三门，顺序即分责顺序。
+    static func gate(
+        master: Bool, category: Bool,
+        foreground: Bool) -> String {
+        if !master { return "master" }
+        if !category { return "category" }
+        if foreground { return "foreground" }
+        return "posted"
+    }
+
+    /// 统一投递：标题认来源前缀单源，正文只报
+    /// 成败/摘要（锁屏可见面不带笔记内容），
+    /// userInfo 带深链供点按路由。
+    static func post(
+        kind: Kind,
+        source: MomentLiveOps.NotifySource,
+        title: String, body: String,
+        deepLink: String = "moment://background-tasks"
+    ) {
+        installDelegate()
+        let g = gate(
+            master: MomentLiveOps.notifyEnabled,
+            category: enabled(kind),
+            foreground: UIApplication.shared
+                .applicationState == .active)
+        DiagLog.shared.log(.info,
+            "NOTIFY post kind=\(kind.rawValue) "
+            + "gate=\(g) src=notify")
+        guard g == "posted" else { return }
+        #if canImport(UserNotifications)
+        let content = UNMutableNotificationContent()
+        content.title = MomentLiveOps.sourcedTitle(
+            source, title)
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["deeplink": deepLink]
+        let req = UNNotificationRequest(
+            identifier: "moment.notify."
+                + kind.rawValue + "."
+                + UUID().uuidString,
+            content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(req)
+        #endif
+    }
+
+    // ── 备份提醒（可关）──────────────────────
+    // 认既有新鲜度口径：从未备份或超 7 天且其
+    // 后有编辑才排程；排程为 7 天后单次触发，
+    // 导出成功/开关变更时重排或取消，不周期轰炸。
+    static let backupReminderId =
+        "moment.notify.backup.reminder"
+
+    static func refreshBackupReminder() {
+        #if canImport(UserNotifications)
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(
+            withIdentifiers: [backupReminderId])
+        guard MomentLiveOps.notifyEnabled,
+              enabled(.backup) else { return }
+        let d = UserDefaults.standard
+        let last = d.double(forKey: "lastExportTs")
+        let edit = d.double(forKey: "lastEditTs")
+        let stale = last <= 0
+            || (Date().timeIntervalSince1970 - last
+                > 7 * 86400 && edit > last)
+        guard stale else { return }
+        let content = UNMutableNotificationContent()
+        content.title = MomentLiveOps.sourcedTitle(
+            .app, Lang.t("notify.backup_title"))
+        content.body = Lang.t("notify.backup_body")
+        content.sound = .default
+        content.userInfo = [
+            "deeplink": "moment://backup"]
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: 7 * 86400, repeats: false)
+        center.add(UNNotificationRequest(
+            identifier: backupReminderId,
+            content: content, trigger: trigger))
+        DiagLog.shared.log(.info,
+            "NOTIFY backup scheduled src=notify")
+        #endif
+    }
+
+    // ── 天气异常（默认关）────────────────────
+    // 异常状况键集单源；同日同状况只发一次
+    // （去重账认日期+condKey），前台不发认
+    // post 三门。
+    static let weatherAlertKeys: Set<String> = [
+        "weather.cond.heavy_rain",
+        "weather.cond.thunder_shower",
+        "weather.cond.heavy_snow",
+        "weather.cond.dust",
+        "weather.cond.wind",
+    ]
+
+    static func weatherAlert(condKey: String?) {
+        guard let condKey,
+              weatherAlertKeys.contains(condKey)
+        else { return }
+        let day = DateFormatter()
+        day.dateFormat = "yyyy-MM-dd"
+        let stamp = day.string(from: Date())
+            + "|" + condKey
+        let d = UserDefaults.standard
+        guard d.string(
+            forKey: "notifyWeatherStamp") != stamp
+        else { return }
+        d.set(stamp, forKey: "notifyWeatherStamp")
+        post(kind: .weather, source: .app,
+             title: Lang.t("notify.weather_title"),
+             body: Lang.t(condKey),
+             deepLink: "moment://home")
+    }
+
+    // ── 点按深链路由 ─────────────────────────
+    // delegate 单点：点按认 userInfo 深链入
+    // SystemNoteBridge 既有漏斗（冷启 pending
+    // 留存）；前台呈现恒抑制（post 前台门同源，
+    // 排程类在前台到点也不弹横幅）。
+    private static var delegateInstalled = false
+
+    static func installDelegate() {
+        guard !delegateInstalled else { return }
+        delegateInstalled = true
+        #if canImport(UserNotifications)
+        UNUserNotificationCenter.current().delegate =
+            MomentNotifyDelegate.shared
+        #endif
+    }
+
+    static func route(deepLink: String) {
+        guard let url = URL(string: deepLink),
+              url.scheme == "moment" else {
+            DiagLog.shared.log(.warn,
+                "NOTIFY deeplink unknown "
+                + "url=\(deepLink) src=notify")
+            return
+        }
+        DiagLog.shared.log(.info,
+            "NOTIFY deeplink host=\(url.host ?? "") "
+            + "src=notify")
+        switch url.host {
+        case "background-tasks":
+            SystemNoteBridge.shared.enqueue(
+                .backgroundTasks)
+        case "backup":
+            SystemNoteBridge.shared.enqueue(
+                .backupSettings)
+        case "note":
+            let id = url.lastPathComponent
+            if !id.isEmpty, id != "/" {
+                SystemNoteBridge.shared.enqueue(
+                    .open(id: id))
+            }
+        default:
+            break // home 等拉前台即达，不入队列
+        }
+    }
+}
+
+#if canImport(UserNotifications)
+final class MomentNotifyDelegate: NSObject,
+    UNUserNotificationCenterDelegate {
+    static let shared = MomentNotifyDelegate()
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler:
+            @escaping (UNNotificationPresentationOptions)
+            -> Void) {
+        completionHandler([])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler:
+            @escaping () -> Void) {
+        let link = response.notification.request
+            .content.userInfo["deeplink"] as? String
+            ?? "moment://background-tasks"
+        MomentNotify.route(deepLink: link)
+        completionHandler()
+    }
+}
+#endif

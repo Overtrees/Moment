@@ -86,6 +86,7 @@
       case "data": return allow("data");
       case "config": return allow("read");
       case "log": return allow("read");
+      case "notify": return allow("notify");
       case "ai":
         return a.mode === "on-device"
           ? allow("ai-on-device") : deny("ai-cloud");

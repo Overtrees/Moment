@@ -263,6 +263,11 @@ extension BridgeCoordinator {
         if selected.contains("ui") {
             granted.append("ui")
         }
+        // 通知独立勾选（与点触同级）：默认不勾，
+        // 插件声明 notify 且勾选才可发。
+        if selected.contains("notify") {
+            granted.append("notify")
+        }
         let body: [String: Any] = [
             "pairingId": p.id,
             "fingerprint": p.fingerprint,

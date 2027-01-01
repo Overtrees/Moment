@@ -13,6 +13,7 @@ struct BridgeScopeEditorView: View {
         @Published var write = false
         @Published var ops = false
         @Published var ui = false
+        @Published var notify = false
         @Published var loaded = false
     }
     @StateObject private var ui = UI()
@@ -85,6 +86,17 @@ struct BridgeScopeEditorView: View {
                    alignment: .leading)
             .glassCard(radius: Radius.panel)
         ToggleRow(
+            title: Lang.t("bridge.cap_notify"),
+            meta: rowMeta(
+                "bridge.pair_cap_notify_note", "notify"),
+            glyph: .bell,
+            isOn: $ui.notify)
+            .disabled(overCap("notify"))
+            .opacity(overCap("notify") ? 0.55 : 1)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
+        ToggleRow(
             title: Lang.t("bridge.cap_uidrive"),
             meta: rowMeta(
                 "bridge.pair_cap_uidrive_note", "ui"),
@@ -118,6 +130,7 @@ struct BridgeScopeEditorView: View {
                 if ui.write { desired.append("write") }
                 if ui.ops { desired.append("ops") }
                 if ui.ui { desired.append("ui") }
+                if ui.notify { desired.append("notify") }
                 bridge.updateScopes(desired)
                 dismiss()
             }
@@ -190,6 +203,7 @@ struct BridgeScopeEditorView: View {
             ui.write = bridge.scopes.contains("write")
             ui.ops = bridge.scopes.contains("ops")
             ui.ui = bridge.scopes.contains("ui")
+            ui.notify = bridge.scopes.contains("notify")
         }
     }
 }

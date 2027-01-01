@@ -38,6 +38,9 @@ final class SystemNoteBridge {
         /// 实况深链直达扩展后台任务页
         /// （widgetURL moment://background-tasks）。
         case backgroundTasks
+        /// 备份提醒通知点按直达备份子页
+        /// （moment://backup）。
+        case backupSettings
     }
 
     weak var library: Library?
@@ -635,19 +638,13 @@ enum BridgeIntentRunner {
     /// 见面不带 detail（计数/插件回执可含笔记
     /// 信息），detail 只进 dialog 与 Diag。
     static func notify(title: String, ok: Bool) {
-        #if canImport(UserNotifications)
-        guard MomentLiveOps.notifyEnabled else { return }
-        let content = UNMutableNotificationContent()
-        content.title =
-            MomentLiveOps.sourcedTitle(.ext, title)
-        content.body = Lang.t(ok
-            ? "liveops.done" : "liveops.failed")
-        let req = UNNotificationRequest(
-            identifier: "moment.intent."
-                + UUID().uuidString,
-            content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(req)
-        #endif
+        // 认通知分发单点（分类/前台/深链三门），
+        // 不另造通道；快捷指令后台执行恒过前台门。
+        MomentNotify.post(
+            kind: .plugin, source: .ext,
+            title: title,
+            body: Lang.t(ok
+                ? "liveops.done" : "liveops.failed"))
     }
 
     /// 顺序跑已装已启用官方插件（运维套件）：
@@ -898,6 +895,11 @@ extension ListView {
                     "SYS27 open background-tasks "
                     + "src=deeplink")
                 openBackgroundTasksFromDeeplink()
+            case .backupSettings:
+                DiagLog.shared.log(.info,
+                    "SYS27 open backup "
+                    + "src=deeplink")
+                nav.openBackup()
             case .create(let text):
                 DiagLog.shared.log(.info,
                     "SYS27 create chars="

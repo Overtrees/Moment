@@ -134,7 +134,7 @@ enum BridgePluginTriggers {
                     }
             }
             return preauthTools.contains(tool)
-        case "data", "config", "log":
+        case "data", "config", "log", "notify":
             return true
         case "ai":
             return mode == "on-device"

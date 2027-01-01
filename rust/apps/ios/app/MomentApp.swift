@@ -491,6 +491,10 @@ struct MomentApp: App {
             // 前根面；承载面（editor/image）在其
             // 上成栈、不经此点。
             .onAppear {
+                // 通知点按 delegate 启动即装（冷启
+                // 点按路由不丢），备份提醒按账重排。
+                MomentNotify.installDelegate()
+                MomentNotify.refreshBackupReminder()
                 refreshStatusBarBase()
                 // 玻璃分支决策行（fix_ios_liquid_
                 // glass）：启动一次记系统玻璃/合成
