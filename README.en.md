@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Overtrees/Moment/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/Download%20iOS-2.2.0%20%28308%29-brightgreen?logo=apple&logoColor=white" alt="Download iOS"></a>
+  <a href="https://github.com/Overtrees/Moment/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/Download%20iOS-2.2.0%20%28309%29-brightgreen?logo=apple&logoColor=white" alt="Download iOS"></a>
   <a href="https://canopies-moment.pages.dev"><img src="https://img.shields.io/badge/Open-Web%20version-blue?logo=safari&logoColor=white" alt="Open the Web version"></a>
   <a href="./docs/user/guide.en.md"><img src="https://img.shields.io/badge/User-guide-blue?logo=readthedocs&logoColor=white" alt="User guide"></a>
   <a href="./README.md"><img src="https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87%E7%89%88-blue?logo=googletranslate&logoColor=white" alt="中文版"></a>
@@ -24,7 +24,7 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
-**Major release**: Moment leaps from a standalone notebook to one AI and plugins can call — paired AI reads and writes over an end-to-end encrypted channel, an official plugin store now carrying **61** all-official plugins, declared UI driving, an offline command queue with background continued processing, and shareable content cards; note locking lands on both platforms, extensions, settings, permissions, and the guide are rebuilt status-first, home groups by update time, and the editor gains in-page find. The download badge tracks the delivered package (build 308); Host API phase 2 (plugin config and secrets, networking, system share, attachment handles) and phase 3 (slash command slots, trigger scheduling, in-app AI, author toolchain) are merged on main and shipped with build 276 — labeled separately below, not mixed into what the current package already installs.
+**Major release**: Moment leaps from a standalone notebook to one AI and plugins can call — paired AI reads and writes over an end-to-end encrypted channel, an official plugin store now carrying **61** all-official plugins, declared UI driving, an offline command queue with background continued processing, and shareable content cards; note locking lands on both platforms, extensions, settings, permissions, and the guide are rebuilt status-first, home groups by update time, and the editor gains in-page find. The download badge tracks the delivered package (build 309); Host API phase 2 (plugin config and secrets, networking, system share, attachment handles) and phase 3 (slash command slots, trigger scheduling, in-app AI, author toolchain) are merged on main and shipped with build 276 — labeled separately below, not mixed into what the current package already installs.
 
 - 🚇 An idea hits you on the subway and you want it down *now*
 - 🎵 You hear a song and want a card to come back to
