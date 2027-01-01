@@ -476,6 +476,13 @@ final class StatusBarEngine {
     }
 
     private func evaluate(deterministic: Bool = false) {
+        // 诊断臂S（309）：整关评估冻结末态，
+        // 只量 Δ 不改默认；sbSkip 计数入桶
+        // 证臂真生效（Δ≈0 且 sbSkip>0 才销项）。
+        if ScrollDiagArms.sbOff {
+            ScrollPerfBuckets.count("sbSkip")
+            return
+        }
         // sbEval 桶（fix_home_scroll_perf 量测先
         // 行）：判定全程的主线程占用入桶——只量
         // 不改：翻转判定与时机感知逐字不动（用户
