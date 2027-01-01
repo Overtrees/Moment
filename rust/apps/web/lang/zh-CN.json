@@ -547,7 +547,7 @@
   "settings.font_medium": "中",
   "settings.font_size": "文字大小",
   "settings.font_small": "小",
-  "settings.footer": "此刻",
+  "settings.footer": "此刻，值得被记住。",
   "settings.extensions_installed": "已安装 {n} 个插件",
   "settings.extensions_none": "尚未安装插件",
   "settings.guide_topics": "{n} 个主题",

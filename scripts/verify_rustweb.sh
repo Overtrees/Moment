@@ -12072,7 +12072,7 @@ print("✓ §177 设置批三形态细分/键盘aria/前景档AA实算/终端同
 PYEOF177
 [ $? -ne 0 ] && FAIL=1
 
-echo "§178 Web 设置审计批四细节收敛（2026-12-31：状态参差/行高单令牌、联系邮箱可点、图标语义色认声明表、备份三行同形同色、间距单令牌去叠加、空态双列常驻、指南搜索命中/清除/高亮/clock去重、历史20显6明示、警示单面、插件图标渲染、锤子当前页、手动运行提示、启停热区44、配置本地化、开发术语用户话、导出文件名本地化本地日期、双列认column、语言spinner防并发、页脚极简、JS图标对账icons.rs、panel内联/硬编色棘轮只减）"
+echo "§178 Web 设置审计批四细节收敛（2026-12-31：状态参差/行高单令牌、联系邮箱可点、图标语义色认声明表、备份三行同形同色、间距单令牌去叠加、空态双列常驻、指南搜索命中/清除/高亮/clock去重、历史20显6明示、警示单面、插件图标渲染、锤子当前页、手动运行提示、启停热区44、配置本地化、开发术语用户话、导出文件名本地化本地日期、双列认column、语言spinner防并发、页脚slogan在席、JS图标对账icons.rs、panel内联/硬编色棘轮只减）"
 python3 - <<'PYEOF178'
 import json, pathlib, re, sys
 W=pathlib.Path("rust/apps/web")
@@ -12182,7 +12182,7 @@ def audit(d):
             f.append(name+"硬编hex残留")
     if len(re.findall(r"#[0-9a-fA-F]{3,8}\b",strip_comments(d["splash"])))>2:
         f.append("splash豁免超2处")
-    # 五语新键/页脚极简/隔离用户话
+    # 五语新键/页脚slogan在席/隔离用户话
     keys=["settings.extensions_installed","settings.extensions_none",
           "settings.guide_topics","perm.request_none","backup.history_more",
           "backup.export_filename_prefix","guide.search_hits","guide.search_clear",
@@ -12193,8 +12193,10 @@ def audit(d):
     for c,pack in langs.items():
         for k in keys:
             if k not in pack: f.append(f"{c}缺键{k}")
-        if len(pack.get("settings.footer",""))>8:
-            f.append(c+"页脚未极简")
+        if len(pack.get("settings.footer",""))<=8:
+            f.append(c+"页脚slogan丢失")
+    if not re.search(r"\.settings-footer\s*\{[^}]*font-style:\s*italic",pn):
+        f.append("页脚斜体丢失")
         q=pack.get("notice.quarantine","")
         if any(x in q for x in ("隔离","隔離","quarantin","隔離","격리")):
             f.append(c+"隔离术语残留")
@@ -12220,7 +12222,7 @@ for i,m in enumerate(muts):
     if not audit(m): fail.append(f"负对照变异{i}未红")
 if fail:
     print("§178 FAIL: "+"; ".join(fail)); sys.exit(1)
-print("✓ §178 设置批四状态/行高/联系/tone/备份同形/间距单令牌/空态双列/指南搜索/历史明示/警示单面/插件图标/锤子当前页/热区44/配置本地化/术语用户话/导出本地化/双列column/spinner防并发/页脚极简/JS图标对账/内联硬编棘轮+负对照")
+print("✓ §178 设置批四状态/行高/联系/tone/备份同形/间距单令牌/空态双列/指南搜索/历史明示/警示单面/插件图标/锤子当前页/热区44/配置本地化/术语用户话/导出本地化/双列column/spinner防并发/页脚slogan/JS图标对账/内联硬编棘轮+负对照")
 PYEOF178
 [ $? -ne 0 ] && FAIL=1
 echo "§179 命令位三位渲染补齐（toolbar/noteMenu/home 双端四位：可见集单点/锁定分位/胶囊与菜单行接线/授权位名五语）"

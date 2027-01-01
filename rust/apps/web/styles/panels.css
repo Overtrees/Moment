@@ -278,7 +278,7 @@
    释使次级文字实效对比度跌至 3.05:1（压根底、像素实
    测），AA 口径由 --text-secondary 令牌单点治理、消费
    面不再乘 opacity。锁 §49 + probe S4。 */
-.settings-footer { font-style: normal; letter-spacing: 0.08em; font-size: var(--font-12); color: var(--text-secondary); text-align: center; margin-top: 12px; margin-bottom: 4px; }
+.settings-footer { font-style: italic; font-size: var(--font-12); color: var(--text-secondary); text-align: center; margin-top: 12px; margin-bottom: 4px; }
 /* 语言代码字标（2026-12-27 修正，双端同值 iOS
    LangCodeBadge）：28 槽小写代码单色无包裹
    （无底/环/框），字色认国旗主色，同色系

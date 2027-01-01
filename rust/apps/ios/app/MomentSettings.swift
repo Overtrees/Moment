@@ -243,6 +243,24 @@ struct SettingsView: View {
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
+    // 页脚 slogan 斜体（2027-01-01 用户报 slogan
+    // 没了且字体变正体）：文案认 settings.footer
+    // 五语原句；SwiftUI .italic() 对 CJK 无斜体面
+    // 不合成倾斜（Marks 定因），认 Marks 单点——
+    // 拉丁真斜体面 + CJK 矩阵倾斜，与编辑面同账。
+    private var footerText: AttributedString {
+        let s = Lang.t("settings.footer")
+        let base = FontFactory.baseFont(
+            size: f12,
+            weight: FontFactory.effectiveWeight(
+                .regular, style: .body))
+        let f = Marks.font(base: base, bold: false,
+                           italic: true, code: false)
+        let m = NSMutableAttributedString(
+            string: s, attributes: [.font: f])
+        Marks.applyCJKItalicSkew(m, text: s, offset: 0)
+        return AttributedString(m)
+    }
 
     final class SettingsNav: ObservableObject {
         #if MOMENT_SIM_SCREENSHOTS
@@ -657,8 +675,7 @@ struct SettingsView: View {
 
                     // 页脚全宽豁免（272 批登记）：
                     // 页级脚注居中横贯双栏下。
-                    Text(Lang.t("settings.footer"))
-                        .font(FontFactory.font(size: f12, weight: .regular).italic())
+                    Text(footerText)
                         .foregroundStyle(
                             T.textSecondary.opacity(0.8))
                         .frame(maxWidth: .infinity)
