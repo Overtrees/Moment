@@ -194,18 +194,27 @@ extension EditorView {
         /// 变时语义位置仍双写、用户滚动回写
         /// 身份抢跟随），310 锚行禁令恢复
         /// （锁 [481]/[487]）。判据单点
-        /// offsetResetVerdict：键盘在位、无
-        /// 手势、未在预言后手动滚开、目标落
-        /// 差逾 120（重置签名行为常数）才恢
-        /// 复；自有飞行窗内单调推进的中间帧
-        /// 落差同逾 120 不是崩落，认
-        /// transient-hold 等落定（飞行窗后
-        /// 一拍复检、动画被外部取消也收敛），
-        /// 飞行中单拍大跌逾 120 认崩落同拍
-        /// 恢复。恢复写触发的二次 KVO 因已
-        /// 达目标自停。手动接管清预言账
-        /// （noteUserScrollGesture 同点）、
-        /// 键盘收起清账防陈旧目标跨会话抢回。
+        /// offsetResetVerdict，带 241
+        /// 3c60c884 整替三件（232 预写形态
+        /// 实证本身是震荡写者：观测账预写目
+        /// 标与 reveal 动画中间帧互打、240
+        /// 段 34 次 jump/reset）：①合法域钳
+        /// 制恒优先——现 offset 越合法域即
+        /// 钳回，kb 在位与否/有无预言账同界
+        /// （收键盘避让撤除后越界整屏空白，
+        /// 手势期除外认用户）；②自身动画窗
+        /// 内不恢复目标——中间帧落差逾 120
+        /// 认 transient-hold 等落定，飞行
+        /// 窗后一拍复检再裁决，窗内大跌同
+        /// hold 不 snap；③观测账只认实测
+        /// offset，恢复写不预写观测账。目标
+        /// 恢复认键盘在位、无手势、未在预言
+        /// 后手动滚开、落差逾 120（重置签
+        /// 名行为常数）。恢复写触发的二次
+        /// KVO 因已达目标自停。手动接管清预
+        /// 言账（noteUserScrollGesture 同
+        /// 点）、键盘收起清账防陈旧目标跨会
+        /// 话抢回（合法域钳制不依赖预言账）。
         var offsetObservedByKey:
             [String: CGFloat] = [:]
         private var offsetObs:
@@ -215,22 +224,40 @@ extension EditorView {
         private var offsetRecheckByKey:
             [String: Bool] = [:]
         static func offsetResetVerdict(
+            now: CGFloat, target: CGFloat?,
             kbVisible: Bool, gesture: Bool,
+            animating: Bool,
             userScrolledAfterExpect: Bool,
-            target: CGFloat, now: CGFloat,
-            prev: CGFloat?, flightActive: Bool
+            minY: CGFloat, maxY: CGFloat
         ) -> String {
-            if target - now <= 120 { return "none" }
-            if !kbVisible { return "hold-kb" }
-            if gesture { return "hold-gesture" }
+            let legal = min(max(now, minY), maxY)
+            let clampedTarget = target.map {
+                min(max($0, minY), maxY)
+            }
+            let gap = (clampedTarget ?? now) - now
+            if gesture {
+                return abs(legal - now) > 0.5
+                    || gap > 120
+                    ? "hold-gesture" : "none"
+            }
+            // 241①合法域钳制恒优先：kb/动画/
+            // 预言账无关（手势除外，见上）。
+            if abs(legal - now) > 0.5 {
+                return "clamp-legal"
+            }
+            // 241②自身动画窗内不恢复目标。
+            if animating {
+                return gap > 120
+                    ? "hold-flight" : "none"
+            }
+            if !kbVisible {
+                return gap > 120 ? "hold-kb" : "none"
+            }
             if userScrolledAfterExpect {
-                return "hold-user"
+                return gap > 120
+                    ? "hold-user" : "none"
             }
-            if flightActive,
-               (prev.map { $0 - now } ?? 0) <= 120 {
-                return "hold-flight"
-            }
-            return "restore"
+            return gap > 120 ? "restore" : "none"
         }
         func observeScrollOffset(
             _ surface: String, _ sv: UIScrollView) {
@@ -253,37 +280,42 @@ extension EditorView {
             _ surface: String, via: String) -> Bool {
             guard let sv =
                     scrollViewByKey[surface]?.sv,
-                  sv.window != nil,
-                  let exp = revealExpectByKey[surface]
+                  sv.window != nil
             else { return false }
+            let exp = revealExpectByKey[surface]
             let now = sv.contentOffset.y
             let prev = offsetObservedByKey[surface]
+            // 241③观测账只认实测 offset。
             offsetObservedByKey[surface] = now
             let adj = sv.adjustedContentInset
             let minY = -adj.top
             let maxY = max(minY,
                 sv.contentSize.height + adj.bottom
                     - sv.bounds.height)
-            let clamped = min(
-                max(exp.offset, minY), maxY)
+            let legal = min(max(now, minY), maxY)
+            let clamped = exp.map {
+                min(max($0.offset, minY), maxY)
+            } ?? legal
             let gesture = sv.isDragging
                 || sv.isTracking || sv.isDecelerating
-            let userAfter =
+            let userAfter = exp.map {
                 (userScrollAtByKey[surface] ?? 0)
-                    > exp.at
-            let flightActive =
+                    > $0.at
+            } ?? false
+            let animating =
                 CFAbsoluteTimeGetCurrent()
                     <= (followScrollUntilByKey[surface]
                         ?? 0)
             let verdict = Self.offsetResetVerdict(
+                now: now, target: exp?.offset,
                 kbVisible: kbVisible,
                 gesture: gesture,
+                animating: animating,
                 userScrolledAfterExpect: userAfter,
-                target: clamped, now: now,
-                prev: prev,
-                flightActive: flightActive)
+                minY: minY, maxY: maxY)
             if verdict == "none" { return false }
-            if verdict != "restore" {
+            if verdict != "restore",
+               verdict != "clamp-legal" {
                 if verdict == "hold-user" {
                     revealExpectByKey[surface] = nil
                 }
@@ -321,22 +353,27 @@ extension EditorView {
                     + "src=editor-caret")
                 return false
             }
-            offsetObservedByKey[surface] = clamped
+            let writeY = verdict == "clamp-legal"
+                ? legal : clamped
+            // 241③恢复写不预写观测账：二次
+            // KVO 以实测 offset 入账。
             sv.contentOffset = CGPoint(
-                x: sv.contentOffset.x, y: clamped)
+                x: sv.contentOffset.x, y: writeY)
             DiagLog.shared.logOnce(
                 "caret-offset-reset-\(surface)"
-                    + "-\(Int(now))-\(Int(clamped))",
+                    + "-\(verdict)"
+                    + "-\(Int(now))-\(Int(writeY))",
                 .info,
                 "EDIT caret offset-reset "
                 + "surface=\(surface) via=\(via) "
+                + "reason=\(verdict) "
                 + "offsetBefore=\(Int(now)) "
-                + "target=\(Int(clamped)) "
+                + "target=\(Int(writeY)) "
                 + "prev=\(Int(prev ?? -1)) "
                 + "contentH="
                 + "\(Int(sv.contentSize.height)) "
                 + "expectContentH="
-                + "\(Int(exp.contentH)) "
+                + "\(Int(exp?.contentH ?? -1)) "
                 + "insetTop=\(Int(adj.top)) "
                 + "insetBottom=\(Int(adj.bottom)) "
                 + "boundsH=\(Int(sv.bounds.height)) "

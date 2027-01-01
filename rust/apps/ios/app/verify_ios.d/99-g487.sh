@@ -23,66 +23,94 @@ restore = code("MomentEditorScrollRestore.swift")
 allswift = "\n".join(code(p) for p in
                      glob.glob("Moment*.swift"))
 
-def verdict(kb, gesture, user_after,
-            target, now, prev, flight):
-    if target - now <= 120:
-        return "none"
-    if not kb:
-        return "hold-kb"
+# 241 三件模型：合法域钳制恒优先
+# (kb/动画/预言账无关,手势除外)、
+# 动画窗内不恢复目标、观测账实测
+def verdict(now, target, kb, gesture,
+            animating, user_after,
+            min_y, max_y):
+    legal = min(max(now, min_y), max_y)
+    clamped = (min(max(target, min_y), max_y)
+               if target is not None else None)
+    gap = (clamped if clamped is not None
+           else now) - now
     if gesture:
-        return "hold-gesture"
+        return ("hold-gesture"
+                if abs(legal - now) > 0.5
+                or gap > 120 else "none")
+    if abs(legal - now) > 0.5:
+        return "clamp-legal"
+    if animating:
+        return "hold-flight" if gap > 120 else "none"
+    if not kb:
+        return "hold-kb" if gap > 120 else "none"
     if user_after:
-        return "hold-user"
-    if flight and (prev - now if prev is not None
-                   else 0) <= 120:
-        return "hold-flight"
-    return "restore"
+        return "hold-user" if gap > 120 else "none"
+    return "restore" if gap > 120 else "none"
 
 cases = {
-  # 308 真机崩落拍：静止 offset≈预言
-  # 16297 崩落约 6300，kb 在位无手势
+  # 308 崩落拍静止恢复
   "collapse_restores":
-      verdict(True, False, False,
-              16297, 9980, 16297, False)
+      verdict(9980, 16297, True, False,
+              False, False, -100, 20000)
       == "restore",
   "small_gap_none":
-      verdict(True, False, False,
-              1000, 900, 1000, False) == "none"
-      and verdict(True, False, False,
-                  1000, 880, 1000, False)
+      verdict(900, 1000, True, False,
+              False, False, -100, 20000)
       == "none",
-  "kb_off_holds":
-      verdict(False, False, False,
-              16297, 9980, 16297, False)
+  "kb_off_holds_target":
+      verdict(9980, 16297, False, False,
+              False, False, -100, 20000)
       == "hold-kb",
-  "gesture_holds":
-      verdict(True, True, False,
-              16297, 9980, 16297, False)
+  # 241①收键盘越合法域:kb 关/无预言
+  # 账/动画窗内均钳制恒优先
+  "clamp_legal_kb_off_no_target":
+      verdict(6378, None, False, False,
+              False, False, -100, 6083)
+      == "clamp-legal",
+  "clamp_legal_beats_animating":
+      verdict(6378, 16297, True, False,
+              True, False, -100, 6083)
+      == "clamp-legal",
+  "gesture_holds_even_illegal":
+      verdict(6378, None, False, True,
+              False, False, -100, 6083)
       == "hold-gesture",
   "manual_scrolled_away_holds":
-      verdict(True, False, True,
-              16297, 9980, 16297, False)
+      verdict(9980, 16297, True, False,
+              False, True, -100, 20000)
       == "hold-user",
-  # 自有飞行中间帧单调推进落差>120
-  # 不是崩落；飞行中单拍大跌是崩落
+  # 241②动画窗内大跌同 hold 不 snap
+  # (240 互打 34 次),落定复检恢复
   "flight_monotonic_holds":
-      verdict(True, False, False,
-              16297, 12000, 11900, True)
+      verdict(12000, 16297, True, False,
+              True, False, -100, 20000)
       == "hold-flight",
-  "flight_collapse_restores":
-      verdict(True, False, False,
-              16297, 9980, 14000, True)
-      == "restore",
+  "flight_collapse_also_holds":
+      verdict(9980, 16297, True, False,
+              True, False, -100, 20000)
+      == "hold-flight",
 }
 checks = {
   **cases,
   "verdict_single_point":
       ui.count("func offsetResetVerdict(") == 1
-      and "target - now <= 120" in ui
+      and "clamp-legal" in ui
+      and "gap > 120" in ui
       and "hold-kb" in ui
       and "hold-gesture" in ui
       and "hold-user" in ui
       and "hold-flight" in ui,
+  # 241③观测账只认实测:两写点均认
+  # sv.contentOffset.y/now 实测值,
+  # 恢复写不预写目标
+  "observed_actual_only":
+      "offsetObservedByKey[surface] = clamped"
+      not in ui
+      and "offsetObservedByKey[surface] = writeY"
+      not in ui
+      and ui.count(
+          "offsetObservedByKey[surface] =") == 2,
   "kvo_registered_at_claim":
       "observeScrollOffset(" in hot
       and "\\.contentOffset" in ui
@@ -90,7 +118,7 @@ checks = {
       and "restoreOffsetIfReset(" in ui,
   "expect_ledger_is_target":
       "revealExpectByKey[surface]" in ui
-      and "exp.offset" in ui
+      and "exp?.offset" in ui
       and "ui.revealExpectByKey[surface] = (" in fol,
   "decision_lines_restored":
       "EDIT caret offset-reset" in ui
@@ -153,10 +181,14 @@ checks = {
 # 变异负对照：删任一判据门/手动清账/
 # 锚行回潮，模型或源码锚恰红
 mutants = [
-  verdict(True, False, True,
-          16297, 9980, 16297, False) == "restore",
-  verdict(False, False, False,
-          16297, 9980, 16297, False) == "restore",
+  verdict(9980, 16297, True, False,
+          False, True, -100, 20000) == "restore",
+  verdict(9980, 16297, False, False,
+          False, False, -100, 20000) == "restore",
+  verdict(9980, 16297, True, False,
+          True, False, -100, 20000) == "restore",
+  verdict(6378, None, False, False,
+          False, False, -100, 6083) != "clamp-legal",
   "ui.revealExpectByKey[surface] = nil"
   not in hot.replace(
       "ui.revealExpectByKey[surface] = nil", ""),
