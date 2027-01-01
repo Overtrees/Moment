@@ -40,9 +40,24 @@ final class Library {
 // 真身在 MomentHome.swift，抽取面只补签名。
 struct ListView {
     var library: Library
+    final class NavState {
+        func openBackup() {}
+    }
+    var nav = NavState()
     func openMemo(_ memo: MemoItem) {}
     func createAndOpen() {}
     func openBackgroundTasksFromDeeplink() {}
+}
+// MomentNotify 单编桩（真身 MomentLiveOpsNotify.swift，
+// 抽取面只补签名）。
+enum MomentNotify {
+    enum Kind { case task, plugin, backup, weather }
+    static func post(
+        kind: Kind,
+        source: MomentLiveOps.NotifySource,
+        title: String, body: String,
+        deepLink: String = "moment://background-tasks"
+    ) {}
 }
 // SpotlightIndexer 单编桩（线 CJ 拆分后真身在
 // MomentSpotlight.swift，抽取面只补签名）。
