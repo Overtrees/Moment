@@ -127,6 +127,16 @@ extension BridgeExportProbe {
                 + clusterBag.sorted { $0.0 > $1.0 }
                     .prefix(6).map(\.1)
                     .joined(separator: ",")
+                + " code=\(code.0),\(code.1),\(code.2)"
+                + " bg=\(bg.0),\(bg.1),\(bg.2) px="
+                + [50, 150, 250, 350, 450].map { x in
+                    [120, 190, 260].map { y in
+                        let o = (y * w + x) * 4
+                        return "\(x),\(y):"
+                            + "\(px[o])/\(px[o+1])"
+                            + "/\(px[o+2])"
+                    }.joined(separator: ";")
+                }.joined(separator: "|")
                 + " src=export-probe")
             return nil
         }
