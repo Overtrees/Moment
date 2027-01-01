@@ -225,6 +225,9 @@ struct ThemeDetailSection: View {
         let weight: Font.Weight =
             spec.weight == "regular"
             ? .regular : .bold
+        let uiWeight: UIFont.Weight =
+            spec.weight == "regular"
+            ? .regular : .bold
         // 预览真实化：岛/锁屏认当前实况会话
         // 真值，无会话认小组件快照示例（与小
         // 组件下发同源组装）；小组件缩略恒认
@@ -264,7 +267,7 @@ struct ThemeDetailSection: View {
                 HStack(spacing: 6) {
                     Image(systemName: glyph)
                         .font(FontFactory.font(
-                            size: 13, weight: weight))
+                            size: 13, weight: uiWeight))
                         .foregroundStyle(main)
                     Text(countText)
                         .font(.caption.weight(weight)
@@ -279,7 +282,7 @@ struct ThemeDetailSection: View {
                 HStack(spacing: 6) {
                     Image(systemName: glyph)
                         .font(FontFactory.font(
-                            size: 15, weight: weight))
+                            size: 15, weight: uiWeight))
                         .foregroundStyle(main)
                     VStack(alignment: .leading,
                            spacing: 2) {
@@ -315,7 +318,7 @@ struct ThemeDetailSection: View {
                        spacing: 3) {
                     Image(systemName: widgetSymbol)
                         .font(FontFactory.font(
-                            size: 15, weight: weight))
+                            size: 15, weight: uiWeight))
                         .foregroundStyle(main)
                     Text(snap.title.isEmpty
                          ? snap.heading : snap.title)
