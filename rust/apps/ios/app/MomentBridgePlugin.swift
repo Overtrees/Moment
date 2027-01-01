@@ -69,6 +69,9 @@ struct BridgePluginManifest: Identifiable {
     var exportThemeRaw: Any? = nil; var exportThemeHash: String? = nil // 导出主题声明原文/规范哈希（expT 段）
     var blockLayoutRaw: Any? = nil // 块样式声明原文（blockLayout v1，宽容降级）
     var blockLayoutHash: String? = nil // 原始 blockLayout 规范 JSON 哈希（blockL 段）
+    var liveOps: BridgePluginLiveOpsDecl = .init() // 岛面声明（liveOps v1，严校验）
+    var liveOpsHash: String? = nil // 原始 liveOps 规范 JSON 哈希（live 段）
+    var notify: Bool = false // 通知声明（moment.notify，ntf 段绑定；配对 notify scope 独立勾选才可发）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
     let phase3: BridgePluginPhase3
@@ -82,6 +85,80 @@ struct BridgePluginManifest: Identifiable {
 
     var isSigned: Bool {
         !publicKey.isEmpty && !signature.isEmpty
+    }
+}
+
+/// 岛面声明（manifest.liveOps v1，开发者面
+/// 2027-01-01）：插件自报步名/计数总量/图标，
+/// 运行时与桥操作同账上岛；无声明认现行派生
+/// （步名「插件运行」、总量调用配额、图标认
+/// manifest.icon）。严校验：未知键/坏版本/
+/// 越界整包拒，规范 JSON 哈希入签名 live 段。
+struct BridgePluginLiveOpsDecl: Equatable {
+    var step: String = ""
+    var total: Int? = nil
+    var icon: String = ""
+    var tint: String = ""
+    var isEmpty: Bool {
+        step.isEmpty && total == nil
+            && icon.isEmpty && tint.isEmpty
+    }
+    /// 严解析：nil = 不合规整包拒；缺席回空声明。
+    static func parse(
+        _ raw: Any?
+    ) -> BridgePluginLiveOpsDecl? {
+        guard let raw, !(raw is NSNull) else {
+            return BridgePluginLiveOpsDecl()
+        }
+        guard let d = raw as? [String: Any],
+              Set(d.keys).isSubset(of: [
+                  "version", "step", "total",
+                  "icon", "tint"]),
+              (d["version"] as? NSNumber)?
+                  .intValue == 1
+        else { return nil }
+        var out = BridgePluginLiveOpsDecl()
+        if let step = d["step"] {
+            guard let s = step as? String,
+                  !s.isEmpty, s.count <= 40,
+                  s.unicodeScalars.allSatisfy({
+                      $0.value >= 0x20
+                          && $0.value != 0x7f
+                  })
+            else { return nil }
+            out.step = s
+        }
+        if let total = d["total"] {
+            guard let n = total as? NSNumber,
+                  CFGetTypeID(total as CFTypeRef)
+                      != CFBooleanGetTypeID(),
+                  n.doubleValue
+                      == Double(n.intValue),
+                  (1...100000).contains(n.intValue)
+            else { return nil }
+            out.total = n.intValue
+        }
+        if let icon = d["icon"] {
+            guard let s = icon as? String,
+                  !s.isEmpty, s.count <= 60,
+                  s.allSatisfy({
+                      $0.isLowercase || $0.isNumber
+                          || $0 == "."
+                  })
+            else { return nil }
+            out.icon = s
+        }
+        if let tint = d["tint"] {
+            guard let s = tint as? String,
+                  BridgePluginIconTint.all
+                      .contains(s)
+            else { return nil }
+            out.tint = s
+        }
+        // 图标半声明拒（同 icon 段口径）。
+        guard out.icon.isEmpty == out.tint.isEmpty
+        else { return nil }
+        return out
     }
 }
 
@@ -183,6 +260,7 @@ enum BridgePluginPackageParser {
         let share = (dict["share"] as? [Any])?
             .compactMap { $0 as? String } ?? []
         let attachmentsRaw = dict["attachments"]
+        let notifyRaw = dict["notify"]
         let icon = dict["icon"] as? [String: Any]
         let iconSymbol = (icon?["symbol"] as? String) ?? ""
         let iconTint = (icon?["tint"] as? String) ?? ""
@@ -197,6 +275,8 @@ enum BridgePluginPackageParser {
         let exportThemeHash = CardLayoutSchema.layoutHash(raw: dict["exportTheme"])
         let iconPackHash = IconPackDeclaration.packHash(raw: dict["iconPack"])
         let blockLayoutHash = BlockLayoutSchema.layoutHash(raw: dict["blockLayout"])
+        let liveOpsDecl = BridgePluginLiveOpsDecl.parse(dict["liveOps"])
+        let liveOpsHash = CardLayoutSchema.layoutHash(raw: dict["liveOps"])
         // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
         let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
@@ -220,6 +300,9 @@ enum BridgePluginPackageParser {
             noteCardLayoutRaw: dict["noteCardLayout"], noteCardLayoutHash: noteCardLayoutHash,
             exportThemeRaw: dict["exportTheme"], exportThemeHash: exportThemeHash,
             blockLayoutRaw: dict["blockLayout"], blockLayoutHash: blockLayoutHash,
+            liveOps: liveOpsDecl ?? BridgePluginLiveOpsDecl(),
+            liveOpsHash: liveOpsHash,
+            notify: (notifyRaw as? Bool) ?? false,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
             publicKey: str("publicKey"),
@@ -316,6 +399,15 @@ enum BridgePluginPackageParser {
                 "plugin attachments declaration "
                 + "invalid"))
         }
+        // notify 值域：只认 JSON 布尔（同 attachments 口径）。
+        guard notifyRaw == nil
+                || CFGetTypeID(
+                    notifyRaw as CFTypeRef)
+                    == CFBooleanGetTypeID()
+        else {
+            return .failure(.invalidParams(
+                "plugin notify declaration invalid"))
+        }
         // icon 值域：symbol 字符集（小写字母/数字/点）+ tint 分类集；半
         // 声明（只给一字段）拒载，不静默回落。
         guard manifest.iconSymbol.isEmpty
@@ -341,6 +433,11 @@ enum BridgePluginPackageParser {
         guard netEntries != nil else {
             return .failure(.invalidParams(
                 "plugin net declaration invalid"))
+        }
+        // 岛面声明值域（liveOps 严校验，同式）。
+        guard liveOpsDecl != nil else {
+            return .failure(.invalidParams(
+                "plugin liveOps declaration invalid"))
         }
         // 三期声明值域（命令位/触发/AI，同式）。
         guard phase3Decl != nil else {
@@ -389,7 +486,9 @@ enum BridgePluginPackageParser {
             + (m.exportThemeHash.map { "\nexpT:" + $0 } ?? "")
             + (m.iconPackHash.map { "\niconP:" + $0 } ?? "")
             + (m.blockLayoutHash.map { "\nblockL:" + $0 } ?? "")
+            + (m.liveOpsHash.map { "\nlive:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
+            + (m.notify ? "\nntf:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
             + (m.iconSymbol.isEmpty ? ""
                : "\nicon=" + m.iconSymbol + ":"

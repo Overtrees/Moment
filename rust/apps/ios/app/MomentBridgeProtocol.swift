@@ -223,6 +223,10 @@ enum BridgeProto {
         "ui_drive_scroll",
         "ui_drive_input",
         "ui_drive_compose",
+        // 岛面样式自检（2027-01-01 开发者面）：
+        // ops 维护层、宿主专属不可声明。清单
+        // 合计 70 件，中继 TOOLS 同批。
+        "live_style_check",
     ]
 
     /// manifestHash = sha256(protocolVersion + "|"

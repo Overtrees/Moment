@@ -215,6 +215,7 @@ final class MomentContinuedProcessing:
     @discardableResult
     func begin(kind: LiveOpKind, title: String,
                subtitle: String, total: Int,
+               icon: String = "", tint: String = "",
                onCancel: @escaping () -> Void)
         -> String {
         let id = Self.identifierPrefix
@@ -229,7 +230,7 @@ final class MomentContinuedProcessing:
         // running、finish 即终态，不另造文案）。
         s.liveId = MomentLiveOps.shared.start(
             kind: kind, title: title, step: subtitle,
-            total: total)
+            total: total, icon: icon, tint: tint)
         startHeartbeat(id: id)
         // 开关门控系统面同桥会话：关=不登记持续
         // 处理（系统岛面不挂），执行/心跳/收尾
@@ -853,20 +854,12 @@ final class MomentContinuedProcessing:
 
     private func notifyIfBackground(title: String,
                                     ok: Bool) {
-        guard UIApplication.shared.applicationState
-            != .active,
-              MomentLiveOps.notifyEnabled else { return }
-        #if canImport(UserNotifications)
-        let content = UNMutableNotificationContent()
-        content.title =
-            MomentLiveOps.sourcedTitle(.ext, title)
-        content.body = Lang.t(ok
-            ? "liveops.done" : "liveops.failed")
-        let req = UNNotificationRequest(
-            identifier: "moment.continued."
-                + UUID().uuidString,
-            content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(req)
-        #endif
+        // 认通知分发单点：前台门/分类/深链同源，
+        // 与岛面完成停留不重复轰炸（前台不发）。
+        MomentNotify.post(
+            kind: .task, source: .ext,
+            title: title,
+            body: Lang.t(ok
+                ? "liveops.done" : "liveops.failed"))
     }
 }

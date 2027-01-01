@@ -32,7 +32,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 // net 声明校验/规范段认契约单源（NET.md
 // §2），作者工具不另抄判定防三端漂移；
-// 签名段序 ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/att/p3/icon/net2。
+// 签名段序 ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/att/p3/icon/net2。
 import { validateNetDeclaration,
   canonicalNetSegment }
   from "../contract/net-contract.mjs";
@@ -70,7 +70,7 @@ function parse(source) {
 // 规范形；三端同式同回码。schema 哈希 =
 // sha256(规范形 UTF-8) 小写 hex，载荷 cfg 段
 // 在 share 后、att/p3/icon/net2 前（段序
-// ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/att/p3/icon/net2）；
+// ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/att/p3/icon/net2）；
 // 缺省载荷逐字节不变。
 // 可选 min/max/placeholder（2026-12-28 天气
 // 根治，与 iOS/Web 同形）：min/max 仅
@@ -589,6 +589,9 @@ function validateThemeLayout(manifest) {
       background: ["tinted", "plain", "deep"],
       glyph: ["filled", "outline"],
       weight: ["bold", "regular"],
+      progress: ["ring", "bar", "dots"],
+      textSize: ["compact", "standard", "large"],
+      finish: ["check", "pulse", "still"],
     };
     if (!layoutObject(raw.live)
         || !layoutKeysOnly(raw.live,
@@ -993,6 +996,40 @@ function phase3Canonical(p3) {
       p3.ai.model || "-"].join("|"));
   return rows.join("\n");
 }
+// ── liveOps 岛面声明（开发者面 2027-01-01）──
+// 插件自报步名/计数总量/图标，严校验同 iOS
+// BridgePluginLiveOpsDecl；live 段规范 JSON
+// 全量哈希绑定，段序 blockL 后 att 前。
+function validateLiveOps(manifest) {
+  const bad = () => { throw new Error(
+    "plugin liveOps declaration invalid"); };
+  const raw = (manifest || {}).liveOps;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw,
+        ["version", "step", "total", "icon",
+          "tint"])
+      || raw.version !== 1) bad();
+  if (raw.step !== undefined
+      && (typeof raw.step !== "string"
+        || !raw.step || raw.step.length > 40
+        || /[\u0000-\u001f\u007f]/.test(raw.step)))
+    bad();
+  if (raw.total !== undefined
+      && (!Number.isInteger(raw.total)
+        || raw.total < 1 || raw.total > 100000))
+    bad();
+  if (raw.icon !== undefined
+      && (typeof raw.icon !== "string"
+        || !raw.icon || raw.icon.length > 60
+        || !/^[a-z0-9.]+$/.test(raw.icon))) bad();
+  if (raw.tint !== undefined
+      && !["ops", "diag", "create", "connector"]
+        .includes(raw.tint)) bad();
+  if ((raw.icon === undefined)
+      !== (raw.tint === undefined)) bad();
+  return raw;
+}
 // payload = 全载荷（含 cfgL，signature 认
 // 此，唯一签名路）。layout 严格校验，坏声明
 // 不产签名。
@@ -1006,6 +1043,7 @@ function payload(manifest, body) {
   const exportTheme = validateExportTheme(manifest);
   const iconPack = validateIconPack(manifest);
   const blockLayout = validateBlockLayout(manifest);
+  const liveOps = validateLiveOps(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -1068,8 +1106,15 @@ function payload(manifest, body) {
           .update(layoutCanonical(blockLayout), "utf8")
           .digest("hex")
       : "")
+    + (liveOps
+      ? "\nlive:" + createHash("sha256")
+          .update(layoutCanonical(liveOps), "utf8")
+          .digest("hex")
+      : "")
     + (manifest.attachments === true
       ? "\natt:1" : "")
+    + (manifest.notify === true
+      ? "\nntf:1" : "")
     + (phase3Rows
       ? "\np3:" + createHash("sha256")
           .update(phase3Rows, "utf8")

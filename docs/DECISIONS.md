@@ -48,3 +48,4 @@
 - [2027-01-01] 灵动岛/实况/小组件样式开放样式插件（themeLayout.live 段、设为当前三面同生效）。正文：`docs/THEME-LAYOUT.md` 岛面样式节。取代：无。
 - [2027-01-01] 小组件内容型（最近/待办/天气/新建四型 app 内选择单源、共享钥匙串快照下发、深链直达篇）+插件详情三面预览认实况/快照真值。正文：`docs/THEME-LAYOUT.md` 岛面样式节。取代：小组件新建入口单型、预览假数据形态。
 
+- [2027-01-01] 岛面开发者面：插件 liveOps 声明段（严校验+live 签名段）、样式 progress/textSize/finish 扩维、live_style_check 三面自检。正文：`docs/MCP-BRIDGE-UPGRADE.md` 十六节与 `docs/THEME-LAYOUT.md` 岛面样式节。取代：无。- [2027-01-01] 推送认本地通知分发单点（总开关/分类/前台三门、点按深链入系统面漏斗）；插件通知认 manifest.notify 声明∩配对 notify 独立勾选；远程 APNs 现行侧载签名不开（仅 development 声明、无 token 注册与服务端），自有账号后另线。正文：`CHANGELOG.md` 未发布段。取代：无。

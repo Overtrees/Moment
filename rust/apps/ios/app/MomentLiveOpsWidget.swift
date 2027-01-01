@@ -276,6 +276,18 @@ private enum LiveOpStyle {
             ? .regular : .bold
     }
 
+    /// 字号档倍率（扩维）：三面标题/步名/
+    /// 计数同乘，standard = 现行逐值。
+    static func textScale(
+        _ spec: LiveStyleSpec
+    ) -> CGFloat {
+        switch spec.textSize {
+        case "compact": return 0.88
+        case "large": return 1.14
+        default: return 1
+        }
+    }
+
     /// 锁屏卡背景淡染不透明度档（tinted =
     /// 现行 0.5、plain 无染、deep 深染）。
     static func backgroundOpacity(
@@ -314,6 +326,12 @@ private struct LiveOpBadge: View {
                 kind: kind, phase: phase,
                 tint: tintName, spec: spec))
             .frame(width: size, height: size)
+            // 完成动画档：pulse 终态徽章弹跳，
+            // check/still 静止（阶段图标本身
+            // 已示终态）。
+            .symbolEffect(.bounce,
+                value: spec.finish == "pulse"
+                    && phase == .done)
             .accessibilityHidden(true)
     }
 }
@@ -397,6 +415,120 @@ private struct LiveOpRing: View {
     }
 }
 
+/// 进度形态单点（扩维 progress 档）：ring
+/// 环/bar 条/dots 点列。线形面（锁屏卡/展开
+/// bottom）与标记面（compact/minimal）同认，
+/// 无总数运行态 bar/dots 认不确定呈现。
+private struct LiveOpProgressLine: View {
+    let phase: LiveOpPhase
+    let done: Int
+    let total: Int?
+    let tint: Color
+    var spec: LiveStyleSpec = .fallback
+    private var fraction: Double {
+        if phase == .done { return 1 }
+        guard let total, total > 0 else { return 0 }
+        return min(1, max(0,
+            Double(done) / Double(total)))
+    }
+    var body: some View {
+        switch spec.progress {
+        case "dots":
+            HStack(spacing: 5) {
+                ForEach(0..<5, id: \.self) { i in
+                    Circle()
+                        .fill(tint.opacity(
+                            Double(i) / 5 < fraction
+                                || (i == 0
+                                    && phase == .running)
+                                ? 1 : 0.25))
+                        .frame(width: 6, height: 6)
+                }
+            }
+            .accessibilityHidden(true)
+        case "ring":
+            HStack(spacing: 8) {
+                ZStack {
+                    Circle().stroke(
+                        tint.opacity(0.25),
+                        lineWidth: 2.5)
+                    Circle()
+                        .trim(from: 0, to:
+                            total == nil
+                                && phase == .running
+                                ? 0.25 : fraction)
+                        .stroke(tint, style:
+                            StrokeStyle(
+                                lineWidth: 2.5,
+                                lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 18, height: 18)
+                if let total, total > 0 {
+                    Text("\(done)/\(total)")
+                        .font(.caption
+                            .monospacedDigit())
+                        .foregroundStyle(tint)
+                }
+            }
+            .accessibilityHidden(true)
+        default:
+            if let total, total > 0 {
+                ProgressView(
+                    value: Double(done),
+                    total: Double(total))
+                    .tint(tint)
+            } else if phase == .running {
+                ProgressView().tint(tint)
+            }
+        }
+    }
+}
+
+/// compact/minimal 进度标记：ring 认环本体，
+/// bar 认小条+图标、dots 认点列+图标。
+private struct LiveOpProgressMark: View {
+    let kind: LiveOpKind
+    let phase: LiveOpPhase
+    var icon: String = ""
+    var tintName: String = ""
+    let done: Int
+    let total: Int?
+    var size: CGFloat = 20
+    var spec: LiveStyleSpec = .fallback
+    var body: some View {
+        if spec.progress == "ring"
+            || spec.progress == "classic" {
+            LiveOpRing(kind: kind, phase: phase,
+                icon: icon, tintName: tintName,
+                done: done, total: total,
+                size: size, spec: spec)
+        } else {
+            HStack(spacing: 3) {
+                Image(systemName: LiveOpStyle.glyph(
+                    LiveOpStyle.symbol(
+                        kind: kind, phase: phase,
+                        icon: icon), spec: spec))
+                    .font(.system(size: size * 0.55,
+                        weight: LiveOpStyle
+                            .fontWeight(spec)))
+                    .foregroundStyle(LiveOpStyle.tint(
+                        kind: kind, phase: phase,
+                        tint: tintName, spec: spec))
+                LiveOpProgressLine(phase: phase,
+                    done: done, total: total,
+                    tint: LiveOpStyle.tint(
+                        kind: kind, phase: phase,
+                        tint: tintName, spec: spec),
+                    spec: spec)
+                    .frame(width: spec.progress
+                        == "dots" ? 50 : 26)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+}
+
 /// 实况点按深链单源：锁屏卡与灵动岛同认，
 /// 直达扩展「后台任务」页（主 App onOpenURL
 /// 解析 moment://background-tasks 入系统面
@@ -430,7 +562,10 @@ struct MomentLiveOpsWidget: Widget {
                         spacing: 8
                     ) {
                         Text(a.opTitle)
-                            .font(.headline)
+                            .font(.system(size: 17
+                                * LiveOpStyle
+                                    .textScale(spec),
+                                weight: .semibold))
                             .lineLimit(1)
                         Spacer(minLength: 4)
                         if !a.opDetail.isEmpty {
@@ -447,19 +582,29 @@ struct MomentLiveOpsWidget: Widget {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    Text(s.stepLabel)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    if let total = s.total, total > 0 {
-                        ProgressView(
-                            value: Double(s.done),
-                            total: Double(total))
-                            .tint(tint)
-                    } else if s.phase == .running
-                                && a.opKind != .bridge {
-                        ProgressView()
-                            .tint(tint)
+                    HStack(spacing: 8) {
+                        Text(s.stepLabel)
+                            .font(.system(size: 15
+                                * LiveOpStyle
+                                    .textScale(spec)))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        if !s.etaLabel.isEmpty {
+                            Spacer(minLength: 4)
+                            Text(s.etaLabel)
+                                .font(.caption
+                                    .monospacedDigit())
+                                .foregroundStyle(tint)
+                        }
+                    }
+                    if s.total != nil
+                        || (s.phase == .running
+                            && a.opKind != .bridge) {
+                        LiveOpProgressLine(
+                            phase: s.phase,
+                            done: s.done,
+                            total: s.total,
+                            tint: tint, spec: spec)
                     }
                 }
             }
@@ -504,13 +649,17 @@ struct MomentLiveOpsWidget: Widget {
                     VStack(alignment: .leading,
                            spacing: 2) {
                         Text(a.opTitle)
-                            .font(.subheadline
-                                .weight(.bold))
+                            .font(.system(size: 15
+                                * LiveOpStyle
+                                    .textScale(spec),
+                                weight: .bold))
                             .foregroundStyle(
                                 LiveOpStyle.islandText)
                             .lineLimit(1)
                         Text(s.stepLabel)
-                            .font(.caption)
+                            .font(.system(size: 12
+                                * LiveOpStyle
+                                    .textScale(spec)))
                             .foregroundStyle(
                                 LiveOpStyle
                                     .islandSecondary)
@@ -562,15 +711,15 @@ struct MomentLiveOpsWidget: Widget {
                                     .lineLimit(1)
                             }
                         }
-                        if let total = s.total, total > 0 {
-                            ProgressView(
-                                value: Double(s.done),
-                                total: Double(total))
-                                .tint(tint)
-                        } else if s.phase == .running
-                                    && a.opKind != .bridge {
-                            ProgressView()
-                                .tint(tint)
+                        if s.total != nil
+                            || (s.phase == .running
+                                && a.opKind != .bridge) {
+                            LiveOpProgressLine(
+                                phase: s.phase,
+                                done: s.done,
+                                total: s.total,
+                                tint: tint,
+                                spec: spec)
                         }
                     }
                     .frame(maxWidth: .infinity,
@@ -580,7 +729,7 @@ struct MomentLiveOpsWidget: Widget {
                     .islandDark()
                 }
             } compactLeading: {
-                LiveOpRing(
+                LiveOpProgressMark(
                     kind: a.opKind, phase: s.phase,
                     icon: a.opIcon,
                     tintName: a.opTint,
@@ -621,7 +770,7 @@ struct MomentLiveOpsWidget: Widget {
                 // 环放大至 22 独占圆区（紧凑态环
                 // 18+右侧计数/步名），完成满环、
                 // 失败停实测分数、等待暂停图标居中。
-                LiveOpRing(
+                LiveOpProgressMark(
                     kind: a.opKind, phase: s.phase,
                     icon: a.opIcon,
                     tintName: a.opTint,

@@ -324,6 +324,13 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.blockLayout);
   if (blockOf(entry) !== blockOf(manifest))
     out.push("blockLayout");
+  // liveOps 条目镜像同式对账（岛面声明随
+  // 索引独立发布，一侧缺席即漂移）。
+  const liveOf = (x) => x.liveOps
+    === undefined ? null
+    : signLayoutCanonical(x.liveOps);
+  if (liveOf(entry) !== liveOf(manifest))
+    out.push("liveOps");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -530,6 +537,11 @@ function contractPayload(manifest, body) {
     + (manifest.blockLayout
       ? "\nblockL:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.blockLayout),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.liveOps
+      ? "\nlive:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.liveOps),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true

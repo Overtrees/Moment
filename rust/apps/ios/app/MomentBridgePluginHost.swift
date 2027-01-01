@@ -188,19 +188,33 @@ final class BridgePluginHost: ObservableObject {
         // 持续处理+实况（iOS 26）：前台发起登记，
         // 切后台续跑、系统 UI 可取消（取消断
         // session 后续调用）；后台触发降级呈现。
+        // 岛面声明（liveOps）：自报步名/总量/
+        // 图标优先，无声明认现行派生；计数认
+        // 宿主调用数钳制到声明总量，不冒充。
+        let liveDecl = pkg.manifest.liveOps
+        let liveStep = liveDecl.step.isEmpty
+            ? Lang.t("liveops.continued_plugin")
+            : liveDecl.step
+        let liveTotal = liveDecl.total
+            ?? Self.maxCallsPerRun
         continuedId = MomentContinuedProcessing
             .shared.begin(
                 kind: .plugin,
                 title: pkg.manifest.name,
-                subtitle: Lang.t(
-                    "liveops.continued_plugin"),
-                total: Self.maxCallsPerRun,
+                subtitle: liveStep,
+                total: liveTotal,
+                icon: liveDecl.icon.isEmpty
+                    ? pkg.manifest.iconSymbol
+                    : liveDecl.icon,
+                tint: liveDecl.tint.isEmpty
+                    ? pkg.manifest.iconTint
+                    : liveDecl.tint,
                 onCancel: { session.cancel() })
         session.onProgress = { calls in
             MomentContinuedProcessing.shared.progress(
-                id: continuedId, done: calls,
-                step: Lang.t(
-                    "liveops.continued_plugin"))
+                id: continuedId,
+                done: min(calls, liveTotal),
+                step: liveStep)
         }
         // watchdog 认 session 动态 deadline：
         // moment.confirm 等待期顺延（用户思考
@@ -303,6 +317,7 @@ final class PluginRunSession {
     private var logCount = 0
     var confirmCount = 0
     var shareCount = 0
+    var notifyCount = 0
     var netCount = 0
     var aiCount = 0
     /// 持续处理取消面：系统进度 UI 取消/过期
@@ -539,6 +554,19 @@ final class PluginRunSession {
             shareBlock,
             forKeyedSubscript: "__momentShare"
                 as NSString)
+        let notifyBlock: @convention(block)
+            (String) -> String = { [weak self] argsJSON in
+            guard let self else {
+                return Self.envelopeError(
+                    code: "plugin_host_unavailable",
+                    message: "host session ended")
+            }
+            return self.notify(argsJSON: argsJSON)
+        }
+        context.setObject(
+            notifyBlock,
+            forKeyedSubscript: "__momentNotify"
+                as NSString)
         let netBlock: @convention(block)
             (String) -> String = { [weak self] argsJSON in
             guard let self else {
@@ -624,6 +652,7 @@ final class PluginRunSession {
           var ui = __momentUI;
           var data = __momentData;
           var share = __momentShare;
+          var notify = __momentNotify;
           var net = __momentNet;
           var ai = __momentAI;
           var config = __momentConfig;
@@ -716,6 +745,17 @@ final class PluginRunSession {
                 return drive("compose", {steps: steps || []});
               }
             }),
+            notify: function (payload) {
+              var env = JSON.parse(notify(
+                JSON.stringify(payload || {})));
+              if (!env.ok) {
+                var e = new Error(
+                  env.message || env.code);
+                e.code = env.code;
+                throw e;
+              }
+              return env.result;
+            },
             share: function (payload) {
               var env = JSON.parse(share(
                 JSON.stringify(payload || {})));

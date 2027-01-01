@@ -537,3 +537,36 @@ relay 清单在位。现行：命令位四位双端渲染、插件商店
 真分页、appex 常驻后灵动岛/小组件系统面在位；桥任务
 按次呈现进度与完成态、无调用不挂岛。未闭：iOS 附件
 注入、真机 ABBA 类量测判读登记不销账。
+
+## 十六、岛面开发者面（2027-01-01）
+
+插件岛面声明 `manifest.liveOps`（v1）：插件自报
+步名/计数总量/图标，运行时与桥操作同账上岛；
+无声明认现行派生（步名「插件运行」、总量调用
+配额、图标认 manifest.icon），计数认宿主调用数
+钳制到声明总量不冒充。
+
+```json
+{"liveOps":{"version":1,"step":"处理中",
+ "total":100,"icon":"arrow.triangle.2.circlepath",
+ "tint":"diag"}}
+```
+
+字段：step ≤40 字无控制字符、total 整数
+1–100000、icon SF Symbol 字符集 ≤60、tint
+ops/diag/create/connector（icon/tint 同给同缺）。
+严校验：未知键/坏版本/越界整包拒（iOS 解析、
+作者工具 sign-plugin、conformance 同口径）；
+规范 JSON 哈希入签名 `live:` 段（段序 blockL
+后 att 前，四载荷面同式：iOS/Web/conformance/
+作者工具），缺席时载荷与旧式逐字节一致。
+
+样式参数扩维见 `docs/THEME-LAYOUT.md` 岛面
+样式节（progress/textSize/finish 三枚举）。
+诊断自检工具 `live_style_check`（ops 维护层、
+宿主专属插件不可声明）：判生效规格/共享钥匙
+串（小组件面）/在飞实况样式串（岛/锁屏面）
+逐值一致与回落内建，决策行
+`OPS live style check verdict=... src=live-style-check`
+分责；实况 start/update/end 决策行带
+`style=<编码串>` 读回。锁 [498]。

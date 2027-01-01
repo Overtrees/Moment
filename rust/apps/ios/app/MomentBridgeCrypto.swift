@@ -236,6 +236,8 @@ enum BridgeToolDeclaration {
         // 工具绕声明（2026-12-30 裁定 A）。
         "ui_drive_tap", "ui_drive_scroll",
         "ui_drive_input", "ui_drive_compose",
+        // 岛面样式自检宿主专属（诊断面）。
+        "live_style_check",
     ]
 
     /// 某 scope 集下可调工具集（与分发器能力门

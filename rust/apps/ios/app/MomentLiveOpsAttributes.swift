@@ -47,6 +47,14 @@ struct LiveStyleSpec: Equatable {
     var background = "tinted"
     var glyph = "filled"
     var weight = "bold"
+    /// 进度形态（扩维 2027-01-01）：ring 环/
+    /// bar 条/dots 点列，三面同认。
+    var progress = "classic"
+    /// 字号档：compact/standard/large。
+    var textSize = "standard"
+    /// 完成动画：check 阶段图标/pulse 徽章
+    /// 脉冲/still 静止（不覆盖阶段图标动画）。
+    var finish = "check"
     static let fallback = LiveStyleSpec()
     var isDefault: Bool { self == .fallback }
     /// 小组件通道：共享钥匙串项（主 App 写、
@@ -68,11 +76,21 @@ struct LiveStyleSpec: Equatable {
         "deep"]
     static let glyphs = ["filled", "outline"]
     static let weights = ["bold", "regular"]
+    // classic 为内部缺省（标记环+线形条现行
+    // 混合形态），作者枚举只认 ring/bar/dots。
+    static let progresses = ["classic", "ring",
+        "bar", "dots"]
+    static let textSizes = ["compact",
+        "standard", "large"]
+    static let finishes = ["check", "pulse",
+        "still"]
 
     var encoded: String {
         "accent=\(accent);palette=\(palette);"
             + "tint=\(tint);bg=\(background);"
-            + "glyph=\(glyph);weight=\(weight)"
+            + "glyph=\(glyph);weight=\(weight);"
+            + "progress=\(progress);"
+            + "text=\(textSize);finish=\(finish)"
     }
 
     static func decode(_ raw: String) -> LiveStyleSpec {
@@ -95,6 +113,13 @@ struct LiveStyleSpec: Equatable {
                 s.glyph = v
             case "weight" where weights.contains(v):
                 s.weight = v
+            case "progress"
+                where progresses.contains(v):
+                s.progress = v
+            case "text" where textSizes.contains(v):
+                s.textSize = v
+            case "finish" where finishes.contains(v):
+                s.finish = v
             default: break
             }
         }
@@ -182,6 +207,11 @@ struct OpsActivityAttributes: ActivityAttributes {
         /// 空 = 内建默认）；动态字段使样式切换
         /// 可对在飞活动即时重推生效。
         var style: String = ""
+        /// 预计剩余标签（主 App 按已耗时与
+        /// done/total 速率定格，如「~2m」；空 =
+        /// 短任务，岛面/锁屏只显步名不显百分比
+        /// 与计数，长任务才显预计剩余+进度）。
+        var etaLabel: String = ""
     }
 
     /// 操作类别（bridge-op / scenario / export /

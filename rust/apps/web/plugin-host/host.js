@@ -43,10 +43,10 @@
   const REGISTRY = {
     protocolVersion: "2025-06-18",
     apiVersion: "1.1",
-    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get","plugins_run","plugins_manage","notes_update_meta","backup_snapshots_list","ui_drive_tap","ui_drive_scroll","ui_drive_input","ui_drive_compose"],
-    hostOnly: ["plugins_list","plugin_config_get","plugins_run","plugins_manage","ui_drive_tap","ui_drive_scroll","ui_drive_input","ui_drive_compose"],
+    tools: ["bridge_status","app_state","diag_tail","diag_search","export_probe","export_fail_probe","notes_list","notes_search","notes_get","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_get","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","notes_delete_permanent","editor_delete_block","editor_move_block","editor_open","editor_get_state","editor_focus_block","editor_save_now","uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","backup_restore_snapshot","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","export_note","events_subscribe","events_unsubscribe","events_poll","diag_stream_snapshot","queue_list","queue_result","plugins_list","plugin_config_get","plugins_run","plugins_manage","notes_update_meta","backup_snapshots_list","ui_drive_tap","ui_drive_scroll","ui_drive_input","ui_drive_compose","live_style_check"],
+    hostOnly: ["plugins_list","plugin_config_get","plugins_run","plugins_manage","ui_drive_tap","ui_drive_scroll","ui_drive_input","ui_drive_compose","live_style_check"],
     write: ["settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_soft_delete","notes_restore_deleted","editor_delete_block","editor_move_block","editor_open","editor_focus_block","editor_save_now","notes_create","editor_insert_block","editor_update_block","editor_set_block_type","notes_batch","notes_update_meta"],
-    ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot","plugins_run","plugins_manage","backup_snapshots_list"],
+    ops: ["ops_refresh","notes_delete_permanent","rescue_try_normal_start","rescue_arm_safe_mode","backup_restore_snapshot","ops_command_issue","ops_command_revoke","rescue_clear_caches","rescue_open_readonly","diag_stream_snapshot","plugins_run","plugins_manage","backup_snapshots_list","live_style_check"],
     testOnly: ["uitest_list_surfaces","uitest_run","uitest_get_result","uitest_measure","scenarios_list","scenarios_run","scenarios_get_result","metrics_create_settle","metrics_drag_trace","metrics_open_settle","metrics_input_latency","export_probe","export_fail_probe"],
     implemented: ["notes_list","notes_get","export_note","app_state","bridge_status","rescue_status","diag_stream_snapshot","notes_create","editor_insert_block","notes_soft_delete","notes_batch","notes_search","diag_tail","diag_search","editor_update_block","editor_set_block_type","editor_delete_block","editor_move_block","notes_restore_deleted","settings_get","editor_get_state","events_subscribe","events_unsubscribe","events_poll","queue_list","queue_result","ops_get_effective","ops_get_sources","ops_refresh","ops_validate","ops_command_preview","ops_command_issue","ops_command_revoke","ops_command_status","rescue_try_normal_start","rescue_arm_safe_mode","rescue_clear_caches","rescue_open_readonly","settings_set_language","settings_set_toggle","settings_clear_weather_key","notes_delete_permanent","editor_open","editor_focus_block","editor_save_now","backup_restore_snapshot","plugins_list","plugin_config_get","plugins_run","plugins_manage","notes_update_meta","backup_snapshots_list"],
     // 以下三集与 iOS BridgeDispatcher 同名集逐字
@@ -868,6 +868,11 @@
             && manifest.blockLayout !== null
         ? "\nblockL:" + sha256HexSync(enc.encode(
             canonical(manifest.blockLayout)))
+        : "")
+      + (manifest.liveOps !== undefined
+            && manifest.liveOps !== null
+        ? "\nlive:" + sha256HexSync(enc.encode(
+            canonical(manifest.liveOps)))
         : "")
       + (manifest.attachments === true
         ? "\natt:1" : "")
@@ -5295,6 +5300,22 @@
       // 认 hooks.share（面板以 share.js createShare
       // 构造，门序同 iOS）；无钩子回 share_disabled
       // 不假成功（features.share 同认此钩子）。
+      // 认浏览器 Notification 授权（未授权回
+      // 插件名防冒充，单次运行限 3 条。
+        if (++calls > LIMITS.maxCalls)
+          throw err("plugin_quota_exceeded");
+        if (!payload || !payload.title)
+          throw err("invalid_params",
+        if (typeof Notification === "undefined"
+            || Notification.permission !== "granted")
+            "browser notification not granted");
+        new Notification(
+          manifest.name + " · "
+            + String(payload.title).slice(0, 80),
+          { body: String(payload.body || "")
+              .slice(0, 200) });
+        return { posted: true };
+      },
       async share(manifest, payload) {
         preauthGate({ kind: "share" });
         if (++calls > LIMITS.maxCalls)
@@ -5739,6 +5760,7 @@
             else if (req.kind === "config")
               value = dispatcher.config(
                 pkg.manifest, req.op, req.key);
+                pkg.manifest, req.payload);
             else if (req.kind === "share") {
               // 分享等待不计执行超时（同 confirm
               // 顺延），单次上限认 confirmMaxMs

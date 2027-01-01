@@ -728,6 +728,11 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 200 }, _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
   },
   {
+    name: "live_style_check",
+    description: "岛面样式三面自检（需 ops 维护层，宿主专属）：无参数；回 {verdict:consistent|fallback|mismatch,effective,keychain,keychainOk,liveStyle,liveOk,sessions,fallenBack}，判生效规格/共享钥匙串（小组件面）/在飞实况（灵动岛锁屏面）逐值一致与回落内建；可选 _e2e 加密帧。",
+    inputSchema: { type: "object", properties: { _e2e: { type: "object", description: "端到端加密帧 {v:1,epk,nonce,ct}（base64）", properties: { v: { type: "integer" }, epk: { type: "string" }, nonce: { type: "string" }, ct: { type: "string" } }, required: ["v", "epk", "nonce", "ct"], additionalProperties: false } }, additionalProperties: false },
+  },
+  {
     name: "queue_list",
     description: "指令队列状态（read 级，中继执行）：回离线排队条目摘要 {queueId,tool,status:pending|done|failed|expired|dead,enqueuedAt,expiresAt,executedAt?} 与计数；不含参数与结果明文。入队方式：任意工具调用 arguments 带 _queue:true（或 {ttlMs}），App 离线时入队回 {queued,queueId,expiresAt}，在线时照常即时执行。",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -827,7 +832,7 @@ const TOOLS = [
   },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
-const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot", "plugins_run", "plugins_manage", "backup_snapshots_list"]);
+const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly", "diag_stream_snapshot", "plugins_run", "plugins_manage", "backup_snapshots_list", "live_style_check"]);
 const WRITE_SCOPE_TOOLS = new Set([
   "settings_set_language", "settings_set_toggle", "settings_clear_weather_key",
   "notes_soft_delete", "notes_restore_deleted",
@@ -1224,6 +1229,7 @@ export class BridgeRoom {
       if (scopes.includes("write")) granted.push("write");
       if (scopes.includes("ops")) granted.push("ops");
       if (scopes.includes("ui")) granted.push("ui");
+      if (scopes.includes("notify")) granted.push("notify");
     }
     const secretBytes = new Uint8Array(32);
     crypto.getRandomValues(secretBytes);
@@ -2255,6 +2261,7 @@ export default {
         if (form.get("scope_write")) scopes.push("write");
         if (form.get("scope_ops")) scopes.push("ops");
         if (form.get("scope_ui")) scopes.push("ui");
+        if (form.get("scope_notify")) scopes.push("notify");
         const stub = await roomStub(env, pid);
         const resp = await stub.fetch("https://room/pair-confirm", {
           method: "POST",

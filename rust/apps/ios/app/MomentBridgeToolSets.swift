@@ -58,6 +58,8 @@ extension BridgeDispatcher {
         // 归维护层（快照含全库元数据面）。
         "plugins_manage",
         "backup_snapshots_list",
+        // 岛面样式自检含诊断面，归维护层。
+        "live_style_check",
     ]
     /// 直达界面操控四件（2026-12-30 裁定
     /// A）：须配对 ui 层（第四层独立勾选，

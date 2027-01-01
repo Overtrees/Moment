@@ -52,6 +52,64 @@ enum LiveStyleChannel {
             + " src=theme-layout")
     }
 
+    /// 共享钥匙串读回（自检判小组件面）：
+    /// 缺失/坏串回 nil，不冒充一致。
+    static func readKeychain() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String:
+                kSecClassGenericPassword,
+            kSecAttrService as String:
+                LiveStyleSpec.keychainService,
+            kSecAttrAccount as String:
+                LiveStyleSpec.keychainAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String:
+                kSecMatchLimitOne,
+        ]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(
+            query as CFDictionary, &out)
+            == errSecSuccess,
+            let data = out as? Data
+        else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    /// 三面样式自检单点（桥 live_style_check）：
+    /// 生效规格 vs 钥匙串读回（小组件面）vs
+    /// 在飞实况样式串（岛/锁屏面）逐值对账；
+    /// 回落内建单独判读不算不一致。决策行
+    /// 分责：keychain 面/实况面/回落态。
+    static func selfCheck() -> [String: Any] {
+        let effective = ThemeLayoutStore.shared
+            .effectiveLive
+        let audit = MomentLiveOps.shared
+            .liveStyleAudit()
+        let keychain = readKeychain()
+        let keychainOk = keychain == effective.encoded
+        let liveOk = audit.style == effective.encoded
+        let fallenBack = effective.isDefault
+        let verdict = keychainOk && liveOk
+            ? (fallenBack ? "fallback" : "consistent")
+            : "mismatch"
+        DiagLog.shared.log(.info,
+            "OPS live style check verdict=\(verdict) "
+            + "keychainOk=\(keychainOk) "
+            + "liveOk=\(liveOk) "
+            + "sessions=\(audit.sessions) "
+            + "style=\(effective.encoded) "
+            + "src=live-style-check")
+        return [
+            "verdict": verdict,
+            "effective": effective.encoded,
+            "keychain": keychain ?? "",
+            "keychainOk": keychainOk,
+            "liveStyle": audit.style,
+            "liveOk": liveOk,
+            "sessions": audit.sessions,
+            "fallenBack": fallenBack,
+        ]
+    }
 }
 
 // ── 小组件内容通道（内容型，2027-01-01）：

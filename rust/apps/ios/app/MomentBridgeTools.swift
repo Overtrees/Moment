@@ -533,6 +533,8 @@ final class BridgeDispatcher {
             } else {
                 fail(.invalidParams("archive not found"))
             }
+        case "live_style_check":
+            ok(LiveStyleChannel.selfCheck())
         case "diag_search":
             switch BridgeReadTools.diagSearch(args) {
             case .success(let p): ok(p)

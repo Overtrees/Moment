@@ -307,6 +307,7 @@ final class MomentLiveOps {
                 + (total.map(String.init) ?? "-")
                 + " titleEmpty=\(title.isEmpty) "
                 + "stepEmpty=\(step.isEmpty) "
+                + "style=\(Self.currentStyle) "
                 + "src=liveops")
             return id
         } catch {
@@ -371,7 +372,13 @@ final class MomentLiveOps {
             stepLabel: Self.stageLabel(frame.step),
             done: frame.done, total: frame.total,
             updatedAt: Date(),
-            style: Self.currentStyle)
+            style: Self.currentStyle,
+            etaLabel: frame.phase == .running
+                ? Self.etaLabel(
+                    startedAt: s.startedAt,
+                    done: frame.done,
+                    total: frame.total)
+                : "")
         Task {
             for activity in Activity<
                 OpsActivityAttributes
@@ -387,20 +394,23 @@ final class MomentLiveOps {
             }
         }
         #endif
-        DiagLog.shared.log(.trace,
+        DiagLog.shared.log(.info,
             "OPS live update id=\(String(id.prefix(8))) "
             + "step=\(frame.step) "
             + "done=\(frame.done)/"
-            + (frame.total.map(String.init) ?? "-"))
+            + (frame.total.map(String.init) ?? "-")
+            + " style=\(Self.currentStyle)"
+            + " src=liveops")
     }
 
-    /// 终态收口（不节流）：完成/失败同 15s 短驻
-    /// 消退不挂着。linger 非空时覆盖
-    /// 消退时长。immediate 时以 .immediate 即刻
-    /// 消退（桥实况收口专用：end 后系统默认口径
-    /// 可把终态滞留至多 4h，用户「停调后数秒内
-    /// 消失」规格下必须显式避开；操作类不传此
-    /// 参、§5.5 口径不变）。
+    /// 终态收口（不节流）：完成驻留 60s、失败
+    /// 120s 后消退（lingerSeconds 单源，锁屏
+    /// 卡与岛面终态留足目视/点按窗口）。linger
+    /// 非空时覆盖消退时长。immediate 时以
+    /// .immediate 即刻消退（仅开关关/启动清扫：
+    /// 用户主动关与遗留清扫不驻留；end 后系统
+    /// 默认口径可把终态滞留至多 4h，驻留时长
+    /// 必须显式给 dismissalPolicy）。
     func end(id: String?, result: LiveOpResult,
              step: String,
              linger: TimeInterval? = nil,
@@ -441,7 +451,12 @@ final class MomentLiveOps {
         #endif
         DiagLog.shared.log(.info,
             "OPS live end id=\(String(id.prefix(8))) "
-            + "result=\(result.diagWord)")
+            + "result=\(result.diagWord) "
+            + "linger="
+            + (immediate ? "0"
+               : "\(Int(linger ?? Self.lingerSeconds(for: result)))")
+            + " style=\(Self.currentStyle)"
+            + " src=liveops")
     }
 
     // ── 系统侧结束观察（fix_live_activity_

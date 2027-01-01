@@ -90,6 +90,15 @@ enum ThemeLayoutSchema {
                        LiveStyleSpec.glyphs, s.glyph)
         s.weight = pick("weight",
                         LiveStyleSpec.weights, s.weight)
+        s.progress = pick(
+            "progress", LiveStyleSpec.progresses,
+            s.progress)
+        s.textSize = pick(
+            "textSize", LiveStyleSpec.textSizes,
+            s.textSize)
+        s.finish = pick("finish",
+                        LiveStyleSpec.finishes,
+                        s.finish)
         return s
     }
 
