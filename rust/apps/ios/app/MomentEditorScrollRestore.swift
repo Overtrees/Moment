@@ -455,6 +455,10 @@ extension EditorView {
                 sv.contentSize.height
                     + sv.adjustedContentInset.bottom
                     - sv.bounds.height)
+            // 恢复写者先清预言账（310 KVO
+            // 守卫）：本写点落点写后重登记，
+            // 写拍内不被守卫误认崩落抢回。
+            ui.revealExpectByKey[item.surface] = nil
             sv.contentOffset = CGPoint(
                 x: sv.contentOffset.x,
                 y: min(max(CGFloat(target), minY),

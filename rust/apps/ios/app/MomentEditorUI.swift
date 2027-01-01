@@ -156,83 +156,19 @@ extension EditorView {
             [String: (scope: Range<Int>?,
                       keyboard: Bool)] = [:]
         var revealGenByKey: [String: Int] = [:]
-        /// 揭示锚账（309 整替①）：四滚动面
-        /// ScrollPosition id 型锚行单源，揭示
-        /// 执行认 SwiftUI 滚动系统锚定维护，
-        /// 手动 setContentOffset 飞行账整删
-        /// （308 真机：身份恒定下系统祖先揭示
-        /// 按 tv 整帧对齐 kbTop 写 offset、
-        /// 手动飞行长距离拉回即推拉；双写者
-        /// 收敛为系统单写者）。@Published 只
-        /// 承本线 scrollTo 写，系统回写位置
-        /// 变化同账不另立。
-        @Published var scrollAnchorIdSingle:
-            String?
-        @Published var scrollAnchorIdCol0:
-            String?
-        @Published var scrollAnchorIdCol1:
-            String?
-        @Published var scrollAnchorIdFlow:
-            String?
-        /// 锚分数账（非 Published）：揭示裁决
-        /// 写、body 挂载点读，id 发布同拍带
-        /// 新分数入修饰符（部署目标 iOS 17，
-        /// ScrollPosition 值型 iOS 18 不可用，
-        /// 认 id 绑定+anchor 参数形）。
-        var scrollAnchorUnitByKey:
-            [String: UnitPoint] = [:]
-        func scrollAnchorIdBinding(
-            _ surface: String
-        ) -> Binding<String?> {
-            switch surface {
-            case "col0":
-                return Binding(
-                    get: { self.scrollAnchorIdCol0 },
-                    set: {
-                        self.scrollAnchorIdCol0 = $0
-                    })
-            case "col1":
-                return Binding(
-                    get: { self.scrollAnchorIdCol1 },
-                    set: {
-                        self.scrollAnchorIdCol1 = $0
-                    })
-            case "flow":
-                return Binding(
-                    get: { self.scrollAnchorIdFlow },
-                    set: {
-                        self.scrollAnchorIdFlow = $0
-                    })
-            default:
-                return Binding(
-                    get: {
-                        self.scrollAnchorIdSingle
-                    },
-                    set: {
-                        self.scrollAnchorIdSingle = $0
-                    })
-            }
-        }
-        func scrollAnchorUnit(
-            _ surface: String) -> UnitPoint {
-            scrollAnchorUnitByKey[surface]
-                ?? .top
-        }
-        func scrollToAnchor(
-            _ surface: String, id: String,
-            anchor: UnitPoint) {
-            scrollAnchorUnitByKey[surface] = anchor
-            switch surface {
-            case "col0":
-                scrollAnchorIdCol0 = id
-            case "col1":
-                scrollAnchorIdCol1 = id
-            case "flow":
-                scrollAnchorIdFlow = id
-            default:
-                scrollAnchorIdSingle = id
-            }
-        }
+        /// 揭示飞行账（按面）：系统动画在飞
+        /// 时的预言落点/方向/截止。飞行中决
+        /// 策认预言落点为虚拟 offset 裁决：
+        /// 落点已覆盖 target 抑制重发；同向
+        /// 延伸≥半行（真折行）才改向续推；
+        /// 反向/微差排尾随一拍落定后重裁，
+        /// 不中途重启反向动画。手动拖拽清账。
+        var revealFlightByKey:
+            [String: (predicted: CGFloat,
+                      dir: CGFloat,
+                      until: TimeInterval,
+                      at: TimeInterval,
+                      lastOffset: CGFloat)] = [:]
         /// reveal 预言 offset 账（按面分键，
         /// 2026-12-29 290 横屏崩落分责）：本
         /// 线预言落点直写后 offset 应落点+
@@ -247,6 +183,166 @@ extension EditorView {
                       contentH: CGFloat,
                       adjTop: CGFloat,
                       adjBottom: CGFloat)] = [:]
+        /// offset 同拍恢复守卫（310 复活
+        /// 219/232，286 整替误删、309 锚行
+        /// 整删后回归）：预言账即 offset 单
+        /// 真源目标值，KVO 在外部写者写拍内
+        /// 同拍恢复、渲染前收敛，崩落帧不呈
+        /// 现（308 真机每折行崩落约 tv 整高
+        /// 再长距离飞回即推拉）。219 明文否
+        /// 决 scrollPosition 身份锚（锚行不
+        /// 变时语义位置仍双写、用户滚动回写
+        /// 身份抢跟随），310 锚行禁令恢复
+        /// （锁 [481]/[487]）。判据单点
+        /// offsetResetVerdict：键盘在位、无
+        /// 手势、未在预言后手动滚开、目标落
+        /// 差逾 120（重置签名行为常数）才恢
+        /// 复；自有飞行窗内单调推进的中间帧
+        /// 落差同逾 120 不是崩落，认
+        /// transient-hold 等落定（飞行窗后
+        /// 一拍复检、动画被外部取消也收敛），
+        /// 飞行中单拍大跌逾 120 认崩落同拍
+        /// 恢复。恢复写触发的二次 KVO 因已
+        /// 达目标自停。手动接管清预言账
+        /// （noteUserScrollGesture 同点）、
+        /// 键盘收起清账防陈旧目标跨会话抢回。
+        var offsetObservedByKey:
+            [String: CGFloat] = [:]
+        private var offsetObs:
+            [String: NSKeyValueObservation] = [:]
+        private var offsetObsSvByKey:
+            [String: WeakScrollBox] = [:]
+        private var offsetRecheckByKey:
+            [String: Bool] = [:]
+        static func offsetResetVerdict(
+            kbVisible: Bool, gesture: Bool,
+            userScrolledAfterExpect: Bool,
+            target: CGFloat, now: CGFloat,
+            prev: CGFloat?, flightActive: Bool
+        ) -> String {
+            if target - now <= 120 { return "none" }
+            if !kbVisible { return "hold-kb" }
+            if gesture { return "hold-gesture" }
+            if userScrolledAfterExpect {
+                return "hold-user"
+            }
+            if flightActive,
+               (prev.map { $0 - now } ?? 0) <= 120 {
+                return "hold-flight"
+            }
+            return "restore"
+        }
+        func observeScrollOffset(
+            _ surface: String, _ sv: UIScrollView) {
+            if offsetObsSvByKey[surface]?.sv === sv,
+               offsetObs[surface] != nil { return }
+            let box = WeakScrollBox()
+            box.sv = sv
+            offsetObsSvByKey[surface] = box
+            offsetObservedByKey[surface] =
+                sv.contentOffset.y
+            offsetObs[surface] = sv.observe(
+                \.contentOffset, options: [.new]
+            ) { [weak self] _, _ in
+                self?.restoreOffsetIfReset(
+                    surface, via: "kvo")
+            }
+        }
+        @discardableResult
+        func restoreOffsetIfReset(
+            _ surface: String, via: String) -> Bool {
+            guard let sv =
+                    scrollViewByKey[surface]?.sv,
+                  sv.window != nil,
+                  let exp = revealExpectByKey[surface]
+            else { return false }
+            let now = sv.contentOffset.y
+            let prev = offsetObservedByKey[surface]
+            offsetObservedByKey[surface] = now
+            let adj = sv.adjustedContentInset
+            let minY = -adj.top
+            let maxY = max(minY,
+                sv.contentSize.height + adj.bottom
+                    - sv.bounds.height)
+            let clamped = min(
+                max(exp.offset, minY), maxY)
+            let gesture = sv.isDragging
+                || sv.isTracking || sv.isDecelerating
+            let userAfter =
+                (userScrollAtByKey[surface] ?? 0)
+                    > exp.at
+            let flightActive =
+                CFAbsoluteTimeGetCurrent()
+                    <= (followScrollUntilByKey[surface]
+                        ?? 0)
+            let verdict = Self.offsetResetVerdict(
+                kbVisible: kbVisible,
+                gesture: gesture,
+                userScrolledAfterExpect: userAfter,
+                target: clamped, now: now,
+                prev: prev,
+                flightActive: flightActive)
+            if verdict == "none" { return false }
+            if verdict != "restore" {
+                if verdict == "hold-user" {
+                    revealExpectByKey[surface] = nil
+                }
+                if verdict == "hold-flight",
+                   offsetRecheckByKey[surface]
+                       != true {
+                    offsetRecheckByKey[surface] = true
+                    let wait = max(0.02,
+                        (followScrollUntilByKey[surface]
+                            ?? 0)
+                            - CFAbsoluteTimeGetCurrent()
+                            + 0.05)
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + wait
+                    ) { [weak self] in
+                        self?.offsetRecheckByKey[
+                            surface] = nil
+                        self?.restoreOffsetIfReset(
+                            surface,
+                            via: "flight-recheck")
+                    }
+                }
+                DiagLog.shared.logOnce(
+                    "caret-transient-hold-\(surface)"
+                        + "-\(verdict)"
+                        + "-\(Int(clamped))",
+                    .info,
+                    "EDIT caret transient-hold "
+                    + "surface=\(surface) via=\(via) "
+                    + "reason=\(verdict) "
+                    + "offset=\(Int(now)) "
+                    + "target=\(Int(clamped)) "
+                    + "prev=\(Int(prev ?? -1)) "
+                    + "kb=\(kbVisible ? 1 : 0) "
+                    + "src=editor-caret")
+                return false
+            }
+            offsetObservedByKey[surface] = clamped
+            sv.contentOffset = CGPoint(
+                x: sv.contentOffset.x, y: clamped)
+            DiagLog.shared.logOnce(
+                "caret-offset-reset-\(surface)"
+                    + "-\(Int(now))-\(Int(clamped))",
+                .info,
+                "EDIT caret offset-reset "
+                + "surface=\(surface) via=\(via) "
+                + "offsetBefore=\(Int(now)) "
+                + "target=\(Int(clamped)) "
+                + "prev=\(Int(prev ?? -1)) "
+                + "contentH="
+                + "\(Int(sv.contentSize.height)) "
+                + "expectContentH="
+                + "\(Int(exp.contentH)) "
+                + "insetTop=\(Int(adj.top)) "
+                + "insetBottom=\(Int(adj.bottom)) "
+                + "boundsH=\(Int(sv.bounds.height)) "
+                + "src=editor-caret")
+            return true
+        }
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
@@ -359,6 +455,13 @@ extension EditorView {
                 + "src=editor-kb")
             guard kbVisible != visible else { return }
             kbVisible = visible
+            if !visible {
+                // 键盘收起清预言/飞行账（310
+                // 守卫）：陈旧目标不跨会话抢回，
+                // 下次升起 kb 路揭示重登记。
+                revealExpectByKey = [:]
+                revealFlightByKey = [:]
+            }
             DiagLog.shared.log(.trace,
                 "EDIT kb visible=\(visible ? 1 : 0) "
                 + "src=notify h=\(Int(height))")

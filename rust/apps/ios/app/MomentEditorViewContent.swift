@@ -16,17 +16,12 @@ extension EditorView {
     func rowStack<Content: View>(
         @ViewBuilder content: () -> Content
     ) -> some View {
-        // 锚行目标布局单点（309 整替①）：
-        // 行单元 id 即 ScrollPosition 锚，
-        // 四面同挂不散布。
         if scrollLazyOff {
             VStack(alignment: .leading,
                    spacing: 0) { content() }
-                .scrollTargetLayout()
         } else {
             LazyVStack(alignment: .leading,
                        spacing: 0) { content() }
-                .scrollTargetLayout()
         }
     }
     /// 输入带谓词单点（286 整替后只供胶囊
@@ -201,10 +196,6 @@ extension EditorView {
         .editorRevealMargins(
             top: revealMarginTop,
             bottom: revealMarginBottom)
-        .scrollPosition(id:
-            ui.scrollAnchorIdBinding(
-                "single"),
-                anchor: ui.scrollAnchorUnit("single"))
         .onChange(of: caretScrollSig) { _ in
             revealCaret(surface: "single",
                         scope: nil)
@@ -753,10 +744,6 @@ extension EditorView {
                 .editorRevealMargins(
                     top: revealMarginTop,
                     bottom: revealMarginBottom)
-                .scrollPosition(id:
-                    ui.scrollAnchorIdBinding(
-                        "col0"),
-                        anchor: ui.scrollAnchorUnit("col0"))
                 .onChange(of: caretScrollSig) { _ in
                     revealCaret(surface: "col0",
                                 scope: 0..<b)
@@ -839,10 +826,6 @@ extension EditorView {
                 .editorRevealMargins(
                     top: revealMarginTop,
                     bottom: revealMarginBottom)
-                .scrollPosition(id:
-                    ui.scrollAnchorIdBinding(
-                        "col1"),
-                        anchor: ui.scrollAnchorUnit("col1"))
                 .onChange(of: caretScrollSig) { _ in
                     revealCaret(surface: "col1",
                                 scope: b..<n)
@@ -947,10 +930,6 @@ duoChrome.dividerTopInset)
             .editorRevealMargins(
                 top: revealMarginTop,
                 bottom: revealMarginBottom)
-            .scrollPosition(id:
-                ui.scrollAnchorIdBinding(
-                    "flow"),
-                    anchor: ui.scrollAnchorUnit("flow"))
             .onChange(of: caretScrollSig) { _ in
                 revealCaret(surface: "flow",
                             scope: nil)

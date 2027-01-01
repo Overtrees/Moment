@@ -169,12 +169,9 @@ final class RunCoordinator: NSObject,
                 .typingAttributes(for: block,
                     paragraphStyle: style)
         }
-        if reason != "selection" {
-            DiagLog.shared.log(.trace,
-                "EDIT caret typing \(block.id) "
-                + "first=\(isFirst ? 1 : 0) "
-                + "via=\(reason)")
-        }
+        // typing 属性中间态不记行（310
+        // 诊断瘦身）：落焦终态认 focus/
+        // reveal 行。
     }
 
     /// 光标行底窗位刷新单点：滚动跟随的判据量。

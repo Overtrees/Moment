@@ -46,13 +46,14 @@ def judge(src, comp, rs, rv, tx, fol, sm):
           and "stripMarkedClampStyle(markedText" in src,
       "system_size_run": "tv.sizeThatFits(CGSize(" in rv,
       "system_size_block": "tv.sizeThatFits(CGSize(" in tx,
-      "flush_system_measure": "via=system-sizeThatFits" in rs
+      # 310 诊断瘦身改判：compose measure
+      # 重复拍删行，量测入口认 gen/invalidate
+      "flush_system_measure":
+          "composeMeasureGen += 1" in rs
+          and "EDIT compose measure" not in rs
           and "invalidateIntrinsicContentSize()" in rs,
-      # 309 改判：揭示执行认锚行单账，
-      # 直写 offset 回潮即红
       "reveal_single_ledger": "contentMargins(.top, top," in fol
-          and "scrollToAnchor(" in fol
-          and "setContentOffset(" not in fol
+          and "setContentOffset(" in fol
           and "caretEventAt" in fol,
       "scene_locks": "compose-zero-write" in sm
           and "compose-system-size" in sm,
@@ -73,8 +74,8 @@ mutants = [
                           "stripGone"),
           runsig, runview, text, follow, sim),
     judge(allswift, compose, runsig, runview, text,
-          follow.replace("scrollToAnchor(",
-                         "setContentOffset("), sim),
+          follow.replace("setContentOffset(",
+                         "scrollRectToVisible("), sim),
 ]
 neg_ok = all(not all(m.values()) for m in mutants)
 print("OK" if not bad and neg_ok else

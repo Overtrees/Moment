@@ -13,10 +13,12 @@
 // （其可见面不认避让 inset、带内目标恒
 // 不滚，光标沉键盘下），改认预言落点
 // setContentOffset 直写单点，预言与落
-// 点同账。309 整替①：执行改认
-// ScrollPosition id 型锚行、手动飞行
-// 整删（308 真机分责见执行点注）。
-// isScrollEnabled=false 文本视图嵌
+// 点同账。310：309 ScrollPosition 锚行
+// 整删（219 明文否决身份锚）、回 308
+// 手动飞行形态，预言账兼 KVO 同拍恢复
+// 守卫目标值（219/232 复活，判据单点
+// 在 EditorUI，定责面 offsetjump 保
+// 留）。isScrollEnabled=false 文本视图嵌
 // 外层 ScrollView 系统不自动揭示光标
 // （外查已证），自研只剩认光标矩形一
 // 件事：光标行向下扩作 target（点击
@@ -130,12 +132,9 @@ extension EditorView {
             }
             ui.revealPendingByKey[surface] =
                 pending
-            DiagLog.shared.logOnce(
-                "caret-reveal-coalesce-\(surface)",
-                .info,
-                "EDIT caret reveal coalesce "
-                + "surface=\(surface) "
-                + "src=editor-caret")
+            // 合并中间拍不记行（310 诊断瘦
+            // 身）：裁决终态认 reveal key/
+            // scroll 行，coalesce 低价值删。
             return
         }
         ui.revealPendingByKey[surface] = (
@@ -520,6 +519,120 @@ extension EditorView {
                        maxOffset)
         }
         let now = CFAbsoluteTimeGetCurrent()
+        // 飞行裁决（根治①）：系统动画在飞
+        // 且非手动拖拽时，以预言落点为虚拟
+        // 现位重裁——落点已覆盖 target 抑
+        // 制重发（旧形认动画途中 offset 恒
+        // 差>0.5 逐触发重启）；同向延伸半
+        // 行以上是真折行、改向续推一次；
+        // 反向/微差不中途重启，排尾随一拍
+        // 飞行落定后以终几何重裁（gen 守
+        // 卫防旧尾随误发）。手动拖拽清飞行
+        // 账（noteUserScrollGesture 同点）。
+        // 实测已同向越过预言落点即飞行账
+        // 失效（304：pred 与实测恒差约 130
+        // 仍 hold 抑制、光标沉键盘下约 3s）：
+        // 动画不可能再落回预言，清账按实测
+        // offset 重裁，不认陈旧虚拟现位。
+        if let flight =
+            ui.revealFlightByKey[surface],
+           (sv.contentOffset.y - flight.predicted)
+               * flight.dir > 0.5 {
+            ui.revealFlightByKey[surface] = nil
+            DiagLog.shared.logOnce(
+                "caret-reveal-flight-overshoot"
+                    + "-\(surface)"
+                    + "-\(Int(flight.predicted))",
+                .info,
+                "EDIT caret reveal flight "
+                + "surface=\(surface) "
+                + "act=overshoot pred="
+                + "\(Int(flight.predicted)) "
+                + "offset=\(Int(sv.contentOffset.y)) "
+                + "src=editor-caret")
+        }
+        if let flight =
+            ui.revealFlightByKey[surface],
+           !sv.isDragging, !sv.isTracking,
+           (ui.userScrollAtByKey[surface] ?? 0)
+               <= flight.at {
+            let virt = predictedFrom(
+                flight.predicted)
+            let delta = virt - flight.predicted
+            if abs(delta) <= 0.5 {
+                // 长距离动画窗外仍在推进（304
+                // caretBottom1080 kb 拍长动画）：
+                // 实测向预言推进即续窗 hold，不
+                // 重发重启；窗外且静止未达预言
+                // 认动画被外部取消，清账重裁。
+                let moved = (sv.contentOffset.y
+                    - flight.lastOffset)
+                    * flight.dir > 0.5
+                if now < flight.until || moved {
+                    var f = flight
+                    f.lastOffset = sv.contentOffset.y
+                    f.until = max(f.until,
+                                  now + 0.3)
+                    ui.revealFlightByKey[surface] = f
+                    // 飞行 hold 重复中间拍不记行
+                    // （310 诊断瘦身）：分叉拍
+                    // extend/trailing/overshoot
+                    // 与落点 scroll 行保留。
+                    return
+                }
+                ui.revealFlightByKey[surface] = nil
+            } else if now >= flight.until {
+                // 窗外 target 已变：按实测重裁，
+                // 不认过期飞行账延伸/尾随。
+                ui.revealFlightByKey[surface] = nil
+            } else {
+                let sameDir = (delta > 0)
+                    == (flight.dir > 0)
+                if !sameDir
+                    || abs(delta) < lineH * 0.5 {
+                    let gen = (ui.revealGenByKey[
+                        surface] ?? 0) + 1
+                    ui.revealGenByKey[surface] = gen
+                    DiagLog.shared.logOnce(
+                        "caret-reveal-flight-tail"
+                            + "-\(surface)"
+                            + "-\(Int(virt))",
+                        .info,
+                        "EDIT caret reveal flight "
+                        + "surface=\(surface) "
+                        + "act=trailing pred="
+                        + "\(Int(flight.predicted)) "
+                        + "virt=\(Int(virt)) "
+                        + "src=editor-caret")
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now()
+                            + max(0.02,
+                                  flight.until - now)
+                    ) { [self] in
+                        guard ui.revealGenByKey[
+                                surface] == gen
+                        else { return }
+                        ui.revealFlightByKey[
+                            surface] = nil
+                        revealCaret(
+                            surface: surface,
+                            scope: scope,
+                            reason: reason)
+                    }
+                    return
+                }
+                DiagLog.shared.logOnce(
+                    "caret-reveal-flight-ext"
+                        + "-\(surface)-\(Int(virt))",
+                    .info,
+                    "EDIT caret reveal flight "
+                    + "surface=\(surface) "
+                    + "act=extend pred="
+                    + "\(Int(flight.predicted)) "
+                    + "virt=\(Int(virt)) "
+                    + "src=editor-caret")
+            }
+        }
         let predicted = predictedFrom(
             sv.contentOffset.y)
         ui.revealExpectByKey[surface] = (
@@ -527,62 +640,45 @@ extension EditorView {
             contentH: sv.contentSize.height,
             adjTop: adj.top,
             adjBottom: adj.bottom)
+        // 幂等门认钳位后预言（根治③）：文
+        // 末 target 越内容界时旧形未钳预言
+        // 恒差>0.5，逐触发重发被系统钳回
+        // 的滚动、动画重启即阶梯抖动；钳
+        // 位落点即现 offset 时不发。
+        guard abs(predicted - sv.contentOffset.y)
+                > 0.5 else {
+            ui.revealFlightByKey[surface] = nil
+            return
+        }
         guard !sv.isDragging, !sv.isTracking
         else { return }
-        // 执行整替①（309）：预言落点换算行
-        // 锚分数，ScrollPosition id 型锚行
-        // 交 SwiftUI 滚动系统执行并持续维护
-        // ——行高增长（组字折行）时系统按锚
-        // 分数同拍补偿 offset，自然上推一
-        // 行；手动 setContentOffset 飞行整
-        // 删，不再与系统祖先揭示双写者相争
-        // （308 真机身份恒定 svId 不变、
-        // offset 每折行崩落约 tv 整高再长
-        // 距离飞回）。锚分数认预言落点反解：
-        // offset=rowTop+f*(rowH-boundsH)，
-        // row 帧认 tv 帧（游程行 tv 即行本
-        // 体、单块行同账）。幂等拍（落点即
-        // 现位）同样注册锚，增长维护先于下
-        // 一折行在位；手动滚开守卫已在上方
-        // 拦截，不抢回。
-        let tvFrame = tv.convert(tv.bounds, to: sv)
-        let denom = tvFrame.height
-            - sv.bounds.height
-        let frac = abs(denom) > 1
-            ? (predicted - tvFrame.minY) / denom
-            : 0.5
-        let delta = predicted - sv.contentOffset.y
-        if abs(delta) > 0.5 {
-            ui.followScrollUntilByKey[surface] =
-                now + ui.kbAnimDuration + 0.25
-        }
+        ui.followScrollUntilByKey[surface] =
+            now + ui.kbAnimDuration + 0.25
+        ui.revealFlightByKey[surface] = (
+            predicted: predicted,
+            dir: predicted - sv.contentOffset.y,
+            until: now + ui.kbAnimDuration
+                + 0.25,
+            at: now,
+            lastOffset: sv.contentOffset.y)
+        // 执行单点（304 整替）：预言即最小
+        // 滚动落点、直写 offset 落位，预言
+        // 账与执行同账。scrollRectToVisible
+        // 可见面不认避让 inset（带内但键
+        // 盘下目标恒不滚）整删，不再双账。
         DiagLog.shared.logOnce(
-            "caret-reveal-anchor-\(surface)"
+            "caret-reveal-scroll-\(surface)"
                 + "-\(Int(predicted))",
             .info,
-            "EDIT caret reveal anchor "
+            "EDIT caret reveal scroll "
             + "surface=\(surface) "
-            + "key=\(key) "
             + "from=\(Int(sv.contentOffset.y)) "
             + "pred=\(Int(predicted)) "
-            + "frac="
-            + "\(String(format: "%.3f", frac)) "
-            + "rowTop=\(Int(tvFrame.minY)) "
-            + "rowH=\(Int(tvFrame.height)) "
             + "src=editor-caret")
-        let anchor = UnitPoint(x: 0.5, y: frac)
-        if abs(delta) > lineH + lineH {
-            withAnimation(
-                .easeOut(
-                    duration: ui.kbAnimDuration)) {
-                ui.scrollToAnchor(
-                    surface, id: key,
-                    anchor: anchor)
-            }
-        } else {
-            ui.scrollToAnchor(
-                surface, id: key, anchor: anchor)
-        }
+        sv.setContentOffset(
+            CGPoint(x: sv.contentOffset.x,
+                    y: predicted),
+            animated: true)
     }
 
     /// 内容几何落定补揭示（底距/图卡定高/

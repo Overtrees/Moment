@@ -64,10 +64,9 @@ extension EditorModel {
             || pendingSelectionLength != 0 {
             pendingCaretOffset = nil
             pendingSelectionLength = 0
-            DiagLog.shared.log(.trace,
-                "EDIT caret deliver consumed "
-                + "pending block=\(block.id) "
-                + "via=\(via) src=editor-focus")
+            // deliver consumed 中间态不记
+            // 行（310 诊断瘦身）：异常分叉
+            // deliver skip 保留。
         }
         applyPendingSpanRestore()
     }

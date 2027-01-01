@@ -281,17 +281,11 @@ extension RunCoordinator {
             if tv.bounds.width > 0 {
                 tv.invalidateIntrinsicContentSize()
                 self.editor?.composeMeasureGen += 1
-                DiagLog.shared.logOnce(
-                    "compose-measure-"
-                    + "\(Int(tv.bounds.height / 26))"
-                    + "-\(composing ? 1 : 0)",
-                    .info,
-                    "EDIT compose measure "
-                    + "frameH=\(Int(tv.bounds.height.rounded())) "
-                    + "marked=\(composing ? 1 : 0) "
-                    + "via=system-sizeThatFits "
-                    + "edit=\(self.editor?.editingBlockId ?? "nil") "
-                    + "src=editor-run")
+                // 逐折行量测重复拍不记行
+                // （310 诊断瘦身）：帧高终态
+                // 认 reveal key 行 contentH/
+                // target 账，compose-geo 认
+                // 光标文末监控。
             }
             let nt0 = CFAbsoluteTimeGetCurrent()
             self.noteCaretWinBottom(tv)
@@ -356,11 +350,9 @@ extension RunCoordinator {
                 offset: tv.selectedRange.location) {
                 _ = tv.caretRect(for: end)
             }
-            DiagLog.shared.log(.info,
-                "EDIT compose prewarm storage="
-                + "\(tv.textStorage.length) "
-                + "h=\(Int(tv.bounds.height)) "
-                + "src=editor-run")
+            // 预热中间态不记行（310 诊断瘦
+            // 身）：cold/prewarm 账在
+            // compose cost 行。
         }
     }
 }
