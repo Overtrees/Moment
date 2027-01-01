@@ -302,10 +302,9 @@ extension EditorView {
                 CFAbsoluteTimeGetCurrent()
             ui.kbVisibleAtUserScrollByKey[surface]
                 = ui.kbVisible
-            // 手动拖拽接管滚动：飞行账清零，
-            // 尾随/抑制不再认旧预言落点
-            // （根治①④）。
-            ui.revealFlightByKey[surface] = nil
+            // 手动拖拽接管滚动：锚维护让位
+            // 手势，手动守卫挡后续抢回
+            // （根治④）。
             if editor.panelSessionActive {
                 editor.refreshPanelAnchorAfterResize()
             }

@@ -156,19 +156,83 @@ extension EditorView {
             [String: (scope: Range<Int>?,
                       keyboard: Bool)] = [:]
         var revealGenByKey: [String: Int] = [:]
-        /// 揭示飞行账（按面）：系统动画在飞
-        /// 时的预言落点/方向/截止。飞行中决
-        /// 策认预言落点为虚拟 offset 裁决：
-        /// 落点已覆盖 target 抑制重发；同向
-        /// 延伸≥半行（真折行）才改向续推；
-        /// 反向/微差排尾随一拍落定后重裁，
-        /// 不中途重启反向动画。手动拖拽清账。
-        var revealFlightByKey:
-            [String: (predicted: CGFloat,
-                      dir: CGFloat,
-                      until: TimeInterval,
-                      at: TimeInterval,
-                      lastOffset: CGFloat)] = [:]
+        /// 揭示锚账（309 整替①）：四滚动面
+        /// ScrollPosition id 型锚行单源，揭示
+        /// 执行认 SwiftUI 滚动系统锚定维护，
+        /// 手动 setContentOffset 飞行账整删
+        /// （308 真机：身份恒定下系统祖先揭示
+        /// 按 tv 整帧对齐 kbTop 写 offset、
+        /// 手动飞行长距离拉回即推拉；双写者
+        /// 收敛为系统单写者）。@Published 只
+        /// 承本线 scrollTo 写，系统回写位置
+        /// 变化同账不另立。
+        @Published var scrollAnchorIdSingle:
+            String?
+        @Published var scrollAnchorIdCol0:
+            String?
+        @Published var scrollAnchorIdCol1:
+            String?
+        @Published var scrollAnchorIdFlow:
+            String?
+        /// 锚分数账（非 Published）：揭示裁决
+        /// 写、body 挂载点读，id 发布同拍带
+        /// 新分数入修饰符（部署目标 iOS 17，
+        /// ScrollPosition 值型 iOS 18 不可用，
+        /// 认 id 绑定+anchor 参数形）。
+        var scrollAnchorUnitByKey:
+            [String: UnitPoint] = [:]
+        func scrollAnchorIdBinding(
+            _ surface: String
+        ) -> Binding<String?> {
+            switch surface {
+            case "col0":
+                return Binding(
+                    get: { self.scrollAnchorIdCol0 },
+                    set: {
+                        self.scrollAnchorIdCol0 = $0
+                    })
+            case "col1":
+                return Binding(
+                    get: { self.scrollAnchorIdCol1 },
+                    set: {
+                        self.scrollAnchorIdCol1 = $0
+                    })
+            case "flow":
+                return Binding(
+                    get: { self.scrollAnchorIdFlow },
+                    set: {
+                        self.scrollAnchorIdFlow = $0
+                    })
+            default:
+                return Binding(
+                    get: {
+                        self.scrollAnchorIdSingle
+                    },
+                    set: {
+                        self.scrollAnchorIdSingle = $0
+                    })
+            }
+        }
+        func scrollAnchorUnit(
+            _ surface: String) -> UnitPoint {
+            scrollAnchorUnitByKey[surface]
+                ?? .top
+        }
+        func scrollToAnchor(
+            _ surface: String, id: String,
+            anchor: UnitPoint) {
+            scrollAnchorUnitByKey[surface] = anchor
+            switch surface {
+            case "col0":
+                scrollAnchorIdCol0 = id
+            case "col1":
+                scrollAnchorIdCol1 = id
+            case "flow":
+                scrollAnchorIdFlow = id
+            default:
+                scrollAnchorIdSingle = id
+            }
+        }
         /// reveal 预言 offset 账（按面分键，
         /// 2026-12-29 290 横屏崩落分责）：本
         /// 线预言落点直写后 offset 应落点+
