@@ -327,6 +327,20 @@ extension EditorView {
             }
         }
         .equatable()
+        // 卡编辑态蓝框挂等值短路行壳外（313 真机
+        // 红：菜单编辑状态在位、选图路可达，行内
+        // overlay 框不显）：呈现认父级观察 editor
+        // 同拍更新，不经 RowSnap 差分；半径认模型
+        // 单点派生。卡恒 single 单元，run/listRun
+        // 无卡编辑态不挂。
+        .overlay {
+            if case .single(let block) = unit,
+               editor.isCardEditing(block.id) {
+                EditStroke(
+                    faceRadius: editor
+                        .cardEditFaceRadius(block))
+            }
+        }
     }
 
     // ── 编辑页共享段（单列/双栏共用） ──────────────

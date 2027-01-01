@@ -1461,7 +1461,8 @@ fi
 # 附件文件行半径走 Radius.attachmentFile 条件派生（宽屏 cardS=22 / 常态 cardL=32，Web editor.css
 # fix_attachment_radius_wide.md）：派生本体唯一（改判注，偿还批二 A-2：拾起面单图判据已收口
 AR=$(awk '/^struct AttachmentRow/,/^struct AttachmentBlockView/' "$BVIEWSALL")
-if census @f "$EVIEWALL" 'cornerRadius: T.mdFaceRadius' P '? Radius.cardS : Radius.cardL' P \
+# 313 改判：蓝框半径派生迁模型卡册，census 改读 EMODELALL。
+if census @f "$EVIEWALL" 'cornerRadius: T.mdFaceRadius' P @f "$EMODELALL" '? Radius.cardS : Radius.cardL' P \
    'contentCard(radius: wide' A @f "$TOKENS" 'static func attachmentFile(wide: Bool)' P \
    'wide ? cardS : cardL' =1 @e AR "$AR" 'contentCard(radius: Radius.attachmentFile(wide: wide))' P \
    'contentCard(radius: Radius.cardL)' A @e LF "$LF" 'Radius.attachmentFile(' P 'wide: editor.columnsActive' \

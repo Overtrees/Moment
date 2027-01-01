@@ -838,4 +838,34 @@ extension EditorModel {
         presentRun(anchorId: item.id, reason: "merge-fwd")
     }
 
+    /// 蓝框面半径派生（单点，313 真机红后自
+    /// BlockRow 迁入）：呈现挂父级行壳外 overlay、
+    /// 自检回读 editRadius 同认本派生。面即行盒
+    /// 型认呈现面令牌（图文 cardS、音乐认面型
+    /// 半径令牌）；面在子视图两型按呈现分支同判
+    /// 据（image 有媒体图本体 cardS、无媒体空占
+    /// 位 cardL，gallery 格网 cardS）。
+    func cardEditFaceRadius(
+        _ block: BlockState) -> CGFloat {
+        switch block.type {
+        case "imgTextCard", "imageTextRow",
+             "gallery":
+            return Radius.cardS
+        case "image":
+            return (block.fileId != nil
+                || block.imageURL != nil)
+                ? Radius.cardS : Radius.cardL
+        case "musicCard", "link-card",
+             "attachment":
+            switch block.cardFace.radiusToken {
+            case .pill: return Radius.pill
+            case .cardL: return Radius.cardL
+            case .attachmentFile:
+                return Radius.attachmentFile(
+                    wide: columnsActive)
+            }
+        default:
+            return Radius.cardL
+        }
+    }
 }

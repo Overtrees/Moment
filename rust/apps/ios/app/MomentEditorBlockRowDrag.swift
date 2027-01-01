@@ -217,28 +217,12 @@ extension BlockRow {
         return DragLift.previewRadius
     }
 
-    /// 蓝框面半径派生（fix_card_edit_chrome_
-    /// lifecycle，单点）：与呈现面同令牌同判据——
-    /// 面即行盒的块型直读 liftFaceRadius（与拾起
-    /// 面同源的面半径表，只读不改）；面在子视图
-    /// 的两型在此按呈现分支同判据给值：image 有
-    /// 媒体 = 图本体 cardS、无媒体 = 空占位面
-    /// cardL（与 ImageBlockView 两分支的面令牌逐
-    /// 值同），gallery = 格网面 cardS（与格网裁
-    /// 切同令牌）。蓝框实际半径由 EditStroke 以
-    /// 同心式自本值派生，本点只给面半径。
+    /// 蓝框面半径（自检回读面）：派生单点在
+    /// EditorModel.cardEditFaceRadius，呈现
+    /// overlay 与本回读同认一源（313 真机红后
+    /// 迁出，行内不再挂框）。
     var editStrokeFaceRadius: CGFloat {
-        if let r = liftFaceRadius { return r }
-        switch block.type {
-        case "image":
-            return (block.fileId != nil
-                || block.imageURL != nil)
-                ? Radius.cardS : Radius.cardL
-        case "gallery":
-            return Radius.cardS
-        default:
-            return Radius.cardL
-        }
+        editor.cardEditFaceRadius(block)
     }
 
     /// 蓝框实际半径（EditStroke 同心派生同源，

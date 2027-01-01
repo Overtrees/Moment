@@ -923,20 +923,9 @@ struct BlockRow: View {
             // 用单点复位，拾起菜单一并清。
             editor.clearDragState(for: block.id)
         }
-        .overlay {
-            // 卡编辑态蓝框（Web .card-editing）：
-            // 出现由状态机谓词单点判定、半径由面
-            // 半径同心派生（EditStroke 构件）。旧
-            // 行内手写半径表（图文 22/余 32）已清
-            // 零——该表与真实面三处漂移（gallery
-            // 面 22 误作 32、image 有图面 22 误作
-            // 32、且外扩 3 未入同心换算恒差 3），
-            // 即用户实报的圆角对不上（fix_card_
-            // edit_chrome_lifecycle）。
-            if editor.isCardEditing(block.id) {
-                EditStroke(faceRadius: editStrokeFaceRadius)
-            }
-        }
+        // 卡编辑态蓝框不在行内挂（313 真机红）：
+        // 呈现认父级 rowView 行壳外 overlay，见
+        // MomentEditorViewContent.rowView。
     }
 
 }

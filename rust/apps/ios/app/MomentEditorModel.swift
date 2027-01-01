@@ -217,7 +217,7 @@ final class EditorModel: ObservableObject {
 
     /// 蓝框出现谓词（单点，fix_card_edit_chrome_
     /// lifecycle）：卡编辑态的唯一判定——呈现
-    /// （BlockRow 蓝框）与各消费面（拖拽退场/图
+    /// （父级行壳外蓝框）与各消费面（拖拽退场/图
     /// 区点按分流/图库编辑门）只读本谓词，不再各
     /// 写 cardEditBlockId == id（手写出现条件曾
     /// 散在六处、任一处漂移即框与状态脱钩）。
@@ -225,15 +225,17 @@ final class EditorModel: ObservableObject {
         cardEditBlockId == id
     }
 
+
     /// 进入卡编辑态（状态机写单点）：卡菜单「编
     /// 辑」项唯一进入口（EditorView.cardMenuEdit-
     /// Action 消费），与 exitCardEdit 成对、Diag
     /// 同前缀。
     func enterCardEdit(_ block: BlockState) {
         cardEditBlockId = block.id
-        DiagLog.shared.log(.trace,
+        DiagLog.shared.log(.info,
             "EDIT card edit enter \(block.id) "
-            + "(\(block.type))")
+            + "type=\(block.type) "
+            + "src=editor-card-edit")
     }
 
     /// 头像进入编辑态（与 enterCardEdit 同状态机
@@ -243,9 +245,9 @@ final class EditorModel: ObservableObject {
     func enterAvatarEdit() {
         cardEditBlockId = Self.avatarEditId
         avatarEditEnteredAt = Date()
-        DiagLog.shared.log(.trace,
+        DiagLog.shared.log(.info,
             "EDIT card edit enter \(Self.avatarEditId) "
-            + "(avatar)")
+            + "type=avatar src=editor-card-edit")
     }
 
     /// 头像编辑态进入时刻：区分「进入长按的收尾
@@ -288,8 +290,9 @@ final class EditorModel: ObservableObject {
         // 图库排序会话随卡编辑态收口（F-14）：防拖拽
         // 中途退出后 armed 旗残留、下一拖漏压历史。
         endGalleryReorder()
-        DiagLog.shared.log(.trace,
-            "EDIT card edit exit \(id) (\(via))")
+        DiagLog.shared.log(.info,
+            "EDIT card edit exit \(id) via=\(via) "
+            + "src=editor-card-edit")
     }
 
     // 图库选图（编辑态）：add = 多选追加、replace =

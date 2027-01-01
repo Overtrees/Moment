@@ -1677,14 +1677,20 @@ if tok.count("Radius.concentric(outer: face, inset: -offset)") != 1:
     problems.append("concentric derivation != 1")
 if "static let offset: CGFloat = 3" not in tok:
     problems.append("EditStroke offset token missing")
-if "EditStroke(faceRadius: editStrokeFaceRadius)" not in src:
-    problems.append("overlay does not use EditStroke")
+# 313 真机红改判：蓝框挂父级 rowView 行壳外 overlay（认父级观察），
+# 行内 overlay 零残留负对照；半径派生单点 cardEditFaceRadius。
+if ".cardEditFaceRadius(block)" not in src:
+    problems.append("parent overlay does not use EditStroke radius source")
+if "EditStroke(faceRadius: editStrokeFaceRadius)" in src:
+    problems.append("row-inner EditStroke overlay residue")
+if "func cardEditFaceRadius(" not in src:
+    problems.append("cardEditFaceRadius derivation missing")
 if "editRadius: CGFloat {" in src:
     problems.append("handwritten radius table residue")
 if "Radius.cardL) : Radius.cardS" in src:
     problems.append("handwritten radius ternary residue")
-if "if let r = liftFaceRadius { return r }" not in src:
-    problems.append("face radius does not reuse lift table")
+if "editor.cardEditFaceRadius(block)" not in src:
+    problems.append("readback does not reuse radius source")
 # 改判（2026-12-30 内容层玻璃加回）：LiftFrame 无分类参数，几何派生不变。
 if ("?? Radius.lift(face: faceRadius))" not in tok
         or "face: .control" in tok

@@ -262,8 +262,8 @@ struct LiftFrame: View {
 /// 卡编辑态蓝框（Web .card-editing 口径，fix_card_edit_chrome_
 /// lifecycle）：2px accent、面外 offset 3；框半径同心派生
 /// （Radius.concentric 以 −offset 反算 = 面半径 + 3），与 Web
-/// outline 随 border-radius + offset 同几何。面半径调用方单点
-/// 派生（BlockRow.editStrokeFaceRadius），本构件只做换算与描边；
+/// outline 随 border-radius + offset 同几何。面半径模型单点
+/// 派生（EditorModel.cardEditFaceRadius），本构件只做换算与描边；
 /// 出现与否调用方状态机谓词（EditorModel.isCardEditing）判定。
 struct EditStroke: View {
     var faceRadius: CGFloat
