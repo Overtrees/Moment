@@ -1,3 +1,4 @@
+import Security
 import SwiftUI
 import WidgetKit
 #if canImport(UIKit)
@@ -145,6 +146,135 @@ private enum LiveOpStyle {
             return pluginTint(tint) ?? kindTint(kind)
         }
     }
+
+    // ── 岛面样式（样式扩展，2027-01-01）──
+    // 色值复刻主 App ThemePalette 同值（扩展
+    // 跨进程无共享令牌，§164 同口径自包含）；
+    // 阶段语义色不随样式。缺省规格逐值等于
+    // 内建形态：category 分类色认 palette 档
+    // （classic = 现行 kind 色）、accent 认
+    // 主题强调色、mono 认主文本色。
+    static func accentColor(
+        _ spec: LiveStyleSpec
+    ) -> Color {
+        switch spec.accent {
+        case "warmAmber":
+            return dyn(0xA85B00, 0xFFB340)
+        case "inkGreen":
+            return dyn(0x0B6E4F, 0x4ADE80)
+        case "deepViolet":
+            return dyn(0x5E5CE6, 0x8E8BFF)
+        default: return accentFg
+        }
+    }
+
+    static func categoryColor(
+        _ spec: LiveStyleSpec, _ slot: String
+    ) -> Color {
+        switch (spec.palette, slot) {
+        case ("warm", "ops"):
+            return dyn(0x8A5A00, 0xFFB340)
+        case ("warm", "diag"):
+            return dyn(0x0F766E, 0x5EEAD4)
+        case ("warm", "create"):
+            return dyn(0xC2410C, 0xFB923C)
+        case ("warm", "connector"):
+            return dyn(0xA16207, 0xFACC15)
+        case ("inkGreen", "ops"):
+            return dyn(0x166534, 0x4ADE80)
+        case ("inkGreen", "diag"):
+            return dyn(0x0F766E, 0x2DD4BF)
+        case ("inkGreen", "create"):
+            return dyn(0x15803D, 0x86EFAC)
+        case ("inkGreen", "connector"):
+            return dyn(0x854D0E, 0xFDE047)
+        case ("deepSpace", "ops"):
+            return dyn(0x5E5CE6, 0x8E8BFF)
+        case ("deepSpace", "diag"):
+            return dyn(0x0A84FF, 0x64D2FF)
+        case ("deepSpace", "create"):
+            return dyn(0xBF5AF2, 0xDA8FFF)
+        case ("deepSpace", "connector"):
+            return dyn(0xFF375F, 0xFF6482)
+        case (_, "diag"): return diag
+        case (_, "create"): return create
+        case (_, "connector"): return connector
+        default: return ops
+        }
+    }
+
+    static func kindSlot(_ kind: LiveOpKind) -> String {
+        switch kind {
+        case .bridgeOp: return "ops"
+        case .scenario: return "diag"
+        case .export: return "connector"
+        case .restore: return "plugin"
+        case .bridge: return "accent"
+        case .plugin: return "create"
+        }
+    }
+
+    /// 样式呈现色：阶段语义优先；running 认
+    /// tint 档（插件分类色名在 category 档认
+    /// palette 同槽、accent 档统一强调色、
+    /// mono 档主文本色）。
+    static func tint(kind: LiveOpKind,
+                     phase: LiveOpPhase,
+                     tint: String = "",
+                     spec: LiveStyleSpec) -> Color {
+        switch phase {
+        case .done: return success
+        case .failed: return dangerFg
+        case .waiting: return muted
+        case .running:
+            switch spec.tint {
+            case "accent":
+                return accentColor(spec)
+            case "mono": return .primary
+            default:
+                if !tint.isEmpty,
+                   ["ops", "diag", "create",
+                    "connector"].contains(tint) {
+                    return categoryColor(spec, tint)
+                }
+                let slot = kindSlot(kind)
+                if slot == "plugin" { return plugin }
+                if slot == "accent" {
+                    return accentColor(spec)
+                }
+                return categoryColor(spec, slot)
+            }
+        }
+    }
+
+    /// 字形档：outline 剥 .fill 后缀（无后缀
+    /// 原样）；阶段图标同认。
+    static func glyph(_ name: String,
+                      spec: LiveStyleSpec) -> String {
+        guard spec.glyph == "outline",
+              name.hasSuffix(".fill")
+        else { return name }
+        return String(name.dropLast(5))
+    }
+
+    static func fontWeight(
+        _ spec: LiveStyleSpec
+    ) -> Font.Weight {
+        spec.weight == "regular"
+            ? .regular : .bold
+    }
+
+    /// 锁屏卡背景淡染不透明度档（tinted =
+    /// 现行 0.5、plain 无染、deep 深染）。
+    static func backgroundOpacity(
+        _ spec: LiveStyleSpec
+    ) -> Double {
+        switch spec.background {
+        case "plain": return 0
+        case "deep": return 0.85
+        default: return 0.5
+        }
+    }
 }
 
 /// 图标锚点：无框字形分类/阶段色直显（2026-
@@ -157,16 +287,22 @@ private struct LiveOpBadge: View {
     var icon: String = ""
     var tintName: String = ""
     var size: CGFloat = 38
+    var spec: LiveStyleSpec = .fallback
 
     var body: some View {
-        Image(systemName: LiveOpStyle.symbol(
-            kind: kind, phase: phase, icon: icon))
-            .font(.system(size: size * 0.68,
-                          weight: .bold))
+        Image(systemName: LiveOpStyle.glyph(
+            LiveOpStyle.symbol(
+                kind: kind, phase: phase,
+                icon: icon), spec: spec))
+            .font(.system(
+                size: size * 0.68,
+                weight: LiveOpStyle
+                    .fontWeight(spec)))
             .foregroundStyle(LiveOpStyle.tint(
                 kind: kind, phase: phase,
-                tint: tintName))
+                tint: tintName, spec: spec))
             .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
@@ -200,6 +336,7 @@ private struct LiveOpRing: View {
     let done: Int
     let total: Int?
     var size: CGFloat = 20
+    var spec: LiveStyleSpec = .fallback
 
     private var fraction: Double {
         if phase == .done { return 1 }
@@ -211,7 +348,7 @@ private struct LiveOpRing: View {
     var body: some View {
         let tint = LiveOpStyle.tint(
             kind: kind, phase: phase,
-            tint: tintName)
+            tint: tintName, spec: spec)
         ZStack {
             Circle()
                 .stroke(tint.opacity(0.25),
@@ -224,14 +361,18 @@ private struct LiveOpRing: View {
                         lineWidth: 2.5,
                         lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Image(systemName: LiveOpStyle.symbol(
-                kind: kind, phase: phase,
-                icon: icon))
-                .font(.system(size: size * 0.45,
-                              weight: .bold))
+            Image(systemName: LiveOpStyle.glyph(
+                LiveOpStyle.symbol(
+                    kind: kind, phase: phase,
+                    icon: icon), spec: spec))
+                .font(.system(
+                    size: size * 0.45,
+                    weight: LiveOpStyle
+                        .fontWeight(spec)))
                 .foregroundStyle(tint)
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -253,13 +394,15 @@ struct MomentLiveOpsWidget: Widget {
             // 无总数时走不确定条）。
             let a = context.attributes
             let s = context.state
+            let spec = LiveStyleSpec.decode(s.style)
             let tint = LiveOpStyle.tint(
                 kind: a.opKind, phase: s.phase,
-                tint: a.opTint)
+                tint: a.opTint, spec: spec)
             HStack(alignment: .center, spacing: 12) {
                 LiveOpBadge(kind: a.opKind, phase: s.phase,
                             icon: a.opIcon,
-                            tintName: a.opTint)
+                            tintName: a.opTint,
+                            spec: spec)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(
                         alignment: .firstTextBaseline,
@@ -306,7 +449,8 @@ struct MomentLiveOpsWidget: Widget {
             // （2026-12-30 全面排查补格）。
             .opacity(context.isStale ? 0.55 : 1)
             .liveOpsBackgroundTint(
-                LiveOpStyle.kindTint(a.opKind).opacity(0.5))
+                tint.opacity(LiveOpStyle
+                    .backgroundOpacity(spec)))
             .widgetURL(liveOpsDeepLink)
         } dynamicIsland: { context in
             // 灵动岛：展开态三区成卡（leading 徽
@@ -316,9 +460,10 @@ struct MomentLiveOpsWidget: Widget {
             // 标题；minimal 为 kind/阶段图标。
             let a = context.attributes
             let s = context.state
+            let spec = LiveStyleSpec.decode(s.style)
             let tint = LiveOpStyle.tint(
                 kind: a.opKind, phase: s.phase,
-                tint: a.opTint)
+                tint: a.opTint, spec: spec)
             return DynamicIsland {
                 // 展开态逐区适配（2026-12-30 用户
                 // 裁定三态逐态做好、不一刀切）：leading
@@ -330,7 +475,8 @@ struct MomentLiveOpsWidget: Widget {
                     LiveOpBadge(
                         kind: a.opKind, phase: s.phase,
                         icon: a.opIcon,
-                        tintName: a.opTint, size: 30)
+                        tintName: a.opTint, size: 30,
+                        spec: spec)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading,
@@ -354,9 +500,12 @@ struct MomentLiveOpsWidget: Widget {
                                 .monospacedDigit())
                             .foregroundStyle(tint)
                     } else {
-                        Image(systemName: LiveOpStyle.symbol(
-                            kind: a.opKind, phase: s.phase,
-                            icon: a.opIcon))
+                        Image(systemName: LiveOpStyle.glyph(
+                            LiveOpStyle.symbol(
+                                kind: a.opKind,
+                                phase: s.phase,
+                                icon: a.opIcon),
+                            spec: spec))
                             .font(.headline)
                             .foregroundStyle(tint)
                     }
@@ -402,7 +551,7 @@ struct MomentLiveOpsWidget: Widget {
                     icon: a.opIcon,
                     tintName: a.opTint,
                     done: s.done, total: s.total,
-                    size: 18)
+                    size: 18, spec: spec)
             } compactTrailing: {
                 if let total = s.total, total > 0 {
                     Text("\(s.done)/\(total)")
@@ -411,9 +560,12 @@ struct MomentLiveOpsWidget: Widget {
                             .monospacedDigit())
                         .foregroundStyle(tint)
                 } else if s.phase != .running {
-                    Image(systemName: LiveOpStyle.symbol(
-                        kind: a.opKind, phase: s.phase,
-                    icon: a.opIcon))
+                    Image(systemName: LiveOpStyle.glyph(
+                        LiveOpStyle.symbol(
+                            kind: a.opKind,
+                            phase: s.phase,
+                            icon: a.opIcon),
+                        spec: spec))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(tint)
                 } else {
@@ -436,7 +588,7 @@ struct MomentLiveOpsWidget: Widget {
                     icon: a.opIcon,
                     tintName: a.opTint,
                     done: s.done, total: s.total,
-                    size: 22)
+                    size: 22, spec: spec)
             }
             .widgetURL(liveOpsDeepLink)
             .keylineTint(tint)
@@ -461,7 +613,39 @@ struct MomentLiveOpsWidget: Widget {
 // WidgetBundleBuilder 无 availability 分支不兼容
 // （primary 编译 error），待部署目标抬升或个人账号
 // 阶段一并启用，不硬凑。
-struct MomentHomeEntry: TimelineEntry { let date: Date }
+struct MomentHomeEntry: TimelineEntry {
+    let date: Date
+    var spec: LiveStyleSpec = .fallback
+}
+
+/// 小组件样式读通道：共享钥匙串（主 App
+/// LiveStyleChannel 写、此处读；两端现行
+/// entitlements 同声明 keychain 组，不新增
+/// App Group）。读不到/坏串回内建缺省，
+/// 永不空白。样式变更由主 App 写后
+/// reloadAllTimelines 触发重读。
+private func liveStyleFromKeychain() -> LiveStyleSpec {
+    let query: [String: Any] = [
+        kSecClass as String:
+            kSecClassGenericPassword,
+        kSecAttrService as String:
+            LiveStyleSpec.keychainService,
+        kSecAttrAccount as String:
+            LiveStyleSpec.keychainAccount,
+        kSecReturnData as String: true,
+        kSecMatchLimit as String:
+            kSecMatchLimitOne,
+    ]
+    var out: CFTypeRef?
+    guard SecItemCopyMatching(
+        query as CFDictionary, &out)
+        == errSecSuccess,
+        let data = out as? Data,
+        let raw = String(
+            data: data, encoding: .utf8)
+    else { return .fallback }
+    return LiveStyleSpec.decode(raw)
+}
 
 struct MomentHomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> MomentHomeEntry {
@@ -469,11 +653,15 @@ struct MomentHomeProvider: TimelineProvider {
     }
     func getSnapshot(in context: Context,
                      completion: @escaping (MomentHomeEntry) -> Void) {
-        completion(MomentHomeEntry(date: Date()))
+        completion(MomentHomeEntry(
+            date: Date(),
+            spec: liveStyleFromKeychain()))
     }
     func getTimeline(in context: Context,
                      completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
-        completion(Timeline(entries: [MomentHomeEntry(date: Date())],
+        completion(Timeline(entries: [MomentHomeEntry(
+            date: Date(),
+            spec: liveStyleFromKeychain())],
                             policy: .never))
     }
 }
@@ -482,28 +670,83 @@ struct MomentHomeWidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
     var entry: MomentHomeEntry
+    private var spec: LiveStyleSpec { entry.spec }
+    private var accent: Color {
+        spec.tint == "mono"
+            ? .primary
+            : LiveOpStyle.accentColor(spec)
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: "note.text")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(LiveOpStyle.accentFg)
-                .widgetAccentable()
-            Text("Moment")
-                .font(.headline)
-            if family != .systemSmall {
-                Text("此刻，记下来")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        Group {
+            switch family {
+            case .accessoryCircular:
+                Image(systemName: LiveOpStyle.glyph(
+                    "square.and.pencil.fill",
+                    spec: spec))
+                    .font(.title3.weight(
+                        LiveOpStyle.fontWeight(spec)))
+                    .widgetAccentable()
+                    .accessibilityLabel("新建笔记")
+            case .accessoryRectangular:
+                Label("新建笔记",
+                      systemImage: LiveOpStyle.glyph(
+                        "square.and.pencil.fill",
+                        spec: spec))
+                    .font(.headline.weight(
+                        LiveOpStyle.fontWeight(spec)))
+                    .widgetAccentable()
+            case .accessoryInline:
+                Label("Moment 新建笔记",
+                      systemImage: "square.and.pencil")
+            default:
+                VStack(alignment: .leading,
+                       spacing: 6) {
+                    Image(systemName:
+                        LiveOpStyle.glyph(
+                            "note.text",
+                            spec: spec))
+                        .font(.title2.weight(
+                            LiveOpStyle
+                                .fontWeight(spec)))
+                        .foregroundStyle(accent)
+                        .widgetAccentable()
+                        .accessibilityLabel("Moment")
+                    Text("Moment")
+                        .font(.headline)
+                    if family != .systemSmall {
+                        Text("此刻，记下来")
+                            .font(.caption)
+                            .foregroundStyle(
+                                .secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Label("新建笔记",
+                          systemImage:
+                            LiveOpStyle.glyph(
+                                "square.and.pencil.fill",
+                                spec: spec))
+                        .font(.caption.weight(
+                            LiveOpStyle
+                                .fontWeight(spec)))
+                        .foregroundStyle(accent)
+                        .widgetAccentable()
+                }
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity,
+                       alignment: .topLeading)
             }
-            Spacer(minLength: 0)
-            Label("新建笔记", systemImage: "square.and.pencil")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(LiveOpStyle.accentFg)
-                .widgetAccentable()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity,
-               alignment: .topLeading)
-        .containerBackground(.background, for: .widget)
+        .containerBackground(for: .widget) {
+            if spec.background == "plain" {
+                Color.clear
+            } else {
+                accent.opacity(
+                    spec.background == "deep"
+                        ? 0.22 : 0.10)
+            }
+        }
+        .widgetURL(
+            URL(string: "moment://new-note"))
     }
 }
 
@@ -516,6 +759,10 @@ struct MomentHomeWidget: Widget {
         }
         .configurationDisplayName("Moment")
         .description("快速新建笔记")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([
+            .systemSmall, .systemMedium,
+            .systemLarge, .accessoryCircular,
+            .accessoryRectangular,
+            .accessoryInline])
     }
 }

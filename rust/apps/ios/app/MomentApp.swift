@@ -438,8 +438,7 @@ struct MomentApp: App {
             // 消费，与 Spotlight 同漏斗）。未知
             // scheme/host 记行不假装处理。
             .onOpenURL { url in
-                guard url.scheme == "moment",
-                      url.host == "background-tasks"
+                guard url.scheme == "moment"
                 else {
                     DiagLog.shared.log(.warn,
                         "SYS27 deeplink unknown "
@@ -447,8 +446,21 @@ struct MomentApp: App {
                         + "src=deeplink")
                     return
                 }
-                SystemNoteBridge.shared.enqueue(
-                    .backgroundTasks)
+                switch url.host {
+                case "background-tasks":
+                    SystemNoteBridge.shared.enqueue(
+                        .backgroundTasks)
+                case "new-note":
+                    // 小组件点按深链（官方特性审计
+                    // 补格）：同漏斗新建打开。
+                    SystemNoteBridge.shared.enqueue(
+                        .create(text: nil))
+                default:
+                    DiagLog.shared.log(.warn,
+                        "SYS27 deeplink unknown "
+                        + "url=\(url.absoluteString) "
+                        + "src=deeplink")
+                }
             }
             // 状态栏底层报告点（impl_statusbar_
             // native_adaptation）：开屏退出完成 /

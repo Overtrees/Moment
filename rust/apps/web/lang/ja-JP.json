@@ -179,6 +179,7 @@
   "bridge.card_style_enable_to_select": "無効です。有効にすると設定できます",
   "bridge.card_style_current_is": "現在のスタイル：{name}",
   "bridge.theme_title": "テーマ",
+  "bridge.theme_live_preview": "Dynamic Island・ライブアクティビティ・ウィジェット",
   "bridge.theme_default": "デフォルト",
   "bridge.theme_disabled": "無効",
   "bridge.theme_fallback": "選択したテーマは無効または削除され、デフォルトに戻りました",

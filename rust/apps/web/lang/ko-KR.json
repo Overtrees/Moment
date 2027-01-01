@@ -179,6 +179,7 @@
   "bridge.card_style_enable_to_select": "사용 중지됨. 활성화하면 설정할 수 있습니다",
   "bridge.card_style_current_is": "현재 스타일: {name}",
   "bridge.theme_title": "테마",
+  "bridge.theme_live_preview": "다이내믹 아일랜드 · 실시간 현황 · 위젯",
   "bridge.theme_default": "기본",
   "bridge.theme_disabled": "비활성화됨",
   "bridge.theme_fallback": "선택한 테마가 비활성화되었거나 삭제되어 기본으로 돌아갔습니다",

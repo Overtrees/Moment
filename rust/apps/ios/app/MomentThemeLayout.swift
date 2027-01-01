@@ -58,6 +58,41 @@ enum ThemeLayoutSchema {
         return resolve(raw: raw)
     }
 
+    /// 岛面样式段（themeLayout.live，样式扩展
+    /// 2027-01-01）：嵌在 themeLayout 内随
+    /// themeL 签名段全量绑定，不新设签名段。
+    /// 缺段时由主题令牌派生（accent/iconPalette
+    /// 同档、其余缺省），存量官方四套不重签即
+    /// 三面生效；段内未知词逐字段回派生值。
+    static func resolveLive(
+        raw: Any?,
+        tokens: ThemeLayoutTokens
+    ) -> LiveStyleSpec {
+        var s = LiveStyleSpec()
+        s.accent = tokens.accent
+        s.palette = tokens.iconPalette
+        guard let dict = raw as? [String: Any],
+              let live = dict["live"]
+                as? [String: Any]
+        else { return s }
+        func pick(_ key: String,
+                  _ allowed: [String],
+                  _ cur: String) -> String {
+            let v = live[key] as? String ?? ""
+            return allowed.contains(v) ? v : cur
+        }
+        s.tint = pick("tint", LiveStyleSpec.tints,
+                      s.tint)
+        s.background = pick(
+            "background", LiveStyleSpec.backgrounds,
+            s.background)
+        s.glyph = pick("glyph",
+                       LiveStyleSpec.glyphs, s.glyph)
+        s.weight = pick("weight",
+                        LiveStyleSpec.weights, s.weight)
+        return s
+    }
+
     /// 宽容解析单点（与 core/Web 同口径）。
     static func resolve(
         raw: Any?
@@ -91,6 +126,7 @@ struct ThemeLayoutOption: Equatable, Identifiable {
     let name: String
     let enabled: Bool
     let tokens: ThemeLayoutTokens
+    var live: LiveStyleSpec = .fallback
 }
 
 enum ThemeLayoutSelection {
@@ -137,6 +173,10 @@ final class ThemeLayoutStore: ObservableObject {
     @Published private(set) var selectedId: String?
     @Published private(set) var effective =
         ThemeLayoutTokens.fallback
+    /// 生效岛面样式（灵动岛/锁屏/小组件三面
+    /// 同源派生；无样式插件恒内建缺省）。
+    @Published private(set) var effectiveLive =
+        LiveStyleSpec.fallback
 
     private init() {
         let raw = UserDefaults.standard
@@ -177,7 +217,11 @@ final class ThemeLayoutStore: ObservableObject {
                 id: item.id,
                 name: item.package.manifest.name,
                 enabled: item.enabled,
-                tokens: tokens)
+                tokens: tokens,
+                live: ThemeLayoutSchema.resolveLive(
+                    raw: item.package.manifest
+                        .themeLayoutRaw,
+                    tokens: tokens))
         }
     }
 
@@ -186,13 +230,21 @@ final class ThemeLayoutStore: ObservableObject {
     func refresh(
         installed: [BridgePluginInstalled]
     ) {
-        let next = ThemeLayoutSelection
+        let hit = ThemeLayoutSelection
             .effectiveOption(
                 selected: selectedId,
                 options: Self.options(
-                    installed: installed))?
-            .tokens ?? .fallback
+                    installed: installed))
+        let next = hit?.tokens ?? .fallback
         if next != effective { effective = next }
+        let nextLive = hit?.live ?? .fallback
+        if nextLive != effectiveLive {
+            effectiveLive = nextLive
+            // 三面下发单点：共享钥匙串（小组件）
+            // + 时间线重载 + 在飞实况重推（岛/
+            // 锁屏）。恢复默认同路回内建值。
+            LiveStyleChannel.publish(nextLive)
+        }
     }
 }
 

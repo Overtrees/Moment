@@ -119,6 +119,7 @@ struct ThemeDetailSection: View {
                     }
                     Spacer()
                 }
+                livePreview(tokens)
                 if fallenBack {
                     hint("bridge.theme_fallback")
                 } else if !enabled {
@@ -197,6 +198,108 @@ struct ThemeDetailSection: View {
             .frame(maxWidth: .infinity,
                    alignment: .leading)
             .glassCard(radius: Radius.panel)
+        }
+    }
+
+    /// 岛面样式预览（样式扩展）：本件生效后
+    /// 灵动岛胶囊/锁屏卡/小组件三面同认的
+    /// 规格缩略，色认 ThemePalette 同值、
+    /// 字形/字重/背景档认 live 段解析。
+    @ViewBuilder
+    private func livePreview(
+        _ tokens: ThemeLayoutTokens
+    ) -> some View {
+        let spec = options.first {
+            $0.id == pluginId
+        }?.live ?? ThemeLayoutSchema.resolveLive(
+            raw: item?.package.manifest
+                .themeLayoutRaw, tokens: tokens)
+        let accent = T.dyn(
+            ThemePalette.accentFg(tokens).light,
+            ThemePalette.accentFg(tokens).dark)
+        let main = spec.tint == "mono"
+            ? T.textMain : accent
+        let glyph = spec.glyph == "outline"
+            ? "wrench.and.screwdriver"
+            : "wrench.and.screwdriver.fill"
+        let weight: Font.Weight =
+            spec.weight == "regular"
+            ? .regular : .bold
+        VStack(alignment: .leading, spacing: 8) {
+            Text(Lang.t("bridge.theme_live_preview"))
+                .font(FontFactory.font(
+                    size: f12, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            HStack(spacing: 10) {
+                // 灵动岛紧凑胶囊
+                HStack(spacing: 6) {
+                    Image(systemName: glyph)
+                        .font(.system(
+                            size: 13, weight: weight))
+                        .foregroundStyle(main)
+                    Text("3/5")
+                        .font(.caption.weight(weight)
+                            .monospacedDigit())
+                        .foregroundStyle(main)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(Color.black,
+                            in: Capsule())
+                // 锁屏卡缩略
+                HStack(spacing: 6) {
+                    Image(systemName: glyph)
+                        .font(.system(
+                            size: 15, weight: weight))
+                        .foregroundStyle(main)
+                    VStack(alignment: .leading,
+                           spacing: 2) {
+                        Capsule()
+                            .fill(T.textMain
+                                .opacity(0.55))
+                            .frame(width: 44,
+                                   height: 6)
+                        Capsule()
+                            .fill(main)
+                            .frame(width: 30,
+                                   height: 4)
+                    }
+                }
+                .padding(8)
+                .background(
+                    main.opacity(
+                        spec.background == "plain"
+                            ? 0
+                            : spec.background == "deep"
+                                ? 0.30 : 0.16),
+                    in: RoundedRectangle(
+                        cornerRadius: 14))
+                // 小组件缩略
+                VStack(alignment: .leading,
+                       spacing: 3) {
+                    Image(systemName:
+                        spec.glyph == "outline"
+                            ? "note.text"
+                            : "note.text")
+                        .font(.system(
+                            size: 15, weight: weight))
+                        .foregroundStyle(main)
+                    Text("Moment")
+                        .font(.caption.weight(weight))
+                        .foregroundStyle(T.textMain)
+                }
+                .padding(8)
+                .background(
+                    main.opacity(
+                        spec.background == "plain"
+                            ? 0
+                            : spec.background == "deep"
+                                ? 0.22 : 0.10),
+                    in: RoundedRectangle(
+                        cornerRadius: 14))
+                Spacer()
+            }
+            .accessibilityHidden(true)
         }
     }
 

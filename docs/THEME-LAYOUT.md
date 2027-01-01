@@ -104,3 +104,69 @@ warm）/ 墨绿（inkGreen+inkMist+standard+
 inkGreen）/ 深空（deepViolet+deepSpace+
 clear+deepSpace）。只改主题令牌，停用即回落
 默认；更新走索引独立发布、换钥须全量确认。
+
+## 岛面样式段（themeLayout.live，2027-01-01）
+
+用户裁定做：灵动岛/锁屏实况/小组件样式开放
+样式插件。声明嵌在 themeLayout 内（随 themeL
+签名段全量绑定、不新设签名段）：
+
+```json
+{"version":1,"accent":"warmAmber",
+ "iconPalette":"warm",
+ "live":{"tint":"accent","background":"deep",
+         "glyph":"outline","weight":"regular"}}
+```
+
+| 字段 | 值域 | 缺省 |
+|---|---|---|
+| tint | category / accent / mono | category（kind 分类色认 iconPalette 档） |
+| background | tinted / plain / deep | tinted（锁屏淡染 0.5） |
+| glyph | filled / outline | filled |
+| weight | bold / regular | bold |
+
+缺 live 段时由主题令牌派生（accent/iconPalette
+同档、其余缺省），存量官方四套不重签即三面
+生效；无样式插件/恢复默认恒内建 LiveOpStyle
+逐像素不变。阶段语义色（完成绿/失败红/等待
+灰）不在样式面。选择与生效同主题选择键：
+设为当前即三面同生效，停用/卸载回落内建。
+
+通道选型实证（现行签名）：appex 独立进程。
+灵动岛/锁屏认 ActivityAttributes 动态状态
+`ContentState.style` 编码串（主 App start/
+update/end 同认单点、样式切换对在飞活动重
+推）；小组件认共享钥匙串项
+`moment.live-style/style.v1`（两端现行
+entitlements 同声明 keychain-access-groups，
+主 App 写、appex 时间线读、写后
+reloadAllTimelines）。App Group 定调不加：
+UserDefaults suite 无共享组不可达 appex，
+现行 entitlements 虽含卖家共享组亦不依赖；
+钥匙串只存样式枚举串、非敏感数据。作者工
+具严校验 live 四词枚举，宿主未知词逐字段
+回派生值。详情宿主段加三面预览（岛胶囊/
+锁屏卡/小组件缩略）。Web 无岛面，live 段
+解析忽略不报错。锁 [495]。
+
+官方特性覆盖账（2027-01-01 审计）：已适配
+灵动岛三态四区（展开 leading/center/
+trailing/bottom、compact 环+计数/步名、
+minimal 环）、keylineTint、锁屏
+activityBackgroundTint、widgetURL 深链
+（实况→后台任务、小组件→新建笔记）、
+isStale 陈旧降透明、relevanceScore 按 kind
+分档、staleDate 10 分钟+心跳续期、小组件
+small/medium/large+accessory 三族、
+containerBackground、accented 渲染模式
+widgetAccentable、深浅色双值色、语义字号
+Dynamic Type、装饰图标无障碍隐藏。未适配
+边界：supplementalActivityFamilies 小族
+（Watch Smart Stack/CarPlay 实况随之）为
+iOS 18+ API、部署目标 17 下可用性分支与
+WidgetConfiguration 形态未实证（同
+supportedMountingStyles 先例不硬凑），待
+部署目标抬升或形态实证后补；推送更新
+（pushType）现行签名无 APNs、认本地更新；
+小组件可配置参数（AppIntent 配置）与样式
+插件选择键双轨不做，样式只认选择键单源。

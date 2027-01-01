@@ -179,6 +179,7 @@
   "bridge.card_style_enable_to_select": "Disabled. Enable it to use this style.",
   "bridge.card_style_current_is": "Current style: {name}",
   "bridge.theme_title": "Theme",
+  "bridge.theme_live_preview": "Dynamic Island · Live Activity · Widgets",
   "bridge.theme_default": "Default",
   "bridge.theme_disabled": "Disabled",
   "bridge.theme_fallback": "The selected theme is disabled or removed; the default is back",

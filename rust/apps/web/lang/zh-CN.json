@@ -179,6 +179,7 @@
   "bridge.card_style_enable_to_select": "已停用，启用后可设为当前样式",
   "bridge.card_style_current_is": "当前生效样式：{name}",
   "bridge.theme_title": "主题",
+  "bridge.theme_live_preview": "灵动岛 · 实况 · 小组件",
   "bridge.theme_default": "默认",
   "bridge.theme_disabled": "已停用",
   "bridge.theme_fallback": "所选主题已停用或卸载，已回落默认",

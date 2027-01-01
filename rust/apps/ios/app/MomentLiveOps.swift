@@ -188,6 +188,25 @@ final class MomentLiveOps {
     }
     private var noWidgetLogged = false
 
+    /// 当前生效岛面样式编码串（样式扩展）：
+    /// start/update/end 三处状态同认此单点，
+    /// 缺省样式编码恒等内建形态。
+    static var currentStyle: String {
+        ThemeLayoutStore.shared.effectiveLive
+            .encoded
+    }
+
+    /// 样式切换即时生效：对全部在飞会话按
+    /// 最后已发帧重推（新样式串随状态下发，
+    /// 不重建活动、不动计数与节流账）。
+    func restyleAll() {
+        for (id, s) in sessions {
+            if let frame = s.lastSentState {
+                send(id: id, frame: frame)
+            }
+        }
+    }
+
     // ── 起 / 更 / 止 ─────────────────────────────────
 
     /// 启动实况。返回 activityId（不可用时 nil 并记
@@ -235,7 +254,8 @@ final class MomentLiveOps {
             phase: .running,
             stepLabel: Self.stageLabel(step),
             done: 0,
-            total: total, updatedAt: Date())
+            total: total, updatedAt: Date(),
+            style: Self.currentStyle)
         do {
             // 请求走 ActivityContent 形态单点（原
             // 16.1 contentState 旧式随部署目标
@@ -322,7 +342,8 @@ final class MomentLiveOps {
             phase: frame.phase,
             stepLabel: Self.stageLabel(frame.step),
             done: frame.done, total: frame.total,
-            updatedAt: Date())
+            updatedAt: Date(),
+            style: Self.currentStyle)
         Task {
             for activity in Activity<
                 OpsActivityAttributes
@@ -365,7 +386,8 @@ final class MomentLiveOps {
             stepLabel: Self.stageLabel(step),
             done: s.lastSentState?.done ?? 0,
             total: s.lastSentState?.total,
-            updatedAt: Date())
+            updatedAt: Date(),
+            style: Self.currentStyle)
         let dismissal: ActivityUIDismissalPolicy =
             immediate ? .immediate
             : linger.map {

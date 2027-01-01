@@ -31,6 +31,77 @@ enum LiveOpPhase: String, Codable, Hashable {
     case failed = "failed"
 }
 
+/// 岛面样式规格（样式扩展，2027-01-01）：
+/// 样式插件 themeLayout.live 段声明 + 主题令
+/// 牌派生，主 App 编码为单串经 ContentState
+/// 下发灵动岛/锁屏、经共享钥匙串下发小组件
+/// （appex 独立进程两通道，见 docs/THEME-
+/// LAYOUT.md 岛面样式节）。只认宿主预置枚举，
+/// 不带裸色值；未知词逐字段回缺省，缺省 =
+/// 内建 LiveOpStyle 现行形态逐像素不变。阶段
+/// 语义色（完成/失败/等待）不在样式面。
+struct LiveStyleSpec: Equatable {
+    var accent = "classicBlue"
+    var palette = "classic"
+    var tint = "category"
+    var background = "tinted"
+    var glyph = "filled"
+    var weight = "bold"
+    static let fallback = LiveStyleSpec()
+    var isDefault: Bool { self == .fallback }
+    /// 小组件通道：共享钥匙串项（主 App 写、
+    /// appex 读；两端 entitlements 同声明
+    /// keychain-access-groups 现行签名组，
+    /// 不新增 App Group）。只存样式枚举串，
+    /// 非敏感数据。
+    static let keychainService =
+        "moment.live-style"
+    static let keychainAccount = "style.v1"
+
+    static let accents = ["classicBlue",
+        "warmAmber", "inkGreen", "deepViolet"]
+    static let palettes = ["classic", "warm",
+        "inkGreen", "deepSpace"]
+    static let tints = ["category", "accent",
+        "mono"]
+    static let backgrounds = ["tinted", "plain",
+        "deep"]
+    static let glyphs = ["filled", "outline"]
+    static let weights = ["bold", "regular"]
+
+    var encoded: String {
+        "accent=\(accent);palette=\(palette);"
+            + "tint=\(tint);bg=\(background);"
+            + "glyph=\(glyph);weight=\(weight)"
+    }
+
+    static func decode(_ raw: String) -> LiveStyleSpec {
+        var s = LiveStyleSpec()
+        for pair in raw.split(separator: ";") {
+            let kv = pair.split(
+                separator: "=", maxSplits: 1)
+            guard kv.count == 2 else { continue }
+            let v = String(kv[1])
+            switch kv[0] {
+            case "accent" where accents.contains(v):
+                s.accent = v
+            case "palette" where palettes.contains(v):
+                s.palette = v
+            case "tint" where tints.contains(v):
+                s.tint = v
+            case "bg" where backgrounds.contains(v):
+                s.background = v
+            case "glyph" where glyphs.contains(v):
+                s.glyph = v
+            case "weight" where weights.contains(v):
+                s.weight = v
+            default: break
+            }
+        }
+        return s
+    }
+}
+
 #if canImport(ActivityKit)
 // 16.1 可用性标注随部署目标 17.0（2026-
 // 11-30 裁定）退役：类型恒可用。
@@ -41,6 +112,10 @@ struct OpsActivityAttributes: ActivityAttributes {
         var done: Int
         var total: Int?
         var updatedAt: Date
+        /// 岛面样式编码串（LiveStyleSpec.encoded，
+        /// 空 = 内建默认）；动态字段使样式切换
+        /// 可对在飞活动即时重推生效。
+        var style: String = ""
     }
 
     /// 操作类别（bridge-op / scenario / export /

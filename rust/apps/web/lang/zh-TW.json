@@ -179,6 +179,7 @@
   "bridge.card_style_enable_to_select": "已停用，啟用後可設為目前樣式",
   "bridge.card_style_current_is": "目前生效樣式：{name}",
   "bridge.theme_title": "主題",
+  "bridge.theme_live_preview": "動態島 · 即時動態 · 小工具",
   "bridge.theme_default": "預設",
   "bridge.theme_disabled": "已停用",
   "bridge.theme_fallback": "所選主題已停用或解除安裝，已回復預設",

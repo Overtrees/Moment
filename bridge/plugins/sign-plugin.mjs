@@ -575,11 +575,29 @@ function validateThemeLayout(manifest) {
   if (raw === undefined || raw === null) return null;
   if (!layoutObject(raw)
       || !layoutKeysOnly(raw,
-        ["version", ...Object.keys(THEME_TOKENS)])
+        ["version", "live",
+          ...Object.keys(THEME_TOKENS)])
       || raw.version !== 1) bad();
   for (const [k, allowed] of Object.entries(THEME_TOKENS))
     if (raw[k] !== undefined
         && !allowed.includes(raw[k])) bad();
+  // 岛面样式段（themeLayout.live）：嵌段随
+  // themeL 全量哈希绑定；工具严认四词枚举。
+  if (raw.live !== undefined) {
+    const LIVE_TOKENS = {
+      tint: ["category", "accent", "mono"],
+      background: ["tinted", "plain", "deep"],
+      glyph: ["filled", "outline"],
+      weight: ["bold", "regular"],
+    };
+    if (!layoutObject(raw.live)
+        || !layoutKeysOnly(raw.live,
+          Object.keys(LIVE_TOKENS))) bad();
+    for (const [k, allowed]
+        of Object.entries(LIVE_TOKENS))
+      if (raw.live[k] !== undefined
+          && !allowed.includes(raw.live[k])) bad();
+  }
   return raw;
 }
 
