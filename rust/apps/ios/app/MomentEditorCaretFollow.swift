@@ -455,6 +455,28 @@ extension EditorView {
             target.origin.y = cy
             target.size.height = ch
         }
+        // 文末光标判别（316 真机录屏+21:40
+        // 账 caretBottom399..423 kbTop478
+        // gap55..79）：需量=below1行+胶囊
+        // 带约66，过推余量源于单向最小滚
+        // 动只推不回拉——键盘升起/内容落
+        // 定锚定把 offset 推过预言后，
+        // target 已在带内、predicted 认现
+        // 位，settle 拍再把过推位登记为预
+        // 言棘轮锁死，文末下方留白恒多于
+        // 1 行+胶囊。回拉只认文末光标
+        // （末块且光标在宿主文末）：文内
+        // 点按带内行不回拉、不 yank 到带
+        // 底，手动滚开守卫在前同界。
+        let docEndCaret =
+            idx == editor.blocks.count - 1
+            && tv.offset(
+                from: tv.beginningOfDocument,
+                to: pos)
+                >= tv.textStorage.length - 1
+        let overShoot = sv.contentOffset.y
+            + sv.bounds.height - adj.bottom
+            - target.maxY
         let caretWin = tv.convert(rect, to: nil)
         // offset 外部写者分责（L1 决策行）：
         // 上拍落点预言与本拍实测偏离 >4、
@@ -535,7 +557,9 @@ extension EditorView {
             + " below=\(Int(belowNeed))"
             + " lineH=\(Int(lineH))"
             + " comp=\(composing ? 1 : 0)"
-            + " large=\(large ? 1 : 0)")
+            + " large=\(large ? 1 : 0)"
+            + " over=\(Int(overShoot))"
+            + " docEnd=\(docEndCaret ? 1 : 0)")
         // 系统落点预言（最小滚动语义复算，
         // 钳位认合法域）：以 base offset 为
         // 虚拟现位裁决——飞行中认预言落点、
@@ -556,6 +580,20 @@ extension EditorView {
             } else if target.maxY > base
                         + sv.bounds.height
                         - adj.bottom {
+                p = target.maxY
+                    - sv.bounds.height
+                    + adj.bottom
+            } else if docEndCaret,
+                      base + sv.bounds.height
+                        - adj.bottom
+                        - target.maxY
+                        > 4 {
+                // 文末过推回拉（316）：target
+                // 底距带底逾 4pt 即精确底对齐
+                // 回拉至需量（below 行数+胶
+                // 囊带），不认过推现位；飞行
+                // 中反向差走既有 trailing 落
+                // 定后重裁，不中途反向重启。
                 p = target.maxY
                     - sv.bounds.height
                     + adj.bottom

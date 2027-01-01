@@ -118,6 +118,35 @@ def lands():
                      caret_top_c, line_h * 3)
     return 74 - (off - 1000) == band_top
 
+def docend_pullback():
+    # 316 文末过推回拉模型：竖屏带底445
+    # kbTop478 胶囊33 below33 需量gap66；
+    # 过推现位 caretBottom399 gap79
+    # (over=13) 旧单向最小滚动认现位不
+    # 回拉（负对照），新文末分支精确底
+    # 对齐落 caretBottom412 gap66；文内
+    # 带内行 docEnd=False 不回拉（负对
+    # 照防 yank 带内点按行到带底）
+    def predict(base, t_max, doc_end):
+        band_bottom = base + 852 - 407
+        if t_max > band_bottom:
+            return t_max - 852 + 407
+        if doc_end and band_bottom - t_max > 4:
+            return t_max - 852 + 407
+        return base
+    # t_max 内容坐标：现位 offset 下
+    # target 底窗位=399+33=432，带底445
+    base, t_max = 1000, 1000 + 432
+    if predict(base, t_max, False) != base:
+        return False
+    pulled = predict(base, t_max, True)
+    if 399 - (pulled - base) != 412:
+        return False
+    if 478 - (399 - (pulled - base)) != 66:
+        return False
+    # 幂等：落点再裁决不回拉不震荡
+    return predict(pulled, t_max, True) == pulled
+
 def old_patch_lands():
     # 负对照：旧顶缺口扩张+旧 adj 账，
     # target 全落系统可见内恒不滚
@@ -163,7 +192,12 @@ def animator_lifecycle_safe():
         and not run(["stop", "release"])
 
 checks = [
-    lands() and not old_patch_lands(),
+    lands() and not old_patch_lands()
+    and docend_pullback()
+    and "docEndCaret" in cf
+    and "overShoot" in cf
+    and "docEnd=" in cf
+    and "idx == editor.blocks.count - 1" in cf,
     # 系统单账单点（304 改判）：双边差额
     # 入 contentMargins 声明账，命令式
     # contentInset 写与 scrollRect 执行整删
