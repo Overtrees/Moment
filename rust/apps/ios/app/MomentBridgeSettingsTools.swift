@@ -107,9 +107,6 @@ enum BridgeSettingsTools {
         "moment.systemUndoGestureProto",
         "moment.statusBarDataFirst",
         "moment.kbClearCacheOff",
-        "moment.diagGlassOff",
-        "moment.diagSbOff",
-        "moment.diag120Hz",
     ]
 
     static func setToggle(
@@ -141,10 +138,7 @@ enum BridgeSettingsTools {
                 + "moment.scrollMeasure2x2, "
                 + "moment.systemUndoGestureProto, "
                 + "moment.statusBarDataFirst, "
-                + "moment.kbClearCacheOff, "
-                + "moment.diagGlassOff, "
-                + "moment.diagSbOff, "
-                + "moment.diag120Hz)"))
+                + "moment.kbClearCacheOff)"))
         }
         switch key {
         case "diagAutodel":
@@ -235,20 +229,6 @@ enum BridgeSettingsTools {
                 forKey: KbBackdropChain.cacheOffKey)
             DiagLog.shared.log(.info,
                 "SCROLLARM kbCacheOff toggle "
-                + "\(value ? "on" : "off") "
-                + "src=bridge-settings")
-        case "moment.diagGlassOff",
-             "moment.diagSbOff",
-             "moment.diag120Hz":
-            // 残差分责诊断臂（309）认
-            // ScrollDiagArms 键单源，玻璃面/
-            // 状态栏评估现读；置键后须退篇
-            // 重进使玻璃面重建才生效。
-            UserDefaults.standard.set(
-                value, forKey: key)
-            DiagLog.shared.log(.info,
-                "SCROLLARM diagArm toggle "
-                + key + "="
                 + "\(value ? "on" : "off") "
                 + "src=bridge-settings")
         default: // diagTrace

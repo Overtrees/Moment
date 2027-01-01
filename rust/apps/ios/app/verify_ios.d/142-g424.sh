@@ -62,12 +62,11 @@ def residue_detector(src):
 def solid_detector(src):
     # 内容合成面被实色整替（Material 不可达
     # 或 RT 外实色门控）即命中。
-    # 309 诊断臂改判：实色支认 RT 或玻璃
-    # 整关诊断臂（默认关锁 [486]），其余
-    # 实色化仍红。
+    # 2027-01-01 三臂退役改判：实色支只认
+    # RT，其余实色化仍红。
     return "shape.fill(.ultraThinMaterial)" \
         not in src \
-        or "if reduceTransparency || ScrollDiagArms.glassOff {" not in src
+        or "if reduceTransparency {" not in src
 residue_ok = not residue_detector(product)
 residue_neg = residue_detector(
     glass + "\nContentGlassGate.off") \
@@ -93,7 +92,7 @@ checks = [
     # 合成不上系统玻璃、镜面边无条件在位
     "shape.fill(.ultraThinMaterial)" in glass
     and "T.glassTint" in glass
-    and "if reduceTransparency || ScrollDiagArms.glassOff {" in glass
+    and "if reduceTransparency {" in glass
     and "systemGlass: false" in glass
     and "func glassCard(radius: CGFloat"
         in glass

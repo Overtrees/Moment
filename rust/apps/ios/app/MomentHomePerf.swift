@@ -212,7 +212,7 @@ final class ScrollFrameMeter: NSObject {
     /// 辨认即此）；滚动期不编辑，起臂值即会话形
     /// 态真值。
     private var contextSnapshot = ""
-    private var armSnapshot = "" // 309
+    private var hzSnapshot = "" // 帧率提示读回
     /// 会话键（A 案判别闭环）：来源+篇 id。
     /// 旧形态全局单会话不切分，跨篇/跨面
     /// 1.2s 内续滚并入上一会话（seed 会话
@@ -406,12 +406,12 @@ final class ScrollFrameMeter: NSObject {
         longLines = 0; longMsTotal = 0
         longWorkTotal = 0; longCount = 0
         bands = ScrollBandLedger()
-        armSnapshot = ScrollDiagArms.snapshotFields(); maxFps = UIScreen.main.maximumFramesPerSecond
+        maxFps = UIScreen.main.maximumFramesPerSecond
         lastTick = 0
         let l = CADisplayLink(target: self,
                               selector: #selector(tick(_:)))
-        if ScrollDiagArms.hz120 { l.preferredFrameRateRange =
-            CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120) }
+        FrameRateHint.apply(to: l)
+        hzSnapshot = FrameRateHint.fields(of: l)
         l.add(to: .main, forMode: .common)
         link = l
     }
@@ -622,7 +622,7 @@ final class ScrollFrameMeter: NSObject {
                 + "geoTransformMaxMs="
                 + "\(fmtMsFine(geoTransform.maxMs)) "
                 + (ctx.isEmpty ? "" : ctx + " ")
-                + armSnapshot + " " + CompositeCensus.fields() + " "
+                + hzSnapshot + " " + CompositeCensus.fields() + " "
                 + "buckets \(bucketSummary(s.buckets))")
         } else {
             DiagLog.shared.log(.trace,
@@ -634,7 +634,7 @@ final class ScrollFrameMeter: NSObject {
                 + originFields(s) + " "
                 + bands.fields(maxFps: maxFps, frames: s.frames, buckets: s.buckets)
                 + " peakWork=\(fmtMs(s.peakWorkMs)) "
-                + armSnapshot + " " + CompositeCensus.fields() + " "
+                + hzSnapshot + " " + CompositeCensus.fields() + " "
                 + "buckets \(bucketSummary(s.buckets))")
         }
         contextSnapshot = ""

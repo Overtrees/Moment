@@ -53,6 +53,7 @@ final class ViewTreeWait: NSObject {
         if link == nil {
             let l = CADisplayLink(
                 target: self, selector: #selector(tick))
+            FrameRateHint.apply(to: l)
             l.add(to: .main, forMode: .common)
             link = l
         }

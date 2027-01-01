@@ -82,10 +82,7 @@ final class BgFlashSampler: NSObject {
         // tick、同节拍相位漏检消除。申请只是
         // 请求，实际节拍以校准步实测中位为准
         // （premise 分判在校准步，不在此预设）。
-        l.preferredFrameRateRange =
-            CAFrameRateRange(minimum: 80,
-                             maximum: 120,
-                             preferred: 120)
+        FrameRateHint.apply(to: l)
         l.add(to: .main, forMode: .common)
         link = l
     }

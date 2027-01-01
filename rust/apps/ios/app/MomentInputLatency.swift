@@ -49,6 +49,7 @@ final class InputLatencyMeter: NSObject {
             let l = CADisplayLink(
                 target: self,
                 selector: #selector(frameTick(_:)))
+            FrameRateHint.apply(to: l)
             l.add(to: .main, forMode: .common)
             link = l
         }

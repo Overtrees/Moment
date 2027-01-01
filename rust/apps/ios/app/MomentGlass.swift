@@ -50,7 +50,6 @@ struct GlassCard: ViewModifier {
         // （fix_ios_glass2）；内容面不进此支。
         if #available(iOS 26.0, *),
            systemGlass,
-           !ScrollDiagArms.glassOff,
            GlassFace.usesSystemGlass(control: control) {
             // pill 用 Capsule 本体（999 圆角形路径
             // 越界）；其余连续圆角。
@@ -66,7 +65,6 @@ struct GlassCard: ViewModifier {
         // 回退玻璃档：控件面旧系统低罩层+镜面边+
         // 投影显形；内容/标签恒 parity 合成。
         let fallbackGlass = control && systemGlass
-            && !ScrollDiagArms.glassOff
         content
             .background {
                 GlassCompositeFace(
@@ -140,7 +138,7 @@ struct GlassCompositeFace<S: Shape>: View {
     private var reduceTransparency
     var body: some View {
         let _ = colorScheme
-        if reduceTransparency || ScrollDiagArms.glassOff {
+        if reduceTransparency {
             // RT 整替（2026-12-22 真机：降低透明度开时深浅切换卡面
             // 滞后、滚动才正常）：Material 变不透明系统面后其背景层
             // trait 变更不失效、沿用旧外观捕获色；面改不透明 dyn
@@ -347,8 +345,7 @@ struct OverlayCard: ViewModifier {
     }
     func body(content: Content) -> some View {
         let _ = colorScheme
-        if #available(iOS 26.0, *),
-           !ScrollDiagArms.glassOff {
+        if #available(iOS 26.0, *) {
             // 系统玻璃支不动（系统自适应深浅/RT）；
             // 玻璃分支补裁剪与回退分支同规（线H）：
             // glassEffect 不裁内容，超帧内容（面板
@@ -362,8 +359,7 @@ struct OverlayCard: ViewModifier {
                 content.glassEffect(glass, in: shape)
                     .clipShape(shape)
             }
-        } else if reduceTransparency
-            || ScrollDiagArms.glassOff {
+        } else if reduceTransparency {
             // RT 回退整替（同 GlassCompositeFace 定因）：不走
             // Material，中性面实色 cardBg、tint 钮实色保白字对比。
             let shape = RoundedRectangle(cornerRadius: radius)
@@ -400,12 +396,10 @@ struct GlassCircleBadge: ViewModifier {
     private var reduceTransparency
     func body(content: Content) -> some View {
         let _ = colorScheme
-        if #available(iOS 26.0, *),
-           !ScrollDiagArms.glassOff {
+        if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: Circle())
                 .clipShape(Circle())
-        } else if reduceTransparency
-            || ScrollDiagArms.glassOff {
+        } else if reduceTransparency {
             content
                 .background(Circle().fill(T.glassControlSolid))
                 .overlay {
