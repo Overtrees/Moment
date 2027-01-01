@@ -281,7 +281,6 @@ private enum LiveOpStyle {
         spec.textSize == "compact" ? 0.88
             : spec.textSize == "large" ? 1.14 : 1
     }
-    }
 
     /// 锁屏卡背景淡染不透明度档（tinted =
     /// 现行 0.5、plain 无染、deep 深染）。
