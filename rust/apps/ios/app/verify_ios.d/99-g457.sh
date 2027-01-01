@@ -74,18 +74,11 @@ checks = [
     and "revealPendingByKey" in cf
     and "revealPendingByKey" in ui
     and "performRevealCaret" in cf
-    and "act=hold" in cf
-    and "act=trailing" in cf
-    and "act=extend" in cf
-    and "revealFlightByKey" in cf
-    and "predictedFrom(" in cf
-    and "flight.predicted" in cf
-    # 飞行模型：覆盖抑制/同向延伸/反向尾随
-    and flight_act(1000, 1000, 200) == "hold"
-    and flight_act(1000, 1033, 200) == "extend"
-    and flight_act(1000, 967, 200) == "trailing"
-    and flight_act(1000, 1005, 200) == "trailing"
-    and flight_act(1000, 967, -200) == "extend",
+    # 309 改判：飞行裁决整删，合并裁决后
+    # 锚行注册单点、幂等拍同样注册
+    and "scrollToAnchor(" in cf
+    and "revealFlightByKey" not in cf
+    and "act=hold" not in cf,
     # ②单账：一次写定=want；旧三层超账
     inset_once(34, 407) == 407
     and old_three_layer(34, 407, 336, 33) > 407
@@ -113,7 +106,8 @@ checks = [
     and "settlePendingByKey" not in cf
     and "settlePendingByKey" not in ui
     and "func settleRevealCaret" in cf
-    and cf.count("setContentOffset(") == 1
+    and cf.count("scrollToAnchor(") == 2
+    and "setContentOffset(" not in cf
     and "scrollRectToVisible(" not in cf,
     # ④守卫两路（改判血统 2026-12-31 整替：
     # 心跳整删，揭示只认系统事件回调）：手动
@@ -128,13 +122,13 @@ checks = [
     and "if reason == .keyboard," not in cf
     and "reason=userScrolled" in cf
     and "trig=" in cf
-    # 手动拖拽清飞行账
-    and "revealFlightByKey[surface] = nil" in hz,
+    # 手动拖拽只记守卫戳（309 飞行账整删）
+    and "revealFlightByKey" not in hz
+    and "userScrollAt" in hz,
     # Diag 决策行分账在位（L1 src）
     all(x in cf for x in (
         "EDIT caret reveal coalesce",
-        "EDIT caret reveal flight",
-        "EDIT caret reveal scroll",
+        "EDIT caret reveal anchor",
         "src=editor-caret")),
 ]
 bad = [i for i, c in enumerate(checks) if not c]

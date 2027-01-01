@@ -60,7 +60,10 @@ def audit(t):
     if ".ignoresSafeArea(.keyboard" not in ev:
         bad.append("a-measure-fullscreen")
     cf = t.get("MomentEditorCaretFollow.swift", "")
-    if "setContentOffset" not in cf \
+    # 309 改判：揭示执行认锚行，直写
+    # offset 回潮即红
+    if "scrollToAnchor(" not in cf \
+            or "setContentOffset" in cf \
             or "editorRevealMargins" not in cf:
         bad.append("a-reveal-system")
     if "func revealCaret" not in cf:
@@ -172,7 +175,7 @@ muts = [
      "+ duoChrome.kbCapsuleGap)",
      "+ duoChrome.kbCapsuleGone)"),
     ("MomentEditorCaretFollow.swift",
-     "setContentOffset", "scrollTo"),
+     "scrollToAnchor(", "setContentOffset("),
     ("MomentEditorModelMdEnter.swift",
      'return line.hasPrefix("> ")',
      'return line.hasPrefix(">")'),

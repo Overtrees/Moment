@@ -12,7 +12,7 @@
 # （pred 与实测恒差约 130 仍 hold 抑制
 # 约 3s）。行为模型模拟双形态带账与旧
 # 双账负对照，源码锚+变异负对照。
-echo "[472] 揭示声明单账+预言直写+飞行过冲（负对照：命令式inset/scrollRect/hold陈旧预言即红）"
+echo "[472] 揭示声明单账+锚行执行（309改判：命令式inset/scrollRect/直写offset回潮即红）"
 ord472=$(python3 - <<'PYEOF'
 def code(p):
     return "\n".join(
@@ -87,19 +87,28 @@ def lands():
         return False
     return True
 
-def flight_overshoot(actual, pred, dir_):
-    return (actual - pred) * dir_ > 0.5
+def anchor_frac(pred, row_top, row_h, bounds_h):
+    return (pred - row_top) / (row_h - bounds_h)
+
+def anchor_offset(frac, row_top, row_h, bounds_h):
+    return row_top + frac * (row_h - bounds_h)
 
 checks = [
     lands(),
-    # 飞行过冲清账模型：实测越过预言即
-    # 失效重裁；途中未达/反向不误清
-    flight_overshoot(1130, 1000, 200)
-    and flight_overshoot(870, 1000, -200)
-    and not flight_overshoot(990, 1000, 200)
-    and not flight_overshoot(1010, 1000, -200)
-    and "act=overshoot" in cf
-    and "lastOffset" in cf,
+    # 锚分数反解模型（309 改判，308 真机
+    # 拍：pred16297 rowTop≈10124 rowH6617
+    # bounds852）：反解分数回代落点逐值，
+    # 行高 +33 增长同分数 offset 同步约
+    # +35（frac>1 放大 2pt）自然上推、
+    # 不崩落整高
+    abs(anchor_offset(
+        anchor_frac(16297, 10124, 6617, 852),
+        10124, 6617, 852) - 16297) < 0.5
+    and abs(anchor_offset(
+        anchor_frac(16297, 10124, 6617, 852),
+        10124, 6650, 852) - 16332) < 1
+    and "caret reveal anchor" in cf
+    and "scrollToAnchor(" in cf,
     # 声明单账：差额单源+四面同挂+
     # scrollContent 双边，命令式 inset
     # 写与旧账面状态零残留
@@ -128,13 +137,15 @@ checks = [
     and "contentInset.bottom +=" not in cf
     and "applyRevealInset" not in cf
     and "revealInsetByKey" not in ui,
-    # 执行单点：预言落点直写恰一处，
-    # scrollRect 执行零残留，scroll 决
-    # 策行带 from/pred 分责
-    cf.count("setContentOffset(") == 1
+    # 执行单点（309 改判）：锚行执行两
+    # 形（动画/直达）同单点，直写 offset
+    # 与 scrollRect 执行零残留，anchor
+    # 决策行带 from/pred/frac 分责
+    cf.count("scrollToAnchor(") == 2
+    and "setContentOffset(" not in cf
     and "scrollRectToVisible(" not in cf
-    and "EDIT caret reveal scroll" in cf
-    and "pred=" in cf,
+    and "EDIT caret reveal anchor" in cf
+    and "pred=" in cf and "frac=" in cf,
     # offsetjump 分叉字段：adj/contentH
     # 增量+原始 inset/安全区一行分责
     all(x in cf for x in (
@@ -147,7 +158,8 @@ checks = [
 def audit(c, v):
     return ("contentMargins(.top" in c
             and "contentInset.top +=" not in c
-            and c.count("setContentOffset(") == 1
+            and c.count("scrollToAnchor(") == 2
+            and "setContentOffset(" not in c
             and "scrollRectToVisible(" not in c
             and v.count("editorRevealMargins(")
             == len(["single", "col0",
@@ -157,8 +169,8 @@ checks.append(audit(cf, vc)
         "contentMargins(.top",
         "contentInset.top += 1 //"), vc)
     and not audit(cf.replace(
-        "setContentOffset(",
-        "scrollRectToVisible("), vc)
+        "scrollToAnchor(",
+        "setContentOffset("), vc)
     and not audit(cf, vc.replace(
         "editorRevealMargins(",
         "editorRevealGone(", 1)))

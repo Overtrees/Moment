@@ -37,7 +37,8 @@ def audit(cp, cf):
     if "revealMarginTop" not in rev \
             or "revealMarginBottom" not in rev \
             or "belowNeed" not in rev \
-            or "sv.setContentOffset(" not in rev:
+            or "scrollToAnchor(" not in rev \
+            or "sv.setContentOffset(" in rev:
         bad.append("reveal-band-moved")
     return bad
 cp = code("MomentEditorCompose.swift")
