@@ -372,20 +372,34 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     // 高（上限 1.625×字号，旧自研高同值）：
     // x/宽/行归属全认 super 同一矩形，折行亲
     // 和时 super 的 x/y 同属次行，钳高结构性
-    // 不可能再拼出跨行光标；底锚使 caret 底
-    // 与跟随目标 caretBottom 逐值不变。
+    // 不可能再拼出跨行光标；纵位字形中心锚
+    // （308 改判，见函数内注）。
     override func caretRect(
         for position: UITextPosition) -> CGRect {
         var r = super.caretRect(for: position)
         // 258 纯化：字号只认 typing/font 单源，
         // 不读 textStorage 属性（组字快速连续调
         // 用时属性读触布局、caret 帧可滞后）。
-        let fs = (typingAttributes[.font] as? UIFont)?
-            .pointSize ?? font?.pointSize ?? 16
+        let font = (typingAttributes[.font] as? UIFont)
+            ?? self.font ?? Marks.dynFont(size: 16)
+        let fs = font.pointSize
         let cap = fs * 1.625
+        let nativeMaxY = r.maxY
         if r.height > cap {
-            r.origin.y = r.maxY - cap
             r.size.height = cap
+        }
+        // 308 真机（引用面光标靠下探出面底）：
+        // 原生 caret 认 typographic 账（含段后
+        // 距 padV），旧底锚把段后距全量转成下
+        // 移。整替字形中心锚（与段首行中心同
+        // 式单源，glyphCenterY 在 CaretFollow）；
+        // x/宽/行归属仍认 super，片段不可达回
+        // 落底锚。
+        if let center = glyphCenterY(
+            for: position, near: r.midY, font: font) {
+            r.origin.y = center - r.height / 2
+        } else {
+            r.origin.y = nativeMaxY - r.height
         }
         return r
     }

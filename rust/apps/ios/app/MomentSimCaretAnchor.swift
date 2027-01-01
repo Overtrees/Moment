@@ -13,6 +13,155 @@ extension AuditMdRunner {
     /// 线X 光标锚审计景：forge 行列映射/空项退出
     /// 意图/意图代次防误清/caret 贴行，逐项 PASS。
     func planCaretAnchor() {
+        step(0.3) {
+            // 308 census：全样式 caret 居中逐格
+            // 实测 + 面高对称；负对照底锚必拒。
+            func blk(_ type: String, _ text: String,
+                     attrs: [String: Any]? = nil)
+                -> BlockState {
+                var node: [String: Any] = [
+                    "id": "census-\(type)",
+                    "type": type,
+                    "children": [["text": text]]]
+                if let attrs { node["attrs"] = attrs }
+                return BlockState(node: node)
+            }
+            func censusCaret(_ name: String,
+                             _ block: BlockState,
+                             _ text: String) {
+                let tv = EditorTextView()
+                tv.frame = CGRect(x: 0, y: 0,
+                                  width: 350, height: 220)
+                let font = RunStyle.editFont(block)
+                let style = RunStyle.paragraphStyle(
+                    for: block, isFirst: false,
+                    hasPrev: true)
+                tv.attributedText =
+                    NSMutableAttributedString(
+                        string: text,
+                        attributes: [
+                            .font: font,
+                            .paragraphStyle: style])
+                tv.typingAttributes = [
+                    .font: font, .paragraphStyle: style]
+                tv.layoutIfNeeded()
+                guard let pos = tv.position(
+                    from: tv.beginningOfDocument,
+                    offset: (text as NSString).length)
+                else {
+                    self.log("caret-anchor census-"
+                        + "\(name) FAIL no-pos")
+                    return
+                }
+                let caret = tv.caretRect(for: pos)
+                var gc: CGFloat?
+                if let lm = tv.textLayoutManager,
+                   let loc = lm.location(
+                       lm.documentRange.location,
+                       offsetBy: max(0, (text as NSString)
+                           .length - 1)),
+                   let frag = lm
+                       .textLayoutFragment(for: loc),
+                   let line = frag
+                       .textLineFragments.first {
+                    gc = frag.layoutFragmentFrame
+                        .origin.y
+                        + tv.textContainerInset.top
+                        + line.typographicBounds.origin.y
+                        + line.glyphOrigin.y
+                        - (font.ascender
+                           + font.descender) / 2
+                }
+                guard let gc else {
+                    self.log("caret-anchor census-"
+                        + "\(name) FAIL no-frag")
+                    return
+                }
+                let ok = abs(caret.midY - gc) <= 1.5
+                    && abs(caret.midY + T.mdFacePadV
+                           - gc) > 1.5
+                self.log("caret-anchor census-\(name) "
+                    + "\(ok ? "PASS" : "FAIL") "
+                    + "caretMid=\(Int(caret.midY * 10)) "
+                    + "glyphMid=\(Int(gc * 10)) "
+                    + "h=\(Int(caret.height * 10))")
+            }
+            for (name, type, text) in [
+                ("paragraph", "paragraph", "正文行"),
+                ("quote", "quote", "引用行"),
+                ("callout", "callout", "提示行"),
+                ("todo", "todo", "待办行"),
+                ("list", "list-item", "列表行"),
+                ("code", "codeBlock", "code line"),
+                ("md-quote", "paragraph", "> 引用源行"),
+                ("md-callout", "paragraph",
+                 "> [!WARNING] 警告源行"),
+                ("md-code", "paragraph", "```swift"),
+                ("empty", "paragraph", ""),
+            ] {
+                censusCaret(name, blk(type, text), text)
+            }
+            for lv in 1...4 {
+                censusCaret("heading\(lv)",
+                    blk("heading", "标题行",
+                        attrs: ["level": lv]), "标题行")
+            }
+            // 面高对称：空内文 callout/quote 框
+            // 高恒 padV×2(+标题带)，尾随空段不
+            // 增高（308 警告 callout 下距虚胖）。
+            let blank = NSAttributedString(
+                string: " ",
+                attributes: [.font: Marks
+                    .dynFont(size: 14)])
+            let real = NSAttributedString(
+                string: "内文一行",
+                attributes: [.font: Marks
+                    .dynFont(size: 14)])
+            let trail = NSMutableAttributedString(
+                attributedString: real)
+            trail.append(NSAttributedString(
+                string: "\n ",
+                attributes: [.font: Marks
+                    .dynFont(size: 14)]))
+            let cBlank = SingleHostFace.callout(
+                style: "warning", title: "警告标题",
+                inner: blank, textWidth: 320,
+                dark: false)
+            let cReal = SingleHostFace.callout(
+                style: "warning", title: "警告标题",
+                inner: real, textWidth: 320,
+                dark: false)
+            let cTrail = SingleHostFace.callout(
+                style: "warning", title: "警告标题",
+                inner: trail, textWidth: 320,
+                dark: false)
+            let qBlank = SingleHostFace.quote(
+                inner: blank, depth: 0,
+                textWidth: 320, dark: false)
+            let headH = max(
+                T.mdFaceCalloutChip,
+                ceil(Marks.dynFont(
+                    size: T.mdFaceCalloutTitleSize,
+                    weight: .bold).lineHeight))
+            let okB = abs(cBlank.size.height
+                    - (T.mdFacePadV * 2 + headH)) <= 1
+                && cReal.size.height
+                    > cBlank.size.height + 10
+            self.log("caret-anchor face-callout-blank "
+                + "\(okB ? "PASS" : "FAIL") "
+                + "blankH=\(Int(cBlank.size.height * 10)) "
+                + "realH=\(Int(cReal.size.height * 10))")
+            let okT = abs(cTrail.size.height
+                - cReal.size.height) <= 1
+            self.log("caret-anchor face-trail-blank "
+                + "\(okT ? "PASS" : "FAIL") "
+                + "trailH=\(Int(cTrail.size.height * 10))")
+            let okQ = abs(qBlank.size.height
+                - T.mdFaceQuotePadV * 2) <= 1
+            self.log("caret-anchor face-quote-blank "
+                + "\(okQ ? "PASS" : "FAIL") "
+                + "qH=\(Int(qBlank.size.height * 10))")
+        }
         step(0.9) {
             self.ed.wantsInitialFocus = false
             let h = self.para("ca-head", "# abc")
