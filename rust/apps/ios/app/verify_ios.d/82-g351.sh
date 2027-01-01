@@ -19,7 +19,7 @@ perm = code("MomentPermissions.swift")
 permv = code("MomentPermissionsView.swift")
 bridge = code("MomentBridgeSettings.swift")
 extux = code("MomentBridgeExtUX.swift") + code("MomentBridgeScopeEditor.swift")  # SZ216 拆分合读
-icons = code("MomentIcons.swift")
+icons = code("MomentIcons.swift") + code("MomentPermIcons.swift")  # SZ216拆分合读
 root = code("MomentSettings.swift")
 packs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
@@ -71,29 +71,32 @@ checks = {
   # 回潮格内即红（详细说明只在调整面）。
   # D 方案改判（54fe893f+21:04）：格高56、
   # 图标28、除外改名下小字（徽章退场）、
-  # 状态只认圆勾不加状态词。
+  # 状态只认圆勾不加状态词。309 校准再
+  # 改判：格高48、图标/圆勾统一18同水
+  # 平线、除外小字与键随扩展去描述退役
+  # 零残留。
   "grid_2x2":
       all(f"permCell(.{g}" in grid
           for g in ("eye", "pencil",
                     "wrench", "cursor"))
       and "spacing: 10" in grid
       and "pair_cap_" not in grid
-      and "minHeight: 56" in cell
-      and "size: 28" in cell
-      and "bridge.exclusion_locked" in cell
-      and "bridge.exclusion_confirm" in cell
+      and "minHeight: 48" in cell
+      and "size: 18" in cell
+      and "bridge.exclusion_locked" not in cell
+      and "bridge.exclusion_confirm" not in cell
       and "PermExclusionBadge(" not in cell
       and "size: f16, weight: .bold" in cell
       and ".lineLimit(1)" in cell
       and "PermGrantCheck(granted: granted)" in cell
-      and grid.count(".lock") >= 2
-      and ".shield" in grid
+      and ".lock" not in cell
+      and ".shield" not in cell
       and "accessibilityLabel(" in cell
       and "plugin_scope_granted" in cell
       and "plugin_scope_not_granted" in cell
       and "glassCard" not in cell
       and "T.capsuleTintOpacity / 2" in cell
-      and "Radius.concentric(" in cell
+      and "cornerRadius: Radius.panel" in cell
       and ".padding(.horizontal, 12)" in cell
       and "struct PermGrantCheck" in icons
       and "T.success" in icons

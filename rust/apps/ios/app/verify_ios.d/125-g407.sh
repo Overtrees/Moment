@@ -35,7 +35,12 @@ def audit(t):
         bad.append("proposal-sanitize")
     if "foldNeeded" in rs or "frozenH" in rs:
         bad.append("fold-ledger-back")
-    if "via=system-sizeThatFits" not in rs:
+    # 310 诊断瘦身改判：compose measure
+    # 决策行删，系统量测认行为锚（失效固
+    # 有尺寸+光标行底发布），诊断串回潮红。
+    if "invalidateIntrinsicContentSize()" not in rs \
+            or "noteCaretWinBottom(tv)" not in rs \
+            or "via=system-sizeThatFits" in rs:
         bad.append("system-measure-missing")
     for f in ("MomentEditorRunView.swift",
               "MomentEditorText.swift"):
@@ -69,8 +74,8 @@ muts = [
     ("MomentEditorTextView.swift",
      "UIView.noIntrinsicMetric", "0"),
     ("MomentEditorRunSig.swift",
-     "via=system-sizeThatFits",
-     "via=foldNeeded"),
+     "invalidateIntrinsicContentSize()",
+     "foldNeeded()"),
     ("MomentEditorRunView.swift",
      "RunLayoutSig.proposalWidth",
      "RunLayoutSig.make"),

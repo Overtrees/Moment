@@ -118,7 +118,7 @@ enum DiagCoverage {
                     "MomentSimNext.swift",
                     "MomentSimExistingBlock.swift",
                     "MomentSimCaretEnter.swift",
-                    "MomentSimCaretAnchor.swift", "MomentSimComposeReal.swift",
+                    "MomentSimCaretAnchor.swift", "MomentSimCaretAnchorMeasure.swift", "MomentSimComposeReal.swift",
                     "MomentSimKbAvoid.swift",
                     "MomentSimKbEmptyTail.swift",
                     "MomentSimKbSlashInsert.swift",
@@ -933,7 +933,7 @@ enum DiagCoverage {
             mcp: "diag:VIDEO; surface:editor.blockRow", srcExempt: ["ATTACH import cancel|用户取消动作结果行，非守卫裁决"]),
         DiagCoverageEntry(
             module: "designdata",
-            files: ["MomentIcons.swift", "MomentIconPack.swift", "MomentThemeLayout.swift", "MomentThemeLayoutDetail.swift",
+            files: ["MomentIcons.swift", "MomentPermIcons.swift", "MomentIconPack.swift", "MomentThemeLayout.swift", "MomentThemeLayoutDetail.swift",
                     "MomentTokens.swift",
                     "MomentGlass.swift"],
             surfaces: [], probes: [],

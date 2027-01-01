@@ -9927,7 +9927,7 @@ if not _langs \
 _cap = _home[_home.find("paired ? card("):]
 for pat in (r"padding:[0-9]+px [0-9]+px",
             r"margin-bottom:[0-9]+px",
-            r"gap:[0-9]+px", r"padding:[0-9]+px;",
+            r"gap:[0-9]+px", r"padding:[0-9]+px [0-9]+px;",  # 309校准格内距15/12双值
             r"font-weight:700", r"font-size:[0-9]+px",
             r"min-height:[0-9]+px",
             r"white-space:nowrap"):
@@ -10714,7 +10714,7 @@ echo "§162 扩展图标枢纽重设计（2026-12-27：扩展入口与插件拼�
 python3 - <<'PYEOF162'
 import sys
 from pathlib import Path
-icons = Path("rust/apps/ios/app/MomentIcons.swift").read_text(encoding="utf-8")
+icons = Path("rust/apps/ios/app/MomentIcons.swift").read_text(encoding="utf-8") + Path("rust/apps/ios/app/MomentPermIcons.swift").read_text(encoding="utf-8")  # SZ216拆分合读
 settings = Path("rust/apps/ios/app/MomentSettings.swift").read_text(encoding="utf-8")
 web_icons = Path("rust/apps/web/src/icons.rs").read_text(encoding="utf-8")
 web_settings = Path("rust/apps/web/src/settings.rs").read_text(encoding="utf-8")

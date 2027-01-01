@@ -12,7 +12,7 @@ def strip(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 b = strip("MomentBridgeSettings.swift") + strip("MomentBridgeExtUX.swift") + strip("MomentBridgeAdvanced.swift")
-icons = open("MomentIcons.swift").read()
+icons = open("MomentIcons.swift").read() + open("MomentPermIcons.swift").read()  # SZ216拆分合读
 langs = {p.split("/")[-1][:-5]: json.load(open(p))
          for p in glob.glob("../../web/lang/*.json")}
 # 272 批 H 线：已配对/未配对胶囊随合并页退役

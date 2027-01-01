@@ -34,10 +34,10 @@ checks = {
   "lock_safe_unknown_gray":
       "T.iconSafe" in code("MomentNoteLock.swift")
       and "default: return T.textSecondary"
-          in code("MomentIcons.swift"),
+          in (code("MomentIcons.swift") + code("MomentPermIcons.swift")),
   # glyph 行认调用方色（死参数收口）。
   "glyph_override":
-      "colorOverride" in code("MomentIcons.swift")
+      "colorOverride" in (code("MomentIcons.swift") + code("MomentPermIcons.swift"))
       and "colorOverride: iconColor"
           in code("MomentSettingsAdvanced.swift"),
   # 同卡去撞锚点：扩展插件紫/后台靛/诊断青

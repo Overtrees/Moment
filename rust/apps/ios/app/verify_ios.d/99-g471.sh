@@ -16,7 +16,9 @@ def judge(compose, runsig, coord, runview, text):
           and "worstCaseLines" not in compose + runsig,
       "zero_frozen": "frozenH" not in compose + runsig + coord + runview + text
           and "foldPending" not in compose + runsig + runview,
-      "flush_system_measure": "via=system-sizeThatFits" in runsig
+      # 310 诊断瘦身改判：compose measure
+      # 决策行删，认行为锚+诊断串零残留。
+      "flush_system_measure": "via=system-sizeThatFits" not in runsig
           and "invalidateIntrinsicContentSize()" in runsig
           and "noteCaretWinBottom(tv)" in runsig,
       "system_size_faces": "tv.sizeThatFits(CGSize(" in runview
@@ -32,7 +34,7 @@ bad = [k for k, v in base.items() if not v]
 mutants = [
     judge(compose + "\nvar frozenH = 0", runsig, coord, runview, text),
     judge(compose, runsig + "\nfoldNeededDelta(", coord, runview, text),
-    judge(compose, runsig.replace("via=system-sizeThatFits", "via=anchor"),
+    judge(compose, runsig.replace("invalidateIntrinsicContentSize()", "anchor()"),
           coord, runview, text),
     judge(compose, runsig, coord,
           runview.replace("tv.sizeThatFits(CGSize(", "frozenSize("), text),
