@@ -1,7 +1,13 @@
 // ── 组字系统行为整替（2026-12-31 用户放行）──
-// 选区恒认系统单写者：marked 期与提交拍均零
-// 自研选区回写（旧末位校正/增长拍校正/提交真
-// 往返三写者整删）；组字高恒认系统 sizeThat-
+// 选区认系统单写者，唯一例外为 IME 意图末位
+// 对齐单点（cc10 形态恢复：301 横屏+316 真机
+// 横屏组字 intent 滞后 markedLen 1–2 字、光标
+// 不在文末，竖屏 intent 恒等；313 竖屏正常误
+// 杀横屏格后整回退，横屏格证据现齐。意图抵末
+// 而实际区间/滞后、或折叠意图滞后 1–2 签名才
+// 同拍折叠至末；意图区间/远离末位零写入不抢
+// 主动选区。增长拍/提交往返写者维持整删）；
+// 组字高恒认系统 sizeThat-
 // Fits 逐拍自然增高、超长自动换行认系统
 // TextKit 折行（旧冻结高/折行账整删）；揭示只
 // 认系统事件回调（旧组字心跳整删）。本文件只
@@ -90,6 +96,81 @@ private func stripClampStyle(
             "EDIT compose clamp-strip "
             + "via=\(phase) src=editor-run")
     }
+
+    /// IME 意图末位对齐单点（写者点=marked
+    /// 双入口 super 后，四宿主同挂）：intent
+    /// 为 IME 传入 marked 内选区。两触发形：
+    /// ①意图终点抵 marked 末而实际选区非末
+    /// 位折叠（末音节区间/选区滞后，cc10）；
+    /// ②折叠意图滞后 marked 末 1–2 字且实
+    /// 际折叠（横屏系统意图时序滞后签名，
+    /// 301 intent 229/230、248/250、258/260）。
+    /// 意图区间未抵末/折叠远离末位=主动选区
+    /// 零写入，区间实际选区只认①不抢②；竖
+    /// 屏 intent 恒等且选区在末零触发。横竖
+    /// 同一机制无形态分支。判据纯函数供锁
+    /// 509 行为模型直测。
+    static func markedEndAlignTarget(
+        intentLoc: Int, intentLen: Int,
+        markedStart: Int, markedLen: Int,
+        selLoc: Int, selLen: Int) -> Int? {
+        let end = markedStart + markedLen
+        guard markedLen > 0,
+              intentLoc >= 0, intentLen >= 0,
+              selLen >= 0, selLoc >= markedStart,
+              selLoc + selLen <= end,
+              !(selLen == 0 && selLoc == end)
+        else { return nil }
+        let intentEnd = intentLoc + intentLen
+        let intentAtEnd = intentEnd == markedLen
+        let intentLag = intentLen == 0
+            && selLen == 0
+            && (1...2).contains(markedLen - intentLoc)
+        guard intentAtEnd || intentLag
+        else { return nil }
+        return end
+    }
+
+    func alignMarkedCaretToIntent(
+        intent: NSRange, markedLen: Int,
+        src: String) {
+        guard let mr = markedTextRange else {
+            return
+        }
+        let mStart = offset(
+            from: beginningOfDocument, to: mr.start)
+        let mLen = offset(from: mr.start, to: mr.end)
+        let sel = selectedTextRange.map {
+            (offset(from: beginningOfDocument,
+                    to: $0.start),
+             offset(from: $0.start, to: $0.end))
+        } ?? (-1, -1)
+        guard let target = Self.markedEndAlignTarget(
+            intentLoc: intent.location,
+            intentLen: intent.length,
+            markedStart: mStart, markedLen: mLen,
+            selLoc: sel.0, selLen: sel.1),
+              let pos = position(
+                from: beginningOfDocument,
+                offset: target),
+              let range = textRange(
+                from: pos, to: pos)
+        else { return }
+        selectedTextRange = range
+        let lag = mLen - intent.location
+            - intent.length
+        DiagLog.shared.logOnce(
+            "caret-marked-align-\(src)-\(mLen / 10)"
+                + "-\(lag)-\(sel.1)",
+            .info,
+            "EDIT caret marked-align "
+            + "intent=\(intent.location)"
+            + "+\(intent.length) "
+            + "intentLag=\(lag) "
+            + "marked=\(mStart)+\(mLen) "
+            + "selWas=\(sel.0)+\(sel.1) "
+            + "src=\(src)")
+    }
 }
 
 /// 单行字段统一承载（卡内/链接/查找/原子
@@ -114,7 +195,7 @@ struct ComposeTextField: UIViewRepresentable {
         Coordinator(parent: self)
     }
     func makeUIView(context: Context) -> UITextField {
-        let f = UITextField()
+        let f = ComposeFieldView()
         f.delegate = context.coordinator
         f.addTarget(context.coordinator,
                     action: #selector(
@@ -227,7 +308,7 @@ struct ComposeTextEditor: UIViewRepresentable {
         Coordinator(parent: self)
     }
     func makeUIView(context: Context) -> UITextView {
-        let tv = UITextView()
+        let tv = ComposeDraftView()
         tv.delegate = context.coordinator
         tv.backgroundColor = .clear
         tv.textContainerInset = UIEdgeInsets(
@@ -292,5 +373,53 @@ struct ComposeTextEditor: UIViewRepresentable {
                 parent.text.wrappedValue = tv.text
             }
         }
+    }
+}
+
+/// 单行/多行承载组字宿主：只挂 IME 意图
+/// 末位对齐双入口（四宿主同病同挂），其余
+/// 全认系统。
+final class ComposeFieldView: UITextField {
+    override func setMarkedText(
+        _ markedText: String?,
+        selectedRange: NSRange) {
+        super.setMarkedText(
+            markedText, selectedRange: selectedRange)
+        alignMarkedCaretToIntent(
+            intent: selectedRange,
+            markedLen: markedText?.utf16.count ?? 0,
+            src: "editor-field")
+    }
+    override func setAttributedMarkedText(
+        _ markedText: NSAttributedString?,
+        selectedRange: NSRange) {
+        super.setAttributedMarkedText(
+            markedText, selectedRange: selectedRange)
+        alignMarkedCaretToIntent(
+            intent: selectedRange,
+            markedLen: markedText?.length ?? 0,
+            src: "editor-field")
+    }
+}
+final class ComposeDraftView: UITextView {
+    override func setMarkedText(
+        _ markedText: String?,
+        selectedRange: NSRange) {
+        super.setMarkedText(
+            markedText, selectedRange: selectedRange)
+        alignMarkedCaretToIntent(
+            intent: selectedRange,
+            markedLen: markedText?.utf16.count ?? 0,
+            src: "editor-draft")
+    }
+    override func setAttributedMarkedText(
+        _ markedText: NSAttributedString?,
+        selectedRange: NSRange) {
+        super.setAttributedMarkedText(
+            markedText, selectedRange: selectedRange)
+        alignMarkedCaretToIntent(
+            intent: selectedRange,
+            markedLen: markedText?.length ?? 0,
+            src: "editor-draft")
     }
 }
