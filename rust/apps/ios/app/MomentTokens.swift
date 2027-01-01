@@ -111,7 +111,7 @@ enum T {
     }
     /// 开关令牌尺寸：系统开关约 63×28pt，
     /// 缩放至宽 52（经典档量级）、高保系统
-    /// 行高 28 不塌行；全族同认此三值。
+    /// 行高 28 不塌行；只认联网卡两开关。
     static let switchWidth: CGFloat = 52
     static let switchHeight: CGFloat = 28
     static var switchScale: CGFloat {

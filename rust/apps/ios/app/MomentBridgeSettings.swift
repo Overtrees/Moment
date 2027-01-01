@@ -181,7 +181,8 @@ struct BridgeSettingsView: View {
             }
             Spacer()
             Toggle("", isOn: isOn)
-                .momentSwitch()
+                .labelsHidden()
+                .tint(T.switchOn)
                 // P-06：空标题 Toggle 以行名作标签。
                 .accessibilityLabel(name)
                 .disabled(disabled)
@@ -251,7 +252,8 @@ struct BridgeSettingsView: View {
                 Toggle("", isOn: Binding(
                     get: { bridge.enabled },
                     set: { bridge.setEnabled($0) }))
-                    .momentSwitch()
+                    .labelsHidden()
+                    .tint(T.switchOn)
                     .accessibilityLabel(
                         Lang.t("bridge.enable"))
             }

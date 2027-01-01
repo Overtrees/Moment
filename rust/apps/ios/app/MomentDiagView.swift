@@ -201,7 +201,8 @@ struct DiagView: View {
                                        // 型下页内结构变更的
                                        // 本地刷新点）。
                                        refreshSnap() }))
-                                .momentSwitch()
+                                .labelsHidden()
+                                .tint(T.switchOn)
                                 // P-06：空标题 Toggle 补
                                 // 无障碍标签（行题自洽）。
                                 .accessibilityLabel(
@@ -262,7 +263,8 @@ struct DiagView: View {
                                        DiagLog.shared
                                            .setTraceEnabled($0)
                                        refreshSnap() }))
-                                .momentSwitch()
+                                .labelsHidden()
+                                .tint(T.switchOn)
                                 .accessibilityLabel(
                                     Lang.t("diag.trace"))
                         }

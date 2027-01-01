@@ -429,7 +429,8 @@ struct BridgeStatusView: View {
             }
             Spacer()
             Toggle("", isOn: isOn)
-                .momentSwitch()
+                .labelsHidden()
+                .tint(T.switchOn)
                 .accessibilityLabel(title)
         }
         .padding(.horizontal, 16)

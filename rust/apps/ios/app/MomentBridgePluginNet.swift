@@ -885,7 +885,7 @@ struct BridgePluginNetSection: View {
                                       grants.entries),
                                   policy: grants.policy)
                         }))
-                        .momentSwitch()
+                        .momentNetSwitch()
                         .accessibilityIdentifier(
                             BridgePluginNet.grantSurface)
                         .accessibilityLabel(Lang.t(
@@ -954,7 +954,7 @@ struct BridgePluginNetSection: View {
                                     checked: checked,
                                     policy: grants.policy)
                             }))
-                            .momentSwitch()
+                            .momentNetSwitch()
                             .disabled(!grants.net)
                             .accessibilityIdentifier(
                                 BridgePluginNet

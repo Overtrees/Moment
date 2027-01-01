@@ -3,16 +3,26 @@
 // 主钮浅蓝/高级收一卡）。
 import SwiftUI
 
-/// 全族开关令牌单源（详情/列表/设置/诊断/
-/// 配置表单全部 Toggle 同认）：系统 Toggle
-/// 本体渲染不变，只认缩放定宽——iOS 上
-/// controlSize 只作用于按钮、对 Toggle 不
-/// 生效（314 regular 与 315 small 真机照片
-/// 同宽约 63pt 实证，2027-01-01），故以
-/// scaleEffect 把系统开关缩到令牌宽、高认
-/// 系统行高不塌行，右缘不再贴边放大。
+/// 详情族开关令牌单源：与插件列表启用开关
+/// 同认系统 small 档+固有宽不拉伸；启用/
+/// 配置/高级卡命令/AI/触发同认，用户真机
+/// 判正常不缩放（2027-01-01 20:29 裁定：
+/// 就联网卡两开关有问题）。
 extension View {
     func momentSwitch() -> some View {
+        labelsHidden()
+            .controlSize(.small)
+            .fixedSize(horizontal: true,
+                       vertical: false)
+            .tint(T.switchOn)
+    }
+    /// 联网卡两开关专用缩放：高级卡折叠组内
+    /// 两开关上下叠排显放大（314/315 真机照
+    /// 片 60.7×28pt），iOS controlSize 对
+    /// Toggle 不生效，故系统本体不变、缩放定
+    /// 宽 52pt、高保 28 不塌行。只认联网卡，
+    /// 非点名面不得借用（锁 504）。
+    func momentNetSwitch() -> some View {
         labelsHidden()
             .tint(T.switchOn)
             .scaleEffect(T.switchScale)

@@ -4,15 +4,15 @@
 # 右缘）。初判 small 档被 315 真机证伪：
 # iOS controlSize 只作用于按钮、对 Toggle
 # 不生效（314 regular/315 small 同宽约
-# 63pt）。行为：令牌认缩放定宽（系统本体
-# 不变），详情/列表/设置/诊断/配置全族
-# 18 开关同认一令牌。页眉遮罩认
+# 63pt）。用户 20:29 裁定就联网卡两开关
+# 有问题：缩放只认联网卡（momentNetSwitch
+# 定宽 52），其余面恢复原样不缩放。页眉遮罩认
 # 线性渐隐设计（用户 2027-01-01 17:14 裁
 # 定：页面透出与设置页等页一致，不要实
 # 心平台），详情/子页同认原形。
-# 负对照：controlSize 回潮/任一开关自写
-# labelsHidden+tint/实心平台回潮即红。
-echo "[504] 全族开关缩放令牌+页眉线性渐隐（负对照：controlSize/自写开关/实心平台回潮即红）"
+# 负对照：非联网面借缩放/联网面回 small/
+# 实心平台回潮即红。
+echo "[504] 联网卡开关缩放+其余面不缩放+页眉线性渐隐（负对照：缩放扩围/联网回small/实心平台回潮即红）"
 ord504=$(python3 - <<'PYEOF'
 def read(p):
     try: return open(p).read()
@@ -28,8 +28,10 @@ plist = read("MomentBridgePluginSettings.swift")
 tokens = read("MomentTokens.swift")
 import glob
 family = {f: read(f) for f in glob.glob("*.swift")}
-token = detail.split("func momentSwitch()")[1] \
-    .split("}")[0]
+token = detail.split("func momentSwitch()")[1]\
+    .split("func momentNetSwitch()")[0]
+net_token = detail.split(
+    "func momentNetSwitch()")[1].split("}")[0]
 def opacity_at(y, height):
     return 0.94 * (1 - y / height)
 cases = {
@@ -43,22 +45,24 @@ cases = {
 }
 checks = {
   **cases,
-  "token_scale_frame":
-      ".scaleEffect(T.switchScale)" in token
-      and "width: T.switchWidth" in token
-      and "height: T.switchHeight" in token
-      and ".controlSize" not in token
+  # 联网专用令牌认缩放定宽，通用令牌不缩放
+  "net_token_scale_frame":
+      ".scaleEffect(T.switchScale)" in net_token
+      and "width: T.switchWidth" in net_token
+      and "height: T.switchHeight" in net_token
+      and ".scaleEffect" not in token
+      and ".controlSize(.small)" in token
       and "switchWidth" in tokens
       and "switchScale" in tokens,
-  # 全族：每 Toggle 落点同认令牌、无自写
-  "family_all_token":
-      sum(v.count(".momentSwitch()")
-          for v in family.values()) >= 18
-      and ".controlSize(.small)" not in plist,
+  # 缩放不扩围：仅联网文件两处借用
+  "scale_net_only":
+      sum(v.count(".momentNetSwitch()")
+          for v in family.values()) == 2
+      and net.count(".momentNetSwitch()") == 2
+      and ".momentSwitch()" not in net,
   # 高级卡+启用+配置全开关同认一令牌
   "all_detail_switches_token":
-      net.count(".momentSwitch()") == 2
-      and form.count(".momentSwitch()") == 1
+      form.count(".momentSwitch()") == 1
       and ai.count(".momentSwitch()") == 1
       and trig.count(".momentSwitch()") == 1
       and cmd.count(".momentSwitch()") == 1
@@ -78,9 +82,13 @@ checks = {
       and "location: 0.66" not in settings,
 }
 mutants = [
-  ".scaleEffect(T.switchScale)" in token.replace(
+  ".scaleEffect(T.switchScale)" in net_token.replace(
       ".scaleEffect(T.switchScale)",
       ".controlSize(.small)"),
+  sum(v.count(".momentNetSwitch()")
+      for v in family.values()) == 2
+      and ".momentNetSwitch()" in (
+          ai + ".momentNetSwitch()"),
   "chromeFadeScrim" not in (
       detail + "chromeFadeScrim"),
   opacity_at(52, 88) >= 0.9,
@@ -93,5 +101,5 @@ bad = [k for k, v in checks.items() if not v]
 print(",".join(bad) if bad or not neg_ok else "")
 PYEOF
 )
-[ -z "$ord504" ] && ok "CC504 全族开关缩放令牌+线性渐隐在位" \
+[ -z "$ord504" ] && ok "CC504 联网卡开关缩放+其余面不缩放+线性渐隐在位" \
   || bad "CC504 缺项：$ord504"
