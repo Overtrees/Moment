@@ -32,7 +32,7 @@ def pending_action(s):
 checks = {
   "in_place_install": store_action(det),
   "pending_on_dismiss": pending_action(det)
-      and "onDismiss: {\n            ui.pending = nil"
+      and "ui.pending = nil"
           in set_,
   "import_deferred": "ui.deferredDetail = .pending"
       in set_

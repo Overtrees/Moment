@@ -9,6 +9,19 @@ import Foundation
 import SwiftUI
 import UIKit
 
+extension View {
+    /// 悬浮底栏渐隐底衬：滚动内容不从按钮
+    /// 周遭透出叠印（314 真机视频）。
+    func barFadeBackdrop() -> some View {
+        background(LinearGradient(
+            colors: [T.bg.opacity(0),
+                     T.bg.opacity(0.94)],
+            startPoint: .top, endPoint: .bottom)
+            .padding(.top, -18)
+            .allowsHitTesting(false))
+    }
+}
+
 struct ChromeView<Content: View>: View {
     var title: String
     var onBack: () -> Void
@@ -109,6 +122,21 @@ struct ChromeView<Content: View>: View {
     var body: some View {
         ZStack(alignment: .top) {
             content()
+            // 页眉渐隐遮罩单点：滚动内容入悬浮
+            // 页眉区渐隐，返回钮/标题胶囊不与
+            // 内容文字叠印（2027-01-01 314 真机
+            // 视频：插件列表行滚入页眉下双层叠
+            // 印；详情 sheet 已同治、子页漏网）。
+            LinearGradient(
+                colors: [T.bg.opacity(0.94),
+                         T.bg.opacity(0)],
+                startPoint: .top,
+                endPoint: .bottom)
+                .frame(height: duo.chromeTopPad + 64)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity,
+                       alignment: .top)
+                .allowsHitTesting(false)
             if SubpageLayout.headerAlign == .rail {
                 // 竖栏形态（线 AD）：页头钮入右竖
                 // 栏列，与编辑页竖栏同构——返回

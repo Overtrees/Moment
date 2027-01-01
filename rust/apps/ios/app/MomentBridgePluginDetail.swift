@@ -226,6 +226,7 @@ extension BridgePluginSectionView {
                     // 滚动），空 inset 不占位。
                     if detailMode(target) != .installed {
                     detailActions(target, data, part: .bar)
+                        .barFadeBackdrop()
                         .padding(.leading, LandscapeContentEdge
                             .leadingPad(fallback: SubpageTier.sheetPadH))
                         .padding(.trailing, LandscapeContentEdge

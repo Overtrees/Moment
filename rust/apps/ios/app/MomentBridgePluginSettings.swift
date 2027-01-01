@@ -193,9 +193,17 @@ struct BridgePluginSectionView: View {
                 },
                 onCancel: { ui.importing = false })
         }
-        .sheet(item: $ui.detail, onDismiss: {
+        // 认 isPresented 不认 item 身份：详情内
+        // 安装 index→pending 原地换面，item 身
+        // 份变化使系统退场重呈同一 sheet、过
+        // 渡叠影（2027-01-01 314 真机视频）。
+        .sheet(isPresented: Binding(
+            get: { ui.detail != nil },
+            set: { if !$0 { ui.detail = nil } }),
+               onDismiss: {
             ui.pending = nil
-        }) { target in
+        }) {
+            if let target = ui.detail {
             detailSheet(target)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
@@ -205,6 +213,7 @@ struct BridgePluginSectionView: View {
                 // 之前；呈现层满幅延展含键盘圆角
                 // 后角区，内容层不另落底）。
                 .presentationBackground(T.bg)
+            }
         }
         .confirmationDialog(
             Lang.t("bridge.adv_dev_confirm_title"),
