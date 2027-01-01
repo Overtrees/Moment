@@ -326,6 +326,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         super.setMarkedText(markedText, selectedRange: selectedRange)
         stripMarkedClampStyle(markedText,
                                phase: "marked")
+        alignMarkedCaretToIntent(intent: selectedRange, markedLen: markedText?.utf16.count ?? 0, src: "editor-caret")
         runCoordinator?.msMarked += (CFAbsoluteTimeGetCurrent()-t0)*1000
         noteMarkedEnd()
     }
@@ -337,6 +338,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         stripMarkedClampStyle(markedText?.string, phase: "typing")
         super.setAttributedMarkedText(markedText, selectedRange: selectedRange)
         stripMarkedClampStyle(markedText?.string, phase: "marked")
+        alignMarkedCaretToIntent(intent: selectedRange, markedLen: markedText?.length ?? 0, src: "editor-caret")
         noteMarkedEnd()
     }
     private func noteMarkedEnd() {

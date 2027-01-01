@@ -51,6 +51,16 @@ def verdict(text):
         return 2, "no-fold-observed " + detail
     if last[2] != last[4] or last[3] != 0:
         return 1, "sel-not-at-end " + detail
+    # 组字在途文末格（2027-01-01 314 真机
+    # 中/长/超长光标左侧）：marked 长段快照
+    # 选区须折叠抵 marked 末，区间形/滞后形
+    # 均 FAIL；短段不判（意图段内选字合法）。
+    for s in snaps:
+        if s[1] >= 10 and (s[3] != 0
+                           or s[2] != s[0] + s[1]):
+            return 1, ("caret-not-at-marked-end "
+                       f"marked={s[0]}+{s[1]} "
+                       f"sel={s[2]}+{s[3]} " + detail)
     return 0, detail
 
 
@@ -72,7 +82,10 @@ def selftest():
     no_marked = snap(0, 0, 0)
     short = "\n".join(
         [snap(5, 5, 5), snap(0, 2, 2)])
-    cases = [(good, 0), (bad_sel, 1),
+    bad_mid = "\n".join(
+        [snap(10, 10, 10, 100), snap(80, 78, 80, 180),
+         snap(0, 30, 30, 180)])
+    cases = [(good, 0), (bad_sel, 1), (bad_mid, 1),
              (no_marked, 2), (short, 2), ("", 2)]
     for text, want in cases:
         code, why = verdict(text)

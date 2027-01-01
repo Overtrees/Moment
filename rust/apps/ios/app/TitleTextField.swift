@@ -230,6 +230,29 @@ final class TitleField: UITextField {
 
     override var undoManager: UndoManager? { nil }
 
+    // IME 意图末位对齐（314 组字光标左侧同
+    // 病四面同挂，单点在 Compose.swift）。
+    override func setMarkedText(
+        _ markedText: String?,
+        selectedRange: NSRange) {
+        super.setMarkedText(
+            markedText, selectedRange: selectedRange)
+        alignMarkedCaretToIntent(
+            intent: selectedRange,
+            markedLen: markedText?.utf16.count ?? 0,
+            src: "editor-title")
+    }
+    override func setAttributedMarkedText(
+        _ markedText: NSAttributedString?,
+        selectedRange: NSRange) {
+        super.setAttributedMarkedText(
+            markedText, selectedRange: selectedRange)
+        alignMarkedCaretToIntent(
+            intent: selectedRange,
+            markedLen: markedText?.length ?? 0,
+            src: "editor-title")
+    }
+
     // 空文本插入点不设覆盖（fix_title_
     // caret_start，用户 2026-11-28 18:28
     // 裁定）：系统 caretRect 全直通——空标
