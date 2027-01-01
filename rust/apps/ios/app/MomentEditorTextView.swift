@@ -380,6 +380,34 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         if r.height > cap {
             r.size.height = cap
         }
+        // 文末空行（点空白新建空段，段以串尾
+        // 分隔符承载、选区 off==len）：所在行
+        // 几何取末字片段属前行，中心锚把 caret
+        // 锚回前行、新行行首无光标（组字首字
+        // 落入才显形）；空段钳制行高又压 super
+        // 高。此格认 super 新行位、底锚，高下
+        // 限认字号（钳制 10pt 不入 caret）。
+        let caretOff = offset(
+            from: beginningOfDocument, to: position)
+        let storageLen = textStorage.length
+        if caretOff == storageLen, storageLen > 0,
+           (textStorage.string as NSString)
+            .character(at: storageLen - 1) == 10 {
+            r.size.height = min(
+                cap, max(r.height, fs * 1.2))
+            r.origin.y = nativeMaxY - r.height
+            DiagLog.shared.logOnce(
+                "caret-empty-tail-\(caretOff / 10)",
+                .info,
+                "EDIT caret empty-tail "
+                + "off=\(caretOff) "
+                + "rect=\(Int(r.origin.x)),"
+                + "\(Int(r.origin.y)),"
+                + "\(Int(r.width))x"
+                + "\(Int(r.height)) "
+                + "src=editor-caret")
+            return r
+        }
         // 字形中心锚（308）；315 末折行混排
         // super 行归属吸附上一行（x/y 同错），
         // 中心不在所在行帧内时 x 认同行分片。
