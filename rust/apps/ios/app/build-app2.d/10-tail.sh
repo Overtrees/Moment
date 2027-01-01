@@ -440,12 +440,15 @@ echo "SSU assets injected (fingerprint $SSU_WANT)"
 # 态回归时，把开关置 1 即恢复捆绑（下方版本
 # 同步与 entitle/validate 随开关一并恢复）。
 BUNDLE_WIDGET_EXT=1
-# 316 判别变量（对齐探针 build-v5.sh 已证
-# 形态）：appex 编译 -Onone（主 App 仍
-# -Osize）、链接无 -fapplication-extension
-# 且显式 -framework ActivityKit/CloudKit、
-# 不 strip；图库出现后逐项恢复再议。
-WCOMMON="${COMMON/-Osize/-Onone}"
+# appex 构建形态：链接无
+# -fapplication-extension 且显式
+# -framework ActivityKit/CloudKit（316 判别
+# 变量保留）；-Onone/不 strip 两项判别变量
+# 已撤（2027-01-01 体积清理：图库搜不到
+# 根因定为入口符号、与优化档/符号表无关，
+# 恢复与主 App 同 -Osize + strip-all，
+# 实测压缩省约 104KB，锁 506 同批改判）。
+WCOMMON="$COMMON"
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentLiveOpsWidget.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -506,12 +509,21 @@ assert entry_addr == want, (
     f"LC_MAIN {entry_addr:#x} != _NSExtensionMain {want:#x}")
 print("appex LC_MAIN -> _NSExtensionMain verified")
 PYEOF
-# 316 判别变量：appex 不 strip（探针同），
-# 捆绑拷入的即未剥件；主 App strip 不变。
+# appex strip（2027-01-01 体积清理）：上方
+# LC_MAIN 硬断言已对未剥产物跑完（剥后本地
+# 符号面不存在、断言必红）；未剥副本留 $OUT
+# 作符号化侧档，入包件 strip-all（入口地址
+# 与未定义导入符号不变，entitle embed 在其
+# 后以剥后字节为准）。
+cp "$OUT/MomentLiveOpsWidget" \
+  "$OUT/MomentLiveOpsWidget.unstripped"
 if [ "$BUNDLE_WIDGET_EXT" = 1 ]; then
 APPEX="$APP/PlugIns/MomentLiveOpsWidget.appex"
 mkdir -p "$APPEX"
-cp "$OUT/MomentLiveOpsWidget" "$APPEX/MomentLiveOpsWidget"
+"$TC/usr/bin/llvm-objcopy" --strip-all \
+  "$OUT/MomentLiveOpsWidget" \
+  "$APPEX/MomentLiveOpsWidget"
+echo "appex stripped: $(stat -c%s "$OUT/MomentLiveOpsWidget") -> $(stat -c%s "$APPEX/MomentLiveOpsWidget")"
 chmod 755 "$APPEX/MomentLiveOpsWidget"
 cp "$HERE/MomentLiveOpsWidget-Info.plist" \
   "$APPEX/Info.plist"

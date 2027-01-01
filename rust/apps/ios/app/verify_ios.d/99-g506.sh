@@ -6,13 +6,14 @@
 # Provider 认 App Group 快照（入口符号根治
 # 后恢复，2027-01-01 指南）、Info.plist 极简 10 键、
 # entitlements 探针 2 键集（B34-4 同锁）、
-# appex -Onone 不 strip、链接无
-# -fapplication-extension 且显式
-# ActivityKit/CloudKit。负对照：任一差异
-# 回潮（Live 在前/accessory 族/Provider
-# 零依赖或读钥匙串/四要件键/-Osize/strip/链接旗）
-# 即红。图库出现后逐项恢复功能面时同批
-# 改判本锁。
+# 链接无 -fapplication-extension 且显式
+# ActivityKit/CloudKit；appex 优化档与符号
+# 面已撤判别变量（2027-01-01 体积清理：
+# 根因定为入口符号，与 -Onone/不 strip 无
+# 关，恢复 -Osize 同主 App + strip-all）。
+# 负对照：任一差异回潮（Live 在前/
+# accessory 族/Provider 零依赖或读钥匙串/
+# 四要件键/-Onone/不 strip/链接旗）即红。
 echo "[506] appex探针形态整替（负对照：差异回潮即红）"
 ord506=$(python3 - <<'PYEOF'
 import plistlib
@@ -66,11 +67,12 @@ def ent_ok(d):
 
 def build_ok(t):
     seg = t[t.find("BUNDLE_WIDGET_EXT=1"):]
-    return 'WCOMMON="${COMMON/-Osize/-Onone}"' in seg \
+    return 'WCOMMON="$COMMON"' in seg \
+        and "-Onone" not in seg \
         and "-fapplication-extension" not in seg \
         and "-framework ActivityKit" in seg \
         and "-framework CloudKit" in seg \
-        and seg.count("--strip-all") == 0 \
+        and seg.count("--strip-all") == 1 \
         and 'appex_plist["MinimumOSVersion"]' not in seg
 
 checks = {
@@ -90,6 +92,10 @@ mutants = [
   build_ok(tail.replace(
       "-framework CloudKit",
       "-framework CloudKit -fapplication-extension", 1)),
+  build_ok(tail.replace(
+      'WCOMMON="$COMMON"',
+      'WCOMMON="${COMMON/-Osize/-Onone}"', 1)),
+  build_ok(tail.replace("--strip-all", "--strip-none", 1)),
   info_ok({**info, "MinimumOSVersion": "17.0"}),
 ]
 neg_ok = not any(mutants)
