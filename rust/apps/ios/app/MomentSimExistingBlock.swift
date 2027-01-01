@@ -74,6 +74,59 @@ func simAtomTailChecks(ed: EditorModel, chk: (String, Bool, String) -> Void) {
             let c0 = tv.caretRect(for: p0), c1 = tv.caretRect(for: p1)
             tailRect = CGRect(x: c0.minX, y: c0.minY, width: max(1, c1.minX - c0.minX), height: c0.height)
         }
+        // caret 视觉落点锁真路径（315）：末折行
+        // 混排 caret（原子前一字/文末）中心须落
+        // 原子分片同行带内，super 错行吸附上一
+        // 行即红。分片认 selectionRects 实际帧。
+        var atomFrag: CGRect?
+        var atomLoc = -1
+        tv.textStorage.enumerateAttribute(Marks.atomKey, in: NSRange(location: 0, length: tv.textStorage.length)) { value, range, _ in
+            guard value != nil, range.location + range.length == tv.textStorage.length,
+                  let p0 = tv.position(from: tv.beginningOfDocument, offset: range.location),
+                  let p1 = tv.position(from: tv.beginningOfDocument, offset: range.location + range.length),
+                  let tr = tv.textRange(from: p0, to: p1) else { return }
+            atomLoc = range.location
+            atomFrag = tv.selectionRects(for: tr).map(\.rect).filter { !$0.isNull && $0.width > 0 }.first
+        }
+        for (tag, off) in [("caret-before-atom", atomLoc - 1), ("caret-end", atomLoc + 1)] {
+            if let f = atomFrag, off >= 0,
+               let pos = tv.position(from: tv.beginningOfDocument, offset: off) {
+                let c = tv.caretRect(for: pos)
+                let ok = c.midY >= f.minY - 6 && c.midY <= f.maxY + 6
+                    && c.minX >= f.minX - 40 && c.minX <= f.maxX + 4
+                chk(tag, ok, "caret=\(Int(c.minX)),\(Int(c.midY)) frag=\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width))x\(Int(f.height))")
+            } else { chk(tag, false, "frag=nil loc=\(atomLoc)") }
+        }
+        // 混排段多行 caret 落点（315 扩围：整
+        // 段各行错位、纯文本段正常）：逐行抽样
+        // 偏移，caret 中心须落本字分片同行带。
+        func caretLineOk(_ tv: UITextView, _ off: Int) -> (Bool, String) {
+            guard off >= 0, off < tv.textStorage.length,
+                  let p0 = tv.position(from: tv.beginningOfDocument, offset: off),
+                  let p1 = tv.position(from: tv.beginningOfDocument, offset: off + 1),
+                  let tr = tv.textRange(from: p0, to: p1),
+                  let f = tv.selectionRects(for: tr).map(\.rect).filter({ !$0.isNull && $0.width > 0 }).first
+            else { return (false, "frag=nil off=\(off)") }
+            let c = tv.caretRect(for: p0)
+            return (c.midY >= f.minY - 6 && c.midY <= f.maxY + 6
+                && abs(c.minX - f.minX) <= 4,
+                "off=\(off) caret=\(Int(c.minX)),\(Int(c.midY)) frag=\(Int(f.minX)),\(Int(f.minY)),\(Int(f.width))x\(Int(f.height))")
+        }
+        for (i, back) in [280, 220, 160, 100, 40].enumerated() {
+            let (ok, d) = caretLineOk(tv, atomLoc - back)
+            chk("caret-mix-line\(i)", ok, d)
+        }
+        if let pb = ed.blocks.first(where: { $0.id == "sim-plain-wrap" }),
+           let ptv = ed.tvForBlock(pb.id),
+           let rc = ptv.delegate as? RunCoordinator,
+           let seg = rc.runMap.segment(forBlockId: pb.id) {
+            for (i, rel) in [10, 100, 200, 280].enumerated() {
+                let (ok, d) = caretLineOk(ptv, seg.range.location + rel)
+                chk("caret-plain-line\(i)", ok, d)
+            }
+        } else {
+            for i in 0..<4 { chk("caret-plain-line\(i)", false, "tv=nil") }
+        }
         if let r = tailRect {
             for (tag, pt) in [("tail-right", CGPoint(x: r.maxX + 24, y: r.midY)), ("tail-text", CGPoint(x: max(4, r.minX - 30), y: r.midY)), ("tail-left", CGPoint(x: 4, y: r.midY))] {
                 ed.atomEdit = nil

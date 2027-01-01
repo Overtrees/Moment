@@ -361,19 +361,9 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     override func scrollRectToVisible(_ rect: CGRect, animated: Bool) {
         DiagLog.shared.logOnce("caret-tv-reveal-\(Int(rect.minY / 26))-\(Int(rect.height))", .info, "EDIT caret tv-reveal suppressed rectY=\(Int(rect.minY)) rectH=\(Int(rect.height)) coY=\(Int(contentOffset.y)) src=editor-caret")
     }
-    // 光标位置/亲和全认系统（2026-12-23 系统
-    // 层面对齐）：旧覆盖只改 y/高、x 认原生，
-    // 组字近满行折行亲和时原生 x 已落次行行
-    // 首、自研 y 仍锚本行，拼出行首光标。220
-    // 高面根治（219 真机快速组字光标盖候选拼
-    // 音）：原生 caret 高约 35.7pt > 行距
-    // 33.4pt（1.75 倍数），顶探入上一行贴字
-    // 形底。现只取 super 矩形在其内部底锚钳
-    // 高（上限 1.625×字号，旧自研高同值）：
-    // x/宽/行归属全认 super 同一矩形，折行亲
-    // 和时 super 的 x/y 同属次行，钳高结构性
-    // 不可能再拼出跨行光标；纵位字形中心锚
-    // （308 改判，见函数内注）。
+    // caret 钳高上限 1.625×字号（220：原生高
+    // >行距探入上一行）；纵位认字形中心锚
+    // （308），行归属认字符所在行（315）。
     override func caretRect(
         for position: UITextPosition) -> CGRect {
         var r = super.caretRect(for: position)
@@ -388,16 +378,25 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         if r.height > cap {
             r.size.height = cap
         }
-        // 308 真机（引用面光标靠下探出面底）：
-        // 原生 caret 认 typographic 账（含段后
-        // 距 padV），旧底锚把段后距全量转成下
-        // 移。整替字形中心锚（与段首行中心同
-        // 式单源，glyphCenterY 在 CaretFollow）；
-        // x/宽/行归属仍认 super，片段不可达回
-        // 落底锚。
-        if let center = glyphCenterY(
-            for: position, near: r.midY, font: font) {
+        // 字形中心锚（308）；315 末折行混排
+        // super 行归属吸附上一行（x/y 同错），
+        // 中心不在所在行帧内时 x 认同行分片。
+        let superMidY = r.midY
+        if let geo = caretLineGeometry(
+            for: position, near: superMidY,
+            font: font) {
+            let center = geo.center
             r.origin.y = center - r.height / 2
+            if superMidY < geo.lineRect.minY
+                || superMidY > geo.lineRect.maxY,
+               let x = caretLineX(
+                for: position, centerY: center) {
+                let off = offset(
+                    from: beginningOfDocument,
+                    to: position)
+                DiagLog.shared.logOnce("caret-line-fix-\(off / 10)", .info, "EDIT caret line-fix off=\(off) superY=\(Int(superMidY)) lineY=\(Int(geo.lineRect.minY))-\(Int(geo.lineRect.maxY)) src=editor-caret")
+                r.origin.x = x
+            }
         } else {
             r.origin.y = nativeMaxY - r.height
         }

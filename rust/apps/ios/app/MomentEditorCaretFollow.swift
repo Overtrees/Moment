@@ -760,15 +760,23 @@ extension View {
 }
 
 extension EditorTextView {
-    /// 所在行字形中心纵坐标（视图坐标）：
-    /// 基线 = 片段原点 + 容器顶内距 + 行
-    /// typographic 原点 + glyphOrigin.y，中
-    /// 心 = 基线 − (ascender+descender)/2，
-    /// 与 computeSegmentFrames 首行中心同式。
-    func glyphCenterY(
+    /// 所在行几何单源（视图坐标）：行归属认
+    /// 字符区间含 loc 的行片段（折行界两行同
+    /// 含时 nearest midY 只作亲和 tiebreak），
+    /// 不认距离选行——315 真机末折行混排
+    /// super caret 行归属吸附上一行，nearest
+    /// 把错行锁死。中心 = 基线 − (ascender+
+    /// descender)/2，基线 = 片段原点 + 容器
+    /// 顶内距 + 行 typographic 原点 +
+    /// glyphOrigin.y，与 computeSegmentFrames
+    /// 首行中心同式；lineRect 为该行
+    /// typographic 帧，供 caretRect 判 super
+    /// 行归属是否同行。
+    func caretLineGeometry(
         for position: UITextPosition,
         near midY: CGFloat,
-        font: UIFont) -> CGFloat? {
+        font: UIFont
+    ) -> (center: CGFloat, lineRect: CGRect)? {
         guard let lm = textLayoutManager else {
             return nil
         }
@@ -782,7 +790,15 @@ extension EditorTextView {
             docStart, offsetBy: locOff),
             let frag = lm.textLayoutFragment(for: loc)
         else { return nil }
-        var best: (dist: CGFloat, center: CGFloat)?
+        let elemStart = lm.offset(
+            from: docStart,
+            to: frag.rangeInElement.location)
+        let local = locOff - elemStart
+        var best: (dist: CGFloat, center: CGFloat,
+                   rect: CGRect)?
+        var fallback: (dist: CGFloat,
+                       center: CGFloat,
+                       rect: CGRect)?
         for line in frag.textLineFragments {
             let baseline = frag
                 .layoutFragmentFrame.origin.y
@@ -791,11 +807,62 @@ extension EditorTextView {
                 + line.glyphOrigin.y
             let center = baseline
                 - (font.ascender + font.descender) / 2
+            var rect = line.typographicBounds
+            rect.origin.x += frag
+                .layoutFragmentFrame.origin.x
+                + textContainerInset.left
+            rect.origin.y += frag
+                .layoutFragmentFrame.origin.y
+                + textContainerInset.top
             let dist = abs(center - midY)
+            if fallback == nil
+                || dist < fallback!.dist {
+                fallback = (dist, center, rect)
+            }
+            let cr = line.characterRange
+            guard local >= cr.location,
+                  local <= cr.location + cr.length
+            else { continue }
             if best == nil || dist < best!.dist {
-                best = (dist, center)
+                best = (dist, center, rect)
             }
         }
-        return best?.center
+        guard let hit = best ?? fallback
+        else { return nil }
+        return (hit.center, hit.rect)
+    }
+
+    /// 同行分片 caret x：选区分片认实际字形
+    /// 帧（长按选原子实证同行），super 行归
+    /// 属错行时 x 认本点不认 super。文末认末
+    /// 格分片右界，余认本格分片左界；多分片
+    /// 取中心距行中心最近者。
+    func caretLineX(
+        for position: UITextPosition,
+        centerY: CGFloat) -> CGFloat? {
+        let off = offset(
+            from: beginningOfDocument, to: position)
+        let len = textStorage.length
+        guard len > 0, off >= 0, off <= len
+        else { return nil }
+        let range = off < len
+            ? NSRange(location: off, length: 1)
+            : NSRange(location: len - 1, length: 1)
+        guard let p0 = self.position(
+                from: beginningOfDocument,
+                offset: range.location),
+              let p1 = self.position(
+                from: beginningOfDocument,
+                offset: range.location + range.length),
+              let tr = textRange(from: p0, to: p1)
+        else { return nil }
+        let rects = selectionRects(for: tr)
+            .map(\.rect)
+            .filter { !$0.isNull && $0.width > 0 }
+        guard let rect = rects.min(by: {
+            abs($0.midY - centerY)
+                < abs($1.midY - centerY)
+        }) else { return nil }
+        return off < len ? rect.minX : rect.maxX
     }
 }

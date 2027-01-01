@@ -446,8 +446,9 @@ extension ListView {
                 ],
             ]))
         }
-        blocks += // 段尾邻卡靶段（314）：原子为存储末格、下邻图片卡
-             [BlockState(node: ["id": "sim-atom-tail", "type": "paragraph", "children": [["text": "尾行文本哦"], BlockState.makeInlineAtom(type: "heading1", text: "标题 1", id: "sim-atom-tail-h")]]), BlockState(node: ["id": "sim-atom-tail-card", "type": "image", "children": [["text": ""]]])]
+        blocks += // 段尾邻卡靶段（314/315）：长文折行末行混排、原子为存储末格、下邻图片卡
+             [BlockState(node: ["id": "sim-atom-tail", "type": "paragraph", "children": [["text": String(repeating: "wgm", count: 96) + "gm"], BlockState.makeInlineAtom(type: "heading1", text: "标题 1", id: "sim-atom-tail-h")]]), BlockState(node: ["id": "sim-atom-tail-card", "type": "image", "children": [["text": ""]]])]
+        blocks.append(BlockState(node: ["id": "sim-plain-wrap", "type": "paragraph", "children": [["text": String(repeating: "wgm", count: 96) + "gm"]]]))
         blocks.append(BlockState(node: ["id": "sim-atom-slash", "type": "paragraph", "children": [["text": "甲文 /heading1 乙文"]]])) // 分流/拆段靶段
         blocks.append(BlockState(node: [
             "id": "sim-atom-table", "type": "paragraph",

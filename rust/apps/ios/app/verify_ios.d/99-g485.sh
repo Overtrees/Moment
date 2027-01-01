@@ -17,11 +17,11 @@ caret = tv.split("override func caretRect")[1] \
     .split("onDidMoveToWindow")[0]
 checks = [
     # caret 纵位认字形中心、高钳不变、纯化
-    "glyphCenterY(" in caret
+    "caretLineGeometry(" in caret
     and "center - r.height / 2" in caret
     and "fs * 1.625" in caret
     and "textStorage.attribute" not in caret
-    and "func glyphCenterY(" in follow
+    and "func caretLineGeometry(" in follow
     and "(font.ascender + font.descender) / 2"
         in follow,
     # 面高认裁剪后内文（quote/callout 两面）
