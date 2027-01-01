@@ -453,6 +453,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WidgetKit \
   -framework UIKit -framework Foundation \
+  -application-extension \
   -o "$OUT/MomentLiveOpsWidget" \
   "$OUT/liveops_widget.o" "$OUT/liveops_widget_attr.o" \
   "$OUT/stub.o"
@@ -488,6 +489,7 @@ with open(sys.argv[2], "rb") as f:
 appex_plist["CFBundleShortVersionString"] = \
     main_plist["CFBundleShortVersionString"]
 appex_plist["CFBundleVersion"] = main_plist["CFBundleVersion"]
+appex_plist["MinimumOSVersion"] = main_plist["MinimumOSVersion"]
 with open(sys.argv[2], "wb") as f:
     plistlib.dump(appex_plist, f, fmt=plistlib.FMT_XML)
 PYEOF

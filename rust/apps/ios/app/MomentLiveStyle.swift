@@ -279,8 +279,49 @@ enum WidgetContentChannel {
         return s
     }
 
+    /// 小组件图库注册判别行（2027-01-01
+    /// 314 真机图库无 Moment，前缀对齐已做
+    /// 仍不见）：每启动首发时一行定责——
+    /// appex 在装机包内在位与否（签名通道
+    /// 剥离）、appex/main bundle id 实值
+    /// （签名改写）、WidgetCenter 已装配置
+    /// 数（系统已注册且用户已添加）。三值
+    /// 齐读：appex 缺=签名剥离；appex 在位
+    /// 且 id 前缀齐而配置恒 0 且图库无=
+    /// 系统未注册/图库缓存未刷新。
+    private static var probed = false
+    private static func probeRegistration() {
+        guard !probed else { return }
+        probed = true
+        let mainId = Bundle.main
+            .bundleIdentifier ?? "?"
+        let plugIns = Bundle.main.bundleURL
+            .appendingPathComponent("PlugIns")
+        let appexURL = plugIns
+            .appendingPathComponent(
+                "MomentLiveOpsWidget.appex")
+        let appex = Bundle(url: appexURL)
+        let appexId = appex?.bundleIdentifier
+            ?? "absent"
+        let appexVer = appex?.infoDictionary?[
+            "CFBundleVersion"] as? String ?? "?"
+        WidgetCenter.shared
+            .getCurrentConfigurations { result in
+            let n = (try? result.get())?.count
+                ?? -1
+            DiagLog.shared.log(.info,
+                "OPS widget register probe"
+                + " main=\(mainId)"
+                + " appex=\(appexId)"
+                + " appexVer=\(appexVer)"
+                + " installed=\(n)"
+                + " src=widget-register")
+        }
+    }
+
     private static var lastEncoded = ""
     static func publish(library: Library) {
+        probeRegistration()
         let snap = snapshot(library: library)
         let raw = snap.encoded
         guard raw != lastEncoded else { return }

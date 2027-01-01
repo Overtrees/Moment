@@ -28,6 +28,21 @@ checks = {
   "appex_prefixed": "app.tiger4240.lychee1720.liveops" in appex,
   "widget_registered": "MomentHomeWidget()" in code("MomentLiveOpsWidget.swift")
       and "com.apple.widgetkit-extension" in appex,
+  # 314 图库不见续（前缀对齐真机证伪后）：
+  # appex Info.plist 认 Xcode 模板要件键全集
+  # （图库枚举过滤面）、appex 链接认
+  # -application-extension、注册判别决策
+  # 行在位（一行分清签名剥离/改写/未注册）。
+  "appex_plist_keys": all(k in appex for k in [
+      "MinimumOSVersion",
+      "CFBundleSupportedPlatforms",
+      "UIDeviceFamily",
+      "LSRequiresIPhoneOS"]),
+  "appex_ext_link": "-application-extension" in tail,
+  "register_probe": "widget register probe"
+      in code("MomentLiveStyle.swift")
+      and "getCurrentConfigurations"
+      in code("MomentLiveStyle.swift"),
 }
 bad = [k for k, v in checks.items() if not v]
 print("OK" if not bad else "BAD:" + ",".join(bad))
