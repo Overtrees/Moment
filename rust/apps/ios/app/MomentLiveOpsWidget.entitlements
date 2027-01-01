@@ -6,16 +6,6 @@
 	<string>ZP7KP7TN22.app.tiger4240.lychee1720.liveops</string>
 	<key>com.apple.developer.team-identifier</key>
 	<string>ZP7KP7TN22</string>
-	<key>com.apple.developer.weatherkit</key>
-	<true/>
-	<key>com.apple.security.application-groups</key>
-	<array>
-		<string>group.3d0bda2f1ae77f4b.1</string>
-		<string>group.3d0bda2f1ae77f4b.2</string>
-		<string>group.3d0bda2f1ae77f4b.3</string>
-		<string>group.3d0bda2f1ae77f4b.4</string>
-		<string>group.3d0bda2f1ae77f4b.5</string>
-	</array>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>ZP7KP7TN22.*</string>

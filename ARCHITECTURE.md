@@ -440,7 +440,7 @@ storage-worker 独立 workspace 构建，Worker 三资产
   widget/实况扩展常驻捆绑，扩展 id 认主包派生
   （`app.tiger4240.lychee1720.liveops`），灵动岛两态、
   小组件、分享扩展与 CSIndex 随 appex 在位；主包
-  entitlements 17 键、appex 5 键，只声明有面项，
+  entitlements 17 键、appex 3 键（316 最小化：weatherkit/App Groups 零消费去除），只声明有面项，
   HealthKit/HomeKit/NFC/网络扩展无面不声明。签名时
   Bundle ID 改证书 App ID、包名不改。
 - **插件商店真分页**：后端静态分页面随仓发布（索引

@@ -14,7 +14,7 @@ iOS 26 `BGContinuedProcessingTask` 接入（2026-12-26 裁定）：MCP 长操作
 
 - 须前台发起：后台触发（快捷指令 Intent、离线队列下发）不登记，降级既有宽限+队列口径，Diag `CONTINUED skip reason=not-foreground`。
 - iOS<26 不登记，实况+后台宽限照常。
-- 签名身份口径（2026-12-30 用户裁定）：现行签名身份 `app.tiger4240.lychee1720` 先同步用它，前缀/登记以它为准；个人账号到位后同步回正式包名 `com.canopies.moment`。派生机制使两身份零代码切换，双前缀登记保留。identifier 前缀已按实际 Bundle ID 派生+双前缀登记（2026-12-30，此前写死原包名在改名签名下 submit 大概率被拒、续跑可能从未生效；diag 坐实待 app 回前台执行已入队 diag_search）。拒即 Diag `reason=submit-failed` 降级，不假装续跑。entitlements 认有面项全声明（主包 17 键/appex 5 键，见 `ARCHITECTURE.md` 六），后台模式 processing 在 Info.plist。持续处理为有限时长任务、系统可过期、用户可在系统 UI 取消，非永久守护；过期后仍靠离线队列+回前台重连。真机判据（调用触发口径）：无调用时岛面不挂且无 `bridge-session begin` 行；前台发桥调用后岛面出现（`bridge-session begin`+`submit` 行），切后台在飞工作续跑，完成约 65s 后岛面消失（`bridge-session idle-end` 行）；挂起后后台调用入队、回前台下发。
+- 签名身份口径（2026-12-30 用户裁定）：现行签名身份 `app.tiger4240.lychee1720` 先同步用它，前缀/登记以它为准；个人账号到位后同步回正式包名 `com.canopies.moment`。派生机制使两身份零代码切换，双前缀登记保留。identifier 前缀已按实际 Bundle ID 派生+双前缀登记（2026-12-30，此前写死原包名在改名签名下 submit 大概率被拒、续跑可能从未生效；diag 坐实待 app 回前台执行已入队 diag_search）。拒即 Diag `reason=submit-failed` 降级，不假装续跑。entitlements 认有面项全声明（主包 17 键/appex 3 键，316 最小化，见 `ARCHITECTURE.md` 六），后台模式 processing 在 Info.plist。持续处理为有限时长任务、系统可过期、用户可在系统 UI 取消，非永久守护；过期后仍靠离线队列+回前台重连。真机判据（调用触发口径）：无调用时岛面不挂且无 `bridge-session begin` 行；前台发桥调用后岛面出现（`bridge-session begin`+`submit` 行），切后台在飞工作续跑，完成约 65s 后岛面消失（`bridge-session idle-end` 行）；挂起后后台调用入队、回前台下发。
 - 同步在飞的单次工具调用不可强杀，取消断的是后续调用与续跑面；纯计算死循环插件仍占运行位（既有口径不变）。
 
 - 实况开关门控 BG 系统面（2026-12-30 全面排查缺格）：开关关=桥会话不登记（含续期，diag `CONTINUED bridge-session skip reason=live-off` 去重一行）且在位会话即刻收口岛面消退；开=恢复登记资格，首个实际调用到达即登记（调用触发口径不变，diag `CONTINUED live-switch on=1/0`）。长操作 `begin` 不认此门。
