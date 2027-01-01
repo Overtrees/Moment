@@ -163,6 +163,17 @@ struct MomentApp: App {
     // 调度提交同在此（进后台时由桥生命周期观察
     // 再续提）。
     init() {
+        // 312 entitlements 声明清单决策行
+        // （装机定责：与包内嵌集逐项对账，
+        // HealthKit/HomeKit/NFC/网络扩展
+        // 无面不声明）。
+        DiagLog.shared.log(.info,
+            "ENTITLEMENTS declared312 "
+            + "groups5 icloud push timeSensitive "
+            + "communication weatherkit siri "
+            + "signInApple assocDomains keychain "
+            + "systemExtension increasedMemory "
+            + "src=entitlements")
         MomentLiveOps.registerBackgroundTasks()
         MomentLiveOps.scheduleBackgroundTasks()
         // 触发调度器启动（前台 tick + 回前台

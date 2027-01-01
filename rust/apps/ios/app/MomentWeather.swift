@@ -40,6 +40,19 @@ final class WeatherService: NSObject, ObservableObject,
     }
 
     @Published var now: Now?
+    /// 当前生效数据源（312：weatherkit/
+    /// qweather/caiyun，空=未取数）：插件
+    /// 页配置实时显示认此单源，取数成功/
+    /// 缓存命中同拍更新，失效清。
+    @Published private(set) var activeProvider = ""
+    var activeProviderLabel: String {
+        switch activeProvider {
+        case "weatherkit": return Lang.t("settings.weather_provider_weatherkit")
+        case "qweather": return Lang.t("settings.weather_provider_qweather_fb")
+        case "caiyun": return Lang.t("settings.weather_provider_caiyun_fb")
+        default: return Lang.t("settings.weather_provider_weatherkit_first")
+        }
+    }
     /// 呈现判读面状态源（diag_gaps_fill，home.
     /// view 的 weather/weatherStale/weatherFail
     /// 三键）：最近一趟抓取的终局失败 reason
@@ -302,7 +315,7 @@ final class WeatherService: NSObject, ObservableObject,
     /// 或 lang 与当前语言不符（语言切换）即弃，
     /// 不串文。键名 weatherCacheV1 沿用（诊断页
     /// 清缓存钮同键）。
-    private func readCache() -> (Now, Double)? {
+    private func readCache() -> (Now, Double, String)? {
         guard let raw = UserDefaults.standard
             .string(forKey: "weatherCacheV1"),
               let data = raw.data(using: .utf8),
@@ -351,15 +364,17 @@ final class WeatherService: NSObject, ObservableObject,
         return (Now(temp: temp,
                     city: obj["city"] as? String ?? "",
                     text: obj["text"] as? String ?? "",
-                    condKey: obj["condKey"] as? String), ts)
+                    condKey: obj["condKey"] as? String), ts,
+                obj["provider"] as? String ?? "")
     }
 
-    private func writeCache(_ w: Now) {
+    private func writeCache(_ w: Now, provider: String = "") {
         var obj: [String: Any] = [
             "temp": w.temp, "city": w.city, "text": w.text,
             "ts": Date().timeIntervalSince1970,
             "v": 2, "lang": LangStore.shared.code,
             "cfg": Self.cacheSignature,
+            "provider": provider,
         ]
         if let k = w.condKey { obj["condKey"] = k }
         if let data = try? JSONSerialization.data(
@@ -400,6 +415,7 @@ final class WeatherService: NSObject, ObservableObject,
     private func invalidate(src: String) {
         keyGeneration += 1
         now = nil
+        activeProvider = ""
         // 判读面状态源同步清（diag_gaps_fill）。
         nowTs = nil
         lastFailReason = nil
@@ -414,12 +430,13 @@ final class WeatherService: NSObject, ObservableObject,
     }
 
     func refreshIfNeeded() {
-        if let (w, ts) = readCache(),
+        if let (w, ts, provider) = readCache(),
            Date().timeIntervalSince1970 - ts < 1800 {
             now = w
             // 判读面状态源（diag_gaps_fill）：
             // 缓存命中即有现数据、旧失败账清。
             nowTs = ts
+            activeProvider = provider
             lastFailReason = nil
             logPresent()
             return
@@ -505,10 +522,22 @@ final class WeatherService: NSObject, ObservableObject,
             logPresent()
             return
         }
+        let fahrenheit = plugin?.fahrenheit ?? false
+        // 312 数据源优先级（用户裁定）：系统
+        // WeatherKit 默认生效（entitlement
+        // 在列、无需 key），和风/彩云作兜底；
+        // 天气插件注入形态不变（坐标/单位/
+        // secret 配置同前）。WeatherKit 失败
+        // 记行分责后落兜底链，不冒充生效。
+        if let w = await fetchWeatherKit(
+            lat: lat, lng: lng, ipCity: ipCity,
+            fahrenheit: fahrenheit) {
+            await present(w, provider: "weatherkit",
+                    gen: gen, langGen: langGen)
+            return
+        }
         let qwKey = Self.key("qweather")
         let cyKey = Self.key("caiyun")
-        // 双 key 皆空才不发请求；和风空时
-        // 直接走彩云兜底（旧整链早退根治）。
         if qwKey.isEmpty && cyKey.isEmpty {
             lastFailReason = "nokey"
             DiagLog.shared.log(.warn,
@@ -516,63 +545,57 @@ final class WeatherService: NSObject, ObservableObject,
             logPresent()
             return
         }
-        let fahrenheit = plugin?.fahrenheit ?? false
         if !qwKey.isEmpty, let w = await fetchQWeather(
             lat: lat, lng: lng, key: qwKey,
             ipCity: ipCity, gen: gen,
             langGen: langGen,
             fahrenheit: fahrenheit) {
-            await MainActor.run {
-                if gen == self.keyGeneration,
-                   langGen == self.langGeneration {
-                    self.now = w
-                    self.nowTs = Date()
-                        .timeIntervalSince1970
-                    self.lastFailReason = nil
-                    self.logPresent()
-                } else {
-                    // 世代弃置决策行（audit_diag_
-                    // decision_coverage）：旧世代结
-                    // 果不置值是正确行为，但必须可
-                    // 审计——无此行时「取数成功却不
-                    // 上屏」在 Diag 里无从解释。
-                    DiagLog.shared.log(.info,
-                        "WEATHER discard stage=present"
-                        + " provider=qweather"
-                        + " gen=\(gen)/\(self.keyGeneration)"
-                        + " langGen=\(langGen)"
-                        + "/\(self.langGeneration) src=weather")
-                }
-            }
+            await present(w, provider: "qweather",
+                    gen: gen, langGen: langGen)
             return
         }
         if let w = await fetchCaiyun(
             lat: lat, lng: lng, ipCity: ipCity,
             gen: gen, langGen: langGen,
             fahrenheit: fahrenheit) {
-            await MainActor.run {
-                if gen == self.keyGeneration,
-                   langGen == self.langGeneration {
-                    self.now = w
-                    self.nowTs = Date()
-                        .timeIntervalSince1970
-                    self.lastFailReason = nil
-                    self.logPresent()
-                } else {
-                    DiagLog.shared.log(.info,
-                        "WEATHER discard stage=present"
-                        + " provider=caiyun"
-                        + " gen=\(gen)/\(self.keyGeneration)"
-                        + " langGen=\(langGen)"
-                        + "/\(self.langGeneration) src=weather")
-                }
-            }
+            await present(w, provider: "caiyun",
+                    gen: gen, langGen: langGen)
             return
         }
         lastFailReason = "provider"
         DiagLog.shared.log(.info,
-            "WEATHER provider=fail (qweather + caiyun)")
+            "WEATHER provider=fail "
+            + "(weatherkit + qweather + caiyun) src=weather")
         logPresent()
+    }
+    /// 取数成功置值单点（三源同账）：世代
+    /// 校验、生效源记账（插件页配置实时显
+    /// 示认此 @Published）、呈现记行；旧世
+    /// 代弃置记决策行不静默。
+    private func present(_ w: Now, provider: String,
+                         gen: Int, langGen: Int) async {
+        await MainActor.run {
+            if gen == self.keyGeneration,
+               langGen == self.langGeneration {
+                if provider == "weatherkit" {
+                    self.writeCache(w,
+                        provider: provider)
+                }
+                self.now = w
+                self.nowTs = Date()
+                    .timeIntervalSince1970
+                self.activeProvider = provider
+                self.lastFailReason = nil
+                self.logPresent()
+            } else {
+                DiagLog.shared.log(.info,
+                    "WEATHER discard stage=present"
+                    + " provider=\(provider)"
+                    + " gen=\(gen)/\(self.keyGeneration)"
+                    + " langGen=\(langGen)"
+                    + "/\(self.langGeneration) src=weather")
+            }
+        }
     }
 
     private func fetchJSON(_ urlStr: String) async
@@ -591,7 +614,7 @@ final class WeatherService: NSObject, ObservableObject,
     /// 呈现温度：提供方恒摄氏取数，插件
     /// units=华氏时换算呈现（缓存同存呈现
     /// 值、签名含单位不串）。
-    private static func displayTemp(
+    static func displayTemp(
         _ celsius: Int, fahrenheit: Bool) -> Int {
         fahrenheit
             ? Int((Double(celsius) * 9 / 5 + 32)
@@ -664,7 +687,7 @@ final class WeatherService: NSObject, ObservableObject,
                     + "/\(self.langGeneration) src=weather")
                 return
             }
-            self.writeCache(w)
+            self.writeCache(w, provider: "qweather")
             DiagLog.shared.log(.trace,
                 "WEATHER fetched provider=qweather "
                 + "\(w.temp)° \(city) \(text)"
@@ -694,7 +717,7 @@ final class WeatherService: NSObject, ObservableObject,
     /// fetched 记行落 Diag（citysrc=geoapi/
     /// geocoder/ip），装机判读可对账显示串由
     /// 哪一级解析产生。
-    private func resolveCity(lat: Double, lng: Double,
+    func resolveCity(lat: Double, lng: Double,
                              key: String,
                              ipCity: String)
         async -> (city: String, source: String) {
@@ -827,7 +850,7 @@ final class WeatherService: NSObject, ObservableObject,
                     + "/\(self.langGeneration) src=weather")
                 return
             }
-            self.writeCache(w)
+            self.writeCache(w, provider: "caiyun")
             DiagLog.shared.log(.trace,
                 "WEATHER fetched provider=caiyun-fallback "
                 + "\(w.temp)° \(city) \(w.displayText)"

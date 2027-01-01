@@ -684,3 +684,84 @@ enum BridgePluginConfigStore {
             + "src=plugin:\(pluginId)")
     }
 }
+
+// ── WeatherKit 系统源（312 用户裁定：系统
+// 默认生效、和风/彩云兜底，插件注入形态
+// 不变）。entitlement weatherkit 在列才
+// 可用；失败（未授权/无网/地区）记决策行
+// 分责后回 nil 落兜底链，不冒充生效。
+// 状况认既有 weather.cond.* 键族呈现层
+// 本地化，不新造文案面。文件落点：天气
+// 主文件近 1000 行帽，扩展随插件配置面。
+import CoreLocation
+import WeatherKit
+
+extension WeatherService {
+    func fetchWeatherKit(lat: Double, lng: Double,
+                         ipCity: String,
+                         fahrenheit: Bool)
+        async -> Now? {
+        do {
+            let loc = CLLocation(latitude: lat,
+                                 longitude: lng)
+            let weather = try await WeatherKit
+                .WeatherService.shared.weather(for: loc)
+            let cur = weather.currentWeather
+            let celsius = cur.temperature
+                .converted(to: .celsius).value
+            let key: String
+            switch cur.condition {
+            case .clear, .mostlyClear, .hot, .frigid:
+                key = "weather.cond.clear"
+            case .partlyCloudy:
+                key = "weather.cond.partly_cloudy"
+            case .cloudy, .mostlyCloudy:
+                key = "weather.cond.cloudy"
+            case .drizzle, .freezingDrizzle:
+                key = "weather.cond.light_rain"
+            case .rain, .sunShowers:
+                key = "weather.cond.moderate_rain"
+            case .heavyRain:
+                key = "weather.cond.heavy_rain"
+            case .thunderstorms, .scatteredThunderstorms,
+                 .isolatedThunderstorms, .strongStorms,
+                 .hurricane, .tropicalStorm:
+                key = "weather.cond.thunder_shower"
+            case .sleet, .freezingRain, .wintryMix, .hail:
+                key = "weather.cond.sleet"
+            case .flurries, .sunFlurries, .snow:
+                key = "weather.cond.light_snow"
+            case .heavySnow, .blizzard, .blowingSnow:
+                key = "weather.cond.heavy_snow"
+            case .foggy:
+                key = "weather.cond.fog"
+            case .haze, .smoky:
+                key = "weather.cond.light_haze"
+            case .blowingDust:
+                key = "weather.cond.dust"
+            case .breezy, .windy:
+                key = "weather.cond.wind"
+            @unknown default:
+                key = "weather.cond.cloudy"
+            }
+            let resolved = await resolveCity(
+                lat: lat, lng: lng,
+                key: Self.key("qweather"),
+                ipCity: ipCity)
+            DiagLog.shared.log(.info,
+                "WEATHER fetched provider=weatherkit "
+                + "citysrc=\(resolved.source) src=weather")
+            return Now(
+                temp: Self.displayTemp(
+                    Int(celsius.rounded()),
+                    fahrenheit: fahrenheit),
+                city: resolved.city, text: "",
+                condKey: key)
+        } catch {
+            DiagLog.shared.log(.info,
+                "WEATHER weatherkit failed "
+                + "err=\(type(of: error)) src=weather")
+            return nil
+        }
+    }
+}

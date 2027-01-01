@@ -1274,5 +1274,10 @@
   "bridge.plugin_ai_model": "モデル",
   "bridge.plugin_ai_slot": "キー枠",
   "bridge.plugin_ai_daily_limit": "1日の上限（回）",
-  "bridge.plugin_ai_usage": "本日 {calls} / {limit} 回、入力 {input}、出力 {output}"
+  "bridge.plugin_ai_usage": "本日 {calls} / {limit} 回、入力 {input}、出力 {output}",
+  "settings.weather_provider_active": "現在のデータソース：",
+  "settings.weather_provider_weatherkit": "システム WeatherKit",
+  "settings.weather_provider_qweather_fb": "和風（フォールバック）",
+  "settings.weather_provider_caiyun_fb": "彩雲（フォールバック）",
+  "settings.weather_provider_weatherkit_first": "システム WeatherKit（優先）"
 }

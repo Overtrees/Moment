@@ -1,11 +1,11 @@
 # verify_ios 分段 05：组 [51] 至 [68]（编排入口verify_ios.sh 按序 source；与原单文件同序同文，
 # 切分账见 docs/reports/refactor_build_scripts_20261203.md）。
-echo "[52] 装机根治：交付包不捆绑 appex（0.9.61，用户二分实测改判真阻因，定案 fix_install_signing_0958.md 附记）"
-# INS52-1 捆绑开关在位且为关：BUNDLE_WIDGET_EXT=0赋值恰一处（防第二出处改值漂移），且无置 1 赋值。
-if census @f "$SH" '^BUNDLE_WIDGET_EXT=0' =1 '^BUNDLE_WIDGET_EXT=1' =0; then
-  ok "INS52-1 捆绑开关在位且为关（BUNDLE_WIDGET_EXT=0 恰一处）"
+echo "[52] appex常驻捆绑+id认签名身份派生（2027-01-01用户裁定312起常驻，旧二分带appex不可装待真机复判）"
+# INS52-1 捆绑开关在位且为开（312常驻）：BUNDLE_WIDGET_EXT=1赋值恰一处（防第二出处改值漂移），且无置 0 赋值。
+if census @f "$SH" '^BUNDLE_WIDGET_EXT=1' =1 '^BUNDLE_WIDGET_EXT=0' =0; then
+  ok "INS52-1 捆绑开关在位且为开（BUNDLE_WIDGET_EXT=1 恰一处，312常驻）"
 else
-  bad "INS52-1 捆绑开关缺失或未关"
+  bad "INS52-1 捆绑开关缺失或未开"
 fi
 # INS52-2 拷入步骤受开关门控 + 编译保持：门控判定行在位（appex 拷入块以此开启），且
 # check-macho校验行在门控外保持（appex 照常编译防腐烂）。

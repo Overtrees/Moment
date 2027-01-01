@@ -10,7 +10,7 @@ export PATH=$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin:$HOME/tools
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign -Wl,-dead_strip -Wl,-u,___isPlatformVersionAtLeast \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
-  -framework SwiftUI -framework WebKit -framework JavaScriptCore -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -framework Intents -Wl,-weak_framework,FoundationModels \
+  -framework SwiftUI -framework WebKit -framework JavaScriptCore -framework UIKit -framework Foundation -framework CoreLocation -framework WeatherKit -framework PDFKit -framework Vision -framework AppIntents -framework CoreSpotlight -framework Intents -Wl,-weak_framework,FoundationModels \
   -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
   "$OUT/launch.o" "$OUT/ops.o" "$OUT/rescue.o" \
   "$OUT/drag.o" "$OUT/drag_lift.o" "$OUT/transition.o" \
@@ -132,7 +132,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>2.2.0</string>
-  <key>CFBundleVersion</key><string>310</string>
+  <key>CFBundleVersion</key><string>312</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
@@ -193,7 +193,7 @@ python3 "$HERE/../../../../scripts/gen_appintents_strings.py" "$APP"
 "$ENTITLE" embed "$APP/Moment" \
   "$HERE/Moment.entitlements" --info "$APP/Info.plist"
 "$ENTITLE" validate "$APP/Moment" --info "$APP/Info.plist"
-echo "entitlements embedded + validated (aps-environment)"
+echo "entitlements embedded + validated (312 full table)"
 
 # 应用图标 + 开屏底色（Assets.car 合并形态，2026-12-15
 # 用户裁定「合并+iphone-only」，账见 docs/reports/
@@ -431,7 +431,7 @@ echo "SSU assets injected (fingerprint $SSU_WANT)"
 # 的两版（原版与 VB）均不可装，消去法闭合：
 # 真阻因 = appex 本体被捆绑。机理未定，候选
 # 含现行签名通道的 profile 不覆盖 appex 的
-# bundle id（com.canopies.moment.liveops）、
+# bundle id（app.tiger4240.lychee1720.liveops，2027-01-01 appex常驻改认签名身份派生（312））、
 # 签名通道对嵌套 bundle 的处理、appex 结构面
 # 等，根治排查另线展开（diag_appex_install.
 # md）——本开关只是过渡：保证本版可装，appex
@@ -439,7 +439,7 @@ echo "SSU assets injected (fingerprint $SSU_WANT)"
 # PlugIns/ 交付；待根治定案、appex 以可装形
 # 态回归时，把开关置 1 即恢复捆绑（下方版本
 # 同步与 entitle/validate 随开关一并恢复）。
-BUNDLE_WIDGET_EXT=0
+BUNDLE_WIDGET_EXT=1
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentLiveOpsWidget.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
@@ -497,7 +497,7 @@ PYEOF
   --info "$APPEX/Info.plist"
 "$ENTITLE" validate "$APPEX/MomentLiveOpsWidget" \
   --info "$APPEX/Info.plist"
-echo "widget extension injected (empty entitlements, validated)"
+echo "widget extension injected (312 entitlements, validated)"
 else
   echo "widget extension compiled + checked only, NOT bundled (BUNDLE_WIDGET_EXT=0; install root-fix)"
 fi

@@ -1274,5 +1274,10 @@
   "bridge.plugin_ai_model": "模型",
   "bridge.plugin_ai_slot": "金鑰槽",
   "bridge.plugin_ai_daily_limit": "每日上限（次）",
-  "bridge.plugin_ai_usage": "今日已用 {calls} / {limit} 次，輸入 {input}，輸出 {output}"
+  "bridge.plugin_ai_usage": "今日已用 {calls} / {limit} 次，輸入 {input}，輸出 {output}",
+  "settings.weather_provider_active": "目前生效資料源：",
+  "settings.weather_provider_weatherkit": "系統 WeatherKit",
+  "settings.weather_provider_qweather_fb": "和風（兜底）",
+  "settings.weather_provider_caiyun_fb": "彩雲（兜底）",
+  "settings.weather_provider_weatherkit_first": "系統 WeatherKit（優先）"
 }

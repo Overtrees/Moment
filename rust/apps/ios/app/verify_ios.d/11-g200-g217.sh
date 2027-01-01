@@ -137,7 +137,7 @@ fi
 echo "[201] 天气城市名区级解析（fix_native_weather_district：原生旧序以 CLGeocoder 为首选——其 locality 只到地级市、区级 subLocality 从未被读，且 geocoder 对国内坐标几乎恒有回值、其后的和风 GeoAPI 反查实际不可达，区级就此丢失、首页只显市；Web 无此短路、直查 GeoAPI 以 location[0].name（区县级）+ adm2（地级市）经 compose 合成「市+区」。根治 = 原生解析收敛单点 resolveCity 并与 Web fetch_qweather 同序：GeoAPI 反查首选、CLGeocoder 降兜底、IP 城市原文末位；来源标记 citysrc 随 WEATHER fetched 记行落 Diag 供装机对账。组号 [201]：[197]–[200] 为 0.9.97 组版占用、本线基于 main 0.9.96 尾 [196] 续编，合流时本组置于 [200] 后、ALL PASS 清单补 [197]–[200]）"
 # WD201-1 解析单点与序：resolveCity 段内GeoAPI 反查在 geocoder 调用之前、解析/合成走
 # core weatherParseQweatherGeo（A6 下沉）、三级来源标记齐、末位回 IP。
-WD201RES="$(awk '/private func resolveCity/,/^    }$/' "$WEATHER")"
+WD201RES="$(awk '/func resolveCity\(/,/^    }$/' "$WEATHER")"
 WD201GEO=$(printf '%s' "$WD201RES" | grep -n 'geo/v2/city/lookup' | head -1 | cut -d: -f1)
 WD201GC=$(printf '%s' "$WD201RES" | grep -n 'await geocoderCity' | head -1 | cut -d: -f1)
 if census @t WD201RES "$WD201RES" 'weatherParseQweatherGeo(' P 'return (city, "geoapi")' P \
@@ -554,8 +554,9 @@ if '(obj["lang"]as?String)==LangStore.shared.code' not in rc:
 if "LangStore.shared.$code" not in weather \
         or "langGeneration += 1" not in weather:
     problems.append("WL204-3 lang generation feed missing")
-if weather.count("langGen == self.langGeneration") < 4:
-    problems.append("WL204-3 langGen landing guards < 4")
+# 312 present 单点三源同守卫（旧双呈现点+双落盘=4，单点化后呈现1+落盘2=3，判据不降）
+if weather.count("langGen == self.langGeneration") < 3:
+    problems.append("WL204-3 langGen landing guards < 3")
 wc = seg(rust, "pub fn cached")
 if '.get("lang")' not in wc or "current()" not in wc:
     problems.append("WL204-3 web cached lang guard missing")

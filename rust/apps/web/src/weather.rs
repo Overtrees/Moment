@@ -261,7 +261,7 @@ pub fn cached() -> Option<WeatherData> {
     })
 }
 
-fn cache_set(w: &WeatherData, lat: f64, lng: f64, fahrenheit: bool, gen: u64) {
+fn cache_set(w: &WeatherData, lat: f64, lng: f64, fahrenheit: bool, gen: u64, provider: &str) {
     // 配置世代守卫：拉取期间配置已变更时
     // 旧结果不写缓存（刷新链随后重拉）。
     if gen != CONFIG_GEN.load(std::sync::atomic::Ordering::SeqCst) {
@@ -272,7 +272,7 @@ fn cache_set(w: &WeatherData, lat: f64, lng: f64, fahrenheit: bool, gen: u64) {
             "temp": w.temp, "city": w.city, "condition": w.condition,
             "condKey": w.cond_key, "lang": crate::i18n::current(),
             "unit": if fahrenheit { "f" } else { "c" },
-            "lat": lat, "lng": lng, "ts": js_sys::Date::now(), "v": CACHE_VERSION,
+            "lat": lat, "lng": lng, "ts": js_sys::Date::now(), "v": CACHE_VERSION, "provider": provider,
         });
         let _ = s.set_item(CACHE_KEY, &v.to_string());
     }
@@ -661,7 +661,7 @@ async fn fetch_qweather(
         condition,
         cond_key: None,
     };
-    cache_set(&w, lat, lng, fahrenheit, gen);
+    cache_set(&w, lat, lng, fahrenheit, gen, "qweather");
     diag::trace(
         "WEATHER",
         &format!(
@@ -713,7 +713,7 @@ async fn fetch_caiyun(
         condition,
         cond_key,
     };
-    cache_set(&w, lat, lng, fahrenheit, gen);
+    cache_set(&w, lat, lng, fahrenheit, gen, "caiyun");
     diag::trace(
         "WEATHER",
         &format!(

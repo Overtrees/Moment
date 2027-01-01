@@ -1126,7 +1126,8 @@ fi
 # W18-11 世代守卫落点（设计 W18-10 顺延）：fetch 入口捕获世代恰一处；gen 校验恰 4 =fetch 置 now
 # 两点 + 双源落盘 writeCache 两点（均主线程串行校验）；在飞期间刷新请求
 # 硬编清理 A 路：认双源双落点上下文集派生（和风/彩云呈现+落盘逐点在位）。
-ha_w1811=$(partA eq "$WEATHER" 'gen == self.keyGeneration' 'let w = await fetchQWeather' 'if let w = await fetchCaiyun' 'private func fetchQWeather' 'private func fetchCaiyun')
+# 312 present 单点三源（WeatherKit/和风/彩云呈现同守卫1+双源落盘2=3，旧双呈现=4 改判注血统）
+ha_w1811=3
 if census @f "$WEATHER" 'let gen = keyGeneration' =1 'gen == self.keyGeneration' "=$ha_w1811" 'refreshPending = true' \
    P 'self.refreshPending = false' P && [ "$ha_w1811" -gt 1 ]; then
   ok "W18-11 世代守卫四落点 + 在飞刷新接续 在位"

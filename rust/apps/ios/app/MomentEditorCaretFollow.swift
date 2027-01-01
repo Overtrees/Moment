@@ -190,10 +190,24 @@ extension EditorView {
             .keyWindow?.safeAreaInsets.bottom
             ?? 0
     }
-    var revealMarginTop: CGFloat {
-        guard ui.kbVisible else { return 0 }
-        return max(0, editorTopPadNow + 8
-            - duoChrome.insets.top)
+    /// 312 根治（新建空笔记键盘起落首行
+    /// 光标跳位约 77pt、页眉同拍位移）：
+    /// 顶避让退出 contentMargins 声明账
+    /// ——scrollContent 顶 margin 是布局
+    /// 推挤量，键盘起 0→108 把短内容整
+    /// 体下推、offset 钳制补偿不足即跳
+    /// 位，落下回位。带顶语义改认预言公
+    /// 式内账 revealBandTopInset（见
+    /// performRevealCaret），揭示落点等
+    /// 价、布局零推挤。底 margin 不推顶
+    /// 内容、保留声明账。
+    var revealMarginTop: CGFloat { 0 }
+    /// 揭示带顶 inset 内账：旧 adj.top
+    /// （安全区顶+顶差额）等价式，预言顶
+    /// 钳认此值不认 adj.top。
+    var revealBandTopInset: CGFloat {
+        max(duoChrome.insets.top,
+            editorTopPadNow + 8)
     }
     var revealMarginBottom: CGFloat {
         guard ui.kbVisible else { return 0 }
@@ -312,17 +326,22 @@ extension EditorView {
                 to: mr.end)
             if markedEnd
                 >= tv.textStorage.length - 1 {
-                let tvWin = tv.convert(
-                    tv.bounds, to: nil)
-                let bottom = tvWin.maxY
-                    - tv.textContainerInset.bottom
-                rect = tv.convert(
-                    CGRect(x: rect.minX,
-                           y: bottom - 26
-                               - tvWin.minY,
-                           width: max(rect.width, 1),
-                           height: 26),
-                    from: nil)
+                // 312 根治（310 真机文末超长组
+                // 字光标行悬空远离键盘）：旧形
+                // 先算 tv 坐标底再 convert
+                // from:nil 双重转换，rect.minY
+                // 被窗位二次偏移（滚深时 tvWin
+                // .minY 大负、rect 虚高 target
+                // 顶格、offset 静态顶格非逐折
+                // 行推拉）。直用 tv 坐标单账，
+                // 与 caretRect/段帧同坐标系。
+                rect = CGRect(
+                    x: rect.minX,
+                    y: tv.bounds.maxY
+                        - tv.textContainerInset
+                            .bottom - 26,
+                    width: max(rect.width, 1),
+                    height: 26)
             } else if let rc = tv.delegate
                 as? RunCoordinator,
                 let seg = rc.runMap.segment(
@@ -418,6 +437,24 @@ extension EditorView {
         target.size.height = min(
             visH, target.height + belowNeed)
         target.size.width = max(target.width, 1)
+        // 312 防御钳：target 全域钳内容界
+        // （targetY≤contentH、底不越界），
+        // 任一上游矩形虚高不再顶格 offset；
+        // 钳制发生记决策行分责（见下
+        // targetClamp），正常路径恒 0。
+        var targetClamp = 0
+        if sv.contentSize.height > 0 {
+            let cy = min(target.minY,
+                         sv.contentSize.height)
+            let ch = min(target.height, max(
+                0, sv.contentSize.height - cy))
+            if cy != target.minY
+                || ch != target.height {
+                targetClamp = 1
+            }
+            target.origin.y = cy
+            target.size.height = ch
+        }
         let caretWin = tv.convert(rect, to: nil)
         // offset 外部写者分责（L1 决策行）：
         // 上拍落点预言与本拍实测偏离 >4、
@@ -475,6 +512,9 @@ extension EditorView {
             + "\(reason == .keyboard ? "kb" : "caret") "
             + "caretBottom=\(Int(caretWin.maxY)) "
             + "kbTop=\(Int(ui.kbTopWinY)) "
+            + "gapKB="
+            + "\(Int(caretWin.maxY - ui.kbTopWinY)) "
+            + "targetClamp=\(targetClamp) "
             + "offset=\(Int(sv.contentOffset.y)) "
             + "src=editor-caret"
             + " svWin=\(Int(svWin.minY))"
@@ -506,8 +546,13 @@ extension EditorView {
         func predictedFrom(_ base: CGFloat)
             -> CGFloat {
             var p = base
-            if target.minY < base + adj.top {
-                p = target.minY - adj.top
+            // 带顶认内账（312：顶 margin 退
+            // 声明账防布局推挤，见
+            // revealMarginTop 注）。
+            if target.minY
+                < base + revealBandTopInset {
+                p = target.minY
+                    - revealBandTopInset
             } else if target.maxY > base
                         + sv.bounds.height
                         - adj.bottom {

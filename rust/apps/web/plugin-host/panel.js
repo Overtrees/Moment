@@ -2594,6 +2594,22 @@
       "app.moment.official.weather";
     const WEATHER_SECRET_KEYS = ["qweatherKey",
       "caiyunKey", "qweather_key", "caiyun_key"];
+    // 当前生效数据源（312 双端同账：Web
+    // 无系统 WeatherKit，和风优先/彩云兜
+    // 底；认 weather_cache provider 实时
+    // 显示，iOS 认 activeProvider）。
+    function weatherProviderLabel() {
+      try {
+        const c = JSON.parse(
+          localStorage.getItem("weather_cache")
+          || "{}");
+        if (c.provider === "caiyun")
+          return "彩云（兜底）";
+        if (c.provider === "qweather")
+          return "和风";
+      } catch (_) {}
+      return "和风（优先）/彩云（兜底）";
+    }
     function effectiveManifest(m) {
       if (m.id !== WEATHER_PLUGIN_ID) return m;
       const declared = (m.config || []).filter(
@@ -2601,7 +2617,10 @@
       return { ...m, config: [...declared,
         { key: "qweatherKey", type: "secret",
           label: lt("settings.weather_qweather",
-            "和风天气密钥"), required: false },
+            "和风天气密钥")
+            + "（当前生效数据源："
+            + weatherProviderLabel() + "）",
+          required: false },
         { key: "caiyunKey", type: "secret",
           label: lt("settings.weather_caiyun",
             "彩云天气密钥"), required: false }] };

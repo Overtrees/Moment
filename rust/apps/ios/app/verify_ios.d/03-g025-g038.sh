@@ -1831,13 +1831,56 @@ then
 else
   bad "B34-3 InfoPlist.strings 生成面漂移"
 fi
-# B34-4 entitlements 集 == 矩阵 B 级集：主 App 仅aps-environment=development；扩展为空集；
-# 禁区项（icloud-*/get-task-allow/application-groups）在声明面零出现。
-if census @f "$ENT" '<key>aps-environment</key><string>development</string>' PF '<key>' =1 @f "$WENT" '<key>' =0 \
-   && census @a 3 "$ENT" "$WENT" "$SH" 'icloud\|get-task-allow\|application-groups' AI; then
-  ok "B34-4 entitlements 集与矩阵一致（主=aps / 扩展=空 / 禁区零）"
+# B34-4 entitlements 集（312 改判注血统：旧矩阵 B 级
+# 主=aps/扩展=空/禁区零，2027-01-01 用户裁定证书在列
+# 且有面项全加、HealthKit/HomeKit/NFC/网络扩展无面
+# 不声明）：主 17 键/appex 5 键精确集，AppGroups 五组、
+# 团队/App ID 派生，禁区四项+get-task-allow 零出现。
+if python3 - "$ENT" "$WENT" <<'PYEOF'
+import plistlib, sys
+main = plistlib.load(open(sys.argv[1], "rb"))
+appex = plistlib.load(open(sys.argv[2], "rb"))
+groups = [f"group.3d0bda2f1ae77f4b.{i}"
+          for i in range(1, 6)]
+assert set(main) == {
+ "application-identifier", "aps-environment",
+ "com.apple.developer.applesignin",
+ "com.apple.developer.associated-domains",
+ "com.apple.developer.icloud-container-identifiers",
+ "com.apple.developer.icloud-services",
+ "com.apple.developer.kernel.increased-memory-limit",
+ "com.apple.developer.siri",
+ "com.apple.developer.system-extension.install",
+ "com.apple.developer.team-identifier",
+ "com.apple.developer.ubiquity-container-identifiers",
+ "com.apple.developer.ubiquity-kvstore-identifier",
+ "com.apple.developer.usernotifications.communication",
+ "com.apple.developer.usernotifications.time-sensitive",
+ "com.apple.developer.weatherkit",
+ "com.apple.security.application-groups",
+ "keychain-access-groups"}, sorted(main)
+assert set(appex) == {
+ "application-identifier",
+ "com.apple.developer.team-identifier",
+ "com.apple.developer.weatherkit",
+ "com.apple.security.application-groups",
+ "keychain-access-groups"}, sorted(appex)
+assert main["com.apple.security.application-groups"] == groups
+assert appex["com.apple.security.application-groups"] == groups
+assert main["application-identifier"] == \
+    "ZP7KP7TN22.app.tiger4240.lychee1720"
+assert appex["application-identifier"] == \
+    "ZP7KP7TN22.app.tiger4240.lychee1720.liveops"
+assert main["aps-environment"] == "development"
+blob = str(main) + str(appex)
+for banned in ("healthkit", "homekit", "nfc",
+               "networkextension", "get-task-allow"):
+    assert banned not in blob.lower(), banned
+PYEOF
+then
+  ok "B34-4 entitlements 312全表集（主17/appex5/无面四项零）"
 else
-  bad "B34-4 entitlements 集漂移或禁区项混入"
+  bad "B34-4 entitlements 集漂移或无面项混入"
 fi
 # B34-5 LiveOps 文件与构建接线：封装/属性/扩展三文件在位，属性文件双目标（主 App 遍 + 扩展遍均引用）
 # ，扩展目标路径字符串在位。改判沿革（0.9.61 装机根治）：原预期「扩展产物入PlugIns/」已废——
@@ -1845,7 +1888,7 @@ fi
 # 硬编清理 A 路：提及下限认主文件提及数派生（双目标遍数不低于主遍）。
 ha_liveattr=$(cntAF 'MomentApp.swift' "$SH")
 if census @f "$SH" 'MomentLiveOpsAttributes.swift' ">=$ha_liveattr" 'PlugIns/MomentLiveOpsWidget.appex' P @f \
-   MomentLiveOpsWidget-Info.plist 'com.canopies.moment.liveops' P && [ -f "$LIVEOPS" ] && [ -f "$LIVEATTR" ] \
+   MomentLiveOpsWidget-Info.plist 'app.tiger4240.lychee1720.liveops' P && [ -f "$LIVEOPS" ] && [ -f "$LIVEATTR" ] \
    && [ -f "$LIVEWIDGET" ] && [ "$ha_liveattr" -gt 1 ]; then
   ok "B34-5 LiveOps 三文件 + 双目标接线 + appex 编译接线（入包门控见 [52]）"
 else

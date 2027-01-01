@@ -503,6 +503,16 @@ struct BridgePluginConfigForm: View {
                         .frame(minHeight: 44)
                     }
                 }
+                // 当前生效数据源（312：系统
+                // WeatherKit 默认、和风/彩云兜
+                // 底；认 WeatherService
+                // activeProvider @Published 实
+                // 时更新，配置保存重拉后同拍刷）。
+                if manifest.id == BridgePluginConfigStore
+                        .weatherPluginId,
+                   field.key == "qweatherKey" {
+                    WeatherProviderRow(size: f12)
+                }
                 // 天气 key 被服务端拒绝明示
                 // （C-4，旧独立页文案迁此）。
                 if manifest.id == BridgePluginConfigStore
@@ -730,5 +740,25 @@ private extension View {
             .contentShape(RoundedRectangle(
                 cornerRadius: Radius.controlS,
                 style: .continuous))
+    }
+}
+
+/// 当前生效数据源行（312 独立结构体：
+/// fieldRow 类型检查复杂度隔离，认
+/// WeatherService activeProvider 实时）。
+private struct WeatherProviderRow: View {
+    let size: CGFloat
+    @ObservedObject private var weatherService =
+        WeatherService.shared
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(Lang.t(
+                "settings.weather_provider_active"))
+            Text(verbatim:
+                weatherService.activeProviderLabel)
+        }
+        .font(FontFactory.font(
+            size: size, weight: .regular))
+        .foregroundStyle(T.textSecondary)
     }
 }

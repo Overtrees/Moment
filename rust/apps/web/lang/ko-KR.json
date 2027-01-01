@@ -1274,5 +1274,10 @@
   "bridge.plugin_ai_model": "모델",
   "bridge.plugin_ai_slot": "키 슬롯",
   "bridge.plugin_ai_daily_limit": "일일 한도(회)",
-  "bridge.plugin_ai_usage": "오늘 {calls} / {limit}회, 입력 {input}, 출력 {output}"
+  "bridge.plugin_ai_usage": "오늘 {calls} / {limit}회, 입력 {input}, 출력 {output}",
+  "settings.weather_provider_active": "현재 데이터 소스: ",
+  "settings.weather_provider_weatherkit": "시스템 WeatherKit",
+  "settings.weather_provider_qweather_fb": "허펑(대체)",
+  "settings.weather_provider_caiyun_fb": "차이윈(대체)",
+  "settings.weather_provider_weatherkit_first": "시스템 WeatherKit(우선)"
 }

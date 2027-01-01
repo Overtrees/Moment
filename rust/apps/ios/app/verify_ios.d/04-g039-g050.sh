@@ -450,12 +450,12 @@ fi
 # PC44-9 Siri 授权守卫锁（线 J）：INPreferences 只在 SiriAuth 单点（MomentSpotlightScene，
 # 请求/状态读各恰 1），调用前实签 entitlement 守卫（com.apple.developer.siri 读面在位）、
 # 决策行 src=settings-perm；负对照：Moment.entitlements 不预加 Siri 键（profile 未证覆盖
-# 前预加即装机回归面，B34-4 同锁）、权限文件不直触 INPreferences（冷启/进页不自动索取，
+# 前预加即装机回归面，B34-4 同锁；312 用户裁定证书全表改判在列=1）、权限文件不直触 INPreferences（冷启/进页不自动索取，
 # 只点按经 SiriAuth.request）；NSSiriUsageDescription 声明在 plist 构造段（B34-1/3 同锁）。
 if census @f MomentSpotlightScene.swift 'requestSiriAuthorization' =1 'siriAuthorizationStatus' =1 \
    'com.apple.developer.siri' P 'siri-auth' P 'src=settings-perm' P \
    @f "$PERMF" 'INPreferences' =0 'SiriAuth.request' =1 'SiriAuth.status()' =1 \
-   @f Moment.entitlements 'com.apple.developer.siri' =0 \
+   @f Moment.entitlements 'com.apple.developer.siri' =1 \
    @f "$SH" 'NSSiriUsageDescription' P; then
   ok "PC44-9 Siri 授权守卫单点（实签 entitlement 门 + 点按触发 + 声明在位）"
 else

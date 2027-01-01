@@ -1274,5 +1274,10 @@
   "bridge.plugin_ai_model": "Model",
   "bridge.plugin_ai_slot": "Key slot",
   "bridge.plugin_ai_daily_limit": "Daily limit (calls)",
-  "bridge.plugin_ai_usage": "Used today {calls} / {limit}, in {input}, out {output}"
+  "bridge.plugin_ai_usage": "Used today {calls} / {limit}, in {input}, out {output}",
+  "settings.weather_provider_active": "Active data source: ",
+  "settings.weather_provider_weatherkit": "System WeatherKit",
+  "settings.weather_provider_qweather_fb": "QWeather (fallback)",
+  "settings.weather_provider_caiyun_fb": "Caiyun (fallback)",
+  "settings.weather_provider_weatherkit_first": "System WeatherKit (preferred)"
 }
