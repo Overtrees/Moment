@@ -21,7 +21,7 @@ final class ComposeRealTests: XCTestCase {
 
     func testComposeRealLongPinyinCommit() {
         let app = XCUIApplication(
-            bundleIdentifier: "com.canopies.moment")
+            bundleIdentifier: "app.tiger4240.lychee1720")
         app.launchArguments = [
             "-momentScene", "compose-real"]
         app.launch()

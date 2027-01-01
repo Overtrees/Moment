@@ -62,7 +62,7 @@ runs:
         bash scripts/sim_build_cache.sh verify build-sim/Moment.app \
           "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt
         echo "BUILD-CACHE-HIT key=${{ steps.cachekey.outputs.key }}（跳过全量构建）" | tee sim-build.log
-        echo "bundle ok com.canopies.moment (cache)" | tee -a sim-versions.txt
+        echo "bundle ok (cache)" | tee -a sim-versions.txt
 
     # 工具链钉版（与 rust-web 同版 1.99.0）：浮动 stable
     # 每次升级使 cargo 指纹全失效 + rustup 现装耗时。
@@ -94,7 +94,7 @@ runs:
         set -o pipefail
         verify_bundle() {
           BID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build-sim/Moment.app/Info.plist 2>/dev/null || true)
-          [ "$BID" = "com.canopies.moment" ] && [ -x build-sim/Moment.app/Moment ]
+          [ "$BID" = "$(sed -n 's|.*<key>CFBundleIdentifier</key><string>\([^<]*\)</string>.*|\1|p' rust/apps/ios/app/build-app2.d/10-tail.sh | head -1)" ] && [ -x build-sim/Moment.app/Moment ]
         }
         bash scripts/revyl-sim-build.sh 2>&1 | tee sim-build.log
         if ! verify_bundle; then
@@ -102,7 +102,7 @@ runs:
           bash scripts/revyl-sim-build.sh 2>&1 | tee -a sim-build.log
           verify_bundle || { echo "::error::构建产物不完整（bundle id/可执行文件缺失）"; exit 1; }
         fi
-        echo "bundle ok com.canopies.moment" | tee -a sim-versions.txt
+        echo "bundle ok" | tee -a sim-versions.txt
         # 产物清单随缓存同存（post 步保存），命中轮对账认此。
         bash scripts/sim_build_cache.sh manifest build-sim/Moment.app \
           "${{ steps.cachekey.outputs.key }}" build-sim/cache-manifest.txt
