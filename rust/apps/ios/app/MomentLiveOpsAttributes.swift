@@ -40,6 +40,18 @@ enum LiveOpPhase: String, Codable, Hashable {
 /// 不带裸色值；未知词逐字段回缺省，缺省 =
 /// 内建 LiveOpStyle 现行形态逐像素不变。阶段
 /// 语义色（完成/失败/等待）不在样式面。
+/// App Group 快照套件单源（主 App 写、
+/// appex 只读；组 .1 两端 entitlements
+/// 同声明，2027-01-01 指南实测通）。
+enum WidgetSnapshotStore {
+    static let suiteName =
+        "group.3d0bda2f1ae77f4b.1"
+    static func read(_ key: String) -> String? {
+        UserDefaults(suiteName: suiteName)?
+            .string(forKey: key)
+    }
+}
+
 struct LiveStyleSpec: Equatable {
     var accent = "classicBlue"
     var palette = "classic"
@@ -57,14 +69,11 @@ struct LiveStyleSpec: Equatable {
     var finish = "check"
     static let fallback = LiveStyleSpec()
     var isDefault: Bool { self == .fallback }
-    /// 小组件通道：共享钥匙串项（主 App 写、
-    /// appex 读；两端 entitlements 同声明
-    /// keychain-access-groups 现行签名组，
-    /// 不新增 App Group）。只存样式枚举串，
-    /// 非敏感数据。
-    static let keychainService =
-        "moment.live-style"
-    static let keychainAccount = "style.v1"
+    /// 小组件通道：App Group 快照（主 App 写、
+    /// appex 只读；2027-01-01 指南实测整替
+    /// 共享钥匙串，扩展禁读 ubiquity KV）。
+    /// 只存样式枚举串，非敏感数据。
+    static let snapshotKey = "live-style.v1"
 
     static let accents = ["classicBlue",
         "warmAmber", "inkGreen", "deepViolet"]
@@ -148,9 +157,7 @@ struct WidgetContentSnapshot: Codable, Equatable {
     var condition = ""
     static let kinds = ["recent", "todo",
                         "weather", "newNote"]
-    static let keychainService =
-        "moment.widget-content"
-    static let keychainAccount = "snapshot.v1"
+    static let snapshotKey = "widget-content.v1"
     static let fallback = WidgetContentSnapshot(
         kind: "newNote", heading: "Moment",
         title: "", lines: [], emptyText: "",

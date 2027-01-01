@@ -1,4 +1,3 @@
-import Security
 import SwiftUI
 import WidgetKit
 #if canImport(UIKit)
@@ -776,8 +775,8 @@ struct MomentLiveOpsWidget: Widget {
 
 
 // ── 主屏小组件 ──
-// 与 Live Activity 同 appex；内容/样式经共享
-// 钥匙串快照下发（不新增 App Group），空数据
+// 与 Live Activity 同 appex；内容/样式经
+// App Group 快照下发（appex 只读），空数据
 // 认空态文案永不空白。supportedMountingStyles
 // 与部署目标 17 不兼容，待抬升再启用。
 struct MomentHomeEntry: TimelineEntry {
@@ -786,52 +785,41 @@ struct MomentHomeEntry: TimelineEntry {
     var content: WidgetContentSnapshot = .fallback
 }
 
-/// 样式/内容读通道：共享钥匙串（主 App 写、
-/// 此处读，不新增 App Group）；读不到回缺省
+/// 样式/内容读通道：App Group 快照（主 App
+/// 写、此处只读；扩展禁读 ubiquity KV，
+/// 2027-01-01 指南实测）。读不到回缺省
 /// 永不空白，变更由主 App 写后重载时间线。
-private func sharedKeychainRaw(
-    service: String, account: String) -> String? {
-    let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: service,
-        kSecAttrAccount as String: account,
-        kSecReturnData as String: true,
-        kSecMatchLimit as String: kSecMatchLimitOne]
-    var out: CFTypeRef?
-    guard SecItemCopyMatching(query as CFDictionary, &out)
-        == errSecSuccess, let data = out as? Data,
-        let raw = String(data: data, encoding: .utf8)
-    else { return nil }
-    return raw
-}
-
-private func liveStyleFromKeychain() -> LiveStyleSpec {
-    sharedKeychainRaw(service: LiveStyleSpec.keychainService,
-        account: LiveStyleSpec.keychainAccount)
+private func liveStyleFromSnapshot() -> LiveStyleSpec {
+    WidgetSnapshotStore.read(LiveStyleSpec.snapshotKey)
         .map(LiveStyleSpec.decode) ?? .fallback
 }
 
-private func widgetContentFromKeychain() -> WidgetContentSnapshot {
-    sharedKeychainRaw(
-        service: WidgetContentSnapshot.keychainService,
-        account: WidgetContentSnapshot.keychainAccount)
+private func widgetContentFromSnapshot()
+    -> WidgetContentSnapshot {
+    WidgetSnapshotStore
+        .read(WidgetContentSnapshot.snapshotKey)
         .map(WidgetContentSnapshot.decode) ?? .fallback
 }
 
-// 316 判别变量：Provider 零依赖直回
-// entry 对齐探针，钥匙串读后置恢复。
+private func homeEntry() -> MomentHomeEntry {
+    MomentHomeEntry(date: Date(),
+        spec: liveStyleFromSnapshot(),
+        content: widgetContentFromSnapshot())
+}
+
+// Provider 认 App Group 快照（入口符号
+// 根治后恢复功能面，2027-01-01）。
 struct MomentHomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> MomentHomeEntry {
-        MomentHomeEntry(date: Date())
+        homeEntry()
     }
     func getSnapshot(in context: Context,
                      completion: @escaping (MomentHomeEntry) -> Void) {
-        completion(MomentHomeEntry(date: Date()))
+        completion(homeEntry())
     }
     func getTimeline(in context: Context,
                      completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
-        completion(Timeline(entries: [MomentHomeEntry(
-            date: Date())],
+        completion(Timeline(entries: [homeEntry()],
                             policy: .never))
     }
 }

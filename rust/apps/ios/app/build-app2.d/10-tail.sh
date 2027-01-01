@@ -460,11 +460,52 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -framework SwiftUI -framework WidgetKit \
   -framework UIKit -framework Foundation \
   -framework ActivityKit -framework CloudKit \
+  -Wl,-e,_NSExtensionMain \
   -o "$OUT/MomentLiveOpsWidget" \
   "$OUT/liveops_widget.o" "$OUT/liveops_widget_attr.o" \
   "$OUT/stub.o"
 python3 "$SKILL/scripts/check-macho.py" \
   "$OUT/MomentLiveOpsWidget"
+# appex 入口符号硬断言（2027-01-01 Lychee
+# 判别 v10 真机实测）：手工链接须
+# -Wl,-e,_NSExtensionMain，否则 LC_MAIN 指
+# Swift @main，provider 永不调用、小组件
+# 搜不到、灵动岛空胶囊。认 LC_MAIN 入口
+# 地址与 _NSExtensionMain 符号值全等，
+# 不认旗标文本在位。
+python3 - "$OUT/MomentLiveOpsWidget" <<'PYEOF'
+import struct, sys
+d = open(sys.argv[1], "rb").read()
+assert struct.unpack_from("<I", d, 0)[0] == 0xfeedfacf
+ncmds = struct.unpack_from("<I", d, 16)[0]
+off, entry, text = 32, None, None
+symtab = None
+for _ in range(ncmds):
+    cmd, size = struct.unpack_from("<II", d, off)
+    if cmd == 0x19:  # LC_SEGMENT_64
+        name = d[off+8:off+24].split(b"\0")[0]
+        if name == b"__TEXT":
+            text = struct.unpack_from("<QQ", d, off+24)
+    elif cmd == 0x80000028:  # LC_MAIN
+        entry = struct.unpack_from("<Q", d, off+8)[0]
+    elif cmd == 0x2:  # LC_SYMTAB
+        symtab = struct.unpack_from("<IIII", d, off+8)
+    off += size
+assert entry is not None and text, "no LC_MAIN/__TEXT"
+entry_addr = text[0] + (entry - text[1])
+symoff, nsyms, stroff, _ = symtab
+want = None
+for i in range(nsyms):
+    n_strx, _, _, _, n_value = struct.unpack_from(
+        "<IBBHQ", d, symoff + i*16)
+    end = d.find(b"\0", stroff + n_strx)
+    if d[stroff+n_strx:end] == b"_NSExtensionMain":
+        want = n_value
+assert want is not None, "_NSExtensionMain symbol absent"
+assert entry_addr == want, (
+    f"LC_MAIN {entry_addr:#x} != _NSExtensionMain {want:#x}")
+print("appex LC_MAIN -> _NSExtensionMain verified")
+PYEOF
 # 316 判别变量：appex 不 strip（探针同），
 # 捆绑拷入的即未剥件；主 App strip 不变。
 if [ "$BUNDLE_WIDGET_EXT" = 1 ]; then

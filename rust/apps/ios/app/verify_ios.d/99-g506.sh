@@ -3,13 +3,14 @@
 # （2027-01-01 用户探针图实证权限/签名侧
 # 排除、裁定按探针形态整替）：Bundle 顺序
 # Home 在前、families 只 small/medium、
-# Provider 零依赖、Info.plist 极简 10 键、
+# Provider 认 App Group 快照（入口符号根治
+# 后恢复，2027-01-01 指南）、Info.plist 极简 10 键、
 # entitlements 探针 2 键集（B34-4 同锁）、
 # appex -Onone 不 strip、链接无
 # -fapplication-extension 且显式
 # ActivityKit/CloudKit。负对照：任一差异
 # 回潮（Live 在前/accessory 族/Provider
-# 读钥匙串/四要件键/-Osize/strip/链接旗）
+# 零依赖或读钥匙串/四要件键/-Osize/strip/链接旗）
 # 即红。图库出现后逐项恢复功能面时同批
 # 改判本锁。
 echo "[506] appex探针形态整替（负对照：差异回潮即红）"
@@ -43,8 +44,10 @@ def families_ok(w):
 def provider_ok(w):
     seg = w[w.find("struct MomentHomeProvider"):]
     seg = seg[:seg.find("\n}\n")]
-    return "FromKeychain" not in seg \
-        and seg.count("MomentHomeEntry(date: Date())") >= 2
+    return "homeEntry()" in seg \
+        and "FromKeychain" not in w \
+        and "WidgetSnapshotStore.read" in w \
+        and "NSUbiquitousKeyValueStore" not in w
 
 def info_ok(d):
     return len(d) == 10 and all(k not in d for k in [
@@ -83,9 +86,7 @@ mutants = [
       ".systemMedium])",
       ".systemMedium, .accessoryInline])", 1)),
   provider_ok(widget.replace(
-      "MomentHomeEntry(date: Date())",
-      "MomentHomeEntry(date: Date(), "
-      "content: widgetContentFromKeychain())", 1)),
+      "homeEntry()", "MomentHomeEntry(date: Date())")),
   build_ok(tail.replace(
       "-framework CloudKit",
       "-framework CloudKit -fapplication-extension", 1)),

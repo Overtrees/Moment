@@ -15,15 +15,6 @@
 		<string>applinks:canopies-moment.pages.dev</string>
 		<string>webcredentials:canopies-moment.pages.dev</string>
 	</array>
-	<key>com.apple.developer.icloud-container-identifiers</key>
-	<array>
-		<string>iCloud.app.tiger4240.lychee1720</string>
-	</array>
-	<key>com.apple.developer.icloud-services</key>
-	<array>
-		<string>CloudKit</string>
-		<string>CloudDocuments</string>
-	</array>
 	<key>com.apple.developer.kernel.increased-memory-limit</key>
 	<true/>
 	<key>com.apple.developer.siri</key>
@@ -32,10 +23,6 @@
 	<true/>
 	<key>com.apple.developer.team-identifier</key>
 	<string>ZP7KP7TN22</string>
-	<key>com.apple.developer.ubiquity-container-identifiers</key>
-	<array>
-		<string>iCloud.app.tiger4240.lychee1720</string>
-	</array>
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
 	<string>ZP7KP7TN22.app.tiger4240.lychee1720</string>
 	<key>com.apple.developer.usernotifications.communication</key>

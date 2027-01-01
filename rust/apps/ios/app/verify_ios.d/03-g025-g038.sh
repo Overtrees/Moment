@@ -1837,8 +1837,10 @@ fi
 # 不声明；316 再改判：appex weatherkit+AppGroups 双端
 # 零消费、疑致重签签坏图库不注册，用户裁定最小化；
 # 316 再改判：用户探针图实证权限/签名侧排除，用户
-# 裁定按探针形态整替，appex 认探针 2 键集）：
-# 主 17 键/appex 2 键精确集，主 AppGroups 五组、
+# 裁定按探针形态整替，appex 认探针 2 键集；
+# 317 指南实测再改判：iCloud 容器三键删
+# （描述文件无容器、CK init 崩面），主 14 键）：
+# 主 14 键/appex 2 键精确集，主 AppGroups 五组、
 # appex AppGroups 仅 .1 组+keychain 指定组，
 # appex weatherkit/app-id/team 回潮即红，
 # 禁区四项+get-task-allow 零出现。
@@ -1852,13 +1854,10 @@ assert set(main) == {
  "application-identifier", "aps-environment",
  "com.apple.developer.applesignin",
  "com.apple.developer.associated-domains",
- "com.apple.developer.icloud-container-identifiers",
- "com.apple.developer.icloud-services",
  "com.apple.developer.kernel.increased-memory-limit",
  "com.apple.developer.siri",
  "com.apple.developer.system-extension.install",
  "com.apple.developer.team-identifier",
- "com.apple.developer.ubiquity-container-identifiers",
  "com.apple.developer.ubiquity-kvstore-identifier",
  "com.apple.developer.usernotifications.communication",
  "com.apple.developer.usernotifications.time-sensitive",
@@ -1886,7 +1885,7 @@ for banned in ("healthkit", "homekit", "nfc",
     assert banned not in blob.lower(), banned
 PYEOF
 then
-  ok "B34-4 entitlements 集（主17/appex探针2键集/无面四项零）"
+  ok "B34-4 entitlements 集（主14/appex探针2键集/无面四项零）"
 else
   bad "B34-4 entitlements 集漂移或无面项混入"
 fi

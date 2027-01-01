@@ -1,40 +1,54 @@
 // ── 岛面样式下发通道（样式扩展，
 // 2027-01-01）：生效样式变更单点三面同发——
-// 共享钥匙串写编码串（小组件 appex 读）、
-// WidgetCenter 时间线重载、在飞实况重推
-// ContentState.style（灵动岛/锁屏）。通道
-// 选型实证见 docs/THEME-LAYOUT.md 岛面样式
-// 节：App Group 定调不加、UserDefaults
-// suite 无共享组不可达 appex，钥匙串组为
-// 两端现行 entitlements 同声明面。
+// App Group 快照写编码串（小组件 appex
+// 只读）、WidgetCenter 时间线重载、在飞
+// 实况重推 ContentState.style（灵动岛/
+// 锁屏）。通道认指南实测：App Groups 通、
+// 扩展禁读 ubiquity KV；样式串另经
+// ubiquity KV 主 App 同步（非敏感枚举串，
+// 内容快照不入 KV）。
 import Foundation
-import Security
 import WidgetKit
 
-/// 共享钥匙串写单点（样式/小组件内容同
-/// 形态）：更新优先、缺失新增，afterFirstUnlock
-/// 使锁屏/主屏小组件可读。
-func writeSharedKeychain(
-    service: String, account: String,
-    value: String
-) {
-    let base: [String: Any] = [
-        kSecClass as String:
-            kSecClassGenericPassword,
-        kSecAttrService as String: service,
-        kSecAttrAccount as String: account,
-    ]
-    let data = Data(value.utf8)
-    let status = SecItemUpdate(
-        base as CFDictionary,
-        [kSecValueData as String: data]
-            as CFDictionary)
-    if status == errSecItemNotFound {
-        var add = base
-        add[kSecValueData as String] = data
-        add[kSecAttrAccessible as String] =
-            kSecAttrAccessibleAfterFirstUnlock
-        SecItemAdd(add as CFDictionary, nil)
+/// App Group 快照写单点（样式/小组件内容
+/// 同形态）：主 App 写、appex 只读。
+func writeWidgetSnapshot(key: String, value: String) {
+    UserDefaults(suiteName: WidgetSnapshotStore.suiteName)?
+        .set(value, forKey: key)
+}
+
+/// ubiquity KV 样式同步（主 App 面）：发布
+/// 写 KV，外端变更回写快照+重载时间线；
+/// 只认样式枚举串，内容快照不入 KV。
+enum LiveStyleKVSync {
+    static let kvKey = "live-style.v1"
+    private static var observing = false
+    static func publish(_ encoded: String) {
+        let kv = NSUbiquitousKeyValueStore.default
+        kv.set(encoded, forKey: kvKey)
+        kv.synchronize()
+    }
+    static func startObserving() {
+        guard !observing else { return }
+        observing = true
+        NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore
+                .didChangeExternallyNotification,
+            object: NSUbiquitousKeyValueStore.default,
+            queue: .main) { _ in
+            guard let raw = NSUbiquitousKeyValueStore
+                .default.string(forKey: kvKey),
+                LiveStyleSpec.decode(raw).encoded == raw
+            else { return }
+            writeWidgetSnapshot(
+                key: LiveStyleSpec.snapshotKey,
+                value: raw)
+            WidgetCenter.shared.reloadAllTimelines()
+            DiagLog.shared.log(.info,
+                "OPS live style kv external apply"
+                + " src=live-style-kv")
+        }
+        NSUbiquitousKeyValueStore.default.synchronize()
     }
 }
 
@@ -114,10 +128,10 @@ struct BridgePluginLiveOpsDecl: Equatable {
 
 enum LiveStyleChannel {
     static func publish(_ spec: LiveStyleSpec) {
-        writeSharedKeychain(
-            service: LiveStyleSpec.keychainService,
-            account: LiveStyleSpec.keychainAccount,
+        writeWidgetSnapshot(
+            key: LiveStyleSpec.snapshotKey,
             value: spec.encoded)
+        LiveStyleKVSync.publish(spec.encoded)
         WidgetCenter.shared.reloadAllTimelines()
         MomentLiveOps.shared.restyleAll()
         DiagLog.shared.log(.info,
@@ -126,49 +140,33 @@ enum LiveStyleChannel {
             + " src=theme-layout")
     }
 
-    /// 共享钥匙串读回（自检判小组件面）：
+    /// App Group 快照读回（自检判小组件面）：
     /// 缺失/坏串回 nil，不冒充一致。
-    static func readKeychain() -> String? {
-        let query: [String: Any] = [
-            kSecClass as String:
-                kSecClassGenericPassword,
-            kSecAttrService as String:
-                LiveStyleSpec.keychainService,
-            kSecAttrAccount as String:
-                LiveStyleSpec.keychainAccount,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String:
-                kSecMatchLimitOne,
-        ]
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(
-            query as CFDictionary, &out)
-            == errSecSuccess,
-            let data = out as? Data
-        else { return nil }
-        return String(data: data, encoding: .utf8)
+    static func readSnapshot() -> String? {
+        WidgetSnapshotStore.read(
+            LiveStyleSpec.snapshotKey)
     }
 
     /// 三面样式自检单点（桥 live_style_check）：
-    /// 生效规格 vs 钥匙串读回（小组件面）vs
+    /// 生效规格 vs 快照读回（小组件面）vs
     /// 在飞实况样式串（岛/锁屏面）逐值对账；
     /// 回落内建单独判读不算不一致。决策行
-    /// 分责：keychain 面/实况面/回落态。
+    /// 分责：快照面/实况面/回落态。
     static func selfCheck() -> [String: Any] {
         let effective = ThemeLayoutStore.shared
             .effectiveLive
         let audit = MomentLiveOps.shared
             .liveStyleAudit()
-        let keychain = readKeychain()
-        let keychainOk = keychain == effective.encoded
+        let snapshot = readSnapshot()
+        let snapshotOk = snapshot == effective.encoded
         let liveOk = audit.style == effective.encoded
         let fallenBack = effective.isDefault
-        let verdict = keychainOk && liveOk
+        let verdict = snapshotOk && liveOk
             ? (fallenBack ? "fallback" : "consistent")
             : "mismatch"
         DiagLog.shared.log(.info,
             "OPS live style check verdict=\(verdict) "
-            + "keychainOk=\(keychainOk) "
+            + "snapshotOk=\(snapshotOk) "
             + "liveOk=\(liveOk) "
             + "sessions=\(audit.sessions) "
             + "style=\(effective.encoded) "
@@ -176,8 +174,8 @@ enum LiveStyleChannel {
         return [
             "verdict": verdict,
             "effective": effective.encoded,
-            "keychain": keychain ?? "",
-            "keychainOk": keychainOk,
+            "snapshot": snapshot ?? "",
+            "snapshotOk": snapshotOk,
             "liveStyle": audit.style,
             "liveOk": liveOk,
             "sessions": audit.sessions,
@@ -188,9 +186,9 @@ enum LiveStyleChannel {
 
 // ── 小组件内容通道（内容型，2027-01-01）：
 // app 内选择单源（后台任务页通知组），快照
-// 经共享钥匙串下发 appex（与样式同形态）；
+// 经 App Group 快照下发 appex（与样式同形态）；
 // 发布认 touchMemos 漏斗+天气变化+选择变更
-// 三点，内容不变不重写不重载（防钥匙串与
+// 三点，内容不变不重写不重载（防快照与
 // 时间线空转）。锁定篇与待删篇不入快照。
 enum WidgetContentChannel {
     static let kindKey = "moment.widgetContentKind"
@@ -321,16 +319,14 @@ enum WidgetContentChannel {
 
     private static var lastEncoded = ""
     static func publish(library: Library) {
+        LiveStyleKVSync.startObserving()
         probeRegistration()
         let snap = snapshot(library: library)
         let raw = snap.encoded
         guard raw != lastEncoded else { return }
         lastEncoded = raw
-        writeSharedKeychain(
-            service: WidgetContentSnapshot
-                .keychainService,
-            account: WidgetContentSnapshot
-                .keychainAccount,
+        writeWidgetSnapshot(
+            key: WidgetContentSnapshot.snapshotKey,
             value: raw)
         WidgetCenter.shared.reloadAllTimelines()
         DiagLog.shared.log(.info,
