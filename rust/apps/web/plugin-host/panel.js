@@ -4476,7 +4476,8 @@
                 style="display:flex;align-items:center;gap:10px;
                 min-height:48px;box-sizing:border-box;
                 padding:10px 12px;
-                text-align:left;border-radius:12px;border:0;
+                text-align:left;
+                border-radius:var(--radius-28,28px);border:0;
                 font:inherit;
                 color:${granted
                   ? "inherit" : "var(--text-secondary)"};

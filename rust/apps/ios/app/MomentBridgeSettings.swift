@@ -578,15 +578,16 @@ struct BridgeSettingsView: View {
         .frame(maxWidth: .infinity, minHeight: 48,
                alignment: .leading)
         .padding(.horizontal, 12)
-        // 格内中性淡染底，未授更淡。
+        // 格内中性淡染底，未授更淡。格圆角
+        // 对齐外卡同令牌 Radius.panel（用户
+        // 2027-01-01 令，不认 concentric 派生
+        // 12；格高 48 时有效半径钳至半高）。
         .background(
             T.textSecondary.opacity(granted
                 ? T.capsuleTintOpacity
                 : T.capsuleTintOpacity / 2),
             in: RoundedRectangle(
-                cornerRadius: Radius.concentric(
-                    outer: Radius.panel,
-                    inset: 16)))
+                cornerRadius: Radius.panel))
         // 视觉去已授/未授字，读屏语义保留。
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(

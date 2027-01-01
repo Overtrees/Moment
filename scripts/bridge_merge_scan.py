@@ -153,12 +153,23 @@ def check(overrides=None, lang_overrides=None):
          and "ForEach(bridge.scopes" not in home,
          "authorization surface not permission grid only")
     # 2027-01-01 去描述：四格只留图标+标题+
-    # 圆勾，图标认令牌行档槽 28。
+    # 圆勾，图标认令牌行档槽 28；格圆角对齐
+    # 外卡同令牌（iOS Radius.panel、Web
+    # --radius-28），不认 concentric 派生。
+    panel_js = (ROOT / "rust/apps/web/plugin-host"
+                / "panel.js").read_text()
+    cap_at = panel_js.find('data-role="cap-grid"')
+    cap_seg = panel_js[cap_at:cap_at + 1600]
     need('"bridge.exclusion_locked"' not in perm
          and '"bridge.exclusion_confirm"' not in perm
          and "size: 28" not in perm
          and "width: 28, height: 28" in perm
-         and "minHeight: 48" in perm,
+         and "minHeight: 48" in perm
+         and "cornerRadius: Radius.panel" in perm
+         and "Radius.concentric" not in perm
+         and "border-radius:var(--radius-28,28px)"
+             in cap_seg
+         and "border-radius:12px" not in cap_seg,
          "perm cells not icon+title+check only")
 
     # 入口卡三行：首条调用摘要并入高级行，
