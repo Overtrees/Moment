@@ -920,18 +920,18 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             // selectionRects 分片 union 成包围
             // 矩形会覆盖次行面外文本，命中只认
             // 实际字形分片，面外落原生光标。
-            // 原子面真宽认附件 bounds（314 段尾
-            // 邻卡：存储末格分片右界无后继界定
-            // 可延行末，点文本误开面板）。分片
-            // 只认原点/基线底，宽高钳回面尺寸。
+            // 原子命中矩形认字形真界（314 卡上混排复发：分片原点/右界非字形界，钳宽仍盖同行文本）。x 界认 caretRect 双端，高认附件 bounds 底锚分片底；标记面仍认分片。
             let attSize = f.isAtom ? (textStorage.attribute(.attachment, at: f.storageRange.location, effectiveRange: nil) as? NSTextAttachment)?.bounds.size : nil
+            let caretX0 = f.isAtom ? caretRect(for: p0).minX : 0
+            let caretX1 = f.isAtom ? caretRect(for: p1).minX : 0
             let frags = selectionRects(for: tr)
                 .map(\.rect)
                 .filter { !$0.isNull
                     && $0.width > 0 }
                 .map { r -> CGRect in
                     guard let s = attSize, s.width > 0, s.height > 0 else { return r }
-                    return CGRect(x: r.minX, y: r.maxY - s.height, width: min(r.width, s.width), height: s.height)
+                    let gw = caretX1 > caretX0 ? min(caretX1 - caretX0, s.width) : s.width
+                    return CGRect(x: caretX0, y: r.maxY - s.height, width: gw, height: s.height)
                 }
             if frags.isEmpty { continue }
             let d2 = frags.map { r in

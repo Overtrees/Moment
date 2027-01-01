@@ -61,19 +61,21 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
     }
 }
 
-// 段尾邻卡混排断言（314）：原子为存储末格，面右/文本部不误开、面心仍开。
+// 卡上混排断言（314）：原子为存储末格（下邻图片卡截断游程），
+// 同行文本左/中/面右不误开、面心仍开。字形界认 caretRect 双端
+// （layoutManager 访问降级 TK2，景内亦禁用）。
 func simAtomTailChecks(ed: EditorModel, chk: (String, Bool, String) -> Void) {
-    // 段尾邻卡混排（314）：面右/文本部不误开、面心仍开。
     if let b = ed.blocks.first(where: { $0.id == "sim-atom-tail" }), let tv = ed.tvForBlock(b.id) {
         var tailRect: CGRect?
         tv.textStorage.enumerateAttribute(Marks.atomKey, in: NSRange(location: 0, length: tv.textStorage.length)) { value, range, _ in
-            guard value != nil, range.location + range.length == tv.textStorage.length else { return }
-            let glyphs = tv.layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
-            var r = tv.layoutManager.boundingRect(forGlyphRange: glyphs, in: tv.textContainer)
-            r.origin.x += tv.textContainerInset.left - tv.textContainer.lineFragmentPadding; r.origin.y += tv.textContainerInset.top; tailRect = r
+            guard value != nil, range.location + range.length == tv.textStorage.length,
+                  let p0 = tv.position(from: tv.beginningOfDocument, offset: range.location),
+                  let p1 = tv.position(from: tv.beginningOfDocument, offset: range.location + range.length) else { return }
+            let c0 = tv.caretRect(for: p0), c1 = tv.caretRect(for: p1)
+            tailRect = CGRect(x: c0.minX, y: c0.minY, width: max(1, c1.minX - c0.minX), height: c0.height)
         }
         if let r = tailRect {
-            for (tag, pt) in [("tail-right", CGPoint(x: r.maxX + 24, y: r.midY)), ("tail-text", CGPoint(x: max(4, r.minX - 30), y: r.midY))] {
+            for (tag, pt) in [("tail-right", CGPoint(x: r.maxX + 24, y: r.midY)), ("tail-text", CGPoint(x: max(4, r.minX - 30), y: r.midY)), ("tail-left", CGPoint(x: 4, y: r.midY))] {
                 ed.atomEdit = nil
                 let g = SimTapGesture(); g.pt = pt
                 tv.perform(Selector(("handleAtomTap:")), with: g)
@@ -84,7 +86,7 @@ func simAtomTailChecks(ed: EditorModel, chk: (String, Bool, String) -> Void) {
             tv.perform(Selector(("handleAtomTap:")), with: gIn)
             chk("tail-in", ed.atomEdit?.type == "heading", "type=\(ed.atomEdit?.type ?? "nil")")
             ed.atomEdit = nil
-        } else { chk("tail-right", false, "tailRect=nil"); chk("tail-text", false, "tailRect=nil"); chk("tail-in", false, "tailRect=nil") }
-    } else { chk("tail-right", false, "tv=nil"); chk("tail-text", false, "tv=nil"); chk("tail-in", false, "tv=nil") }
+        } else { chk("tail-right", false, "tailRect=nil"); chk("tail-text", false, "tailRect=nil"); chk("tail-in", false, "tailRect=nil"); chk("tail-left", false, "tailRect=nil") }
+    } else { chk("tail-right", false, "tv=nil"); chk("tail-text", false, "tv=nil"); chk("tail-in", false, "tv=nil"); chk("tail-left", false, "tv=nil") }
 }
 #endif
