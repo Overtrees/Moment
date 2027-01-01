@@ -240,8 +240,16 @@ extension BridgePluginSectionView {
                 // 胶囊不再与内容文字重叠裁切
                 // （2027-01-01 天气详情真机红，
                 // 全插件详情同骨架同治）。
-                Color.clear.chromeFadeScrim(
-                    height: 92)
+                LinearGradient(
+                    colors: [T.bg.opacity(0.94),
+                             T.bg.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom)
+                    .frame(height: 88)
+                    .frame(maxWidth: .infinity,
+                           maxHeight: .infinity,
+                           alignment: .top)
+                    .allowsHitTesting(false)
                 detailChrome()
             }
             // 底认呈现层单源，内容层不另落实底。

@@ -82,13 +82,16 @@ checks = {
   # 开关令牌固有宽+WeatherKit 失败分责
   # 真值表（auth/network/other）+兜底缓存
   # 不挡官方重试+已有坐标不误报定位失败
-  # 504 改判：遮罩收单源 chromeFadeScrim
-  # （实心平台 stops），详情只认 helper
+  # 504 改判：页眉认线性渐隐设计（用户
+  # 2027-01-01 17:14 裁定页面透出不要实
+  # 心），详情原形 LinearGradient 在位
   "detail_chrome_scrim":
-      "chromeFadeScrim(" in open(
+      "LinearGradient" in open(
           "MomentBridgePluginDetail.swift").read()
-      and "func chromeFadeScrim" in open(
-          "MomentSettings.swift").read(),
+      and "allowsHitTesting(false)" in open(
+          "MomentBridgePluginDetail.swift").read()
+      and "chromeFadeScrim" not in open(
+          "MomentBridgePluginDetail.swift").read(),
   "switch_token_fixed":
       open("MomentBridgePluginDetail.swift").read()
           .count("momentSwitch()") >= 2

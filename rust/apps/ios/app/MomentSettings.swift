@@ -20,28 +20,6 @@ extension View {
             .padding(.top, -18)
             .allowsHitTesting(false))
     }
-    /// 悬浮页眉渐隐遮罩单源：页眉区内实心
-    /// 平台（0.94 不透字）、其下才渐隐；线性
-    /// 全程渐隐在胶囊下沿仅四成不透明，滚动
-    /// 文字透字叠印（2027-01-01 314 真机红）。
-    /// height 认页眉底+渐隐带，详情/子页同认。
-    func chromeFadeScrim(height: CGFloat)
-        -> some View {
-        LinearGradient(
-            stops: [
-                .init(color: T.bg.opacity(0.94),
-                      location: 0),
-                .init(color: T.bg.opacity(0.94),
-                      location: 0.66),
-                .init(color: T.bg.opacity(0),
-                      location: 1)],
-            startPoint: .top, endPoint: .bottom)
-            .frame(height: height)
-            .frame(maxWidth: .infinity,
-                   maxHeight: .infinity,
-                   alignment: .top)
-            .allowsHitTesting(false)
-    }
 }
 
 struct ChromeView<Content: View>: View {
@@ -149,8 +127,16 @@ struct ChromeView<Content: View>: View {
             // 内容文字叠印（2027-01-01 314 真机
             // 视频：插件列表行滚入页眉下双层叠
             // 印；详情 sheet 已同治、子页漏网）。
-            Color.clear.chromeFadeScrim(
-                height: duo.chromeTopPad + 76)
+            LinearGradient(
+                colors: [T.bg.opacity(0.94),
+                         T.bg.opacity(0)],
+                startPoint: .top,
+                endPoint: .bottom)
+                .frame(height: duo.chromeTopPad + 64)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity,
+                       alignment: .top)
+                .allowsHitTesting(false)
             if SubpageLayout.headerAlign == .rail {
                 // 竖栏形态（线 AD）：页头钮入右竖
                 // 栏列，与编辑页竖栏同构——返回

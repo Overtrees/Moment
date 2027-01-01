@@ -1,17 +1,17 @@
 # verify_ios 分段 99：组 [504] 详情开关
-# 尺寸+页眉遮罩平台（2027-01-01 314 真机
+# 尺寸+页眉线性渐隐（2027-01-01 314 真机
 # 照片：联网两开关 60.7×27.7pt 显放大贴
-# 右缘、纬度/经度行入胶囊下透字）。定因：
-# 插件列表启用开关认 small 档，详情令牌误
-# 认 regular（iOS26/27 系统值 63×28）同族
-# 不一致；遮罩线性全程渐隐无实心平台，胶
-# 囊下沿仅四成不透明。行为：令牌认 small+
-# 固有宽，高级卡命令/AI/触发/联网/启用/
-# 配置全开关同认一令牌；遮罩单源 stops 实
-# 心平台至 0.66 后渐隐，详情/子页同认。
+# 右缘）。定因：插件列表启用开关认 small
+# 档，详情令牌误认 regular（iOS26/27 系
+# 统值 63×28）同族不一致。行为：令牌认
+# small+固有宽，高级卡命令/AI/触发/联网/
+# 启用/配置全开关同认一令牌。页眉遮罩认
+# 线性渐隐设计（用户 2027-01-01 17:14 裁
+# 定：页面透出与设置页等页一致，不要实
+# 心平台），详情/子页同认原形。
 # 负对照：regular 回潮/任一高级开关自写
-# labelsHidden+tint/遮罩线性形回潮即红。
-echo "[504] 详情开关small同族+遮罩实心平台（负对照：regular/自写开关/线性遮罩回潮即红）"
+# labelsHidden+tint/实心平台回潮即红。
+echo "[504] 详情开关small同族+页眉线性渐隐（负对照：regular/自写开关/实心平台回潮即红）"
 ord504=$(python3 - <<'PYEOF'
 def read(p):
     try: return open(p).read()
@@ -26,24 +26,16 @@ cmd = read("MomentBridgePluginCommands.swift")
 plist = read("MomentBridgePluginSettings.swift")
 token = detail.split("func momentSwitch()")[1] \
     .split("}")[0]
-scrim = settings.split(
-    "func chromeFadeScrim")[1].split(
-    "struct ChromeView")[0]
-def opacity_at(y, height, plateau=0.66):
-    t = y / height
-    if t <= plateau: return 0.94
-    return 0.94 * (1 - (t - plateau)
-                   / (1 - plateau))
+def opacity_at(y, height):
+    return 0.94 * (1 - y / height)
 cases = {
-  # 胶囊下沿（详情 y≈52/92）遮罩近实心
-  "capsule_edge_opaque":
-      opacity_at(52, 92) >= 0.9,
-  # 渐隐带末端归零不压内容
+  # 线性渐隐：顶近实、胶囊下沿透出、末端零
+  "fade_top_near_opaque":
+      opacity_at(0, 88) >= 0.9,
+  "capsule_edge_translucent":
+      opacity_at(52, 88) < 0.45,
   "fade_tail_clear":
-      opacity_at(92, 92) == 0,
-  # 旧线性形同点仅四成（负对照量级）
-  "linear_was_translucent":
-      0.94 * (1 - 52 / 88) < 0.45,
+      opacity_at(88, 88) == 0,
 }
 checks = {
   **cases,
@@ -66,22 +58,22 @@ checks = {
       ".tint(T.switchOn)" not in ai
       and ".tint(T.switchOn)" not in cmd
       and ".tint(T.switchOn)" not in net,
-  # 遮罩单源：实心平台 stops+两消费面同认
-  "scrim_plateau_stops":
-      "location: 0.66" in scrim
-      and scrim.count("opacity(0.94)") == 2
-      and "allowsHitTesting(false)" in scrim,
-  "scrim_consumers_single_source":
-      "chromeFadeScrim(" in detail
-      and "chromeFadeScrim(" in settings
-      and "LinearGradient(" not in detail,
+  # 页眉线性渐隐原形：详情/子页同认，
+  # 无实心平台 helper/stops 残留
+  "scrim_linear_both_faces":
+      "LinearGradient(" in detail
+      and "LinearGradient(" in settings
+      and "chromeFadeScrim" not in detail
+      and "chromeFadeScrim" not in settings
+      and "location: 0.66" not in detail
+      and "location: 0.66" not in settings,
 }
 mutants = [
   ".controlSize(.small)" in token.replace(
       ".small", ".regular"),
-  "location: 0.66" in scrim.replace(
-      "0.66", "0"),
-  opacity_at(52, 92, plateau=0) >= 0.9,
+  "chromeFadeScrim" not in (
+      detail + "chromeFadeScrim"),
+  opacity_at(52, 88) >= 0.9,
   ai.count(".momentSwitch()") == 1
       and ".momentSwitch()" in ai.replace(
           ".momentSwitch()", ""),
@@ -91,5 +83,5 @@ bad = [k for k, v in checks.items() if not v]
 print(",".join(bad) if bad or not neg_ok else "")
 PYEOF
 )
-[ -z "$ord504" ] && ok "CC504 开关small同族+遮罩平台在位" \
+[ -z "$ord504" ] && ok "CC504 开关small同族+线性渐隐在位" \
   || bad "CC504 缺项：$ord504"
