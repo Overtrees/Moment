@@ -371,6 +371,14 @@ Swift 的真类型检（R23）。
 周核销，不进每轮热路径。机制、覆盖边界与评估留痕见
 `docs/GATES.md` 4.6 预检段。
 
+**合流门编译预检（2027-01-01 补）**：合流/出包前
+`verify_ios_merge_gate.sh` 第四格跑
+`scripts/compile_preflight.sh`，按 diff 定向
+Rust check/Swift typecheck/触构建面全链链接，
+每段 900 秒超时记 STALL 升级，工具链缺失触面
+即红转 tree/CI 不假绿。断言锁行为、预检锁能
+编过，绿不替代 L1。口径见 `docs/GATES.md` 4.6。
+
 **x86Sim ubuntu 并行预判（2026-12-31 用户裁定常设
 接入）**：macOS 判定轮排队/作废、或合入前筛时，
 派发方手动 dispatch `.github/workflows/

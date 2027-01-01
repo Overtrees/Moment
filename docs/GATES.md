@@ -244,6 +244,25 @@ Xcode 再分发、信任链全非官方且默认零校验，不采纳；
 当时头 `ede3a6bc` 的真语法红（权限页漏右括号）。
 流程位置与派单口径见 `docs/WORKFLOW.md` 3.3。
 
+合流门编译预检（2027-01-01 用户令补，锁 507）：
+合流门 `verify_ios_merge_gate.sh` 第四格认
+`scripts/compile_preflight.sh`，按 diff（缺省
+origin/main...HEAD）定向分段：Rust 触及跑
+`cargo check -p moment-<crate>`（验类型/借用，
+不验 iOS 链接与运行时）；Swift 触及跑上段双 -D
+typecheck（边界同上段）；build-app2/appex 件/
+entitlements/ffi 触及跑 build-app2 快照全链构建
+（验真编译+链接+appex 链接旗+FFI 指纹奇偶，
+不验签名装机/图库注册/真机行为）。断言仍锁
+行为、预检只锁能编过，绿不作判定证据。工具链
+缺失且 diff 触面即红、转 tree 预检/CI 定向，
+不假绿跳过。每段 900 秒超时记 STALL 决策行
+（src=compile-gate，落构建机日志），停滞 15 分钟
+升级报构成，进度报执行清单逐轮核。立项实证：
+314 五轮、315 多轮构建试错（指纹过期/链接旗
+写错/类型错误逐个爆），315 出包 2 小时 48 分，
+编译链接此前不在门内。
+
 x86Sim ubuntu 并行预判（2026-12-31 用户裁定常设
 接入，workflow `.github/workflows/
 x86sim-prejudge.yml`，流程口径见 WORKFLOW 3.3

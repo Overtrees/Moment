@@ -406,7 +406,9 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
 - 【iOS】**组版前本地硬门（R50）。** 组版在 bundle 同步构建机
   前，先在本机 `main` 单树跑 `rust/apps/ios/app/verify_ios_merge_gate.sh`
   （脚本名沿用）：工作树干净 + `verify_ios_static.sh` 全绿 +
-  `scripts/verify_docs.sh` 全绿。静态段已含全部源码普查面，
+  `scripts/verify_docs.sh` 全绿 + `scripts/compile_preflight.sh`
+  编译预检全绿（2027-01-01 补第四格，diff 定向
+  Rust/Swift/链接三段，口径见 `docs/GATES.md` 4.6）。静态段已含全部源码普查面，
   登记漂移在本机即红；全量段只余产物依赖（ARTIFACT）与
   宿主实跑（TREE）两类组，分类与理由在
   `verify_ios_static_extract.py` 的 MANIFEST。判定：组版
