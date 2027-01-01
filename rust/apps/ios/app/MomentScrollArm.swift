@@ -713,3 +713,104 @@ struct ScrollBandLedger {
             + "churnNote=armedOnly-stamp"
     }
 }
+
+// ── 残差分责诊断臂（309，用户 2027-01-01
+// 「还是没分到」令开线）：308 三篇 finger
+// p95=20.8 未达 16.7，16.7–25 带 work
+// 仅 4–11ms、resid 约 96% 无账，指向
+// 玻璃合成面或系统 VRR 降档、现有桶分
+// 不清。两臂默认关=现行逐字不变，只量
+// Δ 不改默认；臂态起臂快照入会话行
+// （armGlass/armSb），中途置键不污染本
+// 会话判读。判别矩阵：
+//  臂G 玻璃整关（ultraThinMaterial 内容
+//    面+控件系统玻璃同退实色 parity 面）：
+//    Δp95≥一档（20.8→16.7）或 band167_25
+//    ResidMs 降≥50% ⇒ 玻璃合成为残差主
+//    源；Δ 落噪声（p95 同档且 Resid 变化
+//    <20%）⇒ 玻璃证伪（与波0 去玻璃
+//    ABBA 噪声带结论互证）。
+//  臂S 状态栏评估整关（evaluate 早退冻
+//    结末态）：sbEval 桶已量 0–0.2ms/帧，
+//    预期 Δ≈0；若 Δ 显著 ⇒ 评估的桶外
+//    副作用（采样链/发布 churn）为源，
+//    转查 sbSample 链；Δ≈0 ⇒ 状态栏
+//    逐帧评估正式销项。
+//  双臂同开仍 p95=20.8 且 comp 计数与
+//    现行同量级 ⇒ 残差认系统 VRR 降档/
+//    渲染服务器，app 侧无可削项，判据
+//    改认 gt33/hitch 不再追 16.7 档。
+// AB 协议：同篇同速同程 ABBA（关-开-
+// 开-关），每会话 finger≥300 帧，冷首
+// 会话弃，认 fingerP95/band167_25ResidMs
+// /fingerGt33 三数。
+enum ScrollDiagArms {
+    static let glassOffKey = "moment.diagGlassOff"
+    static let sbOffKey = "moment.diagSbOff"
+    static let hz120Key = "moment.diag120Hz"
+    static var glassOff: Bool {
+        UserDefaults.standard.bool(forKey: glassOffKey)
+    }
+    static var sbOff: Bool {
+        UserDefaults.standard.bool(forKey: sbOffKey)
+    }
+    /// 臂H 120Hz 提示（用户 09:03 裁定A）：
+    /// 量测链 CADisplayLink 挂 80–120
+    /// preferredFrameRateRange 只量 Δ 不改
+    /// 默认呈现（生产三链未设提示、
+    /// CADisableMinimumFrameDurationOnPhone
+    /// 已在生产包）。判据：histLe84 占比显
+    /// 著升且 fingerP95≤16.7、gt33 不劣化
+    /// ⇒ 常驻提示可行；8.3 带不升或 gt33
+    /// 升 ⇒ resid 在合成面、回玻璃臂判读。
+    static var hz120: Bool {
+        UserDefaults.standard.bool(forKey: hz120Key)
+    }
+    /// 起臂快照串（会话行单点拼入）。
+    static func snapshotFields() -> String {
+        "armGlass=\(glassOff ? "off" : "on") "
+            + "armSb=\(sbOff ? "off" : "on") "
+            + "armHz=\(hz120 ? "120" : "def")"
+    }
+}
+
+/// 合成面帧账 census（309 ③）：会话收口
+/// 一次遍历 keyWindow 图层树计数（非逐
+/// 帧，零滚动期税）：总层/遮罩/投影/
+/// 栅格化/半透明/滤镜。判读：臂G 开后
+/// compTranslucent/compFilter 应显著降，
+/// 不降=玻璃面未真退（臂失效先查此账，
+/// 不拿 Δ≈0 误判玻璃证伪）；双臂同开
+/// comp 与现行同量级且 resid 不降 ⇒
+/// 系统侧。离屏渲染无公开计数 API，认
+/// mask+shadow+raster+filter 四代理项。
+enum CompositeCensus {
+    static func fields() -> String {
+        var layers = 0, mask = 0, shadow = 0
+        var raster = 0, translucent = 0, filter = 0
+        let scenes = UIApplication.shared
+            .connectedScenes.compactMap {
+                $0 as? UIWindowScene }
+        let windows = scenes.flatMap(\.windows)
+        var stack: [CALayer] = windows.map(\.layer)
+        while let l = stack.popLast() {
+            layers += 1
+            if l.mask != nil { mask += 1 }
+            if l.shadowOpacity > 0 { shadow += 1 }
+            if l.shouldRasterize { raster += 1 }
+            if l.opacity < 1 { translucent += 1 }
+            if let f = l.filters, !f.isEmpty {
+                filter += 1
+            }
+            if let subs = l.sublayers {
+                stack.append(contentsOf: subs)
+            }
+        }
+        return "compLayers=\(layers) "
+            + "compMask=\(mask) "
+            + "compShadow=\(shadow) "
+            + "compRaster=\(raster) "
+            + "compTranslucent=\(translucent) "
+            + "compFilter=\(filter)"
+    }
+}
