@@ -38,13 +38,13 @@ if p.get("CFBundleShortVersionString") != v_src:
     bad.append(f"版本 包内={p.get('CFBundleShortVersionString')} 源={v_src}")
 if p.get("CFBundleVersion") != b_src:
     bad.append(f"build 包内={p.get('CFBundleVersion')} 源={b_src}")
-if p.get("CFBundleIdentifier") != "com.canopies.moment":
+if p.get("CFBundleIdentifier") != "app.tiger4240.lychee1720":
     bad.append(f"bundle id 包内={p.get('CFBundleIdentifier')}")
 print("；".join(bad))
 PYEOF
 )
 if [ -z "$plist265" ]; then
-  ok "Info.plist 与版本源一致（$v265_src/$b265_src/com.canopies.moment）"
+  ok "Info.plist 与版本源一致（$v265_src/$b265_src/app.tiger4240.lychee1720）"
 else
   bad "Info.plist 与版本源不一致：$plist265（包与所称版本脱节，禁止交付）"
 fi

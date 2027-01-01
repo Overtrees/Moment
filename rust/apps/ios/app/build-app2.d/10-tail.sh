@@ -127,7 +127,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleLocalizations</key><array><string>zh-Hans</string><string>zh-Hant</string><string>en</string><string>ja</string><string>ko</string></array>
   <key>CFBundleDisplayName</key><string>此刻</string>
   <key>CFBundleExecutable</key><string>Moment</string>
-  <key>CFBundleIdentifier</key><string>com.canopies.moment</string>
+  <key>CFBundleIdentifier</key><string>app.tiger4240.lychee1720</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
