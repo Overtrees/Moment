@@ -60,4 +60,31 @@ extension AuditMdRunner { // 已有笔记真机形态：混排段+引用/代码�
             self.log("existing mix \(mixPass ? "PASS" : "FAIL") atoms=\(atoms.joined(separator: ",")) body=[\(quoteBody)] text=[\(b.text)]"); self.log("DONE"); dump(); self.snap("existing", "after") }
     }
 }
+
+// 段尾邻卡混排断言（314）：原子为存储末格，面右/文本部不误开、面心仍开。
+func simAtomTailChecks(ed: EditorModel, chk: (String, Bool, String) -> Void) {
+    // 段尾邻卡混排（314）：面右/文本部不误开、面心仍开。
+    if let b = ed.blocks.first(where: { $0.id == "sim-atom-tail" }), let tv = ed.tvForBlock(b.id) {
+        var tailRect: CGRect?
+        tv.textStorage.enumerateAttribute(Marks.atomKey, in: NSRange(location: 0, length: tv.textStorage.length)) { value, range, _ in
+            guard value != nil, range.location + range.length == tv.textStorage.length else { return }
+            let glyphs = tv.layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            var r = tv.layoutManager.boundingRect(forGlyphRange: glyphs, in: tv.textContainer)
+            r.origin.x += tv.textContainerInset.left - tv.textContainer.lineFragmentPadding; r.origin.y += tv.textContainerInset.top; tailRect = r
+        }
+        if let r = tailRect {
+            for (tag, pt) in [("tail-right", CGPoint(x: r.maxX + 24, y: r.midY)), ("tail-text", CGPoint(x: max(4, r.minX - 30), y: r.midY))] {
+                ed.atomEdit = nil
+                let g = SimTapGesture(); g.pt = pt
+                tv.perform(Selector(("handleAtomTap:")), with: g)
+                chk(tag, ed.atomEdit == nil, "edit=\(ed.atomEdit?.type ?? "nil")")
+            }
+            ed.atomEdit = nil
+            let gIn = SimTapGesture(); gIn.pt = CGPoint(x: r.midX, y: r.midY)
+            tv.perform(Selector(("handleAtomTap:")), with: gIn)
+            chk("tail-in", ed.atomEdit?.type == "heading", "type=\(ed.atomEdit?.type ?? "nil")")
+            ed.atomEdit = nil
+        } else { chk("tail-right", false, "tailRect=nil"); chk("tail-text", false, "tailRect=nil"); chk("tail-in", false, "tailRect=nil") }
+    } else { chk("tail-right", false, "tv=nil"); chk("tail-text", false, "tv=nil"); chk("tail-in", false, "tv=nil") }
+}
 #endif

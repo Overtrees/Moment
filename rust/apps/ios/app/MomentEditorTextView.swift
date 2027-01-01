@@ -849,18 +849,12 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// 均入 Diag，非事件可读断点。
     /// 景合成点按入口（selector 单参）。
     @discardableResult
-    @objc private func handleAtomTap(
-        _ g: UITapGestureRecognizer) -> Bool {
-        let off = closestPosition(
-            to: g.location(in: self)).map {
-            offset(from: beginningOfDocument, to: $0)
-        } ?? -1
+    @objc private func handleAtomTap(_ g: UITapGestureRecognizer) -> Bool {
+        let off = closestPosition(to: g.location(in: self)).map { offset(from: beginningOfDocument, to: $0) } ?? -1
         return handleAtomTap(g, caretOff: off)
     }
     @discardableResult
-    private func handleAtomTap(
-        _ g: UITapGestureRecognizer,
-        caretOff: Int) -> Bool {
+    private func handleAtomTap(_ g: UITapGestureRecognizer, caretOff: Int) -> Bool {
         guard let ed = navEditor,
               ed.atomEdit == nil else {
             DiagLog.shared.log(.info,
@@ -898,19 +892,13 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // +逐面 selectionRects 量测后才落光标，
         // 长篇随面数变钝；触点面恒在落点邻域
         // （界内/界旁），只枚举落点±1 段与面。
-        let scopedBlocks = caretOff >= 0
-            ? blocks.filter { b, base in
-                caretOff >= base - 1 && caretOff
-                    <= base + (b.text as NSString)
-                        .length + 1
-            } : blocks
+        let scopedBlocks = caretOff >= 0 ? blocks.filter { b, base in caretOff >= base - 1 && caretOff <= base + (b.text as NSString).length + 1 } : blocks
         let faces = InlineTapFaces.faces(
             blocks: scopedBlocks).filter { f in
             caretOff < 0 || (caretOff >= f.storageRange.location - 1
                 && caretOff <= f.storageRange.location + f.storageRange.length + 1) }
-        var candidates:
-            [(InlineTapFace, CGRect, CGFloat)] = []
-        var nearest: (String, CGFloat)?
+        var candidates: [(InlineTapFace, CGRect, CGFloat)] = []
+        var nearest: (String, CGFloat, String)?
         for f in faces {
             guard f.storageRange.location
                     + f.storageRange.length
@@ -930,10 +918,19 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             // selectionRects 分片 union 成包围
             // 矩形会覆盖次行面外文本，命中只认
             // 实际字形分片，面外落原生光标。
+            // 原子面真宽认附件 bounds（314 段尾
+            // 邻卡：存储末格分片右界无后继界定
+            // 可延行末，点文本误开面板）。分片
+            // 只认原点/基线底，宽高钳回面尺寸。
+            let attSize = f.isAtom ? (textStorage.attribute(.attachment, at: f.storageRange.location, effectiveRange: nil) as? NSTextAttachment)?.bounds.size : nil
             let frags = selectionRects(for: tr)
                 .map(\.rect)
                 .filter { !$0.isNull
                     && $0.width > 0 }
+                .map { r -> CGRect in
+                    guard let s = attSize, s.width > 0, s.height > 0 else { return r }
+                    return CGRect(x: r.minX, y: r.maxY - s.height, width: min(r.width, s.width), height: s.height)
+                }
             if frags.isEmpty { continue }
             let d2 = frags.map { r in
                 let dx = point.x - r.midX
@@ -941,7 +938,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
                 return dx * dx + dy * dy
             }.min() ?? .greatestFiniteMagnitude
             if nearest == nil || d2 < nearest!.1 {
-                nearest = (f.type, d2)
+                let fr = frags[0]
+                nearest = (f.type, d2, "face=\(f.storageRange.location)+\(f.storageRange.length) frag=\(Int(fr.minX)),\(Int(fr.minY)),\(Int(fr.width))x\(Int(fr.height))")
             }
             guard let hit = frags.first(where: {
                 $0.contains(point)
@@ -961,7 +959,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
             DiagLog.shared.log(.info,
                 "EDIT atom tap miss x=\(mx) y=\(my) "
                 + "faces=\(nf) nearest=\(nt)@\(nd) "
-                + "src=editor-atom")
+                + "caretOff=\(caretOff) storageLen=\(textStorage.length) " + (nearest?.2 ?? "face=none") + " src=editor-atom")
             return false
         }
         // 面板锚认被点面窗帧（滚动后 winMinY 陈
@@ -973,7 +971,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         DiagLog.shared.log(.info,
             "EDIT inline tap hit type=\(face.type) "
             + "atom=\(face.isAtom ? 1 : 0) "
-            + "x=\(Int(point.x)) y=\(Int(point.y))")
+            + "x=\(Int(point.x)) y=\(Int(point.y)) caretOff=\(caretOff) storageLen=\(textStorage.length) face=\(face.storageRange.location)+\(face.storageRange.length) frag=\(Int(hitRect.minX)),\(Int(hitRect.minY)),\(Int(hitRect.width))x\(Int(hitRect.height)) src=editor-atom")
         if face.isAtom {
             ed.openAtomEdit(block: face.block,
                             atom: face.atom)

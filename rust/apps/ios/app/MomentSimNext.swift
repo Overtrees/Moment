@@ -446,11 +446,9 @@ extension ListView {
                 ],
             ]))
         }
-        // 分流/拆段靶段（合成执行后账面判读）。
-        blocks.append(BlockState(node: [
-            "id": "sim-atom-slash", "type": "paragraph",
-            "children": [["text": "甲文 /heading1 乙文"]],
-        ]))
+        blocks += // 段尾邻卡靶段（314）：原子为存储末格、下邻图片卡
+             [BlockState(node: ["id": "sim-atom-tail", "type": "paragraph", "children": [["text": "尾行文本哦"], BlockState.makeInlineAtom(type: "heading1", text: "标题 1", id: "sim-atom-tail-h")]]), BlockState(node: ["id": "sim-atom-tail-card", "type": "image", "children": [["text": ""]]])]
+        blocks.append(BlockState(node: ["id": "sim-atom-slash", "type": "paragraph", "children": [["text": "甲文 /heading1 乙文"]]])) // 分流/拆段靶段
         blocks.append(BlockState(node: [
             "id": "sim-atom-table", "type": "paragraph",
             "children": [["text": "表前文 /table 表后文"]],
@@ -610,6 +608,7 @@ extension ListView {
                 lines.append("tap tv=nil")
                 chk("tap-in", false, "tv=nil"); chk("tap-out", false, "tv=nil")
             }
+            simAtomTailChecks(ed: ed, chk: chk)
             // 回车拆段：原子后回车出空行段、原
             // 子与前后文保全（空行完成面）。
             if let b = ed.blocks.first(
