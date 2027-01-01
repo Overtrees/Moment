@@ -71,13 +71,13 @@ checks = {
       ".tint(T.switchOn)" not in ai
       and ".tint(T.switchOn)" not in cmd
       and ".tint(T.switchOn)" not in net,
-  # 页眉线性渐隐原形：详情/子页同认，
-  # 无实心平台 helper/stops 残留
+  # 页眉线性渐隐单源（508 改判）：详情/
+  # 子页同认 HeaderFadeScrim、无副本，
+  # 无实心平台 stops 残留
   "scrim_linear_both_faces":
-      "LinearGradient(" in detail
-      and "LinearGradient(" in settings
-      and "chromeFadeScrim" not in detail
-      and "chromeFadeScrim" not in settings
+      "HeaderFadeScrim(height: 88)" in detail
+      and "struct HeaderFadeScrim" in settings
+      and "LinearGradient(" not in detail
       and "location: 0.66" not in detail
       and "location: 0.66" not in settings,
 }

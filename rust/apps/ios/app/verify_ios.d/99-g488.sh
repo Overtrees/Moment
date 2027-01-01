@@ -82,15 +82,13 @@ checks = {
   # 开关令牌固有宽+WeatherKit 失败分责
   # 真值表（auth/network/other）+兜底缓存
   # 不挡官方重试+已有坐标不误报定位失败
-  # 504 改判：页眉认线性渐隐设计（用户
-  # 2027-01-01 17:14 裁定页面透出不要实
-  # 心），详情原形 LinearGradient 在位
+  # 508 改判：页眉线性渐隐认单源
+  # HeaderFadeScrim（自物理顶起绘），
+  # 详情只消费不自绘副本
   "detail_chrome_scrim":
-      "LinearGradient" in open(
+      "HeaderFadeScrim(height: 88)" in open(
           "MomentBridgePluginDetail.swift").read()
-      and "allowsHitTesting(false)" in open(
-          "MomentBridgePluginDetail.swift").read()
-      and "chromeFadeScrim" not in open(
+      and "LinearGradient" not in open(
           "MomentBridgePluginDetail.swift").read(),
   "switch_token_fixed":
       open("MomentBridgePluginDetail.swift").read()

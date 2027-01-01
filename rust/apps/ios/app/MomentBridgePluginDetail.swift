@@ -197,16 +197,11 @@ extension BridgePluginSectionView {
             // 透到玻璃返回/标题胶囊下，首卡顶
             // 距让位页眉高（14+46+14）。
             ZStack(alignment: .top) {
-                // 分档归栏认模式滚动面内容（骨架
-                // column(for:) 单源）：已装左头部·
-                // 权限、右配置·高级·运行卸载（随
-                // 页面滚动不悬浮，2026-12-31 用户
-                // 裁定）；商店/待装动作入底栏、权
-                // 限入右栏。底栏认系统 safeAreaInset
-                // 悬浮（294 实心栏根治）：内容滚入
-                // 栏下、末卡认 inset 账可滚至栏上
-                // 完整显形。
-                // 窄档单列序不变，未知段留 Diag。
+                // 分档归栏认模式滚动面（骨架 column
+                // 单源）：已装左头部·权限、右配置·
+                // 高级·运行卸载随滚动；商店/待装动
+                // 作入底栏、权限入右栏，底栏认系统
+                // safeAreaInset。窄档单列序不变。
                 // 横屏主从对比（左列表190/300+头部·权限，右预览认目标；窄档单列）。
                 SheetDualColumn(
                     containerTier: true,
@@ -249,21 +244,9 @@ extension BridgePluginSectionView {
                         .padding(.bottom, 8)
                     }
                 }
-                // 页眉渐隐遮罩（骨架单源）：滚动
-                // 内容入页眉区渐隐，返回钮/标题
-                // 胶囊不再与内容文字重叠裁切
-                // （2027-01-01 天气详情真机红，
-                // 全插件详情同骨架同治）。
-                LinearGradient(
-                    colors: [T.bg.opacity(0.94),
-                             T.bg.opacity(0)],
-                    startPoint: .top,
-                    endPoint: .bottom)
-                    .frame(height: 88)
-                    .frame(maxWidth: .infinity,
-                           maxHeight: .infinity,
-                           alignment: .top)
-                    .allowsHitTesting(false)
+                // 页眉渐隐遮罩单源（316 黑带根治
+                // 见 HeaderFadeScrim）。
+                HeaderFadeScrim(height: 88)
                 detailChrome()
             }
             // 底认呈现层单源，内容层不另落实底。

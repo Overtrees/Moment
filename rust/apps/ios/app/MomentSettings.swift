@@ -22,6 +22,37 @@ extension View {
     }
 }
 
+/// 页眉线性渐隐遮罩单源（子页/详情 sheet
+/// 同认）：渐变自物理屏顶起绘、延展进顶
+/// 安全区，安全区边界无硬边实心黑带
+/// （316 真机红：旧形自安全区顶起绘，
+/// 0.94 不透明度在边界成实心带吞首行、
+/// 状态栏区内容反漏出）。height=安全区
+/// 下页眉区高，渐变总高=安全区顶+height，
+/// 页眉底渐至全透、内容线性透出（用户
+/// 2027-01-01 裁定不要实心）。不拦截触摸。
+struct HeaderFadeScrim: View {
+    var height: CGFloat
+    var body: some View {
+        GeometryReader { geo in
+            LinearGradient(
+                colors: [T.bg.opacity(0.94),
+                         T.bg.opacity(0)],
+                startPoint: .top,
+                endPoint: .bottom)
+                .frame(height:
+                    geo.safeAreaInsets.top
+                    + height)
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity,
+                       alignment: .top)
+                .offset(y:
+                    -geo.safeAreaInsets.top)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 struct ChromeView<Content: View>: View {
     var title: String
     var onBack: () -> Void
@@ -122,21 +153,11 @@ struct ChromeView<Content: View>: View {
     var body: some View {
         ZStack(alignment: .top) {
             content()
-            // 页眉渐隐遮罩单点：滚动内容入悬浮
-            // 页眉区渐隐，返回钮/标题胶囊不与
-            // 内容文字叠印（2027-01-01 314 真机
-            // 视频：插件列表行滚入页眉下双层叠
-            // 印；详情 sheet 已同治、子页漏网）。
-            LinearGradient(
-                colors: [T.bg.opacity(0.94),
-                         T.bg.opacity(0)],
-                startPoint: .top,
-                endPoint: .bottom)
-                .frame(height: duo.chromeTopPad + 64)
-                .frame(maxWidth: .infinity,
-                       maxHeight: .infinity,
-                       alignment: .top)
-                .allowsHitTesting(false)
+            // 页眉渐隐遮罩单源：滚动内容入悬浮
+            // 页眉区线性渐隐透出（316 黑带根治
+            // 见 HeaderFadeScrim）。
+            HeaderFadeScrim(
+                height: duo.chromeTopPad + 64)
             if SubpageLayout.headerAlign == .rail {
                 // 竖栏形态（线 AD）：页头钮入右竖
                 // 栏列，与编辑页竖栏同构——返回
