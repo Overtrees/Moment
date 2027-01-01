@@ -644,6 +644,23 @@ enum PermGlyph {
         }
     }
 
+    /// 光学等大校准（2027-01-01）：四字形
+    /// 同盒但墨迹包围盒不一（24 坐标含描
+    /// 边：眼 20×15 横宽扁、笔/扳手
+    /// 16.5×16.5、箭头 14×18.8 窄高），
+    /// 同 18 盒下眼高仅 11.2pt、箭头
+    /// 14.1pt，看着大小不一。逐字形缩放
+    /// 认本令牌单源（Web CAP_OPTICAL 同
+    /// 值），校准后墨迹高统一约 13pt。
+    var opticalScale: (x: CGFloat, y: CGFloat) {
+        switch self {
+        case .eye: return (0.95, 1.15)
+        case .pencil, .wrench: return (1.08, 1.08)
+        case .cursor: return (1.0, 0.95)
+        case .shield, .hub: return (1.0, 1.0)
+        }
+    }
+
     var segments: [[CGPoint]] {
         switch self {
         case .shield:
@@ -712,11 +729,22 @@ struct PermGlyphIcon: View {
     var body: some View {
         Canvas { ctx, size in
             let k = size.width / 24
+            // 光学校准绕盒心缩放，描边宽不变。
+            let os = glyph.opticalScale
+            func map(_ x: CGFloat,
+                      _ y: CGFloat) -> CGPoint {
+                CGPoint(
+                    x: (12 + (x - 12) * os.x) * k,
+                    y: (12 + (y - 12) * os.y) * k)
+            }
             var path = Path()
             if glyph == .eye {
+                let tl = map(9, 9)
+                let br = map(15, 15)
                 path.addEllipse(in: CGRect(
-                    x: 9 * k, y: 9 * k,
-                    width: 6 * k, height: 6 * k))
+                    x: tl.x, y: tl.y,
+                    width: br.x - tl.x,
+                    height: br.y - tl.y))
             }
             if glyph == .hub {
                 // 核环描边、节点与核点实心：
@@ -741,11 +769,9 @@ struct PermGlyphIcon: View {
             for seg in glyph.segments {
                 guard let first = seg.first
                 else { continue }
-                path.move(to: CGPoint(
-                    x: first.x * k, y: first.y * k))
+                path.move(to: map(first.x, first.y))
                 for pt in seg.dropFirst() {
-                    path.addLine(to: CGPoint(
-                        x: pt.x * k, y: pt.y * k))
+                    path.addLine(to: map(pt.x, pt.y))
                 }
             }
             ctx.stroke(
@@ -771,9 +797,10 @@ enum PermExclusionKind {
 }
 
 /// 授权徽章（2026-12-30 用户选 B 实心
-/// 小徽章）：已授 20pt 实心绿圆+白勾
-/// （T.success/T.onAccent），从属 28pt
-/// 主图标不抢焦点；未授灰空心圆灰勾。
+/// 小徽章）：已授 18pt 实心绿圆+白勾
+/// （T.success/T.onAccent），与格内图标/
+/// 标题统一 18 同水平线（2027-01-01）；
+/// 未授灰空心圆灰勾。
 /// Web capCheck 同几何同色。
 struct PermGrantCheck: View {
     let granted: Bool
@@ -807,9 +834,9 @@ struct PermGrantCheck: View {
                         lineCap: .round,
                         lineJoin: .round))
             }
-            .frame(width: 20, height: 20)
+            .frame(width: 18, height: 18)
         }
-        .frame(width: 20, height: 20)
+        .frame(width: 18, height: 18)
         .accessibilityHidden(true)
     }
 }

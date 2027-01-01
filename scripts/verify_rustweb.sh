@@ -9941,10 +9941,12 @@ for bad in ('+ card(`<div data-role="cap-grid"',
         continue
     if bad in panel:
         fail.append("权限卡旧形态残留 " + bad)
-# 四层图标同路径：panel 与 icons.rs 路径字面一致
-for frag in ("M2 12s3.5-7 10-7", "M14.7 6.3a4.5",
-             "M22 2 11 13"):
-    if frag not in panel or frag not in icons:
+# 四层图标同路径：panel 认 iOS PermGlyph
+# 段坐标单源 + 光学校准系数双端同值
+for frag in ("M3 12 6 7.5 12 5.5", "M5 19 6.2 14.8",
+             "M18.5 4.8 19.7 6.2", "M6 3.5 18 11",
+             "CAP_OPTICAL", "0.95, 1.15"):
+    if frag not in panel:
         fail.append("四层图标路径不同源 " + frag)
 # 诊断引擎本体保留（入口删、机制不删）
 for needle in ("CategoryFilter", "line_is_extension",

@@ -97,7 +97,6 @@
       uiDrive: "点触声明：",
       back: "返回", plugins: "插件",
       fingerprint: "设备指纹",
-      disconnectNote: "断开后当前配对立即失效，需要重新配对才能再接入。",
       enabled: "已启用", disabled: "已停用",
       detail: "详情", declaredPerms: "所需权限",
       granted: "已授予", notGranted: "未授予",
@@ -182,7 +181,6 @@
       uiDrive: "介面操控宣告：",
       back: "返回", plugins: "外掛",
       fingerprint: "裝置指紋",
-      disconnectNote: "斷開後目前配對立即失效，需要重新配對才能再接入。",
       enabled: "已啟用", disabled: "已停用",
       detail: "詳情", declaredPerms: "所需權限",
       granted: "已授予", notGranted: "未授予",
@@ -279,7 +277,6 @@
       uiDrive: "UI-control declaration: ",
       back: "Back", plugins: "Plugins",
       fingerprint: "Device fingerprint",
-      disconnectNote: "Disconnecting revokes this pairing at once; pair again to reconnect.",
       enabled: "Enabled", disabled: "Disabled",
       detail: "Details", declaredPerms: "Permissions needed",
       granted: "Granted", notGranted: "Not granted",
@@ -372,7 +369,6 @@
       uiDrive: "UI 操作宣言：",
       back: "戻る", plugins: "プラグイン",
       fingerprint: "デバイス指紋",
-      disconnectNote: "切断すると現在のペアリングは即時失効します。再接続には再ペアリングが必要です。",
       enabled: "有効", disabled: "無効",
       detail: "詳細", declaredPerms: "必要な権限",
       granted: "付与済み", notGranted: "未付与",
@@ -462,7 +458,6 @@
       uiDrive: "UI 조작 선언: ",
       back: "뒤로", plugins: "플러그인",
       fingerprint: "기기 지문",
-      disconnectNote: "연결을 해제하면 현재 페어링이 즉시 만료되며 다시 페어링해야 합니다.",
       enabled: "사용 중", disabled: "사용 안 함",
       detail: "세부 정보", declaredPerms: "필요한 권한",
       granted: "부여됨", notGranted: "부여 안 됨",
@@ -2204,17 +2199,28 @@
     // 查看 eye 蓝 / 修改 edit 粉 / 维护 wrench 青 /
     // 界面操控 navigation 橙；图标路径与 icons.rs
     // 同源字面，色认令牌回落值。
+    // 四层字形几何与 iOS PermGlyph.segments
+    // 同坐标单源（2027-01-01 统一：旧
+    // Lucide 形与 iOS 自绘段分叉，墨迹盒
+    // 双端不一）；光学等大校准系数认
+    // CAP_OPTICAL，与 iOS opticalScale
+    // 同值——眼横宽扁纵拉、笔/扳手放大、
+    // 箭头窄高纵压，墨迹高统一约 13。
     const CAP_ICONS = {
       read: ["var(--color-accent-fg)",
-        "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
+        "M3 12 6 7.5 12 5.5 18 7.5 21 12|M21 12 18 16.5 12 18.5 6 16.5 3 12|M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"],
       write: ["var(--icon-create)",
-        "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"],
+        "M5 19 6.2 14.8 16.5 4.5 19.5 7.5 9.2 17.8 5 19|M14.8 6.2 17.8 9.2"],
       ops: ["var(--icon-diag)",
-        "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
+        "M18.5 4.8 19.7 6.2 20.4 7.9 20.5 9.7 19.9 11.4 18.9 12.9 17.4 13.9 15.7 14.5 13.9 14.4 12.2 13.7 10.8 12.5 6 19|M17.5 4.8 14.8 8.2 18 10.5"],
       ui: ["var(--icon-connect)",
-        "M22 2 11 13|M22 2l-7 20-4-9-9-4z"],
+        "M6 3.5 18 11 12.8 12.3 15.5 19 12.5 20.3 9.8 13.8 6 17 6 3.5"],
     };
-    const capSvg = (layer, granted) => {
+    const CAP_OPTICAL = {
+      read: [0.95, 1.15], write: [1.08, 1.08],
+      ops: [1.08, 1.08], ui: [1.0, 0.95],
+    };
+    const capSvg = (layer, granted, size) => {
       const [token, d] = CAP_ICONS[layer];
       const color = granted
         ? token : "var(--text-secondary)";
@@ -2222,17 +2228,19 @@
         `<path d="${seg}" stroke="${color}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round"`
         + ` fill="none"/>`).join("");
-      return `<svg viewBox="0 0 24 24" width="34" height="34"`
-        + ` fill="none" aria-hidden="true">${paths}</svg>`;
+      const [ox, oy] = CAP_OPTICAL[layer];
+      return `<svg viewBox="0 0 24 24" width="${size || 34}" height="${size || 34}"`
+        + ` fill="none" aria-hidden="true"><g transform="translate(12 12) scale(${ox} ${oy}) translate(-12 -12)">${paths}</g></svg>`;
     };
     // 授权徽章（与 iOS PermGrantCheck 同几何
     // 同色，2026-12-30 B 实心小徽章）：已授
-    // 20px 实心绿圆+白勾，未授灰空心圆灰勾。
+    // 18px 实心绿圆+白勾，与格内图标/标题
+    // 统一 18 同水平线；未授灰空心圆灰勾。
     const capCheck = (granted) => {
       const green =
         "var(--color-success,var(--icon-safe))";
       const grey = "var(--text-secondary)";
-      return `<svg viewBox="0 0 24 24" width="20" height="20"`
+      return `<svg viewBox="0 0 24 24" width="18" height="18"`
         + ` fill="none" aria-hidden="true" style="flex:none">`
         + (granted
           ? `<circle cx="12" cy="12" r="12"`
@@ -2250,7 +2258,8 @@
     // 几何）：查看/修改锁+斜杠（锁定笔记除
     // 外）、界面盾+斜杠（确认面除外）、维护
     // 无标；描述文字只在调整面详细说明保留。
-    const capExclusion = (layer, granted) => {
+    const capExclusion = (layer, granted, size) => {
+      const badge = size || 22;
       if (layer === "ops") return "";
       const tint = granted
         ? "var(--glass-label-color)"
@@ -2261,7 +2270,7 @@
         : `<rect x="6" y="11" width="12" height="9" rx="2"/>`
           + `<path d="M9 11V8a3 3 0 0 1 6 0v3"/>`;
       return `<span aria-hidden="true" style="position:absolute;`
-        + `right:-4px;bottom:-4px;width:22px;height:22px;`
+        + `right:-4px;bottom:-4px;width:${badge}px;height:${badge}px;`
         + `border-radius:50%;display:flex;align-items:center;`
         + `justify-content:center;`
         + `background:var(--glass-control-bg);`
@@ -2269,11 +2278,11 @@
         + `-webkit-backdrop-filter:var(--glass-control-filter);`
         + `border:.5px solid var(--glass-control-border);`
         + `box-sizing:border-box">`
-        + `<svg viewBox="0 0 24 24" width="15" height="15"`
+        + `<svg viewBox="0 0 24 24" width="${Math.round(badge * 15 / 22)}" height="${Math.round(badge * 15 / 22)}"`
         + ` fill="none" stroke="${tint}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round">`
         + `${glyph}</svg>`
-        + `<svg viewBox="0 0 22 22" width="22" height="22"`
+        + `<svg viewBox="0 0 22 22" width="${badge}" height="${badge}"`
         + ` style="position:absolute;inset:0" fill="none"`
         + ` stroke="${tint}" stroke-width="1.6"`
         + ` stroke-linecap="round">`
@@ -4440,7 +4449,7 @@
           ${st && st.fingerprint
             ? note(t.fingerprint + " · " + st.fingerprint)
             : ""}
-          ${paired ? note(t.disconnectNote) : ""}`))
+          `))
         // AI 权限卡片分组（与 iOS 同值）：仅配对
         // 后出现、未配对整卡隐藏，首次出现认
         // mnCapIn 淡入上移（reduced-motion 纯淡）。
@@ -4468,7 +4477,7 @@
                 data-safety="moment.safety.config"
                 data-adjusting="${capAdjusting}"
                 style="display:grid;
-                grid-template-columns:1fr 1fr;gap:var(--subpage-card-gap,20px)">`
+                grid-template-columns:1fr 1fr;gap:10px">`
             + ["read", "write", "ops", "ui"].map((layer) => {
               const adjustable = capAdjusting && canAdjust
                 && layer !== "read";
@@ -4479,9 +4488,10 @@
                 aria-label="${esc(t[layer])}，${esc(granted
                   ? t.granted : t.notGranted)}"
                 style="display:flex;align-items:center;gap:10px;
-                min-height:56px;box-sizing:border-box;
-                padding:12px;
-                text-align:left;border-radius:12px;border:0;
+                min-height:48px;box-sizing:border-box;
+                padding:15px 12px;
+                text-align:left;
+                border-radius:var(--radius-28,28px);border:0;
                 font:inherit;
                 color:${granted
                   ? "inherit" : "var(--text-secondary)"};
@@ -4491,12 +4501,13 @@
                 cursor:${adjustable ? "pointer" : "default"};
                 opacity:1">
                 <span style="position:relative;flex:none;
-                  width:38px;height:38px;display:flex;
+                  width:18px;height:18px;display:flex;
                   align-items:center;justify-content:center">
-                  ${capSvg(layer, granted)}
-                  ${capExclusion(layer, granted)}
+                  ${capSvg(layer, granted, 18)}
+                  ${capExclusion(layer, granted, 18)}
                 </span>
                 <strong style="flex:1;font-size:16px;
+                  line-height:18px;
                   font-weight:700;white-space:nowrap">
                   ${esc(t[layer])}</strong>
                 ${capCheck(granted)}

@@ -287,10 +287,6 @@ struct BridgeSettingsView: View {
                     bridge.beginPairing()
                 }
             } else {
-                Text(Lang.t("bridge.hero_enable_note"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
                 if let reasonKey = bridge.stateReasonKey {
                     Text(Lang.t(reasonKey))
                         .font(FontFactory.font(
@@ -332,10 +328,6 @@ struct BridgeSettingsView: View {
                     .foregroundStyle(T.textSecondary)
             }
             if bridge.isPaired {
-                Text(Lang.t("bridge.disconnect_note"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
                 Button(ui.confirmRevoke
                        ? Lang.t(
                            "bridge.disconnect_confirm")
@@ -504,7 +496,9 @@ struct BridgeSettingsView: View {
             .frame(height: 0.5)
             .padding(.horizontal, 16)
     }
-    /// AI 权限卡 D 方案：2×2 圆勾+除外小字。
+    /// AI 权限卡：2×2 只留图标+标题+圆勾
+    /// （2027-01-01 去描述，除外说明只在
+    /// 调整 sheet 保留）。
     private var permissionGrid: some View {
         VStack(alignment: .leading, spacing: 8) {
             // 未配对空态常驻；配对调整钮在底行。
@@ -514,12 +508,14 @@ struct BridgeSettingsView: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
+            // 格间横纵距统一 10（双端同值，
+            // Web 不认卡组距 20）。
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                permCell(.eye, "read", .lock)
-                permCell(.pencil, "write", .lock)
-                permCell(.wrench, "ops", .none)
-                permCell(.cursor, "ui", .shield)
+                GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                permCell(.eye, "read")
+                permCell(.pencil, "write")
+                permCell(.wrench, "ops")
+                permCell(.cursor, "ui")
             }
             HStack(spacing: 8) {
                 CrossLinkLine(
@@ -558,53 +554,49 @@ struct BridgeSettingsView: View {
     }
 
     private func permCell(
-        _ glyph: PermGlyph, _ scope: String,
-        _ exclusion: PermExclusionKind) -> some View {
+        _ glyph: PermGlyph, _ scope: String)
+        -> some View {
         let granted = bridge.isPaired
             && (scope == "read"
                 || bridge.scopes.contains(scope))
-        return HStack(spacing: 10) {
+        // 格内图标/圆勾统一 18、标题认页内
+        // 行标题同档 f16 粗（18 粗比插件/后
+        // 台任务行标题大一档不协调，
+        // 2027-01-01 回同档）；垂直
+        // 中心同一水平线；左右内距 12、
+        // 上下内距 15（格高 48 内容居中）、
+        // 图标-文本间距 10，双端同值。
+        return HStack(alignment: .center,
+                      spacing: 10) {
             PermGlyphIcon(glyph: glyph,
                 colorOverride: granted
                     ? nil : T.textSecondary,
-                size: 28)
-                .frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(scopeName(scope))
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(granted
-                        ? T.textMain : T.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                // 除外小字；维护留空行等高。
-                Text(exclusion == .lock
-                    ? Lang.t("bridge.exclusion_locked")
-                    : exclusion == .shield
-                    ? Lang.t("bridge.exclusion_confirm")
-                    : " ")
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
+                size: 18)
+                .frame(width: 18, height: 18)
+            Text(scopeName(scope))
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(granted
+                    ? T.textMain : T.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Spacer(minLength: 4)
             // 状态只认圆勾，不加状态词（21:04）。
             PermGrantCheck(granted: granted)
         }
-        .frame(maxWidth: .infinity, minHeight: 56,
+        .frame(maxWidth: .infinity, minHeight: 48,
                alignment: .leading)
         .padding(.horizontal, 12)
-        // 格内中性淡染底，未授更淡。
+        // 格内中性淡染底，未授更淡。格圆角
+        // 对齐外卡同令牌 Radius.panel（用户
+        // 2027-01-01 令，不认 concentric 派生
+        // 12；格高 48 时有效半径钳至半高）。
         .background(
             T.textSecondary.opacity(granted
                 ? T.capsuleTintOpacity
                 : T.capsuleTintOpacity / 2),
             in: RoundedRectangle(
-                cornerRadius: Radius.concentric(
-                    outer: Radius.panel,
-                    inset: 16)))
+                cornerRadius: Radius.panel))
         // 视觉去已授/未授字，读屏语义保留。
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(

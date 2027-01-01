@@ -561,9 +561,7 @@
           + primaryBtn("pair-start", t("bridge.pair_start"), busy);
       } else {
         const reason = reasonText(st);
-        body = `<div style="font-size:12px;opacity:.65;margin-top:8px">`
-          + `${esc(t("bridge.hero_enable_note"))}</div>`
-          + (reason
+        body = (reason
             ? `<div style="color:var(--color-warning-fg,#8f4d00);`
               + `font-size:13px;margin-top:6px">${esc(reason)}</div>`
             : "");
@@ -612,9 +610,7 @@
         + `var(--font-family-mono,monospace);font-size:13px;`
         + `opacity:.75">${esc(st.fingerprint || "-")}</span></div>`;
       if (st.paired) {
-        inner += `<div style="font-size:12px;opacity:.65;margin:8px 0">`
-          + `${esc(t("bridge.disconnect_note"))}</div>`
-          + `<button data-act="revoke" data-moment-safety="revoke" `
+        inner += `<button data-act="revoke" data-moment-safety="revoke" `
           + `style="min-height:44px;background:none;border:0;`
           + `font-weight:700;color:var(--color-warning-fg,#8f4d00)">`
           + `${esc(t(confirmRevoke
