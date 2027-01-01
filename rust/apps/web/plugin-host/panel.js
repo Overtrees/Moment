@@ -2199,15 +2199,26 @@
     // 查看 eye 蓝 / 修改 edit 粉 / 维护 wrench 青 /
     // 界面操控 navigation 橙；图标路径与 icons.rs
     // 同源字面，色认令牌回落值。
+    // 四层字形几何与 iOS PermGlyph.segments
+    // 同坐标单源（2027-01-01 统一：旧
+    // Lucide 形与 iOS 自绘段分叉，墨迹盒
+    // 双端不一）；光学等大校准系数认
+    // CAP_OPTICAL，与 iOS opticalScale
+    // 同值——眼横宽扁纵拉、笔/扳手放大、
+    // 箭头窄高纵压，墨迹高统一约 13。
     const CAP_ICONS = {
       read: ["var(--color-accent-fg)",
-        "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z|M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
+        "M3 12 6 7.5 12 5.5 18 7.5 21 12|M21 12 18 16.5 12 18.5 6 16.5 3 12|M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0"],
       write: ["var(--icon-create)",
-        "M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"],
+        "M5 19 6.2 14.8 16.5 4.5 19.5 7.5 9.2 17.8 5 19|M14.8 6.2 17.8 9.2"],
       ops: ["var(--icon-diag)",
-        "M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3z"],
+        "M18.5 4.8 19.7 6.2 20.4 7.9 20.5 9.7 19.9 11.4 18.9 12.9 17.4 13.9 15.7 14.5 13.9 14.4 12.2 13.7 10.8 12.5 6 19|M17.5 4.8 14.8 8.2 18 10.5"],
       ui: ["var(--icon-connect)",
-        "M22 2 11 13|M22 2l-7 20-4-9-9-4z"],
+        "M6 3.5 18 11 12.8 12.3 15.5 19 12.5 20.3 9.8 13.8 6 17 6 3.5"],
+    };
+    const CAP_OPTICAL = {
+      read: [0.95, 1.15], write: [1.08, 1.08],
+      ops: [1.08, 1.08], ui: [1.0, 0.95],
     };
     const capSvg = (layer, granted, size) => {
       const [token, d] = CAP_ICONS[layer];
@@ -2217,8 +2228,9 @@
         `<path d="${seg}" stroke="${color}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round"`
         + ` fill="none"/>`).join("");
+      const [ox, oy] = CAP_OPTICAL[layer];
       return `<svg viewBox="0 0 24 24" width="${size || 34}" height="${size || 34}"`
-        + ` fill="none" aria-hidden="true">${paths}</svg>`;
+        + ` fill="none" aria-hidden="true"><g transform="translate(12 12) scale(${ox} ${oy}) translate(-12 -12)">${paths}</g></svg>`;
     };
     // 授权徽章（与 iOS PermGrantCheck 同几何
     // 同色，2026-12-30 B 实心小徽章）：已授
@@ -4494,7 +4506,7 @@
                   ${capSvg(layer, granted, 18)}
                   ${capExclusion(layer, granted, 18)}
                 </span>
-                <strong style="flex:1;font-size:18px;
+                <strong style="flex:1;font-size:16px;
                   line-height:18px;
                   font-weight:700;white-space:nowrap">
                   ${esc(t[layer])}</strong>

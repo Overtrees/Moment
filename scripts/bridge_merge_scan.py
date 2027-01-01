@@ -168,7 +168,8 @@ def check(overrides=None, lang_overrides=None):
          and "size: 22" not in perm
          and "width: 18, height: 18" in perm
          and "width: 28, height: 28" not in perm
-         and "size: f18" in perm
+         and "size: f16" in perm
+         and "size: f18" not in perm
          and "alignment: .center" in perm
          and "spacing: 10) {" in perm
          and "minHeight: 48" in perm
@@ -185,7 +186,9 @@ def check(overrides=None, lang_overrides=None):
          and "capSvg(layer, granted, 18)" in cap_seg
          and "capSvg(layer, granted, 22)"
              not in cap_seg
-         and "font-size:18px" in cap_seg
+         and "font-size:16px" in cap_seg
+         and "CAP_OPTICAL" in panel_js
+         and "0.95, 1.15" in panel_js
          and "line-height:18px" in cap_seg
          and "align-items:center" in cap_seg,
          "perm cells not icon+title+check only")

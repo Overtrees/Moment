@@ -38,7 +38,7 @@ def judge(seg):
       # 18 同水平线、格间 10、格高 48。
       "icon_small": "size: 18" in seg
           and "size: 22" not in seg
-          and "size: f18" in seg
+          and "size: f16" in seg
           and "alignment: .center" in seg,
       "tight_gap": "minHeight: 48" in seg
           and "minHeight: 56" not in seg

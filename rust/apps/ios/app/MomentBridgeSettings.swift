@@ -99,9 +99,6 @@ struct BridgeSettingsView: View {
     var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
-    var f18: CGFloat {
-        FontFactory.scaledSize(18, style: .body)
-    }
     var f20: CGFloat {
         FontFactory.scaledSize(20, style: .title3)
     }
@@ -562,7 +559,10 @@ struct BridgeSettingsView: View {
         let granted = bridge.isPaired
             && (scope == "read"
                 || bridge.scopes.contains(scope))
-        // 格内图标/标题/圆勾统一 18、垂直
+        // 格内图标/圆勾统一 18、标题认页内
+        // 行标题同档 f16 粗（18 粗比插件/后
+        // 台任务行标题大一档不协调，
+        // 2027-01-01 回同档）；垂直
         // 中心同一水平线；左右内距 12、
         // 上下内距 15（格高 48 内容居中）、
         // 图标-文本间距 10，双端同值。
@@ -575,7 +575,7 @@ struct BridgeSettingsView: View {
                 .frame(width: 18, height: 18)
             Text(scopeName(scope))
                 .font(FontFactory.font(
-                    size: f18, weight: .bold))
+                    size: f16, weight: .bold))
                 .foregroundStyle(granted
                     ? T.textMain : T.textSecondary)
                 .lineLimit(1)
