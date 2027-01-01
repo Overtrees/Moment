@@ -89,8 +89,7 @@ struct BridgePluginTriggerSection: View {
                                         * 1000)
                             ui.revision += 1
                         }))
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_trigger_grant"))
                         .accessibilityIdentifier(

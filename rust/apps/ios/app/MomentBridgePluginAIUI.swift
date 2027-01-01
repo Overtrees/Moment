@@ -128,8 +128,7 @@ struct BridgePluginAISection: View {
                                         .dailyLimit)
                             ui.revision += 1
                         }))
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityIdentifier(
                             BridgePluginAIHost
                                 .grantSurface)

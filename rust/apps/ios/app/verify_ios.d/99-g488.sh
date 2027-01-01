@@ -82,11 +82,13 @@ checks = {
   # 开关令牌固有宽+WeatherKit 失败分责
   # 真值表（auth/network/other）+兜底缓存
   # 不挡官方重试+已有坐标不误报定位失败
+  # 504 改判：遮罩收单源 chromeFadeScrim
+  # （实心平台 stops），详情只认 helper
   "detail_chrome_scrim":
-      "LinearGradient" in open(
+      "chromeFadeScrim(" in open(
           "MomentBridgePluginDetail.swift").read()
-      and "allowsHitTesting(false)" in open(
-          "MomentBridgePluginDetail.swift").read(),
+      and "func chromeFadeScrim" in open(
+          "MomentSettings.swift").read(),
   "switch_token_fixed":
       open("MomentBridgePluginDetail.swift").read()
           .count("momentSwitch()") >= 2

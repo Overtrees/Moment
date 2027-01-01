@@ -336,8 +336,7 @@ Lang.t("bridge.plugin_placement_\($0)")
                             T.textSecondary)
                     Spacer()
                     Toggle("", isOn: $ui.on)
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_commands"))
                         .onChange(of: ui.on) { value in

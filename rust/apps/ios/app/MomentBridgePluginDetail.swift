@@ -3,14 +3,14 @@
 // 主钮浅蓝/高级收一卡）。
 import SwiftUI
 
-/// 详情族开关令牌单源：系统 regular 档+
-/// 固有宽不被 HStack 拉伸放大（2027-01-01
-/// 天气详情联网开关异常放大真机红）；启用/
-/// 配置/联网三面同认，不逐面自写尺寸。
+/// 详情族开关令牌单源：与插件列表启用开关
+/// 同认系统 small 档（regular 63×28 与同族
+/// 不一致显放大，2027-01-01 314 真机红）+
+/// 固有宽不拉伸；启用/配置/高级卡全开关同认。
 extension View {
     func momentSwitch() -> some View {
         labelsHidden()
-            .controlSize(.regular)
+            .controlSize(.small)
             .fixedSize(horizontal: true,
                        vertical: false)
             .tint(T.switchOn)
@@ -240,16 +240,8 @@ extension BridgePluginSectionView {
                 // 胶囊不再与内容文字重叠裁切
                 // （2027-01-01 天气详情真机红，
                 // 全插件详情同骨架同治）。
-                LinearGradient(
-                    colors: [T.bg.opacity(0.94),
-                             T.bg.opacity(0)],
-                    startPoint: .top,
-                    endPoint: .bottom)
-                    .frame(height: 88)
-                    .frame(maxWidth: .infinity,
-                           maxHeight: .infinity,
-                           alignment: .top)
-                    .allowsHitTesting(false)
+                Color.clear.chromeFadeScrim(
+                    height: 92)
                 detailChrome()
             }
             // 底认呈现层单源，内容层不另落实底。
