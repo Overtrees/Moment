@@ -85,6 +85,11 @@ struct BridgePluginSectionView: View {
             didSet { resetCardStylePreview(
                 ifChangedFrom: oldValue) }
         }
+        /// 退场后待呈详情（导入选文件 sheet
+        /// 退场动画中重呈同宿主 sheet 致空白
+        /// 半屏，2027-01-01 真机红；认导入
+        /// sheet onDismiss 顺序呈，不抢退场）。
+        var deferredDetail: DetailTarget?
         /// 详情高级卡各段展开态（命令位/AI/
         /// 触发/联网行式入口，2026-12-28）。
         @Published var detailAdvanced: Set<String> = []
@@ -164,7 +169,13 @@ struct BridgePluginSectionView: View {
                     .padding(.top, 12)
             }
         }
-        .sheet(isPresented: $ui.importing) {
+        .sheet(isPresented: $ui.importing,
+               onDismiss: {
+            if let deferred = ui.deferredDetail {
+                ui.deferredDetail = nil
+                ui.detail = deferred
+            }
+        }) {
             DocumentPicker(
                 types: [
                     UTType(filenameExtension:
@@ -837,8 +848,14 @@ struct BridgePluginSectionView: View {
         }
         .padding(.vertical, 11)
     }
+    /// inDetail：详情 sheet 内发起安装不先
+    /// 退场，下载完成原地换待装确认（退场
+    /// 动画中重呈致空白半屏，2027-01-01
+    /// 真机红）；失败先退详情再呈横幅，
+    /// 横幅不被 sheet 遮。
     func downloadFromIndex(
-        _ entry: BridgePluginIndexEntry
+        _ entry: BridgePluginIndexEntry,
+        inDetail: Bool = false
     ) {
         ui.downloadingId = entry.id
         BridgePluginIndex.download(
@@ -851,6 +868,7 @@ struct BridgePluginSectionView: View {
                 ui.detail = .pending
             case .failure(let e):
                 ui.notice = e.code
+                if inDetail { ui.detail = nil }
                 showToast(Lang.t(
                     "bridge.plugin_rejected"),
                     ok: false)
@@ -933,7 +951,9 @@ struct BridgePluginSectionView: View {
             source: source, scopes: bridge.scopes) {
         case .success(let pkg):
             ui.pending = pkg
-            ui.detail = .pending
+            // 选文件 sheet 退场后呈确认，
+            // 不与退场动画抢同一宿主。
+            ui.deferredDetail = .pending
         case .failure(let e):
             ui.notice = e.code
             showToast(Lang.t(

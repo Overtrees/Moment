@@ -252,6 +252,17 @@ extension BridgePluginSectionView {
                 detailChrome()
             }
             // 底认呈现层单源，内容层不另落实底。
+        } else {
+            // 目标数据已消失（条目淘汰/他处
+            // 卸载）：空白 sheet 不驻留，记
+            // 决策行并退场（分叉点，L2）。
+            Color.clear.onAppear {
+                DiagLog.shared.log(.error,
+                    "PLUGIN detail_data_missing "
+                    + "target=\(target.id) "
+                    + "src=plugin-detail")
+                ui.detail = nil
+            }
         }
     }
     /// 骨架段渲染分发（显隐仍宿主各段自判；
@@ -838,9 +849,11 @@ extension BridgePluginSectionView {
                 Button(Lang.t(
                     "bridge.plugin_uninstall"),
                     role: .destructive) {
+                    // 先退详情再卸载，防数据先
+                    // 消失内容变空。
+                    ui.detail = nil
                     store.uninstall(id)
                     ui.confirmUninstallId = nil
-                    ui.detail = nil
                 }
                 Button(Lang.t(
                     "bridge.plugin_cancel"),
@@ -864,20 +877,26 @@ extension BridgePluginSectionView {
         case "primary":
             let installed = store.installed
                 .first(where: { $0.id == entry.id })
-            // 商店详情：未装安装、已装关弹层
-            // 切已安装专属页（2026-12-28
-            // 真机点名，只关弹层等于无跳转）。
+            // 商店详情：未装安装不先退场，下
+            // 载完成原地换待装确认（退场动画
+            // 中重呈致空白半屏，2027-01-01
+            // 真机红）；已装关弹层切已安装专
+            // 属页（2026-12-28 真机点名，只
+            // 关弹层等于无跳转）。
             detailPrimary(
-                Lang.t(installed == nil
-                    ? "bridge.plugin_index_install"
-                    : "bridge.plugin_view_installed"),
+                Lang.t(installed != nil
+                    ? "bridge.plugin_view_installed"
+                    : ui.downloadingId == entry.id
+                        ? "bridge.plugin_link_downloading"
+                        : "bridge.plugin_index_install"),
                 enabled: installed != nil
                     || ui.downloadingId == nil
             ) {
-                ui.detail = nil
                 if installed == nil {
-                    downloadFromIndex(entry)
+                    downloadFromIndex(
+                        entry, inDetail: true)
                 } else {
+                    ui.detail = nil
                     page = .installed
                 }
             }
@@ -938,17 +957,18 @@ extension BridgePluginSectionView {
                     .padding(16)
                     .glassCard(radius: Radius.panel)
                 }
+                // 只关 sheet，pending 认 onDismiss
+                // 清：先清 pending 内容先变空、
+                // 退场全程空白半屏。
                 detailPrimary(
                     Lang.t("bridge.plugin_install_title")
                 ) {
                     if let pkg = ui.pending {
                         install(pkg)
                     }
-                    ui.pending = nil
                     ui.detail = nil
                 }
                 Button(Lang.t("bridge.plugin_cancel")) {
-                    ui.pending = nil
                     ui.detail = nil
                 }
                 .font(FontFactory.font(
