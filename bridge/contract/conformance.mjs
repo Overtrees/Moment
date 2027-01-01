@@ -1932,8 +1932,16 @@ for (const entry of index.plugins || []) {
 
   const hostSwift = read(
     "rust/apps/ios/app/MomentBridgePluginHost.swift");
+  // SZ216 拆分合读：data 配额常量随
+  // BridgePluginDataStore 迁 MomentBridgePluginData，
+  // 只读 Plugin 本体配额三正则全失配 NaN 误红
+  // （ae9df4188 拆分漏迁本读源、309 首推全跑暴露；
+  // verify_ios [342] 同拆分已合读）。合读两件，
+  // maxSourceBytes/hostApiVersion 仍在 Plugin 本体。
   const pluginSwift = read(
-    "rust/apps/ios/app/MomentBridgePlugin.swift");
+    "rust/apps/ios/app/MomentBridgePlugin.swift")
+    + read(
+    "rust/apps/ios/app/MomentBridgePluginData.swift");
   const num = (src, re) => Number(src.match(re)?.[1]);
   const evalBytes = (s) => s.split("*")
     .map((x) => Number(x.trim()))
@@ -1963,7 +1971,8 @@ for (const entry of index.plugins || []) {
     H.REGISTRY.apiVersion === iosApi
     && H.REGISTRY.protocolVersion === iosProtoVer,
     `${iosApi}/${iosProtoVer}`);
-  // 配额常量在存储层（MomentBridgePlugin），
+  // 配额常量在存储层（MomentBridgePluginData，
+  // SZ216 自 MomentBridgePlugin 拆出），
   // 宿主沙箱文件恒无 FS 原语（CC304）。
   const iosDataQuota = num(pluginSwift,
     /static let quotaBytes = (\d+)/);
