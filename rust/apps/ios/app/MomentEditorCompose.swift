@@ -4,8 +4,10 @@
 // 横屏组字 intent 滞后 markedLen 1–2 字、光标
 // 不在文末，竖屏 intent 恒等；313 竖屏正常误
 // 杀横屏格后整回退，横屏格证据现齐。意图抵末
-// 而实际区间/滞后、或折叠意图滞后 1–2 签名才
-// 同拍折叠至末；意图区间/远离末位零写入不抢
+// 而实际区间/滞后、折叠意图滞后 1–2、或意图
+// 重置起点且选区在起点前（混排折行 lag 全长
+// 形）才同拍折叠至末；意图区间/远离末位且不
+// 在起点零写入不抢
 // 主动选区。增长拍/提交往返写者维持整删）；
 // 组字高恒认系统 sizeThat-
 // Fits 逐拍自然增高、超长自动换行认系统
@@ -99,19 +101,29 @@ private func stripClampStyle(
 
     /// IME 意图末位对齐单点（写者点=marked
     /// 双入口 super 后，四宿主同挂）：intent
-    /// 为 IME 传入 marked 内选区。两触发形：
+    /// 为 IME 传入 marked 内选区。三触发形：
     /// ①意图终点抵 marked 末而实际选区非末
-    /// 位折叠（末音节区间/选区滞后，cc10）；
+    /// 位折叠（末音节区间/选区滞后，cc10；
+    /// 选区跳至 marked 起点前同认，意图抵
+    /// 末为 IME 明示不抢主动选区）；
     /// ②折叠意图滞后 marked 末 1–2 字且实
     /// 际折叠（横屏系统意图时序滞后签名，
     /// 301 intent 229/230、248/250、258/260；
     /// 跨行 marked 全段同认，intent 落末行行
-    /// 首、文末在同行后段亦折叠至末）。
-    /// 意图区间未抵末/折叠远离末位=主动选区
-    /// 零写入，区间实际选区只认①不抢②；竖
-    /// 屏 intent 恒等且选区在末零触发。横竖
-    /// 同一机制无形态分支。判据纯函数供锁
-    /// 509 行为模型直测。
+    /// 首、文末在同行后段亦折叠至末）；
+    /// ③折叠意图重置 marked 起点且实际折
+    /// 叠选区在起点或其前（lag 全长形，
+    /// 2027-01-01 22:03 真机：混排行左侧连
+    /// 续输入、组字中长态折行推原行至第二
+    /// 行，光标跳原行行首不跟随组字文末；
+    /// 组字期自研选区写者全零、跳位认系统
+    /// 意图重置，短段同形已由②覆盖）。
+    /// 意图区间未抵末/折叠远离末位且不在起
+    /// 点/意图起点而选区在 marked 内=主动选
+    /// 区零写入，区间实际选区只认①不抢②
+    /// ③；竖屏 intent 恒等且选区在末零触
+    /// 发。横竖同一机制无形态分支。判据纯
+    /// 函数供锁 509 行为模型直测。
     static func markedEndAlignTarget(
         intentLoc: Int, intentLen: Int,
         markedStart: Int, markedLen: Int,
@@ -119,7 +131,7 @@ private func stripClampStyle(
         let end = markedStart + markedLen
         guard markedLen > 0,
               intentLoc >= 0, intentLen >= 0,
-              selLen >= 0, selLoc >= markedStart,
+              selLen >= 0, selLoc >= 0,
               selLoc + selLen <= end,
               !(selLen == 0 && selLoc == end)
         else { return nil }
@@ -128,7 +140,12 @@ private func stripClampStyle(
         let intentLag = intentLen == 0
             && selLen == 0
             && (1...2).contains(markedLen - intentLoc)
+        let intentResetStart = intentLoc == 0
+            && intentLen == 0
+            && selLen == 0
+            && selLoc <= markedStart
         guard intentAtEnd || intentLag
+            || intentResetStart
         else { return nil }
         return end
     }
