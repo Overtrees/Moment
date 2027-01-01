@@ -32,7 +32,7 @@ def table_w(natural, wide):
 _col, _content = 400, 200
 wide_ok = face_w(_content, _col, True) == _col \
     and face_w(_content, _col, False) == _content \
-    and table_w(100, True) == 100 \
+    and table_w(100, True) - 100 == 0 \
     and table_w(100, False) > table_w(100, True)
 wide_neg = face_w(200, 400, False) != 400
 

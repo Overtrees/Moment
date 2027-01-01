@@ -699,7 +699,7 @@ enum DiagCoverage {
                     "MomentBridgeBatch.swift",
                     "MomentBridgePlugin.swift",
                     "MomentBridgePluginHost.swift", "MomentBridgeUIDrive.swift", "MomentBridgeUIDriveTools.swift",
-                    "MomentBridgePluginSettings.swift", "MomentBridgePluginStoreFilter.swift",
+                    "MomentBridgePluginSettings.swift", "MomentBridgePluginSettingsActions.swift", "MomentBridgePluginStoreFilter.swift",
                     "MomentBridgeEvents.swift",
                     "MomentBridgePluginIndex.swift",
                     "MomentBridgePluginIndexPage.swift",
@@ -797,7 +797,7 @@ enum DiagCoverage {
             mcp: "diag:OPS live; tool:bridge_status"),
         DiagCoverageEntry(
             module: "weather",
-            files: ["MomentWeather.swift"],
+            files: ["MomentWeather.swift", "MomentWeatherLocation.swift"],
             surfaces: [], probes: [],
             anchors: ["WEATHER fetched",
                       "WEATHER provider=fail",
@@ -933,7 +933,7 @@ enum DiagCoverage {
             mcp: "diag:VIDEO; surface:editor.blockRow", srcExempt: ["ATTACH import cancel|用户取消动作结果行，非守卫裁决"]),
         DiagCoverageEntry(
             module: "designdata",
-            files: ["MomentIcons.swift", "MomentPermIcons.swift", "MomentIconPack.swift", "MomentThemeLayout.swift", "MomentThemeLayoutDetail.swift",
+            files: ["MomentIcons.swift", "MomentPermIcons.swift", "MomentIconPack.swift", "MomentThemeLayout.swift", "MomentThemeLayoutDetail.swift", "MomentLiveStyle.swift",
                     "MomentTokens.swift",
                     "MomentGlass.swift"],
             surfaces: [], probes: [],

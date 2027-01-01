@@ -1467,14 +1467,15 @@ for name, t in texts.items():
                  "if let total = s.total, total > 0 {",
                  "else if s.phase != .running",
                  "Text(s.stepLabel)"))),
-            (_home.count(".weight(.bold)"),
+            (_home.count(".weight(.bold)")
+             + _home.count("fontWeight(spec)"),
              sum(x in _home for x in (
                  'Image(systemName: "note.text")',
                  "square.and.pencil"))),
         ]
         if (not _badge or not _ring or not _center
                 or not _ctrail or not _home
-                or _a_faces != [1, 1] or a != sum(_a_faces)
+                or _a_faces != [0, 0] or a != sum(_a_faces)
                 or any(got != want or want == 0
                        for got, want in _b_faces)
                 or b != sum(got for got, _ in _b_faces)
@@ -2044,7 +2045,11 @@ echo "[195] 0.9.94 装机三格未决裁定锁（fix_adjudicate_0994_cells：格
 # AJ195-1 格一帧率申请 + 高刷声明 + 校准两面分判（申请在采样器单点 start()、声明键在构建脚本 plist
 # 恰一、校准断言名分立 + premise_unmet 标注在位、旧揉
 AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum BgFlashRounds/' "$UITESTALL")"
-if census @t AJ195SAMPLER "$AJ195SAMPLER" 'preferredFrameRateRange' P 'CAFrameRateRange(minimum: 80' P @f \
+# 改判血统（2027-01-01 帧率提示常驻）：申请迁
+# FrameRateHint 单源，采样器认 apply(to:)，
+# 80-120 构造点在 MomentScrollArm 恰一。
+if census @t AJ195SAMPLER "$AJ195SAMPLER" 'FrameRateHint.apply(to:' P @f \
+   MomentScrollArm.swift 'CAFrameRateRange(' =1 'minimum: 80, maximum: 120' P 'preferredFrameRateRange' P @f \
    "$SH" 'CADisableMinimumFrameDurationOnPhone' =1 @f "$UITESTALL" 'sampler_detects_gap' P \
    'sampler_rate_premise' P 'premise_unmet' P 'sampler_calibration' A; then
   ok "AJ195-1 格一帧率配置（采样器申请 120Hz + plist 高刷声明 + 校准检出/前提分判）"

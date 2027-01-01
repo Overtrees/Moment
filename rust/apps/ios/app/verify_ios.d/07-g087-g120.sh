@@ -1239,8 +1239,8 @@ fi
 if census @f "$LIVEWIDGET" 'static func symbol(kind' =1 \
    'struct LiveOpBadge' P 'struct MomentLiveOpsWidget:' P \
    @f MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P \
-   && [ "$(cntF 'Image(systemName: LiveOpStyle.symbol' "$LIVEWIDGET")" -eq $(( $(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'Image(systemName: LiveOpStyle.symbol') + $(awk '/struct MomentLiveOpsWidget:/,/struct MomentHomeEntry/' "$LIVEWIDGET" | grep -cF 'Image(systemName: LiveOpStyle.symbol') )) ] \
-   && [ "$(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'Image(systemName: LiveOpStyle.symbol')" -ge 1 ]; then
+   && [ "$(cntF 'LiveOpStyle.symbol(' "$LIVEWIDGET")" -eq $(( $(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') + $(awk '/struct MomentLiveOpsWidget:/,/struct MomentHomeEntry/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') )) ] \
+   && [ "$(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(')" -ge 1 ]; then
   ok "GS113-2 判外三类仍自持（widget LiveOpStyle / 开屏图标 / DinoView）"
 else
   bad "GS113-2 判外自持漂移"

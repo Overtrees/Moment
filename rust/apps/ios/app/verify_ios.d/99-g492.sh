@@ -13,7 +13,7 @@ def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-set_ = code("MomentBridgePluginSettings.swift")
+set_ = code("MomentBridgePluginSettings.swift") + code("MomentBridgePluginSettingsActions.swift")
 det = code("MomentBridgePluginDetail.swift")
 
 def store_action(s):

@@ -20,7 +20,7 @@ settings = code("MomentSettings.swift") \
 config = code("MomentBridgePluginConfig.swift")
 form = code("MomentBridgePluginConfigForm.swift")
 extux = code("MomentBridgeExtUX.swift") + code("MomentBridgePluginDetail.swift")
-weather = code("MomentWeather.swift")
+weather = code("MomentWeather.swift") + code("MomentWeatherLocation.swift")
 langs = {c: json.load(open(
     "../../web/lang/" + c + ".json"))
     for c in ("zh-CN", "zh-TW", "en-US",

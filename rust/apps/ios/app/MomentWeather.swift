@@ -179,7 +179,7 @@ final class WeatherService: NSObject, ObservableObject,
             }
         }
     }
-    private let manager = CLLocationManager()
+    let manager = CLLocationManager()
     private var inFlight = false
     private var lastOfficialRetry: Double = 0
     /// 在飞期间到达的刷新请求待接续标记：本趟
@@ -212,9 +212,9 @@ final class WeatherService: NSObject, ObservableObject,
                 self?.langGeneration += 1
             }
     }
-    private var locContinuation:
+    var locContinuation:
         CheckedContinuation<(Double, Double)?, Never>?
-    private var locResumed = false
+    var locResumed = false
 
     /// 生效来源（设置主页与天气页共用同一派生，
     /// 避免两处各写一份判据）。
@@ -956,89 +956,4 @@ final class WeatherService: NSObject, ObservableObject,
         return s
     }
 
-    enum LocationOutcome {
-        case coords(lat: Double, lon: Double)
-        case denied
-        case failed
-    }
-    /// 一次性定位单点（首页链与插件配置
-    /// 表单预填共用）：直用 app 系统定位
-    /// 权限、公里级、5s 超时，不开常驻；
-    /// 未授权走系统弹窗，拒绝/失败分账回
-    /// 供手填兜底明示。在飞请求串行等待
-    /// 有界（6s）不串 continuation。
-    func requestCurrentCoords() async -> LocationOutcome {
-        var waited = 0
-        while locContinuation != nil && waited < 60 {
-            try? await Task.sleep(
-                nanoseconds: 100_000_000)
-            waited += 1
-        }
-        if locContinuation != nil { return .failed }
-        let status = manager.authorizationStatus
-        if status == .denied || status == .restricted {
-            return .denied
-        }
-        let result = await withCheckedContinuation { cont in
-            locContinuation = cont
-            locResumed = false
-            manager.delegate = self
-            manager.desiredAccuracy =
-                kCLLocationAccuracyKilometer
-            if status == .notDetermined {
-                manager.requestWhenInUseAuthorization()
-            }
-            manager.requestLocation()
-            Task { @MainActor in
-                try? await Task.sleep(
-                    nanoseconds: 5_000_000_000)
-                self.resumeLoc(nil)
-            }
-        }
-        if let (lat, lon) = result {
-            return .coords(lat: lat, lon: lon)
-        }
-        let after = manager.authorizationStatus
-        return after == .denied || after == .restricted
-            ? .denied : .failed
-    }
-    private func gpsCoords() async -> (Double, Double)? {
-        if case .coords(let lat, let lon) =
-            await requestCurrentCoords() {
-            return (lat, lon)
-        }
-        return nil
-    }
-
-    private func resumeLoc(_ v: (Double, Double)?) {
-        guard !locResumed, let c = locContinuation else {
-            return
-        }
-        locResumed = true
-        locContinuation = nil
-        c.resume(returning: v)
-    }
-
-    func locationManager(_ manager: CLLocationManager,
-                         didUpdateLocations
-                         locations: [CLLocation]) {
-        if let l = locations.first {
-            resumeLoc((l.coordinate.latitude,
-                       l.coordinate.longitude))
-        }
-    }
-
-    func locationManager(_ manager: CLLocationManager,
-                         didFailWithError
-                         error: Error) {
-        resumeLoc(nil)
-    }
-
-    func locationManagerDidChangeAuthorization(
-        _ manager: CLLocationManager) {
-        if manager.authorizationStatus == .denied
-            || manager.authorizationStatus == .restricted {
-            resumeLoc(nil)
-        }
-    }
 }

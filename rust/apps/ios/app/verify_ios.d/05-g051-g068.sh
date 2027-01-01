@@ -1200,14 +1200,14 @@ RING62=$(awk '/private struct LiveOpRing/,/^}/' "$LIVEWIDGET")
 CLEAD62=$(awk '/} compactLeading: {/,/} compactTrailing: {/' "$LIVEWIDGET")
 CTRAIL62=$(awk '/} compactTrailing: {/,/} minimal: {/' "$LIVEWIDGET")
 MIN62=$(awk '/} minimal: {/,/keylineTint/' "$LIVEWIDGET")
-ha_symbol=$(partA eq "$LIVEWIDGET" 'Image(systemName: LiveOpStyle.symbol' 'private struct LiveOpBadge' 'private struct LiveOpRing' 'DynamicIslandExpandedRegion(.trailing)' '} compactTrailing: {' '@end:} minimal: {')
+ha_symbol=$(partA eq "$LIVEWIDGET" 'LiveOpStyle.symbol(' 'private struct LiveOpBadge' 'private struct LiveOpRing' 'DynamicIslandExpandedRegion(.trailing)' '} compactTrailing: {' '@end:} minimal: {')
 ha_circle=$(cntAVF 'Circle()' "$RING62")
-if census @f "$LIVEWIDGET" 'Circle()' "=$ha_circle" 'Image(systemName: LiveOpStyle.symbol' "=$ha_symbol" \
+if census @f "$LIVEWIDGET" 'Circle()' "=$ha_circle" 'LiveOpStyle.symbol(' "=$ha_symbol" \
    @t RING62 "$RING62" '.trim(from: 0, to: fraction)' PF 'Double(done) / Double(total)' PF \
-   'phase == .done' PF 'Image(systemName: LiveOpStyle.symbol' P \
+   'phase == .done' PF 'LiveOpStyle.symbol(' P \
    @t CLEAD62 "$CLEAD62" 'LiveOpRing(' P 'size: 18' PF 'Text(' =0 \
    @t CTRAIL62 "$CTRAIL62" 'Text("\(s.done)/\(total)")' PF 'Text(s.stepLabel)' PF \
-   'Image(systemName: LiveOpStyle.symbol' P 'EmptyView()' =0 \
+   'LiveOpStyle.symbol(' P 'EmptyView()' =0 \
    @t MIN62 "$MIN62" 'LiveOpRing(' P 'size: 22' PF 'Text(' =0 \
    && [ "$ha_symbol" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
   ok "LV62-3 紧凑环+计数/步名、最小环独占（环外圆点与黑缺口零残留）"
@@ -1243,7 +1243,7 @@ if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' "=$ha_island" 'LiveOpB
    'keylineTint' P 'struct LiveOpBadge' P \
    @t LEAD62 "$LEAD62" 'LiveOpBadge(' P 'Text(a.opTitle)' =0 \
    @t CENTER62 "$CENTER62" 'Text(a.opTitle)' PF 'Text(s.stepLabel)' PF \
-   @t TRAIL62 "$TRAIL62" 'Text("\(s.done)/\(total)")' PF 'Image(systemName: LiveOpStyle.symbol' P \
+   @t TRAIL62 "$TRAIL62" 'Text("\(s.done)/\(total)")' PF 'LiveOpStyle.symbol(' P \
    @t BOTTOM62 "$BOTTOM62" 's.done * 100 / total' PF 'ProgressView(' P \
    && [ "$ha_island" -gt 1 ] && [ "$ha_badge" -gt 1 ]; then
   ok "LV62-5 灵动岛展开四区成卡 + 锁屏卡面着色在位"

@@ -106,7 +106,8 @@ checks = {
       and "categoryOpen" in fl
       and "Fmt.count(" in fl
       and "storeRefreshButton" in fl
-      and "width: 50, height: 50" in fl
+      and "width: storeFilterRowHeight" in fl
+      and "height: storeFilterRowHeight" in fl
       and "categoryChips" not in pl + fl,
   "no_group_labels":
       "plugin_tab_store_count" not in pl

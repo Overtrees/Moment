@@ -1239,7 +1239,7 @@ for p in sorted(app.glob("*.swift")):
         if p.name == "MomentRescue.swift" \
                 and "锚步" in val: continue
         if p.name == "MomentLiveOpsWidget.swift" \
-                and val in {"此刻，记下来", "新建笔记",
+                and val in {"此刻，记下来", "新建笔记", "Moment 新建笔记",
                             "快速新建笔记"}: continue
         unclassified.append((p.name, ln, val[:50]))
 if unclassified:

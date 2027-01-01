@@ -156,7 +156,6 @@ zh-TW:settings.font_step_m
 zh-TW:settings.font_step_xl
 zh-TW:settings.font_step_xs
 zh-TW:settings.font_step_xxxl
-zh-TW:settings.footer
 zh-TW:settings.theme_dark
 zh-TW:slash.bold
 zh-TW:slash.callout_sub

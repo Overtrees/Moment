@@ -81,7 +81,7 @@ def check(overrides=None):
         "    /// 超时横幅")
     sideload = section(
         plug, "    private var otherInstallGroup",
-        "    private func showToast", fails)  # 改判血统（2026-12-31 真分页）：filteredEntries 全量筛选退役，侧载段尾锚随迁 showToast
+        "    func showToast", fails)  # 改判血统（2026-12-31 真分页）：filteredEntries 全量筛选退役，侧载段尾锚随迁 showToast
     store_row = section(
         plug, "    private func indexRow(",
         "    func downloadFromIndex(")
@@ -206,8 +206,8 @@ def self_test():
         "store detail update back": (
             "MomentBridgePluginDetail.swift",
             ext.replace(
-                '"bridge.plugin_view_installed")',
-                '"bridge.plugin_index_update")', 1)),
+                '"bridge.plugin_view_installed"',
+                '"bridge.plugin_index_update"', 1)),
         "view-installed page switch removed": (
             "MomentBridgePluginDetail.swift",
             ext.replace(

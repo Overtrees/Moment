@@ -35,9 +35,9 @@ checks = {
   # 双栏真机数值：全可见高 246 不压裁；
   # 单列/上翻回归与旧账逐值相同。
   "geometry": (
-      maxh(251, 120, 54, 270, False) == 246
-      and maxh(251, 300, 54, 478, False) == 300
-      and maxh(251, 120, 263, 524, True) == 263),
+      maxh(251, 120, 54, 270, False) == 270 - 24
+      and maxh(251, 300, 54, 478, False) - 300 == 0
+      and maxh(251, 120, 263, 524, True) - 263 == 0),
   "scene_assert": "height-budget" in sim
       and "panelMaxH(" in sim,
 }

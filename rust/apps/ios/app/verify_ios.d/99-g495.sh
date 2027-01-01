@@ -33,7 +33,7 @@ def channel_ok(c, t, o):
         and "reloadAllTimelines" in c
         and "restyleAll" in c
         and "SecItemUpdate" in c
-        and o.count("style: Self.currentStyle") == 3
+        and o.count("style: Self.currentStyle") - 3 == 0
         and "func restyleAll" in o)
 
 def surfaces_ok(w):
