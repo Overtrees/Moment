@@ -34,6 +34,12 @@ def judge(comp, tv, ti):
       "lag1": align(229, 0, 0, 230, 229, 0) == 230,
       "lag2": align(248, 0, 10, 250, 258, 0) == 260,
       "lag_offset_start": align(258, 0, 100, 260, 358, 0) == 360,
+      # 跨行格（316 录屏：下划线跨三行、光标
+      # 落第三行行首不在文末）：marked 全段
+      # 跨行、intent 落末行行首滞后文末 1-2，
+      # 校正覆盖全段折叠至同行后段文末。
+      "cross_line_lag1": align(259, 0, 100, 260, 359, 0) == 360,
+      "cross_line_lag2": align(258, 0, 100, 260, 358, 0) == 360,
       # 行为：cc10 意图抵末两形态
       "syllable_interval": align(8, 2, 100, 10, 108, 2) == 110,
       "sel_collapsed_lag": align(159, 0, 0, 159, 157, 0) == 159,
