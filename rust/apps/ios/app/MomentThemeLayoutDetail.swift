@@ -263,7 +263,7 @@ struct ThemeDetailSection: View {
                 // 灵动岛紧凑胶囊
                 HStack(spacing: 6) {
                     Image(systemName: glyph)
-                        .font(.system(
+                        .font(FontFactory.font(
                             size: 13, weight: weight))
                         .foregroundStyle(main)
                     Text(countText)
@@ -278,7 +278,7 @@ struct ThemeDetailSection: View {
                 // 锁屏卡缩略
                 HStack(spacing: 6) {
                     Image(systemName: glyph)
-                        .font(.system(
+                        .font(FontFactory.font(
                             size: 15, weight: weight))
                         .foregroundStyle(main)
                     VStack(alignment: .leading,
@@ -314,7 +314,7 @@ struct ThemeDetailSection: View {
                 VStack(alignment: .leading,
                        spacing: 3) {
                     Image(systemName: widgetSymbol)
-                        .font(.system(
+                        .font(FontFactory.font(
                             size: 15, weight: weight))
                         .foregroundStyle(main)
                     Text(snap.title.isEmpty
