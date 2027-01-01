@@ -95,7 +95,16 @@ struct BridgeStatusView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear { refreshNotifyState() }
+        .onAppear {
+            refreshNotifyState()
+            // 失败态深链直达：切失败筛选并
+            // 展开记录（标记消费恰一次）。
+            if MomentLiveOps
+                .consumeFailureDetail() {
+                ui.failedOnly = true
+                ui.expanded = true
+            }
+        }
         // 偏好开关回前台复读（系统设置改完
         // 回来不留旧态）；授权态认设置权限面。
         .onChange(of: scenePhase) { phase in

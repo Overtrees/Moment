@@ -491,6 +491,22 @@ private struct LiveOpProgressMark: View {
 private let liveOpsDeepLink =
     URL(string: "moment://background-tasks")
 
+/// 失败态深链：点按直达后台任务页失败
+/// 筛选（主 App 解析 failed=1 置待消费
+/// 标记，页面出现切失败记录展开）。
+private let liveOpsFailedDeepLink =
+    URL(string:
+        "moment://background-tasks?failed=1")
+
+/// 信息密度判据单点：长任务（etaLabel 非
+/// 空）或终态才显计数/百分比；短任务运行
+/// 态只显步名（进度条/环保留形态）。
+private func liveOpsShowsProgress(
+    _ s: OpsActivityAttributes.ContentState
+) -> Bool {
+    !s.etaLabel.isEmpty || s.phase != .running
+}
+
 struct MomentLiveOpsWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(
@@ -528,7 +544,8 @@ struct MomentLiveOpsWidget: Widget {
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
-                        } else if let total = s.total,
+                        } else if liveOpsShowsProgress(s),
+                                  let total = s.total,
                                   total > 0 {
                             Text("\(s.done)/\(total)")
                                 .font(
@@ -572,7 +589,9 @@ struct MomentLiveOpsWidget: Widget {
             .liveOpsBackgroundTint(
                 tint.opacity(LiveOpStyle
                     .backgroundOpacity(spec)))
-            .widgetURL(liveOpsDeepLink)
+            .widgetURL(s.phase == .failed
+                ? liveOpsFailedDeepLink
+                : liveOpsDeepLink)
         } dynamicIsland: { context in
             // 灵动岛：展开态三区成卡（leading 徽
             // 章 + 标题、trailing 计数或阶段图标、
@@ -626,7 +645,8 @@ struct MomentLiveOpsWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Group {
-                        if let total = s.total, total > 0 {
+                        if liveOpsShowsProgress(s),
+                           let total = s.total, total > 0 {
                             Text("\(s.done)/\(total)")
                                 .font(.headline
                                     .monospacedDigit())
@@ -648,12 +668,21 @@ struct MomentLiveOpsWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
-                            if let total = s.total,
+                            if liveOpsShowsProgress(s),
+                               let total = s.total,
                                total > 0 {
                                 Text("\(min(100, s.done * 100 / total))%")
                                     .font(.caption
                                         .monospacedDigit())
                                     .foregroundStyle(tint)
+                            }
+                            if !s.etaLabel.isEmpty {
+                                Text(s.etaLabel)
+                                    .font(.caption
+                                        .monospacedDigit())
+                                    .foregroundStyle(
+                                        LiveOpStyle
+                                            .islandSecondary)
                             }
                             Spacer(minLength: 4)
                             if !a.opDetail.isEmpty {
@@ -693,7 +722,8 @@ struct MomentLiveOpsWidget: Widget {
                     .islandDark()
             } compactTrailing: {
                 Group {
-                if let total = s.total, total > 0 {
+                if liveOpsShowsProgress(s),
+                   let total = s.total, total > 0 {
                     Text("\(s.done)/\(total)")
                         .font(.caption
                             .weight(.bold)
@@ -733,7 +763,9 @@ struct MomentLiveOpsWidget: Widget {
                     size: 22, spec: spec)
                     .islandDark()
             }
-            .widgetURL(liveOpsDeepLink)
+            .widgetURL(s.phase == .failed
+                ? liveOpsFailedDeepLink
+                : liveOpsDeepLink)
             .keylineTint(tint)
         }
     }

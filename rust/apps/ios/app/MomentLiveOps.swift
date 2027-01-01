@@ -23,7 +23,7 @@ import UserNotifications
 // 起落只由实际桥工作驱动（调度纯核心
 // BridgeLiveScheduler，MomentLiveActivity.
 // swift），连接/心跳/重连一律不启动不续命；末
-// 次工作结束 5s 静默窗到期即 .immediate 收口。
+// 次工作结束 5s 静默窗到期收口、终态驻留消退。
 // 在位期间只做两件真事：切后台时以在位实况申
 // 得后台宽限窗护在飞作业收口、锁屏呈现当前工
 // 作；不改变连通语义、不延长挂起后的套接字
@@ -31,7 +31,11 @@ import UserNotifications
 //
 // 节制口径（§5.5）：步进更新最小间隔 5s、间隔内只留
 // 最新一帧；终态与 phase 翻转不节流；staleDate =
-// start +10min；完成/失败同 15s 短驻消退。
+// start +10min；完成驻留 60s、失败驻留 120s 后消退
+// （2027-01-01 用户真机：锁屏卡从没见过——桥活动
+// 完成即 immediate 消退、操作类只驻 15s，用户锁屏
+// 时呈现窗口已过；驻留认 dismissalPolicy 时长，
+// 不加假活动常驻）。
 // Diag 五式：OPS live start/update/end/skip/grace。
 
 enum LiveOpResult {
@@ -92,9 +96,52 @@ final class MomentLiveOps {
         }
     }
 
+    /// 终态驻留时长单源：完成 60s、失败 120s
+    /// （失败须留足点按直达详情的窗口）。桥与
+    /// 操作类同认，开关关/启动清扫仍 immediate。
+    static func lingerSeconds(
+        for result: LiveOpResult) -> TimeInterval {
+        result == .ok ? 60 : 120
+    }
+
+    /// 失败深链待消费标记：失败态点按以
+    /// moment://background-tasks?failed=1 回
+    /// App，主 App 置此标记，后台任务页出现
+    /// 时消费并切失败筛选展开记录。
+    static var pendingFailureDetail = false
+    static func consumeFailureDetail() -> Bool {
+        defer { pendingFailureDetail = false }
+        return pendingFailureDetail
+    }
+
+    /// 预计剩余标签单点：已耗时 ≥30s 且有
+    /// 确定进度（0<done<total）才算长任务，
+    /// 按平均速率估剩余并格式化「~45s/~2m/
+    /// ~1h5m」语言中立紧凑形；短任务回空串，
+    /// 呈现面只显步名不一律百分比。
+    static func etaLabel(startedAt: Date,
+                         done: Int,
+                         total: Int?) -> String {
+        let elapsed = Date()
+            .timeIntervalSince(startedAt)
+        guard elapsed >= 30, let total,
+              total > done, done > 0
+        else { return "" }
+        let remain = elapsed / Double(done)
+            * Double(total - done)
+        let secs = Int(remain.rounded())
+        if secs < 60 { return "~\(max(secs, 1))s" }
+        if secs < 3600 {
+            return "~\(secs / 60)m"
+        }
+        return "~\(secs / 3600)h"
+            + "\((secs % 3600) / 60)m"
+    }
+
     private struct Session {
         var kind: LiveOpKind
         var title: String
+        var startedAt: Date = Date()
         var lastSentAt: Date
         var lastSentState: (phase: LiveOpPhase, step: String,
                             done: Int, total: Int?)?
@@ -431,10 +478,9 @@ final class MomentLiveOps {
             : linger.map {
                 .after(Date().addingTimeInterval($0))
             } ?? .after(
-                // 完成/失败同短驻消退不挂着
-                // （2026-12-30 定版；原失败留
-                // 10min 读作任务失败常驻）。
-                Date().addingTimeInterval(15))
+                Date().addingTimeInterval(
+                    Self.lingerSeconds(
+                        for: result)))
         Task {
             for activity in Activity<
                 OpsActivityAttributes
@@ -534,7 +580,7 @@ final class MomentLiveOps {
     // 不另起第二套实况栈。起落判据收敛到调度纯
     // 核心 BridgeLiveScheduler（MomentLive
     // Activity.swift）一台状态机：本段只执行其
-    // 命令（request/update/end.immediate），不自
+    // 命令（request/update/end 驻留消退），不自
     // 设第二判据。连接/心跳/重连/前后台在本段零
     // 入口——旧 bridgeLiveSync 的连接态收敛与残
     // 留认领（adopt）整组退役：无实际工作即无
@@ -820,9 +866,11 @@ final class MomentLiveOps {
         }
     }
 
-    /// 桥实况收口单点：.immediate 消退（避开 end
-    /// 后终态默认可滞留至多 4h 的系统口径），
-    /// Diag 记原因并 flushNow 出节流面。
+    /// 桥实况收口单点：终态驻留认
+    /// lingerSeconds（完成 60s/失败 120s，
+    /// 锁屏卡留足目视窗口；避开 end 后终态
+    /// 默认可滞留至多 4h 的系统口径），Diag
+    /// 记原因并 flushNow 出节流面。
     private func endBridgeLive(
         reason: BridgeLiveEndReason,
         failed: Bool = false) {
@@ -835,8 +883,7 @@ final class MomentLiveOps {
         end(id: id,
             result: failed ? .failed : .ok,
             step: Lang.t(failed
-                ? "liveops.failed" : "liveops.done"),
-            immediate: true)
+                ? "liveops.failed" : "liveops.done"))
         DiagLog.shared.log(.info,
             "BRIDGE live end reason=\(reason.rawValue)")
         DiagLog.shared.flushNow()

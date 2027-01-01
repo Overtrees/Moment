@@ -448,6 +448,14 @@ struct MomentApp: App {
                 }
                 switch url.host {
                 case "background-tasks":
+                    // 失败态深链 failed=1：置待消费
+                    // 标记，后台任务页出现切失败
+                    // 筛选直达失败详情记录。
+                    if url.query?.contains(
+                        "failed=1") == true {
+                        MomentLiveOps
+                            .pendingFailureDetail = true
+                    }
                     SystemNoteBridge.shared.enqueue(
                         .backgroundTasks)
                 case "new-note":
