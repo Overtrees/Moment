@@ -980,8 +980,7 @@ duoChrome.dividerTopInset)
             Toggle("", isOn: Binding(
                 get: { editor.twoPaneIndependent },
                 set: { _ in editor.toggleTwoPane() }))
-                .labelsHidden()
-                .tint(T.switchOn)
+                .momentSwitch()
                 // P-06：空标题 Toggle 补无障碍标签。
                 .accessibilityLabel(Lang.t("menu.twopane"))
         }

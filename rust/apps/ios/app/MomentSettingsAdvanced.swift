@@ -294,8 +294,7 @@ struct ToggleRow: View {
             }
             Spacer()
             Toggle("", isOn: $isOn)
-                .labelsHidden()
-                .tint(T.switchOn)
+                .momentSwitch()
                 .accessibilityLabel(title)
         }
         .padding(.horizontal, 16

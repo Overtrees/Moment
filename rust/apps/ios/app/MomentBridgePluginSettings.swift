@@ -374,8 +374,7 @@ struct BridgePluginSectionView: View {
                                 store.developerMode = false
                             }
                         }))
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_devmode"))
                 }
@@ -425,8 +424,7 @@ struct BridgePluginSectionView: View {
                             BridgePluginShare.enabled
                                 = $0
                         }))
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_share"))
                 }
@@ -564,9 +562,7 @@ struct BridgePluginSectionView: View {
                             run(item)
                         }
                     }))
-                    .labelsHidden()
-                    .tint(T.switchOn)
-                    .controlSize(.small)
+                    .momentSwitch()
                     .accessibilityLabel(m.name)
             }
             // 可更新行（272 批）：更新执行面

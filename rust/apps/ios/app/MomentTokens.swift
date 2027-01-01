@@ -109,6 +109,14 @@ enum T {
             ThemeLayoutStore.shared.effective)
         return dyn(v, v)
     }
+    /// 开关令牌尺寸：系统开关约 63×28pt，
+    /// 缩放至宽 52（经典档量级）、高保系统
+    /// 行高 28 不塌行；全族同认此三值。
+    static let switchWidth: CGFloat = 52
+    static let switchHeight: CGFloat = 28
+    static var switchScale: CGFloat {
+        switchWidth / 63
+    }
     /// 面板图标族（线 AT，更多/斜杠/卡菜单/导出徽章）：
     /// accent/purple/danger 明暗同值在深色玻璃亮透出合成
     /// （约 #404042）对比 2.5–2.6:1 低于图形 3:1 下限，

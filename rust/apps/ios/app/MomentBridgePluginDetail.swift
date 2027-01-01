@@ -3,17 +3,21 @@
 // 主钮浅蓝/高级收一卡）。
 import SwiftUI
 
-/// 详情族开关令牌单源：与插件列表启用开关
-/// 同认系统 small 档（regular 63×28 与同族
-/// 不一致显放大，2027-01-01 314 真机红）+
-/// 固有宽不拉伸；启用/配置/高级卡全开关同认。
+/// 全族开关令牌单源（详情/列表/设置/诊断/
+/// 配置表单全部 Toggle 同认）：系统 Toggle
+/// 本体渲染不变，只认缩放定宽——iOS 上
+/// controlSize 只作用于按钮、对 Toggle 不
+/// 生效（314 regular 与 315 small 真机照片
+/// 同宽约 63pt 实证，2027-01-01），故以
+/// scaleEffect 把系统开关缩到令牌宽、高认
+/// 系统行高不塌行，右缘不再贴边放大。
 extension View {
     func momentSwitch() -> some View {
         labelsHidden()
-            .controlSize(.small)
-            .fixedSize(horizontal: true,
-                       vertical: false)
             .tint(T.switchOn)
+            .scaleEffect(T.switchScale)
+            .frame(width: T.switchWidth,
+                   height: T.switchHeight)
     }
 }
 
