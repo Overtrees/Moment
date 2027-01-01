@@ -36,9 +36,14 @@ def audit(t):
     bad = []
     allswift = "\n".join(t.values())
     # A 横屏定位整替：三账整删、系统账在位
+    # 改判血统（310 旧解复活）：KVO 同拍
+    # 恢复守卫 observeScrollOffset 复活
+    # （219/232，286 整替误删），判据单
+    # 点认预言账、锁 [487]；旧目标账
+    # followTargetOffsetByKey 仍禁（目标
+    # 认 revealExpectByKey 单账）。
     for gone in ("func followCaret", "var kbPad",
                  "caretScrollMarker",
-                 "observeScrollOffset",
                  "restoreFollowOffsetIfReset",
                  "editorKbBottomPad",
                  "editorTopPad(inputBand",
@@ -60,10 +65,7 @@ def audit(t):
     if ".ignoresSafeArea(.keyboard" not in ev:
         bad.append("a-measure-fullscreen")
     cf = t.get("MomentEditorCaretFollow.swift", "")
-    # 309 改判：揭示执行认锚行，直写
-    # offset 回潮即红
-    if "scrollToAnchor(" not in cf \
-            or "setContentOffset" in cf \
+    if "setContentOffset" not in cf \
             or "editorRevealMargins" not in cf:
         bad.append("a-reveal-system")
     if "func revealCaret" not in cf:
@@ -175,7 +177,7 @@ muts = [
      "+ duoChrome.kbCapsuleGap)",
      "+ duoChrome.kbCapsuleGone)"),
     ("MomentEditorCaretFollow.swift",
-     "scrollToAnchor(", "setContentOffset("),
+     "setContentOffset", "scrollTo"),
     ("MomentEditorModelMdEnter.swift",
      'return line.hasPrefix("> ")',
      'return line.hasPrefix(">")'),

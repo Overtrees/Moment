@@ -122,8 +122,7 @@ extension AuditMdRunner {
         if today.count > state.diagSeen {
             for e in today[state.diagSeen...]
             where e.text.contains("marked-call")
-                || e.text.contains("compose-geo")
-                || e.text.contains("compose measure") {
+                || e.text.contains("compose-geo") {
                 log("compose-real diag " + e.text)
                 composeRealWrite()
             }

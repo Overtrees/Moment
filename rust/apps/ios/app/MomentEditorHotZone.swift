@@ -294,19 +294,27 @@ extension EditorView {
         let userGesture = sv?.isDragging == true
             || sv?.isTracking == true
             || sv?.isDecelerating == true
-        if userGesture,
-           CFAbsoluteTimeGetCurrent()
-            > (ui.followScrollUntilByKey[surface]
-                ?? 0) {
-            ui.userScrollAtByKey[surface] =
-                CFAbsoluteTimeGetCurrent()
-            ui.kbVisibleAtUserScrollByKey[surface]
-                = ui.kbVisible
-            // 手动拖拽接管滚动：锚维护让位
-            // 手势，手动守卫挡后续抢回
-            // （根治④）。
-            if editor.panelSessionActive {
-                editor.refreshPanelAnchorAfterResize()
+        if userGesture {
+            // 手动拖拽接管滚动：飞行/预言账
+            // 清零，尾随/抑制/KVO 同拍恢复
+            // 守卫不再认旧预言落点抢回
+            // （根治①④、310 守卫手动滚开
+            // 不抢；飞行窗内接管同清，手动
+            // 时刻账仍只认窗外手势防动画
+            // 几何误记）。
+            ui.revealFlightByKey[surface] = nil
+            ui.revealExpectByKey[surface] = nil
+            if CFAbsoluteTimeGetCurrent()
+                > (ui.followScrollUntilByKey[surface]
+                    ?? 0) {
+                ui.userScrollAtByKey[surface] =
+                    CFAbsoluteTimeGetCurrent()
+                ui.kbVisibleAtUserScrollByKey[surface]
+                    = ui.kbVisible
+                if editor.panelSessionActive {
+                    editor
+                        .refreshPanelAnchorAfterResize()
+                }
             }
         }
     }
@@ -385,6 +393,12 @@ struct EditorScrollSurfaceProbe: UIViewRepresentable {
                             .WeakScrollBox()
                         box.sv = sv
                         ui.scrollViewByKey[surface] = box
+                        // KVO 同拍恢复守卫注册
+                        // （310）：认领新面即挂
+                        // contentOffset 观察，判据
+                        // 单点在 EditorUI。
+                        ui.observeScrollOffset(
+                            surface, sv)
                     }
                     return
                 }

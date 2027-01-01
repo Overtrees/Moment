@@ -729,8 +729,6 @@ extension AuditMdRunner {
                         $0.text.contains(
                             "EDIT run measure")
                         || $0.text.contains(
-                            "EDIT compose measure")
-                        || $0.text.contains(
                             "EDIT caret compose-geo")
                     }
                 let pass = fits(cr) && !fits(degen)

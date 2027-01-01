@@ -7017,7 +7017,7 @@ need("RD253-37 caret-enter",
      and "typingAttributes = [" not in textcoord253
      and "r.size.height = 20" not in textview253
      and "willMigrate" in runlayout253
-     and "EDIT caret present" in runlayout253)
+     and "EDIT caret present" not in runlayout253)  # 310 诊断瘦身改判：present 中间态删行，终态认 run present
 # RD253-38 行距/滚动锚根治（合并并集：清单批占用 16..37，本锁顺延）（2026-12-08）：
 # typingAttributes 刷新单点 + 程序化落点两面
 # 同拍刷新（防 spacingBefore 残留步长 33/45）/
@@ -7058,7 +7058,8 @@ need("RD253-39 panel129-freeze",
      and "ed.liveSelHasRange != hasRange" in runcoord253
      and "ed.liveSelHasRange != hasRange" in textcoord253
      and "abs(b.height - box.height) > 0.5" in runlayout253
-     and "EDIT caret deliver consumed" in nav253
+     and "EDIT caret deliver consumed" not in nav253  # 310 诊断瘦身改判：consumed 中间态删行，skip 分叉保留
+     and "EDIT caret deliver skip" in nav253
      and "DispatchQueue.main.async" not in runlayout253.split("func deliverFocusCaret")[1].split("func refreshEdgePresentations")[0]
      and "belowSpace" in menus253
      and "slotW * 4 + 18" in menus253

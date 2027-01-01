@@ -29,12 +29,8 @@ checks = {
       all(f'.id("editor-scroll-{n}")' in content
           for n in ("single", "col0",
                     "col1", "flow")),
-  # 309 整替①改判（308 真机分责：身份
-  # 恒定、同面系统写者）：scrollPosition
-  # 锚行由禁转必，defaultScrollAnchor
-  # 仍禁（锚认揭示裁决单源）。
-  "scrollposition_anchor_present":
-      content.count(".scrollPosition(") == 4
+  "no_scrollposition_binding":
+      "scrollPosition" not in content
       and "defaultScrollAnchor" not in content,
 }
 print(",".join(k for k, v in checks.items() if not v))

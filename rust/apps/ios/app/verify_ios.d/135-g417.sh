@@ -172,9 +172,7 @@ checks = [
     and "editorRevealMargins" in cf
     and "contentMargins(.top" in cf
     and "contentInset.top +=" not in cf
-    # 309 改判：执行认锚行、直写退场
-    and "scrollToAnchor(" in cf
-    and "setContentOffset" not in cf,
+    and "setContentOffset" in cf,
     # target 分源单账：光标行+belowNeed，
     # marked 全域矩形回潮即红（291 超长
     # 组字留行过大/offset 震荡）
@@ -244,9 +242,7 @@ checks = [
     # 改判血统（2026-12-31 整替）：lag 校正
     # 整删，选区恒系统单写者。
     fold_offsets_monotonic()
-    # 309 改判：大位移认 SwiftUI 动画锚行
-    and "withAnimation(" in cf
-    and ".easeOut(" in cf
+    and "animated: true" in cf
     and "UIViewPropertyAnimator" not in cf
     and "revealAnimatorByKey" not in cf
     and "revealAnimatorByKey" not in ui

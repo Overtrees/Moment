@@ -449,12 +449,9 @@ extension RunCoordinator {
         if deliverCaret {
             deliverFocusCaret(tv)
         }
-        if willMigrate {
-            DiagLog.shared.log(.trace,
-                "EDIT caret present \(reason) "
-                + "single=1 to="
-                + "\(editor?.focusBlockId ?? "")")
-        }
+        // caret present 中间态不记行
+        // （310 诊断瘦身）：呈现终态认
+        // run present 行。
         laidOutSig = ""
         handleLayout()
         noteCaretWinBottom(tv)
