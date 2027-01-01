@@ -279,7 +279,12 @@ final class MomentLiveOps {
             observeActivityState(activity)
             DiagLog.shared.log(.info,
                 "OPS live start kind=\(kind.rawValue) "
-                + "id=\(String(id.prefix(8)))")
+                + "id=\(String(id.prefix(8))) "
+                + "total="
+                + (total.map(String.init) ?? "-")
+                + " titleEmpty=\(title.isEmpty) "
+                + "stepEmpty=\(step.isEmpty) "
+                + "src=liveops")
             return id
         } catch {
             DiagLog.shared.log(.warn,

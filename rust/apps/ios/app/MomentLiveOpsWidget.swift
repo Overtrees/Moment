@@ -84,6 +84,18 @@ private enum LiveOpStyle {
     }
     static var muted: Color { dyn(0x626267, 0x98989D) }
 
+    /// 岛面文字单源：灵动岛底恒黑、不随系统
+    /// 明暗翻转；展开区标题/步名原认 .primary/
+    /// .secondary，浅色模式下为黑/深灰压黑底
+    /// 不可见（2027-01-01 真机 313：展开态只
+    /// 左侧徽章可见、右侧空白）。岛面文字恒
+    /// 白/次白，tint 认深色档（islandDark 深色
+    /// 环境单点），锁屏卡明暗自适应不变。
+    static var islandText: Color { .white }
+    static var islandSecondary: Color {
+        .white.opacity(0.62)
+    }
+
     static func kindSymbol(_ kind: LiveOpKind) -> String {
         switch kind {
         case .bridgeOp: return "wrench.and.screwdriver.fill"
@@ -321,6 +333,15 @@ private extension View {
     func liveOpsBackgroundTint(_ color: Color) -> some View {
         activityBackgroundTint(color)
     }
+
+    /// 岛面深色环境单点：灵动岛底恒黑，区内
+    /// 动态色（dyn 双值/primary/secondary/mono）
+    /// 恒认深色档，浅色模式不黑字压黑底。展开
+    /// 四区+紧凑两区+最小区同认，锁屏卡不挂
+    /// （明暗自适应面）。
+    func islandDark() -> some View {
+        environment(\.colorScheme, .dark)
+    }
 }
 
 /// 灵动岛 compact/minimal 进度环（2026-12-30
@@ -477,6 +498,7 @@ struct MomentLiveOpsWidget: Widget {
                         icon: a.opIcon,
                         tintName: a.opTint, size: 30,
                         spec: spec)
+                        .islandDark()
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading,
@@ -484,31 +506,40 @@ struct MomentLiveOpsWidget: Widget {
                         Text(a.opTitle)
                             .font(.subheadline
                                 .weight(.bold))
+                            .foregroundStyle(
+                                LiveOpStyle.islandText)
                             .lineLimit(1)
                         Text(s.stepLabel)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(
+                                LiveOpStyle
+                                    .islandSecondary)
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
+                    .islandDark()
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let total = s.total, total > 0 {
-                        Text("\(s.done)/\(total)")
-                            .font(.headline
-                                .monospacedDigit())
-                            .foregroundStyle(tint)
-                    } else {
-                        Image(systemName: LiveOpStyle.glyph(
-                            LiveOpStyle.symbol(
-                                kind: a.opKind,
-                                phase: s.phase,
-                                icon: a.opIcon),
-                            spec: spec))
-                            .font(.headline)
-                            .foregroundStyle(tint)
+                    Group {
+                        if let total = s.total, total > 0 {
+                            Text("\(s.done)/\(total)")
+                                .font(.headline
+                                    .monospacedDigit())
+                                .foregroundStyle(tint)
+                        } else {
+                            Image(systemName:
+                                LiveOpStyle.glyph(
+                                    LiveOpStyle.symbol(
+                                        kind: a.opKind,
+                                        phase: s.phase,
+                                        icon: a.opIcon),
+                                    spec: spec))
+                                .font(.headline)
+                                .foregroundStyle(tint)
+                        }
                     }
+                    .islandDark()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 5) {
@@ -525,7 +556,9 @@ struct MomentLiveOpsWidget: Widget {
                                 Text(a.opDetail)
                                     .font(.caption2
                                         .monospaced())
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(
+                                        LiveOpStyle
+                                            .islandSecondary)
                                     .lineLimit(1)
                             }
                         }
@@ -544,6 +577,7 @@ struct MomentLiveOpsWidget: Widget {
                            alignment: .leading)
                     .padding(.top, 4)
                     .opacity(context.isStale ? 0.55 : 1)
+                    .islandDark()
                 }
             } compactLeading: {
                 LiveOpRing(
@@ -552,7 +586,9 @@ struct MomentLiveOpsWidget: Widget {
                     tintName: a.opTint,
                     done: s.done, total: s.total,
                     size: 18, spec: spec)
+                    .islandDark()
             } compactTrailing: {
+                Group {
                 if let total = s.total, total > 0 {
                     Text("\(s.done)/\(total)")
                         .font(.caption
@@ -578,6 +614,8 @@ struct MomentLiveOpsWidget: Widget {
                         .foregroundStyle(tint)
                         .lineLimit(1)
                 }
+                }
+                .islandDark()
             } minimal: {
                 // 最小态与紧凑态分形：无文字面，
                 // 环放大至 22 独占圆区（紧凑态环
@@ -589,6 +627,7 @@ struct MomentLiveOpsWidget: Widget {
                     tintName: a.opTint,
                     done: s.done, total: s.total,
                     size: 22, spec: spec)
+                    .islandDark()
             }
             .widgetURL(liveOpsDeepLink)
             .keylineTint(tint)
