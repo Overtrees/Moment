@@ -453,7 +453,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WidgetKit \
   -framework UIKit -framework Foundation \
-  -application-extension \
+  -fapplication-extension \
   -o "$OUT/MomentLiveOpsWidget" \
   "$OUT/liveops_widget.o" "$OUT/liveops_widget_attr.o" \
   "$OUT/stub.o"
