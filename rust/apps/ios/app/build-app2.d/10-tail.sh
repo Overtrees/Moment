@@ -473,40 +473,59 @@ python3 "$SKILL/scripts/check-macho.py" \
 # 判别 v10 真机实测）：手工链接须
 # -Wl,-e,_NSExtensionMain，否则 LC_MAIN 指
 # Swift @main，provider 永不调用、小组件
-# 搜不到、灵动岛空胶囊。认 LC_MAIN 入口
-# 地址与 _NSExtensionMain 符号值全等，
-# 不认旗标文本在位。
+# 搜不到、灵动岛空胶囊。_NSExtensionMain
+# 是未定义导入（n_value=0），LC_MAIN 入口
+# 落其 __stubs 跳板：认入口地址所在 stub
+# 的间接符号名全等，不认旗标文本在位。
 python3 - "$OUT/MomentLiveOpsWidget" <<'PYEOF'
 import struct, sys
 d = open(sys.argv[1], "rb").read()
 assert struct.unpack_from("<I", d, 0)[0] == 0xfeedfacf
 ncmds = struct.unpack_from("<I", d, 16)[0]
-off, entry, text = 32, None, None
-symtab = None
+off, entry, text, stubs = 32, None, None, None
+symtab = indirect_off = None
 for _ in range(ncmds):
     cmd, size = struct.unpack_from("<II", d, off)
     if cmd == 0x19:  # LC_SEGMENT_64
         name = d[off+8:off+24].split(b"\0")[0]
+        vmaddr, _, fileoff = struct.unpack_from(
+            "<QQQ", d, off+24)
         if name == b"__TEXT":
-            text = struct.unpack_from("<QQ", d, off+24)
+            text = (vmaddr, fileoff)
+        nsects = struct.unpack_from("<I", d, off+64)[0]
+        for s in range(nsects):
+            so = off + 72 + s*80
+            sname = d[so:so+16].split(b"\0")[0]
+            if sname == b"__stubs":
+                addr, ssize = struct.unpack_from(
+                    "<QQ", d, so+32)
+                r1, r2 = struct.unpack_from(
+                    "<II", d, so+68)
+                stubs = (addr, ssize, r1, r2)
     elif cmd == 0x80000028:  # LC_MAIN
         entry = struct.unpack_from("<Q", d, off+8)[0]
     elif cmd == 0x2:  # LC_SYMTAB
         symtab = struct.unpack_from("<IIII", d, off+8)
+    elif cmd == 0xb:  # LC_DYSYMTAB
+        indirect_off = struct.unpack_from(
+            "<I", d, off+56)[0]
     off += size
-assert entry is not None and text, "no LC_MAIN/__TEXT"
+assert entry is not None and text and stubs, \
+    "no LC_MAIN/__TEXT/__stubs"
 entry_addr = text[0] + (entry - text[1])
+saddr, ssize, r1, r2 = stubs
+assert saddr <= entry_addr < saddr + ssize, (
+    f"LC_MAIN {entry_addr:#x} not in __stubs")
+idx = r1 + (entry_addr - saddr) // r2
+sym_idx = struct.unpack_from(
+    "<I", d, indirect_off + idx*4)[0]
 symoff, nsyms, stroff, _ = symtab
-want = None
-for i in range(nsyms):
-    n_strx, _, _, _, n_value = struct.unpack_from(
-        "<IBBHQ", d, symoff + i*16)
-    end = d.find(b"\0", stroff + n_strx)
-    if d[stroff+n_strx:end] == b"_NSExtensionMain":
-        want = n_value
-assert want is not None, "_NSExtensionMain symbol absent"
-assert entry_addr == want, (
-    f"LC_MAIN {entry_addr:#x} != _NSExtensionMain {want:#x}")
+n_strx = struct.unpack_from(
+    "<I", d, symoff + sym_idx*16)[0]
+end = d.find(b"\0", stroff + n_strx)
+got = d[stroff+n_strx:end]
+assert got == b"_NSExtensionMain", (
+    f"LC_MAIN stub -> {got!r} != _NSExtensionMain")
 print("appex LC_MAIN -> _NSExtensionMain verified")
 PYEOF
 # appex strip（2027-01-01 体积清理）：上方
