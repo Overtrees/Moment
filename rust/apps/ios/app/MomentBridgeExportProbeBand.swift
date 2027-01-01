@@ -60,6 +60,7 @@ extension BridgeExportProbe {
         // 合格段的最宽段、同宽取最上，带框认段本体。
         var rows: [(run: Int, left: Int,
                     right: Int, count: Int)] = []
+        var clusterBag: [(Int, String)] = []
         for y in 0..<h {
             // 带色簇：间隙 ≤48px 的连续段合并
             // （字形/钮打断，308 簇数=run144
@@ -100,6 +101,11 @@ extension BridgeExportProbe {
                 }
             }
             closeRun(w - 1)
+            for c in clusters where c.count >= 80 {
+                clusterBag.append((c.count,
+                    "y\(y):\(c.l)-\(c.r)"
+                    + "/run\(c.run)/n\(c.count)"))
+            }
             if let c = clusters.max(by: {
                 $0.count < $1.count
             }) {
@@ -117,7 +123,11 @@ extension BridgeExportProbe {
                 + " minRun=\(minRun) maxRun="
                 + "\(rows.map(\.run).max() ?? -1)"
                 + " maxCount="
-                + "\(rows.map(\.count).max() ?? -1) src=export-probe")
+                + "\(rows.map(\.count).max() ?? -1) top="
+                + clusterBag.sorted { $0.0 > $1.0 }
+                    .prefix(6).map(\.1)
+                    .joined(separator: ",")
+                + " src=export-probe")
             return nil
         }
         return (w, h, px, region.left,
