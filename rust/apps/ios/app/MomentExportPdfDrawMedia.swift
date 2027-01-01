@@ -413,6 +413,13 @@ extension PdfDrawFlow {
             ? 8
             : ts("density", "regular") == "roomy"
             ? 16 : 12
+        // 叠字变体①（2027-01-01 用户选定）：
+        // overlay 专用左距 24k/底距 22，与
+        // HTML --cl-ov-padh/padb 同账；不认
+        // density 档（大图呼吸感恒定）。
+        let effPadH = isOverlay ? 24 * k : padH
+        let effPadBottom = isOverlay
+            ? 22 : padBottom
         let gapTS: CGFloat = spacing == "compact"
             ? 2 : spacing == "roomy" ? 5 : 3
         let gapSS: CGFloat = spacing == "compact"
@@ -438,9 +445,9 @@ extension PdfDrawFlow {
             ? Radius.mdImage * k
             : ts("radius", "l") == "m"
             ? theme.radiusCard : radiusCardL
-        let textX = colX + padH
+        let textX = colX + effPadH
             + (isRow ? rowCoverW + rowGap : 0)
-        let innerW = colW - padH * 2
+        let innerW = colW - effPadH * 2
             - (isRow ? rowCoverW + rowGap : 0)
         let titleColor = onDark
             ? UIColor.white : theme.textMain
@@ -451,8 +458,18 @@ extension PdfDrawFlow {
             ? UIColor.white.withAlphaComponent(0.8)
             : tone == "platform"
             ? theme.accent : theme.textSecondary
+        // overlay 标题 19 粗/作者 13.5 层级
+        // 拉开（变体①，HTML 同值）；其余版式
+        // 沿 quote/small 字体流。
         let titleFont = FontFactory
-            .boldVariant(of: quoteFont)
+            .boldVariant(of: isOverlay
+                ? Marks.dynFont(size: 19,
+                                style: .headline)
+                : quoteFont)
+        let subFont = isOverlay
+            ? Marks.dynFont(size: 13.5,
+                            style: .subheadline)
+            : smallFont
         // CSS line-height 1.4（乘字号）→ 节奏
         // 倍数（乘自然行高）等效换算。
         let titleAttr = clampedCardText(attr(
@@ -464,9 +481,9 @@ extension PdfDrawFlow {
             width: innerW)
         let subAttr = subtitle.isEmpty ? nil
             : clampedCardText(
-                attr(subtitle, smallFont, subColor),
+                attr(subtitle, subFont, subColor),
                 lines: 2,
-                lineH: smallFont.lineHeight,
+                lineH: subFont.lineHeight,
                 width: innerW)
         let titleH = measureText(titleAttr,
                                  width: innerW)
@@ -482,7 +499,7 @@ extension PdfDrawFlow {
             + (source.isEmpty ? 0 : 9 * k)
         let srcH = srcAttr.map {
             measureText(
-                $0, width: colX + colW - padH
+                $0, width: colX + colW - effPadH
                     - srcX)
         } ?? 0
         // 胶囊 chrome 几何随页宽比例（与导出
@@ -501,7 +518,7 @@ extension PdfDrawFlow {
             + (subAttr == nil ? 0 : gapTS + subH)
             + srcPart
         let textH = padTop + contentH
-            + (isRow ? padH : padBottom)
+            + (isRow ? padH : effPadBottom)
         let coverH: CGFloat = !showCover ? 0
             : isRow ? rowCoverW / ratio
             : colW / ratio
@@ -734,7 +751,7 @@ extension PdfDrawFlow {
                             - 3 * k) / 2,
                     width: 3 * k, height: 3 * k))
                 flowText(srcAttr, x: srcX,
-                         width: colX + colW - padH
+                         width: colX + colW - effPadH
                             - srcX,
                          decorate: decorate)
             }
