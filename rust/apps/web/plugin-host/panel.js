@@ -1124,17 +1124,23 @@
         font-weight:700}
       #mn-plugin-panel [data-role=chrome-spacer]{
         width:46px;height:46px;justify-self:end}
-      /* 商店筛选行与刷新圆钮同高对齐（旧筛选卡
-         72 高对圆钮 50 错位）：筛选卡纵内距收
-         至钮高 44+上下 3=50，行距认 --set-gap。 */
+      /* 商店筛选行与刷新圆钮等高单源（2027-01-01
+         真机照片 iOS 圆钮矮一圈，Web 实测筛选卡
+         52 对圆钮 50 同病）：行高认 --store-row-h
+         一处定义，筛选卡 min-height 与圆钮直径
+         同认；展开态卡纵长不改令牌。 */
       #mn-plugin-panel .mn-store-filter-row{display:flex;
+        --store-row-h:52px;
         gap:12px;align-items:flex-start;
         margin-bottom:var(--set-gap)}
       #mn-plugin-panel .mn-store-filter{flex:1;min-width:0}
       #mn-plugin-panel .mn-store-filter>.mn-card{
-        margin-bottom:0;padding-top:3px;padding-bottom:3px}
-      #mn-plugin-panel .mn-store-refresh{width:50px;
-        height:50px;flex:none;align-self:flex-start;
+        margin-bottom:0;padding-top:3px;padding-bottom:3px;
+        min-height:var(--store-row-h)}
+      #mn-plugin-panel .mn-store-refresh{
+        width:var(--store-row-h);
+        height:var(--store-row-h);
+        flex:none;align-self:flex-start;
         border-radius:50%;background:var(--glass-content-bg);
         color:var(--text-main);
         border:.5px solid var(--glass-content-border);

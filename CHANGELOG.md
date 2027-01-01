@@ -14,6 +14,7 @@
 ## 未发布
 
 - 帧率提示常驻（2027-01-01，用户裁定开线）：312 真机三臂 ABBA 定因滚动残差主源为系统 VRR 降档 48Hz——基线、玻璃整关、状态栏整关 fingerP95 恒 20.8ms，120Hz 提示臂 p95=12.5ms（9319 finger 帧、gt33 折 600 约 0.39、残差 −75%）。`FrameRateHint` 单源 80–120/preferred 120 挂全部生产 CADisplayLink 链（滚动量测、状态栏落定、输入延迟、入树等待、量帧驱动、桥采样；链随活动起停不空转），三诊断臂整删（diagGlassOff/diagSbOff/diag120Hz 键、桥白名单、玻璃与状态栏门控、臂态字段），SCROLLPERF 会话行改记链上读回 hzMin/hzMax/hzPref，锁 [486] 改判+负对照。未验：常驻形态真机 p95 复测（随下一包同篇手滚认 fingerP95≤16.7）、L1 定向景。
+- 插件页筛选行等高（2027-01-01 真机照片）：刷新圆钮硬编 50 比筛选胶囊（垫 14×2+chevron 槽 28=56）矮一圈。iOS 胶囊头行与圆钮直径同认 `storeFilterRowHeight` 单源派生（垫+槽随 chromeScale，大屏同比例）；Web 同病（筛选卡实测 52 对圆钮 50）同修，行高认 `--store-row-h` 一处定义、卡 min-height 与圆钮宽高同认。锁 [490]+§182 改判负对照。未验：真机目视随下一包、Web 生产部署后双路。
 
 - 313 卡死根治（2027-01-01，312 真机文末斜杠插入卡片后页面卡死须滑掉重进）：定因 offset 守卫与系统布局恢复环——斜杠插入卡片结构变更预言账未失效，守卫 1 秒 30 次 restore 占主线程。修复四件：斜杠执行 structureGen bump 视图同拍清 reveal 预言/飞行账；contentH 与预言账差超 120 不 restore 转 hold-structure 清账；守卫写 1 秒窗 ≥3 次熔断转 hold-circuit 清账；panel kind=none 不渲染（挂载谓词+slashLayer else 空视图）。组字折行正常恢复不误伤（contentDelta 33/间隔约 2.8 秒仍 restore，锁 [489] 行为模型+负对照）。同批卡片蓝框规格（用户 13:11）：长按卡片点击编辑项进入编辑态才显蓝框；选图添加/更新后进预览态不显蓝框且点按不再编辑（iOS replaceImage/gallery add/replace 三落点 exitCardEdit、Web handle_media_files 清 card_edit，双端同病同修），编辑更新图片/文本按既有流程。同批扩展页两卡上下距等值（用户 13:16 照片）：指纹卡/权限 2×2 卡外距同 14 令牌，末行 44 命中高撑大底距为不等源，末行视觉高认首行槽 28/胶囊 36、命中面外扩不撑距，Web 权限卡底行同修（margin 8/min-height 36）。同批修 312 存量静态红 IL197-1（WeatherProviderRow 补 LangStore 观察）。未验：真机文末斜杠插卡不卡死+组字推拉不回归、L1 定向景。
 - 312 及以前已汇合条目见下「iOS 原生版终局」与证据层 `docs/reports/v2.2.md`，未发布段只留真未发布。

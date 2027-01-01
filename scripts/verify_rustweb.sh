@@ -12427,6 +12427,14 @@ def audit(pa):
     _pads=re.findall(r"padding-(?:top|bottom):([0-9]+)px",_fc.group(1)) if _fc else []
     if len(_pads)!=2 or _pads[0]!=_pads[1] or int(_pads[0])>5:
         fail.append("筛选卡上下垫非等值小垫（与刷新钮同高对齐）")
+    # 等高单源（2027-01-01）：行高变量一处定义，
+    # 筛选卡 min-height 与刷新圆钮宽高同认，
+    # 圆钮硬编直径回潮即红。
+    if pa.count("--store-row-h:")!=1 \
+            or "min-height:var(--store-row-h)" not in pa \
+            or "width:var(--store-row-h)" not in pa \
+            or "height:var(--store-row-h)" not in pa:
+        fail.append("筛选行等高非 --store-row-h 单源")
     _sheet=pa.split(".mn-sheet{")[1].split("}")[0]
     _mh=re.search(r"min-height:([0-9]+)(%|dvh)",_sheet)
     if not _mh or _mh.group(2)!="%" or int(_mh.group(1))<10**2:
@@ -12487,7 +12495,9 @@ muts=[panel.replace("minmax(0,1fr) auto","46"+"px 1fr",1),
       panel.replace('style="color:${','style="background:${',1),
       panel.replace('class="backup-modal"','class="mn-confirm-sheet"',1),
       panel.replace('ops: "var(--icon-data)"','ops: "var(--color-accent-fg)"',1),
-      panel.replace('class="mn-switch"','class="mn-native"',1)]
+      panel.replace('class="mn-switch"','class="mn-native"',1),
+      panel.replace("width:var(--store-row-h)",
+                    "width:"+"50"+"px",1)]
 for i,m in enumerate(muts):
     if not audit(m): fail.append(f"负对照变异{i}未红")
 if fail:

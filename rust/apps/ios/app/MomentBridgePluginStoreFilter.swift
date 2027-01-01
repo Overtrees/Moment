@@ -6,6 +6,16 @@
 import SwiftUI
 
 extension BridgePluginSectionView {
+    /// 筛选行高单源（2027-01-01 真机照片：
+    /// 刷新圆钮 50 硬编比胶囊矮一圈）：胶囊
+    /// 头行与刷新圆钮直径同认此令牌——上下
+    /// 垫 14×2 加 chevron 槽（随 chromeScale
+    /// 放大），手机档 56、大屏同比例。展开
+    /// 态胶囊纵长不改令牌，圆钮认收起行高。
+    var storeFilterRowHeight: CGFloat {
+        14 * 2 + IconToken.chevron.slotSize(
+            scale: SubpageLayout.tier.chromeScale)
+    }
     /// 分类计数认 meta.counts 全账（真分页，
     /// 不认已加载条目；格式认 Fmt.count 单源）。
     func categoryCount(_ cat: String) -> Int {
@@ -100,7 +110,7 @@ extension BridgePluginSectionView {
                     RowChevron(expanded: ui.categoryOpen)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .frame(minHeight: storeFilterRowHeight)
                 .contentShape(Rectangle())
             }
             if ui.categoryOpen {
@@ -159,7 +169,8 @@ extension BridgePluginSectionView {
                         .repeatForever(autoreverses: false)
                     : .default,
                     value: store.indexLoading)
-                .frame(width: 50, height: 50)
+                .frame(width: storeFilterRowHeight,
+                       height: storeFilterRowHeight)
                 .background {
                     // 刷新圆面认内容档合成面
                     // （与筛选卡 glassCard 同源）。
