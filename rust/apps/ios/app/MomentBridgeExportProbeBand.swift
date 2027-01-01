@@ -137,6 +137,21 @@ extension BridgeExportProbe {
                             + "/\(px[o+2])"
                     }.joined(separator: ";")
                 }.joined(separator: "|")
+                + " hist=" + {
+                    var hist: [String: Int] = [:]
+                    var i = 0
+                    while i + 2 < px.count {
+                        let k = "\(px[i])/\(px[i+1])"
+                            + "/\(px[i+2])"
+                        hist[k, default: 0] += 1
+                        i += 16
+                    }
+                    return hist.sorted {
+                        $0.value > $1.value
+                    }.prefix(6).map {
+                        "\($0.key):\($0.value)"
+                    }.joined(separator: ",")
+                }()
                 + " src=export-probe")
             return nil
         }
