@@ -3,6 +3,20 @@
 // 主钮浅蓝/高级收一卡）。
 import SwiftUI
 
+/// 详情族开关令牌单源：系统 regular 档+
+/// 固有宽不被 HStack 拉伸放大（2027-01-01
+/// 天气详情联网开关异常放大真机红）；启用/
+/// 配置/联网三面同认，不逐面自写尺寸。
+extension View {
+    func momentSwitch() -> some View {
+        labelsHidden()
+            .controlSize(.regular)
+            .fixedSize(horizontal: true,
+                       vertical: false)
+            .tint(T.switchOn)
+    }
+}
+
 // 插件详情 sheet：与列表同源图标/分类色。
 extension BridgePluginSectionView {
     func detailData(
@@ -220,6 +234,21 @@ extension BridgePluginSectionView {
                         .padding(.bottom, 8)
                     }
                 }
+                // 页眉渐隐遮罩（骨架单源）：滚动
+                // 内容入页眉区渐隐，返回钮/标题
+                // 胶囊不再与内容文字重叠裁切
+                // （2027-01-01 天气详情真机红，
+                // 全插件详情同骨架同治）。
+                LinearGradient(
+                    colors: [T.bg.opacity(0.94),
+                             T.bg.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom)
+                    .frame(height: 88)
+                    .frame(maxWidth: .infinity,
+                           maxHeight: .infinity,
+                           alignment: .top)
+                    .allowsHitTesting(false)
                 detailChrome()
             }
             // 底认呈现层单源，内容层不另落实底。
@@ -716,8 +745,7 @@ extension BridgePluginSectionView {
                                 run(item)
                             }
                         }))
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(data.name)
                 }
                 .padding(.vertical, 6)

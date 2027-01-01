@@ -78,6 +78,35 @@ checks = {
       "activeProvider" in weather
       and "activeProviderLabel" in form
       and "weather_provider_active" in form,
+  # 天气详情双红：页眉渐隐遮罩骨架单源+
+  # 开关令牌固有宽+WeatherKit 失败分责
+  # 真值表（auth/network/other）+兜底缓存
+  # 不挡官方重试+已有坐标不误报定位失败
+  "detail_chrome_scrim":
+      "LinearGradient" in open(
+          "MomentBridgePluginDetail.swift").read()
+      and "allowsHitTesting(false)" in open(
+          "MomentBridgePluginDetail.swift").read(),
+  "switch_token_fixed":
+      open("MomentBridgePluginDetail.swift").read()
+          .count("momentSwitch()") >= 2
+      and open("MomentBridgePluginNet.swift").read()
+          .count("momentSwitch()") == 2
+      and "fixedSize(horizontal: true" in open(
+          "MomentBridgePluginDetail.swift").read(),
+  "weatherkit_fail_truth":
+      "weatherKitFailKind" in weather
+      and "weatherdaemon" in weather
+      and "NSURLErrorDomain" in weather
+      and "weatherkit_unavailable_" in weather
+      and "kind=" in cfg
+      and "domain=" in cfg,
+  "fallback_cache_retries_official":
+      'provider == "weatherkit"' in weather
+      and "lastOfficialRetry" in weather,
+  "locate_notice_not_misreport":
+      "hasCoords" in form
+      and "overwrite || !hasCoords" in form,
   # 312 首行跳位：顶 margin 退声明账+
   # 带顶内账预言（布局零推挤）
   "top_margin_no_layout_push":

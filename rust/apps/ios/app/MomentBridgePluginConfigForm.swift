@@ -172,14 +172,25 @@ struct BridgePluginConfigForm: View {
                             format: "%.4f", value)
                     }
                 }
-            case .denied:
-                ui.notice = Lang.t(
-                    "bridge.plugin_config_location_denied")
-                ui.noticeOk = false
-            case .failed:
-                ui.notice = Lang.t(
-                    "bridge.plugin_config_location_failed")
-                ui.noticeOk = false
+            case .denied, .failed:
+                // 已有坐标时自动预填失败不误报
+                // （坐标在位不需手填）；显式点
+                // 定位钮或坐标为空才明示。
+                let hasCoords = ["lat", "lon"].allSatisfy {
+                    !(ui.textDrafts[$0] ?? "")
+                        .trimmingCharacters(
+                            in: .whitespaces).isEmpty
+                }
+                if overwrite || !hasCoords {
+                    var denied = false
+                    if case .denied = outcome {
+                        denied = true
+                    }
+                    ui.notice = Lang.t(denied
+                        ? "bridge.plugin_config_location_denied"
+                        : "bridge.plugin_config_location_failed")
+                    ui.noticeOk = false
+                }
             }
         }
     }
@@ -412,7 +423,7 @@ struct BridgePluginConfigForm: View {
                 if control == .toggle {
                     Toggle(field.label,
                            isOn: boolBinding(field.key))
-                        .labelsHidden().tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(field.label)
                 }
                 if control == .menu {

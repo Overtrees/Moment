@@ -1279,5 +1279,8 @@
   "settings.weather_provider_weatherkit": "System WeatherKit",
   "settings.weather_provider_qweather_fb": "QWeather (fallback)",
   "settings.weather_provider_caiyun_fb": "Caiyun (fallback)",
-  "settings.weather_provider_weatherkit_first": "System WeatherKit (preferred)"
+  "settings.weather_provider_weatherkit_first": "System WeatherKit (preferred)",
+  "settings.weatherkit_unavailable_auth": "System weather unavailable (signing lacks WeatherKit capability)",
+  "settings.weatherkit_unavailable_network": "System weather unavailable (network)",
+  "settings.weatherkit_unavailable_other": "System weather unavailable"
 }

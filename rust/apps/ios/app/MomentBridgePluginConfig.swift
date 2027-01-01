@@ -748,6 +748,7 @@ extension WeatherService {
                 lat: lat, lng: lng,
                 key: Self.key("qweather"),
                 ipCity: ipCity)
+            noteWeatherKitFail("")
             DiagLog.shared.log(.info,
                 "WEATHER fetched provider=weatherkit "
                 + "citysrc=\(resolved.source) src=weather")
@@ -758,9 +759,18 @@ extension WeatherService {
                 city: resolved.city, text: "",
                 condKey: key)
         } catch {
+            // 分责决策行：域/码/类三值一行定责
+            // （auth=签名 App ID 未含 WeatherKit
+            // 能力/App Services，系统侧不可用，
+            // 非代码误判；状态行同账带原因）。
+            let ns = error as NSError
+            let kind = Self.weatherKitFailKind(
+                domain: ns.domain, code: ns.code)
+            noteWeatherKitFail(kind)
             DiagLog.shared.log(.info,
                 "WEATHER weatherkit failed "
-                + "err=\(type(of: error)) src=weather")
+                + "kind=\(kind) domain=\(ns.domain) "
+                + "code=\(ns.code) src=weather")
             return nil
         }
     }

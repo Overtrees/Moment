@@ -1279,5 +1279,8 @@
   "settings.weather_provider_weatherkit": "시스템 WeatherKit",
   "settings.weather_provider_qweather_fb": "허펑(대체)",
   "settings.weather_provider_caiyun_fb": "차이윈(대체)",
-  "settings.weather_provider_weatherkit_first": "시스템 WeatherKit(우선)"
+  "settings.weather_provider_weatherkit_first": "시스템 WeatherKit(우선)",
+  "settings.weatherkit_unavailable_auth": "시스템 날씨 사용 불가(서명에 WeatherKit 권한 없음)",
+  "settings.weatherkit_unavailable_network": "시스템 날씨 일시 사용 불가(네트워크)",
+  "settings.weatherkit_unavailable_other": "시스템 날씨 일시 사용 불가"
 }

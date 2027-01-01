@@ -45,13 +45,53 @@ final class WeatherService: NSObject, ObservableObject,
     /// 页配置实时显示认此单源，取数成功/
     /// 缓存命中同拍更新，失效清。
     @Published private(set) var activeProvider = ""
-    var activeProviderLabel: String {
-        switch activeProvider {
-        case "weatherkit": return Lang.t("settings.weather_provider_weatherkit")
-        case "qweather": return Lang.t("settings.weather_provider_qweather_fb")
-        case "caiyun": return Lang.t("settings.weather_provider_caiyun_fb")
-        default: return Lang.t("settings.weather_provider_weatherkit_first")
+    /// WeatherKit 本会话失败分责（auth=签名/
+    /// App ID 能力系统侧不可用，network=网络，
+    /// other=其余；空=未失败/未判）：兜底生效
+    /// 时状态行带原因，不只显「兜底」。
+    @Published private(set) var weatherKitFail = ""
+    /// 失败分责单点（纯函数，断言认真值表）：
+    /// JWT 鉴权域（WeatherDaemon/WDSJWT）与
+    /// 401/403 认 auth，NSURLError 认 network。
+    static func weatherKitFailKind(
+        domain: String, code: Int) -> String {
+        let d = domain.lowercased()
+        if d.contains("weatherdaemon")
+            || d.contains("wdsjwt")
+            || d.contains("weatherkit.auth")
+            || code == 401 || code == 403 {
+            return "auth"
         }
+        if d == NSURLErrorDomain.lowercased() {
+            return "network"
+        }
+        return "other"
+    }
+    func noteWeatherKitFail(_ kind: String) {
+        if Thread.isMainThread {
+            weatherKitFail = kind
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.weatherKitFail = kind
+            }
+        }
+    }
+    var activeProviderLabel: String {
+        let base: String
+        switch activeProvider {
+        case "weatherkit":
+            return Lang.t("settings.weather_provider_weatherkit")
+        case "qweather":
+            base = Lang.t("settings.weather_provider_qweather_fb")
+        case "caiyun":
+            base = Lang.t("settings.weather_provider_caiyun_fb")
+        default:
+            return Lang.t("settings.weather_provider_weatherkit_first")
+        }
+        guard !weatherKitFail.isEmpty else { return base }
+        return base + " · " + Lang.t(
+            "settings.weatherkit_unavailable_"
+            + weatherKitFail)
     }
     /// 呈现判读面状态源（diag_gaps_fill，home.
     /// view 的 weather/weatherStale/weatherFail
@@ -141,6 +181,7 @@ final class WeatherService: NSObject, ObservableObject,
     }
     private let manager = CLLocationManager()
     private var inFlight = false
+    private var lastOfficialRetry: Double = 0
     /// 在飞期间到达的刷新请求待接续标记：本趟
     /// 收口后由 refreshIfNeeded 的 Task 尾续跑，
     /// 请求不被 inFlight 守卫吞掉（W-T1）。
@@ -416,6 +457,7 @@ final class WeatherService: NSObject, ObservableObject,
         keyGeneration += 1
         now = nil
         activeProvider = ""
+        weatherKitFail = ""
         // 判读面状态源同步清（diag_gaps_fill）。
         nowTs = nil
         lastFailReason = nil
@@ -439,7 +481,17 @@ final class WeatherService: NSObject, ObservableObject,
             activeProvider = provider
             lastFailReason = nil
             logPresent()
-            return
+            // 兜底缓存只作呈现保底，不挡本趟
+            // 重试官方源（旧兜底缓存 30 分钟窗
+            // 内恒显兜底属逻辑误判面）；官方
+            // 缓存命中才短路。
+            if provider == "weatherkit" { return }
+            // 官方重试节流 5 分钟（进程内账，
+            // 防每次进首页重复打系统源）。
+            if Date().timeIntervalSince1970
+                - lastOfficialRetry < 300 { return }
+            lastOfficialRetry =
+                Date().timeIntervalSince1970
         }
         guard !inFlight else {
             refreshPending = true

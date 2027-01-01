@@ -1279,5 +1279,8 @@
   "settings.weather_provider_weatherkit": "システム WeatherKit",
   "settings.weather_provider_qweather_fb": "和風（フォールバック）",
   "settings.weather_provider_caiyun_fb": "彩雲（フォールバック）",
-  "settings.weather_provider_weatherkit_first": "システム WeatherKit（優先）"
+  "settings.weather_provider_weatherkit_first": "システム WeatherKit（優先）",
+  "settings.weatherkit_unavailable_auth": "システム天気は利用不可（署名に WeatherKit 権限なし）",
+  "settings.weatherkit_unavailable_network": "システム天気は一時的に利用不可（ネットワーク）",
+  "settings.weatherkit_unavailable_other": "システム天気は一時的に利用不可"
 }

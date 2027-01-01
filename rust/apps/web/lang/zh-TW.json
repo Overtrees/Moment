@@ -1279,5 +1279,8 @@
   "settings.weather_provider_weatherkit": "系統 WeatherKit",
   "settings.weather_provider_qweather_fb": "和風（兜底）",
   "settings.weather_provider_caiyun_fb": "彩雲（兜底）",
-  "settings.weather_provider_weatherkit_first": "系統 WeatherKit（優先）"
+  "settings.weather_provider_weatherkit_first": "系統 WeatherKit（優先）",
+  "settings.weatherkit_unavailable_auth": "系統天氣不可用（簽名未含 WeatherKit 能力）",
+  "settings.weatherkit_unavailable_network": "系統天氣暫不可用（網路）",
+  "settings.weatherkit_unavailable_other": "系統天氣暫不可用"
 }
