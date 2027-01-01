@@ -206,6 +206,40 @@ extension AuditMdRunner {
                 + " firstTop=\(Int(first))"
                 + " secondTop=\(Int(second))"
                 + " noKbTop=\(Int(noKb))")
+            // 高度预算（2027-01-01 双栏真机）：
+            // 可见高 270、锚下 120/锚上 54 均
+            // 小于所需 251，旧账压到 120 裁
+            // chip（负对照）；新账认全可见高
+            // 246，顶钳 12、底 258 不越键盘顶
+            // 270。单列回归：锚下 300 放得下
+            // 认 300、上翻锚上 263 认 263，
+            // 与旧账逐值相同。
+            let duo = EditorView.panelMaxH(
+                needH: 251, belowSpace: 120,
+                aboveSpace: 54, visBottom: 270,
+                flipped: false)
+            let duoTop = EditorView
+                .panelTopClamped(
+                    desired: 138, height: duo,
+                    visBottom: 270)
+            let single = EditorView.panelMaxH(
+                needH: 251, belowSpace: 300,
+                aboveSpace: 54, visBottom: 478,
+                flipped: false)
+            let flip = EditorView.panelMaxH(
+                needH: 251, belowSpace: 120,
+                aboveSpace: 263, visBottom: 524,
+                flipped: true)
+            let hOk = duo == 246 && duo > 120
+                && duoTop == 12
+                && duoTop + duo <= 270 - 12
+                && single == 300 && flip == 263
+            self.log("atom-panel height-budget "
+                + "\(hOk ? "PASS" : "FAIL")"
+                + " duoMaxH=\(Int(duo))"
+                + " duoTop=\(Int(duoTop))"
+                + " single=\(Int(single))"
+                + " flip=\(Int(flip))")
             self.ceDump()
         }
         let types = ["callout", "quote",

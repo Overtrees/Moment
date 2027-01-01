@@ -336,9 +336,22 @@ extension EditorView {
                 ? hRaw : 160
             let flipped = belowSpace < needH
                 && aboveSpace > belowSpace
-            let maxH = flipped
-                ? min(320, max(aboveSpace, 120))
-                : min(320, max(belowSpace, 120))
+            // 高度预算单点（2027-01-01 双栏真机）：
+            // 横屏键盘升起可见高仅约 270，锚上下
+            // 空间（120/54）均小于原子面板所需
+            // 251，旧账只认锚侧空间把面板压到
+            // 120，标题/chip/正文滚动区只剩约
+            // 42、chip 半截被裁。两侧都放不下时
+            // 认全可见高预算（visBottom−24），
+            // 顶边钳制保底 ≤ 键盘顶−12，面板
+            // 临时盖锚行换内容完整；单侧放得下
+            // 时与旧账逐值相同，单列不回归。
+            let maxH = Self.panelMaxH(
+                needH: needH,
+                belowSpace: belowSpace,
+                aboveSpace: aboveSpace,
+                visBottom: visBottom,
+                flipped: flipped)
             let h = max(min(hRaw, maxH), 0)
             // 可见底界钳制（2026-12-24 真机首点
             // 原子面板被键盘压）：翻转只保证面板
@@ -441,6 +454,25 @@ extension EditorView {
         visBottom: CGFloat) -> CGFloat {
         min(max(desired, 12),
             max(12, visBottom - 12 - height))
+    }
+
+    /// 面板高度预算单点（斜杠/原子/链接三型
+    /// 共用骨架）：锚侧空间放得下所需高时认
+    /// 锚侧（封顶 320、下限 120，旧账不变）；
+    /// 两侧都放不下（横屏双栏键盘升起可见高
+    /// 不足）认全可见高 visBottom−24，配合
+    /// panelTopClamped 顶边钳制，面板底恒不
+    /// 越键盘顶、内容不被压裁。景以本式锁
+    /// 双栏真机数值与单列回归数值。
+    static func panelMaxH(
+        needH: CGFloat, belowSpace: CGFloat,
+        aboveSpace: CGFloat, visBottom: CGFloat,
+        flipped: Bool) -> CGFloat {
+        let side = flipped ? aboveSpace : belowSpace
+        if side >= needH {
+            return min(320, max(side, 120))
+        }
+        return min(320, max(visBottom - 24, 120))
     }
 
     /// 原子面板首帧构成估高（线H，与 atomEdit-
