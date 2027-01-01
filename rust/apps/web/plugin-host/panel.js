@@ -97,7 +97,6 @@
       uiDrive: "点触声明：",
       back: "返回", plugins: "插件",
       fingerprint: "设备指纹",
-      disconnectNote: "断开后当前配对立即失效，需要重新配对才能再接入。",
       enabled: "已启用", disabled: "已停用",
       detail: "详情", declaredPerms: "所需权限",
       granted: "已授予", notGranted: "未授予",
@@ -182,7 +181,6 @@
       uiDrive: "介面操控宣告：",
       back: "返回", plugins: "外掛",
       fingerprint: "裝置指紋",
-      disconnectNote: "斷開後目前配對立即失效，需要重新配對才能再接入。",
       enabled: "已啟用", disabled: "已停用",
       detail: "詳情", declaredPerms: "所需權限",
       granted: "已授予", notGranted: "未授予",
@@ -279,7 +277,6 @@
       uiDrive: "UI-control declaration: ",
       back: "Back", plugins: "Plugins",
       fingerprint: "Device fingerprint",
-      disconnectNote: "Disconnecting revokes this pairing at once; pair again to reconnect.",
       enabled: "Enabled", disabled: "Disabled",
       detail: "Details", declaredPerms: "Permissions needed",
       granted: "Granted", notGranted: "Not granted",
@@ -372,7 +369,6 @@
       uiDrive: "UI 操作宣言：",
       back: "戻る", plugins: "プラグイン",
       fingerprint: "デバイス指紋",
-      disconnectNote: "切断すると現在のペアリングは即時失効します。再接続には再ペアリングが必要です。",
       enabled: "有効", disabled: "無効",
       detail: "詳細", declaredPerms: "必要な権限",
       granted: "付与済み", notGranted: "未付与",
@@ -462,7 +458,6 @@
       uiDrive: "UI 조작 선언: ",
       back: "뒤로", plugins: "플러그인",
       fingerprint: "기기 지문",
-      disconnectNote: "연결을 해제하면 현재 페어링이 즉시 만료되며 다시 페어링해야 합니다.",
       enabled: "사용 중", disabled: "사용 안 함",
       detail: "세부 정보", declaredPerms: "필요한 권한",
       granted: "부여됨", notGranted: "부여 안 됨",
@@ -2214,7 +2209,7 @@
       ui: ["var(--icon-connect)",
         "M22 2 11 13|M22 2l-7 20-4-9-9-4z"],
     };
-    const capSvg = (layer, granted) => {
+    const capSvg = (layer, granted, size) => {
       const [token, d] = CAP_ICONS[layer];
       const color = granted
         ? token : "var(--text-secondary)";
@@ -2222,7 +2217,7 @@
         `<path d="${seg}" stroke="${color}" stroke-width="2"`
         + ` stroke-linecap="round" stroke-linejoin="round"`
         + ` fill="none"/>`).join("");
-      return `<svg viewBox="0 0 24 24" width="34" height="34"`
+      return `<svg viewBox="0 0 24 24" width="${size || 34}" height="${size || 34}"`
         + ` fill="none" aria-hidden="true">${paths}</svg>`;
     };
     // 授权徽章（与 iOS PermGrantCheck 同几何
@@ -4440,7 +4435,7 @@
           ${st && st.fingerprint
             ? note(t.fingerprint + " · " + st.fingerprint)
             : ""}
-          ${paired ? note(t.disconnectNote) : ""}`))
+          `))
         // AI 权限卡片分组（与 iOS 同值）：仅配对
         // 后出现、未配对整卡隐藏，首次出现认
         // mnCapIn 淡入上移（reduced-motion 纯淡）。
@@ -4479,8 +4474,8 @@
                 aria-label="${esc(t[layer])}，${esc(granted
                   ? t.granted : t.notGranted)}"
                 style="display:flex;align-items:center;gap:10px;
-                min-height:56px;box-sizing:border-box;
-                padding:12px;
+                min-height:48px;box-sizing:border-box;
+                padding:10px 12px;
                 text-align:left;border-radius:12px;border:0;
                 font:inherit;
                 color:${granted
@@ -4491,9 +4486,9 @@
                 cursor:${adjustable ? "pointer" : "default"};
                 opacity:1">
                 <span style="position:relative;flex:none;
-                  width:38px;height:38px;display:flex;
+                  width:28px;height:28px;display:flex;
                   align-items:center;justify-content:center">
-                  ${capSvg(layer, granted)}
+                  ${capSvg(layer, granted, 22)}
                   ${capExclusion(layer, granted)}
                 </span>
                 <strong style="flex:1;font-size:16px;

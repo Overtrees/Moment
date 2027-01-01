@@ -287,10 +287,6 @@ struct BridgeSettingsView: View {
                     bridge.beginPairing()
                 }
             } else {
-                Text(Lang.t("bridge.hero_enable_note"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
                 if let reasonKey = bridge.stateReasonKey {
                     Text(Lang.t(reasonKey))
                         .font(FontFactory.font(
@@ -332,10 +328,6 @@ struct BridgeSettingsView: View {
                     .foregroundStyle(T.textSecondary)
             }
             if bridge.isPaired {
-                Text(Lang.t("bridge.disconnect_note"))
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
                 Button(ui.confirmRevoke
                        ? Lang.t(
                            "bridge.disconnect_confirm")
@@ -504,7 +496,9 @@ struct BridgeSettingsView: View {
             .frame(height: 0.5)
             .padding(.horizontal, 16)
     }
-    /// AI 权限卡 D 方案：2×2 圆勾+除外小字。
+    /// AI 权限卡：2×2 只留图标+标题+圆勾
+    /// （2027-01-01 去描述，除外说明只在
+    /// 调整 sheet 保留）。
     private var permissionGrid: some View {
         VStack(alignment: .leading, spacing: 8) {
             // 未配对空态常驻；配对调整钮在底行。
@@ -516,10 +510,10 @@ struct BridgeSettingsView: View {
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
                 GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                permCell(.eye, "read", .lock)
-                permCell(.pencil, "write", .lock)
-                permCell(.wrench, "ops", .none)
-                permCell(.cursor, "ui", .shield)
+                permCell(.eye, "read")
+                permCell(.pencil, "write")
+                permCell(.wrench, "ops")
+                permCell(.cursor, "ui")
             }
             HStack(spacing: 8) {
                 CrossLinkLine(
@@ -558,42 +552,30 @@ struct BridgeSettingsView: View {
     }
 
     private func permCell(
-        _ glyph: PermGlyph, _ scope: String,
-        _ exclusion: PermExclusionKind) -> some View {
+        _ glyph: PermGlyph, _ scope: String)
+        -> some View {
         let granted = bridge.isPaired
             && (scope == "read"
                 || bridge.scopes.contains(scope))
         return HStack(spacing: 10) {
+            // 图标认令牌行档：字形盒 22、槽 28
+            // （同 SetRow/scopeRow，不再 28/32）。
             PermGlyphIcon(glyph: glyph,
                 colorOverride: granted
-                    ? nil : T.textSecondary,
-                size: 28)
-                .frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(scopeName(scope))
-                    .font(FontFactory.font(
-                        size: f16, weight: .bold))
-                    .foregroundStyle(granted
-                        ? T.textMain : T.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                // 除外小字；维护留空行等高。
-                Text(exclusion == .lock
-                    ? Lang.t("bridge.exclusion_locked")
-                    : exclusion == .shield
-                    ? Lang.t("bridge.exclusion_confirm")
-                    : " ")
-                    .font(FontFactory.font(
-                        size: f12, weight: .regular))
-                    .foregroundStyle(T.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
+                    ? nil : T.textSecondary)
+                .frame(width: 28, height: 28)
+            Text(scopeName(scope))
+                .font(FontFactory.font(
+                    size: f16, weight: .bold))
+                .foregroundStyle(granted
+                    ? T.textMain : T.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Spacer(minLength: 4)
             // 状态只认圆勾，不加状态词（21:04）。
             PermGrantCheck(granted: granted)
         }
-        .frame(maxWidth: .infinity, minHeight: 56,
+        .frame(maxWidth: .infinity, minHeight: 48,
                alignment: .leading)
         .padding(.horizontal, 12)
         // 格内中性淡染底，未授更淡。
