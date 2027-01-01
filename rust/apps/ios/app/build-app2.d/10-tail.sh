@@ -440,34 +440,33 @@ echo "SSU assets injected (fingerprint $SSU_WANT)"
 # 态回归时，把开关置 1 即恢复捆绑（下方版本
 # 同步与 entitle/validate 随开关一并恢复）。
 BUNDLE_WIDGET_EXT=1
+# 316 判别变量（对齐探针 build-v5.sh 已证
+# 形态）：appex 编译 -Onone（主 App 仍
+# -Osize）、链接无 -fapplication-extension
+# 且显式 -framework ActivityKit/CloudKit、
+# 不 strip；图库出现后逐项恢复再议。
+WCOMMON="${COMMON/-Osize/-Onone}"
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentLiveOpsWidget.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
-  $COMMON -o "$OUT/liveops_widget.o"
+  $WCOMMON -o "$OUT/liveops_widget.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLiveOpsWidget.swift" \
   -primary-file "$HERE/MomentLiveOpsAttributes.swift" \
-  $COMMON -o "$OUT/liveops_widget_attr.o"
+  $WCOMMON -o "$OUT/liveops_widget_attr.o"
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign -Wl,-dead_strip -Wl,-u,___isPlatformVersionAtLeast \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WidgetKit \
   -framework UIKit -framework Foundation \
-  -fapplication-extension \
+  -framework ActivityKit -framework CloudKit \
   -o "$OUT/MomentLiveOpsWidget" \
   "$OUT/liveops_widget.o" "$OUT/liveops_widget_attr.o" \
   "$OUT/stub.o"
 python3 "$SKILL/scripts/check-macho.py" \
   "$OUT/MomentLiveOpsWidget"
-# widget 同口径 strip（check 已对未剥产物跑）；
-# 未剥副本留侧档，捆绑开关开时拷入的即剥后件。
-cp "$OUT/MomentLiveOpsWidget" \
-  "$OUT/MomentLiveOpsWidget.unstripped"
-"$TC/usr/bin/llvm-objcopy" --strip-all \
-  "$OUT/MomentLiveOpsWidget" \
-  "$OUT/MomentLiveOpsWidget.stripped"
-mv "$OUT/MomentLiveOpsWidget.stripped" \
-  "$OUT/MomentLiveOpsWidget"
+# 316 判别变量：appex 不 strip（探针同），
+# 捆绑拷入的即未剥件；主 App strip 不变。
 if [ "$BUNDLE_WIDGET_EXT" = 1 ]; then
 APPEX="$APP/PlugIns/MomentLiveOpsWidget.appex"
 mkdir -p "$APPEX"
@@ -489,7 +488,8 @@ with open(sys.argv[2], "rb") as f:
 appex_plist["CFBundleShortVersionString"] = \
     main_plist["CFBundleShortVersionString"]
 appex_plist["CFBundleVersion"] = main_plist["CFBundleVersion"]
-appex_plist["MinimumOSVersion"] = main_plist["MinimumOSVersion"]
+# 316 判别变量：appex Info.plist 极简 10 键
+# 对齐探针，不回写 MinimumOSVersion。
 with open(sys.argv[2], "wb") as f:
     plistlib.dump(appex_plist, f, fmt=plistlib.FMT_XML)
 PYEOF

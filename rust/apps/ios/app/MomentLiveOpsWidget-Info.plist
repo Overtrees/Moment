@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 316 判别变量：极简 10 键对齐探针
+     ExtInfo.plist（无 MinimumOSVersion/
+     SupportedPlatforms/UIDeviceFamily/
+     LSRequiresIPhoneOS，7127 四要件键撤下，
+     图库出现后逐项恢复再议）。 -->
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
@@ -11,10 +16,6 @@
   <key>CFBundlePackageType</key><string>XPC!</string>
   <key>CFBundleShortVersionString</key><string>0.9.57</string>
   <key>CFBundleVersion</key><string>84</string>
-  <key>MinimumOSVersion</key><string>17.0</string>
-  <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
-  <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
-  <key>LSRequiresIPhoneOS</key><true/>
   <key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>
 </dict>
 </plist>

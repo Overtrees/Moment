@@ -56,9 +56,11 @@ def select_ok(a, app):
         and ".open(id: id)" in app)
 
 def surfaces_ok(w):
+    # 316 判别改判：Provider 零依赖直回
+    # entry（对齐探针），钥匙串快照读函数
+    # 保留待图库出现后接回，不再锁调用点。
     return all(k in w for k in [
         "widgetContentFromKeychain",
-        "content: widgetContentFromKeychain()",
         "content.deepLink",
         "content.emptyText",
         "content.isEmpty",

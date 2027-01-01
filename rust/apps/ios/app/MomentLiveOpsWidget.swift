@@ -16,13 +16,17 @@ import ActivityKit
 // 桥任务按次呈现同认 done/total。部署目标
 // 17.0，ActivityKit 恒可用。
 
+// 316 判别变量（对齐探针 LycheeProbeExt
+// 已证形态）：Bundle 顺序 Home 在前、
+// Live 在后（探针 ProbeBundle 同序）；
+// 图库出现后逐项恢复功能面时再议顺序。
 @main
 struct MomentLiveOpsWidgetBundle: WidgetBundle {
     var body: some Widget {
+        MomentHomeWidget()
         #if canImport(ActivityKit)
         MomentLiveOpsWidget()
         #endif
-        MomentHomeWidget()
     }
 }
 
@@ -816,23 +820,23 @@ private func widgetContentFromKeychain() -> WidgetContentSnapshot {
         .map(WidgetContentSnapshot.decode) ?? .fallback
 }
 
+// 316 判别变量：Provider 零依赖直回
+// entry（对齐探针 ProbeProvider），钥匙串
+// 样式/快照读（liveStyleFromKeychain /
+// widgetContentFromKeychain）后置恢复，
+// 图库出现后逐项接回。
 struct MomentHomeProvider: TimelineProvider {
     func placeholder(in context: Context) -> MomentHomeEntry {
         MomentHomeEntry(date: Date())
     }
     func getSnapshot(in context: Context,
                      completion: @escaping (MomentHomeEntry) -> Void) {
-        completion(MomentHomeEntry(
-            date: Date(),
-            spec: liveStyleFromKeychain(),
-            content: widgetContentFromKeychain()))
+        completion(MomentHomeEntry(date: Date()))
     }
     func getTimeline(in context: Context,
                      completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
         completion(Timeline(entries: [MomentHomeEntry(
-            date: Date(),
-            spec: liveStyleFromKeychain(),
-            content: widgetContentFromKeychain())],
+            date: Date())],
                             policy: .never))
     }
 }
@@ -991,10 +995,10 @@ struct MomentHomeWidget: Widget {
         }
         .configurationDisplayName("Moment")
         .description("最近笔记 / 今日待办 / 天气 / 新建")
+        // 316 判别变量：families 只认探针
+        // 已证的 systemSmall/Medium，
+        // systemLarge/accessory 三型后置恢复。
         .supportedFamilies([
-            .systemSmall, .systemMedium,
-            .systemLarge, .accessoryCircular,
-            .accessoryRectangular,
-            .accessoryInline])
+            .systemSmall, .systemMedium])
     }
 }

@@ -1835,9 +1835,12 @@ fi
 # 主=aps/扩展=空/禁区零，2027-01-01 用户裁定证书在列
 # 且有面项全加、HealthKit/HomeKit/NFC/网络扩展无面
 # 不声明；316 再改判：appex weatherkit+AppGroups 双端
-# 零消费、疑致重签签坏图库不注册，用户裁定最小化）：
-# 主 17 键/appex 3 键精确集，主 AppGroups 五组、
-# 团队/App ID 派生，appex weatherkit/AppGroups 回潮即红，
+# 零消费、疑致重签签坏图库不注册，用户裁定最小化；
+# 316 再改判：用户探针图实证权限/签名侧排除，用户
+# 裁定按探针形态整替，appex 认探针 2 键集）：
+# 主 17 键/appex 2 键精确集，主 AppGroups 五组、
+# appex AppGroups 仅 .1 组+keychain 指定组，
+# appex weatherkit/app-id/team 回潮即红，
 # 禁区四项+get-task-allow 零出现。
 if python3 - "$ENT" "$WENT" <<'PYEOF'
 import plistlib, sys
@@ -1863,17 +1866,19 @@ assert set(main) == {
  "com.apple.security.application-groups",
  "keychain-access-groups"}, sorted(main)
 assert set(appex) == {
- "application-identifier",
- "com.apple.developer.team-identifier",
+ "com.apple.security.application-groups",
  "keychain-access-groups"}, sorted(appex)
 assert main["com.apple.security.application-groups"] == groups
+assert appex["com.apple.security.application-groups"] == \
+    ["group.3d0bda2f1ae77f4b.1"]
+assert appex["keychain-access-groups"] == \
+    ["ZP7KP7TN22.app.tiger4240.lychee1720"]
 for banned_appex in ("com.apple.developer.weatherkit",
-                     "com.apple.security.application-groups"):
+                     "application-identifier",
+                     "com.apple.developer.team-identifier"):
     assert banned_appex not in appex, banned_appex
 assert main["application-identifier"] == \
     "ZP7KP7TN22.app.tiger4240.lychee1720"
-assert appex["application-identifier"] == \
-    "ZP7KP7TN22.app.tiger4240.lychee1720.liveops"
 assert main["aps-environment"] == "development"
 blob = str(main) + str(appex)
 for banned in ("healthkit", "homekit", "nfc",
@@ -1881,7 +1886,7 @@ for banned in ("healthkit", "homekit", "nfc",
     assert banned not in blob.lower(), banned
 PYEOF
 then
-  ok "B34-4 entitlements 集（主17/appex3最小集/无面四项零）"
+  ok "B34-4 entitlements 集（主17/appex探针2键集/无面四项零）"
 else
   bad "B34-4 entitlements 集漂移或无面项混入"
 fi
