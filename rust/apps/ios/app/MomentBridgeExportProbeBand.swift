@@ -61,8 +61,9 @@ extension BridgeExportProbe {
         var rows: [(run: Int, left: Int,
                     right: Int, count: Int)] = []
         for y in 0..<h {
-            // 带色簇：间隙 ≤24px 的连续段合并
-            // （字形/钮打断），簇外他块浅底不
+            // 带色簇：间隙 ≤48px 的连续段合并
+            // （字形/钮打断，308 簇数=run144
+            // 实证间隙>24），簇外他块浅底不
             // 入外延（308 双栏整宽外延误选）。
             // 行账认带色数最大簇：run=簇内最
             // 长连续段、left/right=簇界、
@@ -77,7 +78,7 @@ extension BridgeExportProbe {
                 }
                 let len = end - s + 1
                 if var last = clusters.last,
-                   s - last.r - 1 <= 24 {
+                   s - last.r - 1 <= 48 {
                     last.r = end
                     last.run = max(last.run, len)
                     last.count += len

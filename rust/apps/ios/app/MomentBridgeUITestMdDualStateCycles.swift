@@ -887,7 +887,13 @@ extension UITestScenarioMdDualState {
     ) {
         ed.focusBlockId = pid
         ed.focusCaretEnd = false
-        ctx.poll(timeoutMs: 5000) {
+        ctx.poll(timeoutMs: 10000) {
+            // 每拍重申意图：认领链可能被中途
+            // present 退役，单次置位不收敛
+            // （308 push 轮 focus 复发实证）。
+            if ed.focusBlockId != pid {
+                ed.focusBlockId = pid
+            }
             guard let tv = ed.tvForBlock(pid)
             else { return false }
             if tv.isFirstResponder { return true }
