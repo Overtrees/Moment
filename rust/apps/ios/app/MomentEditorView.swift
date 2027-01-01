@@ -511,7 +511,8 @@ struct EditorView: View {
             // 面板挂载认会话单谓词（线E F1）：
             // 链接表单同挂载，旧条件漏 linkForm
             // 致斜杠转链接面板永不呈现。
-            if editor.panelSessionActive {
+            if editor.panelSessionActive
+                && editor.panelKind != "none" {
                 slashLayer
             }
             // MD 胶囊悬浮层（287 W11）：整页一
@@ -804,6 +805,11 @@ struct EditorView: View {
         }
         .modifier(SurfaceKbDismiss(
             editor: editor, ui: ui))
+        .onChange(of: editor.structureGen) { _ in
+            // 313 结构变更清预言/飞行账单点。
+            ui.revealExpectByKey = [:]
+            ui.revealFlightByKey = [:]
+        }
         .onChange(of: editor.twoPaneIndependent) {
             _ in
             // 手机横屏手动开/关即时入/出双栏。

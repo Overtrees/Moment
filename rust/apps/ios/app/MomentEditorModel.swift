@@ -117,6 +117,11 @@ final class EditorModel: ObservableObject {
     /// 行几何刷新代次：面板锚行开门刷新后 bump，
     /// 浮层据此以新帧重演算（滚动优化 A）。
     @Published var geometryEpoch = 0
+    /// 313 结构变更代次：斜杠执行（卡片插入/
+    /// 换型/拆段）bump，EditorView 同拍清
+    /// reveal 预言/飞行账，旧目标不与系统
+    /// 布局恢复互打卡死。
+    @Published var structureGen = 0
     /// 焦点会话起点戳（fix_native_123_verdicts_
     /// 20261205 件 3a）：「新会话开始」的
     /// editingBlockId 置位必经 noteFocusSession-

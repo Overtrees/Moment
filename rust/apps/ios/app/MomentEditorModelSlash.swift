@@ -520,6 +520,9 @@ extension EditorModel {
                 + "via=\(via) \(target.id) src=editor-slash")
             return
         }
+        // 313 结构变更清预言账：执行前 bump，
+        // 视图同拍清 reveal 预言/飞行账。
+        if act != "link" { structureGen += 1 }
         // 组字查询清除：套用前清 marked（查询非
         // 正文），防 /+查询复活；token 坐标不变。
         if let tv = tvForBlock(target.id),

@@ -382,8 +382,11 @@ extension EditorView {
                     atomEditPanel(maxH: maxH)
                 } else if editor.linkFormBlockId != nil {
                     linkFormPanel(maxH: maxH)
-                } else {
+                } else if editor.slashBlockId != nil {
                     slashPanel(maxH: maxH)
+                } else {
+                    // 313 kind=none 不渲染空面板。
+                    EmptyView()
                 }
             }
             .frame(width: panelW)

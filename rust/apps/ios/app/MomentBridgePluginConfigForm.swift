@@ -748,6 +748,7 @@ private extension View {
 /// WeatherService activeProvider 实时）。
 private struct WeatherProviderRow: View {
     let size: CGFloat
+    @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var weatherService =
         WeatherService.shared
     var body: some View {

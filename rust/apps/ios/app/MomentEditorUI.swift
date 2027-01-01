@@ -223,12 +223,22 @@ extension EditorView {
             [String: WeakScrollBox] = [:]
         private var offsetRecheckByKey:
             [String: Bool] = [:]
+        /// 313 卡死熔断账：守卫写时刻窗（按面）。
+        /// 斜杠插入卡片结构变更后预言账未失效，
+        /// 系统布局恢复与守卫 restore 互打 1 秒
+        /// 30 次占主线程卡死；短窗写频超阈即
+        /// 熔断转 hold 并清预言账，组字折行恢复
+        /// 间隔约 2.8 秒不触熔断。
+        private var offsetWriteTimesByKey:
+            [String: [TimeInterval]] = [:]
         static func offsetResetVerdict(
             now: CGFloat, target: CGFloat?,
             kbVisible: Bool, gesture: Bool,
             animating: Bool,
             userScrolledAfterExpect: Bool,
-            minY: CGFloat, maxY: CGFloat
+            minY: CGFloat, maxY: CGFloat,
+            contentDelta: CGFloat = 0,
+            recentWrites: Int = 0
         ) -> String {
             let legal = min(max(now, minY), maxY)
             let clampedTarget = target.map {
@@ -257,7 +267,19 @@ extension EditorView {
                 return gap > 120
                     ? "hold-user" : "none"
             }
-            return gap > 120 ? "restore" : "none"
+            guard gap > 120 else { return "none" }
+            // 313 结构变更：contentH 与预言账
+            // 差超重置签名阈即账已失效（卡片插
+            // 入/删块），不 restore 旧目标。
+            if abs(contentDelta) > 120 {
+                return "hold-structure"
+            }
+            // 313 熔断：1 秒窗内守卫已写 ≥3
+            // 次仍崩落即恢复环，转 hold 清账。
+            if recentWrites >= 3 {
+                return "hold-circuit"
+            }
+            return "restore"
         }
         func observeScrollOffset(
             _ surface: String, _ sv: UIScrollView) {
@@ -306,18 +328,31 @@ extension EditorView {
                 CFAbsoluteTimeGetCurrent()
                     <= (followScrollUntilByKey[surface]
                         ?? 0)
+            let nowT = CFAbsoluteTimeGetCurrent()
+            let recentWrites = (offsetWriteTimesByKey[
+                surface] ?? []).filter {
+                nowT - $0 < 1.0
+            }.count
+            let contentDelta = exp.map {
+                sv.contentSize.height - $0.contentH
+            } ?? 0
             let verdict = Self.offsetResetVerdict(
                 now: now, target: exp?.offset,
                 kbVisible: kbVisible,
                 gesture: gesture,
                 animating: animating,
                 userScrolledAfterExpect: userAfter,
-                minY: minY, maxY: maxY)
+                minY: minY, maxY: maxY,
+                contentDelta: contentDelta,
+                recentWrites: recentWrites)
             if verdict == "none" { return false }
             if verdict != "restore",
                verdict != "clamp-legal" {
-                if verdict == "hold-user" {
+                if verdict == "hold-user"
+                    || verdict == "hold-structure"
+                    || verdict == "hold-circuit" {
                     revealExpectByKey[surface] = nil
+                    revealFlightByKey[surface] = nil
                 }
                 if verdict == "hold-flight",
                    offsetRecheckByKey[surface]
@@ -350,6 +385,9 @@ extension EditorView {
                     + "target=\(Int(clamped)) "
                     + "prev=\(Int(prev ?? -1)) "
                     + "kb=\(kbVisible ? 1 : 0) "
+                    + "contentDelta="
+                    + "\(Int(contentDelta)) "
+                    + "recentWrites=\(recentWrites) "
                     + "src=editor-caret")
                 return false
             }
@@ -357,6 +395,11 @@ extension EditorView {
                 ? legal : clamped
             // 241③恢复写不预写观测账：二次
             // KVO 以实测 offset 入账。
+            offsetWriteTimesByKey[surface] =
+                ((offsetWriteTimesByKey[surface]
+                  ?? []).filter {
+                    nowT - $0 < 1.0
+                } + [nowT])
             sv.contentOffset = CGPoint(
                 x: sv.contentOffset.x, y: writeY)
             DiagLog.shared.logOnce(
