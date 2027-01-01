@@ -29,14 +29,6 @@ enum PermGlyph {
 
     var color: Color {
         switch self {
-        case .bell:
-            return [
-                [(12, 4), (16, 7), (17, 12),
-                 (18.5, 16), (5.5, 16), (7, 12),
-                 (8, 7), (12, 4)],
-                [(10, 19), (14, 19)],
-            ].map { $0.map {
-                CGPoint(x: $0.0, y: $0.1) } }
         case .hub: return T.iconConnect
         case .shield: return T.iconSafe
         case .eye: return T.accentFg
@@ -117,6 +109,14 @@ enum PermGlyph {
                 [(9.1, 9.4), (7.0, 7.4)],
                 [(14.9, 9.4), (17.0, 7.4)],
                 [(12, 15.9), (12, 17.1)],
+            ].map { $0.map {
+                CGPoint(x: $0.0, y: $0.1) } }
+        case .bell:
+            return [
+                [(12, 4), (16, 7), (17, 12),
+                 (18.5, 16), (5.5, 16), (7, 12),
+                 (8, 7), (12, 4)],
+                [(10, 19), (14, 19)],
             ].map { $0.map {
                 CGPoint(x: $0.0, y: $0.1) } }
         }
