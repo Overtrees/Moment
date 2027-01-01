@@ -96,6 +96,32 @@ enum SingleHostFace {
             context: nil)
     }
 
+    /// 面内文尾随空白裁剪（308 真机警告
+    /// callout 下距约两行）：内文为空时编译
+    /// 面物化 blankSegment 占位（单空格），
+    /// 尾随空段同形——占位行高+段距被面高
+    /// 账当真实内容计入，框高不随文本收紧、
+    /// 下距虚胖一行余。面高恒认裁剪后内文
+    /// （全空白 = 无内文），量测与绘制同认
+    /// 裁剪串，上下距恒 padV 对称。代码面
+    /// 尾随空行是源码真值不裁。
+    static func trimmedInner(
+        _ attr: NSAttributedString)
+        -> NSAttributedString {
+        let ns = attr.string as NSString
+        var end = ns.length
+        while end > 0 {
+            let ch = ns.character(at: end - 1)
+            if ch == 32 || ch == 10 || ch == 9
+                || ch == 13 {
+                end -= 1
+            } else { break }
+        }
+        if end == ns.length { return attr }
+        return attr.attributedSubstring(
+            from: NSRange(location: 0, length: end))
+    }
+
     // ── Quote ─────────────────────────────
     /// 引用面：mdFaceBg（嵌套递进一档）+
     /// 0.5 mdFaceBorder + 半径 mdFaceRadius，
@@ -108,6 +134,7 @@ enum SingleHostFace {
         inner: NSAttributedString, depth: Int,
         textWidth: CGFloat, dark: Bool,
         fillWidth: Bool = false) -> Render {
+        let inner = trimmedInner(inner)
         // 双栏顶层填栏（旧 wideTop 口径）：
         // 文起点认宽屏档、面宽恒满文栏；单
         // 列/嵌套收宽保留。
@@ -181,6 +208,7 @@ enum SingleHostFace {
         textWidth: CGFloat, dark: Bool,
         folding: Bool = false, open: Bool = true,
         fillWidth: Bool = false) -> Render {
+        let inner = trimmedInner(inner)
         let padH = T.mdFacePadH
         let padV = T.mdFacePadV
         let chip = T.mdFaceCalloutChip

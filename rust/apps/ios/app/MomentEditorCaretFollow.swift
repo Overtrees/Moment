@@ -704,3 +704,44 @@ extension View {
                             for: .scrollContent)
     }
 }
+
+extension EditorTextView {
+    /// 所在行字形中心纵坐标（视图坐标）：
+    /// 基线 = 片段原点 + 容器顶内距 + 行
+    /// typographic 原点 + glyphOrigin.y，中
+    /// 心 = 基线 − (ascender+descender)/2，
+    /// 与 computeSegmentFrames 首行中心同式。
+    func glyphCenterY(
+        for position: UITextPosition,
+        near midY: CGFloat,
+        font: UIFont) -> CGFloat? {
+        guard let lm = textLayoutManager else {
+            return nil
+        }
+        let docStart = lm.documentRange.location
+        let off = offset(
+            from: beginningOfDocument, to: position)
+        let len = textStorage.length
+        let locOff = off >= len && len > 0
+            ? len - 1 : max(0, off)
+        guard let loc = lm.location(
+            docStart, offsetBy: locOff),
+            let frag = lm.textLayoutFragment(for: loc)
+        else { return nil }
+        var best: (dist: CGFloat, center: CGFloat)?
+        for line in frag.textLineFragments {
+            let baseline = frag
+                .layoutFragmentFrame.origin.y
+                + textContainerInset.top
+                + line.typographicBounds.origin.y
+                + line.glyphOrigin.y
+            let center = baseline
+                - (font.ascender + font.descender) / 2
+            let dist = abs(center - midY)
+            if best == nil || dist < best!.dist {
+                best = (dist, center)
+            }
+        }
+        return best?.center
+    }
+}
