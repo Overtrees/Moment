@@ -124,6 +124,9 @@ clear+deepSpace）。只改主题令牌，停用即回落
 | background | tinted / plain / deep | tinted（锁屏淡染 0.5） |
 | glyph | filled / outline | filled |
 | weight | bold / regular | bold |
+| progress | ring / bar / dots | classic（内部缺省：标记环+线形条现行混合，逐像素不变） |
+| textSize | compact / standard / large | standard |
+| finish | check / pulse / still | check（pulse 完成徽章弹跳） |
 
 缺 live 段时由主题令牌派生（accent/iconPalette
 同档、其余缺省），存量官方四套不重签即三面
@@ -144,7 +147,7 @@ reloadAllTimelines）。App Group 定调不加：
 UserDefaults suite 无共享组不可达 appex，
 现行 entitlements 虽含卖家共享组亦不依赖；
 钥匙串只存样式枚举串、非敏感数据。作者工
-具严校验 live 四词枚举，宿主未知词逐字段
+具严校验 live 七词枚举，宿主未知词逐字段
 回派生值。详情宿主段加三面预览（岛胶囊/
 锁屏卡/小组件缩略）。Web 无岛面，live 段
 解析忽略不报错。锁 [495]。
@@ -170,3 +173,13 @@ supportedMountingStyles 先例不硬凑），待
 （pushType）现行签名无 APNs、认本地更新；
 小组件可配置参数（AppIntent 配置）与样式
 插件选择键双轨不做，样式只认选择键单源。
+
+小组件内容型（2027-01-01）：最近笔记/今日
+待办/天气/新建四型，app 内选择单源（后台
+任务页通知组），快照认共享钥匙串
+`moment.widget-content/snapshot.v1` 下发
+（与样式同通道），文案主 App 定格、锁定/
+待删篇不入、空态在席；点按深链直达篇/
+首页/新建。插件详情三面预览认当前实况会
+话真值或小组件快照示例，同源组装。锁
+[497]。

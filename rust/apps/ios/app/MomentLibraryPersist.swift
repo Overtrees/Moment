@@ -318,6 +318,9 @@ extension Library {
         // 集快照只增改不删。
         SpotlightIndexer.shared.scheduleIndex(
             memos: memos, complete: mirrorComplete)
+        // 小组件内容快照同漏斗（内容型）：写点
+        // 零补刷，内容不变通道内自抑制。
+        WidgetContentChannel.publish(library: self)
     }
     func touchManifest() { manifestVersion += 1 }
 

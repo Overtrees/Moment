@@ -102,6 +102,72 @@ struct LiveStyleSpec: Equatable {
     }
 }
 
+/// 小组件内容快照（内容型，2027-01-01）：
+/// 主 App 按 app 内选择单源（最近笔记/今日
+/// 待办/天气/新建）组装、经共享钥匙串下发
+/// appex（与样式同通道形态，App Group 定调
+/// 不加）；文案主 App 以当前语言定格，扩展
+/// 只渲染。锁定篇不入快照（标题亦不外泄至
+/// 主屏），待办只收未勾选。空数据认 emptyText
+/// 空态行，永不空白。
+struct WidgetContentSnapshot: Codable, Equatable {
+    var kind = "newNote"
+    var heading = ""
+    var title = ""
+    var lines: [String] = []
+    var emptyText = ""
+    var footer = ""
+    var noteId = ""
+    var temp: Int? = nil
+    var city = ""
+    var condition = ""
+    static let kinds = ["recent", "todo",
+                        "weather", "newNote"]
+    static let keychainService =
+        "moment.widget-content"
+    static let keychainAccount = "snapshot.v1"
+    static let fallback = WidgetContentSnapshot(
+        kind: "newNote", heading: "Moment",
+        title: "", lines: [], emptyText: "",
+        footer: "", noteId: "", temp: nil,
+        city: "", condition: "")
+    var isEmpty: Bool {
+        title.isEmpty && lines.isEmpty
+            && temp == nil
+    }
+    /// 点按深链单源：最近/待办直达篇、天气回
+    /// 首页、新建同既有漏斗；无篇 id 回首页。
+    var deepLink: String {
+        switch kind {
+        case "recent", "todo":
+            return noteId.isEmpty
+                ? "moment://home"
+                : "moment://note/\(noteId)"
+        case "weather":
+            return "moment://home"
+        default:
+            return "moment://new-note"
+        }
+    }
+    var encoded: String {
+        let data = (try? JSONEncoder()
+            .encode(self)) ?? Data()
+        return String(data: data, encoding: .utf8)
+            ?? ""
+    }
+    static func decode(
+        _ raw: String
+    ) -> WidgetContentSnapshot {
+        guard let data = raw.data(using: .utf8),
+              let s = try? JSONDecoder().decode(
+                WidgetContentSnapshot.self,
+                from: data),
+              kinds.contains(s.kind)
+        else { return .fallback }
+        return s
+    }
+}
+
 #if canImport(ActivityKit)
 // 16.1 可用性标注随部署目标 17.0（2026-
 // 11-30 裁定）退役：类型恒可用。

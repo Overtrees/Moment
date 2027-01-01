@@ -11,9 +11,39 @@ import Foundation
 import Security
 import WidgetKit
 
+/// 共享钥匙串写单点（样式/小组件内容同
+/// 形态）：更新优先、缺失新增，afterFirstUnlock
+/// 使锁屏/主屏小组件可读。
+func writeSharedKeychain(
+    service: String, account: String,
+    value: String
+) {
+    let base: [String: Any] = [
+        kSecClass as String:
+            kSecClassGenericPassword,
+        kSecAttrService as String: service,
+        kSecAttrAccount as String: account,
+    ]
+    let data = Data(value.utf8)
+    let status = SecItemUpdate(
+        base as CFDictionary,
+        [kSecValueData as String: data]
+            as CFDictionary)
+    if status == errSecItemNotFound {
+        var add = base
+        add[kSecValueData as String] = data
+        add[kSecAttrAccessible as String] =
+            kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(add as CFDictionary, nil)
+    }
+}
+
 enum LiveStyleChannel {
     static func publish(_ spec: LiveStyleSpec) {
-        writeKeychain(spec.encoded)
+        writeSharedKeychain(
+            service: LiveStyleSpec.keychainService,
+            account: LiveStyleSpec.keychainAccount,
+            value: spec.encoded)
         WidgetCenter.shared.reloadAllTimelines()
         MomentLiveOps.shared.restyleAll()
         DiagLog.shared.log(.info,
@@ -22,28 +52,118 @@ enum LiveStyleChannel {
             + " src=theme-layout")
     }
 
-    private static func writeKeychain(
-        _ value: String
+}
+
+// ── 小组件内容通道（内容型，2027-01-01）：
+// app 内选择单源（后台任务页通知组），快照
+// 经共享钥匙串下发 appex（与样式同形态）；
+// 发布认 touchMemos 漏斗+天气变化+选择变更
+// 三点，内容不变不重写不重载（防钥匙串与
+// 时间线空转）。锁定篇与待删篇不入快照。
+enum WidgetContentChannel {
+    static let kindKey = "moment.widgetContentKind"
+    static var selectedKind: String {
+        let raw = UserDefaults.standard
+            .string(forKey: kindKey) ?? "recent"
+        return WidgetContentSnapshot.kinds
+            .contains(raw) ? raw : "recent"
+    }
+    static func select(
+        _ kind: String, library: Library?
     ) {
-        let base: [String: Any] = [
-            kSecClass as String:
-                kSecClassGenericPassword,
-            kSecAttrService as String:
-                LiveStyleSpec.keychainService,
-            kSecAttrAccount as String:
-                LiveStyleSpec.keychainAccount,
-        ]
-        let data = Data(value.utf8)
-        let status = SecItemUpdate(
-            base as CFDictionary,
-            [kSecValueData as String: data]
-                as CFDictionary)
-        if status == errSecItemNotFound {
-            var add = base
-            add[kSecValueData as String] = data
-            add[kSecAttrAccessible as String] =
-                kSecAttrAccessibleAfterFirstUnlock
-            SecItemAdd(add as CFDictionary, nil)
+        guard WidgetContentSnapshot.kinds
+            .contains(kind) else { return }
+        UserDefaults.standard.set(
+            kind, forKey: kindKey)
+        if let library { publish(library: library) }
+    }
+
+    /// 快照组装单源：小组件下发与插件详情
+    /// 预览同认此函数，所见即所得。
+    static func snapshot(
+        library: Library?
+    ) -> WidgetContentSnapshot {
+        let kind = selectedKind
+        var s = WidgetContentSnapshot(kind: kind)
+        let visible = (library?.memos ?? [])
+            .filter { $0.deletedAtMs == nil }
+        switch kind {
+        case "recent":
+            s.heading = Lang.t(
+                "bridge.widget_recent")
+            s.emptyText = Lang.t(
+                "bridge.widget_recent_empty")
+            let recent = visible
+                .filter { !$0.locked }
+                .sorted {
+                    $0.updatedDate > $1.updatedDate
+                }
+            if let first = recent.first {
+                s.title = first.title
+                s.noteId = first.id
+                s.lines = recent.dropFirst()
+                    .prefix(3).map(\.title)
+            }
+        case "todo":
+            s.heading = Lang.t("bridge.widget_todo")
+            s.emptyText = Lang.t(
+                "bridge.widget_todo_empty")
+            var items: [(String, String)] = []
+            for memo in visible where !memo.locked {
+                for block in memo.blocks
+                where block.type == "todo"
+                    && !block.checked
+                    && !block.text.isEmpty {
+                    items.append((block.text, memo.id))
+                }
+            }
+            if let first = items.first {
+                s.title = first.0
+                s.noteId = first.1
+                s.lines = items.dropFirst()
+                    .prefix(3).map(\.0)
+            }
+            if items.count > 4 {
+                s.footer = Lang.tf(
+                    "bridge.widget_todo_more",
+                    ["n": "\(items.count - 4)"])
+            }
+        case "weather":
+            s.heading = Lang.t(
+                "bridge.widget_weather")
+            s.emptyText = Lang.t(
+                "bridge.widget_weather_empty")
+            if let now = WeatherService.shared.now {
+                s.temp = now.temp
+                s.city = now.city
+                s.condition = now.displayText
+                s.title = now.city
+            }
+        default:
+            s.heading = "Moment"
+            s.footer = Lang.t(
+                "bridge.widget_new_note")
         }
+        return s
+    }
+
+    private static var lastEncoded = ""
+    static func publish(library: Library) {
+        let snap = snapshot(library: library)
+        let raw = snap.encoded
+        guard raw != lastEncoded else { return }
+        lastEncoded = raw
+        writeSharedKeychain(
+            service: WidgetContentSnapshot
+                .keychainService,
+            account: WidgetContentSnapshot
+                .keychainAccount,
+            value: raw)
+        WidgetCenter.shared.reloadAllTimelines()
+        DiagLog.shared.log(.info,
+            "OPS widget content publish kind="
+            + snap.kind
+            + " empty=\(snap.isEmpty)"
+            + " src=widget-content")
     }
 }

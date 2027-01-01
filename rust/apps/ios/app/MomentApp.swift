@@ -455,6 +455,21 @@ struct MomentApp: App {
                     // 补格）：同漏斗新建打开。
                     SystemNoteBridge.shared.enqueue(
                         .create(text: nil))
+                case "note":
+                    // 小组件内容型深链：最近/待办
+                    // 直达篇（id 认路径末段），同
+                    // Spotlight 打开漏斗。
+                    let id = url.lastPathComponent
+                    if !id.isEmpty, id != "/" {
+                        SystemNoteBridge.shared
+                            .enqueue(.open(id: id))
+                    }
+                case "home":
+                    // 天气型/无篇小组件回首页：
+                    // 拉前台即达，不入请求队列。
+                    DiagLog.shared.log(.info,
+                        "SYS27 deeplink home "
+                        + "src=widget-content")
                 default:
                     DiagLog.shared.log(.warn,
                         "SYS27 deeplink unknown "

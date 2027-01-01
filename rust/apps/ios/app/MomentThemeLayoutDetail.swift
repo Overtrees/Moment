@@ -225,6 +225,35 @@ struct ThemeDetailSection: View {
         let weight: Font.Weight =
             spec.weight == "regular"
             ? .regular : .bold
+        // 预览真实化：岛/锁屏认当前实况会话
+        // 真值，无会话认小组件快照示例（与小
+        // 组件下发同源组装）；小组件缩略恒认
+        // 快照型/标题，所见即所得。
+        let frame = MomentLiveOps.shared
+            .previewFrame
+        let snap = WidgetContentChannel.snapshot(
+            library: BridgeCoordinator.shared
+                .library)
+        let countText = frame.flatMap { f in
+            f.total.map { "\(f.done)/\($0)" }
+        } ?? (snap.temp.map { "\($0)°" }
+            ?? snap.heading)
+        let lockTitle = frame?.title
+            ?? (snap.title.isEmpty
+                ? snap.heading : snap.title)
+        let lockStep = frame?.step
+            ?? (snap.lines.first
+                ?? snap.emptyText)
+        let widgetSymbol: String = {
+            switch snap.kind {
+            case "todo": return "checklist"
+            case "weather":
+                return "cloud.sun.fill"
+            case "newNote":
+                return "square.and.pencil.fill"
+            default: return "note.text"
+            }
+        }()
         VStack(alignment: .leading, spacing: 8) {
             Text(Lang.t("bridge.theme_live_preview"))
                 .font(FontFactory.font(
@@ -237,7 +266,7 @@ struct ThemeDetailSection: View {
                         .font(.system(
                             size: 13, weight: weight))
                         .foregroundStyle(main)
-                    Text("3/5")
+                    Text(countText)
                         .font(.caption.weight(weight)
                             .monospacedDigit())
                         .foregroundStyle(main)
@@ -254,15 +283,22 @@ struct ThemeDetailSection: View {
                         .foregroundStyle(main)
                     VStack(alignment: .leading,
                            spacing: 2) {
-                        Capsule()
-                            .fill(T.textMain
-                                .opacity(0.55))
-                            .frame(width: 44,
-                                   height: 6)
-                        Capsule()
-                            .fill(main)
-                            .frame(width: 30,
-                                   height: 4)
+                        Text(lockTitle)
+                            .font(.caption2.weight(
+                                weight))
+                            .foregroundStyle(
+                                T.textMain)
+                            .lineLimit(1)
+                            .frame(maxWidth: 76,
+                                   alignment:
+                                    .leading)
+                        Text(lockStep)
+                            .font(.caption2)
+                            .foregroundStyle(main)
+                            .lineLimit(1)
+                            .frame(maxWidth: 76,
+                                   alignment:
+                                    .leading)
                     }
                 }
                 .padding(8)
@@ -277,16 +313,17 @@ struct ThemeDetailSection: View {
                 // 小组件缩略
                 VStack(alignment: .leading,
                        spacing: 3) {
-                    Image(systemName:
-                        spec.glyph == "outline"
-                            ? "note.text"
-                            : "note.text")
+                    Image(systemName: widgetSymbol)
                         .font(.system(
                             size: 15, weight: weight))
                         .foregroundStyle(main)
-                    Text("Moment")
+                    Text(snap.title.isEmpty
+                         ? snap.heading : snap.title)
                         .font(.caption.weight(weight))
                         .foregroundStyle(T.textMain)
+                        .lineLimit(1)
+                        .frame(maxWidth: 76,
+                               alignment: .leading)
                 }
                 .padding(8)
                 .background(

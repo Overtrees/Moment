@@ -30,6 +30,8 @@ struct BridgeStatusView: View {
             MomentLiveOps.notifyEnabled
         @Published var liveOn =
             MomentLiveOps.liveActivityEnabled
+        @Published var widgetKind =
+            WidgetContentChannel.selectedKind
         // 推送授权态（CC346 回调刷新消费面，原 CC342 撞号顺延）：
         // 授权行已随融合迁设置权限面，本页只以
         // 通知行警示色承拒绝态即时呈现。
@@ -287,6 +289,76 @@ struct BridgeStatusView: View {
                             MomentLiveOps
                                 .setLiveActivityEnabled($0)
                         }))
+                divider
+                // 小组件内容型选择单源（内容型）：
+                // app 内选型，快照经共享钥匙串下发
+                // appex；不设小组件编辑面双轨。
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        Text(Lang.t(
+                            "bridge.widget_content"))
+                            .font(FontFactory.font(
+                                size: f16,
+                                weight: .bold))
+                            .foregroundStyle(
+                                T.textMain)
+                        Text(Lang.t(
+                            "bridge.widget_content_note"))
+                            .font(FontFactory.font(
+                                size: f12,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                    }
+                    Spacer()
+                    Menu {
+                        ForEach(
+                            WidgetContentSnapshot
+                                .kinds, id: \.self
+                        ) { kind in
+                            Button {
+                                ui.widgetKind = kind
+                                WidgetContentChannel
+                                    .select(
+                                        kind,
+                                        library:
+                                            bridge
+                                            .library)
+                            } label: {
+                                if ui.widgetKind
+                                    == kind {
+                                    Label(
+                                        Lang.t(
+                                            "bridge.widget_kind_"
+                                            + kind),
+                                        systemImage:
+                                            "checkmark")
+                                } else {
+                                    Text(Lang.t(
+                                        "bridge.widget_kind_"
+                                        + kind))
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(Lang.t(
+                                "bridge.widget_kind_"
+                                + ui.widgetKind))
+                            Image(systemName:
+                                "chevron.up.chevron.down")
+                                .font(.caption2)
+                        }
+                        .font(FontFactory.font(
+                            size: f13, weight: .bold))
+                        .foregroundStyle(T.accentFg)
+                    }
+                    .accessibilityIdentifier(
+                        "moment.widget.kind")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
             .glassCard(radius: Radius.panel)
         }

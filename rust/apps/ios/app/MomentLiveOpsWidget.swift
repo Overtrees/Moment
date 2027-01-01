@@ -655,6 +655,7 @@ struct MomentLiveOpsWidget: Widget {
 struct MomentHomeEntry: TimelineEntry {
     let date: Date
     var spec: LiveStyleSpec = .fallback
+    var content: WidgetContentSnapshot = .fallback
 }
 
 /// 小组件样式读通道：共享钥匙串（主 App
@@ -663,14 +664,14 @@ struct MomentHomeEntry: TimelineEntry {
 /// App Group）。读不到/坏串回内建缺省，
 /// 永不空白。样式变更由主 App 写后
 /// reloadAllTimelines 触发重读。
-private func liveStyleFromKeychain() -> LiveStyleSpec {
+private func sharedKeychainRaw(
+    service: String, account: String
+) -> String? {
     let query: [String: Any] = [
         kSecClass as String:
             kSecClassGenericPassword,
-        kSecAttrService as String:
-            LiveStyleSpec.keychainService,
-        kSecAttrAccount as String:
-            LiveStyleSpec.keychainAccount,
+        kSecAttrService as String: service,
+        kSecAttrAccount as String: account,
         kSecReturnData as String: true,
         kSecMatchLimit as String:
             kSecMatchLimitOne,
@@ -682,8 +683,29 @@ private func liveStyleFromKeychain() -> LiveStyleSpec {
         let data = out as? Data,
         let raw = String(
             data: data, encoding: .utf8)
-    else { return .fallback }
-    return LiveStyleSpec.decode(raw)
+    else { return nil }
+    return raw
+}
+
+private func liveStyleFromKeychain() -> LiveStyleSpec {
+    sharedKeychainRaw(
+        service: LiveStyleSpec.keychainService,
+        account: LiveStyleSpec.keychainAccount)
+        .map(LiveStyleSpec.decode) ?? .fallback
+}
+
+/// 小组件内容读通道：共享钥匙串快照（主
+/// App WidgetContentChannel 写）；读不到回
+/// 新建型缺省，永不空白。
+private func widgetContentFromKeychain()
+    -> WidgetContentSnapshot {
+    sharedKeychainRaw(
+        service: WidgetContentSnapshot
+            .keychainService,
+        account: WidgetContentSnapshot
+            .keychainAccount)
+        .map(WidgetContentSnapshot.decode)
+        ?? .fallback
 }
 
 struct MomentHomeProvider: TimelineProvider {
@@ -694,13 +716,15 @@ struct MomentHomeProvider: TimelineProvider {
                      completion: @escaping (MomentHomeEntry) -> Void) {
         completion(MomentHomeEntry(
             date: Date(),
-            spec: liveStyleFromKeychain()))
+            spec: liveStyleFromKeychain(),
+            content: widgetContentFromKeychain()))
     }
     func getTimeline(in context: Context,
                      completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
         completion(Timeline(entries: [MomentHomeEntry(
             date: Date(),
-            spec: liveStyleFromKeychain())],
+            spec: liveStyleFromKeychain(),
+            content: widgetContentFromKeychain())],
                             policy: .never))
     }
 }
@@ -710,69 +734,60 @@ struct MomentHomeWidgetView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     var entry: MomentHomeEntry
     private var spec: LiveStyleSpec { entry.spec }
+    private var content: WidgetContentSnapshot {
+        entry.content
+    }
     private var accent: Color {
         spec.tint == "mono"
             ? .primary
             : LiveOpStyle.accentColor(spec)
+    }
+    /// 型图标单源（内容型）：最近/待办/天气/
+    /// 新建四型，字形档认样式规格。
+    private var kindSymbol: String {
+        switch content.kind {
+        case "recent": return "note.text"
+        case "todo": return "checklist"
+        case "weather": return "cloud.sun.fill"
+        default: return "square.and.pencil.fill"
+        }
+    }
+    /// accessory 一行文：天气认温度、其余认
+    /// 首行标题，空认空态文案。
+    private var inlineText: String {
+        if content.kind == "weather",
+           let temp = content.temp {
+            return "\(temp)° \(content.condition)"
+        }
+        if !content.title.isEmpty {
+            return content.title
+        }
+        return content.emptyText.isEmpty
+            ? content.heading : content.emptyText
     }
     var body: some View {
         Group {
             switch family {
             case .accessoryCircular:
                 Image(systemName: LiveOpStyle.glyph(
-                    "square.and.pencil.fill",
-                    spec: spec))
+                    kindSymbol, spec: spec))
                     .font(.title3.weight(
                         LiveOpStyle.fontWeight(spec)))
                     .widgetAccentable()
-                    .accessibilityLabel("新建笔记")
+                    .accessibilityLabel(inlineText)
             case .accessoryRectangular:
-                Label("新建笔记",
+                Label(inlineText,
                       systemImage: LiveOpStyle.glyph(
-                        "square.and.pencil.fill",
-                        spec: spec))
+                        kindSymbol, spec: spec))
                     .font(.headline.weight(
                         LiveOpStyle.fontWeight(spec)))
+                    .lineLimit(2)
                     .widgetAccentable()
             case .accessoryInline:
-                Label("Moment 新建笔记",
-                      systemImage: "square.and.pencil")
+                Label(inlineText,
+                      systemImage: kindSymbol)
             default:
-                VStack(alignment: .leading,
-                       spacing: 6) {
-                    Image(systemName:
-                        LiveOpStyle.glyph(
-                            "note.text",
-                            spec: spec))
-                        .font(.title2.weight(
-                            LiveOpStyle
-                                .fontWeight(spec)))
-                        .foregroundStyle(accent)
-                        .widgetAccentable()
-                        .accessibilityLabel("Moment")
-                    Text("Moment")
-                        .font(.headline)
-                    if family != .systemSmall {
-                        Text("此刻，记下来")
-                            .font(.caption)
-                            .foregroundStyle(
-                                .secondary)
-                    }
-                    Spacer(minLength: 0)
-                    Label("新建笔记",
-                          systemImage:
-                            LiveOpStyle.glyph(
-                                "square.and.pencil.fill",
-                                spec: spec))
-                        .font(.caption.weight(
-                            LiveOpStyle
-                                .fontWeight(spec)))
-                        .foregroundStyle(accent)
-                        .widgetAccentable()
-                }
-                .frame(maxWidth: .infinity,
-                       maxHeight: .infinity,
-                       alignment: .topLeading)
+                systemBody
             }
         }
         .containerBackground(for: .widget) {
@@ -784,8 +799,82 @@ struct MomentHomeWidgetView: View {
                         ? 0.22 : 0.10)
             }
         }
-        .widgetURL(
-            URL(string: "moment://new-note"))
+        .widgetURL(URL(string: content.deepLink)
+            ?? URL(string: "moment://new-note"))
+    }
+
+    /// 系统族（small/medium/large）内容面：
+    /// 型标题行+首行+次行（族越大行数越多），
+    /// 空数据认空态文案不空白；天气认大温度。
+    private var systemBody: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: LiveOpStyle.glyph(
+                    kindSymbol, spec: spec))
+                    .font(.headline.weight(
+                        LiveOpStyle.fontWeight(spec)))
+                    .foregroundStyle(accent)
+                    .widgetAccentable()
+                    .accessibilityHidden(true)
+                Text(content.heading.isEmpty
+                     ? "Moment" : content.heading)
+                    .font(.caption.weight(
+                        LiveOpStyle.fontWeight(spec)))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            if content.kind == "weather",
+               let temp = content.temp {
+                Text("\(temp)°")
+                    .font(.system(
+                        size: family == .systemSmall
+                            ? 34 : 44,
+                        weight: LiveOpStyle
+                            .fontWeight(spec)))
+                Text([content.city,
+                      content.condition]
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " · "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if content.isEmpty {
+                Text(content.emptyText.isEmpty
+                     ? content.heading
+                     : content.emptyText)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+            } else {
+                Text(content.title)
+                    .font(.headline.weight(
+                        LiveOpStyle.fontWeight(spec)))
+                    .lineLimit(
+                        family == .systemSmall ? 2 : 1)
+                ForEach(Array(content.lines.prefix(
+                    family == .systemLarge ? 3
+                        : family == .systemMedium
+                            ? 2 : 1).enumerated()),
+                        id: \.offset) { _, line in
+                    Text(line)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            if !content.footer.isEmpty {
+                Text(content.footer)
+                    .font(.caption.weight(
+                        LiveOpStyle.fontWeight(spec)))
+                    .foregroundStyle(accent)
+                    .widgetAccentable()
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity,
+               maxHeight: .infinity,
+               alignment: .topLeading)
     }
 }
 
@@ -797,7 +886,7 @@ struct MomentHomeWidget: Widget {
             MomentHomeWidgetView(entry: entry)
         }
         .configurationDisplayName("Moment")
-        .description("快速新建笔记")
+        .description("最近笔记 / 今日待办 / 天气 / 新建")
         .supportedFamilies([
             .systemSmall, .systemMedium,
             .systemLarge, .accessoryCircular,

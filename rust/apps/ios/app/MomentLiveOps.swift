@@ -199,6 +199,29 @@ final class MomentLiveOps {
     /// 样式切换即时生效：对全部在飞会话按
     /// 最后已发帧重推（新样式串随状态下发，
     /// 不重建活动、不动计数与节流账）。
+    /// 当前实况预览帧（样式预览真实化）：
+    /// 插件详情三面预览认在飞会话真值（标题/
+    /// 步名/计数），无会话回 nil 由预览认小
+    /// 组件快照示例，不造假计数。
+    var previewFrame: (title: String,
+                       step: String, done: Int,
+                       total: Int?)? {
+        for s in sessions.values {
+            if let f = s.lastSentState {
+                return (s.title, f.step,
+                        f.done, f.total)
+            }
+        }
+        return nil
+    }
+
+    /// 样式自检账：在飞会话数与当前样式串
+    /// （live_style_check 判三面一致用）。
+    func liveStyleAudit()
+        -> (sessions: Int, style: String) {
+        (sessions.count, Self.currentStyle)
+    }
+
     func restyleAll() {
         for (id, s) in sessions {
             if let frame = s.lastSentState {
