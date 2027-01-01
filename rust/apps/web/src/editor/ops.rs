@@ -4235,6 +4235,7 @@ pub(super) async fn handle_media_files(
     data: Signal<BackupFile>,
     manifest: Signal<String>,
     mut media_req: Signal<Option<MediaReq>>,
+    mut card_edit: Signal<Option<String>>,
     persist: &PersistHandle,
 ) {
     // 前置弃置链记行（feat_web_diag_decision_coverage）：
@@ -4344,6 +4345,10 @@ pub(super) async fn handle_media_files(
         return;
     }
     let mut d = doc.read().clone();
+    let applied_bid = match &req {
+        MediaReq::SetImage { bid } => bid.clone(),
+        MediaReq::GalleryPick { bid, .. } => bid.clone(),
+    };
     match req {
         MediaReq::SetImage { bid } => {
             if let Some(loc) = find_loc(&d, &bid) {
@@ -4413,6 +4418,13 @@ pub(super) async fn handle_media_files(
         }
     }
     doc.set(d.clone());
+    // 313 规格（双端同账）：选图添加/更新后进
+    // 预览态，蓝框不残留、点按不再编辑（长按
+    // 菜单编辑项再入编辑态才显蓝框）。
+    if card_edit.read().as_deref() == Some(applied_bid.as_str()) {
+        card_edit.set(None);
+        diag::log("EDIT", &format!("card edit exit {applied_bid} (imageApplied)"));
+    }
     persist.call(d, title.read().clone(), data);
 }
 

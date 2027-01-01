@@ -161,6 +161,12 @@ final class EditorModel: ObservableObject {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT card replace image \(id) fid=\(fileId)")
+        // 313 规格：选图添加/更新后进预览态，
+        // 蓝框不残留、点按不再编辑（长按菜单
+        // 编辑项再入编辑态才显蓝框）。
+        if isCardEditing(id) {
+            exitCardEdit(via: "imageApplied")
+        }
     }
 
     // ── 拾起浮层菜单 + 卡编辑态（F1/F2，Web layers.rs
@@ -311,6 +317,9 @@ final class EditorModel: ObservableObject {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT gallery add \(blockId) +\(fileIds.count)")
+        if isCardEditing(blockId) {
+            exitCardEdit(via: "imageApplied")
+        }
     }
 
     func applyGalleryReplace(blockId: String, index: Int,
@@ -331,6 +340,9 @@ final class EditorModel: ObservableObject {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT gallery replace \(blockId) idx=\(index)")
+        if isCardEditing(blockId) {
+            exitCardEdit(via: "imageApplied")
+        }
     }
 
     /// 图库删项（F-14，2026-11-27 裁定原生增强；Web

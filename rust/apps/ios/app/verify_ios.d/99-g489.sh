@@ -19,6 +19,14 @@ model = code("MomentEditorModel.swift")
 slash = code("MomentEditorModelSlash.swift")
 view = code("MomentEditorView.swift")
 menus = code("MomentEditorMenus.swift")
+cardmodel = code("MomentEditorModel.swift")
+webops = open(
+    "../../web/src/editor/ops.rs").read()
+webeditor = open(
+    "../../web/src/editor.rs").read()
+ext = code("MomentBridgeSettings.swift")
+paneljs = open(
+    "../../web/plugin-host/panel.js").read()
 
 def verdict(now, target, kb=True, gesture=False,
             animating=False, user_after=False,
@@ -102,6 +110,26 @@ checks = {
       'editor.panelKind != "none"' in view
       and "editor.slashBlockId != nil" in menus
       and "EmptyView()" in menus,
+  # 313 卡片规格：选图后退编辑态预览、
+  # 蓝框只认编辑态谓词（长按菜单编辑入）
+  "card_image_applied_exits_ios":
+      cardmodel.count(
+          'exitCardEdit(via: "imageApplied")')
+      >= 3,
+  "card_image_applied_exits_web":
+      "card_edit.set(None)" in webops
+      and "imageApplied" in webops
+      and "media_req, card_edit" in webeditor,
+  # 313 扩展页两卡上下距等值：外距同
+  # 14 令牌、末行命中外扩不撑底距
+  "ext_cards_equal_vpad_ios":
+      ext.count(".padding(.vertical, 14)") >= 2
+      and ".frame(height: 28)" in ext
+      and ".frame(height: 36)" in ext,
+  "ext_cards_equal_vpad_web":
+      "padding:14px 16px" in paneljs
+      and "min-height:36px" in paneljs
+      and "margin-top:8px" in paneljs,
   "diag_fields":
       "contentDelta=" in ui
       and "recentWrites=" in ui

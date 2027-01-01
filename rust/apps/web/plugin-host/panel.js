@@ -1164,7 +1164,7 @@
       #mn-plugin-panel .mn-home-icon{flex:none;width:28px;display:flex;justify-content:center}
       #mn-plugin-panel .mn-home-title{font-size:16px}
       #mn-plugin-panel .mn-update-badge{flex:none;font-size:12px;font-weight:700;color:var(--color-white);background:var(--update-badge-bg);border-radius:999px;padding:4px 10px}
-      #mn-plugin-panel .mn-app-perm{display:block;margin-top:12px;padding:0;border:0;background:none;font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit;min-height:44px}
+      #mn-plugin-panel .mn-app-perm{display:block;margin-top:8px;padding:0;border:0;background:none;font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit;min-height:36px}
       #mn-plugin-panel .mn-app-perm-link{color:var(--color-accent-fg);text-decoration:underline;font-weight:700}
       #mn-plugin-panel .mn-detail-name{font-weight:700;font-size:17px}
       #mn-plugin-panel .mn-detail-head{display:flex;gap:12px;align-items:flex-start}

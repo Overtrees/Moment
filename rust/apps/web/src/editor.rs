@@ -777,7 +777,7 @@ fn EditorInner(
         move |_| {
             let persist = persist.clone();
             spawn(async move {
-                handle_media_files(doc, title, data, manifest, media_req, &persist).await;
+                handle_media_files(doc, title, data, manifest, media_req, card_edit, &persist).await;
             });
         }
     };

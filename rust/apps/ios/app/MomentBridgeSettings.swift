@@ -342,7 +342,12 @@ struct BridgeSettingsView: View {
                 .font(FontFactory.font(
                     size: f14, weight: .bold))
                 .foregroundStyle(T.warning)
-                .bridgeHitTarget()
+                // 313 上下距等值：末行视觉高认
+                // 首行图标槽 28，命中面外扩不撑
+                // 卡底距（旧 44 命中高底距偏大）。
+                .frame(height: 28)
+                .contentShape(Rectangle()
+                    .inset(by: -8))
                 .accessibilityLabel(Lang.t(
                     "bridge.disconnect"))
                 .accessibilityIdentifier(
@@ -534,9 +539,13 @@ struct BridgeSettingsView: View {
                     .frame(minHeight: 36)
                     .background(T.accent.opacity(
                         T.capsuleTintOpacity), in: Capsule())
-                    .bridgeHitTarget()
+                    // 313 上下距等值：命中面外扩
+                    // 不撑卡底距（旧 44 命中高）。
+                    .contentShape(Rectangle()
+                        .inset(by: -4))
                 }
             }
+            .frame(height: 36)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
