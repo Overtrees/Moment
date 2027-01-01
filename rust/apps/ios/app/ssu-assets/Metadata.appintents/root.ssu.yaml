@@ -1,7 +1,7 @@
 apiVersion: ssu/v1
 nlu:
   shortcuts:
-    bundleIdentifier: com.canopies.moment
+    bundleIdentifier: app.tiger4240.lychee1720
     intents:
     - metadata:
         name: CreateNoteIntent_0
@@ -24,6 +24,22 @@ nlu:
           - ${+applicationName} 建立筆記
           - 用 ${+applicationName} 做筆記
           - 在 ${+applicationName} 中記一下
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Create a note in ${+applicationName}'
+          - '{${+prefix} }New note in ${+applicationName}'
+          - '{${+prefix} }Make a note in ${+applicationName}'
+          - '{${+prefix} }Take a note in ${+applicationName}'
+          - '{${+prefix} }Add a note in ${+applicationName}'
+          - '{${+prefix} }Open ${+applicationName} and create a note'
+          - '{${+prefix} }${+applicationName} new note'
+          - '{${+prefix} }Open ${+applicationName} and take a note'
+          - '{${+prefix} }Write a note in ${+applicationName}'
+          - '{${+prefix} }Start a note in ${+applicationName}'
+          - '{${+prefix} }Open ${+applicationName} and write a note'
+          - '{${+prefix} }${+applicationName} create note'
+          - '{${+prefix} }Take notes with ${+applicationName}'
+          - '{${+prefix} }Jot a note in ${+applicationName}'
         - locale: zh-Hans
           utterances:
           - 在 ${+applicationName} 中新建笔记
@@ -40,7 +56,23 @@ nlu:
           - ${+applicationName} 创建笔记
           - 用 ${+applicationName} 做笔记
           - 在 ${+applicationName} 中记一下
-        - locale: zh_CN
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}でメモを作成'
+          - '{${+prefix} }${+applicationName}で新しいメモを作成'
+          - '{${+prefix} }${+applicationName}でメモを取る'
+          - '{${+prefix} }${+applicationName}にメモを作成'
+          - '{${+prefix} }${+applicationName}でメモを書く'
+          - '{${+prefix} }${+applicationName}を開いてメモを作成'
+          - '{${+prefix} }${+applicationName}で新しいメモ'
+          - '{${+prefix} }${+applicationName}を開いてメモを取る'
+          - '{${+prefix} }${+applicationName}にメモを書く'
+          - '{${+prefix} }${+applicationName}でメモを始める'
+          - '{${+prefix} }${+applicationName}を開いてメモを書く'
+          - '{${+prefix} }${+applicationName}メモ作成'
+          - '{${+prefix} }${+applicationName}でメモ取り'
+          - '{${+prefix} }${+applicationName}でメモを残す'
+        - locale: en
           utterances:
           - '{${+prefix} }Create a note in ${+applicationName}'
           - '{${+prefix} }New note in ${+applicationName}'
@@ -72,38 +104,6 @@ nlu:
           - '{${+prefix} }${+applicationName} 메모 생성'
           - '{${+prefix} }${+applicationName}로 메모하기'
           - '{${+prefix} }${+applicationName}에서 메모 남기기'
-        - locale: en
-          utterances:
-          - '{${+prefix} }Create a note in ${+applicationName}'
-          - '{${+prefix} }New note in ${+applicationName}'
-          - '{${+prefix} }Make a note in ${+applicationName}'
-          - '{${+prefix} }Take a note in ${+applicationName}'
-          - '{${+prefix} }Add a note in ${+applicationName}'
-          - '{${+prefix} }Open ${+applicationName} and create a note'
-          - '{${+prefix} }${+applicationName} new note'
-          - '{${+prefix} }Open ${+applicationName} and take a note'
-          - '{${+prefix} }Write a note in ${+applicationName}'
-          - '{${+prefix} }Start a note in ${+applicationName}'
-          - '{${+prefix} }Open ${+applicationName} and write a note'
-          - '{${+prefix} }${+applicationName} create note'
-          - '{${+prefix} }Take notes with ${+applicationName}'
-          - '{${+prefix} }Jot a note in ${+applicationName}'
-        - locale: ja
-          utterances:
-          - '{${+prefix} }${+applicationName}でメモを作成'
-          - '{${+prefix} }${+applicationName}で新しいメモを作成'
-          - '{${+prefix} }${+applicationName}でメモを取る'
-          - '{${+prefix} }${+applicationName}にメモを作成'
-          - '{${+prefix} }${+applicationName}でメモを書く'
-          - '{${+prefix} }${+applicationName}を開いてメモを作成'
-          - '{${+prefix} }${+applicationName}で新しいメモ'
-          - '{${+prefix} }${+applicationName}を開いてメモを取る'
-          - '{${+prefix} }${+applicationName}にメモを書く'
-          - '{${+prefix} }${+applicationName}でメモを始める'
-          - '{${+prefix} }${+applicationName}を開いてメモを書く'
-          - '{${+prefix} }${+applicationName}メモ作成'
-          - '{${+prefix} }${+applicationName}でメモ取り'
-          - '{${+prefix} }${+applicationName}でメモを残す'
     - metadata:
         name: RunOpsSuiteIntent_1
         title: Run Ops Suite
@@ -117,6 +117,14 @@ nlu:
           - 打開 ${+applicationName} 執行維運套件
           - ${+applicationName} 維運套件
           - 用 ${+applicationName} 做維運
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Run ops suite in ${+applicationName}'
+          - '{${+prefix} }Run Moment ops in ${+applicationName}'
+          - '{${+prefix} }Run operations in ${+applicationName}'
+          - '{${+prefix} }Start ops suite in ${+applicationName}'
+          - '{${+prefix} }${+applicationName} ops suite'
+          - '{${+prefix} }Run maintenance in ${+applicationName}'
         - locale: zh-Hans
           utterances:
           - 在 ${+applicationName} 中运行运维套件
@@ -125,7 +133,15 @@ nlu:
           - 打开 ${+applicationName} 运行运维套件
           - ${+applicationName} 运维套件
           - 用 ${+applicationName} 做运维
-        - locale: zh_CN
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}で運用スイートを実行'
+          - '{${+prefix} }${+applicationName}でMoment運用を実行'
+          - '{${+prefix} }${+applicationName}で運用を実行'
+          - '{${+prefix} }${+applicationName}を開いて運用スイートを実行'
+          - '{${+prefix} }${+applicationName}運用スイート'
+          - '{${+prefix} }${+applicationName}でメンテナンスを実行'
+        - locale: en
           utterances:
           - '{${+prefix} }Run ops suite in ${+applicationName}'
           - '{${+prefix} }Run Moment ops in ${+applicationName}'
@@ -141,22 +157,6 @@ nlu:
           - '{${+prefix} }${+applicationName} 열고 운영 스위트 실행'
           - '{${+prefix} }${+applicationName} 운영 스위트'
           - '{${+prefix} }${+applicationName}로 유지보수 실행'
-        - locale: en
-          utterances:
-          - '{${+prefix} }Run ops suite in ${+applicationName}'
-          - '{${+prefix} }Run Moment ops in ${+applicationName}'
-          - '{${+prefix} }Run operations in ${+applicationName}'
-          - '{${+prefix} }Start ops suite in ${+applicationName}'
-          - '{${+prefix} }${+applicationName} ops suite'
-          - '{${+prefix} }Run maintenance in ${+applicationName}'
-        - locale: ja
-          utterances:
-          - '{${+prefix} }${+applicationName}で運用スイートを実行'
-          - '{${+prefix} }${+applicationName}でMoment運用を実行'
-          - '{${+prefix} }${+applicationName}で運用を実行'
-          - '{${+prefix} }${+applicationName}を開いて運用スイートを実行'
-          - '{${+prefix} }${+applicationName}運用スイート'
-          - '{${+prefix} }${+applicationName}でメンテナンスを実行'
     - metadata:
         name: FetchQueueIntent_2
         title: Fetch Queued Commands
@@ -170,6 +170,14 @@ nlu:
           - 在 ${+applicationName} 中執行離線指令
           - ${+applicationName} 取得指令
           - 打開 ${+applicationName} 拉取離線指令
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Fetch queued commands in ${+applicationName}'
+          - '{${+prefix} }Fetch commands in ${+applicationName}'
+          - '{${+prefix} }Get queued commands in ${+applicationName}'
+          - '{${+prefix} }Run queued commands in ${+applicationName}'
+          - '{${+prefix} }${+applicationName} fetch queue'
+          - '{${+prefix} }Open ${+applicationName} and fetch commands'
         - locale: zh-Hans
           utterances:
           - 在 ${+applicationName} 中拉取离线指令
@@ -178,7 +186,15 @@ nlu:
           - 在 ${+applicationName} 中执行离线指令
           - ${+applicationName} 拉取指令
           - 打开 ${+applicationName} 拉取离线指令
-        - locale: zh_CN
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}でキュー済みコマンドを取得'
+          - '{${+prefix} }${+applicationName}でコマンドを取得'
+          - '{${+prefix} }${+applicationName}でキュー指令を取得'
+          - '{${+prefix} }${+applicationName}でキュー済みコマンドを実行'
+          - '{${+prefix} }${+applicationName}コマンド取得'
+          - '{${+prefix} }${+applicationName}を開いてコマンドを取得'
+        - locale: en
           utterances:
           - '{${+prefix} }Fetch queued commands in ${+applicationName}'
           - '{${+prefix} }Fetch commands in ${+applicationName}'
@@ -194,22 +210,6 @@ nlu:
           - '{${+prefix} }${+applicationName}에서 대기 중인 명령 실행'
           - '{${+prefix} }${+applicationName} 명령 가져오기'
           - '{${+prefix} }${+applicationName} 열고 명령 가져오기'
-        - locale: en
-          utterances:
-          - '{${+prefix} }Fetch queued commands in ${+applicationName}'
-          - '{${+prefix} }Fetch commands in ${+applicationName}'
-          - '{${+prefix} }Get queued commands in ${+applicationName}'
-          - '{${+prefix} }Run queued commands in ${+applicationName}'
-          - '{${+prefix} }${+applicationName} fetch queue'
-          - '{${+prefix} }Open ${+applicationName} and fetch commands'
-        - locale: ja
-          utterances:
-          - '{${+prefix} }${+applicationName}でキュー済みコマンドを取得'
-          - '{${+prefix} }${+applicationName}でコマンドを取得'
-          - '{${+prefix} }${+applicationName}でキュー指令を取得'
-          - '{${+prefix} }${+applicationName}でキュー済みコマンドを実行'
-          - '{${+prefix} }${+applicationName}コマンド取得'
-          - '{${+prefix} }${+applicationName}を開いてコマンドを取得'
     - metadata:
         name: OpenNoteIntent_3
         title: Open Note
@@ -227,6 +227,18 @@ nlu:
           - 在 ${+applicationName} 裡瀏覽筆記
           - 用 ${+applicationName} 開啟筆記
           - 在 ${+applicationName} 中讀筆記
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Open a note in ${+applicationName}'
+          - '{${+prefix} }Show notes in ${+applicationName}'
+          - '{${+prefix} }Open ${+applicationName} and show notes'
+          - '{${+prefix} }${+applicationName} open note'
+          - '{${+prefix} }View notes in ${+applicationName}'
+          - '{${+prefix} }Look at notes in ${+applicationName}'
+          - '{${+prefix} }${+applicationName} show notes'
+          - '{${+prefix} }Browse notes in ${+applicationName}'
+          - '{${+prefix} }Open notes with ${+applicationName}'
+          - '{${+prefix} }Read notes in ${+applicationName}'
         - locale: zh-Hans
           utterances:
           - 在 ${+applicationName} 中打开笔记
@@ -239,7 +251,19 @@ nlu:
           - 在 ${+applicationName} 里浏览笔记
           - 用 ${+applicationName} 打开笔记
           - 在 ${+applicationName} 中读笔记
-        - locale: zh_CN
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}でメモを開く'
+          - '{${+prefix} }${+applicationName}でメモを見る'
+          - '{${+prefix} }${+applicationName}を開いてメモを見る'
+          - '{${+prefix} }${+applicationName}でメモを開いて'
+          - '{${+prefix} }${+applicationName}でメモを表示'
+          - '{${+prefix} }${+applicationName}でメモを確認'
+          - '{${+prefix} }${+applicationName}メモ表示'
+          - '{${+prefix} }${+applicationName}でメモを一覧'
+          - '{${+prefix} }${+applicationName}でノートを開く'
+          - '{${+prefix} }${+applicationName}でメモを読む'
+        - locale: en
           utterances:
           - '{${+prefix} }Open a note in ${+applicationName}'
           - '{${+prefix} }Show notes in ${+applicationName}'
@@ -263,30 +287,6 @@ nlu:
           - '{${+prefix} }${+applicationName}에서 메모 둘러보기'
           - '{${+prefix} }${+applicationName}로 메모 열기'
           - '{${+prefix} }${+applicationName}에서 메모 읽기'
-        - locale: en
-          utterances:
-          - '{${+prefix} }Open a note in ${+applicationName}'
-          - '{${+prefix} }Show notes in ${+applicationName}'
-          - '{${+prefix} }Open ${+applicationName} and show notes'
-          - '{${+prefix} }${+applicationName} open note'
-          - '{${+prefix} }View notes in ${+applicationName}'
-          - '{${+prefix} }Look at notes in ${+applicationName}'
-          - '{${+prefix} }${+applicationName} show notes'
-          - '{${+prefix} }Browse notes in ${+applicationName}'
-          - '{${+prefix} }Open notes with ${+applicationName}'
-          - '{${+prefix} }Read notes in ${+applicationName}'
-        - locale: ja
-          utterances:
-          - '{${+prefix} }${+applicationName}でメモを開く'
-          - '{${+prefix} }${+applicationName}でメモを見る'
-          - '{${+prefix} }${+applicationName}を開いてメモを見る'
-          - '{${+prefix} }${+applicationName}でメモを開いて'
-          - '{${+prefix} }${+applicationName}でメモを表示'
-          - '{${+prefix} }${+applicationName}でメモを確認'
-          - '{${+prefix} }${+applicationName}メモ表示'
-          - '{${+prefix} }${+applicationName}でメモを一覧'
-          - '{${+prefix} }${+applicationName}でノートを開く'
-          - '{${+prefix} }${+applicationName}でメモを読む'
     - metadata:
         name: SummarizeNoteIntent_4
         title: Summarize Note
@@ -300,6 +300,14 @@ nlu:
           - 打開 ${+applicationName} 摘要筆記
           - 在 ${+applicationName} 裡總結一下筆記
           - 用 ${+applicationName} 總結一下
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Summarize a note in ${+applicationName}'
+          - '{${+prefix} }Summarize notes with ${+applicationName}'
+          - '{${+prefix} }${+applicationName} summarize note'
+          - '{${+prefix} }Open ${+applicationName} and summarize a note'
+          - '{${+prefix} }Give me a note summary in ${+applicationName}'
+          - '{${+prefix} }Summarize in ${+applicationName}'
         - locale: zh-Hans
           utterances:
           - 在 ${+applicationName} 中摘要笔记
@@ -308,7 +316,15 @@ nlu:
           - 打开 ${+applicationName} 摘要笔记
           - 在 ${+applicationName} 里总结一下笔记
           - 用 ${+applicationName} 摘要一下
-        - locale: zh_CN
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}でメモを要約'
+          - '{${+prefix} }${+applicationName}でメモをまとめる'
+          - '{${+prefix} }${+applicationName}メモ要約'
+          - '{${+prefix} }${+applicationName}を開いてメモを要約'
+          - '{${+prefix} }${+applicationName}でメモの要約をちょうだい'
+          - '{${+prefix} }${+applicationName}で要約して'
+        - locale: en
           utterances:
           - '{${+prefix} }Summarize a note in ${+applicationName}'
           - '{${+prefix} }Summarize notes with ${+applicationName}'
@@ -324,22 +340,6 @@ nlu:
           - '{${+prefix} }${+applicationName} 열고 메모 요약하기'
           - '{${+prefix} }${+applicationName}에서 메모 요약해줘'
           - '{${+prefix} }${+applicationName}로 요약해줘'
-        - locale: en
-          utterances:
-          - '{${+prefix} }Summarize a note in ${+applicationName}'
-          - '{${+prefix} }Summarize notes with ${+applicationName}'
-          - '{${+prefix} }${+applicationName} summarize note'
-          - '{${+prefix} }Open ${+applicationName} and summarize a note'
-          - '{${+prefix} }Give me a note summary in ${+applicationName}'
-          - '{${+prefix} }Summarize in ${+applicationName}'
-        - locale: ja
-          utterances:
-          - '{${+prefix} }${+applicationName}でメモを要約'
-          - '{${+prefix} }${+applicationName}でメモをまとめる'
-          - '{${+prefix} }${+applicationName}メモ要約'
-          - '{${+prefix} }${+applicationName}を開いてメモを要約'
-          - '{${+prefix} }${+applicationName}でメモの要約をちょうだい'
-          - '{${+prefix} }${+applicationName}で要約して'
     - metadata:
         name: RunPluginIntent_5
         title: Run Plugin
@@ -351,13 +351,25 @@ nlu:
           - 用 ${+applicationName} 執行插件
           - ${+applicationName} 執行插件
           - 打開 ${+applicationName} 執行插件
+        - locale: zh_CN
+          utterances:
+          - '{${+prefix} }Run a plugin in ${+applicationName}'
+          - '{${+prefix} }Run plugin with ${+applicationName}'
+          - '{${+prefix} }${+applicationName} run plugin'
+          - '{${+prefix} }Open ${+applicationName} and run a plugin'
         - locale: zh-Hans
           utterances:
           - 在 ${+applicationName} 中运行插件
           - 用 ${+applicationName} 运行插件
           - ${+applicationName} 运行插件
           - 打开 ${+applicationName} 运行插件
-        - locale: zh_CN
+        - locale: ja
+          utterances:
+          - '{${+prefix} }${+applicationName}でプラグインを実行'
+          - '{${+prefix} }${+applicationName}でプラグインを起動'
+          - '{${+prefix} }${+applicationName}プラグイン実行'
+          - '{${+prefix} }${+applicationName}を開いてプラグインを実行'
+        - locale: en
           utterances:
           - '{${+prefix} }Run a plugin in ${+applicationName}'
           - '{${+prefix} }Run plugin with ${+applicationName}'
@@ -369,36 +381,24 @@ nlu:
           - '{${+prefix} }${+applicationName}로 플러그인 실행'
           - '{${+prefix} }${+applicationName} 플러그인 실행'
           - '{${+prefix} }${+applicationName} 열고 플러그인 실행'
-        - locale: en
-          utterances:
-          - '{${+prefix} }Run a plugin in ${+applicationName}'
-          - '{${+prefix} }Run plugin with ${+applicationName}'
-          - '{${+prefix} }${+applicationName} run plugin'
-          - '{${+prefix} }Open ${+applicationName} and run a plugin'
-        - locale: ja
-          utterances:
-          - '{${+prefix} }${+applicationName}でプラグインを実行'
-          - '{${+prefix} }${+applicationName}でプラグインを起動'
-          - '{${+prefix} }${+applicationName}プラグイン実行'
-          - '{${+prefix} }${+applicationName}を開いてプラグインを実行'
     - metadata:
         name: +negative
       corpuses:
         training:
         - locale: zh-Hant
           utterances: []
-        - locale: zh-Hans
-          utterances: []
         - locale: zh_CN
           utterances:
           - '{${+prefix} }${+standardAppShortcutNegatives}'
-        - locale: ko
+        - locale: zh-Hans
+          utterances: []
+        - locale: ja
           utterances:
           - '{${+prefix} }${+standardAppShortcutNegatives}'
         - locale: en
           utterances:
           - '{${+prefix} }${+standardAppShortcutNegatives}'
-        - locale: ja
+        - locale: ko
           utterances:
           - '{${+prefix} }${+standardAppShortcutNegatives}'
 variables:
@@ -408,44 +408,44 @@ variables:
   - locale: zh-Hant
     synomyms:
     - 此刻
-  - locale: zh-Hans
-    synomyms:
-    - 此刻
   - locale: zh_CN
     synomyms:
     - 此刻
     - Moment
     - 此刻
-  - locale: ko
+  - locale: zh-Hans
     synomyms:
-    - 순간
-  - locale: en
-    synomyms:
-    - Moment
+    - 此刻
   - locale: ja
     synomyms:
     - 瞬間
+  - locale: en
+    synomyms:
+    - Moment
+  - locale: ko
+    synomyms:
+    - 순간
 - name: NoteEntity
   type: ssu/parameter
   definitions:
   - locale: zh-Hant
     synomyms:
     - 筆記
+  - locale: zh_CN
+    synomyms:
+    - Note
   - locale: zh-Hans
     synomyms:
     - 笔记
-  - locale: zh_CN
+  - locale: ja
+    synomyms:
+    - メモ
+  - locale: en
     synomyms:
     - Note
   - locale: ko
     synomyms:
     - 메모
-  - locale: en
-    synomyms:
-    - Note
-  - locale: ja
-    synomyms:
-    - メモ
 - name: +prefix
   type: ssu/expansion
   definitions:
