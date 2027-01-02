@@ -1,8 +1,12 @@
 # 卡片样式域名族匹配（cardLayout v1 二期）
 
-2026-12-30 用户敲定卡片骨架+插件样式、六变体全收；
-schema 契约 `manifest.cardLayout={version:1,variants:[…]}`
-定版不改，本文件只定 `apply` 的域名族匹配细则。
+2026-12-30 用户敲定；schema 契约
+`manifest.cardLayout={version:1,variants:[…]}`
+定版不改，本册只定 `apply` 的域名族匹配细则，
+公共规矩见
+[STYLE-DECLARATION.md](./STYLE-DECLARATION.md)，
+卡片骨架与字段见
+[CARD-LAYOUT.md](./CARD-LAYOUT.md)。
 一期（schema v1+双端解释器+官方插件）在
 `feat/card-layout`，本线 `feat/card-layout-hosts`
 只做匹配解析单点，汇合时一期解释器改调本单点、
@@ -17,8 +21,7 @@ schema 契约 `manifest.cardLayout={version:1,variants:[…]}`
   （构建资产 `plugin-card-layout-hosts.js`，懒加载清单在位）
 - Web Rust：`rust/apps/web/src/card_layout_hosts.rs`
   `resolve(plugins, card_type, url, host)`
-- 向量：`bridge/contract/card-layout-host-vectors.json`
-  （37 例），JS 跑
+- 向量 37 例，JS 跑
   `node bridge/contract/card-layout-host-conformance.mjs`，
   Rust 单测读同一向量，iOS 由 verify_ios 分段
   `99-cardlayout-hosts.sh` 锁三端同判据+负对照。
@@ -60,8 +63,7 @@ url 优先、host 兜底。输出胜者
   （top/2.4/tail/l/regular/neutral）；
   命中变体即使令牌全默认也生效，显式默认
   压过低档变体。
-- 副题只认作者不回落平台名（骨架面规则，
-  本模块不参与）；无匹配回默认骨架。
+- 副题口径见卡片册骨架差异，本模块不参与。
 
 ## host 规范化（声明与卡面同口径）
 

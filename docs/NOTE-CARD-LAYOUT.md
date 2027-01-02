@@ -1,36 +1,24 @@
 # 首页笔记卡样式（noteCardLayout v1）
 
-2026-12-31 美观插件扩围：照 cardLayout
-（docs/CARD-LAYOUT.md）纯数据声明，app
-侧定骨架，样式增改走插件声明；首页笔记
-卡（行卡/方文卡/方图卡，回收页同卡面
-同认）只认宿主令牌渲染，不带裸颜色/字体/
-尺寸，深浅色五语跟随宿主。新建卡非笔记
-卡、不认本样式。
+2026-12-31 美观插件扩围。公共规矩见
+[STYLE-DECLARATION.md](./STYLE-DECLARATION.md)，
+本册只留首页卡面差异：首页笔记卡（行卡/方文卡/
+方图卡，回收页同卡面同认）；新建卡非笔记卡、
+不认本样式。
 
-## 骨架（宿主硬编码）
+## 骨架差异（宿主硬编码）
 
 - 卡面构成宿主拥有：封面/标题/标签/meta
   槽位序、锁定遮蔽、折叠展开钮、点按/左滑/
   长按多选全宿主，插件不参与判别与手势。
-- 无样式插件/未选/停用/卸载/坏声明 →
-  默认骨架逐像素不变；仅安装不生效，实际
-  生效只认选择键所指且已装、启用、声明
-  有效的件（多件已装未选恒默认），详情
-  提示/首页卡面双面同认此派生单点；停用/
-  卸载/失效回落默认，重新启用恢复所选。
-- 选择存宿主设置
-  `moment.noteCardStyle.selectedPluginId.v1`
-  （双端同字面），不写笔记数据；选择面在
-  样式插件详情宿主注入段（预览+设为当前/
-  恢复默认），扩展面无独立行/子页。
+- 详情提示/首页卡面双面同认选择派生单点。
 - 滚动零解析：iOS 生效样式由
   NoteCardStyleStore 缓存为值（已装集/选择
   变更才重派生），Web 容器令牌类在首页根
   渲染单点派生一次（已装账+选择键原文作
   缓存键），逐卡零解析零存储读守帧线。
 
-## 声明（manifest.noteCardLayout，纯数据无脚本）
+## 声明（manifest.noteCardLayout）
 
 单样式无变体表：
 
@@ -68,31 +56,18 @@
   卡右上角圆点，hidden 不显。圆点装饰性、
   无障碍隐藏，置顶语义不靠圆点承载。
 
-## 签名与工具
+## 签名与工具差异
 
-- `noteCardLayout` 在位时签名载荷在 cardL
-  后追加 `\nnoteL:<sha256(规范 JSON)>`
-  （绑定全量含未知字段，新词自动入绑）。
-- 作者工具严格校验值域（validate 拒未知
-  键/令牌、titleLines 非数字 1|2|3、
-  version 只认 1）；宿主宽容降级：未知
-  version/非对象整表默认，未知令牌逐字段
-  回缺省、未知字段忽略，永不拒包不白屏。
-- 索引条目镜像 noteCardLayout（publish
-  镜像面产出、conformance 规范 JSON 对账，
-  一侧缺席即漂移）；样式声明不扩权限，
-  不进 permissionDiff，更新走索引独立发布。
-- conformance 向量：
-  `bridge/contract/note-card-layout-vectors.json`
-  （11 格：六词全值域+未知降级+坏版本），
-  宿主宽容参考解析与工具严格面同判，
+- 签名段在 cardL 后追加（段名见公共模板登记表）。
+- version 只认 1；作者工具严拒 titleLines
+  非数字 1|2|3。
+- 向量覆盖：11 格（六词全值域+未知降级+坏版本），
   iOS/Web 宿主同向量口径。
 
 ## 官方件（2026-12-31 首批三件）
 
 默认骨架不装插件即现行形。三件只声明
-noteCardLayout（+configLayout 说明段），
-详情里设为当前才生效，停用即回落默认：
+noteCardLayout（+configLayout 说明段）：
 
 - 首页样式·紧凑：radius m、density
   compact、coverRatio 2.4、meta hidden、
@@ -104,7 +79,4 @@ noteCardLayout（+configLayout 说明段），
   regular、coverRatio 1:1、meta show、
   titleLines 3、pinPosition corner。
 
-各件新钥签名、私钥丢弃，索引
-version/sha256/publicKey/updatedAt 同步；
-换钥更新须全量确认、不沿用旧授权静默更新。
 真机安装待宿主解释器汇合后验。

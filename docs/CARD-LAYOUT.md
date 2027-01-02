@@ -1,10 +1,15 @@
 # 卡片骨架与插件样式（cardLayout v1/v2）
 
-2026-12-30 用户敲定：app 侧定版骨架，样式增改走插件声明；六变体全收；
-多平台元信息为开项核心创意点，新平台只加 Worker 解析器与样式声明，不改骨架。
-首页笔记卡样式（noteCardLayout）同族另册：docs/NOTE-CARD-LAYOUT.md。
+2026-12-30 用户敲定：六变体全收；多平台元信息为
+开项核心创意点，新平台只加 Worker 解析器与样式
+声明，不改骨架。公共规矩见
+[STYLE-DECLARATION.md](./STYLE-DECLARATION.md)；
+首页笔记卡样式同族另册
+[NOTE-CARD-LAYOUT.md](./NOTE-CARD-LAYOUT.md)，
+域名族匹配细则另册
+[CARD-LAYOUT-HOSTS.md](./CARD-LAYOUT-HOSTS.md)。
 
-## 骨架（宿主硬编码）
+## 骨架差异（宿主硬编码）
 
 - 数据契约冻结：节点顶层 `url + meta{title,subtitle,cover,source} + status`。
 - 三态宿主拥有：loading 骨架（音乐/链接同形）、error 面（图标+URL+重试钮
@@ -14,12 +19,9 @@
 - 副题缺失形态：副题为空时整行不渲染、行高塌陷不留空行
   （标题→来源行直接相邻，六变体同口径；变体图无副题格
   card-variants-nosubtitle-{dark,light}.png）。
-- 无样式插件/停用/未知令牌 → 默认骨架逐像素不变；样式选择存宿主设置，
-  不写笔记数据。仅安装不生效：实际生效只认选择键所指且已装、启用、
-  声明有效的件（多件已装未选恒默认骨架），详情提示/正文解释器/导出
-  三面同认此派生单点；停用/卸载/声明失效回落默认，重新启用恢复所选。
+- 详情提示/正文解释器/导出三面同认选择派生单点。
 
-## 声明（manifest.cardLayout，纯数据无脚本）
+## 声明（manifest.cardLayout）
 
 ```json
 {"version":1,"variants":[
@@ -37,10 +39,10 @@
 | density | compact / regular / roomy | regular |
 | tone | neutral / platform / dark | neutral |
 | apply.cardTypes | musicCard / link-card 子集，空=全卡型 | 全 |
-| apply.hosts | 域名族后缀，空=全域名（二期匹配细则） | 全 |
+| apply.hosts | 域名族后缀，空=全域名（匹配细则见域名族册） | 全 |
 
 六变体 = 令牌组合：A top+2.4、B row、C compact、D overlay、E top+1:1、
-F top+16:9。只认宿主令牌枚举，不带裸颜色/字体/尺寸；深浅色五语跟随宿主。
+F top+16:9。
 
 ## v2 增词（2026-12-31，version:2）
 
@@ -67,19 +69,12 @@ badgeStyle compact。source/badgeStyle 同为 hidden
 source tail 件 badgePosition 声明 tail、
 badgeStyle textOnly，与来源位同账不双轨。
 
-## 签名与工具
+## 签名与工具差异
 
-- `cardLayout` 在位时签名载荷在 cfgL 后追加
-  `\ncardL:<sha256(规范 JSON)>`（绑定全量含未知字段；
-  v2 新词自动入绑，签名段式不变）。
-- 作者工具严格校验值域（validate 拒未知令牌/未知
-  字段/超限 variants≤16，version 只认 1|2）；
-  宿主宽容降级：坏声明/未知令牌逐字段回默认骨架，
-  永不拒包不白屏。
-- conformance 向量：`bridge/contract/card-layout-vectors.json`
-  （v2 向量集 21 格：v2 六词全值域+未知降级+
-  v1 兼容+版本门），`conformance.mjs` 宿主宽容
-  参考解析与工具严格面同判，iOS/Web 宿主同向量。
+- 签名段在 cfgL 后追加（段名见公共模板登记表）。
+- version 只认 1|2。
+- 向量覆盖：v2 向量集 21 格（v2 六词全值域+未知
+  降级+v1 兼容+版本门），iOS/Web 宿主同向量。
 
 ## 分期
 
@@ -106,10 +101,7 @@ regular；方图音乐 coverSize l/spacing
 compact、链接 coverSize m/spacing
 regular（两变体均 textOnly+tail）；宽图
 textOnly+tail/coverSize l/spacing roomy。默认
-骨架 A 无件不变。各件新钥重签、私钥丢弃，
-索引 version/sha256/publicKey/updatedAt 同步；
-换钥更新须全量确认、不沿用旧授权静默更新。
-真机安装待宿主 v2 解释器汇合后验。
+骨架 A 无件不变。真机安装待宿主 v2 解释器汇合后验。
 
 2026-12-31 disc 退役：五件升 1.1.1 去 disc
 声明、新钥重签、索引同步（47 件不变，换钥
