@@ -24,7 +24,7 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
-**Major release**: Moment leaps from a standalone notebook to one AI and plugins can call — paired AI reads and writes over an end-to-end encrypted channel, an official plugin store now carrying **61** all-official plugins, note locking on both platforms, home grouped by update time, and in-page find in the editor. The download badge tracks the current package (build 326); Host API phases 2 and 3 are merged on main and shipped with build 276, labeled separately below.
+**More than notes**: Moment can also be called by AI and plugins — paired AI reads and writes over an end-to-end encrypted channel, and the official plugin store carries **61** all-official plugins.
 
 - 🚇 An idea hits you on the subway and you want it down *now*
 - 🎵 You hear a song and want a card to come back to
@@ -77,15 +77,15 @@ Details live in the [user guide](./docs/user/guide.en.md); current behavior is s
 
 - **Connection and grants**: the extensions home shows connection state and permissions on one page (four layers on iOS: view / modify / maintain / UI driving; Web plugins run locally with no pairing and the first three layers); effective permission is always the intersection of a plugin's declarations and your grants, and install, pairing, revocation, config, and confirmation surfaces cannot be driven by UI automation.
 - **61 official store plugins**: auditing and cleanup, templates and summaries, connectors (Telegram, Threads, Weibo, WeChat Official Accounts, RSS, web clipping), plus weather and music share cards — all officially signed; connectors currently prepare content to post or raise the system share sheet rather than posting directly. The offline command queue, background continued processing, and run records each have their place.
-- **Host phases 2/3 (merged on main, ships with 276)**: plugin config is rendered natively by the host and secrets live only in on-device secure storage, with scripts seeing only handles; networking is an independent grant, off by default, with exact declared domains and methods and per-request confirmation; plugin commands in four slots (slash / toolbar / note-menu / home), trigger scheduling, in-app AI (on-device first, independent grant off by default), and the author toolchain. Locked notes are unreadable to plugins by default.
+- **Plugin capabilities**: plugin config is rendered natively by the host and secrets live only in on-device secure storage, with scripts seeing only handles; networking is an independent grant, off by default, with exact declared domains and methods and per-request confirmation; plugin commands in four slots (slash / toolbar / note-menu / home), trigger scheduling, in-app AI (on-device first, independent grant off by default), and the author toolchain. Locked notes are unreadable to plugins by default.
 
 ### 🎨 Tune
 
-Settings is the same on both platforms with no group headings, only card rows with trailing status, laid out in two columns on wide screens.
+Settings is the same on both platforms, laid out in two columns on wide screens.
 
 - **Font and language**: iOS follows the system font size or an in-app override, Web switches between three sizes; interface language in Simplified Chinese, Traditional Chinese, English, Japanese, and Korean, or follow the system.
 - **Backgrounds and avatar**: 8 background colors and per-note background images (iOS), Web theme in three steps while iOS follows the system appearance, Reduce Transparency falls back to solid colors; a customizable dinosaur avatar by default, per-note avatars move with backups.
-- **Weather and guide**: home-screen weather lives in the plugins segment of the extensions page, iOS defaults to WeatherKit with QWeather/Caiyun fallback and shows the active source; the user guide has four groups plus search and FAQs.
+- **Weather and guide**: home-screen weather lives in the plugins segment of the extensions page, multiple weather sources switch automatically and the active source is shown; the user guide has four groups plus search and FAQs.
 - **Diagnostic logs**: one log engine, two entries (the app view in Settings, the extension view in the extensions advanced segment), five filter categories, exports always the full set; library status and rescue actions share the page.
 
 ### Screenshots
