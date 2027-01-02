@@ -33,6 +33,7 @@ proc = open("../../../../scripts/"
 sim = open("../../../../scripts/"
            "revyl-sim-build.sh").read()
 panel = open("../../web/plugin-host/panel.js").read()
+liveops = code("MomentLiveOpsWidget.swift")
 load = code("MomentLibraryLoad.swift")
 lib = open("MomentLibrary.swift").read()
 
@@ -64,7 +65,7 @@ def icon_ok(h, c, w, g, gv):
 
 def bare_ok(h):
     # 页眉图标无圆形包裹（2027-01-02 裁定）；
-    # 唯一 Circle 底衬是＋圆钮（同日裁定
+    # 唯一 Circle 底衬是新建圆钮（同日裁定
     # 重新设计），多一处即图标包裹回潮。
     return h.count("in: Circle()") == 1 \
         and ".foregroundStyle(headerTint)" in h \
@@ -74,7 +75,7 @@ def guide_ok(l):
     return "尚未提供" not in l \
         and "计划中的独立第五层" not in l
 
-def ab_ok(h, c, a, ap, fmt=fmt):
+def ab_ok(h, c, a, ap, lo="", fmt=fmt):
     # A+B（2027-01-02）：天气锚底/计数胶囊
     # 保留 accent 淡染/空态去重图标/分隔线
     # 淡化对齐/型名 muted 提亮/时间线刷新/
@@ -94,7 +95,7 @@ def ab_ok(h, c, a, ap, fmt=fmt):
         and "static func preview" in a \
         and "ToggleTodoWidgetIntent" in h \
         and "Button(intent:" in h \
-        and "WidgetTodoCommand.enqueue" in h \
+        and "WidgetTodoCommand.enqueue" in h + lo \
         and "drainTodoCommands" in c \
         and "drainTodoCommands" in ap \
         and "moment://new-note" in h \
@@ -150,7 +151,7 @@ def c_ok(h, c, a, w, wk, core, ffi, bind):
 def census_ok(h):
     # census+高度账令牌：内距14/16、页眉槽22
     # 字形16>型名13、主文15>细节11、行高
-    # 小44/中30/大54、页眉下距10/8/14、
+    # 小44/中30/大54、页眉下距6/8/14、
     # 温度38/40/58、scale系统族钳1.05、
     # 锁屏圆16/17 矩18/15/11。
     return "family == .systemSmall ? 12 : 16" in h \
@@ -161,8 +162,12 @@ def census_ok(h):
         and "size: 11 * scale" in h \
         and "? 33" in h and ": 30) * scale" in h \
         and ": 54) * scale" in h \
-        and "? 4" in h and "? 6" in h \
-        and ": 10" in h \
+        and "? 6" in h.split(
+            "var headerGap")[1].split(
+            "var headerHeight")[0] \
+        and "? 8 : 14" in h.split(
+            "var headerGap")[1].split(
+            "var headerHeight")[0] \
         and "? 36" in h and "? 40" in h \
         and ": 58) * scale" in h \
         and "? 1.15 : 1.05" in h \
@@ -301,7 +306,7 @@ def small_icon_ok(h):
     # 小档图标减法+上色三层（2027-01-02
     # 评估落码）：小档最近/置顶/待办撤页眉
     # 图标（27pt 给型名/计数），天气图标/
-    # 待办圈/＋钮保留，中大档保留；天气
+    # 待办圈/新建钮保留，中大档保留；天气
     # headerTint 认 mono 回落 primary，
     # 状况色不留彩色例外。高度账不变
     # （页眉高认 frame 20/22 不认图标）。
@@ -321,26 +326,34 @@ def small_icon_ok(h):
         and '"moment://new-note"' in h \
         and 24 + 23.1 + 4 + 33 * 1.05 * 3 <= 158
 
-def plus_circle_ok(h):
-    # ＋圆钮：直径22/24/26认页眉高、自绘
-    # 双圆头条跨度10/11/12条粗1.8/2/2.2
-    # 勿套默认plus、accent淡染圆底整圆热区，
-    # mono经accent回落primary；高度账三档。
+def pencil_circle_ok(h):
+    # 新建圆钮 A 斜铅笔+纸：直径三档同20
+    # 对齐页眉标题/计数胶囊同高、自绘
+    # PencilPaperGlyph 占圆径62%勿套SF
+    # （plus/pencil/square.and.pencil 均禁）、
+    # accent淡染圆底整圆热区，mono经
+    # accent回落primary；页眉高小20/中大22
+    # 下距6/8/14补偿总高账不变三档。
     seg = h.split('"moment://new-note"')[1] \
         .split("accessibilityLabel")[0]
-    return "var plusDiameter" in h \
-        and "? 22" in h and "? 24 : 26" in h \
-        and "plusGlyphSpan" in seg \
-        and "plusBar" in seg \
-        and seg.count("Capsule()") == 2 \
+    return "struct PencilPaperGlyph: Shape" in h \
+        and "var pencilDiameter" in h \
+        and "20 * scale" in h \
+        and "pencilDiameter * 0.62" in h \
+        and "PencilPaperGlyph()" in seg \
+        and "pencilGlyphSize" in seg \
+        and "pencilLine" in seg \
         and 'systemName: "plus"' not in h \
+        and 'systemName: "pencil' not in h \
+        and "square.and.pencil" not in h \
+        and "plusDiameter" not in h \
         and "accent.opacity(0.16)" in seg \
         and "in: Circle())" in seg \
         and "contentShape(Circle())" in seg \
-        and "frame(height: plusDiameter)" in h \
-        and 24 + 22*1.05 + 4 + 33*1.05*3 <= 158 \
-        and 32 + 24*1.05 + 6 + 30*1.05*3 <= 158 \
-        and 32 + 26*1.05 + 10 + 54*1.05*5 <= 354
+        and "frame(height: headerHeight)" in h \
+        and 24 + 20*1.05 + 6 + 33*1.05*3 <= 158 \
+        and 32 + 22*1.05 + 8 + 30*1.05*3 <= 158 \
+        and 32 + 22*1.05 + 14 + 54*1.05*5 <= 354
 
 def cfg_ok(h, t, pr, sm):
     # 四型可配置恢复三面锁（线2）：四配置意图
@@ -377,7 +390,7 @@ checks = {
   "icon": icon_ok(home, chan, wx, grid, gridv),
   "guide": guide_ok(lang),
   "bare": bare_ok(home),
-  "ab": ab_ok(home, chan, attr, app),
+  "ab": ab_ok(home, chan, attr, app, liveops),
   "c": c_ok(home, chan, attr, wx, wk,
             corewx, ffi, bind),
   "census": census_ok(home),
@@ -389,7 +402,7 @@ checks = {
   "wxhead": wx_head_ok(home, layout, panel),
   "guidetodo": guide_todo_ok(chan, lib),
   "smallicon": small_icon_ok(home),
-  "pluscircle": plus_circle_ok(home),
+  "pencilcircle": pencil_circle_ok(home),
   "cfg": cfg_ok(home, tail, proc, sim),
 }
 mutants = [
@@ -467,12 +480,13 @@ mutants = [
   small_icon_ok(home.replace(
       'if spec.tint == "mono" { return .primary }',
       "", 1)),
-  plus_circle_ok(home.replace(
+  pencil_circle_ok(home.replace(
       "contentShape(Circle())", "", 1)),
-  plus_circle_ok(home.replace(
-      "? 24 : 26", "? 20 : 22", 1)),
-  plus_circle_ok(home.replace(
-      "Capsule()", 'Image(systemName: "plus")', 1)),
+  pencil_circle_ok(home.replace(
+      "20 * scale", "26 * scale", 1)),
+  pencil_circle_ok(home.replace(
+      "PencilPaperGlyph()",
+      'Image(systemName: "plus")', 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

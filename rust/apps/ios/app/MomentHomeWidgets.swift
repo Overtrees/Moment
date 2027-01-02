@@ -176,6 +176,46 @@ struct MomentHomeProvider<Intent:
     }
 }
 
+/// 新建圆钮字形 A 斜铅笔+纸（2027-01-02
+/// 用户选定）：自绘 Path 不套 SF——纸轮廓
+/// 左下、斜铅笔右上压纸，笔尖落纸面；
+/// 坐标认单位盒比例，三档同形缩放。
+private struct PencilPaperGlyph: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        func p(_ x: CGFloat, _ y: CGFloat)
+            -> CGPoint {
+            CGPoint(x: rect.minX + x * w,
+                    y: rect.minY + y * h)
+        }
+        var path = Path()
+        // 纸：顶边止于铅笔前、右边止于笔下，
+        // 不与笔身交叉成乱线。
+        path.move(to: p(0.52, 0.28))
+        path.addLine(to: p(0.16, 0.28))
+        path.addQuadCurve(to: p(0.08, 0.36),
+                          control: p(0.08, 0.28))
+        path.addLine(to: p(0.08, 0.84))
+        path.addQuadCurve(to: p(0.16, 0.92),
+                          control: p(0.08, 0.92))
+        path.addLine(to: p(0.60, 0.92))
+        path.addQuadCurve(to: p(0.68, 0.84),
+                          control: p(0.68, 0.92))
+        path.addLine(to: p(0.68, 0.60))
+        // 斜铅笔：笔尖落纸面、笔尾右上，
+        // 尾端一横认橡皮分界。
+        path.move(to: p(0.42, 0.62))
+        path.addLine(to: p(0.63, 0.57))
+        path.addLine(to: p(0.92, 0.28))
+        path.addLine(to: p(0.76, 0.12))
+        path.addLine(to: p(0.47, 0.42))
+        path.closeSubpath()
+        path.move(to: p(0.69, 0.20))
+        path.addLine(to: p(0.84, 0.35))
+        return path
+    }
+}
+
 struct MomentHomeWidgetView: View {
     @Environment(\.widgetFamily) var family
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -397,32 +437,35 @@ struct MomentHomeWidgetView: View {
         family == .systemSmall ? 12 : 16
     }
     private var headerGap: CGFloat {
-        // 页眉下距小4/中6/大10：＋圆钮页眉
-        // 高升 22/24/26 后同账收距，行型
+        // 页眉下距小6/中8/大14：新建圆钮
+        // 直径收至标题同高 20、页眉高认
+        // 图标槽小20/中大22 后下距等量
+        // 补偿，页眉总高账不变，行型
         // 小155.1/中157.7/大352.8 入158/354。
-        family == .systemSmall ? 4
-            : family == .systemMedium ? 6 : 10
+        family == .systemSmall ? 6
+            : family == .systemMedium ? 8 : 14
     }
-    /// ＋圆钮（2027-01-02 用户裁定重新设计）：
-    /// 直径小22/中24/大26 认页眉高；字形
-    /// 自绘双圆头条（勿套默认 plus）：跨度
-    /// 10/11/12、条粗1.8/2/2.2 圆端点，
-    /// 与圆钮同心光学居中；accent 淡染底
-    /// 与计数胶囊同族、mono 认黑白。
-    private var plusDiameter: CGFloat {
-        (family == .systemSmall ? 22
-            : family == .systemMedium ? 24 : 26)
+    private var headerHeight: CGFloat {
+        (family == .systemSmall ? 20 : 22)
             * scale
     }
-    private var plusGlyphSpan: CGFloat {
-        (family == .systemSmall ? 10
-            : family == .systemMedium ? 11 : 12)
-            * scale
+    /// 新建圆钮（2027-01-02 用户选 A 斜
+    /// 铅笔+纸）：直径三档同 20 对齐页眉
+    /// 标题（型名 13pt 行高约15.7、计数
+    /// 胶囊高约19，圆钮与胶囊同高不突兀，
+    /// 标题三档同字号故直径不分档）；字形
+    /// 自绘 PencilPaperGlyph 占圆径约62%
+    /// 同心居中、线宽1.5；accent 淡染底
+    /// 与计数胶囊同族、mono 认黑白，
+    /// 整圆为热区。
+    private var pencilDiameter: CGFloat {
+        20 * scale
     }
-    private var plusBar: CGFloat {
-        (family == .systemSmall ? 1.8
-            : family == .systemMedium ? 2 : 2.2)
-            * scale
+    private var pencilGlyphSize: CGFloat {
+        pencilDiameter * 0.62
+    }
+    private var pencilLine: CGFloat {
+        1.5 * scale
     }
     private func rowHeight(_ shown: Int) -> CGFloat {
         // 高度账：小33×3/中30×3/大54×5，
@@ -497,7 +540,7 @@ struct MomentHomeWidgetView: View {
     /// 约内区宽 20%，型名已表意，宽给型名/
     /// 计数不截断）；天气图标带状况色扫视
     /// 价值高三档保留；中/大档宽裕全保留。
-    /// 待办圈/＋钮功能件不在此列恒保留。
+    /// 待办圈/新建钮功能件不在此列恒保留。
     private var showHeaderIcon: Bool {
         family != .systemSmall
             || content.kind == "weather"
@@ -562,23 +605,21 @@ struct MomentHomeWidgetView: View {
                 }
                 if content.kind == "recent"
                     || content.kind == "pinned" {
-                    // 新建直达：页眉＋圆钮认既有
-                    // new-note 深链，整圆为热区。
+                    // 新建直达：页眉铅笔圆钮认
+                    // 既有 new-note 深链，整圆热区。
                     Link(destination: URL(
                         string: "moment://new-note")!) {
-                        ZStack {
-                            Capsule()
-                                .frame(
-                                    width: plusGlyphSpan,
-                                    height: plusBar)
-                            Capsule()
-                                .frame(
-                                    width: plusBar,
-                                    height: plusGlyphSpan)
-                        }
-                        .foregroundStyle(accent)
-                            .frame(width: plusDiameter,
-                                   height: plusDiameter)
+                        PencilPaperGlyph()
+                            .stroke(style: StrokeStyle(
+                                lineWidth: pencilLine,
+                                lineCap: .round,
+                                lineJoin: .round))
+                            .frame(
+                                width: pencilGlyphSize,
+                                height: pencilGlyphSize)
+                            .foregroundStyle(accent)
+                            .frame(width: pencilDiameter,
+                                   height: pencilDiameter)
                             .background(
                                 accent.opacity(0.16),
                                 in: Circle())
@@ -589,7 +630,7 @@ struct MomentHomeWidgetView: View {
                         content.heading)
                 }
             }
-            .frame(height: plusDiameter)
+            .frame(height: headerHeight)
             .padding(.bottom, headerGap)
             if entry.isWidgetSlot
                 && (entry.widgetLayout == "compact"
