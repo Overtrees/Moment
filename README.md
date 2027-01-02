@@ -91,13 +91,12 @@
 <details>
 <summary>iPhone / Duo / iPad / Web 全套截图</summary>
 
-**iPhone**：[首页](./screenshots/iphone-home.jpg?v=20261220) · [设置页](./screenshots/iphone-settings.jpg?v=20261220) · [手势预览](./screenshots/iphone-gestures.jpg?v=20261220) · [音乐卡](./screenshots/iphone-music.jpg?v=20261220) · [编辑页](./screenshots/iphone-editor-studio.jpg?v=20261220)
-
-**Duo**：[首页](./screenshots/duo-home.jpg?v=20261220) · [设置页](./screenshots/duo-settings.jpg?v=20261220) · [手势预览](./screenshots/duo-gestures.jpg?v=20261220) · [音乐卡](./screenshots/duo-music.jpg?v=20261222) · [编辑页](./screenshots/duo-editor-studio.jpg?v=20261220)
-
-**iPad**：[首页](./screenshots/ipad-home.jpg?v=20261220) · [设置页](./screenshots/ipad-settings.jpg?v=20261220) · [手势预览](./screenshots/ipad-gestures.jpg?v=20261220) · [音乐卡](./screenshots/ipad-music.jpg?v=20261222) · [编辑页](./screenshots/ipad-editor-studio.jpg?v=20261220)
-
-**Web**：[首页](./screenshots/web-home.jpg) · [设置页](./screenshots/web-settings.jpg) · [手势预览](./screenshots/web-gestures.jpg) · [音乐卡](./screenshots/web-music.jpg) · [编辑页](./screenshots/web-editor-studio.jpg)
+| | 首页 | 设置页 | 手势预览 | 音乐卡 | 编辑页 |
+|---|---|---|---|---|---|
+| **iPhone** | <img src="./screenshots/iphone-home.jpg?v=20261220" width="160" alt="iPhone 首页"> | <img src="./screenshots/iphone-settings.jpg?v=20261220" width="160" alt="iPhone 设置页"> | <img src="./screenshots/iphone-gestures.jpg?v=20261220" width="160" alt="iPhone 手势预览"> | <img src="./screenshots/iphone-music.jpg?v=20261220" width="160" alt="iPhone 音乐卡"> | <img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="160" alt="iPhone 编辑页"> |
+| **Duo** | <img src="./screenshots/duo-home.jpg?v=20261220" width="160" alt="Duo 首页"> | <img src="./screenshots/duo-settings.jpg?v=20261220" width="160" alt="Duo 设置页"> | <img src="./screenshots/duo-gestures.jpg?v=20261220" width="160" alt="Duo 手势预览"> | <img src="./screenshots/duo-music.jpg?v=20261222" width="160" alt="Duo 音乐卡"> | <img src="./screenshots/duo-editor-studio.jpg?v=20261220" width="160" alt="Duo 编辑页"> |
+| **iPad** | <img src="./screenshots/ipad-home.jpg?v=20261220" width="160" alt="iPad 首页"> | <img src="./screenshots/ipad-settings.jpg?v=20261220" width="160" alt="iPad 设置页"> | <img src="./screenshots/ipad-gestures.jpg?v=20261220" width="160" alt="iPad 手势预览"> | <img src="./screenshots/ipad-music.jpg?v=20261222" width="160" alt="iPad 音乐卡"> | <img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="160" alt="iPad 编辑页"> |
+| **Web** | <img src="./screenshots/web-home.jpg" width="160" alt="Web 首页"> | <img src="./screenshots/web-settings.jpg" width="160" alt="Web 设置页"> | <img src="./screenshots/web-gestures.jpg" width="160" alt="Web 手势预览"> | <img src="./screenshots/web-music.jpg" width="160" alt="Web 音乐卡"> | <img src="./screenshots/web-editor-studio.jpg" width="160" alt="Web 编辑页"> |
 
 </details>
 
