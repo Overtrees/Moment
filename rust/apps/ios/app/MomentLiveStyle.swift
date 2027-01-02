@@ -296,7 +296,12 @@ enum WidgetContentChannel {
             let queued = Set(
                 WidgetTodoCommand.peek().map {
                     "\($0.0)|\($0.1)" })
-            for memo in visible where !memo.locked {
+            // 种子指南（id=guide）4 条练习待办
+            // 不入待办源（2027-01-02 真机占位）：
+            // 篇内仍可勾选练习，用户自建篇不受
+            // 影响；计数/行/更多同认 items 收敛。
+            for memo in visible
+            where !memo.locked && memo.id != "guide" {
                 for block in memo.blocks {
                     if block.type == "todo"
                         && !block.checked

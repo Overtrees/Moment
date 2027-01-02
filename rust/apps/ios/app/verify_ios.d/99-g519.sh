@@ -29,6 +29,7 @@ wk = code("MomentBridgePluginConfig.swift")
 layout = code("MomentBridgePluginConfigLayout.swift")
 panel = open("../../web/plugin-host/panel.js").read()
 load = code("MomentLibraryLoad.swift")
+lib = open("MomentLibrary.swift").read()
 
 def tokens_ok(h):
     return "family == .systemSmall ? 12 : 16" in h \
@@ -278,6 +279,18 @@ def wx_head_ok(h, lay, pan):
         and "place || lt(" in pan \
         and pan.count("esc(place)") == 0
 
+def guide_todo_ok(c, lb):
+    # 种子指南练习待办不占小组件待办源
+    # （2027-01-02 真机占位）：guide 篇 4 条
+    # - [ ] 练习仍在篇内可勾，待办快照段
+    # 排除 guide 篇；排除只认 todo 段，不波
+    # 及最近/置顶（指南置顶照常显）。
+    seg = c.split('case "todo":')[1] \
+        .split('case "weather":')[0]
+    return lb.count("- [ ] 试一试") == 4 \
+        and 'memo.id != "guide"' in seg \
+        and c.count('memo.id != "guide"') == 1
+
 checks = {
   "tokens": tokens_ok(home),
   "fill": fill_ok(home, chan),
@@ -294,6 +307,7 @@ checks = {
   "tempfont": temp_font_ok(home),
   "sync": sync_ok(chan, attr, load),
   "wxhead": wx_head_ok(home, layout, panel),
+  "guidetodo": guide_todo_ok(chan, lib),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -353,6 +367,8 @@ mutants = [
       "Text(content.heading)", 1), layout, panel),
   wx_head_ok(home, layout, panel.replace(
       "place || lt(", "lt(", 1)),
+  guide_todo_ok(chan.replace(
+      'memo.id != "guide"', "true", 1), lib),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]
