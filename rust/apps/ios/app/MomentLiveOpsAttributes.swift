@@ -54,6 +54,56 @@ enum WidgetSnapshotStore {
         UserDefaults(suiteName: suiteName)?
             .string(forKey: key)
     }
+    static func write(_ key: String,
+                      _ value: String) {
+        UserDefaults(suiteName: suiteName)?
+            .set(value, forKey: key)
+    }
+}
+
+/// 小组件待办勾选指令队列（2027-01-02
+/// A+B）：appex 无库写通道（数据在主 App
+/// 沙盒、appex 三源），交互式勾选只经 App
+/// Group 入队「篇 id|块 id」，主 App 回前台
+/// 认领经既有 persist 落盘；同指令去重，
+/// 认领前快照乐观置勾选态。队列认世代
+/// 顺序、认领即摘除，未认领不丢。
+enum WidgetTodoCommand {
+    static let queueKey = "widget-todo-cmd.v1"
+    static func enqueue(noteId: String,
+                        blockId: String) {
+        guard !noteId.isEmpty,
+              !blockId.isEmpty else { return }
+        let d = UserDefaults(
+            suiteName: WidgetSnapshotStore.suiteName)
+        var q = d?.stringArray(
+            forKey: queueKey) ?? []
+        let cmd = "\(noteId)|\(blockId)"
+        guard !q.contains(cmd) else { return }
+        q.append(cmd)
+        d?.set(q, forKey: queueKey)
+    }
+    static func peek() -> [(String, String)] {
+        let q = UserDefaults(
+            suiteName: WidgetSnapshotStore.suiteName)?
+            .stringArray(forKey: queueKey) ?? []
+        return q.compactMap {
+            let p = $0.split(separator: "|",
+                             maxSplits: 1)
+            return p.count == 2
+                ? (String(p[0]), String(p[1]))
+                : nil
+        }
+    }
+    static func remove(noteId: String,
+                       blockId: String) {
+        let d = UserDefaults(
+            suiteName: WidgetSnapshotStore.suiteName)
+        let q = (d?.stringArray(
+            forKey: queueKey) ?? [])
+            .filter { $0 != "\(noteId)|\(blockId)" }
+        d?.set(q, forKey: queueKey)
+    }
 }
 
 struct LiveStyleSpec: Equatable {
@@ -179,6 +229,46 @@ struct WidgetRow: Codable, Equatable {
     var title = ""
     var detail = ""
     var noteId = ""
+    /// 大档摘要行（2027-01-02 A+B）：主 App
+    /// 认 snippet 单源定格，与标题同文时主
+    /// App 置空不重复；存量快照缺席回空。
+    var excerpt = ""
+    /// 待办块 id（交互式勾选指令认领键）；
+    /// 非待办恒空。
+    var blockId = ""
+    /// 乐观勾选态：appex 勾选后快照置位，
+    /// 主 App 认领落盘后发布面只收未勾选
+    /// 自然退场。
+    var checked = false
+
+    init(title: String = "", detail: String = "",
+         noteId: String = "", excerpt: String = "",
+         blockId: String = "",
+         checked: Bool = false) {
+        self.title = title
+        self.detail = detail
+        self.noteId = noteId
+        self.excerpt = excerpt
+        self.blockId = blockId
+        self.checked = checked
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(
+            keyedBy: CodingKeys.self)
+        title = try c.decodeIfPresent(
+            String.self, forKey: .title) ?? ""
+        detail = try c.decodeIfPresent(
+            String.self, forKey: .detail) ?? ""
+        noteId = try c.decodeIfPresent(
+            String.self, forKey: .noteId) ?? ""
+        excerpt = try c.decodeIfPresent(
+            String.self, forKey: .excerpt) ?? ""
+        blockId = try c.decodeIfPresent(
+            String.self, forKey: .blockId) ?? ""
+        checked = try c.decodeIfPresent(
+            Bool.self, forKey: .checked) ?? false
+    }
 }
 
 struct WidgetContentSnapshot: Codable, Equatable {
@@ -380,6 +470,72 @@ struct WidgetContentSnapshot: Codable, Equatable {
     }
     static let fallback = fallback(
         WidgetSkeleton.defaultContentSource)
+    /// 图库预览示例（2027-01-02 A+B）：
+    /// placeholder/isPreview 只认示例内容，
+    /// 不露真实笔记标题、新用户预览非空态。
+    static func preview(
+        _ kind: String
+    ) -> WidgetContentSnapshot {
+        let zh = Locale.current.identifier
+            .hasPrefix("zh")
+        var s = WidgetContentSnapshot(kind: kind)
+        s.heading = typeName(kind)
+        switch kind {
+        case "weather":
+            s.temp = 21
+            s.city = zh ? "示例城市" : "Sample city"
+            s.condition = zh ? "晴" : "Sunny"
+            s.title = s.city
+            s.countLabel = "21°"
+            s.weatherSymbol = "sun.max.fill"
+            s.updatedLabel = zh
+                ? "更新 09:41" : "Updated 09:41"
+        case "todo":
+            s.countLabel = zh
+                ? "3 项未完成" : "3 open"
+            s.rows = [
+                WidgetRow(
+                    title: zh ? "给阳台的花浇水"
+                        : "Water the plants"),
+                WidgetRow(
+                    title: zh ? "整理本周照片"
+                        : "Sort this week's photos"),
+                WidgetRow(
+                    title: zh ? "回复一封邮件"
+                        : "Reply to an email"),
+            ]
+            s.title = s.rows[0].title
+        default:
+            s.countLabel = zh ? "12 篇" : "12 notes"
+            s.rows = [
+                WidgetRow(
+                    title: zh ? "阳台小花园手记"
+                        : "Balcony garden notes",
+                    detail: zh ? "2小时前" : "2h ago",
+                    excerpt: zh
+                        ? "薄荷又长高了一截，周末换盆"
+                        : "The mint grew again"),
+                WidgetRow(
+                    title: zh ? "周末采购清单"
+                        : "Weekend shopping list",
+                    detail: zh ? "昨天" : "Yesterday",
+                    excerpt: zh
+                        ? "鸡蛋、牛奶、咖啡豆"
+                        : "Eggs, milk, coffee beans"),
+                WidgetRow(
+                    title: zh ? "旅行灵感"
+                        : "Travel ideas",
+                    detail: zh ? "周一" : "Mon",
+                    excerpt: zh
+                        ? "想去海边住一周"
+                        : "A week by the sea"),
+            ]
+            s.title = s.rows[0].title
+            s.lines = s.rows.dropFirst()
+                .map(\.title)
+        }
+        return s
+    }
     var isEmpty: Bool {
         title.isEmpty && lines.isEmpty
             && temp == nil

@@ -226,7 +226,10 @@ enum WidgetContentChannel {
                 }
             s.countLabel = Lang.tf(
                 "bridge.widget_count_notes",
-                ["n": "\(recent.count)"])
+                // 计数位数限制认 ExpandCount
+                // 语言单位单源（123456→12.3万/
+                // 123.5k，恒 1 位小数）。
+                ["n": ExpandCount.format(recent.count)])
             s.emptyAction = Lang.t(
                 "bridge.widget_empty_action_new")
             s.emptyLink = "moment://new-note"
@@ -234,7 +237,9 @@ enum WidgetContentChannel {
                 WidgetRow(title: $0.title,
                     detail: relativeLabel(
                         $0.updatedDate),
-                    noteId: $0.id)
+                    noteId: $0.id,
+                    excerpt: $0.snippet == $0.title
+                        ? "" : $0.snippet)
             }
             if let first = recent.first {
                 s.title = first.title
@@ -260,7 +265,7 @@ enum WidgetContentChannel {
                 }
             s.countLabel = Lang.tf(
                 "bridge.widget_count_notes",
-                ["n": "\(pinned.count)"])
+                ["n": ExpandCount.format(pinned.count)])
             s.emptyAction = Lang.t(
                 "bridge.widget_empty_action_pinned")
             s.emptyLink = "moment://home"
@@ -268,7 +273,9 @@ enum WidgetContentChannel {
                 WidgetRow(title: $0.title,
                     detail: Lang.t(
                         "bridge.widget_pinned_mark"),
-                    noteId: $0.id)
+                    noteId: $0.id,
+                    excerpt: $0.snippet == $0.title
+                        ? "" : $0.snippet)
             }
             if let first = pinned.first {
                 s.title = first.title
@@ -280,24 +287,26 @@ enum WidgetContentChannel {
             s.heading = Lang.t("bridge.widget_todo")
             s.emptyText = Lang.t(
                 "bridge.widget_todo_empty")
-            var items: [(String, String)] = []
+            var items: [(String, String, String)] = []
             for memo in visible where !memo.locked {
                 for block in memo.blocks
                 where block.type == "todo"
                     && !block.checked
                     && !block.text.isEmpty {
-                    items.append((block.text, memo.id))
+                    items.append((block.text, memo.id,
+                        block.id))
                 }
             }
             s.countLabel = Lang.tf(
                 "bridge.widget_todo_open",
-                ["n": "\(items.count)"])
+                ["n": ExpandCount.format(items.count)])
             s.emptyAction = Lang.t(
                 "bridge.widget_empty_action_todo")
             s.emptyLink = "moment://new-note"
             s.rows = items.prefix(6).map {
                 WidgetRow(title: $0.0,
-                    detail: "", noteId: $0.1)
+                    detail: "", noteId: $0.1,
+                    blockId: $0.2)
             }
             if let first = items.first {
                 s.title = first.0
@@ -410,6 +419,65 @@ enum WidgetContentChannel {
                 + " plugIns=[\(listing)]"
                 + " installed=\(n)"
                 + " src=widget-register")
+        }
+    }
+
+    /// 待办勾选指令认领（2027-01-02 A+B）：
+    /// appex 入队、主 App 回前台认领——认
+    /// 篇+块双键、只翻未勾选待办（已勾/已
+    /// 删/锁定/篇不存在即摘除不重试），经
+    /// 既有 persist 落盘+touchMemos 发布面
+    /// 收敛；在席编辑同篇时留队下轮（防与
+    /// 编辑保存双写）。决策行分责认领/留队/
+    /// 摘除。
+    static func drainTodoCommands(
+        library: Library
+    ) {
+        let cmds = WidgetTodoCommand.peek()
+        // 库未加载/加载失败留队不摘除（冷启
+        // 认领竞态防误摘）。
+        guard !cmds.isEmpty, library.didLoad,
+              !library.loadFailed else { return }
+        var applied = 0, dropped = 0, kept = 0
+        for (noteId, blockId) in cmds {
+            if EditorSeatRegistry.shared
+                .currentMemoId == noteId {
+                kept += 1
+                continue
+            }
+            guard let memo = library.memos.first(
+                where: { $0.id == noteId }),
+                memo.deletedAtMs == nil,
+                !memo.locked,
+                let block = memo.blocks.first(
+                    where: { $0.id == blockId }),
+                block.type == "todo",
+                !block.checked
+            else {
+                WidgetTodoCommand.remove(
+                    noteId: noteId, blockId: blockId)
+                dropped += 1
+                continue
+            }
+            block.checked = true
+            var n = block.node
+            var attrs = n["attrs"]
+                as? [String: Any] ?? [:]
+            attrs["checked"] = true
+            n["attrs"] = attrs
+            block.node = n
+            block.nodeVersion += 1
+            library.persist(memo)
+            WidgetTodoCommand.remove(
+                noteId: noteId, blockId: blockId)
+            applied += 1
+        }
+        DiagLog.shared.log(.info,
+            "OPS widget todo drain applied=\(applied)"
+            + " dropped=\(dropped) kept=\(kept)"
+            + " src=widget-todo")
+        if applied > 0 {
+            publish(library: library)
         }
     }
 

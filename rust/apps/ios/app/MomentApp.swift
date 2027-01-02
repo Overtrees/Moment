@@ -594,6 +594,11 @@ struct MomentApp: App {
                 } else if phase == .active {
                     Library.launchResume()
                     library.watchdogSceneResumed()
+                    // 小组件待办勾选指令认领
+                    // （appex 入队、回前台落盘）。
+                    WidgetContentChannel
+                        .drainTodoCommands(
+                            library: library)
                 }
             }
     }

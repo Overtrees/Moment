@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -51,16 +52,36 @@ private func homeEntry(
 struct MomentHomeProvider: TimelineProvider {
     let kind: String
     func placeholder(in context: Context) -> MomentHomeEntry {
-        homeEntry(kind)
+        // 图库占位认示例不露真实标题（A+B）。
+        MomentHomeEntry(date: Date(),
+            spec: liveStyleFromSnapshot(),
+            content: .preview(kind))
     }
     func getSnapshot(in context: Context,
                      completion: @escaping (MomentHomeEntry) -> Void) {
-        completion(homeEntry(kind))
+        completion(context.isPreview
+            ? placeholder(in: context)
+            : homeEntry(kind))
     }
     func getTimeline(in context: Context,
                      completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
-        completion(Timeline(entries: [homeEntry(kind)],
-                            policy: .never))
+        // 时间线刷新（A+B）：天气约 30 分钟、
+        // 其余认整点，相对时间/日期不冻结；
+        // 快照仍主 App 写、此处只读重渲染。
+        let now = Date()
+        let next: Date
+        if kind == "weather" {
+            next = now.addingTimeInterval(30 * 60)
+        } else {
+            next = Calendar.current.nextDate(
+                after: now,
+                matching: DateComponents(minute: 0),
+                matchingPolicy: .nextTime)
+                ?? now.addingTimeInterval(3600)
+        }
+        completion(Timeline(
+            entries: [homeEntry(kind)],
+            policy: .after(next)))
     }
 }
 
@@ -130,9 +151,13 @@ struct MomentHomeWidgetView: View {
            let temp = content.temp {
             return "\(temp)°"
         }
-        let digits = content.countLabel
-            .filter { $0.isNumber }
-        return digits.isEmpty ? "0" : digits
+        // 计数位数限制认发布侧 Clock.count
+        // 紧缩单源（123456→123.5k），此处只
+        // 取首个计数词不另造截断/滤数字。
+        let token = content.countLabel
+            .split(separator: " ").first
+            .map(String.init) ?? ""
+        return token.isEmpty ? "0" : token
     }
     /// 锁屏矩形主/次行：主行认标题或温度
     /// 天气，次行认型名与细节/更新时刻。
@@ -248,12 +273,14 @@ struct MomentHomeWidgetView: View {
             : family == .systemMedium ? 14 : 16
     }
     private var rowHeight: CGFloat {
+        // 大档标题+摘要两行（A+B）行高 58、
+        // 5 行填满；小/中单行现行节奏。
         (family == .systemSmall ? 40
             : family == .systemMedium ? 34
-            : 44) * scale
+            : 58) * scale
     }
     private var rowLimit: Int {
-        family == .systemLarge ? 6
+        family == .systemLarge ? 5
             : family == .systemMedium ? 3 : 2
     }
     private var tempSize: CGFloat {
@@ -294,7 +321,8 @@ struct MomentHomeWidgetView: View {
                     .font(.system(size: 13 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(
+                        LiveOpStyle.muted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if !countPill.isEmpty {
@@ -302,14 +330,36 @@ struct MomentHomeWidgetView: View {
                         .font(.system(
                             size: 11 * scale,
                             weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(accent)
                         .lineLimit(1)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
+                        // 计数胶囊认内容特性保留
+                        // （2027-01-02 用户更正）：
+                        // accent 淡染底+本体字，
+                        // 同族令牌不裸色。
                         .background(
-                            Color.secondary
-                                .opacity(0.12),
+                            accent.opacity(0.16),
                             in: Capsule())
+                }
+                if content.kind == "recent"
+                    || content.kind == "pinned" {
+                    // 新建直达（A+B）：页眉＋钮
+                    // 认既有 new-note 深链漏斗。
+                    Link(destination: URL(
+                        string: "moment://new-note")!) {
+                        Image(systemName: "plus")
+                            .font(.system(
+                                size: 15 * scale,
+                                weight: LiveOpStyle
+                                    .fontWeight(spec)))
+                            .foregroundStyle(accent)
+                            .frame(width: 22 * scale,
+                                   height: 22 * scale)
+                            .widgetAccentable()
+                    }
+                    .accessibilityLabel(
+                        content.heading)
                 }
             }
             .frame(height: 22 * scale)
@@ -353,57 +403,100 @@ struct MomentHomeWidgetView: View {
                 Array(shown.enumerated()),
                 id: \.offset) { idx, row in
                 if idx > 0 {
+                    // 分隔线淡化、四型左缘与标题
+                    // 对齐（待办认圆圈+间距槽）。
                     Divider()
+                        .opacity(0.5)
                         .padding(.leading,
                             content.kind == "todo"
                                 ? 23 * scale : 0)
                 }
-                Link(destination:
-                    URL(string: row.noteId.isEmpty
-                        ? content.deepLink
-                        : "moment://note/\(row.noteId)")
-                    ?? URL(string:
-                        "moment://home")!) {
-                    HStack(spacing: 8) {
-                        if content.kind == "todo" {
-                            Image(systemName:
-                                "circle")
-                                .font(.system(
-                                    size: 15 * scale))
-                                .foregroundStyle(
-                                    accent)
-                                .widgetAccentable()
-                        }
-                        Text(row.title)
-                            .font(.system(
-                                size: 15 * scale,
-                                weight: LiveOpStyle
-                                    .fontWeight(spec)))
-                            .lineLimit(1)
-                        Spacer(minLength: 8)
-                        if !row.detail.isEmpty {
-                            Text(row.detail)
-                                .font(.system(
-                                    size: 11 * scale))
-                                .foregroundStyle(
-                                    .secondary)
-                                .lineLimit(1)
+                HStack(spacing: 8) {
+                    if content.kind == "todo" {
+                        todoToggle(row)
+                    }
+                    Link(destination:
+                        URL(string: row.noteId.isEmpty
+                            ? content.deepLink
+                            : "moment://note/\(row.noteId)")
+                        ?? URL(string:
+                            "moment://home")!) {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading,
+                                   spacing: 2) {
+                                Text(row.title)
+                                    .font(.system(
+                                        size: 15 * scale,
+                                        weight: LiveOpStyle
+                                            .fontWeight(spec)))
+                                    .foregroundStyle(
+                                        row.checked
+                                        ? LiveOpStyle.muted
+                                        : .primary)
+                                    .strikethrough(
+                                        row.checked)
+                                    .lineLimit(1)
+                                if family == .systemLarge,
+                                   !row.excerpt.isEmpty {
+                                    Text(row.excerpt)
+                                        .font(.system(
+                                            size: 11 * scale))
+                                        .foregroundStyle(
+                                            LiveOpStyle.muted)
+                                        .lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 8)
+                            if !row.detail.isEmpty {
+                                Text(row.detail)
+                                    .font(.system(
+                                        size: 11 * scale))
+                                    .foregroundStyle(
+                                        LiveOpStyle.muted)
+                                    .lineLimit(1)
+                            }
                         }
                     }
-                    .frame(height: rowHeight)
                 }
+                .frame(height: rowHeight)
             }
         }
     }
 
-    private var emptyBody: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: LiveOpStyle.glyph(
-                kindSymbol, spec: spec))
-                .font(.system(size: 22 * scale))
-                .foregroundStyle(accent)
+    /// 待办勾选钮（A+B 交互式）：认
+    /// ToggleTodoWidgetIntent 入队+乐观置位；
+    /// 已勾/无块 id 只呈现不重复触发。
+    @ViewBuilder
+    private func todoToggle(
+        _ row: WidgetRow
+    ) -> some View {
+        let glyph = row.checked
+            ? "checkmark.circle.fill" : "circle"
+        if row.checked || row.blockId.isEmpty {
+            Image(systemName: glyph)
+                .font(.system(size: 15 * scale))
+                .foregroundStyle(
+                    row.checked ? accent
+                        : LiveOpStyle.muted)
                 .widgetAccentable()
-                .accessibilityHidden(true)
+        } else {
+            Button(intent: ToggleTodoWidgetIntent(
+                noteId: row.noteId,
+                blockId: row.blockId)) {
+                Image(systemName: glyph)
+                    .font(.system(size: 15 * scale))
+                    .foregroundStyle(accent)
+                    .widgetAccentable()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(row.title)
+        }
+    }
+
+    private var emptyBody: some View {
+        // 空态去与页眉重复大图标（A+B），
+        // 只留文案+动作。
+        VStack(alignment: .leading, spacing: 8) {
             Text(content.emptyText.isEmpty
                  ? content.heading
                  : content.emptyText)
@@ -425,6 +518,8 @@ struct MomentHomeWidgetView: View {
     private func weatherBody(
         _ temp: Int
     ) -> some View {
+        // 更新/来源锚底填满（A+B）：温度块
+        // 节奏拉开，不再下半截空。
         VStack(alignment: .leading, spacing: 6) {
             Text("\(temp)°")
                 .font(.system(size: tempSize,
@@ -438,6 +533,7 @@ struct MomentHomeWidgetView: View {
                     weight: LiveOpStyle
                         .fontWeight(spec)))
                 .lineLimit(1)
+            Spacer(minLength: 12)
             if !content.updatedLabel.isEmpty
                 || !content.sourceLabel.isEmpty {
                 HStack(spacing: 6) {
@@ -516,5 +612,64 @@ struct MomentWeatherWidget: Widget {
     var body: some WidgetConfiguration {
         kindWidget("weather",
             id: "MomentWeatherWidget")
+    }
+}
+
+/// 待办交互式勾选（2027-01-02 A+B）：
+/// appex 无库写通道，perform 只入 App
+/// Group 指令队列+快照乐观置勾选态+
+/// 时间线重载；主 App 回前台认领经既有
+/// persist 落盘（WidgetContentChannel.
+/// drainTodoCommands），数据一致认认领账。
+struct ToggleTodoWidgetIntent: AppIntent {
+    static var title: LocalizedStringResource =
+        "完成待办"
+    static var openAppWhenRun = false
+
+    @Parameter(title: "笔记")
+    var noteId: String
+    @Parameter(title: "待办块")
+    var blockId: String
+
+    init() {
+        noteId = ""
+        blockId = ""
+    }
+    init(noteId: String, blockId: String) {
+        self.noteId = noteId
+        self.blockId = blockId
+    }
+
+    func perform() async throws
+        -> some IntentResult {
+        WidgetTodoCommand.enqueue(
+            noteId: noteId, blockId: blockId)
+        // 乐观置位：快照行置勾选、计数纯
+        // 整数档递减（紧缩档认主 App 发布
+        // 面校正，不在 appex 另造格式化）。
+        let key = WidgetContentSnapshot
+            .snapshotKey("todo")
+        if let raw = WidgetSnapshotStore.read(key) {
+            var snap = WidgetContentSnapshot
+                .decode(raw, kind: "todo")
+            if let i = snap.rows.firstIndex(
+                where: { $0.blockId == blockId
+                    && !$0.checked }) {
+                snap.rows[i].checked = true
+                let parts = snap.countLabel
+                    .split(separator: " ",
+                           maxSplits: 1)
+                if let head = parts.first,
+                   let n = Int(head), n > 0 {
+                    snap.countLabel = "\(n - 1)"
+                        + (parts.count > 1
+                            ? " \(parts[1])" : "")
+                }
+                WidgetSnapshotStore.write(
+                    key, snap.encoded)
+            }
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
     }
 }
