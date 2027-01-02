@@ -148,7 +148,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>com.canopies.moment</string><key>CFBundleURLSchemes</key><array><string>moment</string></array></dict></array>
   <key>NSUserActivityTypes</key><array><string>com.apple.corespotlightitem</string><string>com.canopies.moment.viewNote</string></array>
   <key>INIntentsSupported</key><array><string>INCreateNoteIntent</string></array>
-  <key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>Moment</string><key>INAlternativeAppNamePronunciationHint</key><string>Moment</string></dict><dict><key>INAlternativeAppName</key><string>此刻</string><key>INAlternativeAppNamePronunciationHint</key><string>此 刻</string></dict></array>
+  <key>INAlternativeAppNames</key><array><dict><key>INAlternativeAppName</key><string>Moment</string><key>INAlternativeAppNamePronunciationHint</key><string>Moment</string><key>INPreferredForAppShortcuts</key><true/></dict><dict><key>INAlternativeAppName</key><string>此刻</string><key>INAlternativeAppNamePronunciationHint</key><string>此 刻</string></dict></array>
   <key>NSCalendarsUsageDescription</key><string>用于访问你的日历</string>
   <key>NSCalendarsFullAccessUsageDescription</key><string>用于访问你的日历</string>
   <key>NSRemindersUsageDescription</key><string>用于访问你的提醒事项</string>

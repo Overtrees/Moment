@@ -40,6 +40,17 @@ def parse_identity():
     alt = re.findall(
         r"<key>INAlternativeAppName</key>"
         r"<string>([^<]+)</string>", text)
+    # INPreferredForAppShortcuts 标记入身份账：
+    # 2027-01-02 真机判别「打开此刻新建笔记」中、
+    # Moment 名不中，同义词未展开；preferred 标记
+    # 变化即 SSU 资产过期须重收割。
+    pref = re.findall(
+        r"<key>INAlternativeAppName</key>"
+        r"<string>([^<]+)</string>"
+        r"(?:(?!</dict>).)*"
+        r"<key>INPreferredForAppShortcuts</key>"
+        r"<true/>", text, re.S)
+    alt += [f"preferred={n}" for n in pref]
     if not alt:
         raise ValueError(
             "INAlternativeAppName not found in 10-tail.sh")

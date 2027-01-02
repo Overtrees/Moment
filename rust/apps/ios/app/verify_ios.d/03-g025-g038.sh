@@ -2096,6 +2096,7 @@ fi
 # 对照（改一短语值指纹必变）。
 if census @f "$SH" 'INAlternativeAppNames' P \
    'INAlternativeAppNamePronunciationHint' P \
+   'INPreferredForAppShortcuts' P \
    'ssu_fingerprint.py' P \
    @f ../../../../scripts/revyl-sim-build.sh \
    'appintentsnltrainingprocessor' P \
