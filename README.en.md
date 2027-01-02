@@ -19,17 +19,13 @@
 ## What Moment is
 
 Sometimes you just want to jot down one sentence, save a picture, or keep a link.
+On the subway an idea hits and you want it down *now*; a song you just heard deserves a card to come back to; meeting points and fragments of inspiration shouldn't mean switching apps; everyday scraps, captured and laid out nicely.
 You don't want to pick a folder first, fight a wall of buttons, or create an account just to take a note.
 **Moment** is built for exactly that: a native iPhone / iPad app (iOS 17+) plus a Web version.
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
 **More than notes**: Moment can also be called by AI and plugins — paired AI reads and writes over an end-to-end encrypted channel, and the official plugin store carries **61** all-official plugins.
-
-- **On the subway**: an idea hits and you want it down *now*
-- **A song you just heard**: keep a card to come back to
-- **Meetings and todos**: points and fragments of inspiration, without switching apps
-- **Everyday scraps**: captured, and laid out nicely
 
 <p align="center">
   <img src="./screenshots/iphone-home.jpg?v=20261220" width="240" alt="iPhone Home">
