@@ -6,8 +6,9 @@ import SwiftUI
 /// 详情族开关令牌单源：与插件列表启用开关
 /// 同认系统 small 档+固有宽不拉伸；启用/
 /// 配置/高级卡命令/AI/触发同认，用户真机
-/// 判正常不缩放（2027-01-01 20:29 裁定：
-/// 就联网卡两开关有问题）。
+/// 判正常不缩放；联网两开关同认此令牌
+/// （2027-01-02 裁定删缩放特殊机制：
+/// scaleEffect 使轨道右溢出被行右缘裁平）。
 extension View {
     func momentSwitch() -> some View {
         labelsHidden()
@@ -15,22 +16,6 @@ extension View {
             .fixedSize(horizontal: true,
                        vertical: false)
             .tint(T.switchOn)
-    }
-    /// 联网卡两开关专用缩放：controlSize 对
-    /// Toggle 不生效（314/315 实证）；316 中心
-    /// 锚+居中定宽仍贴边（布局宽>轨道宽，右缘
-    /// 被推出框外）。根治认右缘单源：固有宽+
-    /// 缩放锚右缘+定宽框右对齐，高保 28（锁504）。
-    func momentNetSwitch() -> some View {
-        labelsHidden()
-            .fixedSize(horizontal: true,
-                       vertical: false)
-            .tint(T.switchOn)
-            .scaleEffect(T.switchScale,
-                         anchor: .trailing)
-            .frame(width: T.switchWidth,
-                   height: T.switchHeight,
-                   alignment: .trailing)
     }
 }
 
@@ -585,6 +570,8 @@ extension BridgePluginSectionView {
                             detailAdvancedSection(
                                 pair.element.key, item)
                                 .padding(.top, 8)
+                                .padding(.trailing,
+                                         T.switchTrackOverflow)
                         } label: {
                             detailAdvancedLabel(
                                 pair.element)
@@ -595,6 +582,8 @@ extension BridgePluginSectionView {
                         detailAdvancedSection(
                             pair.element.key, item)
                             .padding(.top, 8)
+                            .padding(.trailing,
+                                     T.switchTrackOverflow)
                     }
                 }
             }
