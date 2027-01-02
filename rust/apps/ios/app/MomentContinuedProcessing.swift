@@ -138,6 +138,25 @@ struct ContinuedSnapshot: Identifiable {
     let success: Bool
 }
 
+/// 呈现面分档单源（2027-01-02 用户裁定混合
+/// 分档）：短任务（桥单工具调用，预计 ≤30s）
+/// 只起自有 Activity+beginBackgroundTask 宽
+/// 限，岛/锁屏认自有样式；长任务（插件运行/
+/// 桥长操作/备份导入导出）认 BG 系统面保切
+/// 后台分钟级续跑、不起自有卡。发起时按 kind
+/// 定面不中途切换（切换即双卡/闪断）；同一任
+/// 务恒单面。判据认发起时已知量不认运行时长。
+enum LiveFace: Equatable {
+    case own, bg
+    static func of(kind: LiveOpKind) -> LiveFace {
+        switch kind {
+        case .bridge, .scenario: return .own
+        case .plugin, .bridgeOp, .export, .restore:
+            return .bg
+        }
+    }
+}
+
 final class MomentContinuedProcessing:
     ObservableObject {
     @Published private(set) var revision = 0
@@ -254,17 +273,16 @@ final class MomentContinuedProcessing:
                 "CONTINUED skip reason=live-off "
                 + "src=continued")
         }
-        // 单面呈现（2027-01-02 真机双卡根治）：
-        // BGContinuedProcessingTask 提交即由系统
-        // 自起一张 Live Activity，公开 API 无抑
-        // 制口；再起自有 Activity 即锁屏双卡同
-        // 显（天气插件运行两张实证）、岛面仲裁
-        // 亦只认一张。持续任务呈现单认 BG 系统
-        // 面（标题/副题/Progress/取消），不再起
-        // 自有实况；自有实况只承无 BG 登记的任
-        // 务（备份/UITest）。icon/tint 声明保留
-        // 账面、系统面不消费，不假装适配。
+        // 混合分档（2027-01-02 用户裁定）：begin
+        // 只承长任务 BG 面——提交即系统自起一张
+        // Live Activity 且无抑制口，再起自有即
+        // 双卡（天气插件两张实证），故不起自有；
+        // 短任务不经此路（LiveOps 自有面+宽限）。
+        // icon/tint 声明保留账面、系统面不消费。
         _ = (icon, tint)
+        DiagLog.shared.log(.info,
+            "CONTINUED face=bg kind=\(kind.rawValue) "
+            + "src=continued")
         return id
     }
 
@@ -676,14 +694,15 @@ final class MomentContinuedProcessing:
     func noteBridgeTask(title: String, detail: String,
                         done: Int, total: Int,
                         finished: Bool,
-                        success: Bool = true) {
+                        success: Bool = true,
+                        face: LiveFace = .bg) {
         // 调用触发登记单点：实际工作开始才登记
         // 会话挂岛面（前台门在 begin 内，后台到
         // 达无会话恒空转降级宽限/队列）；完成排
         // 尾驻清退，新工作取消清退复用会话。
         if finished {
-            scheduleBridgeIdleEnd()
-        } else {
+            if face == .bg { scheduleBridgeIdleEnd() }
+        } else if face == .bg {
             bridgeIdleEnd?.cancel()
             bridgeIdleEnd = nil
             beginBridgeSession(
@@ -709,8 +728,10 @@ final class MomentContinuedProcessing:
         // 真实计数——不写即副题恒「桥连接」同
         // 词、分数恒≈0，compact 右侧全黑读作
         // 没样式。
-        let standby = bridgeSessionId
-            .flatMap { sessions[$0] }
+        // own 面只记快照行：不登记 BG 会话、不写
+        // 系统面（自有卡由 LiveOps 驱动），单面。
+        let standby = face == .bg ? bridgeSessionId
+            .flatMap { sessions[$0] } : nil
         let writer = standby?.updateTitle
         let prog = standby?.progressObj
         lock.unlock()

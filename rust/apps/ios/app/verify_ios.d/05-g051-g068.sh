@@ -1252,7 +1252,7 @@ fi
 if census @f MomentLiveOpsAttributes.swift 'var icon: String = ""' P 'var tint: String = ""' P \
    @f MomentLiveOps.swift 'iconFlip' P 'icon: s.icon, tint: s.tint' P \
    @f MomentBridgePluginHost.swift 'let liveIcon' P 'icon: liveIcon, tint: liveTint' P \
-   @f MomentContinuedProcessing.swift 'face=bg' =0 \
+   @f MomentContinuedProcessing.swift 'face=bg kind=' P \
    @f "$LIVEWIDGET" 's.icon.isEmpty ? a.opIcon : s.icon' P 'icon: icon,' P; then
   ok "LV62-6 运行插件图标动态帧适配（切换即换、缺省回落 kind）"
 else
@@ -1263,7 +1263,7 @@ fi
 # 工具族 icon/tint 单点派生、BG 先登记自有后起、start/refresh 同传帧；
 # 终态成败账单源，待命收口/清退副题同认不翻成功。负对照：任一缺失即红。
 if census @f MomentLiveOps.swift 'static func toolStyle(' P \
-   'face=bg' P 'noted = true' P \
+   'face=' P 'noted = true' P \
    @f MomentContinuedProcessing.swift 'bridgeLastSuccess' P \
    'coreOk && bridgeLastSuccess' P \
    'lastSuccess' P; then
@@ -1297,9 +1297,34 @@ if census @+ =0 'bridgeLiveDetail' @f "$LIBALL" @. \
    'prog?.completedUnitCount = Int64(progTotal)' P \
    'task.progress.completedUnitCount' P \
    'liveId == nil' =0 'liveId != nil' =0; then
-  ok "LV62-8 锁屏去哈希+失败标题归因+单面BG/Progress恒写/成功填满"
+  ok "LV62-8 锁屏去哈希+失败标题归因+长面BG/Progress恒写/成功填满"
 else
   bad "LV62-8 锁屏/紧凑四点接线缺失或回退"
+fi
+
+# LV62-9 混合分档（2027-01-02 用户裁定）：LiveFace 单源
+# 按 kind 定面（bridge/scenario=own，plugin/bridgeOp/
+# export/restore=bg）；桥突发首拍按长操作集定面不中途
+# 切换，own 起自有卡+宽限、bg 不起自有；noteBridgeTask
+# own 只记快照不登记 BG 会话；长操作 begin 认自有面在
+# 位守卫防双卡；备份三处认 Continued begin 零自有 start。
+# 负对照：任一分流点回退（短任务登记 BG/长任务起自有/
+# 备份回自有）即红。
+if census @f MomentContinuedProcessing.swift 'enum LiveFace' P \
+   'case .bridge, .scenario: return .own' P \
+   'case .plugin, .bridgeOp, .export, .restore:' P \
+   'face: LiveFace = .bg' P 'face == .bg' P \
+   'MomentLiveOps.shared.start' =0 \
+   @f MomentLiveOps.swift 'bridgeFace' P \
+   'BridgeDispatcher.liveLongOpTools' P \
+   'face: bridgeFace' P 'beginBackgroundTask' P \
+   @f MomentBridgeTools.swift 'bridgeLiveActive' P \
+   @f MomentLibraryBackup.swift \
+   'MomentContinuedProcessing.shared.begin' =3 \
+   'MomentLiveOps.shared.start' =0; then
+  ok "LV62-9 混合分档短自有长BG/首拍定面/单面"
+else
+  bad "LV62-9 混合分档分流缺失或回退"
 fi
 
 echo "[63] 全面审计批 4 编辑器遗留（fix_audit_batch4_editor.md：B-04/SL-16 校验/B-01/F-13/B-06/M-10/M-09/F-16/B-03）"

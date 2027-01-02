@@ -486,10 +486,13 @@ final class BridgeDispatcher {
         // 交第二段执行开始时起实况（dryRun 与幂等回
         // 放命中都在上方已返回、不会误起），done
         // 收口见上方。
-        if Self.liveLongOpTools.contains(name) {
-            // 持续处理+实况：前台发起登记续跑，
-            // 取消只断续跑面（同步在飞调用不可
-            // 强杀，诚实边界见 Continued 文件头）。
+        if Self.liveLongOpTools.contains(name)
+            && !MomentLiveOps.shared.bridgeLiveActive {
+            // 混合分档长面：BG 系统面保续跑、不起
+            // 自有卡；同突发自有面已在位（短任务
+            // 先行定面）则不另起 BG 防双卡，面不
+            // 中途切换。取消只断续跑面（同步在飞
+            // 调用不可强杀，见 Continued 文件头）。
             liveOpId = MomentContinuedProcessing
                 .shared.begin(
                     kind: .bridgeOp,

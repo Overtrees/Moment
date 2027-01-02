@@ -13,13 +13,15 @@ extension Library {
         // 实况挂点（权限批 §5.3）：整库导出起实况，
         // 函数出口统一收口（下方 defer 覆盖全部
         // return 路径，含库未打开的失败路）。
-        let liveId = MomentLiveOps.shared.start(
+        // 混合分档长面：备份认 BG 系统面保续跑。
+        let liveId = MomentContinuedProcessing.shared.begin(
             kind: .export, title: Lang.t("liveops.export"),
-            step: Lang.t("liveops.running"), total: nil)
+            subtitle: Lang.t("liveops.running"),
+            total: 100, onCancel: {})
         defer {
-            MomentLiveOps.shared.end(
+            MomentContinuedProcessing.shared.finish(
                 id: liveId,
-                result: lastExportError == nil ? .ok : .failed,
+                success: lastExportError == nil,
                 step: lastExportError == nil
                     ? Lang.t("liveops.done")
                     : Lang.t("liveops.failed"))
@@ -251,14 +253,15 @@ extension Library {
         if writeBlocked("import") { return .failure }
         // 实况挂点（权限批 §5.3）：整库替换（恢复
         // 类）起实况，成功/失败出口收口。
-        let liveId = MomentLiveOps.shared.start(
+        // 混合分档长面：导入认 BG 系统面保续跑。
+        let liveId = MomentContinuedProcessing.shared.begin(
             kind: .restore, title: Lang.t("liveops.import"),
-            step: Lang.t("liveops.running"), total: nil)
+            subtitle: Lang.t("liveops.running"),
+            total: 100, onCancel: {})
         var importOk = false
         defer {
-            MomentLiveOps.shared.end(
-                id: liveId,
-                result: importOk ? .ok : .failed,
+            MomentContinuedProcessing.shared.finish(
+                id: liveId, success: importOk,
                 step: importOk
                     ? Lang.t("liveops.done")
                     : Lang.t("liveops.failed"))
@@ -419,14 +422,15 @@ extension Library {
     func commitStagedMerge() -> MergeOutcome {
         defer { discardStagedImport() }
         if writeBlocked("import") { return .failure }
-        let liveId = MomentLiveOps.shared.start(
+        // 混合分档长面：导入认 BG 系统面保续跑。
+        let liveId = MomentContinuedProcessing.shared.begin(
             kind: .restore, title: Lang.t("liveops.import"),
-            step: Lang.t("liveops.running"), total: nil)
+            subtitle: Lang.t("liveops.running"),
+            total: 100, onCancel: {})
         var mergeOk = false
         defer {
-            MomentLiveOps.shared.end(
-                id: liveId,
-                result: mergeOk ? .ok : .failed,
+            MomentContinuedProcessing.shared.finish(
+                id: liveId, success: mergeOk,
                 step: mergeOk
                     ? Lang.t("liveops.done")
                     : Lang.t("liveops.failed"))

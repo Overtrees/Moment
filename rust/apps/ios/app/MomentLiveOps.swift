@@ -491,6 +491,8 @@ final class MomentLiveOps {
 
     private var bridgeScheduler = BridgeLiveScheduler()
     private var bridgeLiveId: String?
+    /// 本突发呈现面（首拍定格不中途切换）。
+    private var bridgeFace: LiveFace = .own
     private var bridgeIdleTimer: Timer?
     /// 在位心跳：长调用（>staleDate 10min）期
     /// 间步进刷新 staleDate，岛面不降透明冒充
@@ -562,32 +564,49 @@ final class MomentLiveOps {
         let title = Self.toolTitle(label)
         bridgeLiveTitle = title
         let style = Self.toolStyle(label)
+        // 混合分档（2027-01-02 用户裁定）：面在
+        // 突发首拍按 label 定格——长操作集认 BG
+        // 系统面保续跑（noteBridgeTask 驱动），
+        // 其余单工具短任务只起自有 Activity 认
+        // 自有样式+后台宽限（appDidEnterBack-
+        // ground beginBackgroundTask）；不中途
+        // 切换，突发内后续调用同面。
         var noted = false
         switch bridgeScheduler.workBegan(label: label) {
         case .start:
             stopBridgeIdleTimer()
             bridgeLiveStep = label
-            // 单面呈现（2027-01-02 真机双卡根
-            // 治）：桥工作呈现单认 BG 待命会话
-            // 系统面（noteBridgeTask 驱动标题/
-            // 副题/计数），不再另起自有桥
-            // Activity——两张独立活动锁屏双卡、
-            // 岛面仲裁只认一张，写者门控治不了
-            // 双卡本体。调度计数/静默窗不变。
+            bridgeFace = BridgeDispatcher.liveLongOpTools
+                .contains(label) ? .bg : .own
+            if bridgeFace == .own {
+                bridgeLiveId = start(
+                    kind: .bridge, title: title,
+                    step: label,
+                    total: bridgeScheduler.begun,
+                    icon: style.icon, tint: style.tint)
+                startBridgeHeartbeat()
+            }
             MomentContinuedProcessing.shared
                 .noteBridgeTask(
                     title: title, detail: label,
                     done: bridgeScheduler.completed,
                     total: bridgeScheduler.begun,
-                    finished: false)
+                    finished: false, face: bridgeFace)
             noted = true
             DiagLog.shared.log(.info,
                 "BRIDGE live start tool=\(label) "
-                + "icon=\(style.icon) face=bg")
+                + "icon=\(style.icon) "
+                + "face=\(bridgeFace == .bg ? "bg" : "own")")
             DiagLog.shared.flushNow()
         case .refresh:
             bridgeLiveStep = label
-            _ = style
+            if bridgeFace == .own {
+                update(id: bridgeLiveId, step: label,
+                       done: bridgeScheduler.completed,
+                       total: bridgeScheduler.begun,
+                       icon: style.icon,
+                       tint: style.tint, title: title)
+            }
         case .none, .end:
             break
         }
@@ -597,7 +616,7 @@ final class MomentLiveOps {
                     title: title, detail: label,
                     done: bridgeScheduler.completed,
                     total: bridgeScheduler.begun,
-                    finished: false)
+                    finished: false, face: bridgeFace)
         }
     }
 
@@ -662,7 +681,8 @@ final class MomentLiveOps {
                 finished: bridgeScheduler
                     .inFlight == 0
                     && bridgeScheduler.completed > 0,
-                success: !bridgeScheduler.isFailed)
+                success: !bridgeScheduler.isFailed,
+                face: bridgeFace)
         // 静默窗巡检不认活动在位：start 失败时
         // 计数仍须到期清零、快照行清退。
         if bridgeScheduler.inFlight == 0,
