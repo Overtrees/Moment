@@ -196,19 +196,11 @@ extension EditorView {
     /// ——scrollContent 顶 margin 是布局
     /// 推挤量，键盘起 0→108 把短内容整
     /// 体下推、offset 钳制补偿不足即跳
-    /// 位，落下回位。带顶语义改认预言公
-    /// 式内账 revealBandTopInset（见
-    /// performRevealCaret），揭示落点等
-    /// 价、布局零推挤。底 margin 不推顶
+    /// 位，落下回位。揭示裁决只认带底一
+    /// 式（见 performRevealCaret），布局
+    /// 零推挤。底 margin 不推顶
     /// 内容、保留声明账。
     var revealMarginTop: CGFloat { 0 }
-    /// 揭示带顶 inset 内账：旧 adj.top
-    /// （安全区顶+顶差额）等价式，预言顶
-    /// 钳认此值不认 adj.top。
-    var revealBandTopInset: CGFloat {
-        max(duoChrome.insets.top,
-            editorTopPadNow + 8)
-    }
     var revealMarginBottom: CGFloat {
         guard ui.kbVisible else { return 0 }
         let capsuleBand = mdBarPresented
@@ -238,13 +230,11 @@ extension EditorView {
     /// contentMargins 声明账、adjusted 只
     /// 读回账，再认光标 target=光标行向
     /// 下扩 revealBelowLines 行（组字恒
-    /// 1、点击手机 1/大屏 2），最小滚动
-    /// 预言落点直写一次落位。手动守卫两
-    /// 路同界（根治④）：键
-    /// 盘在位时手动滚开、其后无真光标动
-    /// 作（caretEventAt 未更新），
-    /// caret/kb/settle 任一路均
-    /// 不抢回；真打字/点按盖戳后恢复。
+    /// 1、点击手机 1/大屏 2），带内不
+    /// 推、越界底对齐推至留一行，预言落
+    /// 点直写一次落位。手动守卫只挡
+    /// keyboard 路：键盘帧变不抢回手动滚
+    /// 开位，caret 点按/打字恒揭示。
     func performRevealCaret(
         surface: String,
         scope: Range<Int>?,
@@ -282,7 +272,12 @@ extension EditorView {
         if let scope, !scope.contains(idx) {
             return
         }
-        if ui.kbVisibleAtUserScrollByKey[surface]
+        // 手动守卫只挡 keyboard 路：键盘帧
+        // 变不抢回手动滚开位；caret 路是真
+        // 点按/打字，恒揭示（用户判据点击
+        // 后光标行始终可视）。
+        if reason == .keyboard,
+           ui.kbVisibleAtUserScrollByKey[surface]
                == true,
            (ui.userScrollAtByKey[surface] ?? 0)
                > editor.caretEventAt,
@@ -298,6 +293,44 @@ extension EditorView {
                 + "src=editor-caret")
             return
         }
+        // 落账门（上推/回拉同门整替）：键盘
+        // 在位但避让 adj.bottom 未含键盘账
+        // 时整拍 defer——旧形上推无门、回拉
+        // 有门，caret 拍按旧 adj 先推一
+        // 段、inset 落账锚定再推一段即两段
+        // 推拉本体（318 文末新行先下推再上
+        // 推同源）。defer 到 kb 拍以落账终
+        // 几何一次裁决落位；有界重试，超限
+        // 认现账裁决防揭示饿死。
+        if ui.kbVisible,
+           adj.bottom < max(0, ui.kbHeight
+               - Self.windowSafeBottom - 4) {
+            let deferCount =
+                (ui.revealDeferByKey[surface] ?? 0) + 1
+            if deferCount <= 8 {
+                ui.revealDeferByKey[surface] =
+                    deferCount
+                DiagLog.shared.logOnce(
+                    "caret-reveal-defer-\(surface)"
+                        + "-\(Int(adj.bottom))",
+                    .info,
+                    "EDIT caret reveal defer "
+                    + "surface=\(surface) "
+                    + "adjBottom=\(Int(adj.bottom)) "
+                    + "kbH=\(Int(ui.kbHeight)) "
+                    + "n=\(deferCount) "
+                    + "src=editor-caret")
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.05
+                ) { [self] in
+                    revealCaret(surface: surface,
+                                scope: scope,
+                                reason: reason)
+                }
+                return
+            }
+        }
+        ui.revealDeferByKey[surface] = nil
         guard let tv = editor.tvForBlock(bid),
               tv.window != nil,
               let pos = tv.markedTextRange?.end
@@ -418,73 +451,33 @@ extension EditorView {
         // （18:26 targetH 87→254、offset
         // 9596↔9704）；marked 首行推出顶为
         // 已裁定接受格。文末下方无行时扩幅
-        // 钳内容界，不扩出 contentSize 触发
-        // 超界滚动尝试（文末点按卡死面）。
+        // 不钳内容界：target 扩一行认底
+        // margin 承接留白，落点钳合法域
+        // （maxOffset）保幂等不超界震荡。
         var target = tv.convert(rect, to: sv)
         let composing = tv.markedTextRange != nil
         let large = duoChrome.twoPaneForm
             == .duoPad
-        var belowNeed = min(
+        let belowNeed = min(
             lineH * Self.revealBelowLines(
                 composing: composing,
                 large: large),
             max(0, visH - lineH))
-        if sv.contentSize.height > 0 {
-            belowNeed = min(belowNeed, max(
-                0, sv.contentSize.height
-                    - target.maxY))
-        }
         target.size.height = min(
             visH, target.height + belowNeed)
         target.size.width = max(target.width, 1)
-        // 312 防御钳：target 全域钳内容界
-        // （targetY≤contentH、底不越界），
-        // 任一上游矩形虚高不再顶格 offset；
-        // 钳制发生记决策行分责（见下
+        // 312 防御钳：target 顶钳内容界
+        // （targetY≤contentH），任一上游矩
+        // 形虚高不再顶格 offset；高不钳内
+        // 容界（文末扩一行靠底 margin 承
+        // 接）。钳制发生记决策行分责（见下
         // targetClamp），正常路径恒 0。
         var targetClamp = 0
-        if sv.contentSize.height > 0 {
-            let cy = min(target.minY,
-                         sv.contentSize.height)
-            let ch = min(target.height, max(
-                0, sv.contentSize.height - cy))
-            if cy != target.minY
-                || ch != target.height {
-                targetClamp = 1
-            }
-            target.origin.y = cy
-            target.size.height = ch
+        if sv.contentSize.height > 0,
+           target.minY > sv.contentSize.height {
+            targetClamp = 1
+            target.origin.y = sv.contentSize.height
         }
-        // 文末光标判别（316 真机录屏+21:40
-        // 账 caretBottom399..423 kbTop478
-        // gap55..79）：需量=below1行+胶囊
-        // 带约66，过推余量源于单向最小滚
-        // 动只推不回拉——键盘升起/内容落
-        // 定锚定把 offset 推过预言后，
-        // target 已在带内、predicted 认现
-        // 位，settle 拍再把过推位登记为预
-        // 言棘轮锁死，文末下方留白恒多于
-        // 1 行+胶囊。回拉只认文末光标
-        // （末块且光标在宿主文末）：文内
-        // 点按带内行不回拉、不 yank 到带
-        // 底，手动滚开守卫在前同界。
-        // 317 文末空白点按新建行：新空段光
-        // 标在宿主文末但会话块/段账落定拍
-        // pos 可差分隔符位、target 近内容
-        // 底同认文末（留白三行过推未回拉）。
-        let docEndCaret =
-            idx == editor.blocks.count - 1
-            && (tv.offset(
-                from: tv.beginningOfDocument,
-                to: pos)
-                >= tv.textStorage.length - 1
-                || (sv.contentSize.height > 0
-                    && target.maxY
-                        >= sv.contentSize.height
-                            - lineH * 3))
-        let overShoot = sv.contentOffset.y
-            + sv.bounds.height - adj.bottom
-            - target.maxY
         let caretWin = tv.convert(rect, to: nil)
         // offset 外部写者分责（L1 决策行）：
         // 上拍落点预言与本拍实测偏离 >4、
@@ -565,59 +558,29 @@ extension EditorView {
             + " below=\(Int(belowNeed))"
             + " lineH=\(Int(lineH))"
             + " comp=\(composing ? 1 : 0)"
-            + " large=\(large ? 1 : 0)"
-            + " over=\(Int(overShoot))"
-            + " docEnd=\(docEndCaret ? 1 : 0)")
-        // 系统落点预言（最小滚动语义复算，
-        // 钳位认合法域）：以 base offset 为
-        // 虚拟现位裁决——飞行中认预言落点、
-        // 静止认实测 offset，同一公式。
+            + " large=\(large ? 1 : 0)")
+        // 落点预言一式（2027-01-02 用户裁
+        // 定判据：带内不推、越界推至留一
+        // 行）：target 底越带底才底对齐上
+        // 推至下方留 belowNeed 行，带内认
+        // 现位不扰动阅读位置。回拉/带顶/
+        // 文末特判三分支整删——同一判据只
+        // 一式，文内文末同账；过推留白多
+        // 于一行认带内不推。钳位认合法域
+        // 保幂等。飞行中认预言落点、静止
+        // 认实测 offset，同一公式。
         let maxOffset = max(-adj.top,
             sv.contentSize.height + adj.bottom
                 - sv.bounds.height)
         func predictedFrom(_ base: CGFloat)
             -> CGFloat {
             var p = base
-            // 带顶认内账（312：顶 margin 退
-            // 声明账防布局推挤，见
-            // revealMarginTop 注）。
             if target.maxY > base
                         + sv.bounds.height
                         - adj.bottom {
                 p = target.maxY
                     - sv.bounds.height
                     + adj.bottom
-            } else if docEndCaret, ui.kbVisible,
-                      adj.bottom >= max(0,
-                          ui.kbHeight
-                              - Self.windowSafeBottom
-                              - 4),
-                      base + sv.bounds.height
-                        - adj.bottom
-                        - target.maxY
-                        > 4 {
-                // 文末过推回拉（316）只认键盘
-                // inset 已落账拍：318 真机文末
-                // 新行 caret 拍 adj.bottom 未含
-                // 键盘先回拉下推、inset 落账锚
-                // 定上跳、kb 拍再上推（先下推
-                // 再上推）；未落账等 kb 拍终裁。
-                // target
-                // 底距带底逾 4pt 即精确底对齐
-                // 回拉至需量（below 行数+胶
-                // 囊带），不认过推现位；飞行
-                // 中反向差走既有 trailing 落
-                // 定后重裁，不中途反向重启。
-                p = target.maxY
-                    - sv.bounds.height
-                    + adj.bottom
-            } else if target.minY
-                < base + revealBandTopInset {
-                // 带顶分支后置：文末过推 target
-                // 顶越带顶时旧序先认顶对齐、回
-                // 拉永不达（317 新行留白三行）。
-                p = target.minY
-                    - revealBandTopInset
             }
             return min(max(p, -adj.top),
                        maxOffset)

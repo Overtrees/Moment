@@ -51,11 +51,19 @@ def lands():
         return False
     bh = 477
     # 点上部行 caretBottom57 offset639：
-    # target 只向下扩，顶对齐落顶=带顶
+    # target底未越带底，一式带内不推
+    # （带顶分支整删，旧顶对齐负对照）
     caret_top_c = 639 + 31 + 84
-    off = min_scroll(639, bh, at, ab,
-                     caret_top_c, line_h * 3)
-    if 31 - (off - 639) != band_top:
+    def predict1(base, t_max, bh_, ab_):
+        if t_max > base + bh_ - ab_:
+            return t_max - bh_ + ab_
+        return base
+    if predict1(639, caret_top_c + line_h * 3,
+                bh, ab) != 639:
+        return False
+    off_old = min_scroll(639, bh, at, ab,
+                         caret_top_c, line_h * 3)
+    if off_old == 639:
         return False
     # 点下部行 caretBottom190 offset572：
     # 底对齐落光标底=带底-2行
@@ -114,67 +122,53 @@ def lands():
     if (at, 852 - ab) != (band_top, below):
         return False
     caret_top_c = 1000 + 74
-    off = min_scroll(1000, 852, at, ab,
-                     caret_top_c, line_h * 3)
-    return 74 - (off - 1000) == band_top
+    # 顶越界 target底未越带底不下推
+    return predict1(1000, caret_top_c + line_h * 3,
+                    852, ab) == 1000
 
-def docend_pullback():
-    # 316 文末过推回拉模型：竖屏带底445
-    # kbTop478 胶囊33 below33 需量gap66；
-    # 过推现位 caretBottom399 gap79
-    # (over=13) 旧单向最小滚动认现位不
-    # 回拉（负对照），新文末分支精确底
-    # 对齐落 caretBottom412 gap66；文内
-    # 带内行 docEnd=False 不回拉（负对
-    # 照防 yank 带内点按行到带底）
-    def predict(base, t_max, doc_end):
+def single_formula():
+    # 2027-01-02 用户裁定判据一式：带内
+    # 不推、越界底对齐推至留一行；回拉/
+    # 带顶/文末特判整删。竖屏带底445
+    # (bounds852 adjBottom407) below33。
+    def predict(base, t_max):
         band_bottom = base + 852 - 407
         if t_max > band_bottom:
             return t_max - 852 + 407
-        if doc_end and band_bottom - t_max > 4:
-            return t_max - 852 + 407
         return base
-    # t_max 内容坐标：现位 offset 下
-    # target 底窗位=399+33=432，带底445
-    base, t_max = 1000, 1000 + 432
-    if predict(base, t_max, False) != base:
+    base = 1000
+    # 带内（含文末过推留白三行形）不推
+    # 不回拉：旧回拉分支会下推（负对照）
+    t_in = base + 432
+    if predict(base, t_in) != base:
         return False
-    pulled = predict(base, t_max, True)
-    if 399 - (pulled - base) != 412:
+    old_pull = t_in - 852 + 407
+    if old_pull == base:
         return False
-    if 478 - (399 - (pulled - base)) != 66:
+    # 越界底对齐：target底落带底、光标
+    # 底距带底=below一行
+    t_out = base + 445 + 40
+    off = predict(base, t_out)
+    if t_out - off != 445:
         return False
-    # 幂等：落点再裁决不回拉不震荡
-    if predict(pulled, t_max, True) != pulled:
+    # 幂等：落点再裁决不推不震荡
+    if predict(off, t_out) != off:
         return False
-    # 317 文末新行留白三行：过推 target
-    # 顶越带顶，旧序顶对齐先行回拉永不
-    # 达（负对照），新序文末回拉先于带顶
-    def predict_order(base, t_min, t_max,
-                      doc_end, doc_end_first):
-        band_bottom = base + 852 - 407
-        if t_max > band_bottom:
-            return t_max - 852 + 407
-        branches = [
-            (doc_end
-             and band_bottom - t_max > 4,
-             t_max - 852 + 407),
-            (t_min < base + 59, t_min - 59),
-        ]
-        if not doc_end_first:
-            branches.reverse()
-        for hit, p in branches:
-            if hit:
-                return p
-        return base
-    base2, t_min2, t_max2 = 2000, 2000 + 30, 2000 + 346
-    if predict_order(base2, t_min2, t_max2,
-                     True, False) == \
-            predict_order(base2, t_min2, t_max2,
-                          True, True):
+    # 带顶越界不下推（带顶分支整删负对
+    # 照：旧顶对齐会改 offset）
+    t_top = base + 30 + 59
+    if predict(base, t_top) != base:
         return False
-    return predict_order(base2, t_min2, t_max2,
-                         True, True) == t_max2 - 852 + 407
+    # 落账门：adj未含键盘整拍defer，落账
+    # 后一次裁决；旧上推无门先推一段
+    # （负对照两段推拉）
+    def gate(adj_bottom, kb_h, safe):
+        return adj_bottom < max(0, kb_h - safe - 4)
+    if not gate(171, 374, 34):
+        return False
+    if gate(407, 374, 34):
+        return False
+    return True
 
 def old_patch_lands():
     # 负对照：旧顶缺口扩张+旧 adj 账，
@@ -222,21 +216,17 @@ def animator_lifecycle_safe():
 
 checks = [
     lands() and not old_patch_lands()
-    and docend_pullback()
-    and "docEndCaret" in cf
-    and "overShoot" in cf
-    and "docEnd=" in cf
-    and "idx == editor.blocks.count - 1" in cf
+    and single_formula()
+    and "docEndCaret" not in cf
+    and "overShoot" not in cf
+    and "revealBandTopInset" not in cf
     and "target.maxY" in cf
-    and "lineH * 3" in cf
-    and cf.find("docEndCaret,")
-        < cf.find("target.minY\n                < base + revealBandTopInset")
-    # 318 文末新行先下推再上推：回拉只认
-    # 键盘 inset 落账拍，未落账不回拉。
-    and "ui.kbVisible" in cf
-    and "adj.bottom >= max(0," in cf
-    and "adj.bottom >= max(0," not in cf.replace(
-        "adj.bottom >= max(0,", "adj.bottom >= 0,"),
+    # 落账门同门：adj未落账defer有界重试
+    and "revealDeferByKey" in cf
+    and "adj.bottom < max(0, ui.kbHeight" in cf
+    and "caret reveal defer" in cf
+    # 手动守卫只挡keyboard路caret恒揭示
+    and "reason == .keyboard" in cf,
     # 系统单账单点（304 改判）：双边差额
     # 入 contentMargins 声明账，命令式
     # contentInset 写与 scrollRect 执行整删

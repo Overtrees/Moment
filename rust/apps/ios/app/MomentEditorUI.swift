@@ -156,6 +156,11 @@ extension EditorView {
             [String: (scope: Range<Int>?,
                       keyboard: Bool)] = [:]
         var revealGenByKey: [String: Int] = [:]
+        /// 揭示落账门 defer 计数（按面）：
+        /// 键盘避让 adj 未落账整拍 defer 到
+        /// kb 拍终裁，有界重试防 adj 永不达
+        /// 阈值时揭示饿死，超限认现账裁决。
+        var revealDeferByKey: [String: Int] = [:]
         /// 揭示飞行账（按面）：系统动画在飞
         /// 时的预言落点/方向/截止。飞行中决
         /// 策认预言落点为虚拟 offset 裁决：
