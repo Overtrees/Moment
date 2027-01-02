@@ -92,6 +92,9 @@ def ab_ok(h, c, a, ap, fmt=fmt):
         and "row.excerpt" in h \
         and "excerpt: $0.snippet" in c \
         and "blockId: $0.2" in c \
+        and 'hasPrefix("- [ ] ")' in c \
+        and '"\\(block.id)#\\(i)"' in c \
+        and '"- [x] "' in c \
         and c.count("ExpandCount.format(") >= 3 \
         and '"12.3万"' in fmt and '"123.5k"' in fmt
 

@@ -289,12 +289,37 @@ enum WidgetContentChannel {
                 "bridge.widget_todo_empty")
             var items: [(String, String, String)] = []
             for memo in visible where !memo.locked {
-                for block in memo.blocks
-                where block.type == "todo"
-                    && !block.checked
-                    && !block.text.isEmpty {
-                    items.append((block.text, memo.id,
-                        block.id))
+                for block in memo.blocks {
+                    if block.type == "todo"
+                        && !block.checked
+                        && !block.text.isEmpty {
+                        items.append((block.text,
+                            memo.id, block.id))
+                    } else if block.type
+                        == "paragraph" {
+                        // MD 源码待办段（种子与
+                        // /待办产物同构）：逐行认
+                        // - [ ] 未勾行，块 id 带
+                        // 行号供勾选认领回写。
+                        for (i, line) in block.text
+                            .components(
+                                separatedBy: "\n")
+                            .enumerated() {
+                            let t = line.trimmingCharacters(
+                                in: .whitespaces)
+                            guard t.hasPrefix("- [ ] ")
+                            else { continue }
+                            let title = String(
+                                t.dropFirst(6))
+                                .trimmingCharacters(
+                                    in: .whitespaces)
+                            guard !title.isEmpty
+                            else { continue }
+                            items.append((title,
+                                memo.id,
+                                "\(block.id)#\(i)"))
+                        }
+                    }
                 }
             }
             s.countLabel = Lang.tf(
@@ -453,28 +478,75 @@ enum WidgetContentChannel {
                 kept += 1
                 continue
             }
+            let mdParts = blockId.split(
+                separator: "#", maxSplits: 1)
+            let rawBlockId = String(
+                mdParts.first ?? "")
+            let mdLine = mdParts.count == 2
+                ? Int(mdParts[1]) : nil
             guard let memo = library.memos.first(
                 where: { $0.id == noteId }),
                 memo.deletedAtMs == nil,
                 !memo.locked,
                 let block = memo.blocks.first(
-                    where: { $0.id == blockId }),
-                block.type == "todo",
-                !block.checked
+                    where: { $0.id == rawBlockId })
             else {
                 WidgetTodoCommand.remove(
                     noteId: noteId, blockId: blockId)
                 dropped += 1
                 continue
             }
-            block.checked = true
-            var n = block.node
-            var attrs = n["attrs"]
-                as? [String: Any] ?? [:]
-            attrs["checked"] = true
-            n["attrs"] = attrs
-            block.node = n
-            block.nodeVersion += 1
+            if let mdLine {
+                // MD 段勾选回写：该行 - [ ]
+                // 改 - [x]，children 同步。
+                var lines = block.text.components(
+                    separatedBy: "\n")
+                guard block.type == "paragraph",
+                      lines.indices.contains(mdLine),
+                      lines[mdLine]
+                        .trimmingCharacters(
+                            in: .whitespaces)
+                        .hasPrefix("- [ ] ")
+                else {
+                    WidgetTodoCommand.remove(
+                        noteId: noteId,
+                        blockId: blockId)
+                    dropped += 1
+                    continue
+                }
+                lines[mdLine] = lines[mdLine]
+                    .replacingOccurrences(
+                        of: "- [ ] ",
+                        with: "- [x] ",
+                        range: lines[mdLine]
+                            .range(of: "- [ ] "))
+                block.text = lines.joined(
+                    separator: "\n")
+                var n = block.node
+                n["children"] = [[
+                    "text": block.text]]
+                block.node = n
+                block.invalidateMdCache()
+                block.nodeVersion += 1
+            } else {
+                guard block.type == "todo",
+                      !block.checked
+                else {
+                    WidgetTodoCommand.remove(
+                        noteId: noteId,
+                        blockId: blockId)
+                    dropped += 1
+                    continue
+                }
+                block.checked = true
+                var n = block.node
+                var attrs = n["attrs"]
+                    as? [String: Any] ?? [:]
+                attrs["checked"] = true
+                n["attrs"] = attrs
+                block.node = n
+                block.nodeVersion += 1
+            }
             library.persist(memo)
             WidgetTodoCommand.remove(
                 noteId: noteId, blockId: blockId)
