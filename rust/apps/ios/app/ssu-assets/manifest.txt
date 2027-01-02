@@ -1,15 +1,15 @@
-# fingerprint 9d54afe0fba02b51b818d1ea4ec90a2ae3ea06a7a10ee69b5e5d3e9072317a97
-# harvested from CI run 53124639782 (macos-26 Xcode appintentsnltrainingprocessor)
-Metadata.appintents/nlu/34e4dd0e2f94beaff70b2667726c802e.version
+# fingerprint 5ca2381c459678e8d3cb83a71936e2ed6f45a2af7f04aa02a12bfee96a434fa0
+# harvested from CI run 53264401432 (macos-26 Xcode appintentsnltrainingprocessor)
+Metadata.appintents/nlu/0434fac80e46139acab4aa8ec9ff31b4.version
 Metadata.appintents/nlu/nlu.lzfse
 Metadata.appintents/root.ssu.yaml
-en.lproj/nlu.appintents/e749e2a49f12e01877bd4fc5bb60cee3.version
+en.lproj/nlu.appintents/51f99f4b3b4060a2a15771bbbec0b313.version
 en.lproj/nlu.appintents/nlu.lzfse
-ja.lproj/nlu.appintents/8865187a06453290b9cbce0be62e7346.version
+ja.lproj/nlu.appintents/80fa3e973ad18d34a7184e50b759eea6.version
 ja.lproj/nlu.appintents/nlu.lzfse
-ko.lproj/nlu.appintents/35d9094f1f12d77e17b5b5f6c54f992e.version
+ko.lproj/nlu.appintents/26f69ef90dece51b36ffc617e7c04235.version
 ko.lproj/nlu.appintents/nlu.lzfse
-zh-Hans.lproj/nlu.appintents/17207a1b1bceb1e80dac7b34ce445c2f.version
+zh-Hans.lproj/nlu.appintents/62f7729122b93b31c55b8c666ec482b7.version
 zh-Hans.lproj/nlu.appintents/nlu.lzfse
-zh-Hant.lproj/nlu.appintents/6008f9e6bc83be06bf50a081fc434dda.version
+zh-Hant.lproj/nlu.appintents/4fc7c40bc8b00a5b494763f608021ed9.version
 zh-Hant.lproj/nlu.appintents/nlu.lzfse
