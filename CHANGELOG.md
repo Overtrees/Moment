@@ -1,6 +1,6 @@
 # Changelog
 
-双端版本终局账：只留现行终版与近版终局条目，终版条目与 GitHub Release 合并描述同口径；迭代账（逐生产戳、逐 build、原版版本史）迁 `docs/reports/` 证据层，见各节指针。现行状态以 `CONTEXT.md` 为准，阶段回顾见 [retrospect](./docs/archive/retrospect.md)。
+双端版本终局账：只留现行终版与近版终局条目，终版条目与 GitHub Release 合并描述同口径；迭代账（逐生产戳、逐 build、原版版本史）迁 `docs/reports/` 证据层，见各节指针。现行状态以 `CONTEXT.md` 为准，阶段回顾见 [retrospect](./docs/archive/audit-history.md)。
 
 > 文档索引：[DOCS.md](docs/DOCS.md)
 
@@ -388,7 +388,7 @@ iOS 原生版于 2026-11-20 定案（阶段 1 spike 验证拼音、拖拽、
 
 - **1.4.0/191（12-19）**：八线合流——子页全量适配（AI）、网格左滑圆钮+白框（AJ）、MD 导出预览空白与全矩阵（AL）、PDF 圆角比例单源（AK）、MD 资产包新形态+导入回读（AM，跨版理由）、图标去色带（AN）、压缩两项（zip-9+MathJax）、190 收尾与 SW 幂等守卫。门禁账、包内对账与真机清单见 `v1.4.md` 出包账。
 
-逐版账见 `v1.0.md`、`v1.1.md`、`v1.2.md`、`v1.3.md`、`v1.4.md`；0.9.x 逐版账见 `docs/archive/release-0.9.md`。
+逐版账见 `v1.0.md`、`v1.1.md`、`v1.2.md`、`v1.3.md`、`v1.4.md`；0.9.x 逐版账见 `docs/reports/v0.9.md`。
 
 ## 迭代账指针
 

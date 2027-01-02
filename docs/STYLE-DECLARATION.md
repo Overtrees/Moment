@@ -26,7 +26,7 @@ app 侧定骨架，样式增改走插件纯数据声明；骨架构成、
 |---|---|---|---|---|
 | [BLOCK-LAYOUT.md](./BLOCK-LAYOUT.md) | `blockLayout` | `moment.blockStyle.selectedPluginId.v1` | `blockL` | `bridge/contract/block-layout-vectors.json` |
 | [CARD-LAYOUT.md](./CARD-LAYOUT.md) | `cardLayout` | `moment.cardStyle.selectedPluginId.v1` | `cardL` | `bridge/contract/card-layout-vectors.json` |
-| [CARD-LAYOUT-HOSTS.md](./CARD-LAYOUT-HOSTS.md) | `cardLayout.apply` | 同卡片样式 | 同 `cardL` | `bridge/contract/card-layout-host-vectors.json` |
+| [CARD-LAYOUT.md](./CARD-LAYOUT.md) | `cardLayout.apply` | 同卡片样式 | 同 `cardL` | `bridge/contract/card-layout-host-vectors.json` |
 | [NOTE-CARD-LAYOUT.md](./NOTE-CARD-LAYOUT.md) | `noteCardLayout` | `moment.noteCardStyle.selectedPluginId.v1` | `noteL` | `bridge/contract/note-card-layout-vectors.json` |
 | [THEME-LAYOUT.md](./THEME-LAYOUT.md) | `themeLayout` | `moment.themeLayout.selectedPluginId.v1` | `themeL` | `bridge/contract/theme-layout-vectors.json` |
 | [ICON-PACK.md](./ICON-PACK.md) | `iconPack` | `moment.iconPack.selectedPluginId.v1` | `iconP` | `bridge/contract/icon-pack-vectors.json` |

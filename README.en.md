@@ -24,7 +24,7 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
-**Major release**: Moment leaps from a standalone notebook to one AI and plugins can call — paired AI reads and writes over an end-to-end encrypted channel, an official plugin store now carrying **61** all-official plugins, declared UI driving, an offline command queue with background continued processing, and shareable content cards; note locking lands on both platforms, extensions, settings, permissions, and the guide are rebuilt status-first, home groups by update time, and the editor gains in-page find. The download badge tracks the current package (build 326); Host API phase 2 (plugin config and secrets, networking, system share, attachment handles) and phase 3 (slash command slots, trigger scheduling, in-app AI, author toolchain) are merged on main and shipped with build 276 — labeled separately below, not mixed into what the current package already installs.
+**Major release**: Moment leaps from a standalone notebook to one AI and plugins can call — paired AI reads and writes over an end-to-end encrypted channel, an official plugin store now carrying **61** all-official plugins, note locking on both platforms, home grouped by update time, and in-page find in the editor. The download badge tracks the current package (build 326); Host API phases 2 and 3 are merged on main and shipped with build 276, labeled separately below.
 
 - 🚇 An idea hits you on the subway and you want it down *now*
 - 🎵 You hear a song and want a card to come back to
@@ -39,16 +39,13 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 
 ## Highlights
 
-- **Organization**: no folders, tag trees, or databases — open and write, a time stream.
-- **Account**: no sign-up required, no sign-in.
-- **Look**: more than function first — a native iOS feel (frosted glass, transitions, rounded corners).
-- **Two platforms, one behavior**: iOS and Web share the same editing rules, and cross-platform paste preserves block structure; the Web version runs in the browser and can be added to the home screen as an app.
-- **Integrated with the system**: notes appear in system pull-down search and Spotlight; App Intents let Shortcuts open and create notes and run plugin triggers, and Siri creates and opens notes from natural phrasing in five languages; on-device Foundation Models provide summaries on supported systems and devices, degrading gracefully where unavailable.
-- **Selection follows the system**: tap placement, double-tap word select, triple-tap paragraph select, select-all, and menus all follow native iOS behavior; card blocks long-press to pick up and drag, text blocks long-press to select text.
-- **Extensions and plugins**: paired AI reaches your notes over an end-to-end encrypted channel, and a plugin can only use the intersection of what it declares and what you grant; the official store carries 61 plugins, the store handles installing, Installed handles updates and enable/disable, and run status and queue records each have their place.
-- **Note locking**: lock a single note behind device authentication (platform authentication or a PIN on Web); leaving or backgrounding re-locks it, locked notes show only their title on cards, in search, and on system surfaces, and AI and plugins are refused. Locking is masking plus an authentication gate, not content encryption.
-- **Data stays on this device by default**: no sign-up, no cloud sync; moving devices goes through ZIP backups, and network features appear only when you turn on extensions, weather, or link fetching (see "Store" and "Privacy").
-- **Layout follows the screen**: portrait phones keep the timeline list; wider screens switch to a multi-column card grid (all cards in a group shown, never folded), and with enough width the editor becomes two-column.
+- **Organization and account**: no folders, tag trees, or databases — open and write, a time stream; no sign-up or sign-in required.
+- **Two platforms, one behavior**: iOS and Web share the same editing rules and cross-platform paste preserves block structure; the Web version runs in the browser and can be added to the home screen.
+- **Integrated with the system**: notes appear in system pull-down search and Spotlight; Shortcuts and Siri (five languages) create and open notes and run plugin triggers; on-device Foundation Models provide summaries where supported, degrading gracefully elsewhere.
+- **Selection follows the system**: tap placement, double-tap word select, triple-tap paragraph select, select-all, and menus follow native iOS behavior; card blocks long-press to drag, text blocks long-press to select.
+- **Extensions and plugins**: paired AI reaches your notes over an end-to-end encrypted channel, and a plugin can only use the intersection of what it declares and what you grant; the official store carries 61 plugins.
+- **Locking and data**: lock a single note (an authentication gate with masking, not encryption) — locked notes show only their title and AI and plugins are refused; data stays on this device by default with no cloud sync, ZIP backups move it between devices, and network features appear only when you turn on extensions, weather, or link fetching.
+- **Layout follows the screen**: portrait phones keep the timeline list, wider screens switch to a multi-column card grid, and the editor becomes two-column with enough width.
 
 ## Features
 
@@ -78,23 +75,18 @@ Details live in the [user guide](./docs/user/guide.en.md); current behavior is s
 
 ### 🔌 Extensions and plugins
 
-- **Connection and grants**: the extensions home shows connection state and permissions on one page — four layers on iOS (view / modify / maintain / UI driving, adjusted per layer in a 2×2 grid); Web plugins run locally with no pairing and the first three layers, while the offline queue and UI driving are native-app only. Effective permission is always the intersection of a plugin's declarations and your grants, and install, pairing, revocation, config, and confirmation surfaces cannot be driven by UI automation
-- **61 official store plugins**: auditing and cleanup (export check, tag audit, attachment heavyweights, backup freshness, index health, and more), templates and summaries (today's diary, weekly report, monthly review), connectors (Telegram, Threads, Weibo, WeChat Official Accounts, RSS subscriptions, web clipping), plus weather and music share cards — all officially signed; connectors currently prepare content to post or raise the system share sheet rather than posting directly
-- **Host phase 2 (merged on main, ships with 276)**: plugin config is rendered natively by the host and secrets live only in on-device secure storage (iOS Keychain, never synced / encrypted locally on Web), with scripts seeing only handles and non-secret config; networking is an independent fifth grant dimension, off by default, requiring exact declared domains and methods with per-request confirmation; system share is on by default and can be turned off on the plugins page; attachment handles are injected on Web, with iOS injection not yet landed and reported as such. Locked notes are unreadable to plugins by default
-- **Host phase 3 (merged on main, ships with 276)**: plugin commands join the editor's slash palette, rendered by the host and run on tap (all four slots (slash / toolbar / note-menu / home) render and run on tap); triggers run on a schedule or from Shortcuts with a run ledger, and scheduled runs never pre-authorize sending or deleting; in-app AI is on-device first with bring-your-own-key as an option, under an independent grant that is off by default with an on-device usage ledger; the author toolchain initializes, simulates, and publishes plugins
-- **Run status**: the offline command queue, background continued processing, automation, and records/diagnostics each have their place; push notifications are labeled by source, and the Live Activity / lock-screen progress switch is independent of system notification authorization
+- **Connection and grants**: the extensions home shows connection state and permissions on one page (four layers on iOS: view / modify / maintain / UI driving; Web plugins run locally with no pairing and the first three layers); effective permission is always the intersection of a plugin's declarations and your grants, and install, pairing, revocation, config, and confirmation surfaces cannot be driven by UI automation.
+- **61 official store plugins**: auditing and cleanup, templates and summaries, connectors (Telegram, Threads, Weibo, WeChat Official Accounts, RSS, web clipping), plus weather and music share cards — all officially signed; connectors currently prepare content to post or raise the system share sheet rather than posting directly. The offline command queue, background continued processing, and run records each have their place.
+- **Host phases 2/3 (merged on main, ships with 276)**: plugin config is rendered natively by the host and secrets live only in on-device secure storage, with scripts seeing only handles; networking is an independent grant, off by default, with exact declared domains and methods and per-request confirmation; plugin commands in four slots (slash / toolbar / note-menu / home), trigger scheduling, in-app AI (on-device first, independent grant off by default), and the author toolchain. Locked notes are unreadable to plugins by default.
 
 ### 🎨 Tune
 
-Settings is the same on both platforms with no group headings, only card rows with trailing status: Appearance & language, Extensions & app permissions, Data (backup / recycle bin / storage), and Guide & version. The old Advanced page is retired; weather, automation, and extension diagnostics no longer repeat inside Settings, and wide screens lay Settings out in two columns.
+Settings is the same on both platforms with no group headings, only card rows with trailing status, laid out in two columns on wide screens.
 
-- **Font size**: iOS follows the system font size or an in-app size you pick to override it; Web switches directly between three sizes
-- **Interface language**: Simplified Chinese, Traditional Chinese, English, Japanese, and Korean, or follow the system; language rows carry lowercase code-letter icons (zh / tw / us / jp / kr in a single flag-derived color, no badge wrap), follow-system keeps the globe, the extensions entry carries a hub-shaped icon, and the puzzle piece belongs to plugins only
-- **Backgrounds and frosted glass**: 8 background colors and per-note background images (iOS); Web theme is follow-system / light / dark in three steps while iOS follows the system appearance; Reduce Transparency falls back to solid colors
-- **Avatar**: a dinosaur by default and customizable; per-note avatars move with backups, the home profile avatar stays on this device
-- **Weather**: home-screen weather needs network access and lives in the plugins segment of the extensions page; iOS defaults to the WeatherKit system source with QWeather/Caiyun fallback and shows the active source, Web has no system source and prefers QWeather with no weather setting
-- **User guide**: reached directly from Settings → Other, in four groups (editing and layout / export and share / Moment extensions / shortcuts and gestures) plus search and FAQs, with gesture help folded in
-- **Diagnostic logs**: one log engine, two entries — Settings → Other opens the app view, the extensions advanced segment opens the extension view; filter by five categories (all / app / extensions / warnings including errors / errors), the daily summary and preview follow the same category, and exporting all logs is always the full set regardless of the filter; library status (note and attachment counts) and rescue actions share the page
+- **Font and language**: iOS follows the system font size or an in-app override, Web switches between three sizes; interface language in Simplified Chinese, Traditional Chinese, English, Japanese, and Korean, or follow the system.
+- **Backgrounds and avatar**: 8 background colors and per-note background images (iOS), Web theme in three steps while iOS follows the system appearance, Reduce Transparency falls back to solid colors; a customizable dinosaur avatar by default, per-note avatars move with backups.
+- **Weather and guide**: home-screen weather lives in the plugins segment of the extensions page, iOS defaults to WeatherKit with QWeather/Caiyun fallback and shows the active source; the user guide has four groups plus search and FAQs.
+- **Diagnostic logs**: one log engine, two entries (the app view in Settings, the extension view in the extensions advanced segment), five filter categories, exports always the full set; library status and rescue actions share the page.
 
 ### Screenshots
 

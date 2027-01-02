@@ -64,11 +64,11 @@
 - **救援层**（`rust/apps/web/index.html` 内联脚本）：与 Dioxus
   应用**解耦**——应用起不来时它仍能工作。每次加载写一份状态
   快照（localStorage `moment_rescue_log_v1`，只记元数据）；
-  12 秒看门狗未见应用就绪信号
-  则出救援条；`?rescue=1` 直达救援面板。面板可导出诊断、
-  做「修复启动」（只注销 SW + 清 Cache Storage，**绝不动
-  IDB / localStorage / OPFS 数据**），并含存储后端开关行
-  （改 `moment_backend_v1` 后重载生效，见第三节）。
+  看门狗、救援条/面板与「修复启动」的呈现与动作规格
+  见 `DESIGN.md` 二、六（结构不变量：修复启动只注销
+  SW + 清 Cache Storage，**绝不动 IDB / localStorage /
+  OPFS 数据**）；面板含存储后端开关行（改
+  `moment_backend_v1` 后重载生效，见第三节）。
 
 ## 二、代码结构
 
@@ -116,7 +116,7 @@ rust/Cargo.toml (workspace: core, storage, ffi, apps/web, tools/gen-index)
 
 | 模块 | 职责 |
 |---|---|
-| `main.rs` | App 外壳：页面栈导航 `Nav`（go / go_back 单一过渡机制）、种子数据、根背景派生、启动编排（panic 钩与 Diag drain 在此装配） |
+| `main.rs` | App 外壳：页面栈导航 `Nav`（go / go_back，过渡规格见 `DESIGN.md` 四）、种子数据、根背景派生、启动编排（panic 钩与 Diag drain 在此装配） |
 | `list.rs` | 列表页：分组 / 排序 / 置顶 / 封面派生 / 行组件 |
 | `editor.rs` + `editor/` | 编辑器主体与子模块（见第四节） |
 | `blocks.rs` | 块只读渲染（列表/阅读态与编辑器共用同一套块呈现） |
@@ -126,11 +126,11 @@ rust/Cargo.toml (workspace: core, storage, ffi, apps/web, tools/gen-index)
 | `idb.rs` | IndexedDB 直连层：v2 三店结构与分条读写 |
 | `diag.rs` | 诊断日志（见第四节末） |
 | `i18n.rs` | 语言包加载与 t()/tf() 查表 |
-| `weather.rs` | 天气子系统（Web 和风主用、彩云兜底；iOS WeatherKit 默认、和风/彩云兜底，缓存 30 分钟） |
+| `weather.rs` | 天气子系统（平台适配面；来源与缓存规格见 `docs/WORKFLOW.md` 2.5） |
 | `wiki.rs` | Wiki 平台适配（Diag 留痕/预热入口；纯逻辑单源在 core `wiki`） |
 | `icons.rs` | UI 图标（规格见 `DESIGN.md` 三） |
 | `imgsize.rs` | 图片自然尺寸解析与几何预留 |
-| `failtoast.rs` | 失败 toast 通道（单槽瞬时条、约 4 秒自动消失，失败经此呈现；Diag FAILTOAST 行留痕） |
+| `failtoast.rs` | 失败 toast 通道（单槽瞬时条，呈现规格见 `DESIGN.md` 二；Diag FAILTOAST 行留痕） |
 | `warmup.rs` | 冷开预热（把编辑器首次执行的纯路径成本提前付掉） |
 | `attach.rs` / `blobio.rs` / `share.rs` | 附件落地、Blob 读写与分享通道 |
 | `recycle.rs` / `new_note.rs` / `splash.rs` | 回收页、新建入口与开屏 |
@@ -294,8 +294,7 @@ IDB 库 `moment-web` v2，三店：
 编辑器（`editor.rs` + `editor/` 子模块）的核心形态：
 **每块一个 contenteditable、非受控**——初始 HTML 只写
 一次，之后的键入完全归浏览器，Dioxus 重渲染不碰已挂载
-块的内容。这一形态是拼音组合输入的生死门：组合期间桥
-不拦截任何按键（回车确认候选词不会被误判为分块）。
+块的内容（组字/选区行为规格见 `DESIGN.md` 四）。
 
 - **桥 JS**（`editor/js/editor.js`，经
   `bridge.rs` 以 `include_str!` 编译期装载）：负责
@@ -324,10 +323,9 @@ IDB 库 `moment-web` v2，三店：
 文本段的 DOM 宿主以**游程（run）**为单元组织：连续文本
 段由游程宿主承载行内节点序列，结构操作（拆段、合并、
 套用）以游程为粒度重建宿主，而非逐块散装 contenteditable
-各自为政。宿主整只替换时，待投递的焦点请求不随旧宿主
-脱落——经站立守卫在新宿主挂载落定后重投（拆段后焦点
-坠回 BODY 的故障类由此根治）；游程化只换承载粒度、
-不换数据骨架。
+各自为政。宿主整只替换时，待投递的焦点请求经站立
+守卫在新宿主挂载落定后重投、不随旧宿主脱落；
+游程化只换承载粒度、不换数据骨架。
 
 ### 实例自有备忘模型
 
@@ -343,10 +341,9 @@ IDB 库 `moment-web` v2，三店：
 ### 双栏数据骨架
 
 数据骨架是**一份有序文档 + 单一分界点**：双栏只是这份
-序列的两种视图——独立模式下两栏是各自独立的容器
-（独立滚动/混排/排序），流式模式按规范切分自动分栏；
-落盘恒保一刀切的单序列顺序。呈现口径（宽屏流式不
-跨栏等）见 [`DESIGN.md`](./DESIGN.md) 第四节。
+序列的两种视图（独立容器 / 流式切分），落盘恒保
+一刀切的单序列顺序。双栏模型与呈现口径（独立/流式
+行为、宽屏流式不跨栏等）见 [`DESIGN.md`](./DESIGN.md) 四。
 
 ### 原生文本层游程化
 
@@ -356,23 +353,21 @@ IDB 库 `moment-web` v2，三店：
 视图、与文本层交错排布。呈现收敛单点为
 `presentFromModel`——模型操作（split/merge/insert/
 exit/toggle/span）与收敛门共用同一呈现入口，操作记行
-后同拍落账呈现，呈现缺失即断点可读。旧**虚拟选区
-（xsel）路线已退役**：跨段选择走原生文本视图自身的
-选区机制，不再维护影子选区状态。文本层游程化只换
-原生承载形态。
+后同拍落账呈现，呈现缺失即断点可读。不维护影子
+选区状态（选区行为规格见 `DESIGN.md` 四选区条）。
+文本层游程化只换原生承载形态。
 
 ### MD 预览单宿主（B 整替）与整篇单宿主（A 隔离）
 
 MD 预览认单宿主全型唯一承载（2026-12-31 整替补齐全型，
 旧逐子块子树与开关全删，不再双轨）；整篇单 UITextView
-宿主（A）未达真机终判、只在隔离线单独攻，主线编辑面
-认回退 292 形态保留能用项（1+2 口径，见 `CONTEXT.md`
-当前状态）。全选现行仍认焦点游程，整替落地后恢复系统
-全选（见 `docs/SPEC.md` 编辑面注）。
+宿主（A）只在隔离线单独攻、未入主线承载（现行状态
+见 `CONTEXT.md` 当前状态）。MD 预览与选区行为规格
+见 `DESIGN.md` 四（MD 预览单宿主与守卫熔断、选区条）。
 
 ### 导出链结构
 
-导出 = 当前编辑页状态的一比一复刻，三格式同源派生：
+导出链三格式同源派生（呈现规格见 `DESIGN.md` 一导出格式边界）：
 
 - **比例基准单点**：导出 HTML 以单一基准宽为比例源，
   全部度量经 cqw 容器单位从该基准单点派生（字号档、

@@ -22,38 +22,25 @@ scope（插件逐工具申请、运行时取交集）；D 顺序
 
 ## 一、现状盘点
 
-### 1.1 桥本体已在生产包（前提纠正）
+### 1.1 桥本体已在生产包（前提纠正，2026-12-26 盘点）
 
-桥本体 15 文件 6,177 行无门控恒编入生产包
-（`MomentBridge.swift` 964 协调器、`MomentBridgeTools.swift`
-762 分发器、Protocol 259、Transport 119、Pairing 432、
-Settings 615、ReadTools 420、WriteTools 431、
-WriteSupport 453、EditorTools 326、SettingsTools 134、
-Ops 604、OpsCommand 487、Restore 143、QR 28）。
-被 `MOMENT_BRIDGE_TESTS` 隔离的只有 UITest/Scenarios/
-ExportProbe 测试面 55 文件 35,434 行（二进制 +1.37MB，
-生产包不含）。268 包实测命中 `bridge_status`、
-`notes_get`、`diag_tail` 标记。
+桥本体无门控恒编入生产包；被
+`MOMENT_BRIDGE_TESTS` 隔离的只有 UITest/Scenarios/
+ExportProbe 测试面，生产包不含。268 包实测命中
+`bridge_status`、`notes_get`、`diag_tail` 标记。
+文件与行数账为盘点时点快照，现行以源码实读为准，
+不在本文写死。
 
-### 1.2 47 工具能力矩阵
+### 1.2 工具能力面（盘点时点与现行真源）
 
 协议版本钉 MCP 2025-06-18，设备面承载原始 JSON-RPC
 帧（自定义设备传输，非标准 MCP 传输），清单哈希
 manifestHash 与中继 worker、连接器 manifest 三方对账。
-
-| 层 | 件数 | 工具 | 生产可用性 |
-|---|---:|---|---|
-| read | 17 | bridge_status、app_state、diag_tail、diag_search、notes_list、notes_search、notes_get、settings_get、editor_get_state、ops_get_effective、ops_get_sources、ops_validate、ops_command_preview、ops_command_status、rescue_status、ops_refresh 等 | 配对即授 |
-| write | 10 | settings_set_language、settings_set_toggle、settings_clear_weather_key、notes_soft_delete、notes_restore_deleted、editor_delete_block、editor_move_block、editor_open、editor_focus_block、editor_save_now | 配对勾选、默认不授 |
-| ops | 9 | notes_delete_permanent、rescue_try_normal_start、rescue_arm_safe_mode、rescue_clear_caches、rescue_open_readonly、backup_restore_snapshot、ops_command_issue、ops_command_revoke 等 | ops scope + 多数两段提交 |
-| 测试专用 | 13 | uitest_* 4、scenarios_* 3、metrics_* 4、export_probe、export_fail_probe | 生产包回 `bridge_tests_disabled` |
-
-未入册（有意缺席，调用回 unknown_tool）：正文级写
-`notes_create`、`editor_insert_block`、
-`editor_update_block`、`editor_set_block_type`，
-待端到端加密专项评审（`MomentBridgeProtocol.swift:28`）。
-这是 AI 拓展面当前最大缺口：能读、能删、能移块，
-不能新建/写正文。
+工具清单、层级与件数的现行真源为契约清单实读
+（`bridge/contract/` 一致性检查与 relay 清单对账），
+本文不写死件数；各阶段入册件数见 §六至 §十 dated
+落地账。盘点时（2026-12-26）正文级写四件未入册，
+为当时最大缺口，阶段三已补齐（§六）。
 
 ### 1.3 scope 守卫与 relay 链路
 
@@ -107,7 +94,7 @@ AI 模型 / 自动化客户端
 │ 桥本体 = 宿主 API 面                      │
 │  ├─ 工具分发器（scope 校验、两段提交、    │
 │  │   快照/幂等、Diag 记行）               │
-│  ├─ MCP 工具面（47 件 + 正文写补齐）       │
+│  ├─ MCP 工具面（清单认契约实读）          │
 │  └─ 脚本宿主（JSC 沙箱）                  │
 │       └─ 插件脚本 ── moment.call() ──┐   │
 │  产品模块 Library/Diag/Ops/Editor ◀───┘   │
@@ -153,15 +140,13 @@ AI 模型 / 自动化客户端
 
 ### 2.3 权限模型与 scope 合流
 
-现有 read/write/ops 三层 scope 不动，插件权限
-在其上收紧：插件 manifest 声明 scopes，安装时
-用户逐项确认，运行时有效权限 = 插件声明 ∩
-配对授权 ∩ 桥总开关。写/ops 工具经插件调用
-仍走两段提交与快照管线；插件无权自授、无权
-调用测试专用工具、无权访问其他插件隔离区。
-每次插件调用 Diag 记行带 plugin id（src 面
-新增 `plugin:<id>`），可审计可吊销（单插件
-停用不影响桥本体）。
+权限与确认门口径认 `docs/HOST-API-UPGRADE.md`
+§1/§2（查看/修改/维护三层 + 界面操控独立第四层、
+有效权限取声明与配对授权交集），本册不复述。
+桥面特有：插件无权调用测试专用工具、无权访问
+其他插件隔离区；每次插件调用 Diag 记行带
+plugin id（`src=plugin:<id>`），可审计可吊销
+（单插件停用不影响桥本体）。
 
 ### 2.4 安全边界
 
@@ -473,59 +458,24 @@ error，trace 流水不入）去抖 2s 聚合一件 +
 
 ## 十二、宿主 API 升级裁定与分期（2026-12-27）
 
-裁定口径与分期内容以 `docs/HOST-API-UPGRADE.md`
-为真源，本节只记与桥账的衔接。已落地与计划
-如实区分：现行注入面 iOS 为
-`call/log/confirm/capabilities/ui`、Web 另有
-`data`，授权四层（查看/修改/维护/界面操控）；
-`moment.net`、`moment.share`、`moment.ai`、
-配置与密钥面、声明式命令扩展位、触发声明均
-未落地，连接器插件现行只回待发载荷不直发。
+裁定口径、分期内容与出口判据以
+`docs/HOST-API-UPGRADE.md` 为真源，本节只记
+衔接：二期（配置/密钥、net、share、附件）与
+三期（命令位、触发、AI、作者工具链）已随
+276 合批落地，现行面与未落地分端项认 HOST §1，
+不在本册复述裁定要点与判据。
 
-裁定要点：网络独立第五维授权默认关、外发默
-认确认，Web 不经中继代理保本地优先、CORS
-如实标注；插件密钥永不同步、非密数据同步远
-期可选；先声明式命令扩展位（斜杠/工具栏/菜
-单/首页，宿主渲染禁自绘 HTML），自定义块型
-远期；后台预授权只许非破坏动作类，外发与删
-除定时运行不预授权；AI 端侧优先、自带密钥
-OpenAI-compatible 先行、独立授权明示提供商；
-死循环进程隔离远期，短期超时持久停用。
+## 十三、宿主 API 一期契约（2026-12-27 用户批准）
 
-分期出口：一期双端同包可装可跑加同脚本对照
-绿，二期一个连接器真外发闭环双端成立，三期
-生态面（命令位、触发、AI、作者工具链）双端
-同语义落地。判据细则见真源册第 7 节。
+契约正文单源在 `bridge/contract/WEB-HOST.md`
+一期契约节，本文只留指针；出口判据认 HOST §7，
+未跑腿如实标注。
 
-## 十三、宿主 API 一期契约（2026-12-27
-用户批准）
-
-契约正文单源在 `bridge/contract/
-WEB-HOST.md` 一期契约节，本文只记指针
-与范围：export_note 分块续读与列表/
-搜索/块回读字节守卫、幂等作用域
-（来源+工具+键、参数哈希、落盘上限
-过期）双端同口径、探针与登记漂移销
-账、side-op 回执分档、sign-plugin 私
-钥不经 argv、conformance 一期向量进
-CI、relay 队列 isError/退避死信、双端
-同脚本核心子集机制。出口判据为双端
-同脚本核心子集绿，未跑腿如实标注。
 ## 十四、Web 扩展面消费方对齐（2026-12-27）
 
-Web 面板整替为状态优先三面与 iOS 同语义：
-主页连接唯一入口（状态/指纹/断开）+ 权限行
-四层勾选（有效集声明∩授权）+ 插件/高级入口
-摘要；插件面商店管获得（分类 chips 认 icon
-tint、侧载文件/链接只在商店段、已装只显徽章
-跳已安装段）/已安装管生命周期（运行/启停/
-卸载、更新徽章与执行只在已安装段）；高级面
-队列计数与本地明细、最近调用账（插件逐工具
-与 relay 分发共账）、浏览器通知授权态单处
-呈现，快捷指令自动化与持续处理明说 iOS
-系统独有、Web 以页面打开/回前台执行队列对应。
-安装确认与详情权限走 tool.* 用户话单源，
-不露工具名。锁 verify §150 带负对照，探针
+Web 面板与 iOS 同语义的形态口径认 `DESIGN.md`
+八与 `bridge/contract/WEB-HOST.md`，本册不复述
+面板结构；锁 verify §150 带负对照，探针
 probe_web_plugin_host 同批扩断言。
 
 ## 十五、桥面 census 与现行账（2027-01-01）

@@ -15,3 +15,7 @@
 | 存储与备份 | `ARCHITECTURE.md` 三 | 纯 SQLite 默认、IDB 降级救援、备份整包替换 | 数据面断言 + 真机 | 保存/数据面景 |
 | Web 开屏 | `docs/WEB.md` | 三模式冷启进入首页、救援条不出现 | 云端/内置实跑 + 真机冷启 | 开屏探针 |
 | 设置与权限 | `DESIGN.md` 八 | 分组行序认裁定、账号门项恒不可用不触系统面 | 模拟器 + 真机抽验 | 子页景 |
+| 扩展与插件 | `docs/HOST-API-UPGRADE.md`、`bridge/contract/WEB-HOST.md` | 权限认声明∩配对授权、确认面不可被驱动、密钥只见句柄、命令位四位双端渲染 | conformance 向量 + 真机抽验 | 插件宿主景 |
+| 桥工具面 | `docs/MCP-BRIDGE-UPGRADE.md`、`bridge/contract/PHASE3.md` | 工具清单与件数认契约清单实读、三面 census 与 relay 对账、写面加密帧与两段提交 | 清单对账脚本 + 真机直连 | 桥面景 |
+| 系统面 | `ARCHITECTURE.md` 六、`docs/THEME-LAYOUT.md` 岛面样式节、`docs/CONTINUED-PROCESSING.md` | 小组件全型进图库、灵动岛/锁屏三态、Siri 与快捷指令、持续处理按调用触发、appex 入口符号硬断言 | 真机 UI 实证 | 系统面登记景 |
+| 天气 | `CONTEXT.md` 当前状态、`PLATFORM.md` 三 | 官方插件单一入口、iOS 系统源默认与兜底、Web 无系统源认和风优先、插件页显生效源 | 真机 + Web 实跑 | 天气插件景 |

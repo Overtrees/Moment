@@ -1,6 +1,6 @@
 # Moment Rust Web 回归测试矩阵
 
-适用面【分治 · Web】（Web 专属）：Web 回归矩阵与场景口径；唯一例外为三节「桥景清单与调用法」（原生测试面调用法，分层口径真源在 `DEVELOPMENT.md` 三章、iOS 测试与出包质量门见 [`docs/GATES.md`](./docs/GATES.md) 四章）。
+适用面【分治 · Web】（Web 专属）：Web 回归矩阵与场景口径；原生桥景只在三节留指针（分层口径真源在 `DEVELOPMENT.md` 三章、调用法见 [`docs/GATES.md`](./docs/GATES.md) 5.4）。
 
 > 文档索引：[DOCS.md](docs/DOCS.md)
 
@@ -177,7 +177,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 | 图片几何预留（专用探针） | D-22 续项（imgsize 共用机制：字节头解析 PNG/JPEG/GIF/WebP 自然尺寸 + URL 尺寸 localStorage 缓存 `mynote_imgsize_v1` 回填 + reserve_style 三型 Capped/Natural/Fill，六处呈现点共用）：① 20 张 1200x2000 附件高图长备忘开页 T+300ms 解码 8/20（基线生产 91554d079d 同夹具 20/20 对照）、分步滚动后 20/20；② 尾地标 top 首屏 vs 全载后差 0px（≤1）；③ 混合备忘 9 个呈现点（独立图高图/URL 独立图/gallery File/gallery Url/附件图/图文卡/图文行/MD 行内 data/MD 行内 http）载入后渲染宽高与基线逐项一致（±1）；④ 9 点 img computed 背景逐项一致 rgba(0,0,0,0.03)（--fill-subtle 令牌；基线为 rgba(0,0,0,0) 透明——占位与载入为同一 img 元素、背景/圆角无跳变），URL 图再访挂起响应时占位盒 289x72.3 == 载入态、背景/圆角同值；⑤ URL 首次载入后缓存含该 URL [1600,400]、首访无预留（挂起盒 0x0）属预期明示。夹具 http 图由探针自带服务回 CORP cross-origin（应用 COEP require-corp 口径下跨源图必需） | probe_img_reserve |
 | 图文卡满宽与 SVG 附件解码（专用探针，2026-11-28） | 夹具一篇五图文卡（竖 900x1600/横 1600x900/方 1000x1000/小 200x150/SVG 800x600 附件字节）+ 图文行对照，经备份 ZIP 导入：四形态（窄屏 393/横屏 852/宽屏流式双栏/宽屏独立双栏）逐卡断言——卡宽 == .blk-wrap 栏宽（左右 gap 0）、图区宽 == 卡宽、img 宽 == 图区宽、图高 == min(图区宽×自然高宽比, 468)（±1.5）、图已解码（natural>0、complete）；冷启首帧未解码态同满宽。SVG 卡四形态图区高塌 0（定因 proven：BlobMedia 无类型 Blob URL 不被 <img> 嗅探为 SVG；决定性实验 probe_svg_blob：无类型 blob 不解码、typed image/svg+xml 立即解码 800x600）。根治后：SVG 四形态解码且图高逐值合派生（269.3/468 钳/451.1/443.3）；静态侧 verify_rustweb §24 守（卡 width:100% 显式单点 / 468 钳双处同值 / img 几何四件 / BlobMedia SVG typed 恰一处，判据以声明边界锚定防 max-width 子串假绿）；落盘回读由探针 B→C 同 profile 重开备忘几何逐值不变守 | verify §28 + probe_svg_blob（线 BU2 移除 itc_fill 后静态锁承接满宽面） |
 | 菜单添加附件唤起（专用探针） | 夹具首块为大图（几何上压在编辑器菜单面板下方）+ 附件图片行：附件行真实 tap 仍进图片页（标题 att-photo.png、扩围入口不回归）；开更多菜单后以真实 touchscreen tap 点「添加附件」label 中心——filechooser 必须触发（label 原生唤起链完整交付）、不进图片页、Diag 记 EDIT menu closed；随后选入文本文件、新附件行落块（menu_att.txt）。守的回归（确诊 diagnose_addatt_imgpage.md）：关菜单不得在 pointerdown 预关——.is-closing 的 pointer-events:none 会在手势中途摘掉面板命中、兼容 click 改道离开 label、唤起链断裂（真机改道落点为下方图片块 → 误入图片页）；程序化 click 绕过命中测试测不出本病，故本探针全程真实 tap。部署史见 `CHANGELOG.md` Rust 版生产里程碑。 | probe_menu_attach |
-| 页面退出过渡（专用探针） | 4x CPU 节流下设置→列表、编辑→列表两条退出路径：① 进场动画 currentTime 在新页首现后 3 个 rAF 帧内 >0（帧数口径，毫秒值仅打印参考；栈式交接路径（设置→列表）硬判、编辑→列表串行口径只打印参考）；② 地标限定 .page-current 内（进入页自身 .main-header/首条 .list-item）单帧步进 ≤10px，并输出 max 步进 argmax 帧信息；③ 定格后（首现 +900ms）步进 ≤1px、scrollTop 全程恒定；④ 编辑路径窗口互洽（串行同帧口径）：离页期间根色恒为编辑值（开时基线）、离页编辑器根自有底恒为开时基线计算色；防回归判据组三条——离页期间无列表层（.page-enter 不在场、.page-current 无子元素）、离页舞台 .editor-stage.leaving 计算 position 非 fixed、提交帧列表出现与根色翻转同帧（±1）且提交后根色撤除不回现、终值变量已撤且 html 计算色 = 列表默认 rgb(242,242,247)；改组内任一判据须连同 Nav 时序一起评审，静态侧另有 verify_rustweb 第 9 节双锁。修法 = 编辑→列表串行同帧交换（窗口内文档只有编辑器一层、提交帧卸载+挂载+翻色同帧、列表可见性以 editor_slot 为门；设置→列表仍走 App 层栈式交接）。判据治理、步进量法取证、白带定案登记、留槽实测对账、恢复集落地与全量回归补记见 diagnose 报告（`docs/archive/diagnose.md` 与 `docs/reports/v0.9.md`）。⑤ 设置→列表串行同帧组（出场窗口内列表不挂载、设置本页 slideOut 在播且 ct 推进、全程无 .page-leaving 节点、提交帧列表紧随出场结束、Diag 两行 TRANS 齐 + 提交后 CENSUS leaving=0）；⑥ 滚动保存/恢复（列表 0 与深滚两位往返：设置内 scrollY=0、返回落定恢复原值、顶部像素剖面 RLE 与进入前逐字一致）；⑦ 组件页链（设置→备份→设置→列表：前进即刻交换、返回逐跳 committed 齐、MutationObserver 监测 .page-leaving 恒 0）；⑧ 图片页进入/返回组（进入：内容层 slideIn 在播、页头返回钮横坐标恒定、编辑器槽位同提交 stage-hidden、IMGPAGE open；返回：slideOut 在播、窗口内编辑器不显形、TRANS image leaving/committed 齐、编辑器滚动恢复进页前实测 ±2）；⑨ 子页落点组（诊断/语言进场根层无 slideIn、出场内容层 page-slide-out 且根层无 slideOut）。 | probe_page_transitions |
+| 页面退出过渡（专用探针） | 4x CPU 节流下设置→列表、编辑→列表两条退出路径：① 进场动画 currentTime 在新页首现后 3 个 rAF 帧内 >0（帧数口径，毫秒值仅打印参考；栈式交接路径（设置→列表）硬判、编辑→列表串行口径只打印参考）；② 地标限定 .page-current 内（进入页自身 .main-header/首条 .list-item）单帧步进 ≤10px，并输出 max 步进 argmax 帧信息；③ 定格后（首现 +900ms）步进 ≤1px、scrollTop 全程恒定；④ 编辑路径窗口互洽（串行同帧口径）：离页期间根色恒为编辑值（开时基线）、离页编辑器根自有底恒为开时基线计算色；防回归判据组三条——离页期间无列表层（.page-enter 不在场、.page-current 无子元素）、离页舞台 .editor-stage.leaving 计算 position 非 fixed、提交帧列表出现与根色翻转同帧（±1）且提交后根色撤除不回现、终值变量已撤且 html 计算色 = 列表默认 rgb(242,242,247)；改组内任一判据须连同 Nav 时序一起评审，静态侧另有 verify_rustweb 第 9 节双锁。修法 = 编辑→列表串行同帧交换（窗口内文档只有编辑器一层、提交帧卸载+挂载+翻色同帧、列表可见性以 editor_slot 为门；设置→列表仍走 App 层栈式交接）。判据治理、步进量法取证、白带定案登记、留槽实测对账、恢复集落地与全量回归补记见 diagnose 报告（`docs/archive/audit-history.md` 与 `docs/reports/v0.9.md`）。⑤ 设置→列表串行同帧组（出场窗口内列表不挂载、设置本页 slideOut 在播且 ct 推进、全程无 .page-leaving 节点、提交帧列表紧随出场结束、Diag 两行 TRANS 齐 + 提交后 CENSUS leaving=0）；⑥ 滚动保存/恢复（列表 0 与深滚两位往返：设置内 scrollY=0、返回落定恢复原值、顶部像素剖面 RLE 与进入前逐字一致）；⑦ 组件页链（设置→备份→设置→列表：前进即刻交换、返回逐跳 committed 齐、MutationObserver 监测 .page-leaving 恒 0）；⑧ 图片页进入/返回组（进入：内容层 slideIn 在播、页头返回钮横坐标恒定、编辑器槽位同提交 stage-hidden、IMGPAGE open；返回：slideOut 在播、窗口内编辑器不显形、TRANS image leaving/committed 齐、编辑器滚动恢复进页前实测 ±2）；⑨ 子页落点组（诊断/语言进场根层无 slideIn、出场内容层 page-slide-out 且根层无 slideOut）。 | probe_page_transitions |
 
 真机独有面分工见 `docs/GATES.md` 5.3（部署后自验）；Drive 状态见设置/备份页行。
 
@@ -187,7 +187,7 @@ dist 与版本戳、体积预算、退役残留、呈现静态锁等），
 （run_all_tests.sh 逐套运行）与被在册文档引用的专项/审计探针。已退役脚本仅存 git 历史。新增长期脚本须在本索引补一行；
 临时量测脚本用完即删，不留根目录。
 
-日常入口见〇与三节桥景清单。全套门禁面名单以 `tests/run_all_tests.sh` 与上方矩阵脚本列为准。
+日常入口见〇；原生桥景入口见三节指针。全套门禁面名单以 `tests/run_all_tests.sh` 与上方矩阵脚本列为准。
 
 | 专项/审计探针（根目录保留） | 用途 |
 |---|---|
@@ -328,27 +328,12 @@ OPFS/IndexedDB/localStorage 全被浏览器拒，应用被迫走
 / §87 横幅挂点口径），不得把启动失败记为
 产品降级缺陷。
 
-### 桥景清单与调用法（原生测试面）
+### 桥景清单与调用法（原生测试面，指针）
 
-日常入口：`bash tests/run_ios_scenarios.sh <切片…>`（`--from-diff`
-按改动文件选，`--list` 列切片，`--dry-run` 只打印）。与 Web
-一样只跑改动点与联动消费方，不要落码后跑 `smoke_ios.sh` 全套，
-也不要日常在真机跑 `export_probe` 全项。
-
-分层口径（落码后 / 推送前 / 真机桥 / 出包前 /
-装机后收口）真源在 `DEVELOPMENT.md` 三章；本节只记
-调用法：真机桥 App 须前台，UITest 景走 `uitest_run`
-dryRun 取 actionToken（60 秒有效）→ 带 token 实跑 →
-`uitest_get_result`；scenarios 景走 `scenarios_run` /
-`scenarios_get_result`，两类结果通道勿混。
-`snapshot_restore_drill` 须显式 `armRestore: true`。
-装机后收口固定包清单见 `docs/CHAINS.md` 8.6，交付前先桥上打开编辑页。
-
-`slash_menu_flow` 已由 `md_dual_state` /
-`md_dual_state_cycles` 代替，日常不再点该旧名。诊断日志覆盖
-（`diag_tail` / 普查锁）是定位取证与静态契约，不是冒烟入口；
-跑桥景时可用 Diag 判读对错。调用细节与 `docs/WORKFLOW.md`
-5.4 同源。
+桥景清单与调用法正文迁 `docs/GATES.md` 5.4，分层口径
+（落码后 / 推送前 / 真机桥 / 出包前 / 装机后收口）真源
+在 `DEVELOPMENT.md` 三章，装机后收口固定包见
+`docs/CHAINS.md` 8.6；本节只留指针，不复述。
 
 ### 量法定罪新例
 

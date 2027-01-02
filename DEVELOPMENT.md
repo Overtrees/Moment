@@ -10,14 +10,10 @@
 - [一、工程红线](#一工程红线)
 - [二、数据与存储纪律](#二数据与存储纪律)
 - [三、测试纪律](#三测试纪律)
-- [四、部署与推送纪律](#四部署与推送纪律)
 - [五、多人/同步边界（已定案）](#五多人同步边界已定案)
-- [六、教训沉淀](#六教训沉淀)
-- [七、文档结构规范](#七文档结构规范)
 
 > 文档导航：[总索引](./docs/DOCS.md) · [CONTEXT](./CONTEXT.md) · [ARCHITECTURE](./ARCHITECTURE.md) · [DESIGN](./DESIGN.md) · [CHANGELOG](./CHANGELOG.md)
 
-- 七、文档结构规范：正文迁 `docs/DOC-STANDARD.md`（节号 7.1–7.9 不变）
 
 ## 〇、红线总册（真源索引表）
 
@@ -79,7 +75,6 @@
 | R36 | 版本与 release 报告同笔 | `docs/WORKFLOW.md` 3.2 | 同节判定行 |
 | R37 | UniFFI 改面重跑 bindgen | `docs/GATES.md` 4.4 | 同节判定行 |
 | R46 | 交付覆盖安装 | `docs/WORKFLOW.md` 3.8 | 同节判定行 |
-| R59 | 键盘采样双条件（原 R53 采样义改号） | 本文一.20 | 同节判定行 |
 | R60 | 范围认点名面 | 本文一.30 | 同节判定行 |
 | R61 | 呈现单点与成员集真值 | 本文一.31 | 同节判定行 |
 | R62 | 边界守卫与委托签名 | 本文一.32 | 同节判定行 |
@@ -89,24 +84,25 @@
 编号说明：R01、R02、R04、R06、R51、R52、R53、R57 为开发红线
 八条，正文单源在 `CONTEXT.md`「开发红线（单一真源）」，
 判定细则在本文一章对应条。分发账见 `docs/reports/v1.4.md`；
-B 类登记见 `docs/archive/docs-governance.md` §四。
+B 类登记见 `docs/archive/audit-history.md` §四。
 
 ### 规范体系：类型分布与更新机制
 
 全部经验按类型单点入册，一条一规则：机制句 + 验证句，
 事件与证据只挂指针（LESSONS/报告），不进规则正文。
+下表只作路由，每类型只认一个真源落点。
 
-| 类型 | 真源册 | 收什么 |
-|---|---|---|
-| 工程红线 | `CONTEXT.md` 八条 + 本文一/二 | 改码、数据、存储的硬约束 |
-| 验证诊断 | 本文三 + `docs/GATES.md` 四 + `TESTING.md` | 判定门、探针、Diag、证据分级 |
-| 系统行为 | 本文一.20–23 + `DESIGN.md` 一/四 | 输入、采样、层级、系统对照 |
-| 编辑机制 | `DESIGN.md` 四 + `ARCHITECTURE.md` 四 | 选区、组字、物化、混排 |
-| 扩展生态 | `docs/HOST-API-UPGRADE.md` + `bridge/contract/` | 插件权限、声明、宿主 API |
-| 视觉形态 | `DESIGN.md` 一/二/三/五/七/八 + 样式声明册 | 令牌、图标、形态覆盖 |
-| 出包交付 | `docs/WORKFLOW.md` 三 + `docs/GATES.md` 四/五 | 组版、核包、交付、部署 |
-| 文档记忆 | `docs/DOC-STANDARD.md` + `docs/DOCS.md` | 单源、沉淀、核销 |
-| 协作推进 | 本文一.17/30 + `docs/WORKFLOW.md` 三 | 并行、等待、范围、推送 |
+| 类型 | 真源落点 |
+|---|---|
+| 工程红线 | `CONTEXT.md`「开发红线」八条（判定细则见本文一/二对应条） |
+| 验证诊断 | 本文三（判定门细则 `docs/GATES.md` 4.6） |
+| 系统行为 | 本文一.20–23 |
+| 编辑机制 | `DESIGN.md` 四 |
+| 扩展生态 | `docs/HOST-API-UPGRADE.md` |
+| 视觉形态 | `DESIGN.md` 一 |
+| 出包交付 | `docs/WORKFLOW.md` 三 |
+| 文档记忆 | `docs/DOC-STANDARD.md` |
+| 协作推进 | 本文一.17、一.30、一.33 |
 
 更新机制：①新经验先判类型入对应册，同类已有条目只改
 该条不另起；②升规范须可执行可验证，纯事件留 LESSONS；
@@ -159,6 +155,13 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
    内部行为、几何与时序、真实数据形态等）把相关代码
    完整逐一读过，报告单列代码层故障清单，每条带文件
    与行号级证据并按清单逐条落码。见 `docs/LESSONS-THEMES.md` 六·Diag分面。
+   Diag 证据工作法：日志记结果侧量测（耗时、计数、状态
+   变迁），不记意图；真机问题的第一证据面是用户导出的
+   Diag 日志与 .ips 崩溃报告（存 `~/workspace/user/files/`，
+   勿删），判读先在日志定位打点行、再回代码对机制；
+   结论分级见 `docs/LESSONS.md` 六章首（R26）；交互类
+   修复验收面与失败面同级——手势/落焦类只有用户真机
+   （或至少同引擎）结果算终判，无头/模拟通过只算参考。
 
 3. **无上帝文件与孤儿代码（R04 判定细则）。** 规则
    正文见 `CONTEXT.md` 开发红线条 3。判定细则：不做
@@ -173,7 +176,7 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
    存在的代码层同样彻底去除，数据格式字节兼容不是硬
    约束，按行为最优重构、存量经归一通道迁移。iOS 新
    Swift 文件的登记纪律见 `docs/WORKFLOW.md` 3.1
-   （三处同步）。拆分全链归档见 `docs/archive/godfile-split.md`。验证：行数普查 + grep 消费方零
+   （三处同步）。拆分全链归档见 `docs/archive/bridge-gates-deploy-history.md`。验证：行数普查 + grep 消费方零
    残留 + verify [216]。
 
 4. **样式零内联、全局统一。**【同规异法】呈现一律走全局样式表
@@ -205,11 +208,6 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
    世代/令牌守卫，失败有确定性回落，Diag 有账可审计）。每条线
    落码须在报告中逐维交代保障形态并配断言；违四维的设计不予出包。
    验证：报告四维账 + 断言。
-10. **诊断分级覆盖 + MCP 检测。** 并入 R52，见第 2 条。
-11. **行为等价且实现更优。** 并入 R02，见第 1 条。
-12. **拒绝上帝文件。** 并入 R04，见第 3 条。
-13. **复用优先、替换果断、尾巴清零。** 替换半并入 R02（第 1 条）；删尾半并入 R04（第 3 条）。
-
 14. **提交即记录（R06 判定细则）。** 规则正文见
     `CONTEXT.md` 开发红线条 4。判定细则：本地 git
     提交后即时按性质更新对应 MD 文档——红线与口径
@@ -251,8 +249,6 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
     ——不影响交付物的等待（景文件 CI、并行补验）与交付
     解耦并行，等待方不得阻塞已就绪的交付动作；解耦时
     未验项逐项列明、状态如实标注。见 `docs/LESSONS-THEMES.md` 六·调度解耦。验证：执行线回报账判读。
-18. **代码通读为排查与验证核心。** 通读面并入 R01（第 16 条）；配景/留痕与代码层定因面并入 R52（第 2 条）。
-
 19. **验证配套先评估、锁行为（R51 判定细则）。**
     规则正文见 `CONTEXT.md` 开发红线条 6。判定
     细则：配套落地前先答锁哪个决策、是否已有覆盖、
@@ -296,11 +292,6 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
     缺口并排补景，不拿旧图充数、不以单形态图冒充
     全形态验证。验证：同景图账（verify_docs
     D6）+ 谓词单点静态锁。
-24. **双通读门。** 并入 R01，见第 16 条。
-25. **单体千行上限双端。** 并入 R04，见第 3 条。
-26. **提交即记录。** 并入 R06，见第 14 条。
-27. **验证配套先评估。** 并入 R51，见第 19 条。
-
 28. **单例 init 链禁回读（R38）。** 单例 init 链内
     禁回读尚在 init 中的单例（经格式化/本地化回读
     他单例会成初始化环）；DiagLog 零依赖叶子化。
@@ -333,9 +324,24 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
     不作数值证据。验证：模拟稿 + 判读上下文账。
     见 LESSONS-THEMES 第 94、96 条。
 
-**现行机制口径。** 诊断分类单源认 DESIGN 六（同一引擎分视图、导出恒全量）；笔记锁定 authEpoch 代次防护 stale 丢弃记 Diag，断言 [360][361][363] 与 Web §159/§160；宿主二三期真源认 `docs/HOST-API-UPGRADE.md` 与 `bridge/contract/PHASE3.md`，有效集=声明∩授权、features 缺面回 false 不虚报；插件件数认索引真源不硬编。
-- MD 双态模型、hashtag 双面、工具栏悬浮形态、字数口径：`DESIGN.md` 四。
-- 游程单文本视图：`ARCHITECTURE.md` 四（原生文本层游程化 / Web 编辑器游程宿主化）。
+34. **工具链禁区【iOS】。** 本工具链 + iOS 27.2 实证，
+    verify [2] 守零回潮：
+    - `@State` 宏插件缺失 → 状态一律 ObservableObject
+      （+ @StateObject 持有、显式 Binding）
+    - PhotosPicker / VideoPlayer 不可见 → PHPicker /
+      AVPlayerViewController
+    - builder 式 `List { Section }` 构建即 trap → 列表类
+      一律 ScrollView+(Lazy)VStack（2026-11-26 梯子实证：
+      两崩页唯一共同构造即 List+Section）
+    - 导航一律 `navigationDestination(isPresented:)` +
+      状态枚举 switch（含 nil 兜底 EmptyView），不用
+      `navigationDestination(item:)`
+    - 转场用 .opacity/.move 基础型，不用 AnyTransition
+      的 .scale/.combined
+    - WKWebViewConfiguration 无 allowsContentJavaScript
+      成员，JS 默认启用
+    - 部署目标 17.0；SwiftUI Text 拼接注意前景色口径
+    验证：verify_ios [2]。
 
 ## 二、数据与存储纪律
 
@@ -395,13 +401,10 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
 
 ## 三、测试纪律
 
-- 【Web】**本机全链 + 场景定向（R22 机位）**：
-  Web 落码/测试/部署/线上验证全在本机，tree 只 iOS 编译
-  出包。`cargo check` / 相关 `cargo test` /
-  `bash scripts/verify_rustweb.sh`（静态门，节数以脚本实跑
-  为准）。日常浏览器回归按 [`TESTING.md`](./TESTING.md)
-  场景分流，用 `bash tests/run_scenarios.sh` 按改动点与联动
-  消费方点切片或套件（或 `--from-diff` 按文件自动选）。验证：机位记录。
+- 【Web】**本机全链 + 场景定向（R22 机位）**：Web 落码/
+  测试/部署/线上验证全在本机，tree 只 iOS 编译出包；
+  日常回归按 [`TESTING.md`](./TESTING.md) 场景分流选切片，
+  入口命令与套件名单认 TESTING 〇。验证：机位记录。
 - 【Web】**分级执行（R25）**：部署必跑档（`tests/l1_manifest.json`
   `tiers.deploy`）随 `scripts/verify_live.py` 每次部署跑；
   全套档（`bash tests/run_all_tests.sh`）仅跨层大改或
@@ -422,32 +425,28 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
 - 【双端】**探针纪律（R29）**：setup 断言对象身份、地标
   随结构复审、跑前核服务身份、命中类真实 tap、存储
   验证断言物理落点。验证：量法定罪链（`docs/CHAINS.md` 8.4）。见 `docs/LESSONS.md` 六.6.2。
-- 【双端】**验证合并跑口径。**
-  全套 run_all / 全量 smoke 不按需求逐个跑：各需求只做落码与
-  定向切片/套件（`tests/run_scenarios.sh`）。组版/部署/出包
-  判定认 GATES §4.6 判定门（L1 全绿、L2/L3 红只登记），
-  红了先分诊定性再处置；
-  提交后判定未跑景期间新需求可直接落码提交、判定认新头（R34），
-  旧头判定不挡新需求；改坏项按 R34 单向恢复、不整批回退。
-  派单时写明全套归跨层大改或明确要求，单需求报告不以未跑全套为
-  未竟面、也不得自行抢跑全套。Web 部署后自验分工见
-  `docs/GATES.md` 5.3。
+- 【双端】**验证合并跑口径。** 全套 run_all / 全量 smoke
+  不按需求逐个跑，各需求只做落码与定向切片/套件；
+  组版/部署/出包判定认 GATES §4.6 判定门（L1 全绿、
+  L2/L3 红只登记），红了先分诊定性再处置；提交后判定
+  未跑景期间新需求可直接落码提交、判定认新头（R34），
+  改坏项按 R34 单向恢复。派单写明全套归跨层大改或明确
+  要求，单需求报告不以未跑全套为未竟面、不得自行抢跑
+  全套。Web 部署后自验分工见 `docs/GATES.md` 5.3。
 - 【iOS】**iOS 收官真类型检（R23）。** 每批 iOS 改动收官前，必须
   对全部改动 Swift 文件以构建同款参数逐个 primary 真编译、零 error
   才算收官；只做 `swiftc -parse` 语法级自检不算。无工具链可用时至少对新增/改动调用点做
   签名对读断言，并在报告明示未检面。验证：类型检账入报告。
-- 【iOS】**日常定向，不把出包四阶当落码后默认。** 落码后用
-  `bash tests/run_ios_scenarios.sh` 按改动点与联动消费方选
-  本机相关 cargo，以及真机 MCP 测试桥（`uitest` / `scenarios`，
-  导出面才跑 `export_probe` 并按面收窄）。推送前加文档门，
-  不等于出包门。诊断日志是定位取证，不列入日常冒烟。
-- 【iOS】**iOS 出包冒烟门（R24）。** 每次出包前跑 `rust/apps/ios/app/smoke_ios.sh`，
-  日志 `SMOKE ALL GREEN` 才出包、红了先修不发。默认「契约 + 本批相关」：
-  始终编 ipa 与 ARTIFACT 产物组；cargo / FFI / TREE 按改动点与切片收窄；
-  `--full` 或改到壳 / 绑定 / 编辑器架构 / 门禁脚本时才回退四阶全量
-  （详见 `docs/GATES.md` 4.1）。构建/冒烟/打包默认在构建机执行，
-  本机仅兜底。组版硬门（R50）与文档门口径不变。装机后收口仍走
-  `docs/CHAINS.md` 8.6 固定包（export_probe 全项 + 核心桥景）。
+- 【iOS】**日常定向，不把出包四阶当落码后默认。** 落码后
+  按改动点与联动消费方选切片/桥景（入口见
+  `docs/WORKFLOW.md` 3.3、桥景调用法见 `docs/GATES.md`
+  5.4）；推送前加文档门，不等于出包门；诊断日志是定位
+  取证，不列入日常冒烟。
+- 【iOS】**iOS 出包冒烟门（R24）。** 每次出包前跑
+  `smoke_ios.sh`，日志 `SMOKE ALL GREEN` 才出包、红了
+  先修不发；四阶收窄与回退全量细则见 `docs/GATES.md`
+  4.1，构建/冒烟/打包默认在构建机执行、本机仅兜底。
+  装机后收口走 `docs/CHAINS.md` 8.6 固定包。
 - 【iOS】**出包隔离。** `build-app2.sh` 入口自动把当刻源码
   （HEAD+dirty+未跟踪）封存为独立快照源树
   （`~/workspace/.moment-package-snapshots/`，`SNAPSHOT.txt`
@@ -456,16 +455,11 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
   `rust/apps/ios/app/build/`（含 `SNAPSHOT.txt` 对账），
   成功清快照、失败保留。禁手工拷贝源树出包、禁在落码树
   直编；`--snapshot-only` 只封存供核对。锁 [394]。
-- 【iOS】**组版前本地硬门（R50）。** 组版在 bundle 同步构建机
-  前，先在本机 `main` 单树跑 `rust/apps/ios/app/verify_ios_merge_gate.sh`
-  （脚本名沿用）：工作树干净 + `verify_ios_static.sh` 全绿 +
-  `scripts/verify_docs.sh` 全绿 + `scripts/compile_preflight.sh`
-  编译预检全绿（2027-01-01 补第四格，diff 定向
-  Rust/Swift/链接三段，口径见 `docs/GATES.md` 4.6）。静态段已含全部源码普查面，
-  登记漂移在本机即红；全量段只余产物依赖（ARTIFACT）与
-  宿主实跑（TREE）两类组，分类与理由在
-  `verify_ios_static_extract.py` 的 MANIFEST。判定：组版
-  报告引 `MERGE GATE PASS` 戳（含 HEAD）。验证：
+- 【iOS】**组版前本地硬门（R50）。** 组版同步构建机前，
+  先在本机 `main` 单树跑 `verify_ios_merge_gate.sh`：
+  工作树干净 + 静态段 + 文档门 + 编译预检四格全绿
+  （细则见 `docs/GATES.md` 4.6 合流门段）；组版报告引
+  `MERGE GATE PASS` 戳（含 HEAD）。验证：
   `verify_ios_merge_gate.sh`。
 - 【双端】**真机证伪后先补门禁缺口再修。** 真机证伪后先定位
   门禁缺口（哪道断言本应抓住而未抓）并同批补锁，再修产品；
@@ -497,20 +491,8 @@ B 类登记见 `docs/archive/docs-governance.md` §四。
   实例不记行。验证：三账对账 + Diag 判读。见
   LESSONS-THEMES 第 58、73 条。
 
-## 四、部署与推送纪律
-
-R30–R37、R46 正文见 `docs/WORKFLOW.md` 对应节，索引见第〇章。
-
 ## 五、多人/同步边界（已定案）
 
 Web 端不做同步后端（R20）。多人使用、跨设备同步、容量与 iCloud
 均归原生 app 阶段处理；Web 端数据按「设备 + 浏览器分区」独立，
 跨设备移动只靠 ZIP 导出/导入。验证：架构评审。
-
-## 六、教训沉淀
-
-正文迁 `docs/LESSONS.md`（6.1–6.5）、`docs/LESSONS-PRESENT.md`（6.6）、`docs/LESSONS-THEMES.md`（6.7），节号不变，本处只留指针。
-
-## 七、文档结构规范
-
-正文迁 `docs/DOC-STANDARD.md`（节号 7.1–7.9 不变），本处只留指针。

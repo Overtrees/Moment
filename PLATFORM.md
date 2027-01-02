@@ -1,6 +1,6 @@
 # Moment（此刻）平台区分总则 — Web / iOS 治理分工
 
-议题归类判定源；规格查盘点表权威文档。
+议题归类判定源：本文只留三问、治理规矩与盘点指针；规格数值与现行状态不入本文，只认盘点表权威文档。
 
 > 文档索引：[DOCS.md](docs/DOCS.md)
 
@@ -8,7 +8,7 @@
 
 - [一、判定框架：先问三件事](#一判定框架先问三件事)
 - [二、三类的治理规矩](#二三类的治理规矩)
-- [三、现行盘点表](#三现行盘点表)
+- [三、盘点表（类与指针）](#三盘点表类与指针)
 - [四、文档标注规范（供现行文档逐份补标）](#四文档标注规范供现行文档逐份补标)
 - [五、新议题立项清单](#五新议题立项清单)
 
@@ -68,51 +68,51 @@ core 常量），两端实现文档只引用、不另存一份数值。
 - 单端独有的风险面（如 iOS 签名、Web 站点数据）在本端文档内
 闭环，不占用双端规范篇幅。
 
-## 三、现行盘点表
+## 三、盘点表（类与指针）
 
-两端做法各一句话，细节查权威文档列。
+只记归类与权威文档指针；两端做法、规格数值与现行状态查权威文档列，不在本文复述（2027-01-02 删现行两列，漂移项随列删除、不再在本文存数值与状态）。
 
-| 议题 | 类 | Web 现行 | iOS 现行 | 权威文档 |
-|---|---|---|---|---|
-| 文档模型 / 数据格式 / 迁移通道 | 同治 | core 模型与归一通道经 WASM 消费，加载先归一后解析（R17） | 同一 core 实现经 UniFFI 消费 | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三（Web 面） |
-| 备份 ZIP 格式与导入导出 | 同治 | core ZIP（memos v2 + manifest v1），浏览器下载导出 | 同一 core ZIP，导出走系统分享面板 | `DEVELOPMENT.md` 二；`docs/user/data-safety.md` |
-| 数据四维（R14）保障 / Diag 纪律 / 证据分级 | 同治 | 同文适用 | 同文适用 | `DEVELOPMENT.md` 一、三 |
-| Diag 容量与记行口径 | 同治 | 环形缓冲（容量与记行口径见权威文档） | 同值同口径 | `ARCHITECTURE.md` 诊断日志节（R44） |
-| 五语语言包内容 | 同治 | 五包单源（装载见 ARCH 二） | 同左入 bundle | `ARCHITECTURE.md` 二 |
-| 语言默认解析与切换 | 同规异法 | 跟随浏览器语言与站内设置 | 全新装跟随系统、存量用户按 zh-CN 解析零突变 | `ARCHITECTURE.md` 二 |
-| 编辑器行为规格 | 同规异法 | Dioxus DOM 实现 | SwiftUI 实现 | `DESIGN.md` 一、四 |
-| 开屏 | 同规异法 | Rust 页：根单色单持有、呼吸迁 `<svg>` 本体合成层、总时长含就绪、自背板首帧起算 | 原生开屏：静态帧以 icon-src 为真源；驻留口径与 Web 有意分叉，现行冻结不动 | `DESIGN.md` 七；`DESIGN.md` 三 |
-| 根背景色与玻璃透出 | 同规异法 | 根色单持有；玻璃同档 | 根背景令牌同值；玻璃同档反推 | `DESIGN.md` 一（R41/R48） |
-| 备忘背景图呈现 | 分治 | 无备忘背景图呈现面 | UIKit 直挂层整面体系 | `DESIGN.md` 五 |
-| 文字大小 | 分治 | 自有三档，与原生有意分行 | 跟随系统 Dynamic Type，设置行内展开多档 + FontHub 覆盖档 | `DESIGN.md` 八 |
-| 全局字重 | 同规异法 | 正常/粗体两档映射 | 按系统 legibility 派生 | `DESIGN.md` 一（R42） |
-| 设置页结构 | 同规异法 | 同构五组结构（无天气行） | 同构五组结构（组序同 DESIGN 八） | `DESIGN.md` 八 |
-| 图片添加/更新门禁 | 同规异法 | 长按进卡编辑态才可加/换图 | 同门禁，头像同入、背景图选图豁免 | `DESIGN.md` 四 |
-| 块拖拽与长按拾起 | 同规异法 | 数值规格源在 Web 实现内 | DragPressEngine 按同一数值规格实现 | `DESIGN.md` 四 |
-| 首页封面派生 | 同规异法 | 按文档数据序派生第一张自有图，规则同文 | 同规则；解码池/同桶口径为原生实现面 | `DESIGN.md` 五 |
-| 双栏 | 同规异法 | 一份有序文档 + 分界点 | 独立容器实现同行为口径 | `ARCHITECTURE.md` 四；`DESIGN.md` 四 |
-| 安全区与视口 | 同规异法 | 运行时 `env(safe-area-inset-*)` 取值 | 系统 safe area 接口运行时取值 | `DESIGN.md` 七；`DEVELOPMENT.md` 一 |
-| 状态栏明暗 | 分治 | theme-color 面承载（开屏期缺席、交接拍 claim） | 带下亮度采样 + 根 VC 答 preferredStatusBarStyle | `docs/archive/retrospect.md` 二 |
-| 公式渲染 | 分治 | core TeX→MathML | MathJax SVG + 原生栅格；门控/切分在 core | `ARCHITECTURE.md` 二、四 |
-| 天气 | 同规异法 | 和风主用 + 彩云兜底（无系统源），key 仅部署时注入 staging | WeatherKit 系统源默认、和风/彩云兜底，插件注入形态不变、插件页显当前生效源 | `docs/WORKFLOW.md` 2.5（R31） |
-| 存储后端 | 分治 | 纯 SQLite 默认 | App 本地 SQLite（core） | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三 |
-| 多人 / 同步 | 分治 | 不做同步后端（R20）（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
-| 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针 | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/GATES.md` 5.4 |
-| 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`（机制见 ARCH 一） | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
-| 测试与验证 | 分治 | 本机全链探针 + 生产域端测，Chromium/WebKit 口径分开标注 | 模拟器 Revyl/Actions 景 + smoke_ios 出包冒烟 + 真机终判；收官改动文件真类型检（R23） | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
-| 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | 本机交叉编译现编 FFI + parity 双门出包，覆盖安装（R46）分发、交付前核包内含所称提交 | `docs/WORKFLOW.md` 三、`docs/GATES.md` 5.3 |
-| 文档门面 | 分治 | Web 专属面在 `docs/WEB.md`，架构/测试专属文档为 `ARCHITECTURE.md`/`TESTING.md` | iOS 主述在 `README.md`/`README.en.md` | `docs/DOCS.md` 一、二 |
-| 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | appex 常驻（派生 id）+ entitlements 有面项全声明（主包 17 键/appex 5 键，无面项不声明）；签名改 Bundle ID 为证书 App ID、包名不改 | `ARCHITECTURE.md` 六；`docs/WORKFLOW.md` 七 |
-| 测试机位（模拟器/预判） | 分治 | 本机全链探针 + 生产域端测 | 严格 27 模拟器判定优先、GitHub Actions 兜底、本地编译出包兜底；x86Sim 在 ubuntu 云机并行预判（预判绿不替代 L1）；Peach（tree 原形壳）半拟真预检编辑页/组字/双栏/光标，不替代 L1 与真机 | `TESTING.md`；`docs/GATES.md` 4.6 |
-| 行内原子身份与物化 | 同治 | core Node 字段单源（highlight/lang/children 标记），物化逐行判定 | 同一 core 字段与判定口径，面层按端落地 | `docs/LESSONS-THEMES.md` 六（物化身份保真）；`docs/archive/retrospect.md` 三 |
-| 附件存储与流式 | 同规异法 | Blob 本体入店/回读/导出分块、存量双读，无上限只受浏览器存储约束 | spool + 增量指纹 + blob 增量写回读，无上限只受本地存储约束 | `ARCHITECTURE.md` 三 |
-| 组字验证 | 同规异法 | 云端注入模拟 + 本地真组字序列 + 真机终判三层 | 本地真序列 + 真机九宫格终判 | `docs/CHAINS-DIAG.md` 8.17 |
-| 搜索形态 | 同规异法 | 首页搜索原地展开 | 分流形态见 DESIGN 四 | `DESIGN.md` 四；`docs/reports/v1.0.md` |
-| 大屏动态尺寸 | 同规异法 | 同令牌档 | 同令牌档 | `DESIGN.md` 四 |
-| 玻璃键盘采样 | 分治 | 无此面（Web 玻璃面单层 border 定界、整删内描边） | backdrop 采样双条件（R59）：contents 绘制面 + 采样链透明无前挡 | `DEVELOPMENT.md` 一（采样双条件条） |
-| 代码推送（GitHub） | 同治 | 见权威文档 | 同一通道 | `docs/WORKFLOW.md` 3.7（R33） |
-| 选区（全选/拖选/双击三击） | 同治 | 全选与拖选均认焦点游程（2026-12-28 裁定跟随定版，取代全选全篇）；斜杠/原子面板双栏认栏钳制 | 同口径，落点认系统 | `DESIGN.md` 四 |
-| 系统搜索与意图（Spotlight/Siri） | 分治 | 无此面 | 命名+默认索引双写、App Intents | `CONTEXT.md` 当前状态；`docs/reports/v1.4.md` |
+| 议题 | 类 | 权威文档（规格与现行状态只认此处） |
+|---|---|---|
+| 文档模型 / 数据格式 / 迁移通道 | 同治 | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三（Web 面） |
+| 备份 ZIP 格式与导入导出 | 同治 | `DEVELOPMENT.md` 二；`docs/user/data-safety.md` |
+| 数据四维（R14）保障 / Diag 纪律 / 证据分级 | 同治 | `DEVELOPMENT.md` 一、三 |
+| Diag 容量与记行口径 | 同治 | `ARCHITECTURE.md` 诊断日志节（R44） |
+| 五语语言包内容 | 同治 | `ARCHITECTURE.md` 二 |
+| 语言默认解析与切换 | 同规异法 | `ARCHITECTURE.md` 二 |
+| 编辑器行为规格 | 同规异法 | `DESIGN.md` 一、四 |
+| 开屏 | 同规异法 | `DESIGN.md` 七；`DESIGN.md` 三 |
+| 根背景色与玻璃透出 | 同规异法 | `DESIGN.md` 一（R41/R48） |
+| 备忘背景图呈现 | 分治 | `DESIGN.md` 五 |
+| 文字大小 | 分治 | `DESIGN.md` 八 |
+| 全局字重 | 同规异法 | `DESIGN.md` 一（R42） |
+| 设置页结构 | 同规异法 | `DESIGN.md` 八 |
+| 图片添加/更新门禁 | 同规异法 | `DESIGN.md` 四 |
+| 块拖拽与长按拾起 | 同规异法 | `DESIGN.md` 四 |
+| 首页封面派生 | 同规异法 | `DESIGN.md` 五 |
+| 双栏 | 同规异法 | `ARCHITECTURE.md` 四；`DESIGN.md` 四 |
+| 安全区与视口 | 同规异法 | `DESIGN.md` 七；`DEVELOPMENT.md` 一 |
+| 状态栏明暗 | 分治 | `docs/archive/audit-history.md`（原 retrospect 节） |
+| 公式渲染 | 分治 | `ARCHITECTURE.md` 二、四 |
+| 天气 | 同规异法 | `docs/WORKFLOW.md` 2.5（R31） |
+| 存储后端 | 分治 | `DEVELOPMENT.md` 二；`ARCHITECTURE.md` 三 |
+| 多人 / 同步 | 分治 | `DEVELOPMENT.md` 五 |
+| 诊断检测路（桥） | 分治 | `docs/GATES.md` 5.4 |
+| 救援与热更新 | 同规异法 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
+| 测试与验证 | 分治 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
+| 部署与发布 | 分治 | `docs/WORKFLOW.md` 三、`docs/GATES.md` 5.3 |
+| 文档门面 | 分治 | `docs/DOCS.md` 一、二 |
+| 签名与平台能力（推送/实况/iCloud） | 分治 | `ARCHITECTURE.md` 六；`docs/WORKFLOW.md` 七 |
+| 测试机位（模拟器/预判） | 分治 | `TESTING.md`；`docs/GATES.md` 4.6 |
+| 行内原子身份与物化 | 同治 | `docs/LESSONS-THEMES.md` 六（物化身份保真）；`docs/archive/audit-history.md`（原 retrospect 节） |
+| 附件存储与流式 | 同规异法 | `ARCHITECTURE.md` 三 |
+| 组字验证 | 同规异法 | `docs/CHAINS-DIAG.md` 8.17 |
+| 搜索形态 | 同规异法 | `DESIGN.md` 四；`docs/reports/v1.0.md` |
+| 大屏动态尺寸 | 同规异法 | `DESIGN.md` 四 |
+| 玻璃键盘采样 | 分治 | `DEVELOPMENT.md` 一.20（R59） |
+| 代码推送（GitHub） | 同治 | `docs/WORKFLOW.md` 3.7（R33） |
+| 选区（全选/拖选/双击三击） | 同治 | `DESIGN.md` 四 |
+| 系统搜索与意图（Spotlight/Siri） | 分治 | `CONTEXT.md` 当前状态；`docs/reports/v1.4.md` |
 
 ## 四、文档标注规范（供现行文档逐份补标）
 
@@ -123,7 +123,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 时须注明是哪一端；
 - `【分治 · Web】` / `【分治 · iOS】` — 分治或单端实现面，仅该端适用。
 
-缺标盘点与逐份补标清单见 `docs/archive/docs-governance.md`。
+缺标盘点与逐份补标清单见 `docs/archive/audit-history.md`（原 docs-governance 节）。
 
 ## 五、新议题立项清单
 

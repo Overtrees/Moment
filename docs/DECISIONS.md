@@ -32,13 +32,21 @@
 - [2026-12-23] 1.4.9/216 为终版、207–216 合并去重。正文：`CHANGELOG.md` 1.4.9 条。取代：迭代包逐版描述。
 - [2026-12-23] Web 三模式冷启开屏目标。正文：`docs/reports/v1.4.md`。取代：无。
 - [2026-12-23] 文档体系三档优化逐一推进。正文：`docs/DOCS.md`。取代：无。
+- [2026-12-26] Moment 扩展定名与定位（自动化加 AI 接口加可拓展性、脚本插件档二、桥本体作宿主 API 面）与裁定 A 端到端加密帧、B 自有 Git 索引分发、C 工具级声明叠三层 scope、D 阶段顺序二三四五。正文：`docs/MCP-BRIDGE-UPGRADE.md`。取代：桥只作测试运维定位。
+- [2026-12-26] 插件包后缀定为 .mplugin、旧后缀兼容一版后退役。正文：`docs/MCP-BRIDGE-UPGRADE.md` 2.2。取代：.moment-plugin.js 后缀口径。
+- [2026-12-26] 后台指令三档（APNs 静默唤醒与个人开发者证书同批、快捷指令自动化替代、指令排队回前台执行）与扩展页子页拆分。正文：`docs/MCP-BRIDGE-UPGRADE.md` 十。取代：无。
+- [2026-12-26] 持续处理任务接入、长操作与插件前台发起登记续跑。正文：`docs/CONTINUED-PROCESSING.md`。取代：无。
 - [2026-12-27] 宿主 API 升级按建议分期执行，网络第五维、密钥永不同步、声明式命令位、后台预授权边界、AI 端侧优先与死循环隔离远期口径定版。正文：`docs/HOST-API-UPGRADE.md`。取代：定时外发预授权口径。
 - [2026-12-27] 宿主 API 一期 iOS 路批准（data/capabilities/超时停用/幂等/索引换钥降级/owner 与 diag-ops/安全面/confirm-log-result/吊销单点），进程隔离登记远期未批准不开，锁 [342]（契约路锁撞号顺延 [343]）。正文：`docs/HOST-API-UPGRADE.md`。取代：无。
 - [2026-12-27] 宿主 API 二期（配置/密钥、net、share、附件）与三期（命令位 slash、触发调度、AI 端侧/BYOK、作者工具链）实现合入 main，随 276 合批；276 后续已随逐包交付（判读账见 reports/v2.2.md）。正文：`docs/HOST-API-UPGRADE.md` 1/4/5。取代：无。
 - [2026-12-27] 并行线锁号先到保号、后到顺延，引用同批改齐注血统；多树同检 main 由守卫脚本三模式拦截，不靠约定。正文：`docs/LESSONS-THEMES.md` 101/102、`docs/WORKFLOW.md` 3.1。取代：无。
 - [2026-12-28] 天气收为官方插件单一入口、坐标/单位/密钥归插件配置。正文：`CONTEXT.md` 当前状态。取代：独立天气页口径。
+- [2026-12-28] 配置骨架 configLayout 定版与单签名全载荷（退役双签名兼容）。正文：`docs/HOST-API-UPGRADE.md` 4.1。取代：双签名兼容口径。
+- [2026-12-28] 宿主缺口普查补齐（plugins_manage、notes_update_meta、backup_snapshots_list 与扩既有四处、故意不开放十二项）。正文：`docs/HOST-API-UPGRADE.md` 8。取代：无。
 - [2026-12-30] 系统行为整替 1+2：主线回退 292 形态保留能用项、隔离线单独攻整篇单宿主（A）。正文：`CONTEXT.md` 当前状态、`ARCHITECTURE.md` 四。取代：整替七线并行进主线口径。
 - [2026-12-30] 点击定位留白手机 1 行、大屏 2 行，组字态恒 1 行。正文：`DESIGN.md` 四。取代：全形态下方 2 行口径。
+- [2026-12-30] 桥会话按实际调用触发登记、实况按次呈现完成短驻消退、无调用岛面不挂。正文：`docs/CONTINUED-PROCESSING.md`。取代：同日裁定 A 待命登记与失败实况长留口径。
+- [2026-12-30] 签名身份先认 app.tiger4240.lychee1720、个人账号到位后同步回正式包名、双前缀登记保留。正文：`docs/CONTINUED-PROCESSING.md`。取代：无。
 - [2026-12-31] B MD 预览单宿主整替补齐全型、旧逐子块机制与开关全删。正文：`ARCHITECTURE.md` 四、`DESIGN.md` 四。取代：单宿主开关默认关双轨口径。
 - [2026-12-31] Peach 编辑页不可达定性、只剩本地冒烟预检；x86Sim 在 ubuntu 云机并行预判、不替代 L1。正文：`PLATFORM.md` 三。取代：Peach 作编辑验证机位口径。
 - [2027-01-01] appex 常驻（派生 id）+ entitlements 有面项全声明（主包 17 键/appex 5 键，无面不声明）；签名只改 Bundle ID、包名不改。正文：`ARCHITECTURE.md` 六。取代：appex 装不上/待账号门激活口径。
@@ -48,6 +56,8 @@
 - [2027-01-01] 滚动残差定因系统 VRR 降档（312 真机 ABBA：基线/玻璃整关/状态栏整关 fingerP95 恒 20.8，120Hz 提示臂 12.5、gt33 折 600 约 0.39、残差 −75%）；帧率提示 80–120 转生产常驻单源挂全部生产 CADisplayLink 链，三诊断臂整删。正文：`docs/CHAINS-DIAG.md` 滚动判读节。取代：三臂默认关只量 Δ 口径。
 - [2027-01-01] 灵动岛/实况/小组件样式开放样式插件（themeLayout.live 段、设为当前三面同生效）。正文：`docs/THEME-LAYOUT.md` 岛面样式节。取代：无。
 - [2027-01-01] 小组件内容型（最近/待办/天气/新建四型 app 内选择单源、共享钥匙串快照下发、深链直达篇）+插件详情三面预览认实况/快照真值。正文：`docs/THEME-LAYOUT.md` 岛面样式节。取代：小组件新建入口单型、预览假数据形态。
+- [2027-01-01] 岛面开发者面：插件 liveOps 声明段（严校验+live 签名段）、样式 progress/textSize/finish 扩维、live_style_check 三面自检。正文：`docs/MCP-BRIDGE-UPGRADE.md` 十六节与 `docs/THEME-LAYOUT.md` 岛面样式节。取代：无。
+- [2027-01-01] 推送认本地通知分发单点（总开关/分类/前台三门、点按深链入系统面漏斗）；插件通知认 manifest.notify 声明∩配对 notify 独立勾选；远程 APNs 现行侧载签名不开（仅 development 声明、无 token 注册与服务端），自有账号后另线。正文：`CHANGELOG.md` 未发布段。取代：无。
 - [2027-01-02] 小组件全型进图库（最近/置顶/待办/天气四型各独立 Widget、小/中/大三档、默认生效，名称描述逐型对应；删后台任务页「小组件内容」选型，样式仍走主题插件）。正文：`docs/THEME-LAYOUT.md` 岛面样式节。取代：app 内内容源选择单源形态。
-
-- [2027-01-01] 岛面开发者面：插件 liveOps 声明段（严校验+live 签名段）、样式 progress/textSize/finish 扩维、live_style_check 三面自检。正文：`docs/MCP-BRIDGE-UPGRADE.md` 十六节与 `docs/THEME-LAYOUT.md` 岛面样式节。取代：无。- [2027-01-01] 推送认本地通知分发单点（总开关/分类/前台三门、点按深链入系统面漏斗）；插件通知认 manifest.notify 声明∩配对 notify 独立勾选；远程 APNs 现行侧载签名不开（仅 development 声明、无 token 注册与服务端），自有账号后另线。正文：`CHANGELOG.md` 未发布段。取代：无。
+- [2027-01-02] 插件预览声明 preview 定版（宿主通用解释器认声明渲染快照句柄、删天气 id 特判、宿主 API 1.2）。正文：`docs/HOST-API-UPGRADE.md` 4.1。取代：天气 id 特判预览口径。
+- [2027-01-02] BG 系统面与自有实况双面写者门控（只门控标题写者、Progress 恒写真计数）。正文：`docs/CONTINUED-PROCESSING.md`。取代：无。

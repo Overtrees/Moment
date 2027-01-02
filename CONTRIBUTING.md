@@ -26,8 +26,7 @@
 
 ## 三、提改动
 
-- 改代码前通读消费方与联动方，修机制不打补丁；规范见 [CONTEXT.md](./CONTEXT.md) 红线与 [DEVELOPMENT.md](./DEVELOPMENT.md)。
-- 单个 Swift 文件上限 1000 行；探针与断言锁行为、不锁实现细节。
+- 工程规范认 [CONTEXT.md](./CONTEXT.md) 红线与 [DEVELOPMENT.md](./DEVELOPMENT.md)，本文不复述。
 - 提交信息一句话说清根治了什么；文档随改动同批更新，`bash scripts/verify_docs.sh` 全绿。
 - PR 用模板填写：改动面、验证层级（探针/模拟器/云端/真机分别写清）、未验项逐项列明。
 

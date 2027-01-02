@@ -15,7 +15,7 @@
 #     定因见 fix_ci_docs_index_order_20261202.md）。
 #     （生成纪律见 docs/DOC-STANDARD.md 第七章 7.7：§三禁止
 #     手改 §三一行即红、重跑生成即绿（负对照账见
-#     docs/archive/docs-governance/fix_docs_index_generated_20261202.md）。
+#     docs/archive/audit-history/fix_docs_index_generated_20261202.md）。
 #  D4 release 一致性（硬）：release_X.Y.Z.md 命名须
 #     存在；不得有高于现行版本的 release 报告。
 #     工作树内先行供构建/冒烟，bump 的提交必须与该版
@@ -53,30 +53,30 @@ EXEMPT_FILE_TOKEN = {
      "rust/apps/web/src/lib.rs"),
     # 审计时点旧名，现行名 docs/moment-visual-language.md
     # （项目改名后更名）。
-    ("docs/archive/docs-governance/audit_specs_report.md",
+    ("docs/archive/audit-history/audit_specs_report.md",
      "docs/mynote-visual-language.md"),
     # 审计时点该文件在 docs/ 根，现行址
     # docs/reports/engineering-notes.md（2026-12-02
     # 覆盖排查降级移入证据层，见
     # audit_docs_coverage_20261202.md）。
-    ("docs/archive/docs-governance/audit_specs_report.md",
+    ("docs/archive/audit-history/audit_specs_report.md",
      "docs/engineering-notes.md"),
     # 评估报告正文以 `.md` 指扩展名本身（「只计
     # `.md` 链接」），非文件引用；该报告属证据层、
     # 正文不回改（2026-12-02 B1 改造批登记）。
-    ("docs/archive/docs-governance/eval_docs_index_duplication_20261202.md",
+    ("docs/archive/audit-history/eval_docs_index_duplication_20261202.md",
      ".md"),
     # 以下五条：该报告即规范文件缺失盘点，所引皆
     # 「不存在」结论本身（报告内已逐条注明）。
-    ("docs/archive/docs-governance/audit_specs_report.md", "SKILL.md"),
-    ("docs/archive/docs-governance/audit_specs_report.md", "AGENTS.md"),
-    ("docs/archive/docs-governance/audit_specs_report.md",
+    ("docs/archive/audit-history/audit_specs_report.md", "SKILL.md"),
+    ("docs/archive/audit-history/audit_specs_report.md", "AGENTS.md"),
+    ("docs/archive/audit-history/audit_specs_report.md",
      "CONTRIBUTING.md"),
-    ("docs/archive/docs-governance/audit_specs_report.md",
+    ("docs/archive/audit-history/audit_specs_report.md",
      "docs/SKILL.md"),
-    ("docs/archive/docs-governance/audit_specs_report.md",
+    ("docs/archive/audit-history/audit_specs_report.md",
      "rust/README.md"),
-    ("docs/archive/docs-governance/audit_specs_report.md",
+    ("docs/archive/audit-history/audit_specs_report.md",
      "rust/apps/web/README.md"),
     # 历史记录：两文件为 xsel 虚拟选区层本体，随
     # 文本层原生化重构（2026-12-05）整段退役删除；
@@ -106,30 +106,30 @@ EXEMPT_FILE_TOKEN = {
     # 归档层治理文档所引为移位前时点路径、属历史
     # 记录正文不回改（现行址 docs/archive/retrospect/
     # 同名文件，索引见该目录 INDEX.md）。
-    ("docs/archive/docs-governance/audit_docs_coverage_20261202.md",
+    ("docs/archive/audit-history/audit_docs_coverage_20261202.md",
      "docs/retrospect-2026-11-25-12-02.md"),
-    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+    ("docs/archive/audit-history/docs-restructure-plan-20261216.md",
      "docs/retrospect-2026-11-21-27.md"),
-    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+    ("docs/archive/audit-history/docs-restructure-plan-20261216.md",
      "docs/retrospect-2026-11-25-12-02.md"),
-    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+    ("docs/archive/audit-history/docs-restructure-plan-20261216.md",
      "docs/retrospect-2026-12-02-03.md"),
-    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+    ("docs/archive/audit-history/docs-restructure-plan-20261216.md",
      "docs/retrospect-2026-12-03-06.md"),
-    ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
+    ("docs/archive/audit-history/plan_docs_platform_split_20261202.md",
      "docs/retrospect-2026-11-21-27.md"),
-    ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
+    ("docs/archive/audit-history/plan_docs_platform_split_20261202.md",
      "docs/retrospect-2026-11-25-12-02.md"),
     # PUSH.md 跳转页 2026-12-20 线 BE 删除：DOCS 处置账
     # 两处为删除时点历史记录、正文不回改。
     ("docs/DOCS.md", "PUSH.md"),
-    # 处置账 2026-12-23 自 DOCS 迁入 docs-governance，PUSH.md 为删除记录。
-    ("docs/archive/docs-governance.md", "PUSH.md"),
-    ("docs/archive/docs-governance/audit_docs_coverage_20261202.md",
+    # 处置账 2026-12-23 自 DOCS 迁入 audit-history，PUSH.md 为删除记录。
+    ("docs/archive/audit-history.md", "PUSH.md"),
+    ("docs/archive/audit-history/audit_docs_coverage_20261202.md",
      "PUSH.md"),
-    ("docs/archive/docs-governance/docs-restructure-plan-20261216.md",
+    ("docs/archive/audit-history/docs-restructure-plan-20261216.md",
      "PUSH.md"),
-    ("docs/archive/docs-governance/plan_docs_platform_split_20261202.md",
+    ("docs/archive/audit-history/plan_docs_platform_split_20261202.md",
      "PUSH.md"),
     ("docs/reports/v1.4.md", "PUSH.md"),
     ("docs/reports/v1.4.md", "redlines_six_replace_20261220.md"),
@@ -264,7 +264,7 @@ else:
 # 以 import 方式复用同一份渲染/切段逻辑，杜绝两处口径
 # 交叉比（复刻消费方 CI 口径，禁止自比自生成）：进程内
 # 才红——归档段同名 INDEX.md 排序在 CI 连红四轮即此型
-# （定因见 docs/archive/docs-governance/fix_ci_docs_index_order_20261202.md）。
+# （定因见 docs/archive/audit-history/fix_ci_docs_index_order_20261202.md）。
 # 故进程内比对之外另跑契约环境复生成交叉比：副本树按
 import importlib.util
 import shutil, subprocess, tempfile

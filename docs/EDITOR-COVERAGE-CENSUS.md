@@ -1,4 +1,11 @@
-# 编辑页功能覆盖 census（2026-12-28）
+# 编辑页功能覆盖 census（2026-12-28，冻结）
+
+> **冻结标注（2027-01-02）**：本册为 2026-12-28
+> census 时点快照（dated），此后不更新、不作现行
+> 覆盖账；现行宿主缺口与故意不开放口径认
+> `docs/HOST-API-UPGRADE.md` §8（宿主缺口普查），
+> 工具清单认桥注册表实查。下文数字（71 项分母、
+> 桥基线 65 件等）均为当时值。
 
 口径：分母 71 项 = 斜杠 26 + 块操作 10 +
 编辑会话/元信息 14 + 菜单/面板 11 + 数据/
@@ -13,7 +20,7 @@ formula + table（MD 段源码形）；UI 动作认
 判定每项一主类：桥直达（含 MD 源码等价：
 行内标记/公式/表格经段文本落盘同形）/
 可达（插件 API、uiDrive 坐标操控、或既有
-工具组合）/故意不开放（出处 HOST-API §8）/
+工具组合）/故意不开放（出处 HOST-API-UPGRADE §8）/
 真缺口。插件经 moment.call 可声明除
 hostOnly/测试/中继四件外全部编辑工具，
 直达项插件面同达，不重复计数。uiDrive
@@ -177,5 +184,5 @@ TTL、锁定拒读拒写、purpose 绑定、预授权
 length 设置（iOS+Web+relay 描述）、
 featureEnabled 常量翻 true+conformance
 断言改判、Web 媒体型面同步（host.js
-makeBlockNode 18 型）、HOST-API §8 与
+makeBlockNode 18 型）、HOST-API-UPGRADE §8 与
 CHANGELOG 条目、d.ts 双端已注入表述。
