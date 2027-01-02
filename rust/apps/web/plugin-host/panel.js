@@ -2743,7 +2743,7 @@
               + `<strong>${esc(h.temp)}°</strong>`
               + `</div>`).join("") + `</div>` : "";
         body = `<div class="mn-preview-head">`
-          + `<span>${esc(lt(
+          + `<span>${esc(place || lt(
               "bridge.widget_weather", "天气"))}`
           + `</span><span style="margin-left:auto">`
           + `${esc(time)}</span></div>`
@@ -2753,8 +2753,6 @@
               + `${esc(val.temp)}</span>` : "")
           + `<div class="mn-preview-side">`
           + (hl ? `<div>${esc(hl)}</div>` : "")
-          + (place
-            ? `<div>${esc(place)}</div>` : "")
           + `</div></div>` + hourly
           + `<div class="mn-preview-status">`
           + `${esc(status)}</div>`;

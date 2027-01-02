@@ -758,21 +758,32 @@ struct PluginPreviewCard: View {
         }
     }
     /// widgetMedium：小组件中卡同布局（页眉
-    /// 图标+型名+更新时刻、温度左置、高低温
-    /// +城市状况右列、逐时 5 时段横排），
+    /// 图标+位置状况+更新时刻、温度左置、
+    /// 高低温右列、逐时 5 时段横排），
     /// 字段子集认声明、缺席不占位。
     @ViewBuilder
     private func widgetMediumBody(
         _ now: WeatherService.Now, ts: Double?
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let place = [
+            decl.fields.contains("city")
+                ? now.city : "",
+            decl.fields.contains("condition")
+                ? now.displayText : ""]
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 7) {
                 Image(systemName: now.symbol)
                     .font(FontFactory.font(
                         size: f16, weight: .semibold))
                     .foregroundStyle(T.accentFg)
                     .frame(width: 22, height: 22)
-                Text(Lang.t("bridge.widget_weather"))
+                // 页眉去「天气」型名认位置+状况
+                // （与小组件同口径），无数据回落。
+                Text(place.isEmpty
+                     ? Lang.t("bridge.widget_weather")
+                     : place)
                     .font(FontFactory.font(
                         size: f12, weight: .semibold))
                     .foregroundStyle(T.textSecondary)
@@ -805,17 +816,6 @@ struct PluginPreviewCard: View {
                        let high = now.high,
                        let low = now.low {
                         Text("↑\(high)° ↓\(low)°")
-                    }
-                    let place = [
-                        decl.fields.contains("city")
-                            ? now.city : "",
-                        decl.fields.contains(
-                            "condition")
-                            ? now.displayText : ""]
-                        .filter { !$0.isEmpty }
-                        .joined(separator: " ")
-                    if !place.isEmpty {
-                        Text(place)
                     }
                 }
                 .font(FontFactory.font(

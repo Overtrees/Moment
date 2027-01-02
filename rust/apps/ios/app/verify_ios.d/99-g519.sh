@@ -26,6 +26,8 @@ corewx = open("../../../crates/core/src/weather.rs").read()
 ffi = open("../../../crates/ffi/src/lib.rs").read()
 bind = open("../bindings/moment_ffi.swift").read()
 wk = code("MomentBridgePluginConfig.swift")
+layout = code("MomentBridgePluginConfigLayout.swift")
+panel = open("../../web/plugin-host/panel.js").read()
 load = code("MomentLibraryLoad.swift")
 
 def tokens_ok(h):
@@ -169,12 +171,12 @@ def height_ok(h):
     # 行型同账。令牌回潮即模型超高。
     if "? 36" not in h or "? 40" not in h \
             or "? 1.15 : 1.05" not in h \
-            or "family != .systemMedium" not in h \
+            or "family == .systemLarge" not in h \
             or "if family == .systemLarge" not in h:
         return False
     s, lh = 1.05, 1.21
     small = 24 + 20*s + 6 + 36*s*lh + 4 \
-        + 14*s*lh + 4 + (11+13)*s*lh + 3
+        + (11+13)*s*lh + 3
     medium = 32 + 22*s + 8 + 40*s*lh + 4 \
         + (11+13)*s*lh + 2
     large = 32 + 22*s + 14 + 58*s*lh + 6 \
@@ -255,6 +257,27 @@ def sync_ok(c, a, ld):
         and "queued.contains" in c \
         and "drainTodoCommands(" in ld
 
+def wx_head_ok(h, lay, pan):
+    # 天气页眉去型名认位置+状况（2027-01-02
+    # 用户裁定）：小组件 headerText 单源、
+    # weatherBody 不再重复城市状况、逐时锚底
+    # 填空洞；预览中卡 iOS/Web 同口径页眉
+    # 认 place、右列只留高低温。
+    seg = h.split("func weatherBody")[1] \
+        .split("hourlyStrip")[0]
+    return "var headerText" in h \
+        and "Text(headerText)" in h \
+        and "content.city" in h.split(
+            "var headerText")[1].split(
+            "systemBody")[0] \
+        and "content.city" not in seg \
+        and "content.condition" not in seg \
+        and seg.count("Spacer(minLength: 8)") >= 1 \
+        and "place.isEmpty" in lay \
+        and lay.count("let place") == 1 \
+        and "place || lt(" in pan \
+        and pan.count("esc(place)") == 0
+
 checks = {
   "tokens": tokens_ok(home),
   "fill": fill_ok(home, chan),
@@ -270,6 +293,7 @@ checks = {
   "small": small_ok(home),
   "tempfont": temp_font_ok(home),
   "sync": sync_ok(chan, attr, load),
+  "wxhead": wx_head_ok(home, layout, panel),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -324,6 +348,11 @@ mutants = [
       "queued.contains", "x.contains"), attr, load),
   sync_ok(chan, attr, load.replace(
       "drainTodoCommands(", "x(")),
+  wx_head_ok(home.replace(
+      "Text(headerText)",
+      "Text(content.heading)", 1), layout, panel),
+  wx_head_ok(home, layout, panel.replace(
+      "place || lt(", "lt(", 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

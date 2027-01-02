@@ -372,6 +372,21 @@ struct MomentHomeWidgetView: View {
         return family == .systemSmall
             ? mainNumber : content.countLabel
     }
+    /// 页眉文：天气型图标旁认当前位置+状况
+    /// （2027-01-02 用户裁定去「天气」型名，
+    /// 位置状况上页眉、下方去重）；无数据
+    /// 回落型名，其余型认型名。
+    private var headerText: String {
+        if content.kind == "weather" {
+            let place = [content.city,
+                         content.condition]
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+            if !place.isEmpty { return place }
+        }
+        return content.heading.isEmpty
+            ? "Moment" : content.heading
+    }
     private var systemBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
@@ -389,8 +404,7 @@ struct MomentHomeWidgetView: View {
                            height: (family == .systemSmall ? 20 : 22) * scale)
                     .widgetAccentable()
                     .accessibilityHidden(true)
-                Text(content.heading.isEmpty
-                     ? "Moment" : content.heading)
+                Text(headerText)
                     .font(.system(size: 13 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
@@ -623,13 +637,15 @@ struct MomentHomeWidgetView: View {
     ) -> some View {
         // 高度账重排（2027-01-02 中卡溢出，
         // 行高按字号×1.21、scale 上限 1.05）：
+        // 页眉认位置+状况（去型名），温度行
+        // 只留高低温右列不重复城市状况。
         // 中158=内距32+页眉23+下距8+温度行
-        // 51+距4+逐时31≈149；小158=内距28
-        // +页眉23+下距10+温度行48+距4+城市
-        // 19+距4+更新14≈150；大354≈266。
-        // 温度与高低温/城市同行，逐时中档去
-        // 图标两行，底行中档并页眉、小档只
-        // 更新、大档更新+来源。
+        // 51+距4+逐时31≈149，余量逐时锚底
+        // 分摊；小158=内距24+页眉21+下距6
+        // +温度行44+距4+逐时31≈130，余量
+        // 逐时锚底分摊不留空洞；大354≈266。
+        // 逐时中档去图标两行，更新时刻中档
+        // 并页眉、大档更新+来源锚底。
         VStack(alignment: .leading,
                spacing: family == .systemLarge
                    ? 6 : 4) {
@@ -655,38 +671,23 @@ struct MomentHomeWidgetView: View {
                             Text("↑\(high)° ↓\(low)°")
                         }
                     }
-                    if family != .systemSmall {
-                        Text([content.city,
-                              content.condition]
-                            .filter { !$0.isEmpty }
-                            .joined(separator: " "))
-                    }
                 }
                 .font(.system(size: 13 * scale,
                     weight: .semibold))
                 .foregroundStyle(LiveOpStyle.muted)
                 .lineLimit(1)
             }
-            if family == .systemSmall {
-                Text([content.city,
-                      content.condition]
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " "))
-                    .font(.system(size: 14 * scale,
-                        weight: LiveOpStyle
-                            .fontWeight(spec)))
-                    .lineLimit(1)
-            }
             if entry.showHourly,
                !content.hourly.isEmpty {
-                if family == .systemLarge {
-                    Spacer(minLength: 8)
-                }
+                // 位置状况上页眉后下方去重，
+                // 小/中档逐时锚底填空洞不贴顶
+                // 留下半空；大档同锚底。
+                Spacer(minLength: 8)
                 hourlyStrip
                     .padding(.top,
                         family == .systemLarge ? 6 : 0)
             }
-            if family != .systemMedium {
+            if family == .systemLarge {
                 Spacer(minLength: 8)
             }
             if family == .systemLarge,
