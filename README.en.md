@@ -49,8 +49,6 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 
 ## Features
 
-Details live in the [user guide](./docs/user/guide.en.md); current behavior is specified in the [product spec](./docs/SPEC.md) (in Chinese).
-
 ### 📝 Write
 
 - Paragraphs, headings, todos, quotes, lists, dividers, code blocks, callouts; image-text cards, image cards, galleries, file attachments, and music cards (paste a link or use the slash command)
