@@ -635,9 +635,15 @@ struct MomentHomeWidgetView: View {
                    ? 6 : 4) {
             HStack(alignment: .center, spacing: 8) {
                 Text("\(temp)°")
+                    // 大温度字重封顶半粗（2027-01-02
+                    // 真机指字体怪）：系统默认设计、
+                    // 无 rounded/monospaced，怪因是
+                    // 样式缺省 bold 乘 36/40/58 大字
+                    // 过粗；regular 档仍常规。
                     .font(.system(size: tempSize,
-                        weight: LiveOpStyle
-                            .fontWeight(spec)))
+                        weight: spec.weight
+                            == "regular"
+                            ? .regular : .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing,

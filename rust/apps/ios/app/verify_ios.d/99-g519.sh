@@ -210,6 +210,19 @@ def small_ok(h):
         and 32 + 23.1 + 8 + 72 * 1.05 <= 158 \
         and 32 + 23.1 + 8 + 42 * 1.05 * 2 <= 158
 
+def temp_font_ok(h):
+    # 大温度系统默认设计+字重封顶半粗
+    # （2027-01-02 真机指字体怪）：无
+    # rounded/monospaced 设计，温度段不认
+    # 样式 bold 直通，regular 档仍常规。
+    seg = h.split("func weatherBody")[1] \
+        .split("hourlyStrip")[0]
+    return "design:" not in h \
+        and ".rounded" not in h \
+        and "monospaced" not in h \
+        and '? .regular : .semibold' in seg \
+        and 'Text("\\(temp)°")' in seg
+
 def instant_ok(c, w, ap):
     # 操作后立即更新四型全是：发布单点
     # 写后读回+首拍立即全重载+1s尾拍不丢
@@ -236,6 +249,7 @@ checks = {
   "height": height_ok(home),
   "instant": instant_ok(chan, wx, app),
   "small": small_ok(home),
+  "tempfont": temp_font_ok(home),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -281,6 +295,9 @@ mutants = [
   instant_ok(chan,
       wx.replace("publishWeather()", "x()"),
       app),
+  temp_font_ok(home.replace(
+      "? .regular : .semibold",
+      "? .regular : .bold", 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]
