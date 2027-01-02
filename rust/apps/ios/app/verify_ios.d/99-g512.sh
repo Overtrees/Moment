@@ -38,6 +38,8 @@ def preview_ok(c, f, w):
         and '"widgetMedium"' in c \
         and all(x in c for x in ['"high"', '"low"', '"hourly"', "widgetMediumBody", "hourlyStrip"]) \
         and "var lastKnown" in w \
+        and c.count('weight: .regular))') >= 2 \
+        and "40, style: .largeTitle),\n                            weight: .regular" in c \
         and "func retryNow()" in w \
         and "func usesCustomKey" in w
 
@@ -102,6 +104,10 @@ mutants = [
       "WeatherPreviewCard()", 1), weather),
   preview_ok(cfg.replace(
       '"widgetMedium"', '"widgetLarge"', 1),
+      form, weather),
+  preview_ok(cfg.replace(
+      "40, style: .largeTitle),\n                            weight: .regular",
+      "40, style: .largeTitle),\n                            weight: .bold", 1),
       form, weather),
   secret_ok(form.replace(
       "settings.weather_custom_rejected_builtin", "x", 1)),

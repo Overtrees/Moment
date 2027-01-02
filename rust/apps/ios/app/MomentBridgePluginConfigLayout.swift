@@ -700,9 +700,12 @@ struct PluginPreviewCard: View {
                     .foregroundStyle(T.textMain)
             }
         case "temp":
+            // 大温度恒常规（2027-01-02 真机
+            // 太粗）：bold 乘大字即粗源，
+            // 与小组件同口径。
             Text(verbatim: "\(now.temp)°")
                 .font(FontFactory.font(
-                    size: f28, weight: .bold))
+                    size: f28, weight: .regular))
                 .foregroundStyle(T.textMain)
         case "high":
             if let high = now.high {
@@ -790,7 +793,7 @@ struct PluginPreviewCard: View {
                         .font(FontFactory.font(
                             size: FontFactory.scaledSize(
                                 40, style: .largeTitle),
-                            weight: .bold))
+                            weight: .regular))
                         .foregroundStyle(T.textMain)
                         .lineLimit(1)
                 }
