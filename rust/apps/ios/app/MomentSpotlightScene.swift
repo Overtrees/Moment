@@ -935,3 +935,44 @@ enum SiriAuth {
         }
     }
 }
+
+// ── SiriKit 笔记域登记（320 真机：Siri 短句
+// 命中通过、设置详情仍无「通过 Siri 请求
+// 使用」开关）。定因分面：AppShortcuts 短语
+// 面不需 Siri entitlement、命中只证短语面；
+// 设置开关认 SiriKit 请求面登记——官方口径
+// 须 Siri capability 实签 + NSSiriUsage
+// Description + INIntentsSupported 声明应用
+// 支持的 SiriKit intent + handlerFor 交处理
+// 者。前三件中声明面缺失（Info.plist 无
+// INIntentsSupported、委托无 handlerFor），
+// 系统无 SiriKit 请求面可登记，开关不出现。
+// 补笔记域 INCreateNoteIntent 应用内处理
+// （iOS 14+ in-app handling，不加扩展）：
+// 内容经 SystemNoteBridge create 漏斗同
+// AppIntent 路，不开第二写通道。类型 iOS
+// 27 标 deprecated（官方指引迁 Notes
+// AppSchema 域，宏插件不在 Linux 链、手动
+// 展开未证），现行 SDK 仍在席可用。
+final class SiriNoteIntentHandler: NSObject,
+    INCreateNoteIntentHandling {
+    func handle(
+        intent: INCreateNoteIntent,
+        completion: @escaping (
+            INCreateNoteIntentResponse) -> Void) {
+        let title = intent.title?.spokenPhrase
+        let body = (intent.content
+            as? INTextNoteContent)?.text
+        let text = [title, body]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+        SystemNoteBridge.shared.enqueue(
+            .create(text: text.isEmpty ? nil : text))
+        DiagLog.shared.log(.info,
+            "SYS27 sirikit create-note chars="
+            + "\(text.count) src=sirikit")
+        completion(INCreateNoteIntentResponse(
+            code: .success, userActivity: nil))
+    }
+}

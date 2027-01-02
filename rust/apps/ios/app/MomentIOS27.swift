@@ -73,6 +73,7 @@ final class SystemNoteBridge {
             + "\(MomentShortcuts.appShortcuts.count)"
             + " siriEntitlement="
             + "\(SpotlightIndexer.signedEntitlements()["com.apple.developer.siri"] as? Bool == true ? 1 : 0)"
+            + " siriAuth=\(SiriAuth.status().token)"
             + " src=sys27")
         SpotlightIndexer.shared.scheduleIndex(
             memos: library.memos)

@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Combine
+import Intents
 
 // ── 开屏单承载序列（fix_splash_flash_sequence）──
 // 沿革：二轮（fix_statusbar_dynamic）把开屏收进
@@ -118,6 +119,17 @@ final class MomentAppDelegate: NSObject,
         supportedInterfaceOrientationsFor window: UIWindow?)
         -> UIInterfaceOrientationMask {
         LaunchOrientationGate.mask(for: window)
+    }
+
+    /// SiriKit 请求面处理者（320 设置开关缺失
+    /// 根治）：INIntentsSupported 声明的笔记域
+    /// intent 经此交 SiriNoteIntentHandler，
+    /// 系统据声明+处理者登记 Siri 请求面。
+    func application(
+        _ application: UIApplication,
+        handlerFor intent: INIntent) -> Any? {
+        intent is INCreateNoteIntent
+            ? SiriNoteIntentHandler() : nil
     }
 }
 

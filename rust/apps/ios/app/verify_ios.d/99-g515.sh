@@ -15,12 +15,22 @@ import json, pathlib, re
 swift = pathlib.Path(
     "MomentIOS27.swift").read_text(
         encoding="utf-8")
+scene = pathlib.Path(
+    "MomentSpotlightScene.swift").read_text(
+        encoding="utf-8")
+host = pathlib.Path(
+    "MomentSplashHost.swift").read_text(
+        encoding="utf-8")
+tail = pathlib.Path(
+    "build-app2.d/10-tail.sh").read_text(
+        encoding="utf-8")
 fx = json.loads(pathlib.Path(
     "../../../../scripts/"
     "appintents-metadata-fixture.json")
     .read_text(encoding="utf-8"))
 
-def ok(swift, fx):
+def ok(swift, fx, scene=scene, host=host,
+       tail=tail):
     if swift.count(
             "parameterSummary") != 8:
         return False
@@ -33,6 +43,20 @@ def ok(swift, fx):
             not in swift:
         return False
     if "siriEntitlement=" not in swift:
+        return False
+    if "siriAuth=" not in swift:
+        return False
+    # SiriKit 请求面登记（320 开关缺失）：
+    # INIntentsSupported 声明 + handlerFor
+    # 处理者 + 笔记域 conformance 三件齐。
+    if "INIntentsSupported" not in tail:
+        return False
+    if "INCreateNoteIntent" not in tail:
+        return False
+    if "handlerFor intent" not in host:
+        return False
+    if "INCreateNoteIntentHandling" \
+            not in scene:
         return False
     acts = fx.get("actions", {})
     if len(acts) != 8:
@@ -51,7 +75,14 @@ fx2 = copy.deepcopy(fx)
 next(iter(fx2["actions"].values())).pop(
     "actionConfiguration", None)
 mutants = [ok(mut, fx), ok(mut2, fx),
-           ok(swift, fx2)]
+           ok(swift, fx2),
+           ok(swift, fx, tail=tail.replace(
+               "INIntentsSupported", "X", 1)),
+           ok(swift, fx, host=host.replace(
+               "handlerFor intent", "X", 1)),
+           ok(swift, fx, scene=scene.replace(
+               "INCreateNoteIntentHandling",
+               "X", 1))]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]
 print(",".join(bad) if bad or not neg_ok
