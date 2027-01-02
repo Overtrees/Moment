@@ -298,6 +298,7 @@ extension WeatherService {
             forKey: "weatherCacheV1")
         DiagLog.shared.log(.info,
             "WEATHER invalidate src=\(src)")
+        WidgetContentChannel.publishWeather()
         refreshIfNeeded()
         logPresent()
     }

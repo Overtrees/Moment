@@ -583,6 +583,10 @@ struct MomentApp: App {
                     // 定⑤）：退后台即落盘批量点，防
                     // 抖待提交快照立即提交，后台被回
                     // 收也不丢索引更新。
+                    // 小组件退后台收口：四型强制
+                    // 重写+立即全重载，回桌面即末态。
+                    WidgetContentChannel.publish(
+                        library: library, force: true)
                     SpotlightIndexer.shared
                         .flushIndex(src: "background")
                     Library.launchSuspend()

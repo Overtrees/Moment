@@ -357,6 +357,7 @@ final class WeatherService: NSObject, ObservableObject,
             lastKnown = (w, ts, provider)
             activeProvider = provider
             lastFailReason = nil
+            WidgetContentChannel.publishWeather()
             logPresent()
             // 兜底缓存只作呈现保底，不挡本趟
             // 重试官方源（旧兜底缓存 30 分钟窗
@@ -517,6 +518,8 @@ final class WeatherService: NSObject, ObservableObject,
                                   provider)
                 self.activeProvider = provider
                 self.lastFailReason = nil
+                WidgetContentChannel
+                    .publishWeather()
                 self.logPresent()
             } else {
                 DiagLog.shared.log(.info,

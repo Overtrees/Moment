@@ -186,6 +186,19 @@ def height_ok(h):
         and rows[0] <= 158 and rows[1] <= 158 \
         and rows[2] <= 354
 
+def instant_ok(c, w, ap):
+    # 操作后立即更新四型全是：发布单点
+    # 写后读回+首拍立即全重载+1s尾拍不丢
+    # 末拍，天气取数/失效直发不认首页签名，
+    # 退后台强制重写立即重载。
+    return "requestReload(force: force)" in c \
+        and "pendingReload?.cancel()" in c \
+        and "reloadAllTimelines()" in c \
+        and "WidgetSnapshotStore.read(key)" in c \
+        and "static func publishWeather()" in c \
+        and w.count("publishWeather()") >= 3 \
+        and "force: true" in ap
+
 checks = {
   "tokens": tokens_ok(home),
   "fill": fill_ok(home, chan),
@@ -197,6 +210,7 @@ checks = {
             corewx, ffi, bind),
   "census": census_ok(home),
   "height": height_ok(home),
+  "instant": instant_ok(chan, wx, app),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -230,6 +244,12 @@ mutants = [
   height_ok(home.replace(
       "? 1.15 : 1.05", "? 1.15 : 1.35", 1)),
   census_ok(home.replace("? 30", "? 34", 1)),
+  instant_ok(chan.replace(
+      "requestReload(force: force)", ""),
+      wx, app),
+  instant_ok(chan,
+      wx.replace("publishWeather()", "x()"),
+      app),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

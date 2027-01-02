@@ -629,26 +629,99 @@ enum WidgetContentChannel {
 
     private static var lastEncoded:
         [String: String] = [:]
-    static func publish(library: Library) {
+    /// 时间线重载合流（2027-01-02 用户
+    /// 裁定操作后立即更新、四型全是）：
+    /// 首拍立即 reloadAllTimelines，1s
+    /// 窗内连发只排一记尾拍（取消旧尾拍、
+    /// 快照已即时落 App Group，尾拍读到
+    /// 的必是末态）——防抖不丢末拍，也不
+    /// 逐键烧 WidgetKit 重载预算。
+    private static var lastReloadAt:
+        Date = .distantPast
+    private static var pendingReload:
+        DispatchWorkItem?
+    private static func requestReload(
+        force: Bool = false
+    ) {
+        let now = Date()
+        let wait = 1.0 - now
+            .timeIntervalSince(lastReloadAt)
+        if force || wait <= 0 {
+            pendingReload?.cancel()
+            pendingReload = nil
+            lastReloadAt = now
+            WidgetCenter.shared
+                .reloadAllTimelines()
+            return
+        }
+        pendingReload?.cancel()
+        let work = DispatchWorkItem {
+            pendingReload = nil
+            lastReloadAt = Date()
+            WidgetCenter.shared
+                .reloadAllTimelines()
+        }
+        pendingReload = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + wait,
+            execute: work)
+    }
+
+    /// 发布单点：四型快照即时写 App
+    /// Group（写后读回对账才记账，写失败
+    /// 不记账、下拍重试不静默陈旧），有变
+    /// 即请求全型时间线重载。force 认退
+    /// 后台收口：内容无变也重写+立即重载，
+    /// 用户回桌面所见必是末态。
+    static func publish(
+        library: Library, force: Bool = false
+    ) {
+        publishKinds(
+            library: library,
+            kinds: WidgetSkeleton.contentSources,
+            force: force)
+    }
+
+    /// 天气型直发（取数/失效单点调用，
+    /// 不认首页在席与三值签名——高低温/
+    /// 逐时/来源/更新时刻任一变都即时发）。
+    static func publishWeather() {
+        publishKinds(
+            library: nil, kinds: ["weather"],
+            force: false)
+    }
+
+    private static func publishKinds(
+        library: Library?, kinds: [String],
+        force: Bool
+    ) {
         LiveStyleKVSync.startObserving()
         probeRegistration()
         var changed: [String] = []
-        for kind in WidgetSkeleton
-            .contentSources {
-            let snap = snapshot(
+        for kind in kinds {
+            let raw = snapshot(
                 library: library, kind: kind)
-            let raw = snap.encoded
-            guard raw != lastEncoded[kind]
+                .encoded
+            guard force
+                || raw != lastEncoded[kind]
             else { continue }
-            lastEncoded[kind] = raw
+            let key = WidgetContentSnapshot
+                .snapshotKey(kind)
             writeWidgetSnapshot(
-                key: WidgetContentSnapshot
-                    .snapshotKey(kind),
-                value: raw)
+                key: key, value: raw)
+            guard WidgetSnapshotStore.read(key)
+                == raw else {
+                DiagLog.shared.log(.warn,
+                    "OPS widget publish writeback"
+                    + " mismatch kind=" + kind
+                    + " src=widget-content")
+                continue
+            }
+            lastEncoded[kind] = raw
             changed.append(kind)
         }
         guard !changed.isEmpty else { return }
-        WidgetCenter.shared.reloadAllTimelines()
+        requestReload(force: force)
         DiagLog.shared.log(.info,
             "OPS widget content publish kinds="
             + changed.joined(separator: ",")

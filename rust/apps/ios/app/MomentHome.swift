@@ -865,15 +865,6 @@ struct ListView: View {
             .onChange(of: rowSyncSignature) { _ in
                 syncRowRegistry()
             }
-            // 天气型小组件快照随取数更新（内容
-            // 型）：签名认温度/城市/状况三值。
-            .onChange(of: weather.now.map {
-                "\($0.temp)|\($0.city)|"
-                    + $0.displayText
-            } ?? "") { _ in
-                WidgetContentChannel.publish(
-                    library: library)
-            }
             .onDisappear { clearRowRegistry() }
             // 搜索胶囊状态迁移打点（展开/回缩各一
             // 行、回缩带来源）：供桥 diag_tail 复核
