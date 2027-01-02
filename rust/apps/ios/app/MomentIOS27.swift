@@ -870,6 +870,7 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Take notes with \(.applicationName)", "Jot a note in \(.applicationName)",
                 "Open \(.applicationName) app and create a note",
                 "Create a note in the \(.applicationName) app",
+                "Please create a note in \(.applicationName)", "Use \(.applicationName) to create a note", "Create a new note with \(.applicationName)", "\(.applicationName) take a note",
             ], shortTitle: "Create Note",
             systemImageName: "square.and.pencil")
         AppShortcut(
@@ -878,6 +879,7 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Run ops suite in \(.applicationName)", "Run Moment ops in \(.applicationName)",
                 "Run operations in \(.applicationName)", "Start ops suite in \(.applicationName)",
                 "\(.applicationName) ops suite", "Run maintenance in \(.applicationName)",
+                "Please run ops suite in \(.applicationName)", "Use \(.applicationName) to run ops suite", "Open the \(.applicationName) app and run ops suite", "Run ops with \(.applicationName)",
             ], shortTitle: "Run Ops Suite",
             systemImageName: "wrench.and.screwdriver")
         AppShortcut(
@@ -886,6 +888,7 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Fetch queued commands in \(.applicationName)", "Fetch commands in \(.applicationName)",
                 "Get queued commands in \(.applicationName)", "Run queued commands in \(.applicationName)",
                 "\(.applicationName) fetch queue", "Open \(.applicationName) and fetch commands",
+                "Please fetch queued commands in \(.applicationName)", "Use \(.applicationName) to fetch commands", "Open the \(.applicationName) app and fetch commands", "Fetch my queued commands in \(.applicationName)",
             ], shortTitle: "Fetch Queued Commands",
             systemImageName: "tray.and.arrow.down")
         AppShortcut(
@@ -896,6 +899,7 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "View notes in \(.applicationName)", "Look at notes in \(.applicationName)",
                 "\(.applicationName) show notes", "Browse notes in \(.applicationName)",
                 "Open notes with \(.applicationName)", "Read notes in \(.applicationName)",
+                "Please show notes in \(.applicationName)", "Use \(.applicationName) to open notes", "Show me notes in \(.applicationName)", "Open the \(.applicationName) app and show notes",
             ], shortTitle: "Open Note",
             systemImageName: "note.text")
         // 摘要/运行插件登记短语（2026-12-27 扩围）：
@@ -908,6 +912,7 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Summarize a note in \(.applicationName)", "Summarize notes with \(.applicationName)",
                 "\(.applicationName) summarize note", "Open \(.applicationName) and summarize a note",
                 "Give me a note summary in \(.applicationName)", "Summarize in \(.applicationName)",
+                "Please summarize a note in \(.applicationName)", "Use \(.applicationName) to summarize notes", "Open the \(.applicationName) app and summarize a note", "Summarize my notes in \(.applicationName)",
             ], shortTitle: "Summarize Note",
             systemImageName: "doc.text.magnifyingglass")
         AppShortcut(
@@ -915,6 +920,7 @@ struct MomentShortcuts: AppShortcutsProvider {
             phrases: [
                 "Run a plugin in \(.applicationName)", "Run plugin with \(.applicationName)",
                 "\(.applicationName) run plugin", "Open \(.applicationName) and run a plugin",
+                "Please run a plugin in \(.applicationName)", "Use \(.applicationName) to run a plugin", "Open the \(.applicationName) app and run a plugin", "Start a plugin in \(.applicationName)",
             ], shortTitle: "Run Plugin",
             systemImageName: "puzzlepiece.extension.fill")
     }
