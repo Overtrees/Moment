@@ -39,6 +39,12 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// ——layoutSubviews 后由 RunCoordinator 做
     /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
     var onLayoutSubviews: (() -> Void)?
+    /// 光标行底 note 缓存（组字长帧根治，
+    /// 判据见 RunSig.caretNoteRect）：布局
+    /// 拍整清，同行同帧零量测回缓存。
+    var noteLineRange: NSRange?
+    var noteLineRect: CGRect = .zero
+    var noteLineKey = ""
     override init(frame: CGRect,
                   textContainer: NSTextContainer?) {
         super.init(frame: frame,
@@ -353,6 +359,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     }
     override func layoutSubviews() {
         super.layoutSubviews()
+        noteLineRange = nil
         onLayoutSubviews?()
     }
     // offset 单写者整替（2026-12-31 真机

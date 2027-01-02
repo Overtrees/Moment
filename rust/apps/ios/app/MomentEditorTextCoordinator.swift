@@ -647,12 +647,12 @@ extension BlockTextView {
             // 刷（整替删心跳：揭示只认系统选区回
             // 调事件，行底真变化才发布）。
             if let ed = parent.editor,
-               let end = tv.position(
-                   from: tv.beginningOfDocument,
-                   offset: tv.selectedRange.location
-                       + tv.selectedRange.length) {
+               let note = (tv as? EditorTextView)?
+                   .caretNoteRect() {
+                // 行 Y 单查同游程面（caretNote-
+                // Rect 注），不走全量 caretRect。
                 ed.noteCaretRect(tv.convert(
-                    tv.caretRect(for: end), to: nil))
+                    note, to: nil))
             }
             // 纯选区移动同路刷斜杠（A-2）：面板在位
             // 即刷（不限会话属本块）——属本块 token

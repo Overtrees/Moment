@@ -798,7 +798,8 @@ extension EditorTextView {
         for position: UITextPosition,
         near midY: CGFloat,
         font: UIFont
-    ) -> (center: CGFloat, lineRect: CGRect)? {
+    ) -> (center: CGFloat, lineRect: CGRect,
+          range: NSRange)? {
         guard let lm = textLayoutManager else {
             return nil
         }
@@ -817,10 +818,12 @@ extension EditorTextView {
             to: frag.rangeInElement.location)
         let local = locOff - elemStart
         var best: (strict: Bool, dist: CGFloat,
-                   center: CGFloat, rect: CGRect)?
+                   center: CGFloat, rect: CGRect,
+                   range: NSRange)?
         var fallback: (dist: CGFloat,
                        center: CGFloat,
-                       rect: CGRect)?
+                       rect: CGRect,
+                       range: NSRange)?
         for line in frag.textLineFragments {
             let baseline = frag
                 .layoutFragmentFrame.origin.y
@@ -837,9 +840,14 @@ extension EditorTextView {
                 .layoutFragmentFrame.origin.y
                 + textContainerInset.top
             let dist = abs(center - midY)
+            let absRange = NSRange(
+                location: elemStart
+                    + line.characterRange.location,
+                length: line.characterRange.length)
             if fallback == nil
                 || dist < fallback!.dist {
-                fallback = (dist, center, rect)
+                fallback = (dist, center, rect,
+                            absRange)
             }
             let cr = line.characterRange
             guard local >= cr.location,
@@ -858,12 +866,17 @@ extension EditorTextView {
                 || (strict && !best!.strict)
                 || (strict == best!.strict
                     && dist < best!.dist) {
-                best = (strict, dist, center, rect)
+                best = (strict, dist, center, rect,
+                        absRange)
             }
         }
-        if let best { return (best.center, best.rect) }
+        if let best {
+            return (best.center, best.rect,
+                    best.range)
+        }
         guard let fallback else { return nil }
-        return (fallback.center, fallback.rect)
+        return (fallback.center, fallback.rect,
+                fallback.range)
     }
 
     /// 同行分片 caret x：选区分片认实际字形

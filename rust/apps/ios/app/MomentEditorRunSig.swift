@@ -356,3 +356,75 @@ extension RunCoordinator {
         }
     }
 }
+
+extension EditorTextView {
+    /// 光标行底 note 矩形（组字长帧根治，
+    /// 2027-01-02 真机 compose p95=47ms、
+    /// msNote=128 占大头）：note 消费方只认
+    /// 行顶/底 Y 真变化盖戳触发揭示
+    /// （caretWinTop/Bottom 无读方），旧路
+    /// 径逐 flush 走全量 caretRect 覆盖——
+    /// super 强制布局 + 组字末位 x 修正双
+    /// selectionRects，为一个 Y 值付整套绘
+    /// 制几何。整替为行几何单查：同行（锚
+    /// 字严格在缓存行区间内）同帧同窗位同
+    /// 字号零量测回缓存，折行/换行/布局拍
+    /// 才查 TK2 行片段一次。锚字认组字末前
+    /// 字（与 caretRect 覆盖同口径，317）；
+    /// 文末空行认末行下移一行。空存储/几何
+    /// 缺位回落 caretRect（冷路径）。
+    func caretNoteRect() -> CGRect? {
+        let selEnd = selectedRange.location
+            + selectedRange.length
+        let markedEnd = markedTextRange.map {
+            offset(from: beginningOfDocument,
+                   to: $0.end)
+        }
+        let anchor = markedEnd == selEnd
+            && selEnd > 0 ? selEnd - 1 : selEnd
+        let font = (typingAttributes[.font]
+            as? UIFont) ?? self.font
+            ?? Marks.dynFont(size: 16)
+        let winOrigin = convert(
+            CGPoint.zero, to: nil)
+        let key = "\(Int(bounds.width))x"
+            + "\(Int(bounds.height))|"
+            + "\(Int(winOrigin.x)),"
+            + "\(Int(winOrigin.y))|"
+            + "\(Int(font.pointSize * 10))"
+        if let r = noteLineRange,
+           key == noteLineKey,
+           anchor >= r.location,
+           anchor < r.location + r.length {
+            return noteLineRect
+        }
+        guard let pos = position(
+            from: beginningOfDocument,
+            offset: anchor),
+            textStorage.length > 0,
+            let geo = caretLineGeometry(
+                for: pos, near: 0, font: font)
+        else {
+            guard let end = position(
+                from: beginningOfDocument,
+                offset: selEnd) else { return nil }
+            return caretRect(for: end)
+        }
+        var rect = geo.lineRect
+        rect.origin.x = 0
+        rect.size.width = 1
+        // 文末空行：锚字在末行、光标在新行，
+        // 行 Y 下移一行（与 caretRect 覆盖
+        // empty-tail 同格，量级认行高）。
+        if selEnd == textStorage.length,
+           markedEnd == nil,
+           (textStorage.string as NSString)
+            .character(at: selEnd - 1) == 10 {
+            rect.origin.y += rect.height
+        }
+        noteLineRange = geo.range
+        noteLineRect = rect
+        noteLineKey = key
+        return rect
+    }
+}

@@ -189,13 +189,12 @@ final class RunCoordinator: NSObject,
             return
         }
         guard let ed = editor, tv.window != nil,
-              let end = tv.position(
-                from: tv.beginningOfDocument,
-                offset: tv.selectedRange.location
-                    + tv.selectedRange.length)
+              let note = (tv as? EditorTextView)?
+                .caretNoteRect()
         else { return }
-        let rect = tv.convert(
-            tv.caretRect(for: end), to: nil)
+        // 行 Y 单查（caretNoteRect 注）：note
+        // 不走全量 caretRect 绘制几何。
+        let rect = tv.convert(note, to: nil)
         // 单点喂入（同值不发布防 body 环，见
         // EditorModel.noteCaretRect 注）。
         ed.noteCaretRect(rect)
