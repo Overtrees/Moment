@@ -3695,9 +3695,14 @@ check("Web 宿主可直载且导出一期面",
     weatherLayoutEntry);
   weatherLayoutForged.configLayout.sections[0].title
     = "别处";
-  check("configLayout 天气1.3.0三组五语对账",
-    weatherLayoutMan.version === "1.3.0"
-    && weatherLayoutEntry.version === "1.3.0"
+  check("configLayout 天气1.4.0三组五语+preview中卡对账",
+    weatherLayoutMan.version === "1.4.0"
+    && weatherLayoutEntry.version === "1.4.0"
+    && weatherLayoutMan.preview.layout
+      === "widgetMedium"
+    && weatherLayoutEntry.preview.layout
+      === "widgetMedium"
+    && weatherLayoutEntry.minHost === "1.3"
     && signLayoutCanonical(
         signValidateLayout(weatherLayoutMan))
       === signLayoutCanonical(

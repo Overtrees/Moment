@@ -560,9 +560,10 @@ struct BridgePluginPreviewDecl {
 enum BridgePluginPreviewSchema {
     static let knownSources: Set<String> = ["weather"]
     static let knownFields: Set<String> = [
-        "city", "temp", "condition"]
+        "city", "temp", "condition",
+        "high", "low", "hourly"]
     static let knownLayouts: Set<String> = [
-        "inline", "stacked"]
+        "inline", "stacked", "widgetMedium"]
     static let knownStatus: Set<String> = [
         "system", "qweather", "caiyun", "updated",
         "stale", "last", "customKey", "retry"]
@@ -602,7 +603,8 @@ enum BridgePluginPreviewSchema {
             ?? "inline"
         guard knownLayouts.contains(layout)
         else { return nil }
-        var fields = ["city", "temp", "condition"]
+        var fields = ["city", "temp", "condition",
+        "high", "low", "hourly"]
         if let rawFields = obj["fields"] {
             guard let list = rawFields as? [Any]
             else { return nil }
@@ -702,12 +704,125 @@ struct PluginPreviewCard: View {
                 .font(FontFactory.font(
                     size: f28, weight: .bold))
                 .foregroundStyle(T.textMain)
+        case "high":
+            if let high = now.high {
+                Text("↑\(high)°")
+                    .font(FontFactory.font(
+                        size: f16, weight: .semibold))
+                    .foregroundStyle(T.textSecondary)
+            }
+        case "low":
+            if let low = now.low {
+                Text("↓\(low)°")
+                    .font(FontFactory.font(
+                        size: f16, weight: .semibold))
+                    .foregroundStyle(T.textSecondary)
+            }
+        case "hourly":
+            hourlyStrip(now)
         default:
             if !now.displayText.isEmpty {
                 Text(now.displayText)
                     .font(FontFactory.font(
                         size: f16, weight: .regular))
                     .foregroundStyle(T.textSecondary)
+            }
+        }
+    }
+
+    private func hourlyStrip(
+        _ now: WeatherService.Now
+    ) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(now.hourly.prefix(5)
+                .enumerated()), id: \.offset) { _, h in
+                VStack(spacing: 3) {
+                    Text(String(format: "%02d:00",
+                                h.hour))
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                    Text("\(h.temp)°")
+                        .font(FontFactory.font(
+                            size: f16,
+                            weight: .semibold))
+                        .foregroundStyle(T.textMain)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+    /// widgetMedium：小组件中卡同布局（页眉
+    /// 图标+型名+更新时刻、温度左置、高低温
+    /// +城市状况右列、逐时 5 时段横排），
+    /// 字段子集认声明、缺席不占位。
+    @ViewBuilder
+    private func widgetMediumBody(
+        _ now: WeatherService.Now, ts: Double?
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 7) {
+                Image(systemName: now.symbol)
+                    .font(FontFactory.font(
+                        size: f16, weight: .semibold))
+                    .foregroundStyle(T.accentFg)
+                    .frame(width: 22, height: 22)
+                Text(Lang.t("bridge.widget_weather"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .semibold))
+                    .foregroundStyle(T.textSecondary)
+                Spacer(minLength: 0)
+                if let ts {
+                    Text(Self.timeText(ts))
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                }
+            }
+            .frame(height: 22)
+            HStack(alignment: .center, spacing: 8) {
+                if decl.fields.contains("temp") {
+                    Text(verbatim: "\(now.temp)°")
+                        .font(FontFactory.font(
+                            size: FontFactory.scaledSize(
+                                40, style: .largeTitle),
+                            weight: .bold))
+                        .foregroundStyle(T.textMain)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing,
+                       spacing: 2) {
+                    if decl.fields.contains("high"),
+                       decl.fields.contains("low"),
+                       let high = now.high,
+                       let low = now.low {
+                        Text("↑\(high)° ↓\(low)°")
+                    }
+                    let place = [
+                        decl.fields.contains("city")
+                            ? now.city : "",
+                        decl.fields.contains(
+                            "condition")
+                            ? now.displayText : ""]
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    if !place.isEmpty {
+                        Text(place)
+                    }
+                }
+                .font(FontFactory.font(
+                    size: f12, weight: .semibold))
+                .foregroundStyle(T.textSecondary)
+                .lineLimit(1)
+            }
+            if decl.fields.contains("hourly"),
+               !now.hourly.isEmpty {
+                hourlyStrip(now)
             }
         }
     }
@@ -725,7 +840,9 @@ struct PluginPreviewCard: View {
             failed: weather.lastFailReason != nil)
         VStack(alignment: .leading, spacing: 8) {
             if let now = shown {
-                if decl.layout == "stacked" {
+                if decl.layout == "widgetMedium" {
+                    widgetMediumBody(now, ts: ts)
+                } else if decl.layout == "stacked" {
                     VStack(alignment: .leading,
                            spacing: 4) {
                         ForEach(decl.fields,

@@ -120,7 +120,7 @@ enum BridgePluginPackageParser {
     /// 插件 apiVersion/minHost 门认此版；旧宿主
     /// 1.0 装新插件靠插件 capability 探针降级
     /// （声明只用旧值域、签名载荷旧式不变）。
-    static let hostApiVersion = "1.2"
+    static let hostApiVersion = "1.3"
     /// 脚本体积上限（内存面硬上限之一）。
     static let maxSourceBytes = 256 * 1024
     /// 插件文件后缀单源（2026-12-26 用户裁定 .mplugin）：导入/链接直装/

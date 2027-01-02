@@ -471,7 +471,7 @@ export function indexEntry(manifest, opts) {
       "noteCardLayout",
       "exportTheme",
       "iconPack",
-      "blockLayout",
+      "blockLayout", "liveOps", "preview",
       "share",
       "contributes", "triggers", "ai",
       "minHost", "nameI18n",

@@ -1177,6 +1177,14 @@
       #mn-plugin-panel .mn-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;min-width:0}
       #mn-plugin-panel .mn-stepper{flex:none;width:44px;min-width:44px;padding:6px 0}
       #mn-plugin-panel .mn-config-label{font-weight:600}
+      #mn-plugin-panel .mn-preview-card{padding:16px;border:0.5px solid var(--mn-border,#8884);border-radius:16px;margin:8px 0}
+      #mn-plugin-panel .mn-preview-head{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.65}
+      #mn-plugin-panel .mn-preview-main{display:flex;align-items:center;gap:8px}
+      #mn-plugin-panel .mn-preview-temp{font-size:40px;font-weight:700;line-height:1.21}
+      #mn-plugin-panel .mn-preview-side{margin-left:auto;text-align:right;font-size:12px;font-weight:600;opacity:.65}
+      #mn-plugin-panel .mn-preview-hourly{display:flex}
+      #mn-plugin-panel .mn-preview-hourly>div{flex:1;text-align:center}
+      #mn-plugin-panel .mn-preview-status{font-size:12px;opacity:.65;margin-top:8px}
       #mn-plugin-panel .mn-config-row{margin-top:10px}
       #mn-plugin-panel .mn-config-inline{margin-top:10px;display:flex;gap:12px;align-items:center}
       #mn-plugin-panel .mn-config-control{display:flex;gap:8px;align-items:center;margin-top:4px}
@@ -2673,6 +2681,95 @@
         return lt("config.option_fahrenheit", o);
       return o;
     };
+
+    // preview 声明解释器（双端同式）：认
+    // layout/fields 渲染宿主 weather_cache
+    // 快照只读；Web 缓存无 high/low/hourly
+    // 时该字段缺席不占位。声明坏不显。
+    function previewCardHtml(m) {
+      const d = m.preview;
+      if (!d || d.version !== 1
+          || d.source !== "weather"
+          || !["inline", "stacked",
+               "widgetMedium"].includes(d.layout)
+          || !Array.isArray(d.fields)
+          || d.fields.some((f) => !["city",
+              "temp", "condition", "high",
+              "low", "hourly"].includes(f)))
+        return "";
+      let c = {};
+      try { c = JSON.parse(localStorage
+        .getItem("weather_cache") || "{}"); }
+      catch (_) {}
+      const has = typeof c.temp === "number";
+      const time = c.ts ? new Date(c.ts)
+        .toTimeString().slice(0, 5) : "";
+      const cond = c.condKey
+        ? lt(c.condKey, c.condition || "")
+        : (c.condition || "");
+      const val = { city: c.city || "",
+        temp: has ? c.temp + "°" : "",
+        condition: cond,
+        high: typeof c.high === "number"
+          ? "↑" + c.high + "°" : "",
+        low: typeof c.low === "number"
+          ? "↓" + c.low + "°" : "" };
+      const statusKey = (d.status || {})[
+        c.provider] || (d.status || {}).updated;
+      const status = has && statusKey
+        ? lt(statusKey, "") + (time
+            ? " · " + time : "")
+        : lt(d.empty
+            || "bridge.weather_preview_empty", "");
+      let body = "";
+      if (!has) {
+        body = `<div>${esc(status)}</div>`;
+      } else if (d.layout === "widgetMedium") {
+        const place = [d.fields.includes("city")
+            ? val.city : "",
+          d.fields.includes("condition")
+            ? val.condition : ""]
+          .filter(Boolean).join(" ");
+        const hl = d.fields.includes("high")
+            && d.fields.includes("low")
+            && val.high && val.low
+          ? val.high + " " + val.low : "";
+        const hourly = d.fields.includes("hourly")
+            && Array.isArray(c.hourly)
+          ? `<div class="mn-preview-hourly">`
+            + c.hourly.slice(0, 5).map((h) =>
+              `<div><div>${esc(String(h.hour)
+                  .padStart(2, "0"))}:00</div>`
+              + `<strong>${esc(h.temp)}°</strong>`
+              + `</div>`).join("") + `</div>` : "";
+        body = `<div class="mn-preview-head">`
+          + `<span>${esc(lt(
+              "bridge.widget_weather", "天气"))}`
+          + `</span><span style="margin-left:auto">`
+          + `${esc(time)}</span></div>`
+          + `<div class="mn-preview-main">`
+          + (d.fields.includes("temp")
+            ? `<span class="mn-preview-temp">`
+              + `${esc(val.temp)}</span>` : "")
+          + `<div class="mn-preview-side">`
+          + (hl ? `<div>${esc(hl)}</div>` : "")
+          + (place
+            ? `<div>${esc(place)}</div>` : "")
+          + `</div></div>` + hourly
+          + `<div class="mn-preview-status">`
+          + `${esc(status)}</div>`;
+      } else {
+        const sep = d.layout === "stacked"
+          ? "<br>" : " ";
+        body = d.fields.map((f) => val[f])
+          .filter(Boolean).map(esc).join(sep)
+          + `<div class="mn-preview-status">`
+          + `${esc(status)}</div>`;
+      }
+      return `<div class="mn-preview-card" `
+        + `data-preview-layout="${esc(d.layout)}">`
+        + body + `</div>`;
+    }
     function configFormHtml(m) {
       const C = global.MomentPluginConfig;
       const eff = effectiveManifest(m);
@@ -2914,7 +3011,8 @@
         <div class="mn-config-label">`
         + `${esc(isWeather
             ? lt("weather.home_title", "首页天气")
-            : t.config)}</div>` + rows
+            : t.config)}</div>`
+        + previewCardHtml(m) + rows
         + (isWeather && !sections
           ? note(lt("weather.config_note",
               "未配置时首页走内置来源；填了坐标、"

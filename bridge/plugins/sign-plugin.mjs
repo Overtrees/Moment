@@ -1047,7 +1047,8 @@ function validatePreview(manifest) {
       || raw.version !== 1
       || raw.source !== "weather") bad();
   if (raw.layout !== undefined
-      && !["inline", "stacked"].includes(raw.layout))
+      && !["inline", "stacked", "widgetMedium"]
+        .includes(raw.layout))
     bad();
   if (raw.fields !== undefined) {
     if (!Array.isArray(raw.fields)
@@ -1055,7 +1056,8 @@ function validatePreview(manifest) {
         || new Set(raw.fields).size
           !== raw.fields.length
         || raw.fields.some((f) =>
-          !["city", "temp", "condition"]
+          !["city", "temp", "condition",
+              "high", "low", "hourly"]
             .includes(f))) bad();
   }
   const langKey = (v) => typeof v === "string"

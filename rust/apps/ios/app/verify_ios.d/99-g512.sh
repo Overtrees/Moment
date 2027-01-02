@@ -35,6 +35,8 @@ def preview_ok(c, f, w):
         and "bridge.weather_preview_custom_key" in c \
         and "401" not in c[c.find("struct PluginPreviewCard"):] \
         and "PluginPreviewCard(decl: preview)" in f and "manifest.preview" in f and "weatherPluginId" not in f.split("PluginPreviewCard")[0].rsplit("VStack",1)[-1] \
+        and '"widgetMedium"' in c \
+        and all(x in c for x in ['"high"', '"low"', '"hourly"', "widgetMediumBody", "hourlyStrip"]) \
         and "var lastKnown" in w \
         and "func retryNow()" in w \
         and "func usesCustomKey" in w
@@ -98,6 +100,9 @@ mutants = [
   preview_ok(cfg, form.replace(
       "PluginPreviewCard(decl: preview)",
       "WeatherPreviewCard()", 1), weather),
+  preview_ok(cfg.replace(
+      '"widgetMedium"', '"widgetLarge"', 1),
+      form, weather),
   secret_ok(form.replace(
       "settings.weather_custom_rejected_builtin", "x", 1)),
 ]
