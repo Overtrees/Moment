@@ -22,7 +22,7 @@
 
 1. 按 `docs/DOCS.md` 一「现行必读」顺序读前四份
    （CONTEXT → 本文 → DEVELOPMENT → ARCHITECTURE）。
-2. `cd ~/workspace/Moment && git log --oneline -5 && git status`
+2. `cd ~/workspace/Moment-mergepkg && git log --oneline -5 && git status`
    确认当前批次：已入库到哪一版、工作树里躺着哪一批未提交改动。
 3. 看 `CHANGELOG.md` 的「iOS 原生版里程碑」节确认最新交付版本，
    再看本文第七节的队列指针确认下一步。
@@ -54,7 +54,7 @@
 为准，目录与模块结构以 [`ARCHITECTURE.md`](../ARCHITECTURE.md)
 二为准，本节不复述。流程面只记两件：
 
-- 仓库：GitHub `Overtrees/Moment`，本地 `~/workspace/Moment`；
+- 仓库：GitHub `Overtrees/Moment`，本地 `~/workspace/Moment-mergepkg`；
   `main` 单工作树为双端代码与文档真源，落码与组版
   均在单树完成（单树纪律见 3.1 R34、组版门见 8.7）。
 - 原版（React 版）只读归档在仓外（`~/workspace/.scratch/moment-original-archive-2026-11-25/`），
@@ -124,11 +124,10 @@ helper 路径为现行实例参数，换机时只改参数、不改流程。
   （克隆后已把 remote URL 里的令牌洗掉）；待构建文件先落在
   `/data/home/overlay/`，再拷进克隆对应位置（见第三节）。
 - 分工红线见 2.1 与第七节。
-- 机位优先级：iOS 模拟器构建测试
-  Revyl 优先、用满每月额度后切 GitHub Actions；tree
-  只出真机 ipa（本机交叉编译）与出包冒烟兜底，模拟器
-  包（arm64-sim）装不了真机。Web 全链在本机，不混用
-  模拟器分工。
+- 机位优先级：本机 VM 为 iOS 出包主力（快照单飞）；
+  严格 27 模拟器判定优先、额度满切 GitHub Actions，
+  tree 编译兜底，Peach 半拟真预检不替代 L1 与真机。
+  Web 全链在本机，不混用模拟器分工。
 
 ### 2.3 iOS 工具链构成（本机与构建机同构）
 
@@ -456,7 +455,7 @@ md5 对账；交付文件一律是带版本号的新文件名，放在
 ### 3.7 提交与推送
 
 ```bash
-cd ~/workspace/Moment
+cd ~/workspace/Moment-mergepkg
 git add <本批文件…>          # 按批圈定，不无差别全加
 git commit -m "0.9.x：一句话说清本批根治了什么 + 关键手段"
 PAT=$(grep -o 'ghp_[A-Za-z0-9]*' ~/workspace/user/files/1.txt | head -1)
@@ -550,7 +549,7 @@ workflow 自动有界重跑，口径见 `docs/GATES.md` §4.6
   只做落码 + 定向断言/探针，不逐需求抢跑全量。
 - **串行令牌**：全量构建与整档验证单线串行，取令牌前
   查进程、负载与磁盘水位（见 8.10）；模拟器验证走
-  Revyl/Actions、tree 只出真机 ipa，Web 全量在本机跑、
+  严格 27/Actions、本机出包主力，Web 全量在本机跑、
   不占 tree 令牌。等待解耦先行：不影响交付物的等待与
   交付解耦并行，未验项逐项列明。
 - **逐批推送、不攒批**（3.7）；队列内工作连续
