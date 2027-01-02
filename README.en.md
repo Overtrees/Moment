@@ -20,7 +20,7 @@
 
 Sometimes you just want to jot down one sentence, save a picture, or keep a link.
 You don't want to pick a folder first, fight a wall of buttons, or create an account just to take a note.
-**Moment** is built for exactly that: a native iPhone / iPad app (iOS 17 and later) plus a Web version. Copy and paste between the two keeps block structure — headings, todos, quotes, lists, and cards arrive as they were, not flattened into plain text.
+**Moment** is built for exactly that: a native iPhone / iPad app (iOS 17+) plus a Web version.
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
@@ -40,7 +40,7 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 ## Highlights
 
 - **Organization and account**: no folders, tag trees, or databases — open and write, a time stream; no sign-up or sign-in required.
-- **Two platforms, one behavior**: iOS and Web share the same editing rules and cross-platform paste preserves block structure; the Web version runs in the browser and can be added to the home screen.
+- **Two platforms, one behavior**: iOS and Web share the same editing rules, and cross-platform paste preserves block structure — headings, todos, quotes, lists, and cards arrive as they were, not flattened into plain text; the Web version runs in the browser and can be added to the home screen.
 - **Integrated with the system**: notes appear in system pull-down search and Spotlight; Shortcuts and Siri (five languages) create and open notes and run plugin triggers; on-device Foundation Models provide summaries where supported, degrading gracefully elsewhere.
 - **Selection follows the system**: tap placement, double-tap word select, triple-tap paragraph select, select-all, and menus follow native iOS behavior; card blocks long-press to drag, text blocks long-press to select.
 - **Extensions and plugins**: paired AI reaches your notes over an end-to-end encrypted channel, and a plugin can only use the intersection of what it declares and what you grant; the official store is all officially signed.
