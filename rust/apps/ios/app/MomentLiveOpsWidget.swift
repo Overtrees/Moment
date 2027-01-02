@@ -15,12 +15,16 @@ import ActivityKit
 // 桥任务按次呈现同认 done/total。部署目标
 // 17.0，ActivityKit 恒可用。
 
-// 316 判别变量：Bundle 顺序 Home 在前
-// Live 在后，对齐探针已证形态。
+// Bundle 顺序主屏四型在前、Live 在后
+// （316 探针对齐形态延续）；四型各独立
+// Widget 进图库（2027-01-02 全型裁定）。
 @main
 struct MomentLiveOpsWidgetBundle: WidgetBundle {
     var body: some Widget {
-        MomentHomeWidget()
+        MomentRecentWidget()
+        MomentPinnedWidget()
+        MomentTodoWidget()
+        MomentWeatherWidget()
         #if canImport(ActivityKit)
         MomentLiveOpsWidget()
         #endif
@@ -39,7 +43,7 @@ struct MomentLiveOpsWidgetBundle: WidgetBundle {
 // 排查），改明暗双值深色提亮档；扩展跨进程无
 // 共享令牌，故在本文件内自包含复刻同值，不回
 // 读主 App 的 T 令牌（§164 锁双值对等与对比）。
-private enum LiveOpStyle {
+enum LiveOpStyle {
     static func dyn(_ light: UInt32,
                     _ dark: UInt32) -> Color {
         #if canImport(UIKit)
@@ -772,217 +776,3 @@ struct MomentLiveOpsWidget: Widget {
     }
 }
 #endif
-
-
-// ── 主屏小组件 ──
-// 与 Live Activity 同 appex；内容/样式经
-// App Group 快照下发（appex 只读），空数据
-// 认空态文案永不空白。supportedMountingStyles
-// 与部署目标 17 不兼容，待抬升再启用。
-struct MomentHomeEntry: TimelineEntry {
-    let date: Date
-    var spec: LiveStyleSpec = .fallback
-    var content: WidgetContentSnapshot = .fallback
-}
-
-/// 样式/内容读通道：App Group 快照（主 App
-/// 写、此处只读；扩展禁读 ubiquity KV，
-/// 2027-01-01 指南实测）。读不到回缺省
-/// 永不空白，变更由主 App 写后重载时间线。
-private func liveStyleFromSnapshot() -> LiveStyleSpec {
-    WidgetSnapshotStore.read(LiveStyleSpec.snapshotKey)
-        .map(LiveStyleSpec.decode) ?? .fallback
-}
-
-private func widgetContentFromSnapshot()
-    -> WidgetContentSnapshot {
-    WidgetSnapshotStore
-        .read(WidgetContentSnapshot.snapshotKey)
-        .map(WidgetContentSnapshot.decode) ?? .fallback
-}
-
-private func homeEntry() -> MomentHomeEntry {
-    MomentHomeEntry(date: Date(),
-        spec: liveStyleFromSnapshot(),
-        content: widgetContentFromSnapshot())
-}
-
-// Provider 认 App Group 快照（入口符号
-// 根治后恢复功能面，2027-01-01）。
-struct MomentHomeProvider: TimelineProvider {
-    func placeholder(in context: Context) -> MomentHomeEntry {
-        homeEntry()
-    }
-    func getSnapshot(in context: Context,
-                     completion: @escaping (MomentHomeEntry) -> Void) {
-        completion(homeEntry())
-    }
-    func getTimeline(in context: Context,
-                     completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
-        completion(Timeline(entries: [homeEntry()],
-                            policy: .never))
-    }
-}
-
-struct MomentHomeWidgetView: View {
-    @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var renderingMode
-    var entry: MomentHomeEntry
-    private var spec: LiveStyleSpec { entry.spec }
-    private var content: WidgetContentSnapshot { entry.content }
-    private var accent: Color {
-        spec.tint == "mono" ? .primary
-            : LiveOpStyle.accentColor(spec)
-    }
-    /// 型图标单源：最近/待办/天气/新建四型。
-    private var kindSymbol: String {
-        switch content.kind {
-        case "recent": return "note.text"
-        case "todo": return "checklist"
-        case "weather": return "cloud.sun.fill"
-        default: return "square.and.pencil.fill"
-        }
-    }
-    /// accessory 一行文：天气认温度、其余认
-    /// 首行标题，空认空态文案。
-    private var inlineText: String {
-        if content.kind == "weather",
-           let temp = content.temp {
-            return "\(temp)° \(content.condition)"
-        }
-        if !content.title.isEmpty {
-            return content.title
-        }
-        return content.emptyText.isEmpty
-            ? content.heading : content.emptyText
-    }
-    var body: some View {
-        Group {
-            switch family {
-            case .accessoryCircular:
-                Image(systemName: LiveOpStyle.glyph(
-                    kindSymbol, spec: spec))
-                    .font(.title3.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .widgetAccentable()
-                    .accessibilityLabel(inlineText)
-            case .accessoryRectangular:
-                Label(inlineText,
-                      systemImage: LiveOpStyle.glyph(
-                        kindSymbol, spec: spec))
-                    .font(.headline.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .lineLimit(2)
-                    .widgetAccentable()
-            case .accessoryInline:
-                Label(inlineText,
-                      systemImage: kindSymbol)
-            default:
-                systemBody
-            }
-        }
-        .containerBackground(for: .widget) {
-            if spec.background == "plain" {
-                Color.clear
-            } else {
-                accent.opacity(
-                    spec.background == "deep"
-                        ? 0.22 : 0.10)
-            }
-        }
-        .widgetURL(URL(string: content.deepLink)
-            ?? URL(string: "moment://new-note"))
-    }
-
-    /// 系统族（small/medium/large）内容面：
-    /// 型标题行+首行+次行（族越大行数越多），
-    /// 空数据认空态文案不空白；天气认大温度。
-    private var systemBody: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: LiveOpStyle.glyph(
-                    kindSymbol, spec: spec))
-                    .font(.headline.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .foregroundStyle(accent)
-                    .widgetAccentable()
-                    .accessibilityHidden(true)
-                Text(content.heading.isEmpty
-                     ? "Moment" : content.heading)
-                    .font(.caption.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            if content.kind == "weather",
-               let temp = content.temp {
-                Text("\(temp)°")
-                    .font(.system(
-                        size: family == .systemSmall
-                            ? 34 : 44,
-                        weight: LiveOpStyle
-                            .fontWeight(spec)))
-                Text([content.city,
-                      content.condition]
-                    .filter { !$0.isEmpty }
-                    .joined(separator: " · "))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            } else if content.isEmpty {
-                Text(content.emptyText.isEmpty
-                     ? content.heading
-                     : content.emptyText)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
-            } else {
-                Text(content.title)
-                    .font(.headline.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .lineLimit(
-                        family == .systemSmall ? 2 : 1)
-                ForEach(Array(content.lines.prefix(
-                    family == .systemLarge ? 3
-                        : family == .systemMedium
-                            ? 2 : 1).enumerated()),
-                        id: \.offset) { _, line in
-                    Text(line)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: 0)
-            if !content.footer.isEmpty {
-                Text(content.footer)
-                    .font(.caption.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .foregroundStyle(accent)
-                    .widgetAccentable()
-                    .lineLimit(1)
-            }
-        }
-        .frame(maxWidth: .infinity,
-               maxHeight: .infinity,
-               alignment: .topLeading)
-    }
-}
-
-struct MomentHomeWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(
-            kind: "MomentHomeWidget",
-            provider: MomentHomeProvider()) { entry in
-            MomentHomeWidgetView(entry: entry)
-        }
-        .configurationDisplayName("Moment")
-        .description("最近笔记 / 今日待办 / 天气 / 新建")
-        // 尺寸档位认骨架声明：小/中/大三档
-        // 全开（large 视图面既有行数档承接；
-        // 316 判别期只 small/medium 已改判）。
-        .supportedFamilies([
-            .systemSmall, .systemMedium,
-            .systemLarge])
-    }
-}

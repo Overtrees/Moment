@@ -782,7 +782,7 @@ enum DiagCoverage {
             module: "liveops",
             files: ["MomentLiveOps.swift", "MomentContinuedProcessing.swift",
                     "MomentLiveActivity.swift",
-                    "MomentLiveOpsAttributes.swift", "MomentLiveOpsWidget.swift", "MomentLiveOpsNotify.swift"],
+                    "MomentLiveOpsAttributes.swift", "MomentLiveOpsWidget.swift", "MomentHomeWidgets.swift", "MomentLiveOpsNotify.swift"],
             surfaces: [], probes: [],
             anchors: ["OPS live start",
                       "OPS live end",

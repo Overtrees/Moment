@@ -240,7 +240,9 @@ struct ThemeDetailSection: View {
             .previewFrame
         let snap = WidgetContentChannel.snapshot(
             library: BridgeCoordinator.shared
-                .library)
+                .library,
+            kind: WidgetSkeleton
+                .defaultContentSource)
         let countText = frame.flatMap { f in
             f.total.map { "\(f.done)/\($0)" }
         } ?? (snap.temp.map { "\($0)°" }
@@ -256,8 +258,8 @@ struct ThemeDetailSection: View {
             case "todo": return "checklist"
             case "weather":
                 return "cloud.sun.fill"
-            case "newNote":
-                return "square.and.pencil.fill"
+            case "pinned":
+                return "pin.fill"
             default: return "note.text"
             }
         }()

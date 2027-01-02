@@ -464,8 +464,8 @@ struct MomentApp: App {
                     SystemNoteBridge.shared.enqueue(
                         .create(text: nil))
                 case "note":
-                    // 小组件内容型深链：最近/待办
-                    // 直达篇（id 认路径末段），同
+                    // 小组件内容型深链：最近/置顶/
+                    // 待办直达篇（id 认路径末段），同
                     // Spotlight 打开漏斗。
                     let id = url.lastPathComponent
                     if !id.isEmpty, id != "/" {

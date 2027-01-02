@@ -1207,7 +1207,8 @@ GS113OUT=$(python3 - <<'PYEOF'
 import re, glob, sys
 files = [f for f in glob.glob("*.swift")
          if f not in ("MomentIcons.swift",
-                      "MomentLiveOpsWidget.swift")]
+                      "MomentLiveOpsWidget.swift",
+                      "MomentHomeWidgets.swift")]
 direct = []
 fields = []
 for f in files:
@@ -1239,7 +1240,7 @@ fi
 if census @f "$LIVEWIDGET" 'static func symbol(kind' =1 \
    'struct LiveOpBadge' P 'struct MomentLiveOpsWidget:' P \
    @f MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P \
-   && [ "$(cntF 'LiveOpStyle.symbol(' "$LIVEWIDGET")" -eq $(( $(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') + $(awk '/struct MomentLiveOpsWidget:/,/struct MomentHomeEntry/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') )) ] \
+   && [ "$(cntF 'LiveOpStyle.symbol(' "$LIVEWIDGET")" -eq $(( $(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') + $(awk '/struct MomentLiveOpsWidget:/,0' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') )) ] \
    && [ "$(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(')" -ge 1 ]; then
   ok "GS113-2 判外三类仍自持（widget LiveOpStyle / 开屏图标 / DinoView）"
 else
@@ -1501,7 +1502,8 @@ for fn in sorted(glob.glob("*.swift")):
     src = open(fn, encoding="utf-8").read()
     for ln, expr in font_exprs(src):
         residue += 1
-        if fn == "MomentLiveOpsWidget.swift":
+        if fn in ("MomentLiveOpsWidget.swift",
+                  "MomentHomeWidgets.swift"):
             _res_cats["widget"] += 1
             continue
         if fn == "MomentTextSize.swift" and ln >= slider_at:

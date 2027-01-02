@@ -137,24 +137,24 @@ struct LiveStyleSpec: Equatable {
 }
 
 /// 小组件内容快照（内容型，2027-01-01）：
-/// 主 App 按 app 内选择单源（最近笔记/今日
-/// 待办/天气/新建）组装、经共享钥匙串下发
-/// appex（与样式同通道形态，App Group 定调
-/// 不加）；文案主 App 以当前语言定格，扩展
+/// 主 App 按型组装（最近笔记/置顶笔记/今日
+/// 待办/天气四型各独立 Widget 进系统图库，
+/// 2027-01-02 用户裁定全型进图库、删 app 内
+/// 内容源选型），经 App Group 快照下发
+/// appex；文案主 App 以当前语言定格，扩展
 /// 只渲染。锁定篇不入快照（标题亦不外泄至
 /// 主屏），待办只收未勾选。空数据认 emptyText
 /// 空态行，永不空白。
 /// 小组件骨架声明单源（2027-01-02 用户
-/// 裁定骨架默认生效、样式走插件）：内容源
-/// 槽位（默认最近笔记、未选直接可用）、
-/// 样式槽位（插件 themeLayout.live 声明、
-/// index 独立更新不等包、未装恒内建缺省）、
-/// 尺寸档位（小/中/大三档全声明）。设置页
-/// 配置面、appex 声明、内容通道同认此表，
-/// 不另设平行清单。
+/// 裁定骨架默认生效、样式走插件）：内容型
+/// 全集（四型默认生效、图库直选）、样式槽位
+/// （插件 themeLayout.live 声明、index 独立
+/// 更新不等包、未装恒内建缺省）、尺寸档位
+/// （小/中/大三档全声明）。appex 声明、内容
+/// 通道同认此表，不另设平行清单。
 enum WidgetSkeleton {
     static let contentSources = ["recent",
-        "todo", "weather", "newNote"]
+        "pinned", "todo", "weather"]
     static let defaultContentSource = "recent"
     static let styleDeclaration =
         "themeLayout.live"
@@ -180,29 +180,50 @@ struct WidgetContentSnapshot: Codable, Equatable {
     var condition = ""
     static let kinds = WidgetSkeleton
         .contentSources
-    static let snapshotKey = "widget-content.v1"
-    static let fallback = WidgetContentSnapshot(
-        kind: WidgetSkeleton.defaultContentSource,
-        heading: "Moment",
-        title: "", lines: [], emptyText: "",
-        footer: "", noteId: "", temp: nil,
-        city: "", condition: "")
+    /// 型别快照键单源：四型各一份快照，
+    /// 主 App 全型发布、appex 按型只读。
+    static func snapshotKey(
+        _ kind: String
+    ) -> String { "widget-content.v1.\(kind)" }
+    /// 型名定格（appex 不读语言包，图库
+    /// displayName 与空态标题同认此表，各型
+    /// 与实际型对应、不一型冒充全型）。
+    static func typeName(
+        _ kind: String
+    ) -> String {
+        switch kind {
+        case "pinned": return "置顶笔记"
+        case "todo": return "今日待办"
+        case "weather": return "天气"
+        default: return "最近笔记"
+        }
+    }
+    static func fallback(
+        _ kind: String
+    ) -> WidgetContentSnapshot {
+        WidgetContentSnapshot(
+            kind: kind,
+            heading: typeName(kind),
+            title: "", lines: [], emptyText: "",
+            footer: "", noteId: "", temp: nil,
+            city: "", condition: "")
+    }
+    static let fallback = fallback(
+        WidgetSkeleton.defaultContentSource)
     var isEmpty: Bool {
         title.isEmpty && lines.isEmpty
             && temp == nil
     }
-    /// 点按深链单源：最近/待办直达篇、天气回
-    /// 首页、新建同既有漏斗；无篇 id 回首页。
+    /// 点按深链单源：最近/置顶/待办直达篇、
+    /// 天气回首页；无篇 id 回首页。
     var deepLink: String {
         switch kind {
-        case "recent", "todo":
+        case "recent", "pinned", "todo":
             return noteId.isEmpty
                 ? "moment://home"
                 : "moment://note/\(noteId)"
-        case "weather":
-            return "moment://home"
         default:
-            return "moment://new-note"
+            return "moment://home"
         }
     }
     var encoded: String {
@@ -212,14 +233,14 @@ struct WidgetContentSnapshot: Codable, Equatable {
             ?? ""
     }
     static func decode(
-        _ raw: String
+        _ raw: String, kind: String
     ) -> WidgetContentSnapshot {
         guard let data = raw.data(using: .utf8),
               let s = try? JSONDecoder().decode(
                 WidgetContentSnapshot.self,
                 from: data),
-              kinds.contains(s.kind)
-        else { return .fallback }
+              s.kind == kind
+        else { return fallback(kind) }
         return s
     }
 }

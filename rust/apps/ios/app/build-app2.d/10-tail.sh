@@ -451,12 +451,22 @@ BUNDLE_WIDGET_EXT=1
 # 恢复与主 App 同 -Osize + strip-all，
 # 实测压缩省约 104KB，锁 506 同批改判）。
 WCOMMON="$COMMON"
+# appex 三源同模块：LiveOpsWidget（Bundle/
+# 灵动岛/锁屏）+ HomeWidgets（主屏四型）+
+# LiveOpsAttributes（共享属性/骨架声明）。
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentLiveOpsWidget.swift" \
+  "$HERE/MomentHomeWidgets.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
   $WCOMMON -o "$OUT/liveops_widget.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLiveOpsWidget.swift" \
+  -primary-file "$HERE/MomentHomeWidgets.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  $WCOMMON -o "$OUT/home_widgets.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$HERE/MomentLiveOpsWidget.swift" \
+  "$HERE/MomentHomeWidgets.swift" \
   -primary-file "$HERE/MomentLiveOpsAttributes.swift" \
   $WCOMMON -o "$OUT/liveops_widget_attr.o"
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
@@ -467,7 +477,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -framework ActivityKit -framework CloudKit \
   -Wl,-e,_NSExtensionMain \
   -o "$OUT/MomentLiveOpsWidget" \
-  "$OUT/liveops_widget.o" "$OUT/liveops_widget_attr.o" \
+  "$OUT/liveops_widget.o" "$OUT/home_widgets.o" \
+  "$OUT/liveops_widget_attr.o" \
   "$OUT/stub.o"
 python3 "$SKILL/scripts/check-macho.py" \
   "$OUT/MomentLiveOpsWidget"

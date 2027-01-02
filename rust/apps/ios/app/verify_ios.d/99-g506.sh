@@ -27,6 +27,7 @@ def code(p):
         if not ln.lstrip().startswith("//")
         and not ln.lstrip().startswith("#"))
 widget = code("MomentLiveOpsWidget.swift")
+home = code("MomentHomeWidgets.swift")
 tail = code("build-app2.d/10-tail.sh")
 info = plistlib.load(open(
     "MomentLiveOpsWidget-Info.plist", "rb"))
@@ -35,8 +36,14 @@ ent = plistlib.load(open(
 
 def order_ok(w):
     b = w[w.find("MomentLiveOpsWidgetBundle"):]
-    return 0 <= b.find("MomentHomeWidget()") \
-        < b.find("MomentLiveOpsWidget()")
+    kinds = ["MomentRecentWidget()",
+        "MomentPinnedWidget()",
+        "MomentTodoWidget()",
+        "MomentWeatherWidget()"]
+    pos = [b.find(k) for k in kinds]
+    return all(x >= 0 for x in pos) \
+        and pos == sorted(pos) \
+        and pos[-1] < b.find("MomentLiveOpsWidget()")
 
 def families_ok(w):
     seg = w[w.find(".supportedFamilies"):]
@@ -49,7 +56,7 @@ def families_ok(w):
 def provider_ok(w):
     seg = w[w.find("struct MomentHomeProvider"):]
     seg = seg[:seg.find("\n}\n")]
-    return "homeEntry()" in seg \
+    return "homeEntry(kind)" in seg \
         and "FromKeychain" not in w \
         and "WidgetSnapshotStore.read" in w \
         and "NSUbiquitousKeyValueStore" not in w
@@ -92,18 +99,18 @@ def build_ok(t):
 
 checks = {
   "order": order_ok(widget),
-  "families": families_ok(widget),
-  "provider": provider_ok(widget),
+  "families": families_ok(home),
+  "provider": provider_ok(home),
   "info": info_ok(info),
   "ent": ent_ok(ent),
   "build": build_ok(tail),
 }
 mutants = [
-  families_ok(widget.replace(
-      ".systemMedium])",
-      ".systemMedium, .accessoryInline])", 1)),
-  provider_ok(widget.replace(
-      "homeEntry()", "MomentHomeEntry(date: Date())")),
+  families_ok(home.replace(
+      ".systemLarge])",
+      ".systemLarge, .accessoryInline])", 1)),
+  provider_ok(home.replace(
+      "homeEntry(kind)", "MomentHomeEntry(date: Date())")),
   build_ok(tail.replace(
       "-framework CloudKit",
       "-framework CloudKit -fapplication-extension", 1)),

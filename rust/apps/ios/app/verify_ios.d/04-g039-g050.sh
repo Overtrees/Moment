@@ -664,8 +664,8 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "HomeMemoCard": 1}  # 272批G：卡面抽 HomeMemoCard 单源（回收复用）自持 FontHub 观察；设置五组重组联系/版本行自持观察（2026-12-27 改判：「关于」行改版本号项、SettingsAboutRow 更名 SettingsVersionRow、观察恰一不变）
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
-WIDGET_ONLY = {"MomentLiveOpsWidget.swift"}
-W = {"MomentLiveOpsWidget.swift", "MomentLiveOpsAttributes.swift"}
+WIDGET_ONLY = {"MomentLiveOpsWidget.swift", "MomentHomeWidgets.swift"}
+W = {"MomentLiveOpsWidget.swift", "MomentHomeWidgets.swift", "MomentLiveOpsAttributes.swift"}
 dir_swift = {f for f in os.listdir(appdir) if f.endswith(".swift")}
 E = (dir_swift - WIDGET_ONLY) | {"moment_ffi.swift"}
 sh = open(sh_path, encoding="utf-8").read()

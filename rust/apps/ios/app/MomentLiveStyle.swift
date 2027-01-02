@@ -184,39 +184,19 @@ enum LiveStyleChannel {
     }
 }
 
-// ── 小组件内容通道（内容型，2027-01-01）：
-// app 内选择单源（后台任务页通知组），快照
-// 经 App Group 快照下发 appex（与样式同形态）；
-// 发布认 touchMemos 漏斗+天气变化+选择变更
-// 三点，内容不变不重写不重载（防快照与
-// 时间线空转）。锁定篇与待删篇不入快照。
+// ── 小组件内容通道（内容型，2027-01-01；
+// 2027-01-02 全型进图库）：四型各独立
+// Widget，快照按型经 App Group 下发 appex
+// （与样式同形态），app 内无内容源选型；
+// 发布认 touchMemos 漏斗+天气变化两点、
+// 全型同发，内容不变不重写不重载（防快照
+// 与时间线空转）。锁定篇与待删篇不入快照。
 enum WidgetContentChannel {
-    static let kindKey = "moment.widgetContentKind"
-    static var selectedKind: String {
-        let raw = UserDefaults.standard
-            .string(forKey: kindKey)
-            ?? WidgetSkeleton.defaultContentSource
-        return WidgetSkeleton.contentSources
-            .contains(raw)
-            ? raw : WidgetSkeleton
-                .defaultContentSource
-    }
-    static func select(
-        _ kind: String, library: Library?
-    ) {
-        guard WidgetContentSnapshot.kinds
-            .contains(kind) else { return }
-        UserDefaults.standard.set(
-            kind, forKey: kindKey)
-        if let library { publish(library: library) }
-    }
-
     /// 快照组装单源：小组件下发与插件详情
     /// 预览同认此函数，所见即所得。
     static func snapshot(
-        library: Library?
+        library: Library?, kind: String
     ) -> WidgetContentSnapshot {
-        let kind = selectedKind
         var s = WidgetContentSnapshot(kind: kind)
         let visible = (library?.memos ?? [])
             .filter { $0.deletedAtMs == nil }
@@ -235,6 +215,28 @@ enum WidgetContentChannel {
                 s.title = first.title
                 s.noteId = first.id
                 s.lines = recent.dropFirst()
+                    .prefix(3).map(\.title)
+            }
+        case "pinned":
+            s.heading = Lang.t(
+                "bridge.widget_pinned")
+            s.emptyText = Lang.t(
+                "bridge.widget_pinned_empty")
+            let pinned = visible
+                .filter { $0.pinned && !$0.locked }
+                .sorted {
+                    let a = $0.raw["pinnedAt"]
+                        as? String ?? ""
+                    let b = $1.raw["pinnedAt"]
+                        as? String ?? ""
+                    return a != b ? a > b
+                        : $0.updatedDate
+                            > $1.updatedDate
+                }
+            if let first = pinned.first {
+                s.title = first.title
+                s.noteId = first.id
+                s.lines = pinned.dropFirst()
                     .prefix(3).map(\.title)
             }
         case "todo":
@@ -273,9 +275,8 @@ enum WidgetContentChannel {
                 s.title = now.city
             }
         default:
-            s.heading = "Moment"
-            s.footer = Lang.t(
-                "bridge.widget_new_note")
+            s.heading = WidgetContentSnapshot
+                .typeName(kind)
         }
         return s
     }
@@ -335,22 +336,31 @@ enum WidgetContentChannel {
         }
     }
 
-    private static var lastEncoded = ""
+    private static var lastEncoded:
+        [String: String] = [:]
     static func publish(library: Library) {
         LiveStyleKVSync.startObserving()
         probeRegistration()
-        let snap = snapshot(library: library)
-        let raw = snap.encoded
-        guard raw != lastEncoded else { return }
-        lastEncoded = raw
-        writeWidgetSnapshot(
-            key: WidgetContentSnapshot.snapshotKey,
-            value: raw)
+        var changed: [String] = []
+        for kind in WidgetSkeleton
+            .contentSources {
+            let snap = snapshot(
+                library: library, kind: kind)
+            let raw = snap.encoded
+            guard raw != lastEncoded[kind]
+            else { continue }
+            lastEncoded[kind] = raw
+            writeWidgetSnapshot(
+                key: WidgetContentSnapshot
+                    .snapshotKey(kind),
+                value: raw)
+            changed.append(kind)
+        }
+        guard !changed.isEmpty else { return }
         WidgetCenter.shared.reloadAllTimelines()
         DiagLog.shared.log(.info,
-            "OPS widget content publish kind="
-            + snap.kind
-            + " empty=\(snap.isEmpty)"
+            "OPS widget content publish kinds="
+            + changed.joined(separator: ",")
             + " src=widget-content")
     }
 }

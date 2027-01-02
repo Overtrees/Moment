@@ -1455,8 +1455,6 @@ for name, t in texts.items():
         _center = _seg("DynamicIslandExpandedRegion(.center)",
                        "DynamicIslandExpandedRegion(.trailing)")
         _ctrail = _seg("} compactTrailing: {", "} minimal: {")
-        _home = _seg("struct MomentHomeWidgetView",
-                     "struct MomentHomeWidget:")
         _a_faces = [spans_with(s, ".system(", ".bold")
                     for s in (_badge, _ring)]
         _b_faces = [
@@ -1467,14 +1465,9 @@ for name, t in texts.items():
                  "if let total = s.total, total > 0 {",
                  "else if s.phase != .running",
                  "Text(s.stepLabel)"))),
-            (_home.count(".weight(.bold)")
-             + _home.count("fontWeight(spec)"),
-             sum(x in _home for x in (
-                 'Image(systemName: "note.text")',
-                 "square.and.pencil"))),
         ]
         if (not _badge or not _ring or not _center
-                or not _ctrail or not _home
+                or not _ctrail
                 or _a_faces != [0, 0] or a != sum(_a_faces)
                 or any(got != want or want == 0
                        for got, want in _b_faces)

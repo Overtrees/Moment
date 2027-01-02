@@ -1238,9 +1238,17 @@ for p in sorted(app.glob("*.swift")):
                             "哈利波特三版对比，插画版"}: continue
         if p.name == "MomentRescue.swift" \
                 and "锚步" in val: continue
-        if p.name == "MomentLiveOpsWidget.swift" \
-                and val in {"此刻，记下来", "新建笔记", "Moment 新建笔记",
-                            "快速新建笔记"}: continue
+        # appex 不读语言包：图库 displayName/
+        # description 与型名定格中文（2027-01-02
+        # 全型进图库，各型逐型对应登记）。
+        if p.name in ("MomentHomeWidgets.swift",
+                      "MomentLiveOpsAttributes.swift") \
+                and val in {"最近笔记", "置顶笔记",
+                            "今日待办", "天气",
+                            "显示最近编辑的笔记",
+                            "显示置顶的笔记",
+                            "显示未完成的待办",
+                            "显示当前天气"}: continue
         unclassified.append((p.name, ln, val[:50]))
 if unclassified:
     for fn, ln, s in unclassified:

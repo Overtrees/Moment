@@ -36,9 +36,13 @@ objs = collections.Counter(re.findall(
 # 集含全文件），提及数恒等 len(disk)；例外认结
 # 构增量（Widget 仅小组件两遍、Attributes 兼两
 # 面 +2、IOS27 兼 const 遍 +1），不再逐批抬锚。
-anchor = len(disk)
-exc = {"MomentLiveOpsWidget.swift": 2,
-       "MomentLiveOpsAttributes.swift": anchor + 2,
+# 2027-01-02 全型进图库改判：appex 专属
+# 两文件（LiveOpsWidget/HomeWidgets）各三
+# 遍，锚值认主遍提及数 len(disk)-1。
+anchor = len(disk) - 1
+exc = {"MomentLiveOpsWidget.swift": 3,
+       "MomentHomeWidgets.swift": 3,
+       "MomentLiveOpsAttributes.swift": anchor + 3,
        "MomentIOS27.swift": anchor + 1}
 bad = []
 if set(refs) != disk:

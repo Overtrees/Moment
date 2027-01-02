@@ -26,7 +26,9 @@ checks = {
   "bar_backdrop": ".barFadeBackdrop()" in det and "func barFadeBackdrop" in chr_,
   "main_id_baked": "<key>CFBundleIdentifier</key><string>app.tiger4240.lychee1720</string>" in tail,
   "appex_prefixed": "app.tiger4240.lychee1720.liveops" in appex,
-  "widget_registered": "MomentHomeWidget()" in code("MomentLiveOpsWidget.swift")
+  "widget_registered": all(k in code("MomentLiveOpsWidget.swift") for k in [
+      "MomentRecentWidget()", "MomentPinnedWidget()",
+      "MomentTodoWidget()", "MomentWeatherWidget()"])
       and "com.apple.widgetkit-extension" in appex,
   # 314 图库不见续（前缀对齐真机证伪后）：
   # appex Info.plist 认 Xcode 模板要件键全集

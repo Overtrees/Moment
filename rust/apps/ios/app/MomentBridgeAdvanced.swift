@@ -30,8 +30,6 @@ struct BridgeStatusView: View {
             MomentLiveOps.notifyEnabled
         @Published var liveOn =
             MomentLiveOps.liveActivityEnabled
-        @Published var widgetKind =
-            WidgetContentChannel.selectedKind
         // 推送授权态（CC346 回调刷新消费面，原 CC342 撞号顺延）：
         // 授权行已随融合迁设置权限面，本页只以
         // 通知行警示色承拒绝态即时呈现。
@@ -45,8 +43,6 @@ struct BridgeStatusView: View {
     @StateObject var ui = AdvUI()
     @ObservedObject var bridge = BridgeCoordinator.shared
     @ObservedObject var store = BridgePluginStore.shared
-    @ObservedObject private var themeStore =
-        ThemeLayoutStore.shared
     @ObservedObject var continued =
         MomentContinuedProcessing.shared
     @EnvironmentObject private var langStore: LangStore
@@ -340,106 +336,9 @@ struct BridgeStatusView: View {
                             MomentLiveOps
                                 .setLiveActivityEnabled($0)
                         }))
-                divider
-                // 小组件骨架配置面（2027-01-02
-                // 裁定）：内容源槽位 app 内选型
-                // （默认最近笔记直接生效）、样式
-                // 槽位认主题插件声明随 index 更新、
-                // 尺寸小/中/大骨架声明；快照经
-                // App Group 下发 appex，不设小
-                // 组件编辑面双轨。
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading,
-                           spacing: 4) {
-                        Text(Lang.t(
-                            "bridge.widget_content"))
-                            .font(FontFactory.font(
-                                size: f16,
-                                weight: .bold))
-                            .foregroundStyle(
-                                T.textMain)
-                        Text(Lang.t(
-                            "bridge.widget_content_note"))
-                            .font(FontFactory.font(
-                                size: f12,
-                                weight: .regular))
-                            .foregroundStyle(
-                                T.textSecondary)
-                        Text(Lang.tf(
-                            "bridge.widget_style_note",
-                            ["name":
-                                widgetStyleName]))
-                            .font(FontFactory.font(
-                                size: f12,
-                                weight: .regular))
-                            .foregroundStyle(
-                                T.textSecondary)
-                            .accessibilityIdentifier(
-                                "moment.widget.style")
-                    }
-                    Spacer()
-                    Menu {
-                        ForEach(
-                            WidgetContentSnapshot
-                                .kinds, id: \.self
-                        ) { kind in
-                            Button {
-                                ui.widgetKind = kind
-                                WidgetContentChannel
-                                    .select(
-                                        kind,
-                                        library:
-                                            bridge
-                                            .library)
-                            } label: {
-                                if ui.widgetKind
-                                    == kind {
-                                    Label(
-                                        Lang.t(
-                                            "bridge.widget_kind_"
-                                            + kind),
-                                        systemImage:
-                                            "checkmark")
-                                } else {
-                                    Text(Lang.t(
-                                        "bridge.widget_kind_"
-                                        + kind))
-                                }
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(Lang.t(
-                                "bridge.widget_kind_"
-                                + ui.widgetKind))
-                            Image(systemName:
-                                "chevron.up.chevron.down")
-                                .font(.caption2)
-                        }
-                        .font(FontFactory.font(
-                            size: f13, weight: .bold))
-                        .foregroundStyle(T.accentFg)
-                    }
-                    .accessibilityIdentifier(
-                        "moment.widget.kind")
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
             }
             .glassCard(radius: Radius.panel)
         }
-    }
-    /// 骨架样式槽位状态：生效主题插件名，
-    /// 未选/回落恒内建缺省（样式随插件
-    /// index 更新，不等 app 包）。
-    private var widgetStyleName: String {
-        let options = ThemeLayoutStore.options(
-            installed: store.installed)
-        return ThemeLayoutSelection
-            .effectiveOption(
-                selected: themeStore.selectedId,
-                options: options)?.name
-            ?? Lang.t("bridge.theme_default")
     }
     private func toggleRow(
         title: String, note: String, warn: Bool,
