@@ -2589,6 +2589,20 @@ public func weatherParseIpapi(json: String) -> String {
 })
 }
 /**
+ * 和风预报解析单源直出（C 档高低温/逐时）：
+ * 入参 3d 与 24h 两响应 JSON 串，返回预报
+ * JSON（形态同 forecast_json）；任一载荷失败
+ * 只空该面不拖垮 now 温度链。
+ */
+public func weatherParseQweatherForecast(dailyJson: String, hourlyJson: String) -> String {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_moment_ffi_fn_func_weather_parse_qweather_forecast(
+        FfiConverterString.lower(dailyJson),
+        FfiConverterString.lower(hourlyJson),$0
+    )
+})
+}
+/**
  * 和风 geo 反查载荷解析单源直出（A6 天气下沉）：
  * 入参为响应 JSON 串与当前应用语言码，core
  * weather::parse_qweather_geo 为唯一实现，返回
@@ -2905,6 +2919,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_weather_parse_ipapi() != 38409) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_func_weather_parse_qweather_forecast() != 27965) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_weather_parse_qweather_geo() != 28931) {

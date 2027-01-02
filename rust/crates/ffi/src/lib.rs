@@ -1871,10 +1871,11 @@ pub fn weather_compose_city(
 pub fn weather_parse_caiyun(raw: String) -> String {
     use moment_core::weather::CaiyunParse;
     let v = match moment_core::weather::parse_caiyun(&raw) {
-        CaiyunParse::Ok { temp, cond_key, condition } => {
+        CaiyunParse::Ok { temp, cond_key, condition, forecast } => {
             serde_json::json!({
                 "kind": "ok", "temp": temp,
                 "condKey": cond_key, "condition": condition,
+                "forecast": forecast_json(&forecast),
             })
         }
         CaiyunParse::Rejected => {
@@ -1885,6 +1886,43 @@ pub fn weather_parse_caiyun(raw: String) -> String {
         }
     };
     v.to_string()
+}
+
+/// 预报 JSON 形态单点（彩云同载荷/和风双载荷
+/// 共用）：{high,low,hourly:[{hour,temp,condKey,
+/// condition}]}，缺席 null/空数组。
+fn forecast_json(
+    f: &moment_core::weather::Forecast,
+) -> serde_json::Value {
+    serde_json::json!({
+        "high": f.high, "low": f.low,
+        "hourly": f.hourly.iter().map(|h| serde_json::json!({
+            "hour": h.hour, "temp": h.temp,
+            "condKey": h.cond_key,
+            "condition": h.condition,
+        })).collect::<Vec<_>>(),
+    })
+}
+
+/// 和风预报解析单源直出（C 档高低温/逐时）：
+/// 入参 3d 与 24h 两响应 JSON 串，返回预报
+/// JSON（形态同 forecast_json）；任一载荷失败
+/// 只空该面不拖垮 now 温度链。
+#[uniffi::export]
+pub fn weather_parse_qweather_forecast(
+    daily_json: String,
+    hourly_json: String,
+) -> String {
+    let daily: serde_json::Value =
+        serde_json::from_str(&daily_json)
+            .unwrap_or(serde_json::Value::Null);
+    let hourly: serde_json::Value =
+        serde_json::from_str(&hourly_json)
+            .unwrap_or(serde_json::Value::Null);
+    forecast_json(&moment_core::weather::parse_qweather_forecast(
+        &daily, &hourly,
+    ))
+    .to_string()
 }
 
 /// 和风 now 载荷解析单源直出（A6 天气下沉）：入参
@@ -3432,6 +3470,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_compose_city(), 28761);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_caiyun(), 59350);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_qweather_now(), 2258);
+            assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_qweather_forecast(), 27965);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_qweather_geo(), 28931);
             assert_eq!(uniffi_moment_ffi_checksum_func_weather_parse_ipapi(), 38409);
             assert_eq!(uniffi_moment_ffi_checksum_func_build_zip(), 63974);

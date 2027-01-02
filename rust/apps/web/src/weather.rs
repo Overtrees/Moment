@@ -702,6 +702,7 @@ async fn fetch_caiyun(
         temp,
         cond_key,
         condition,
+        ..
     } = parsed
     else {
         diag::log("WEATHER", "caiyun fallback failed src=weather");

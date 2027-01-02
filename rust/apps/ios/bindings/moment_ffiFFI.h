@@ -798,6 +798,11 @@ RustBuffer uniffi_moment_ffi_fn_func_weather_parse_caiyun(RustBuffer raw, RustCa
 RustBuffer uniffi_moment_ffi_fn_func_weather_parse_ipapi(RustBuffer json, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_FORECAST
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_FORECAST
+RustBuffer uniffi_moment_ffi_fn_func_weather_parse_qweather_forecast(RustBuffer daily_json, RustBuffer hourly_json, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_GEO
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_WEATHER_PARSE_QWEATHER_GEO
 RustBuffer uniffi_moment_ffi_fn_func_weather_parse_qweather_geo(RustBuffer json, RustBuffer app_lang, RustCallStatus *_Nonnull out_status
@@ -1550,6 +1555,12 @@ uint16_t uniffi_moment_ffi_checksum_func_weather_parse_caiyun(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_IPAPI
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_IPAPI
 uint16_t uniffi_moment_ffi_checksum_func_weather_parse_ipapi(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_QWEATHER_FORECAST
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_FUNC_WEATHER_PARSE_QWEATHER_FORECAST
+uint16_t uniffi_moment_ffi_checksum_func_weather_parse_qweather_forecast(void
     
 );
 #endif

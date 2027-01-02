@@ -151,6 +151,28 @@ pub fn compose_city(adm2: &str, name: &str, app_lang: &str) -> String {
     }
 }
 
+/// 逐时预报一条（C 档小组件高低温/逐时）：
+/// hour 为提供方原文时刻串（和风 fxTime / 彩云
+/// datetime，平台侧定格时标），temp 摄氏整数，
+/// cond_key/condition 同 Now 状况口径（键命中存
+/// 键、未命中透传原文）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct ForecastHour {
+    pub hour: String,
+    pub temp: i32,
+    pub cond_key: Option<String>,
+    pub condition: String,
+}
+
+/// 高低温+逐时预报（任一缺席回 None/空，消费方
+/// 不因预报缺席拖垮现行温度链）。
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Forecast {
+    pub high: Option<i32>,
+    pub low: Option<i32>,
+    pub hourly: Vec<ForecastHour>,
+}
+
 /// 彩云载荷解析结果：Rejected = 有响应而 status 非
 /// ok（服务端拒，含 key 无效；iOS 据此记自填 key
 /// 拒绝账 C-4）；Invalid = 不可解析 / 字段不合（网
@@ -163,6 +185,9 @@ pub enum CaiyunParse {
         /// 命中映射表时为空串、未命中时为 skycon
         /// 原文透传。
         condition: String,
+        /// 同载荷 daily/hourly 预报（C 档）：缺席
+        /// 回空 Forecast，不判失败。
+        forecast: Forecast,
     },
     Rejected,
     Invalid,
@@ -208,7 +233,113 @@ pub fn parse_caiyun(raw: &str) -> CaiyunParse {
         temp,
         cond_key: key.map(|k| k.to_string()),
         condition,
+        forecast: parse_caiyun_forecast(&j),
     }
+}
+
+/// 彩云同载荷预报：result.daily.temperature[0]
+/// max/min 为今日高低温；result.hourly 的
+/// temperature/skycon 平行数组逐条 zip（时刻认
+/// temperature[].datetime），上限 8 条。任一面
+/// 缺席/坏形只空该面，不拖垮 realtime 成功。
+fn parse_caiyun_forecast(j: &serde_json::Value) -> Forecast {
+    let mut out = Forecast::default();
+    let Some(result) = j.get("result") else { return out };
+    let round = |v: Option<&serde_json::Value>| {
+        v.and_then(|x| x.as_f64()).map(|x| (x + 0.5).floor() as i32)
+    };
+    if let Some(day) = result
+        .get("daily")
+        .and_then(|d| d.get("temperature"))
+        .and_then(|t| t.as_array())
+        .and_then(|a| a.first())
+    {
+        out.high = round(day.get("max"));
+        out.low = round(day.get("min"));
+    }
+    let hourly = result.get("hourly");
+    let temps = hourly
+        .and_then(|h| h.get("temperature"))
+        .and_then(|t| t.as_array());
+    let skycons = hourly
+        .and_then(|h| h.get("skycon"))
+        .and_then(|t| t.as_array());
+    if let Some(temps) = temps {
+        for (i, t) in temps.iter().take(8).enumerate() {
+            let (Some(hour), Some(temp)) = (
+                t.get("datetime").and_then(|v| v.as_str()),
+                round(t.get("value")),
+            ) else {
+                continue;
+            };
+            let skycon = skycons
+                .and_then(|a| a.get(i))
+                .and_then(|v| v.get("value"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let key = caiyun_condition_key(skycon);
+            out.hourly.push(ForecastHour {
+                hour: hour.to_string(),
+                temp,
+                cond_key: key.map(|k| k.to_string()),
+                condition: if key.is_some() {
+                    String::new()
+                } else {
+                    skycon.to_string()
+                },
+            });
+        }
+    }
+    out
+}
+
+/// 和风预报解析（C 档）：3d 载荷 daily[0]
+/// tempMax/tempMin 为今日高低温，24h 载荷
+/// hourly[].fxTime/temp/text 逐条（上限 8）。
+/// 两载荷任一失败（code 非 200/坏形）只空该面。
+pub fn parse_qweather_forecast(
+    daily: &serde_json::Value,
+    hourly: &serde_json::Value,
+) -> Forecast {
+    let mut out = Forecast::default();
+    let int_of = |v: Option<&serde_json::Value>| {
+        v.and_then(|x| x.as_str())
+            .and_then(|s| s.parse::<i32>().ok())
+            .or_else(|| v.and_then(|x| x.as_i64()).map(|n| n as i32))
+    };
+    if daily.get("code").and_then(|v| v.as_str()) == Some("200") {
+        if let Some(day) = daily
+            .get("daily")
+            .and_then(|d| d.as_array())
+            .and_then(|a| a.first())
+        {
+            out.high = int_of(day.get("tempMax"));
+            out.low = int_of(day.get("tempMin"));
+        }
+    }
+    if hourly.get("code").and_then(|v| v.as_str()) == Some("200") {
+        if let Some(rows) = hourly.get("hourly").and_then(|h| h.as_array()) {
+            for row in rows.iter().take(8) {
+                let (Some(hour), Some(temp)) = (
+                    row.get("fxTime").and_then(|v| v.as_str()),
+                    int_of(row.get("temp")),
+                ) else {
+                    continue;
+                };
+                out.hourly.push(ForecastHour {
+                    hour: hour.to_string(),
+                    temp,
+                    cond_key: None,
+                    condition: row
+                        .get("text")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string(),
+                });
+            }
+        }
+    }
+    out
 }
 
 /// 和风 now 载荷解析结果：Rejected = code 401/403
@@ -341,6 +472,7 @@ mod tests {
             temp,
             cond_key: key.map(|k| k.to_string()),
             condition: cond.to_string(),
+            forecast: Forecast::default(),
         }
     }
 
@@ -541,6 +673,48 @@ mod tests {
         assert_eq!(parse_qweather_geo(&v, "zh-CN"), (None, "200".to_string()));
         let v = serde_json::json!({});
         assert_eq!(parse_qweather_geo(&v, "zh-CN"), (None, "-".to_string()));
+    }
+
+    #[test]
+    fn caiyun_forecast_daily_hourly() {
+        let raw = "MYCALLBACK({\"status\":\"ok\",\"result\":{\"realtime\":{\"temperature\":14,\"skycon\":\"CLOUDY\"},\"daily\":{\"temperature\":[{\"max\":18.4,\"min\":9.6}]},\"hourly\":{\"temperature\":[{\"datetime\":\"2027-01-02T18:00+08:00\",\"value\":13.6},{\"datetime\":\"2027-01-02T19:00+08:00\",\"value\":12.2}],\"skycon\":[{\"value\":\"CLOUDY\"},{\"value\":\"LIGHT_RAIN\"}]}}})";
+        let CaiyunParse::Ok { forecast, .. } = parse_caiyun(raw) else {
+            panic!("ok expected");
+        };
+        assert_eq!(forecast.high, Some(18));
+        assert_eq!(forecast.low, Some(10));
+        assert_eq!(forecast.hourly.len(), 2);
+        assert_eq!(forecast.hourly[0].temp, 14);
+        assert_eq!(
+            forecast.hourly[1].cond_key.as_deref(),
+            Some("weather.cond.light_rain")
+        );
+        // 负对照：无 daily/hourly 面预报空、realtime 仍成功。
+        let CaiyunParse::Ok { forecast, .. } =
+            parse_caiyun(&caiyun_payload(14.0, "CLOUDY"))
+        else {
+            panic!("ok expected");
+        };
+        assert_eq!(forecast, Forecast::default());
+    }
+
+    #[test]
+    fn qweather_forecast_daily_hourly() {
+        let daily = serde_json::json!({"code":"200","daily":[{"tempMax":"18","tempMin":"9"}]});
+        let hourly = serde_json::json!({"code":"200","hourly":[
+            {"fxTime":"2027-01-02T18:00+08:00","temp":"13","text":"多云"},
+            {"fxTime":"2027-01-02T19:00+08:00","temp":"12","text":"小雨"}]});
+        let f = parse_qweather_forecast(&daily, &hourly);
+        assert_eq!(f.high, Some(18));
+        assert_eq!(f.low, Some(9));
+        assert_eq!(f.hourly.len(), 2);
+        assert_eq!(f.hourly[1].condition, "小雨");
+        // 负对照：code 非 200 两面皆空不造数；坏行跳过不整面失败。
+        let bad = serde_json::json!({"code":"403"});
+        assert_eq!(parse_qweather_forecast(&bad, &bad), Forecast::default());
+        let hourly = serde_json::json!({"code":"200","hourly":[
+            {"fxTime":"x","temp":"bad"},{"fxTime":"y","temp":"10","text":"晴"}]});
+        assert_eq!(parse_qweather_forecast(&bad, &hourly).hourly.len(), 1);
     }
 
     #[test]
