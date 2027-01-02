@@ -43,8 +43,15 @@ def text_ok(w):
     return ("static var islandText" in attrs
         and "static var islandSecondary" in attrs
         and "LiveOpStyle.islandText" in w
-        and w.count("islandSecondary") >= 3
-        and "Text(a.opTitle)" in w
+        # 次白两面：展开 center 步名 + bottom
+        # 计数（旧第三面为哈希 detail 行，
+        # 2027-01-02 4f53 去哈希整删）。
+        and w.count("islandSecondary") >= 2
+        # 标题认动态帧（2027-01-02 4f53：
+        # 终态标题认首失败步帧标题、opTitle
+        # 只回落），锁屏/展开 center 两面同认。
+        and w.count("Text(s.title.isEmpty") >= 2
+        and w.count("? a.opTitle : s.title") >= 2
         and "Text(s.stepLabel)" in w)
 
 def lock_ok(l):
@@ -68,6 +75,11 @@ mutants = [
   text_ok(widget.replace(
       "LiveOpStyle.islandText",
       ".primary", 1)),
+  text_ok(widget.replace(
+      "? a.opTitle : s.title",
+      "? a.opTitle : a.opTitle")),
+  text_ok(widget.replace(
+      "islandSecondary", "gone", 1)),
   regions_ok(island.replace(
       "DynamicIslandExpandedRegion(.center)",
       "DynamicIslandExpandedRegion(.gone)", 1)),
