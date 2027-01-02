@@ -134,26 +134,53 @@ def c_ok(h, c, a, w, wk, core, ffi, bind):
         and "textScale(spec) * dyn" in h
 
 def census_ok(h):
-    # census 令牌关系：内距14/16、页眉槽22
+    # census+高度账令牌：内距14/16、页眉槽22
     # 字形16>型名13、主文15>细节11、行高
-    # 小44/中34/大58、页眉下距10/12/14、
-    # 温度42/46/58、锁屏圆16/17 矩18/15/11。
+    # 小44/中30/大54、页眉下距10/8/14、
+    # 温度38/40/58、scale系统族钳1.05、
+    # 锁屏圆16/17 矩18/15/11。
     return "family == .systemSmall ? 14 : 16" in h \
         and "22 * scale" in h \
         and "size: 16 * scale" in h \
         and "size: 13 * scale" in h \
         and "size: 15 * scale" in h \
         and "size: 11 * scale" in h \
-        and "? 44" in h and "? 34" in h \
-        and ": 58) * scale" in h \
-        and "? 10" in h and "? 12" in h \
+        and "? 44" in h and "? 30" in h \
+        and ": 54) * scale" in h \
+        and "? 10" in h and "? 8" in h \
         and ": 14" in h \
-        and "? 42" in h and "? 46" in h \
+        and "? 38" in h and "? 40" in h \
         and ": 58) * scale" in h \
+        and "? 1.15 : 1.05" in h \
         and "16 * min(scale, 1.15)" in h \
         and "17 * min(scale, 1.15)" in h \
         and "18 * min(scale, 1.15)" in h \
         and "accent.opacity(0.16)" in h
+
+def height_ok(h):
+    # 高度数值模型（行高=字号×1.21，scale
+    # 上限1.05）：中档旧堆叠约244>158 为
+    # 溢出根源；新账三档均入158/158/354，
+    # 行型同账。令牌回潮即模型超高。
+    if "? 38" not in h or "? 40" not in h \
+            or "? 1.15 : 1.05" not in h \
+            or "family != .systemMedium" not in h \
+            or "if family == .systemLarge" not in h:
+        return False
+    s, lh = 1.05, 1.21
+    small = 28 + 22*s + 10 + 38*s*lh + 4 \
+        + 15*s*lh + 4 + 11*s*lh
+    medium = 32 + 22*s + 8 + 40*s*lh + 4 \
+        + (11+13)*s*lh + 2
+    large = 32 + 22*s + 14 + 58*s*lh + 6 \
+        + (13+18+15)*s*lh + 12 + 11*s*lh
+    rows = (28 + 22*s + 10 + 44*s*2,
+            32 + 22*s + 8 + 30*s*3,
+            32 + 22*s + 14 + 54*s*5)
+    return small <= 158 and medium <= 158 \
+        and large <= 354 \
+        and rows[0] <= 158 and rows[1] <= 158 \
+        and rows[2] <= 354
 
 checks = {
   "tokens": tokens_ok(home),
@@ -165,6 +192,7 @@ checks = {
   "c": c_ok(home, chan, attr, wx, wk,
             corewx, ffi, bind),
   "census": census_ok(home),
+  "height": height_ok(home),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -194,6 +222,10 @@ mutants = [
   c_ok(home.replace("alignment: .trailing",
       "alignment: .leading", 1), chan, attr, wx,
       wk, corewx, ffi, bind),
+  height_ok(home.replace("? 40", "? 46", 1)),
+  height_ok(home.replace(
+      "? 1.15 : 1.05", "? 1.15 : 1.35", 1)),
+  census_ok(home.replace("? 30", "? 34", 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

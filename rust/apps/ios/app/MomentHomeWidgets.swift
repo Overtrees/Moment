@@ -364,26 +364,37 @@ struct MomentHomeWidgetView: View {
         case .xxxLarge: dyn = 1.24
         default: dyn = 1.3
         }
-        return min(1.35,
-                   LiveOpStyle.textScale(spec) * dyn)
+        // 固定高账（2027-01-02 中卡底部溢出）：
+        // 系统族高小/中约 158、大约 354，scale
+        // 上限档 1.35 时中档堆叠约 244 远超
+        // 158。系统族总倍率钳 1.05（锁屏
+        // accessory 另钳 1.15），高度账见
+        // weatherBody 与 CC519 数值模型。
+        let cap: CGFloat = family == .accessoryCircular
+            || family == .accessoryRectangular
+            || family == .accessoryInline ? 1.15 : 1.05
+        return min(cap, min(1.35,
+                   LiveOpStyle.textScale(spec) * dyn))
     }
     private var pad: CGFloat {
         family == .systemSmall ? 14 : 16
     }
     private var headerGap: CGFloat {
-        // census：页眉下距小10/中12/大14，
-        // 与内距 14/16 成递减节奏不抢主文。
+        // census+高度账：页眉下距小10/中8/大14，
+        // 中档 158 高逐项算账后收 4 让逐时。
         family == .systemSmall ? 10
-            : family == .systemMedium ? 12 : 14
+            : family == .systemMedium ? 8 : 14
     }
     private var rowHeight: CGFloat {
         // 大档标题+摘要两行（A+B）行高 58、
         // 5 行填满；小/中单行现行节奏。
-        // census：小档 44 填满（旧 40 底留白
-        // 28 失衡）、中 34 恰填、大 58 两行。
+        // 高度账：小44×2/中30×3/大54×5，
+        // scale 上限 1.05 时三档均不超
+        // 158/158/354（旧中34/大58 在
+        // 158/354 口径下本就溢出）。
         (family == .systemSmall ? 44
-            : family == .systemMedium ? 34
-            : 58) * scale
+            : family == .systemMedium ? 30
+            : 54) * scale
     }
     private var rowLimit: Int {
         let familyCap = family == .systemLarge ? 5
@@ -394,8 +405,9 @@ struct MomentHomeWidgetView: View {
             : familyCap
     }
     private var tempSize: CGFloat {
-        (family == .systemSmall ? 42
-            : family == .systemMedium ? 46
+        // 高度账温度档：小38/中40/大58。
+        (family == .systemSmall ? 38
+            : family == .systemMedium ? 40
             : 58) * scale
     }
     /// 页眉计数胶囊文：小档只显数字、中大
@@ -435,6 +447,17 @@ struct MomentHomeWidgetView: View {
                         LiveOpStyle.muted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if content.kind == "weather",
+                   family == .systemMedium,
+                   !content.updatedLabel.isEmpty {
+                    // 中档底行让逐时，更新时刻
+                    // 并入页眉右（来源中档不显）。
+                    Text(content.updatedLabel)
+                        .font(.system(size: 11 * scale))
+                        .foregroundStyle(
+                            LiveOpStyle.muted)
+                        .lineLimit(1)
+                }
                 if !countPill.isEmpty {
                     Text(countPill)
                         .font(.system(
@@ -630,46 +653,57 @@ struct MomentHomeWidgetView: View {
     private func weatherBody(
         _ temp: Int
     ) -> some View {
-        // 去大图标重排（2027-01-02 用户裁定右
-        // 边大状况图标不要，页眉小图标与动态
-        // 状况色保留）：温度+城市状况左列、高
-        // 低温右列两行对齐温度块、逐时横排
-        // （中/大）、更新/来源锚底，留白只在
-        // 逐时与底行之间一处。
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading,
-                       spacing: 6) {
-                    Text("\(temp)°")
-                        .font(.system(size: tempSize,
-                            weight: LiveOpStyle
-                                .fontWeight(spec)))
-                        .lineLimit(1)
-                    Text([content.city,
-                          content.condition]
-                        .filter { !$0.isEmpty }
-                        .joined(separator: " "))
-                        .font(.system(
-                            size: 15 * scale,
-                            weight: LiveOpStyle
-                                .fontWeight(spec)))
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                if let high = content.high,
-                   let low = content.low {
-                    VStack(alignment: .trailing,
-                           spacing: 6) {
-                        Text("↑\(high)°")
-                        Text("↓\(low)°")
-                    }
-                    .font(.system(size: 13 * scale,
-                        weight: .semibold))
-                    .foregroundStyle(
-                        LiveOpStyle.muted)
+        // 高度账重排（2027-01-02 中卡溢出，
+        // 行高按字号×1.21、scale 上限 1.05）：
+        // 中158=内距32+页眉23+下距8+温度行
+        // 51+距4+逐时31≈149；小158=内距28
+        // +页眉23+下距10+温度行48+距4+城市
+        // 19+距4+更新14≈150；大354≈266。
+        // 温度与高低温/城市同行，逐时中档去
+        // 图标两行，底行中档并页眉、小档只
+        // 更新、大档更新+来源。
+        VStack(alignment: .leading,
+               spacing: family == .systemLarge
+                   ? 6 : 4) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("\(temp)°")
+                    .font(.system(size: tempSize,
+                        weight: LiveOpStyle
+                            .fontWeight(spec)))
                     .lineLimit(1)
-                    .padding(.top, 6)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing,
+                       spacing: 2) {
+                    if let high = content.high,
+                       let low = content.low {
+                        if family == .systemSmall {
+                            Text("↑\(high)°")
+                            Text("↓\(low)°")
+                        } else {
+                            Text("↑\(high)° ↓\(low)°")
+                        }
+                    }
+                    if family != .systemSmall {
+                        Text([content.city,
+                              content.condition]
+                            .filter { !$0.isEmpty }
+                            .joined(separator: " "))
+                    }
                 }
+                .font(.system(size: 13 * scale,
+                    weight: .semibold))
+                .foregroundStyle(LiveOpStyle.muted)
+                .lineLimit(1)
+            }
+            if family == .systemSmall {
+                Text([content.city,
+                      content.condition]
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " "))
+                    .font(.system(size: 15 * scale,
+                        weight: LiveOpStyle
+                            .fontWeight(spec)))
+                    .lineLimit(1)
             }
             if entry.showHourly,
                family != .systemSmall,
@@ -678,11 +712,16 @@ struct MomentHomeWidgetView: View {
                     Spacer(minLength: 8)
                 }
                 hourlyStrip
-                    .padding(.top, 6)
+                    .padding(.top,
+                        family == .systemLarge ? 6 : 0)
             }
-            Spacer(minLength: 8)
-            if !content.updatedLabel.isEmpty
-                || (entry.showSource
+            if family != .systemMedium {
+                Spacer(minLength: 8)
+            }
+            if family != .systemMedium,
+               !content.updatedLabel.isEmpty
+                || (family == .systemLarge
+                    && entry.showSource
                     && !content.sourceLabel.isEmpty) {
                 HStack(spacing: 6) {
                     if !content.updatedLabel
@@ -720,15 +759,15 @@ struct MomentHomeWidgetView: View {
                                 ? 13 : 11) * scale))
                         .foregroundStyle(
                             LiveOpStyle.muted)
-                    Image(systemName:
-                        LiveOpStyle.glyph(
-                            h.symbol, spec: spec))
-                        .font(.system(
-                            size: (family
-                                == .systemLarge
-                                ? 18 : 15) * scale))
-                        .foregroundStyle(headerTint)
-                        .widgetAccentable()
+                    if family == .systemLarge {
+                        Image(systemName:
+                            LiveOpStyle.glyph(
+                                h.symbol, spec: spec))
+                            .font(.system(
+                                size: 18 * scale))
+                            .foregroundStyle(headerTint)
+                            .widgetAccentable()
+                    }
                     Text("\(h.temp)°")
                         .font(.system(
                             size: (family
