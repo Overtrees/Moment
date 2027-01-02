@@ -12,6 +12,7 @@
 import Foundation
 import SwiftUI
 import AppIntents
+import Intents
 import CoreSpotlight
 #if canImport(UserNotifications)
 import UserNotifications
@@ -67,14 +68,22 @@ final class SystemNoteBridge {
         // app 注册面/签名面/系统索引面。
         _ = MomentShortcuts.self
         MomentShortcuts.updateAppShortcutParameters()
+        let shortcutCount = MomentShortcuts.appShortcuts.count
+        let siriEnt = SpotlightIndexer.signedEntitlements()[
+            "com.apple.developer.siri"] as? Bool == true ? 1 : 0
+        let siriAuthToken: String
+        switch siriEnt == 1 ? INPreferences.siriAuthorizationStatus() : .notDetermined {
+        case .authorized: siriAuthToken = "granted"
+        case .denied: siriAuthToken = "denied"
+        case .restricted: siriAuthToken = "restricted"
+        case .notDetermined: siriAuthToken = "not_determined"
+        @unknown default: siriAuthToken = "not_determined"
+        }
         DiagLog.shared.log(.info,
-            "SYS27 shortcuts updated"
-            + " provider=1 shortcuts="
-            + "\(MomentShortcuts.appShortcuts.count)"
-            + " siriEntitlement="
-            + "\(SpotlightIndexer.signedEntitlements()["com.apple.developer.siri"] as? Bool == true ? 1 : 0)"
-            + " siriAuth=\(SiriAuth.status().token)"
-            + " src=sys27")
+            "SYS27 shortcuts updated provider=1"
+            + " shortcuts=\(shortcutCount)"
+            + " siriEntitlement=\(siriEnt)"
+            + " siriAuth=\(siriAuthToken) src=sys27")
         SpotlightIndexer.shared.scheduleIndex(
             memos: library.memos)
     }
