@@ -761,8 +761,8 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
     /// layoutViewport（次嫌疑：按 viewportBounds
     /// 重估计界外片段打回估计态，判别字段
     /// vpOriginY/vpRange 对账）。
-    private var lastEnsureAt: TimeInterval = 0
-    private var lastEnsureMs: Double = -1
+    var lastEnsureAt: TimeInterval = 0
+    var lastEnsureMs: Double = -1
     func ensureLayoutForTap() {
         let t0 = ProcessInfo.processInfo.systemUptime
         lastEnsureAt = t0
@@ -800,7 +800,7 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         return handleAtomTap(g, caretOff: off)
     }
     @discardableResult
-    private func handleAtomTap(_ g: UITapGestureRecognizer, caretOff: Int) -> Bool {
+    func handleAtomTap(_ g: UITapGestureRecognizer, caretOff: Int) -> Bool {
         guard let ed = navEditor,
               ed.atomEdit == nil else {
             DiagLog.shared.log(.info,

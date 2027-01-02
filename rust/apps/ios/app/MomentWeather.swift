@@ -181,12 +181,12 @@ final class WeatherService: NSObject, ObservableObject,
     /// qweather/caiyun，空=未取数）：插件
     /// 页配置实时显示认此单源，取数成功/
     /// 缓存命中同拍更新，失效清。
-    @Published private(set) var activeProvider = ""
+    @Published var activeProvider = ""
     /// WeatherKit 本会话失败分责（auth=签名/
     /// App ID 能力系统侧不可用，network=网络，
     /// other=其余；空=未失败/未判）：兜底生效
     /// 时状态行带原因，不只显「兜底」。
-    @Published private(set) var weatherKitFail = ""
+    @Published var weatherKitFail = ""
     /// 失败分责单点（纯函数，断言认真值表）：
     /// JWT 鉴权域（WeatherDaemon/WDSJWT）与
     /// 401/403 认 auth，NSURLError 认 network。
@@ -220,8 +220,8 @@ final class WeatherService: NSObject, ObservableObject,
     /// 即清）与现数据的取数时刻（新旧按 30 分
     /// 钟缓存窗判）。只记状态不记内容，与
     /// WEATHER 记行族成对判读。
-    @Published private(set) var lastFailReason: String?
-    @Published private(set) var nowTs: Double?
+    @Published var lastFailReason: String?
+    @Published var nowTs: Double?
     /// 上次成功数据快照（天气插件预览卡
     /// 「暂未获取·上次HH:mm」认此）：失效
     /// 清呈现不清除快照，预览不闪空；首页
@@ -252,7 +252,7 @@ final class WeatherService: NSObject, ObservableObject,
     /// 变才记、失败带 reason——呈现环自此有行
     /// 可判，不再只有抓取链的行。
     private var lastPresentLogged = ""
-    private func logPresent() {
+    func logPresent() {
         var sig = presentState
         if presentState == "failed" {
             sig += "/" + (lastFailReason ?? "")
@@ -280,7 +280,7 @@ final class WeatherService: NSObject, ObservableObject,
     /// 变更整集清（invalidateAfterKeyChange），
     /// 设置页据此降级文案。网络失败不记（区分
     /// 「服务端拒绝」与「没连上」）。
-    @Published private(set) var customKeyRejected:
+    @Published var customKeyRejected:
         Set<String> = []
 
     /// key 结局记账（C-4）：只记自填 key（keyUsed
@@ -307,7 +307,7 @@ final class WeatherService: NSObject, ObservableObject,
     }
     let manager = CLLocationManager()
     private var inFlight = false
-    private var lastOfficialRetry: Double = 0
+    var lastOfficialRetry: Double = 0
     /// 在飞期间到达的刷新请求待接续标记：本趟
     /// 收口后由 refreshIfNeeded 的 Task 尾续跑，
     /// 请求不被 inFlight 守卫吞掉（W-T1）。
