@@ -1,4 +1,8 @@
 import Foundation
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
@@ -281,3 +285,265 @@ struct OpsActivityAttributes: ActivityAttributes {
     var opTint: String = ""
 }
 #endif
+
+// LiveOpStyle 定义迁入共享文件（2027-01-02）：
+// 主 App 单文件编译面含 HomeWidgets 而排除
+// appex-only Widget 文件，定义须在共享面。
+// ── 样式单点（扩展自包含）─────────────────────
+//
+// kind → 图标 + 主题色；phase → 图标/色态覆盖。
+// 色认主 App 令牌双值（分类色 cat*/面板图标族/
+// accentFg/dangerFg/success/textSecondary）：系统
+// 裸色深色档（indigo/blue/purple/pink）压深底
+// 对比 2.0–2.9 低于图形下限（2026-12-28 深色
+// 排查），改明暗双值深色提亮档；扩展跨进程无
+// 共享令牌，故在本文件内自包含复刻同值，不回
+// 读主 App 的 T 令牌（§164 锁双值对等与对比）。
+enum LiveOpStyle {
+    static func dyn(_ light: UInt32,
+                    _ dark: UInt32) -> Color {
+        #if canImport(UIKit)
+        return Color(UIColor { tc in
+            let v = tc.userInterfaceStyle == .dark
+                ? dark : light
+            return UIColor(
+                red: CGFloat((v >> 16) & 0xFF) / 255,
+                green: CGFloat((v >> 8) & 0xFF) / 255,
+                blue: CGFloat(v & 0xFF) / 255,
+                alpha: 1)
+        })
+        #else
+        return .primary
+        #endif
+    }
+    static var ops: Color { dyn(0x5856D6, 0x8582FF) }
+    static var diag: Color { dyn(0x008080, 0x64D2FF) }
+    static var create: Color { dyn(0xD6336C, 0xFF6482) }
+    static var connector: Color {
+        dyn(0xC93400, 0xFF9F0A)
+    }
+    static var plugin: Color {
+        dyn(0xAF52DE, 0xC77DFF)
+    }
+    static var accentFg: Color {
+        dyn(0x007AFF, 0x409CFF)
+    }
+    static var dangerFg: Color {
+        dyn(0xE0433A, 0xFF453A)
+    }
+    static var success: Color {
+        dyn(0x34C759, 0x34C759)
+    }
+    static var muted: Color { dyn(0x626267, 0x98989D) }
+
+    /// 岛面文字单源：岛底恒黑，文字恒白/次白
+    /// （313 真机浅色黑字压黑底不可见），tint
+    /// 认 islandDark 深色档，锁屏卡自适应不变。
+    static var islandText: Color { .white }
+    static var islandSecondary: Color { .white.opacity(0.62) }
+
+    static func kindSymbol(_ kind: LiveOpKind) -> String {
+        switch kind {
+        case .bridgeOp: return "wrench.and.screwdriver.fill"
+        case .scenario: return "checklist"
+        case .export: return "square.and.arrow.up.fill"
+        case .restore: return "square.and.arrow.down.fill"
+        case .bridge: return "antenna.radiowaves.left.and.right"
+        case .plugin: return "puzzlepiece.extension.fill"
+        }
+    }
+
+    static func kindTint(_ kind: LiveOpKind) -> Color {
+        switch kind {
+        case .bridgeOp: return ops
+        case .scenario: return diag
+        case .export: return connector
+        case .restore: return plugin
+        case .bridge: return accentFg
+        case .plugin: return create
+        }
+    }
+
+    /// 呈现图标：running 用 kind 本体；waiting /
+    /// done / failed 以阶段图标覆盖（终态一眼可
+    /// 辨，不依赖步名文案）。
+    static func symbol(kind: LiveOpKind,
+                       phase: LiveOpPhase,
+                       icon: String = "") -> String {
+        switch phase {
+        case .done: return "checkmark.circle.fill"
+        case .failed: return "exclamationmark.circle.fill"
+        case .waiting: return "pause.circle.fill"
+        case .running:
+            return icon.isEmpty
+                ? kindSymbol(kind) : icon
+        }
+    }
+
+    /// 插件分类色（manifest icon.tint 同源）。
+    static func pluginTint(_ tint: String) -> Color? {
+        switch tint {
+        case "ops": return ops
+        case "diag": return diag
+        case "create": return create
+        case "connector": return connector
+        default: return nil
+        }
+    }
+
+    /// 呈现色：running 用 kind 主题色；终态/等待
+    /// 态以阶段色覆盖。
+    static func tint(kind: LiveOpKind,
+                     phase: LiveOpPhase,
+                     tint: String = "") -> Color {
+        switch phase {
+        case .done: return success
+        case .failed: return dangerFg
+        case .waiting: return muted
+        case .running:
+            return pluginTint(tint) ?? kindTint(kind)
+        }
+    }
+
+    // ── 岛面样式（2027-01-01）── 色值复刻主
+    // App ThemePalette 同值自包含（§164）；阶段
+    // 语义色不随样式，缺省逐值等于内建形态。
+    static func accentColor(_ spec: LiveStyleSpec) -> Color {
+        switch spec.accent {
+        case "warmAmber": return dyn(0xA85B00, 0xFFB340)
+        case "inkGreen": return dyn(0x0B6E4F, 0x4ADE80)
+        case "deepViolet": return dyn(0x5E5CE6, 0x8E8BFF)
+        default: return accentFg
+        }
+    }
+
+    static func categoryColor(
+        _ spec: LiveStyleSpec, _ slot: String) -> Color {
+        switch (spec.palette, slot) {
+        case ("warm", "ops"): return dyn(0x8A5A00, 0xFFB340)
+        case ("warm", "diag"): return dyn(0x0F766E, 0x5EEAD4)
+        case ("warm", "create"): return dyn(0xC2410C, 0xFB923C)
+        case ("warm", "connector"): return dyn(0xA16207, 0xFACC15)
+        case ("inkGreen", "ops"): return dyn(0x166534, 0x4ADE80)
+        case ("inkGreen", "diag"): return dyn(0x0F766E, 0x2DD4BF)
+        case ("inkGreen", "create"): return dyn(0x15803D, 0x86EFAC)
+        case ("inkGreen", "connector"): return dyn(0x854D0E, 0xFDE047)
+        case ("deepSpace", "ops"): return dyn(0x5E5CE6, 0x8E8BFF)
+        case ("deepSpace", "diag"): return dyn(0x0A84FF, 0x64D2FF)
+        case ("deepSpace", "create"):
+            return dyn(0xBF5AF2, 0xDA8FFF)
+        case ("deepSpace", "connector"):
+            return dyn(0xFF375F, 0xFF6482)
+        case (_, "diag"): return diag
+        case (_, "create"): return create
+        case (_, "connector"): return connector
+        default: return ops
+        }
+    }
+
+    static func kindSlot(_ kind: LiveOpKind) -> String {
+        switch kind {
+        case .bridgeOp: return "ops"
+        case .scenario: return "diag"
+        case .export: return "connector"
+        case .restore: return "plugin"
+        case .bridge: return "accent"
+        case .plugin: return "create"
+        }
+    }
+
+    /// 样式呈现色：阶段语义优先；running 认
+    /// tint 档（插件分类色名在 category 档认
+    /// palette 同槽、accent 档统一强调色、
+    /// mono 档主文本色）。
+    static func tint(kind: LiveOpKind,
+                     phase: LiveOpPhase,
+                     tint: String = "",
+                     spec: LiveStyleSpec) -> Color {
+        switch phase {
+        case .done: return success
+        case .failed: return dangerFg
+        case .waiting: return muted
+        case .running:
+            switch spec.tint {
+            case "accent":
+                return accentColor(spec)
+            case "mono": return .primary
+            default:
+                if !tint.isEmpty,
+                   ["ops", "diag", "create",
+                    "connector"].contains(tint) {
+                    return categoryColor(spec, tint)
+                }
+                let slot = kindSlot(kind)
+                if slot == "plugin" { return plugin }
+                if slot == "accent" {
+                    return accentColor(spec)
+                }
+                return categoryColor(spec, slot)
+            }
+        }
+    }
+
+    /// 字形档：outline 剥 .fill 后缀（无后缀
+    /// 原样）；阶段图标同认。
+    static func glyph(_ name: String,
+                      spec: LiveStyleSpec) -> String {
+        guard spec.glyph == "outline",
+              name.hasSuffix(".fill")
+        else { return name }
+        return String(name.dropLast(5))
+    }
+
+    /// 呈现字形单点（2027-01-01 314 真机：
+    /// 展开/紧凑右侧空白占位）：插件声明图标
+    /// 或 outline 剥后缀后可能不是系统字形，
+    /// Image(systemName:) 对无效名渲染空占位
+    /// 且保留槽宽。认系统字形表实查，无效回
+    /// 落 kind/阶段本体字形，任一态右侧必有
+    /// 可见图标、不留空槽。
+    static func resolvedSymbol(
+        kind: LiveOpKind, phase: LiveOpPhase,
+        icon: String, spec: LiveStyleSpec
+    ) -> String {
+        let name = glyph(symbol(
+            kind: kind, phase: phase, icon: icon),
+            spec: spec)
+        #if canImport(UIKit)
+        if UIImage(systemName: name) != nil {
+            return name
+        }
+        let base = symbol(kind: kind, phase: phase)
+        let styled = glyph(base, spec: spec)
+        return UIImage(systemName: styled) != nil
+            ? styled : base
+        #else
+        return name
+        #endif
+    }
+
+    static func fontWeight(
+        _ spec: LiveStyleSpec
+    ) -> Font.Weight {
+        spec.weight == "regular"
+            ? .regular : .bold
+    }
+
+    /// 字号档倍率（扩维）：三面同乘，standard 现行逐值。
+    static func textScale(_ spec: LiveStyleSpec) -> CGFloat {
+        spec.textSize == "compact" ? 0.88
+            : spec.textSize == "large" ? 1.14 : 1
+    }
+
+    /// 锁屏卡背景淡染不透明度档（tinted =
+    /// 现行 0.5、plain 无染、deep 深染）。
+    static func backgroundOpacity(
+        _ spec: LiveStyleSpec
+    ) -> Double {
+        switch spec.background {
+        case "plain": return 0
+        case "deep": return 0.85
+        default: return 0.5
+        }
+    }
+}
