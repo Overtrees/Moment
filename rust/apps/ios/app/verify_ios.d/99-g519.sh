@@ -212,16 +212,19 @@ def small_ok(h):
         and 32 + 23.1 + 8 + 42 * 1.05 * 2 <= 158
 
 def temp_font_ok(h):
-    # 大温度系统默认设计+字重封顶半粗
-    # （2027-01-02 真机指字体怪）：无
-    # rounded/monospaced 设计，温度段不认
-    # 样式 bold 直通，regular 档仍常规。
+    # 大温度系统默认设计+恒常规字重
+    # （2027-01-02 327 真机仍指太粗）：
+    # 无 rounded/monospaced/描边叠加，
+    # 温度段不认样式 weight。
     seg = h.split("func weatherBody")[1] \
         .split("hourlyStrip")[0]
     return "design:" not in h \
         and ".rounded" not in h \
         and "monospaced" not in h \
-        and '? .regular : .semibold' in seg \
+        and "weight: .regular" in seg \
+        and ".semibold" not in seg.split(
+            'Text("\\(temp)°")')[1].split(
+            "Spacer")[0] \
         and 'Text("\\(temp)°")' in seg
 
 def instant_ok(c, w, ap):
@@ -313,8 +316,8 @@ mutants = [
       wx.replace("publishWeather()", "x()"),
       app),
   temp_font_ok(home.replace(
-      "? .regular : .semibold",
-      "? .regular : .bold", 1)),
+      "weight: .regular",
+      "weight: .semibold", 1)),
   sync_ok(chan, attr.replace(
       "CFPreferencesAppSynchronize", "x"), load),
   sync_ok(chan.replace(
