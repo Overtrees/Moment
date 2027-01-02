@@ -258,7 +258,7 @@ extension Library {
     /// 小节标题改常规粗体）：v1 已落的存量库须再跑
     /// 一趟刷新把未改动的 H2 形指南换新，故升键；
     /// 判定参照系扩为旧形集（见 prevGuideSeedJson）。
-    static let guideRefreshKey = "moment_guide_refresh_v3"
+    static let guideRefreshKey = "moment_guide_refresh_v4"
 
     // GUIDE-REFRESH-PURE-BEGIN（verify [161] GR161-1
     // 表驱动抽段面：本段只许 Foundation 依赖——判
@@ -326,6 +326,51 @@ extension Library {
            "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。"}]},
           {"id":"g17","type":"todo","attrs":{"checked":false},
            "children":[{"text":"试一试：长按列表里任意一篇笔记进入多选，勾选几篇一起导出或删除"}]}]}
+        """
+
+    /// 上一版指南种子整篇 JSON（2026-11-30 文案
+    /// 17 块段落粗体形）：2027-01-02 精简保留裁定
+    /// 换 6 块试一试清单后，v4 刷新判据参照系，
+    /// 只读、永不播种。
+    static let slimPrevGuideSeedJson: String = """
+        {"id":"guide","title":"使用指南","pinned":true,
+         "createdAt":"2026-11-30T00:00:00.000Z",
+         "updatedAt":"2026-11-30T00:00:00.000Z",
+         "doc":[
+          {"id":"g1","type":"paragraph",
+           "children":[{"text":"欢迎来到此刻","bold":true}]},
+          {"id":"g2","type":"paragraph",
+           "children":[{"text":"这篇指南可以边看边试，下面的操作都能直接在本篇上练，试完删掉也没关系。所有修改自动保存，数据只存在这台设备上。","bold":true}]},
+          {"id":"g3","type":"paragraph",
+           "children":[{"text":"写字与排版","bold":true}]},
+          {"id":"g4","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：点开任意一篇，用拼音打一行字"}]},
+          {"id":"g5","type":"paragraph",
+           "children":[{"text":"在空段落输入 / ，可以插入标题、待办、图片、音乐卡片等各种块；长按卡片块约半秒把它拾起，拖到目标位置放下即可排序。文本块长按是选择文字，删除文本块用键盘退格。","bold":true}]},
+          {"id":"g6","type":"paragraph",
+           "children":[{"text":"撤销与重做","bold":true}]},
+          {"id":"g7","type":"paragraph",
+           "children":[{"text":"三指左右滑动可以撤销和重做，三指点按会呼出顶部的快捷条（撤销、剪切、复制、粘贴、重做）；重做后光标会回到文字末尾。","bold":true}]},
+          {"id":"g8","type":"paragraph",
+           "children":[{"text":"图片与卡片","bold":true}]},
+          {"id":"g9","type":"paragraph",
+           "children":[{"text":"给卡片添加图片，要先长按卡片进入编辑态，再点按添加（防误触）；空卡片上会提示「长按编辑添加」。点开图片进入图片页，双击或双指捏合可以缩放查看，GIF 会自动播放。","bold":true}]},
+          {"id":"g16","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：长按任意一张图片卡进入编辑态，再点按它添加一张图片；标题旁的头像也是先长按进入编辑态、再点按更换"}]},
+          {"id":"g10","type":"paragraph",
+           "children":[{"text":"删除与回收页","bold":true}]},
+          {"id":"g11","type":"paragraph",
+           "children":[{"text":"删掉的笔记先进回收页（设置 → 回收页），不会马上消失：可以恢复，确认不要了再彻底删除，彻底删除会连同不再被任何笔记引用的附件一起回收。刚删完时点屏幕底部提示里的「撤销」，也能立刻找回。","bold":true}]},
+          {"id":"g12","type":"paragraph",
+           "children":[{"text":"在回收页点右上角的编辑按钮进入多选，可以勾选多篇一起恢复或彻底删除，也可以用左上角的全选一次全勾上。","bold":true}]},
+          {"id":"g13","type":"paragraph",
+           "children":[{"text":"首页与设置","bold":true}]},
+          {"id":"g14","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：长按首页头像进入编辑态，再点按头像，给自己换一张头像"}]},
+          {"id":"g15","type":"paragraph",
+           "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。","bold":true}]},
+          {"id":"g17","type":"paragraph",
+           "children":[{"text":"- [ ] 试一试：长按列表里任意一篇笔记进入多选，勾选几篇一起导出或删除"}]}]}
         """
 
     /// 种子篇 JSON → doc 值（判据取数单点）。
@@ -443,6 +488,10 @@ extension Library {
                 in: Self.legacyGuideSeedJson),
             Self.seedDocValue(
                 in: Self.prevGuideSeedJson),
+            Self.seedDocValue(
+                in: Self.slimPrevGuideSeedJson),
+            Self.legacyTodoDoc(Self.seedDocValue(
+                in: Self.slimPrevGuideSeedJson)),
             Self.legacyTodoDoc(
                 Self.currentGuideDocValue()),
         ]

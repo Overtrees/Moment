@@ -1456,35 +1456,18 @@ fn sample_data_at(now: i64) -> BackupFile {
         // 同行混排篇出生即在集内、追加已收口。
         seed_studio_appended: true,
         memos: vec![
-            // 使用指南（批 12 P-U1 手势可发现性）：图文演示
-            // 左滑/长按/斜杠/双栏，用户可直接在本篇上试手
-            // 势；内容为普通块，可编辑可删除，与其他种子同
-            // 口径。种子置顶篇（pin-guide 定案）：首页置顶
-            // 给使用指南，原种子置顶 demo_home 改为不置顶；
-            // 存量侧的一次性互换见 seed_pin_swap。
+            // 使用指南（2027-01-02 精简保留裁定）：双端
+            // 同文 6 块欢迎+试一试清单+指路设置使用指
+            // 南，只写不易变手势不枚举功能；置顶保留，
+            // 存量旧形刷新见 seed_guide_refresh。
             memo("demo_guide", "使用指南", true, now, vec![
-                p("dg1", "这篇备忘演示常用手势与操作，边看边试，试完删掉即可。"),
-                bold_p("dg2", "左滑一行"),
-                p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
-                bold_p("dg4", "长按拖拽排序"),
-                p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
-                md("dg6", "- [ ] 试一试：长按这行，把它拖到最上面"),
-                bold_p("dg7", "斜杠插入"),
-                p("dg8", "在空段落里输入 / ，可以插入标题、待办、图片、卡片等各种块。"),
-                bold_p("dg9", "双栏"),
-                p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
-                bold_p("dg11", "搜索与备份"),
-                p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
-                md("dg13", "- [ ] 试一试：长按列表里任意一篇笔记进入多选，勾选几篇一起导出或删除"),
+                bold_p("dg1", "欢迎来到此刻"),
+                p("dg2", "这篇可以边看边试，下面的操作都能直接在本篇上练。"),
+                md("dg3", "- [ ] 试一试：在空段落输入 / ，插入一块"),
+                md("dg4", "- [ ] 试一试：长按一张卡片进入编辑态，再点按添加图片"),
+                md("dg5", "- [ ] 试一试：长按列表里任意一篇笔记进入多选"),
+                p("dg6", "完整说明在设置 → 使用指南。这篇试完删掉也没关系。"),
             ]),
-            // 块混搭种子篇（feat_seed_mix_note，用户
-            // 2026-12-09 裁定纳入种子集）：标题/引用/
-            // 待办/代码/callout/公式/表格/标签同页混
-            // 排，块形态与 / 功能产物同构（MD 源码段
-            // + 真型待办）；行内原子未上线，不写原子
-            // 语法。存量库经 seed_mix_append 一次性
-            // 追加，双端同 id 同文（iOS
-            // mixSeedMemo）。
             memo("demo_mix", "周末小旅行计划", false, now, vec![
                 p("mx1", "把想去的地方、要带的东西和预算写在同一页里，各种块混在一起排版。#旅行"),
                 md("mx2", "## 出发前"),
@@ -1609,19 +1592,12 @@ mod seed_tests {
                 { "id": "demo_guide", "title": "使用指南", "pinned": true,
                   "createdAt": iso(now), "updatedAt": iso(now),
                   "doc": [
-                    p("dg1", "这篇备忘演示常用手势与操作，边看边试，试完删掉即可。"),
-                    { "id": "dg2", "type": "paragraph", "children": [{ "text": "左滑一行", "bold": true }] },
-                    p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
-                    { "id": "dg4", "type": "paragraph", "children": [{ "text": "长按拖拽排序", "bold": true }] },
-                    p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
-                    { "id": "dg6", "type": "paragraph", "children": [{ "text": "- [ ] 试一试：长按这行，把它拖到最上面" }] },
-                    { "id": "dg7", "type": "paragraph", "children": [{ "text": "斜杠插入", "bold": true }] },
-                    p("dg8", "在空段落里输入 / ，可以插入标题、待办、图片、卡片等各种块。"),
-                    { "id": "dg9", "type": "paragraph", "children": [{ "text": "双栏", "bold": true }] },
-                    p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
-                    { "id": "dg11", "type": "paragraph", "children": [{ "text": "搜索与备份", "bold": true }] },
-                    p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
-                    { "id": "dg13", "type": "paragraph", "children": [{ "text": "- [ ] 试一试：长按列表里任意一篇笔记进入多选，勾选几篇一起导出或删除" }] }
+                    { "id": "dg1", "type": "paragraph", "children": [{ "text": "欢迎来到此刻", "bold": true }] },
+                    p("dg2", "这篇可以边看边试，下面的操作都能直接在本篇上练。"),
+                    { "id": "dg3", "type": "paragraph", "children": [{ "text": "- [ ] 试一试：在空段落输入 / ，插入一块" }] },
+                    { "id": "dg4", "type": "paragraph", "children": [{ "text": "- [ ] 试一试：长按一张卡片进入编辑态，再点按添加图片" }] },
+                    { "id": "dg5", "type": "paragraph", "children": [{ "text": "- [ ] 试一试：长按列表里任意一篇笔记进入多选" }] },
+                    p("dg6", "完整说明在设置 → 使用指南。这篇试完删掉也没关系。")
                   ] },
                                 { "id": "demo_mix", "title": "周末小旅行计划", "pinned": false,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1841,6 +1817,47 @@ const LEGACY_DG3_TEXT: &str =
 /// pin 互换的前提含 guide 与（新）种子原形逐值一致，
 /// 先刷新才不挡存量库的置顶互换。返回 true 供调用方
 /// 并入写回收敛并记 Diag。
+/// 精简前种子指南旧 doc（13 块，2027-01-02 精简
+/// 保留裁定换 6 块试一试清单）：刷新判据参照系，
+/// 只读、永不播种。构造口径与旧 sample_data 逐值
+/// 一致（p/bold_p/md 同形）。
+fn legacy_guide_doc() -> Vec<moment_core::Node> {
+    use moment_core::Node;
+    let text_node = |text: &str| Node {
+        text: Some(text.to_string()),
+        ..Default::default()
+    };
+    let block = |id: &str, children: Vec<Node>| Node {
+        node_type: Some("paragraph".to_string()),
+        id: Some(id.to_string()),
+        children: Some(children),
+        ..Default::default()
+    };
+    let p = |id: &str, text: &str| {
+        let mut child = text_node(text);
+        child.bold = Some(true);
+        block(id, vec![child])
+    };
+    let md = |id: &str, text: &str| {
+        block(id, vec![text_node(text)])
+    };
+    vec![
+        p("dg1", "这篇备忘演示常用手势与操作，边看边试，试完删掉即可。"),
+        p("dg2", "左滑一行"),
+        p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
+        p("dg4", "长按拖拽排序"),
+        p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
+        md("dg6", "- [ ] 试一试：长按这行，把它拖到最上面"),
+        p("dg7", "斜杠插入"),
+        p("dg8", "在空段落里输入 / ，可以插入标题、待办、图片、卡片等各种块。"),
+        p("dg9", "双栏"),
+        p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
+        p("dg11", "搜索与备份"),
+        p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
+        md("dg13", "- [ ] 试一试：长按列表里任意一篇笔记进入多选，勾选几篇一起导出或删除"),
+    ]
+}
+
 fn seed_guide_refresh(data: &mut BackupFile) -> bool {
     let reference = sample_data_at(1_700_000_000_000);
     let Some(guide_seed) = reference
@@ -1892,7 +1909,8 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
         }
         d
     };
-    let legacy_doc = heading_form(&guide_seed.doc);
+    let legacy_base = legacy_guide_doc();
+    let legacy_doc = heading_form(&legacy_base);
     let mut legacy_dg3_doc = legacy_doc.clone();
     let mut swapped = false;
     for n in legacy_dg3_doc.iter_mut() {
@@ -1937,6 +1955,7 @@ fn seed_guide_refresh(data: &mut BackupFile) -> bool {
         d
     };
     let legacy_forms = [
+        legacy_base.clone(),
         legacy_doc.clone(),
         legacy_dg3_doc.clone(),
         legacy_doc_pre_dg13.clone(),
@@ -2734,6 +2753,7 @@ mod seed_plant_tests {
             match m.id.to_string().as_str() {
                 "demo_guide" => {
                     m.pinned = Some(false);
+                    m.doc = legacy_guide_doc();
                     m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
                     for n in m.doc.iter_mut() {
                         // 旧原形全集无粗体（与
@@ -2766,11 +2786,12 @@ mod seed_plant_tests {
             .find(|m| m.id.to_string() == "demo_guide")
             .unwrap();
         assert_eq!(guide.pinned, Some(true));
-        assert!(guide.doc.iter().any(|n| n.id.as_deref() == Some("dg13")));
+        assert_eq!(guide.doc.len(), 6);
         // 负对照：改过一字的旧形不刷新
         let mut stock2 = sample_data_at(NOW);
         for m in stock2.memos.iter_mut() {
             if m.id.to_string() == "demo_guide" {
+                m.doc = legacy_guide_doc();
                 m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
                 for n in m.doc.iter_mut() {
                     if n.id.as_deref() == Some("dg3") {
@@ -2789,6 +2810,7 @@ mod seed_plant_tests {
             match m.id.to_string().as_str() {
                 "demo_guide" => {
                     m.pinned = Some(false);
+                    m.doc = legacy_guide_doc();
                     m.doc.retain(|n| n.id.as_deref() != Some("dg13"));
                     for n in m.doc.iter_mut() {
                         for c in n.children.as_mut().unwrap().iter_mut() {
@@ -2980,6 +3002,7 @@ mod seed_pin_tests {
         let mut b = sample_data_at(NOW);
         for m in b.memos.iter_mut() {
             if m.id.to_string() == "demo_guide" {
+                m.doc = legacy_guide_doc();
                 for n in m.doc.iter_mut() {
                     if matches!(
                         n.id.as_deref(),

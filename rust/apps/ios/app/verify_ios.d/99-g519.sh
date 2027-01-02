@@ -281,13 +281,13 @@ def wx_head_ok(h, lay, pan):
 
 def guide_todo_ok(c, lb):
     # 种子指南练习待办不占小组件待办源
-    # （2027-01-02 真机占位）：guide 篇 4 条
+    # （2027-01-02 真机占位）：guide 篇 3 条
     # - [ ] 练习仍在篇内可勾，待办快照段
     # 排除 guide 篇；排除只认 todo 段，不波
     # 及最近/置顶（指南置顶照常显）。
     seg = c.split('case "todo":')[1] \
         .split('case "weather":')[0]
-    return lb.count("- [ ] 试一试") == 4 \
+    return lb.count("- [ ] 试一试") == 3 \
         and 'memo.id != "guide"' in seg \
         and c.count('memo.id != "guide"') == 1
 

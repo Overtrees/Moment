@@ -1587,8 +1587,8 @@ check(((legacyDoc as? [[String: Any]])?.count ?? 0)
       < ((currentDoc as? [[String: Any]])?.count ?? 0),
       "current guide richer than legacy")
 let curText = allText(currentDoc)
-for kw in ["回收页", "长按编辑添加", "三指", "多选",
-           "ZIP", "拼音", "头像"] {
+for kw in ["欢迎来到此刻", "试一试", "多选",
+           "设置 → 使用指南"] {
     check(curText.contains(kw), "current covers " + kw)
 }
 for stale in ["后续轮", "只读占位", "原生阶段 2 首版"] {
@@ -1599,9 +1599,19 @@ check(allText(legacyDoc).contains("只读占位"),
       "legacy reference authentic")
 let prevDoc = seedDocValue(in: prevGuideSeedJson)
 check(prevDoc != nil, "prev parses")
-check((prevDoc as? [[String: Any]])?.count
-      == (currentDoc as? [[String: Any]])?.count,
-      "prev blocks == current blocks")
+check(((prevDoc as? [[String: Any]])?.count ?? 0)
+      > ((currentDoc as? [[String: Any]])?.count ?? 0),
+      "prev richer than slim current")
+let slimPrevDoc = seedDocValue(
+    in: slimPrevGuideSeedJson)
+check(slimPrevDoc != nil, "slim prev parses")
+check(guideRefreshVerdict(present: true,
+      doc: slimPrevDoc,
+      legacyDocs: [legacyDoc, prevDoc, slimPrevDoc],
+      currentDoc: currentDoc)
+      == "refreshed", "slim-prev-untouched->refreshed")
+check(((currentDoc as? [[String: Any]])?.count ?? 0)
+      == 6, "slim current 6 blocks")
 check(guideRefreshVerdict(present: true, doc: prevDoc,
       legacyDocs: [legacyDoc, prevDoc],
       currentDoc: currentDoc)
@@ -1688,7 +1698,7 @@ if [ -n "$SWIFTC162" ] \
    && "$SWIFTC162" -O -o "$GR163D/gr_test" \
         "$GR163D/main.swift" 2>"$GR163D/err.log" \
    && [ "$("$GR163D/gr_test" 2>/dev/null)" = "GUIDE_REFRESH_PASS" ]; then
-  ok "GR163-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→17 块/关键行为词/过期词零残留）"
+  ok "GR163-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线精简 6 块/关键行为词/过期词零残留）"
 else
   bad "GR163-1 刷新判定表驱动失败（swiftc=$SWIFTC162）"
   sed 's/^/    GR163-1: /' "$GR163D/err.log" | head -5
@@ -1731,7 +1741,7 @@ def arr_seg(text, name):
 
 # W5 改判：键定义行无尾注（v3 沿革在定义上方 doc 注），锚认定义本体恰一。
 if src.count('static let guideRefreshKey = '
-             '"moment_guide_refresh_v3"') != 1:
+             '"moment_guide_refresh_v4"') != 1:
     problems.append("refresh key def != 1")
 # 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
 # meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
@@ -1781,8 +1791,8 @@ span = arr_seg(src, "static let seedMemos")
 # 改判（2026-12-02）：welcome 已退出种子集，
 # guide_part = 全段；welcome 面改判零残留断言。
 guide_part = span
-for kw in ["回收页", "长按编辑添加", "三指", "多选",
-           "ZIP", "拼音"]:
+for kw in ["欢迎来到此刻", "试一试", "多选",
+           "设置 → 使用指南"]:
     if kw not in guide_part:
         problems.append("guide missing %s" % kw)
 for stale in ["后续轮", "只读占位", "原生阶段 2 首版",
