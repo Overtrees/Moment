@@ -35,7 +35,7 @@ def tokens_ok(h):
         and "size: 11 * scale" in h \
         and "? 20 : 22) * scale" in h \
         and "Divider()" in h \
-        and "frame(height: rowHeight)" in h
+        and "frame(height: rowHeight(shown.count))" in h
 
 def fill_ok(h, c):
     return "? 5" in h and "? 3 : 3" in h \
@@ -149,7 +149,7 @@ def census_ok(h):
         and "size: 13 * scale" in h \
         and "size: 15 * scale" in h \
         and "size: 11 * scale" in h \
-        and "? 33" in h and "? 30" in h \
+        and "? 33" in h and ": 30) * scale" in h \
         and ": 54) * scale" in h \
         and "? 6" in h and "? 8" in h \
         and ": 14" in h \
@@ -187,14 +187,28 @@ def height_ok(h):
         and rows[2] <= 354
 
 def small_ok(h):
-    # 小档四型158账：行型3行33藏detail标题14，
-    # 天气36+逐时4列，空态填满居中。
+    # 小档四型158账+真机照片减法：3行33藏
+    # detail标题13，页眉最近/置顶小档计数
+    # 让位新建钮、待办计数纯数字、天气更新
+    # 只中档，空态居中；中档行数不足行高
+    # 72/42+摘要填底（内容区96不溢）。
     return "? 12 : 16" in h and "? 33" in h \
         and "? 3 : 3" in h \
-        and "family == .systemSmall ? 14 : 15" in h \
+        and "family == .systemSmall ? 13 : 15" in h \
         and "family != .systemSmall" in h \
         and "family == .systemSmall ? 4 : 5" in h \
-        and "maxHeight: .infinity" in h
+        and "maxHeight: .infinity" in h \
+        and 'content.kind == "recent"' in h \
+        and "family == .systemMedium," in h \
+        and "fixedSize(horizontal: true" in h \
+        and "alignment: .center" in h \
+        and "shown <= 1 ? 72" in h \
+        and "shown == 2 ? 42" in h \
+        and "shown.count <= 2" in h \
+        and 'content.kind != "pinned"' in h \
+        and 24 + 21 + 6 + 33 * 1.05 * 3 <= 158 \
+        and 32 + 23.1 + 8 + 72 * 1.05 <= 158 \
+        and 32 + 23.1 + 8 + 42 * 1.05 * 2 <= 158
 
 def instant_ok(c, w, ap):
     # 操作后立即更新四型全是：发布单点
@@ -254,11 +268,16 @@ mutants = [
   height_ok(home.replace("? 40", "? 46", 1)),
   height_ok(home.replace(
       "? 1.15 : 1.05", "? 1.15 : 1.35", 1)),
-  census_ok(home.replace("? 30", "? 34", 1)),
+  census_ok(home.replace(": 30) * scale", ": 34) * scale", 1)),
   instant_ok(chan.replace(
       "requestReload(force: force)", ""),
       wx, app),
   small_ok(home.replace("? 33", "? 44", 1)),
+  small_ok(home.replace("shown <= 1 ? 72",
+      "shown <= 1 ? 30", 1)),
+  small_ok(home.replace(
+      "family == .systemSmall ? 13 : 15",
+      "family == .systemSmall ? 14 : 15", 1)),
   instant_ok(chan,
       wx.replace("publishWeather()", "x()"),
       app),

@@ -324,15 +324,18 @@ struct MomentHomeWidgetView: View {
         family == .systemSmall ? 6
             : family == .systemMedium ? 8 : 14
     }
-    private var rowHeight: CGFloat {
-        // 大档标题+摘要两行（A+B）行高 58、
-        // 5 行填满；小/中单行现行节奏。
-        // 高度账：小44×2/中30×3/大54×5，
-        // scale 上限 1.05 时三档均不超
-        // 158/158/354（旧中34/大58 在
-        // 158/354 口径下本就溢出）。
-        (family == .systemSmall ? 33
-            : family == .systemMedium ? 30
+    private func rowHeight(_ shown: Int) -> CGFloat {
+        // 高度账：小33×3/中30×3/大54×5，
+        // scale 上限 1.05 均入 158/158/354。
+        // 中档行数不足不留大空（2027-01-02
+        // 真机置顶中档单行下半空）：1 行72
+        // 认摘要两行、2 行42 认摘要一行，
+        // 内容区高96 内填底不溢。
+        if family == .systemMedium {
+            return (shown <= 1 ? 72
+                : shown == 2 ? 42 : 30) * scale
+        }
+        return (family == .systemSmall ? 33
             : 54) * scale
     }
     private var rowLimit: Int {
@@ -355,6 +358,15 @@ struct MomentHomeWidgetView: View {
     private var countPill: String {
         if content.kind == "weather"
             || content.countLabel.isEmpty {
+            return ""
+        }
+        // 小档页眉减法（2027-01-02 真机照片
+        // 型名/胶囊双截断）：最近/置顶小档
+        // 只留图标+型名+新建钮，计数让位；
+        // 待办无新建钮，计数纯数字保留。
+        if family == .systemSmall,
+           content.kind == "recent"
+            || content.kind == "pinned" {
             return ""
         }
         return family == .systemSmall
@@ -387,7 +399,7 @@ struct MomentHomeWidgetView: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if content.kind == "weather",
-                   family != .systemLarge,
+                   family == .systemMedium,
                    !content.updatedLabel.isEmpty {
                     // 中档底行让逐时，更新时刻
                     // 并入页眉右（来源中档不显）。
@@ -410,6 +422,8 @@ struct MomentHomeWidgetView: View {
                         // （2027-01-02 用户更正）：
                         // accent 淡染底+本体字，
                         // 同族令牌不裸色。
+                        .fixedSize(horizontal: true,
+                                   vertical: false)
                         .background(
                             accent.opacity(0.16),
                             in: Capsule())
@@ -500,7 +514,7 @@ struct MomentHomeWidgetView: View {
                                    spacing: 2) {
                                 Text(row.title)
                                     .font(.system(
-                                        size: (family == .systemSmall ? 14 : 15) * scale,
+                                        size: (family == .systemSmall ? 13 : 15) * scale,
                                         weight: LiveOpStyle
                                             .fontWeight(spec)))
                                     .foregroundStyle(
@@ -510,18 +524,26 @@ struct MomentHomeWidgetView: View {
                                     .strikethrough(
                                         row.checked)
                                     .lineLimit(1)
-                                if family == .systemLarge,
+                                if (family == .systemLarge
+                                    || (family
+                                        == .systemMedium
+                                        && shown.count <= 2)),
                                    !row.excerpt.isEmpty {
                                     Text(row.excerpt)
                                         .font(.system(
                                             size: 11 * scale))
                                         .foregroundStyle(
                                             LiveOpStyle.muted)
-                                        .lineLimit(1)
+                                        .lineLimit(
+                                        family
+                                            == .systemMedium
+                                            && shown.count <= 1
+                                            ? 2 : 1)
                                 }
                             }
                             Spacer(minLength: 8)
                             if family != .systemSmall,
+                               content.kind != "pinned",
                                !row.detail.isEmpty {
                                 Text(row.detail)
                                     .font(.system(
@@ -533,7 +555,7 @@ struct MomentHomeWidgetView: View {
                         }
                     }
                 }
-                .frame(height: rowHeight)
+                .frame(height: rowHeight(shown.count))
             }
         }
     }
@@ -571,12 +593,15 @@ struct MomentHomeWidgetView: View {
     private var emptyBody: some View {
         // 空态去与页眉重复大图标（A+B），
         // 只留文案+动作。
-        VStack(alignment: .leading, spacing: 8) {
+        // 空态居中填满（真机待办空态下半空）：
+        // 文案+动作整组居中，不贴顶左。
+        VStack(alignment: .center, spacing: 8) {
             Text(content.emptyText.isEmpty
                  ? content.heading
                  : content.emptyText)
                 .font(.system(size: 13 * scale))
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .lineLimit(2)
             if !content.emptyAction.isEmpty {
                 Text(content.emptyAction)
@@ -590,7 +615,7 @@ struct MomentHomeWidgetView: View {
         }
         .frame(maxWidth: .infinity,
                maxHeight: .infinity,
-               alignment: .leading)
+               alignment: .center)
     }
 
     private func weatherBody(
