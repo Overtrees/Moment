@@ -104,16 +104,22 @@ private struct LiveOpRing: View {
         let tint = LiveOpStyle.tint(
             kind: kind, phase: phase,
             tint: tintName, spec: spec)
+        // 描边内缩半线宽：stroke 以路径为中心，
+        // 不内缩则外半边溢出帧被岛区裁切
+        // （2027-01-02 真机紧凑环右缘平切）。
+        let ringLine: CGFloat = 2.5
         ZStack {
             Circle()
+                .inset(by: ringLine / 2)
                 .stroke(tint.opacity(0.25),
-                        lineWidth: 2.5)
+                        lineWidth: ringLine)
             Circle()
+                .inset(by: ringLine / 2)
                 .trim(from: 0, to: fraction)
                 .stroke(
                     tint,
                     style: StrokeStyle(
-                        lineWidth: 2.5,
+                        lineWidth: ringLine,
                         lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Image(systemName: LiveOpStyle

@@ -1201,6 +1201,7 @@ ha_circle=$(( $(cntAVF 'Circle()' "$RING62") + $(cntAVF 'Circle()' "$PROG62") ))
 if census @f "$LIVEWIDGET" 'Circle()' "=$ha_circle" 'resolvedSymbol(' "=$ha_symbol" \
    @t RING62 "$RING62" '.trim(from: 0, to: fraction)' PF 'Double(done) / Double(total)' PF \
    'phase == .done' PF 'resolvedSymbol(' P \
+   '.inset(by: ringLine / 2)' =2 'lineWidth: 2.5' =0 \
    @t CLEAD62 "$CLEAD62" 'LiveOpProgressMark(' P 'size: 18' PF \
    'Text(' =0 'a.opTitle' =0 's.stepLabel' =0 \
    @t CTRAIL62 "$CTRAIL62" 'Text(liveOpsCount(s))' PF \
