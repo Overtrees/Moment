@@ -266,13 +266,18 @@ struct MomentLiveOpsWidget: Widget {
             let a = context.attributes
             let s = context.state
             let spec = LiveStyleSpec.decode(s.style)
+            // 动态图标单点：更新帧 icon 优先、属性
+            // 定格次之、皆空回落 kind（resolvedSymbol）。
+            let icon = s.icon.isEmpty ? a.opIcon : s.icon
+            let tintName = s.tint.isEmpty
+                ? a.opTint : s.tint
             let tint = LiveOpStyle.tint(
                 kind: a.opKind, phase: s.phase,
-                tint: a.opTint, spec: spec)
+                tint: tintName, spec: spec)
             HStack(alignment: .center, spacing: 12) {
                 LiveOpBadge(kind: a.opKind, phase: s.phase,
-                            icon: a.opIcon,
-                            tintName: a.opTint,
+                            icon: icon,
+                            tintName: tintName,
                             spec: spec)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(
@@ -349,9 +354,14 @@ struct MomentLiveOpsWidget: Widget {
             let a = context.attributes
             let s = context.state
             let spec = LiveStyleSpec.decode(s.style)
+            // 动态图标单点：更新帧 icon 优先、属性
+            // 定格次之、皆空回落 kind（resolvedSymbol）。
+            let icon = s.icon.isEmpty ? a.opIcon : s.icon
+            let tintName = s.tint.isEmpty
+                ? a.opTint : s.tint
             let tint = LiveOpStyle.tint(
                 kind: a.opKind, phase: s.phase,
-                tint: a.opTint, spec: spec)
+                tint: tintName, spec: spec)
             return DynamicIsland {
                 // 展开态逐区适配（2026-12-30 用户
                 // 裁定三态逐态做好、不一刀切）：leading
@@ -362,8 +372,8 @@ struct MomentLiveOpsWidget: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     LiveOpBadge(
                         kind: a.opKind, phase: s.phase,
-                        icon: a.opIcon,
-                        tintName: a.opTint, size: 30,
+                        icon: icon,
+                        tintName: tintName, size: 30,
                         spec: spec)
                         .islandDark()
                 }
@@ -405,7 +415,7 @@ struct MomentLiveOpsWidget: Widget {
                                 .resolvedSymbol(
                                     kind: a.opKind,
                                     phase: s.phase,
-                                    icon: a.opIcon,
+                                    icon: icon,
                                     spec: spec))
                                 .font(.headline)
                                 .foregroundStyle(tint)
@@ -467,8 +477,8 @@ struct MomentLiveOpsWidget: Widget {
                 // 两侧夹摄像头短而满、不空。
                 LiveOpProgressMark(
                     kind: a.opKind, phase: s.phase,
-                    icon: a.opIcon,
-                    tintName: a.opTint,
+                    icon: icon,
+                    tintName: tintName,
                     done: s.done, total: s.total,
                     size: 18, spec: spec)
                     .islandDark()
@@ -486,8 +496,8 @@ struct MomentLiveOpsWidget: Widget {
                 // 失败停实测分数、等待暂停图标居中。
                 LiveOpProgressMark(
                     kind: a.opKind, phase: s.phase,
-                    icon: a.opIcon,
-                    tintName: a.opTint,
+                    icon: icon,
+                    tintName: tintName,
                     done: s.done, total: s.total,
                     size: 22, spec: spec)
                     .islandDark()

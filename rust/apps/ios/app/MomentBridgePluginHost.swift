@@ -197,24 +197,27 @@ final class BridgePluginHost: ObservableObject {
             : liveDecl.step
         let liveTotal = liveDecl.total
             ?? Self.maxCallsPerRun
+        // 运行插件图标单点派生：liveOps 声明优先、
+        // manifest.icon 次之、皆空回落 kind 图标；
+        // begin 与每拍 progress 同认，切换插件即换。
+        let liveIcon = liveDecl.icon.isEmpty
+            ? pkg.manifest.iconSymbol : liveDecl.icon
+        let liveTint = liveDecl.tint.isEmpty
+            ? pkg.manifest.iconTint : liveDecl.tint
         continuedId = MomentContinuedProcessing
             .shared.begin(
                 kind: .plugin,
                 title: pkg.manifest.name,
                 subtitle: liveStep,
                 total: liveTotal,
-                icon: liveDecl.icon.isEmpty
-                    ? pkg.manifest.iconSymbol
-                    : liveDecl.icon,
-                tint: liveDecl.tint.isEmpty
-                    ? pkg.manifest.iconTint
-                    : liveDecl.tint,
+                icon: liveIcon, tint: liveTint,
                 onCancel: { session.cancel() })
         session.onProgress = { calls in
             MomentContinuedProcessing.shared.progress(
                 id: continuedId,
                 done: min(calls, liveTotal),
-                step: liveStep)
+                step: liveStep,
+                icon: liveIcon, tint: liveTint)
         }
         // watchdog 认 session 动态 deadline：
         // moment.confirm 等待期顺延（用户思考

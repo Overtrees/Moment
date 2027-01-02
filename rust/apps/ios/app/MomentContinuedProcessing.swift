@@ -170,6 +170,8 @@ final class MomentContinuedProcessing:
         /// 先清 id 后 finish）。
         var isBridgeSession = false
         var liveId: String?
+        var icon: String = ""
+        var tint: String = ""
         var onCancel: (() -> Void)?
         var complete: ((Bool) -> Void)?
         /// 系统岛面标题写者（bind 时定格 task
@@ -224,6 +226,7 @@ final class MomentContinuedProcessing:
                         kind: kind, title: title,
                         step: subtitle)
         s.onCancel = onCancel
+        s.icon = icon; s.tint = tint
         lock.lock(); sessions[id] = s; lock.unlock()
         bump()
         startHeartbeat(id: id)
@@ -596,19 +599,25 @@ final class MomentContinuedProcessing:
 
     /// 真实进度（插件调用计数/长操作步进）。
     func progress(id: String, done: Int,
-                  total: Int? = nil, step: String) {
+                  total: Int? = nil, step: String,
+                  icon: String? = nil,
+                  tint: String? = nil) {
         lock.lock()
         guard let s = sessions[id] else {
             lock.unlock(); return
         }
         s.core.progress(done: done, total: total)
         let d = s.core.done, t = s.core.total
+        if let icon { s.icon = icon }
+        if let tint { s.tint = tint }
         let liveId = s.liveId, prog = s.progressObj
+        let liveIcon = s.icon, liveTint = s.tint
         lock.unlock()
         prog?.totalUnitCount = Int64(t)
         prog?.completedUnitCount = Int64(d)
         MomentLiveOps.shared.update(
-            id: liveId, step: step, done: d, total: t)
+            id: liveId, step: step, done: d, total: t,
+            icon: liveIcon, tint: liveTint)
         bump()
     }
 
@@ -777,6 +786,7 @@ final class MomentContinuedProcessing:
                 && self.bridgeTask != nil)
                 ? nil : s.progressObj
             let liveId = s.liveId, step = s.step
+            let liveIcon = s.icon, liveTint = s.tint
             self.lock.unlock()
             prog?.completedUnitCount = Int64(d)
             // 实况同拍驱动：心跳只写系统 Progress
@@ -787,7 +797,8 @@ final class MomentContinuedProcessing:
             // nil 恒空转（不另起实况口径不变）。
             MomentLiveOps.shared.update(
                 id: liveId, step: step, done: d,
-                total: t)
+                total: t, icon: liveIcon,
+                tint: liveTint)
             // 行内进度认 revision 刷新：心跳不 bump
             // 则 SwiftUI 快照恒停初值（系统面已动、
             // app 内不动，2026-12-30 真机照片）。

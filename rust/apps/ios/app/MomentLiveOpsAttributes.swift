@@ -430,6 +430,12 @@ struct OpsActivityAttributes: ActivityAttributes {
         /// 短任务，岛面/锁屏只显步名不显百分比
         /// 与计数，长任务才显预计剩余+进度）。
         var etaLabel: String = ""
+        /// 运行插件动态图标（2027-01-02 用户裁定
+        /// 动态适配）：随更新帧下发，切换运行插件
+        /// 即换图标不重建活动；空 = 认属性 opIcon
+        /// 定格，再空回落 kind 图标。tint 同式。
+        var icon: String = ""
+        var tint: String = ""
     }
 
     /// 操作类别（bridge-op / scenario / export /

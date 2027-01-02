@@ -130,6 +130,8 @@ final class MomentLiveOps {
         var pending: (phase: LiveOpPhase, step: String,
                       done: Int, total: Int?)?
         var flushWork: DispatchWorkItem?
+        var icon: String = "" // 运行插件动态图标
+        var tint: String = ""
     }
 
     /// stepLabel 阶段名映射（锁定批三）：灵动
@@ -331,7 +333,8 @@ final class MomentLiveOps {
             stepLabel: Self.stageLabel(step),
             done: 0,
             total: total, updatedAt: Date(),
-            style: Self.currentStyle)
+            style: Self.currentStyle,
+            icon: icon, tint: tint)
         do {
             // 请求走 ActivityContent 形态单点（原
             // 16.1 contentState 旧式随部署目标
@@ -351,7 +354,8 @@ final class MomentLiveOps {
                 kind: kind, title: title,
                 lastSentAt: Date(),
                 lastSentState: (.running, step, 0, total),
-                pending: nil, flushWork: nil)
+                pending: nil, flushWork: nil,
+                icon: icon, tint: tint)
             observeActivityState(activity)
             DiagLog.shared.log(.info,
                 "OPS live start kind=\(kind.rawValue) "
@@ -377,13 +381,21 @@ final class MomentLiveOps {
 
     /// 步进更新（5s 节流合并；phase 翻转立即发）。
     func update(id: String?, step: String, done: Int,
-                total: Int?, phase: LiveOpPhase = .running) {
+                total: Int?, phase: LiveOpPhase = .running,
+                icon: String? = nil, tint: String? = nil) {
         guard let id, var s = sessions[id] else { return }
+        // 动态适配：切换插件随帧换图标不重建，
+        // nil 不动、空串回落 kind，变化不节流。
+        let iconFlip = (icon != nil && icon != s.icon)
+            || (tint != nil && tint != s.tint)
+        if let icon { s.icon = icon }
+        if let tint { s.tint = tint }
+        sessions[id] = s
         let frame = (phase: phase, step: step, done: done,
                      total: total)
         let phaseFlip = s.lastSentState != nil
             && s.lastSentState!.phase != phase
-        if phaseFlip
+        if phaseFlip || iconFlip
             || Date().timeIntervalSince(s.lastSentAt) >= 5 {
             send(id: id, frame: frame)
         } else {
@@ -432,7 +444,8 @@ final class MomentLiveOps {
                     startedAt: s.startedAt,
                     done: frame.done,
                     total: frame.total)
-                : "")
+                : "",
+            icon: s.icon, tint: s.tint)
         Task {
             for activity in Activity<
                 OpsActivityAttributes
@@ -453,6 +466,7 @@ final class MomentLiveOps {
             + "step=\(frame.step) "
             + "done=\(frame.done)/"
             + (frame.total.map(String.init) ?? "-")
+            + " icon=\(s.icon.isEmpty ? "-" : s.icon)"
             + " style=\(Self.currentStyle)"
             + " src=liveops")
     }
@@ -479,7 +493,8 @@ final class MomentLiveOps {
             done: s.lastSentState?.done ?? 0,
             total: s.lastSentState?.total,
             updatedAt: Date(),
-            style: Self.currentStyle)
+            style: Self.currentStyle,
+            icon: s.icon, tint: s.tint)
         let dismissal: ActivityUIDismissalPolicy =
             immediate ? .immediate
             : linger.map {

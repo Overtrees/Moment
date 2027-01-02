@@ -1232,7 +1232,7 @@ TRAIL62=$(awk '/DynamicIslandExpandedRegion\(\.trailing\)/,/DynamicIslandExpande
 BOTTOM62=$(awk '/DynamicIslandExpandedRegion\(\.bottom\)/,/} compactLeading: {/' "$LIVEWIDGET")
 if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' =4 \
    'activityBackgroundTint' P 'keylineTint' P \
-   'struct LiveOpBadge' P 'icon: a.opIcon' P \
+   'struct LiveOpBadge' P 'icon: icon,' P \
    @t LEAD62 "$LEAD62" 'LiveOpBadge(' P 'Text(a.opTitle)' =0 \
    @t CENTER62 "$CENTER62" 'Text(a.opTitle)' PF 'Text(s.stepLabel)' PF \
    @t TRAIL62 "$TRAIL62" 'Text("\(s.done)/\(total)")' PF 'resolvedSymbol(' P \
@@ -1240,6 +1240,21 @@ if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' =4 \
   ok "LV62-5 灵动岛展开四区历史样式 + 锁屏多层在位"
 else
   bad "LV62-5 展开成卡形态缺失"
+fi
+
+# LV62-6 动态适配运行插件图标（2027-01-02 用户裁定）：图标/分类色入
+# ContentState 动态帧，start/update/send/end 同认会话现值，图标变化
+# 不节流；插件宿主单点派生 liveOps>manifest>kind 回落，begin 与
+# progress/心跳同传；岛/锁屏/展开认帧 icon 优先、属性定格次之。
+# 负对照：帧字段或任一传参点缺失即红（静态属性定格冒充动态）。
+if census @f MomentLiveOpsAttributes.swift 'var icon: String = ""' P 'var tint: String = ""' P \
+   @f MomentLiveOps.swift 'iconFlip' P 'icon: s.icon, tint: s.tint' P \
+   @f MomentBridgePluginHost.swift 'let liveIcon' P 'icon: liveIcon, tint: liveTint' P \
+   @f MomentContinuedProcessing.swift 'icon: liveIcon' P \
+   @f "$LIVEWIDGET" 's.icon.isEmpty ? a.opIcon : s.icon' P 'icon: icon,' P; then
+  ok "LV62-6 运行插件图标动态帧适配（切换即换、缺省回落 kind）"
+else
+  bad "LV62-6 动态图标帧接线缺失"
 fi
 
 echo "[63] 全面审计批 4 编辑器遗留（fix_audit_batch4_editor.md：B-04/SL-16 校验/B-01/F-13/B-06/M-10/M-09/F-16/B-03）"
