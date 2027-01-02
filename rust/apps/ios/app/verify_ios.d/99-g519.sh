@@ -51,7 +51,8 @@ def bare_ok(h):
     # 页眉图标本体 accent 直显，Circle 底衬
     # 零残留（待办行 circle 字形本体不在此列）。
     return "in: Circle()" not in h \
-        and ".foregroundStyle(accent)" in h
+        and ".foregroundStyle(headerTint)" in h \
+        and "headerTint" in h
 
 def guide_ok(l):
     return "尚未提供" not in l \

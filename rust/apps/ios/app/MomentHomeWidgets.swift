@@ -86,6 +86,29 @@ struct MomentHomeWidgetView: View {
         default: return "note.text"
         }
     }
+    /// 页眉图标色单源：天气认状况色（晴琥珀/
+    /// 雨蓝/雪冰蓝/雷紫/阴灰，认动态图标字形
+    /// 派生不另存字段），其余三型认 accent。
+    private var headerTint: Color {
+        guard content.kind == "weather" else {
+            return accent
+        }
+        let s = kindSymbol
+        if s.contains("bolt") {
+            return LiveOpStyle.dyn(0x7D4FC9, 0xB18CFF)
+        }
+        if s.contains("snow") || s.contains("sleet") {
+            return LiveOpStyle.dyn(0x3E8FB0, 0x7FD4F2)
+        }
+        if s.contains("rain")
+            || s.contains("drizzle") {
+            return LiveOpStyle.dyn(0x2F6FD0, 0x6FB1FF)
+        }
+        if s.contains("sun") || s.contains("moon") {
+            return LiveOpStyle.dyn(0xD98A00, 0xFFB340)
+        }
+        return LiveOpStyle.dyn(0x6E7B8B, 0xA9B6C4)
+    }
     /// accessory 一行文：天气认温度、其余认
     /// 首行标题，空认空态文案。
     private var inlineText: String {
@@ -261,7 +284,7 @@ struct MomentHomeWidgetView: View {
                     .font(.system(size: 15 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(headerTint)
                     .frame(width: 22 * scale,
                            height: 22 * scale)
                     .widgetAccentable()
