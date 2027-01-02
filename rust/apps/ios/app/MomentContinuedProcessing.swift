@@ -114,7 +114,11 @@ struct ContinuedCore {
             state = .finished(true)
             return true
         case .running:
-            done = total
+            // 终态填满只认成功：社区实测 success
+            // 而 progress 未满系统仍显 Failed，
+            // 失败填满则冒充完成（2027-01-02
+            // 官方/社区验证），失败保留真计数。
+            if success { done = total }
             state = .finished(success)
             return success
         }
@@ -561,6 +565,12 @@ final class MomentContinuedProcessing:
         // 任务已先于 handler 收尾（短任务）：即刻
         // 回终态，不留系统面悬挂。
         if case .finished(let ok) = s.core.state {
+            // success 先填满再回执（未满显
+            // Failed，社区实测）；失败不填满。
+            if ok {
+                task.progress.completedUnitCount =
+                    task.progress.totalUnitCount
+            }
             task.setTaskCompleted(success: ok)
         }
     }
@@ -619,10 +629,12 @@ final class MomentContinuedProcessing:
         let liveId = s.liveId, prog = s.progressObj
         let liveIcon = s.icon, liveTint = s.tint
         lock.unlock()
-        if liveId == nil {
-            prog?.totalUnitCount = Int64(t)
-            prog?.completedUnitCount = Int64(d)
-        }
+        // Progress 恒写不门控（官方：progress
+        // 经 ProgressReporting 驱动、minimal
+        // progress 任务优先终止；自有实况在位
+        // 也不静默，静默只认 updateTitle）。
+        prog?.totalUnitCount = Int64(t)
+        prog?.completedUnitCount = Int64(d)
         MomentLiveOps.shared.update(
             id: liveId, step: step, done: d, total: t,
             icon: liveIcon, tint: liveTint)
@@ -717,19 +729,21 @@ final class MomentContinuedProcessing:
             subtitle = Lang.t(
                 "liveops.bridge_standby")
         }
-        // 双面竞争根治（2027-01-02 真机紧凑态
-        // app 图标空态+锁屏 app 图标卡）：BG 系
-        // 统面无自定义图标/紧凑内容，每拍
-        // updateTitle/Progress 都会把它顶成岛面
-        // 占用者。自有实况在位时 BG 只承执行/
-        // 取消、呈现写者静默；自有不在位（后台
-        // visibility 等）才由 BG 面兜底呈现。
+        // 双面分工（2027-01-02 官方/社区验证
+        // 修正 4f53f105b）：系统以 Live
+        // Activity 显 title/subtitle、progress
+        // 经 ProgressReporting 驱动且 minimal
+        // progress 优先终止——updateTitle 是
+        // 呈现写者，自有实况在位时静默防 BG
+        // 面顶占紧凑/锁屏；Progress 是执行账
+        // 恒写真计数推进，不门控。终态成功
+        // 填满（未满显 Failed），失败不填满。
         if !MomentLiveOps.shared.hasActive {
             writer?(title, subtitle)
-            prog?.totalUnitCount =
-                Int64(max(total, 1))
-            prog?.completedUnitCount = Int64(done)
         }
+        prog?.totalUnitCount = Int64(max(total, 1))
+        prog?.completedUnitCount = finished && success
+            ? Int64(max(total, 1)) : Int64(done)
         DiagLog.shared.log(.info,
             "CONTINUED island-title "
             + "title=\(title) sub=\(subtitle) "
@@ -770,13 +784,15 @@ final class MomentContinuedProcessing:
                 ?? Lang.t("liveops.bridge_session")
             let standby = Lang.t(lastSuccess
                 ? "liveops.done" : "liveops.failed")
+            // 同 noteBridgeTask 分工：updateTitle
+            // 认 hasActive 门控，Progress 恒写；
+            // 成功填满、失败保留真计数。
             if !MomentLiveOps.shared.hasActive {
                 writer?(title, standby)
-                prog?.totalUnitCount =
-                    Int64(coreTotal)
-                prog?.completedUnitCount =
-                    Int64(coreDone)
             }
+            prog?.totalUnitCount = Int64(coreTotal)
+            prog?.completedUnitCount = lastSuccess
+                ? Int64(coreTotal) : Int64(coreDone)
             DiagLog.shared.log(.info,
                 "CONTINUED island-title "
                 + "title=\(title) sub=\(standby) "
@@ -801,19 +817,19 @@ final class MomentContinuedProcessing:
             }
             s.core.heartbeat()
             let d = s.core.done, t = s.core.total
-            // 桥按次任务在位时待命面 Progress 认
-            // 真实计数（noteBridgeTask 写者），
-            // 心跳 86400 账不覆写打穿分数。
-            let prog = ((s.isBridgeSession
+            // Progress 恒写不认 hasActive/liveId
+            // 门控（官方 minimal progress 优先
+            // 终止）；唯一让位是桥按次任务在位
+            // 时待命面认真实计数（noteBridgeTask
+            // 写者），心跳 86400 账不覆写打穿
+            // 分数——让位的是假账不是 Progress。
+            let prog = (s.isBridgeSession
                 && self.bridgeTask != nil)
-                || s.liveId != nil
-                || (s.isBridgeSession
-                    && MomentLiveOps.shared
-                        .hasActive))
                 ? nil : s.progressObj
             let liveId = s.liveId, step = s.step
             let liveIcon = s.icon, liveTint = s.tint
             self.lock.unlock()
+            prog?.totalUnitCount = Int64(t)
             prog?.completedUnitCount = Int64(d)
             // 实况同拍驱动：心跳只写系统 Progress
             // 不调 LiveOps.update 时，灵动岛/锁屏
@@ -856,6 +872,8 @@ final class MomentContinuedProcessing:
         s.heartbeat?.cancel()
         let liveId = s.liveId
         let complete = s.complete
+        let prog = s.progressObj
+        let progTotal = s.core.total
         let title = s.title
         sessions[id] = nil
         // 完成态短驻提示（待命会话除外）：5s 后
@@ -876,6 +894,13 @@ final class MomentContinuedProcessing:
             }
         }
         lock.unlock()
+        // success 先填满 Progress 再回执
+        // （未满系统显 Failed，社区实测）；
+        // 失败不填满冒充完成。
+        if ok {
+            prog?.totalUnitCount = Int64(progTotal)
+            prog?.completedUnitCount = Int64(progTotal)
+        }
         if let complete {
             complete(ok)
         } else {

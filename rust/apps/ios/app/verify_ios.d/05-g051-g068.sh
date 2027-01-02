@@ -1276,9 +1276,13 @@ fi
 # 退役——bridgeLiveDetail 全仓零、appex 零渲染 opDetail，锁屏右侧
 # 认计数；②失败标题归因——调度 firstFailedLabel 单源、ended 传
 # 工具名、动态标题帧 title 入 ContentState 且锁屏/展开同认；
-# ③④双面竞争——自有实况在位时 BG 系统面呈现写者静默
-# （hasActive 门控 writer/Progress），紧凑态认自有环+计数非空
-# （LV62-3 同锁）。负对照：任一回退即红。
+# ③④双面分工（2027-01-02 官方/社区验证改判 4f53f105b）：
+# updateTitle 呈现写者认 hasActive 门控（恰 2 处 note/clear），
+# Progress 执行账恒写不门控（progress/note/clear/heartbeat
+# 四面 completedUnitCount 恒写、liveId 门控零残留）；终态
+# success 填满再回执（core 只成功填满+finish/bind 填满），
+# 失败不填满。紧凑态认自有环+计数非空（LV62-3 同锁）。
+# 负对照：Progress 被门控/失败填满/任一回退即红。
 if census @+ =0 'bridgeLiveDetail' @f "$LIBALL" @. \
    @f "$LIVEWIDGET" 'Text(a.opDetail)' =0 's.title.isEmpty' P \
    @f MomentLiveActivity.swift 'firstFailedLabel' P \
@@ -1286,8 +1290,14 @@ if census @+ =0 'bridgeLiveDetail' @f "$LIBALL" @. \
    'title: s.title' P \
    @f MomentBridgeTools.swift 'label: name' P \
    @f MomentContinuedProcessing.swift \
-   'MomentLiveOps.shared.hasActive' P; then
-  ok "LV62-8 锁屏去哈希+失败标题归因+BG面写者门控（紧凑认自有环计数）"
+   'MomentLiveOps.shared.hasActive' =2 \
+   'if success { done = total }' P \
+   'prog?.completedUnitCount = Int64(d)' =2 \
+   'finished && success' P \
+   'prog?.completedUnitCount = Int64(progTotal)' P \
+   'task.progress.completedUnitCount' P \
+   'liveId == nil' =0 'liveId != nil' =0; then
+  ok "LV62-8 锁屏去哈希+失败标题归因+updateTitle门控/Progress恒写/成功填满"
 else
   bad "LV62-8 锁屏/紧凑四点接线缺失或回退"
 fi
