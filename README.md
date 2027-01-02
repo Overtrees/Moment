@@ -113,6 +113,8 @@
 - **Web 部署**：[canopies-moment.pages.dev](https://canopies-moment.pages.dev) 浏览器打开即写，可添加到主屏幕；两端数据独立、无云同步，跨端迁移走 ZIP 备份。
 - **文档**：[使用说明](./docs/user/guide.md)（记录、查找、导出）、[数据安全](./docs/user/data-safety.md)（备份与迁移）、[故障自救](./docs/user/troubleshooting.md)。
 
-## 开发者入口
+## 项目细节
 
-iOS 端 SwiftUI 界面经 UniFFI 调 Rust 核心（文档模型、存储、备份、公式都在核心里），Web 端同核心编译为 WASM。接手先认场景、只读对应文档：[文档索引与场景路由](./docs/DOCS.md)；产品裁定查[裁定日志](./docs/DECISIONS.md)，现行规格查[规格册](./docs/SPEC.md)。插件与宿主 API 认[宿主 API 升级方案](./docs/HOST-API-UPGRADE.md)与 `bridge/contract/` 契约，官方插件索引认 `bridge/plugins/index.json`，作者工具链在 `bridge/plugins/plugin-cli.mjs`（init / simulate / publish）。
+- **架构**：iOS 端 SwiftUI 界面经 UniFFI 调 Rust 核心（文档模型、存储、备份、公式都在核心里），Web 端同核心编译为 WASM。
+- **文档**：按场景只读对应文档，见[文档索引与场景路由](./docs/DOCS.md)；产品裁定查[裁定日志](./docs/DECISIONS.md)，现行规格查[规格册](./docs/SPEC.md)。
+- **扩展**：插件与宿主 API 认[宿主 API 升级方案](./docs/HOST-API-UPGRADE.md)与 `bridge/contract/` 契约，官方插件索引认 `bridge/plugins/index.json`，作者工具链在 `bridge/plugins/plugin-cli.mjs`（init / simulate / publish）。

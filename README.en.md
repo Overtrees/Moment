@@ -113,6 +113,8 @@ Settings is the same on both platforms, laid out in two columns on wide screens.
 - **Web deployment**: [canopies-moment.pages.dev](https://canopies-moment.pages.dev) runs in the browser and can be added to the home screen; data is independent per platform with no cloud sync, so migrate between them via ZIP backups.
 - **Docs**: [User guide](./docs/user/guide.en.md) (writing, finding, exporting), [Data safety](./docs/user/data-safety.en.md) (backup and migration), [Troubleshooting](./docs/user/troubleshooting.en.md).
 
-## For developers
+## Project details
 
-The iOS app is a SwiftUI interface calling a Rust core through UniFFI (document model, storage, backup, and formulas live in the core); the Web version compiles the same core to WASM. Start by scenario and read only what the task needs: [documentation index and scenario routing](./docs/DOCS.md) (in Chinese); product decisions in the [decision log](./docs/DECISIONS.md), current behavior in the [spec](./docs/SPEC.md). Plugins and the Host API follow the [Host API upgrade plan](./docs/HOST-API-UPGRADE.md) and the contracts in `bridge/contract/` (in Chinese); the official plugin index is `bridge/plugins/index.json`, and the author toolchain lives at `bridge/plugins/plugin-cli.mjs` (init / simulate / publish).
+- **Architecture**: the iOS app is a SwiftUI interface calling a Rust core through UniFFI (document model, storage, backup, and formulas live in the core); the Web version compiles the same core to WASM.
+- **Documentation**: read only what the task needs, by scenario — see the [documentation index and scenario routing](./docs/DOCS.md) (in Chinese); product decisions in the [decision log](./docs/DECISIONS.md), current behavior in the [spec](./docs/SPEC.md).
+- **Extensions**: plugins and the Host API follow the [Host API upgrade plan](./docs/HOST-API-UPGRADE.md) and the contracts in `bridge/contract/` (in Chinese); the official plugin index is `bridge/plugins/index.json`, and the author toolchain lives at `bridge/plugins/plugin-cli.mjs` (init / simulate / publish).
