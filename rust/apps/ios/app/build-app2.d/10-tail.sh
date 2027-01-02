@@ -376,6 +376,7 @@ assert want_actions <= set(d["actions"]), d["actions"].keys()
 assert "NoteEntity" in d["entities"], d["entities"].keys()
 assert "NoteEntityQuery" in d["queries"], d["queries"].keys()
 assert len(d["autoShortcuts"]) == 6, d["autoShortcuts"]
+assert all(x.get("actionConfiguration") for x in d["actions"].values()), "parameterSummary missing (515)"
 print("appintents metadata injected (8 actions/entity/query/6 shortcuts)")
 # B34-14 零差异锁（线 CK/CL）：Linux 处理器产出
 # 的 entities/queries/actions 三节须与 Mac 链

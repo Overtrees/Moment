@@ -56,9 +56,24 @@ final class SystemNoteBridge {
         // 快捷指令参数刷新（线 AY）：侧载覆盖安装后
         // 系统按新 Metadata 重读短语面，显式刷新使
         // 捐赠面与当前包恒等（无动态参数时亦无害）。
+        // 注册面保活+分责（319 真机快捷指令/
+        // Siri 均找不到 app）：provider 类型只经
+        // Metadata 按名发现、代码零引用时
+        // dead_strip 摘除类型与 conformance，
+        // 系统按 mangledName 实例化落空即整面
+        // 不登记。显式引用保活，决策行带
+        // provider/shortcuts 数与 Siri
+        // entitlement 实签真值，一行分责
+        // app 注册面/签名面/系统索引面。
+        _ = MomentShortcuts.self
         MomentShortcuts.updateAppShortcutParameters()
         DiagLog.shared.log(.info,
-            "SYS27 shortcuts updated src=sys27")
+            "SYS27 shortcuts updated"
+            + " provider=1 shortcuts="
+            + "\(MomentShortcuts.appShortcuts.count)"
+            + " siriEntitlement="
+            + "\(SpotlightIndexer.signedEntitlements()["com.apple.developer.siri"] as? Bool == true ? 1 : 0)"
+            + " src=sys27")
         SpotlightIndexer.shared.scheduleIndex(
             memos: library.memos)
     }
@@ -526,6 +541,9 @@ extension NoteEntityQuery: IndexedEntityQuery {
 }
 
 struct CreateNoteIntent: AppIntent {
+    static var parameterSummary: some ParameterSummary {
+        Summary("Create Note")
+    }
     static var title: LocalizedStringResource = "Create Note"
     static var description = IntentDescription("Create a new note in Moment.")
     static var openAppWhenRun: Bool = true
@@ -542,6 +560,9 @@ struct CreateNoteIntent: AppIntent {
 }
 
 struct OpenNoteIntent: AppIntent {
+    static var parameterSummary: some ParameterSummary {
+        Summary("Open Note \(\.$note)")
+    }
     static var title: LocalizedStringResource = "Open Note"
     static var description = IntentDescription("Open a note in Moment.")
     static var openAppWhenRun: Bool = true
@@ -568,6 +589,9 @@ struct OpenNoteSpotlightIntent: OpenIntent {
     // 标题明示来源。不设 isDiscoverable=false——
     // 官方口径该值令系统面不可达，会断 Spotlight
     // 点开回路。
+    static var parameterSummary: some ParameterSummary {
+        Summary("Open Note from Search \(\.$target)")
+    }
     static var title: LocalizedStringResource = "Open Note from Search"
     static var description = IntentDescription("Open a note from system search.")
 
@@ -583,6 +607,9 @@ struct OpenNoteSpotlightIntent: OpenIntent {
 }
 
 struct SummarizeNoteIntent: AppIntent {
+    static var parameterSummary: some ParameterSummary {
+        Summary("Summarize Note \(\.$note)")
+    }
     static var title: LocalizedStringResource = "Summarize Note"
     static var description = IntentDescription("Summarize a note on device.")
 
@@ -700,6 +727,9 @@ enum BridgeIntentRunner {
 }
 
 struct RunOpsSuiteIntent: AppIntent {
+    static var parameterSummary: some ParameterSummary {
+        Summary("Run Ops Suite")
+    }
     static var title: LocalizedStringResource = "Run Ops Suite"
     static var description = IntentDescription("Run installed official ops plugins.")
     static var openAppWhenRun: Bool = false
@@ -718,6 +748,9 @@ struct RunOpsSuiteIntent: AppIntent {
 }
 
 struct FetchQueueIntent: AppIntent {
+    static var parameterSummary: some ParameterSummary {
+        Summary("Fetch Queued Commands")
+    }
     static var title: LocalizedStringResource = "Fetch Queued Commands"
     static var description = IntentDescription("Connect and run queued offline commands.")
     static var openAppWhenRun: Bool = false
@@ -740,6 +773,9 @@ struct FetchQueueIntent: AppIntent {
 }
 
 struct RunPluginIntent: AppIntent {
+    static var parameterSummary: some ParameterSummary {
+        Summary("Run Plugin \(\.$pluginId)")
+    }
     static var title: LocalizedStringResource = "Run Plugin"
     static var description = IntentDescription("Run an installed plugin by id.")
     static var openAppWhenRun: Bool = false
@@ -768,6 +804,9 @@ struct RunPluginIntent: AppIntent {
 /// id + 触发 id；须声明 kind=shortcut 且
 /// 已授权已启用，调度器单点判。
 struct RunPluginTriggerIntent: AppIntent {
+    static var parameterSummary: some ParameterSummary {
+        Summary("Run Plugin Trigger \(\.$pluginId) \(\.$triggerId)")
+    }
     static var title: LocalizedStringResource =
         "Run Plugin Trigger"
     static var description = IntentDescription(

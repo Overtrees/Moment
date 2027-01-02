@@ -66,6 +66,7 @@ final class SpotlightIndexer {
     func scheduleIndex(memos: [MemoItem]) {}
     func reconcileFull(memos: [MemoItem]) {}
     func resupplyEntities(ids: [String]?) async {}
+    static func signedEntitlements() -> [String: Any] { [:] }
 }
 // 桥 Intent 单编桩（2.0.0 三 Intent 入册，
 // 抽取面只补签名，真身在桥文件族）。
