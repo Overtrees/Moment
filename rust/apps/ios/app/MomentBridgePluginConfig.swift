@@ -697,6 +697,46 @@ import CoreLocation
 import WeatherKit
 
 extension WeatherService {
+    /// WeatherKit 状况→状况键单点（当前/逐时
+    /// 同认，不另造文案面）。
+    static func conditionKey(
+        _ condition: WeatherCondition
+    ) -> String {
+        switch condition {
+        case .clear, .mostlyClear, .hot, .frigid:
+            return "weather.cond.clear"
+        case .partlyCloudy:
+            return "weather.cond.partly_cloudy"
+        case .cloudy, .mostlyCloudy:
+            return "weather.cond.cloudy"
+        case .drizzle, .freezingDrizzle:
+            return "weather.cond.light_rain"
+        case .rain, .sunShowers:
+            return "weather.cond.moderate_rain"
+        case .heavyRain:
+            return "weather.cond.heavy_rain"
+        case .thunderstorms, .scatteredThunderstorms,
+             .isolatedThunderstorms, .strongStorms,
+             .hurricane, .tropicalStorm:
+            return "weather.cond.thunder_shower"
+        case .sleet, .freezingRain, .wintryMix, .hail:
+            return "weather.cond.sleet"
+        case .flurries, .sunFlurries, .snow:
+            return "weather.cond.light_snow"
+        case .heavySnow, .blizzard, .blowingSnow:
+            return "weather.cond.heavy_snow"
+        case .foggy:
+            return "weather.cond.fog"
+        case .haze, .smoky:
+            return "weather.cond.light_haze"
+        case .blowingDust:
+            return "weather.cond.dust"
+        case .breezy, .windy:
+            return "weather.cond.wind"
+        @unknown default:
+            return "weather.cond.cloudy"
+        }
+    }
     func fetchWeatherKit(lat: Double, lng: Double,
                          ipCity: String,
                          fahrenheit: Bool)
@@ -709,41 +749,7 @@ extension WeatherService {
             let cur = weather.currentWeather
             let celsius = cur.temperature
                 .converted(to: .celsius).value
-            let key: String
-            switch cur.condition {
-            case .clear, .mostlyClear, .hot, .frigid:
-                key = "weather.cond.clear"
-            case .partlyCloudy:
-                key = "weather.cond.partly_cloudy"
-            case .cloudy, .mostlyCloudy:
-                key = "weather.cond.cloudy"
-            case .drizzle, .freezingDrizzle:
-                key = "weather.cond.light_rain"
-            case .rain, .sunShowers:
-                key = "weather.cond.moderate_rain"
-            case .heavyRain:
-                key = "weather.cond.heavy_rain"
-            case .thunderstorms, .scatteredThunderstorms,
-                 .isolatedThunderstorms, .strongStorms,
-                 .hurricane, .tropicalStorm:
-                key = "weather.cond.thunder_shower"
-            case .sleet, .freezingRain, .wintryMix, .hail:
-                key = "weather.cond.sleet"
-            case .flurries, .sunFlurries, .snow:
-                key = "weather.cond.light_snow"
-            case .heavySnow, .blizzard, .blowingSnow:
-                key = "weather.cond.heavy_snow"
-            case .foggy:
-                key = "weather.cond.fog"
-            case .haze, .smoky:
-                key = "weather.cond.light_haze"
-            case .blowingDust:
-                key = "weather.cond.dust"
-            case .breezy, .windy:
-                key = "weather.cond.wind"
-            @unknown default:
-                key = "weather.cond.cloudy"
-            }
+            let key = Self.conditionKey(cur.condition)
             let resolved = await resolveCity(
                 lat: lat, lng: lng,
                 key: Self.key("qweather"),
@@ -752,12 +758,46 @@ extension WeatherService {
             DiagLog.shared.log(.info,
                 "WEATHER fetched provider=weatherkit "
                 + "citysrc=\(resolved.source) src=weather")
-            return Now(
+            var w = Now(
                 temp: Self.displayTemp(
                     Int(celsius.rounded()),
                     fahrenheit: fahrenheit),
                 city: resolved.city, text: "",
                 condKey: key)
+            // 预报面（C 档）：daily 首日高低温+
+            // hourly 未来逐时，缺席只空预报。
+            if let day = weather.dailyForecast
+                .forecast.first {
+                w.high = Self.displayTemp(
+                    Int(day.highTemperature
+                        .converted(to: .celsius)
+                        .value.rounded()),
+                    fahrenheit: fahrenheit)
+                w.low = Self.displayTemp(
+                    Int(day.lowTemperature
+                        .converted(to: .celsius)
+                        .value.rounded()),
+                    fahrenheit: fahrenheit)
+            }
+            let nowDate = Date()
+            w.hourly = weather.hourlyForecast
+                .forecast
+                .filter { $0.date >= nowDate
+                    .addingTimeInterval(-3600) }
+                .prefix(8).map { h in
+                    Now.Hour(
+                        hour: Calendar.current
+                            .component(.hour,
+                                       from: h.date),
+                        temp: Self.displayTemp(
+                            Int(h.temperature
+                                .converted(to: .celsius)
+                                .value.rounded()),
+                            fahrenheit: fahrenheit),
+                        condKey: Self.conditionKey(
+                            h.condition))
+                }
+            return w
         } catch {
             // 分责决策行：域/码/类三值一行定责
             // （auth=签名 App ID 未含 WeatherKit

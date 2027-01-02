@@ -271,6 +271,31 @@ struct WidgetRow: Codable, Equatable {
     }
 }
 
+/// 天气逐时一条（C 档）：时标/温度/图标主
+/// App 定格，扩展只渲染。
+struct WidgetHour: Codable, Equatable {
+    var label = ""
+    var temp = 0
+    var symbol = "cloud.sun.fill"
+    init(label: String = "", temp: Int = 0,
+         symbol: String = "cloud.sun.fill") {
+        self.label = label
+        self.temp = temp
+        self.symbol = symbol
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(
+            keyedBy: CodingKeys.self)
+        label = try c.decodeIfPresent(
+            String.self, forKey: .label) ?? ""
+        temp = try c.decodeIfPresent(
+            Int.self, forKey: .temp) ?? 0
+        symbol = try c.decodeIfPresent(
+            String.self, forKey: .symbol)
+            ?? "cloud.sun.fill"
+    }
+}
+
 struct WidgetContentSnapshot: Codable, Equatable {
     var kind = WidgetSkeleton
         .defaultContentSource
@@ -297,6 +322,11 @@ struct WidgetContentSnapshot: Codable, Equatable {
     /// 认实际状况派生定格，扩展只渲染；
     /// 空回落多云不冒充晴。
     var weatherSymbol = ""
+    /// 高低温+逐时（C 档）：主 App 认三源预报
+    /// 定格，存量快照缺席回 nil/空。
+    var high: Int? = nil
+    var low: Int? = nil
+    var hourly: [WidgetHour] = []
 
     /// 存量快照兼容：新字段缺席回缺省，不因
     /// 升级首启快照旧形态整面回落空态。
@@ -314,7 +344,9 @@ struct WidgetContentSnapshot: Codable, Equatable {
          emptyLink: String = "",
          updatedLabel: String = "",
          sourceLabel: String = "",
-         weatherSymbol: String = "") {
+         weatherSymbol: String = "",
+         high: Int? = nil, low: Int? = nil,
+         hourly: [WidgetHour] = []) {
         self.kind = kind
         self.heading = heading
         self.title = title
@@ -332,6 +364,9 @@ struct WidgetContentSnapshot: Codable, Equatable {
         self.updatedLabel = updatedLabel
         self.sourceLabel = sourceLabel
         self.weatherSymbol = weatherSymbol
+        self.high = high
+        self.low = low
+        self.hourly = hourly
     }
 
     init(from decoder: Decoder) throws {
@@ -373,6 +408,12 @@ struct WidgetContentSnapshot: Codable, Equatable {
         weatherSymbol = try c.decodeIfPresent(
             String.self,
             forKey: .weatherSymbol) ?? ""
+        high = try c.decodeIfPresent(
+            Int.self, forKey: .high)
+        low = try c.decodeIfPresent(
+            Int.self, forKey: .low)
+        hourly = try c.decodeIfPresent(
+            [WidgetHour].self, forKey: .hourly) ?? []
     }
     static let kinds = WidgetSkeleton
         .contentSources
@@ -490,6 +531,14 @@ struct WidgetContentSnapshot: Codable, Equatable {
             s.weatherSymbol = "sun.max.fill"
             s.updatedLabel = zh
                 ? "更新 09:41" : "Updated 09:41"
+            s.high = 24
+            s.low = 16
+            s.hourly = (0..<6).map {
+                WidgetHour(
+                    label: "\(10 + $0)",
+                    temp: 21 + $0,
+                    symbol: "sun.max.fill")
+            }
         case "todo":
             s.countLabel = zh
                 ? "3 项未完成" : "3 open"

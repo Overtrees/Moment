@@ -334,6 +334,14 @@ enum WidgetContentChannel {
                 s.title = now.city
                 s.countLabel = "\(now.temp)°"
                 s.weatherSymbol = now.symbol
+                s.high = now.high
+                s.low = now.low
+                s.hourly = now.hourly.prefix(6).map {
+                    WidgetHour(
+                        label: "\($0.hour)",
+                        temp: $0.temp,
+                        symbol: $0.symbol)
+                }
                 if let ts = WeatherService.shared
                     .nowTs {
                     let f = DateFormatter()

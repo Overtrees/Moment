@@ -32,6 +32,22 @@ final class WeatherService: NSObject, ObservableObject,
         /// 族，G-5）：在位时呈现层经 Lang.t 按当前
         /// 语言解析——数据层只存键不存文。
         var condKey: String? = nil
+        /// 今日高低温+逐时（C 档小组件）：三源
+        /// 预报面定格呈现值（华氏已换算），缺席
+        /// nil/空不拖垮温度链。
+        var high: Int? = nil
+        var low: Int? = nil
+        var hourly: [Hour] = []
+        struct Hour {
+            var hour: Int
+            var temp: Int
+            var condKey: String? = nil
+            var text: String = ""
+            var symbol: String {
+                Now.symbolFor(condKey: condKey,
+                              text: text, hour: hour)
+            }
+        }
         /// 呈现用状况文本（呈现层本地化单点）：
         /// 键在位走语言包、否则提供方原文。
         var displayText: String {
@@ -44,8 +60,15 @@ final class WeatherService: NSObject, ObservableObject,
         /// 认五语关键词；晴/多云分昼夜。未知
         /// 回落多云不冒充晴。
         var symbol: String {
-            let hour = Calendar.current
-                .component(.hour, from: Date())
+            Self.symbolFor(
+                condKey: condKey, text: text,
+                hour: Calendar.current.component(
+                    .hour, from: Date()))
+        }
+        static func symbolFor(
+            condKey: String?, text: String,
+            hour: Int
+        ) -> String {
             let night = hour < 6 || hour >= 19
             switch condKey {
             case "weather.cond.clear":
@@ -526,10 +549,23 @@ final class WeatherService: NSObject, ObservableObject,
                 + " src=weather")
             return nil
         }
-        return (Now(temp: temp,
+        var cached = Now(temp: temp,
                     city: obj["city"] as? String ?? "",
                     text: obj["text"] as? String ?? "",
-                    condKey: obj["condKey"] as? String), ts,
+                    condKey: obj["condKey"] as? String)
+        cached.high = obj["high"] as? Int
+        cached.low = obj["low"] as? Int
+        cached.hourly = (obj["hourly"]
+            as? [[String: Any]] ?? []).compactMap {
+            guard let h = $0["hour"] as? Int,
+                  let t = $0["temp"] as? Int
+            else { return nil }
+            return Now.Hour(hour: h, temp: t,
+                condKey: ($0["condKey"] as? String)
+                    .flatMap { $0.isEmpty ? nil : $0 },
+                text: $0["text"] as? String ?? "")
+        }
+        return (cached, ts,
                 obj["provider"] as? String ?? "")
     }
 
@@ -545,6 +581,15 @@ final class WeatherService: NSObject, ObservableObject,
             "provider": provider,
         ]
         if let k = w.condKey { obj["condKey"] = k }
+        if let h = w.high { obj["high"] = h }
+        if let l = w.low { obj["low"] = l }
+        if !w.hourly.isEmpty {
+            obj["hourly"] = w.hourly.map {
+                ["hour": $0.hour, "temp": $0.temp,
+                 "condKey": $0.condKey ?? "",
+                 "text": $0.text] as [String: Any]
+            }
+        }
         if let data = try? JSONSerialization.data(
             withJSONObject: obj),
            let s = String(data: data, encoding: .utf8) {
@@ -793,6 +838,39 @@ final class WeatherService: NSObject, ObservableObject,
             with: data)) as? [String: Any]
     }
 
+    /// 预报字典定格（core forecast JSON 形态
+    /// 单点消费）：高低温/逐时认华氏换算，逐时
+    /// 时刻串取 HH 段（fxTime/datetime 同形
+    /// ISO），坏行跳过不整面失败。
+    static func applyForecast(
+        _ w: inout Now, _ f: [String: Any]?,
+        fahrenheit: Bool
+    ) {
+        guard let f else { return }
+        if let h = f["high"] as? Int {
+            w.high = displayTemp(h,
+                                 fahrenheit: fahrenheit)
+        }
+        if let l = f["low"] as? Int {
+            w.low = displayTemp(l,
+                                fahrenheit: fahrenheit)
+        }
+        w.hourly = (f["hourly"]
+            as? [[String: Any]] ?? []).compactMap {
+            guard let raw = $0["hour"] as? String,
+                  let tPos = raw.firstIndex(of: "T"),
+                  let hour = Int(raw[raw.index(
+                      after: tPos)...].prefix(2)),
+                  let t = $0["temp"] as? Int
+            else { return nil }
+            return Now.Hour(hour: hour,
+                temp: displayTemp(t,
+                                  fahrenheit: fahrenheit),
+                condKey: $0["condKey"] as? String,
+                text: $0["condition"] as? String ?? "")
+        }
+    }
+
     /// 呈现温度：提供方恒摄氏取数，插件
     /// units=华氏时换算呈现（缓存同存呈现
     /// 值、签名含单位不串）。
@@ -843,10 +921,29 @@ final class WeatherService: NSObject, ObservableObject,
         }
         let (city, citySource) = await resolveCity(
             lat: lat, lng: lng, key: key, ipCity: ipCity)
-        let w = Now(
+        var w = Now(
             temp: Self.displayTemp(temp,
                                    fahrenheit: fahrenheit),
             city: city, text: text)
+        // 预报面（C 档）：3d 高低温+24h 逐时，
+        // 任一失败只空预报不拖垮 now 链。
+        let base = "https://jq3dna235e.re.qweatherapi.com"
+            + "/v7/weather/"
+        let loc = "?location=\(lng),\(lat)&key=\(key)"
+            + "&lang=\(Self.qweatherLang())"
+        let daily = await fetchJSON(base + "3d" + loc)
+        let hourly = await fetchJSON(base + "24h" + loc)
+        let fc = Self.ffiDict(
+            weatherParseQweatherForecast(
+                dailyJson: Self.jsonString(daily ?? [:]),
+                hourlyJson: Self.jsonString(hourly ?? [:])))
+        Self.applyForecast(&w, fc,
+                           fahrenheit: fahrenheit)
+        DiagLog.shared.log(.trace,
+            "WEATHER forecast provider=qweather"
+            + " high=\(w.high.map(String.init) ?? "-")"
+            + " low=\(w.low.map(String.init) ?? "-")"
+            + " hourly=\(w.hourly.count) src=weather")
         // 世代守卫（W-T1）：落盘与 fetched 打点同
         // 在主线程与 invalidate 的世代自增/删缓存
         // 串行化——旧世代结果不回写缓存、不冒充
@@ -1010,12 +1107,15 @@ final class WeatherService: NSObject, ObservableObject,
         let city = ipCity.isEmpty
             ? await geocoderCity(lat: lat, lng: lng) ?? ""
             : ipCity
-        let w = Now(
+        var w = Now(
             temp: Self.displayTemp(temp,
                                    fahrenheit: fahrenheit),
             city: city,
             text: parsed["condition"] as? String ?? "",
             condKey: parsed["condKey"] as? String)
+        Self.applyForecast(
+            &w, parsed["forecast"] as? [String: Any],
+            fahrenheit: fahrenheit)
         // 世代守卫（W-T1）：同 fetchQWeather 落盘
         // 点口径——主线程串行校验，旧世代整趟
         // 作废；语言世代同验（旧语言结果不落

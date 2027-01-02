@@ -16,6 +16,73 @@ struct MomentHomeEntry: TimelineEntry {
     let date: Date
     var spec: LiveStyleSpec = .fallback
     var content: WidgetContentSnapshot = .fallback
+    /// 图库配置定格（C 档可配置）：行数上限
+    /// 0=认档位自动、待办隐藏已勾选、天气
+    /// 逐时/来源显隐。只做有真实消费方的项。
+    var rowCap = 0
+    var hideChecked = false
+    var showHourly = true
+    var showSource = true
+}
+
+/// 显示行数配置（最近/置顶/待办共用枚举，
+/// 消费方 rowLimit 取档位上限与配置小者）。
+enum WidgetRowCap: String, AppEnum {
+    case auto, two, three, five
+    static var typeDisplayRepresentation:
+        TypeDisplayRepresentation = "显示行数"
+    static var caseDisplayRepresentations:
+        [WidgetRowCap: DisplayRepresentation] = [
+            .auto: "自动", .two: "2 行",
+            .three: "3 行", .five: "5 行",
+        ]
+    var value: Int {
+        switch self {
+        case .auto: return 0
+        case .two: return 2
+        case .three: return 3
+        case .five: return 5
+        }
+    }
+}
+
+struct RecentWidgetConfigIntent:
+    WidgetConfigurationIntent {
+    static var title: LocalizedStringResource =
+        "最近笔记"
+    @Parameter(title: "显示行数",
+               default: .auto)
+    var rows: WidgetRowCap
+}
+struct PinnedWidgetConfigIntent:
+    WidgetConfigurationIntent {
+    static var title: LocalizedStringResource =
+        "置顶笔记"
+    @Parameter(title: "显示行数",
+               default: .auto)
+    var rows: WidgetRowCap
+}
+struct TodoWidgetConfigIntent:
+    WidgetConfigurationIntent {
+    static var title: LocalizedStringResource =
+        "今日待办"
+    @Parameter(title: "显示行数",
+               default: .auto)
+    var rows: WidgetRowCap
+    @Parameter(title: "隐藏已完成",
+               default: false)
+    var hideChecked: Bool
+}
+struct WeatherWidgetConfigIntent:
+    WidgetConfigurationIntent {
+    static var title: LocalizedStringResource =
+        "天气"
+    @Parameter(title: "显示逐时预报",
+               default: true)
+    var showHourly: Bool
+    @Parameter(title: "显示数据来源",
+               default: true)
+    var showSource: Bool
 }
 
 /// 样式/内容读通道：App Group 快照（主 App
@@ -47,24 +114,37 @@ private func homeEntry(
         content: widgetContentFromSnapshot(kind))
 }
 
-// Provider 认 App Group 快照（入口符号
-// 根治后恢复功能面，2027-01-01）。
-struct MomentHomeProvider: TimelineProvider {
+// Provider 认 App Group 快照+图库配置
+// （C 档 AppIntentConfiguration，四型各认
+// 真实配置项，入口符号根治后恢复功能面）。
+struct MomentHomeProvider<Intent:
+    WidgetConfigurationIntent>:
+    AppIntentTimelineProvider {
     let kind: String
-    func placeholder(in context: Context) -> MomentHomeEntry {
+    let configure: (Intent, inout MomentHomeEntry)
+        -> Void
+    func placeholder(
+        in context: Context
+    ) -> MomentHomeEntry {
         // 图库占位认示例不露真实标题（A+B）。
         MomentHomeEntry(date: Date(),
             spec: liveStyleFromSnapshot(),
             content: .preview(kind))
     }
-    func getSnapshot(in context: Context,
-                     completion: @escaping (MomentHomeEntry) -> Void) {
-        completion(context.isPreview
+    func snapshot(
+        for configuration: Intent,
+        in context: Context
+    ) async -> MomentHomeEntry {
+        var e = context.isPreview
             ? placeholder(in: context)
-            : homeEntry(kind))
+            : homeEntry(kind)
+        configure(configuration, &e)
+        return e
     }
-    func getTimeline(in context: Context,
-                     completion: @escaping (Timeline<MomentHomeEntry>) -> Void) {
+    func timeline(
+        for configuration: Intent,
+        in context: Context
+    ) async -> Timeline<MomentHomeEntry> {
         // 时间线刷新（A+B）：天气约 30 分钟、
         // 其余认整点，相对时间/日期不冻结；
         // 快照仍主 App 写、此处只读重渲染。
@@ -79,15 +159,17 @@ struct MomentHomeProvider: TimelineProvider {
                 matchingPolicy: .nextTime)
                 ?? now.addingTimeInterval(3600)
         }
-        completion(Timeline(
-            entries: [homeEntry(kind)],
-            policy: .after(next)))
+        var e = homeEntry(kind)
+        configure(configuration, &e)
+        return Timeline(entries: [e],
+                        policy: .after(next))
     }
 }
 
 struct MomentHomeWidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var entry: MomentHomeEntry
     private var spec: LiveStyleSpec { entry.spec }
     private var content: WidgetContentSnapshot { entry.content }
@@ -189,11 +271,13 @@ struct MomentHomeWidgetView: View {
                     Image(systemName:
                         LiveOpStyle.glyph(
                             kindSymbol, spec: spec))
-                        .font(.system(size: 15,
+                        .font(.system(
+                            size: 16 * min(scale, 1.15),
                             weight: LiveOpStyle
                                 .fontWeight(spec)))
                     Text(mainNumber)
-                        .font(.system(size: 16,
+                        .font(.system(
+                            size: 17 * min(scale, 1.15),
                             weight: .semibold))
                         .lineLimit(1)
                 }
@@ -204,7 +288,8 @@ struct MomentHomeWidgetView: View {
                     Image(systemName:
                         LiveOpStyle.glyph(
                             kindSymbol, spec: spec))
-                        .font(.system(size: 18,
+                        .font(.system(
+                            size: 18 * min(scale, 1.15),
                             weight: LiveOpStyle
                                 .fontWeight(spec)))
                     VStack(alignment: .leading,
@@ -262,31 +347,56 @@ struct MomentHomeWidgetView: View {
     /// 行/大 6 行填满；天气温度小 40/中
     /// 44/大 56 三档恒主位；字号认
     /// textSize 槽位倍率同乘各令牌。
+    /// 字阶单源（C 档动态字体+census 统一）：
+    /// 样式 textSize 槽位倍率（插件偏好）与
+    /// 系统 DynamicTypeSize（无障碍偏好）叠乘，
+    /// 总倍率钳 1.35 防爆版——两偏好同向放大
+    /// 不双算失控，档位行高/槽位同乘此值。
     private var scale: CGFloat {
-        LiveOpStyle.textScale(spec)
+        let dyn: CGFloat
+        switch dynamicTypeSize {
+        case .xSmall: dyn = 0.88
+        case .small: dyn = 0.94
+        case .medium: dyn = 1
+        case .large: dyn = 1.06
+        case .xLarge: dyn = 1.12
+        case .xxLarge: dyn = 1.18
+        case .xxxLarge: dyn = 1.24
+        default: dyn = 1.3
+        }
+        return min(1.35,
+                   LiveOpStyle.textScale(spec) * dyn)
     }
     private var pad: CGFloat {
         family == .systemSmall ? 14 : 16
     }
     private var headerGap: CGFloat {
-        family == .systemSmall ? 12
-            : family == .systemMedium ? 14 : 16
+        // census：页眉下距小10/中12/大14，
+        // 与内距 14/16 成递减节奏不抢主文。
+        family == .systemSmall ? 10
+            : family == .systemMedium ? 12 : 14
     }
     private var rowHeight: CGFloat {
         // 大档标题+摘要两行（A+B）行高 58、
         // 5 行填满；小/中单行现行节奏。
-        (family == .systemSmall ? 40
+        // census：小档 44 填满（旧 40 底留白
+        // 28 失衡）、中 34 恰填、大 58 两行。
+        (family == .systemSmall ? 44
             : family == .systemMedium ? 34
             : 58) * scale
     }
     private var rowLimit: Int {
-        family == .systemLarge ? 5
+        let familyCap = family == .systemLarge ? 5
             : family == .systemMedium ? 3 : 2
+        // 配置行数只收窄不扩档（防爆版）。
+        return entry.rowCap > 0
+            ? min(familyCap, entry.rowCap)
+            : familyCap
     }
     private var tempSize: CGFloat {
-        (family == .systemSmall ? 40
-            : family == .systemMedium ? 44
-            : 56) * scale
+        (family == .systemSmall ? 42
+            : family == .systemMedium ? 46
+            : 58) * scale
     }
     /// 页眉计数胶囊文：小档只显数字、中大
     /// 档显全计数文案；天气温度已是主位、
@@ -308,7 +418,7 @@ struct MomentHomeWidgetView: View {
                 // 22 对齐，字形放大补层级。
                 Image(systemName: LiveOpStyle.glyph(
                     kindSymbol, spec: spec))
-                    .font(.system(size: 15 * scale,
+                    .font(.system(size: 16 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
                     .foregroundStyle(headerTint)
@@ -350,7 +460,7 @@ struct MomentHomeWidgetView: View {
                         string: "moment://new-note")!) {
                         Image(systemName: "plus")
                             .font(.system(
-                                size: 15 * scale,
+                                size: 16 * scale,
                                 weight: LiveOpStyle
                                     .fontWeight(spec)))
                             .foregroundStyle(accent)
@@ -396,7 +506,9 @@ struct MomentHomeWidgetView: View {
                     WidgetRow(title: $0)
                 }
             : content.rows
-        let shown = Array(rows.prefix(rowLimit))
+        let visible = entry.hideChecked
+            ? rows.filter { !$0.checked } : rows
+        let shown = Array(visible.prefix(rowLimit))
         return VStack(alignment: .leading,
                       spacing: 0) {
             ForEach(
@@ -518,14 +630,38 @@ struct MomentHomeWidgetView: View {
     private func weatherBody(
         _ temp: Int
     ) -> some View {
-        // 更新/来源锚底填满（A+B）：温度块
-        // 节奏拉开，不再下半截空。
+        // 方案 A 重排（2027-01-02 用户指不协调
+        // 有点空+C 档数据）：温度+大状况图标成
+        // 组、高低温行、城市状况、逐时横排
+        // （中/大）、更新/来源锚底，留白只在
+        // 逐时与底行之间一处。
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(temp)°")
-                .font(.system(size: tempSize,
-                    weight: LiveOpStyle
-                        .fontWeight(spec)))
-                .lineLimit(1)
+            HStack(alignment: .center, spacing: 8) {
+                Text("\(temp)°")
+                    .font(.system(size: tempSize,
+                        weight: LiveOpStyle
+                            .fontWeight(spec)))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: LiveOpStyle.glyph(
+                    kindSymbol, spec: spec))
+                    .font(.system(
+                        size: (family == .systemSmall
+                            ? 34
+                            : family == .systemMedium
+                                ? 40 : 52) * scale))
+                    .foregroundStyle(headerTint)
+                    .widgetAccentable()
+                    .accessibilityHidden(true)
+            }
+            if let high = content.high,
+               let low = content.low {
+                Text("↑\(high)°  ↓\(low)°")
+                    .font(.system(size: 13 * scale,
+                        weight: .semibold))
+                    .foregroundStyle(LiveOpStyle.muted)
+                    .lineLimit(1)
+            }
             Text([content.city, content.condition]
                 .filter { !$0.isEmpty }
                 .joined(separator: " "))
@@ -533,16 +669,23 @@ struct MomentHomeWidgetView: View {
                     weight: LiveOpStyle
                         .fontWeight(spec)))
                 .lineLimit(1)
-            Spacer(minLength: 12)
+            if entry.showHourly,
+               family != .systemSmall,
+               !content.hourly.isEmpty {
+                hourlyStrip
+                    .padding(.top, 6)
+            }
+            Spacer(minLength: 8)
             if !content.updatedLabel.isEmpty
-                || !content.sourceLabel.isEmpty {
+                || (entry.showSource
+                    && !content.sourceLabel.isEmpty) {
                 HStack(spacing: 6) {
                     if !content.updatedLabel
                         .isEmpty {
                         Text(content.updatedLabel)
                     }
                     Spacer(minLength: 0)
-                    if family != .systemSmall,
+                    if entry.showSource,
                        !content.sourceLabel
                         .isEmpty {
                         Text(content.sourceLabel)
@@ -554,6 +697,38 @@ struct MomentHomeWidgetView: View {
             }
         }
     }
+
+    /// 逐时横排：时标/图标/温度三行一列，
+    /// 中档 5 时段、大档 6 时段等分填满。
+    private var hourlyStrip: some View {
+        let count = family == .systemLarge ? 6 : 5
+        return HStack(spacing: 0) {
+            ForEach(
+                Array(content.hourly
+                    .prefix(count).enumerated()),
+                id: \.offset) { _, h in
+                VStack(spacing: 3) {
+                    Text(h.label)
+                        .font(.system(
+                            size: 11 * scale))
+                        .foregroundStyle(
+                            LiveOpStyle.muted)
+                    Image(systemName:
+                        LiveOpStyle.glyph(
+                            h.symbol, spec: spec))
+                        .font(.system(
+                            size: 15 * scale))
+                        .foregroundStyle(headerTint)
+                        .widgetAccentable()
+                    Text("\(h.temp)°")
+                        .font(.system(
+                            size: 13 * scale,
+                            weight: .semibold))
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
 }
 
 /// 型别 Widget 单源：kind 标识/图库名/描述
@@ -561,12 +736,17 @@ struct MomentHomeWidgetView: View {
 /// 存量 kind 标识。尺寸认骨架声明小/中/大
 /// +锁屏 accessory 三档（2027-01-02 优化
 /// 声明，呈现代码同批在位不留死面）。
-private func kindWidget(
-    _ kind: String, id: String
+private func kindWidget<Intent:
+    WidgetConfigurationIntent>(
+    _ kind: String, id: String,
+    intent: Intent.Type,
+    configure: @escaping (Intent,
+        inout MomentHomeEntry) -> Void
 ) -> some WidgetConfiguration {
-    StaticConfiguration(
-        kind: id,
-        provider: MomentHomeProvider(kind: kind)) {
+    AppIntentConfiguration(
+        kind: id, intent: intent,
+        provider: MomentHomeProvider(
+            kind: kind, configure: configure)) {
         entry in
         MomentHomeWidgetView(entry: entry)
     }
@@ -590,28 +770,44 @@ private func kindWidget(
 struct MomentRecentWidget: Widget {
     var body: some WidgetConfiguration {
         kindWidget("recent",
-            id: "MomentHomeWidget")
+            id: "MomentHomeWidget",
+            intent: RecentWidgetConfigIntent.self) {
+            cfg, e in e.rowCap = cfg.rows.value
+        }
     }
 }
 
 struct MomentPinnedWidget: Widget {
     var body: some WidgetConfiguration {
         kindWidget("pinned",
-            id: "MomentPinnedWidget")
+            id: "MomentPinnedWidget",
+            intent: PinnedWidgetConfigIntent.self) {
+            cfg, e in e.rowCap = cfg.rows.value
+        }
     }
 }
 
 struct MomentTodoWidget: Widget {
     var body: some WidgetConfiguration {
         kindWidget("todo",
-            id: "MomentTodoWidget")
+            id: "MomentTodoWidget",
+            intent: TodoWidgetConfigIntent.self) {
+            cfg, e in
+            e.rowCap = cfg.rows.value
+            e.hideChecked = cfg.hideChecked
+        }
     }
 }
 
 struct MomentWeatherWidget: Widget {
     var body: some WidgetConfiguration {
         kindWidget("weather",
-            id: "MomentWeatherWidget")
+            id: "MomentWeatherWidget",
+            intent: WeatherWidgetConfigIntent.self) {
+            cfg, e in
+            e.showHourly = cfg.showHourly
+            e.showSource = cfg.showSource
+        }
     }
 }
 

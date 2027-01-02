@@ -22,6 +22,10 @@ lang = open("../../web/lang/zh-CN.json").read()
 attr = code("MomentLiveOpsAttributes.swift")
 app = code("MomentApp.swift")
 fmt = open("../../../crates/core/src/fmt.rs").read()
+corewx = open("../../../crates/core/src/weather.rs").read()
+ffi = open("../../../crates/ffi/src/lib.rs").read()
+bind = open("../bindings/moment_ffi.swift").read()
+wk = code("MomentBridgePluginConfig.swift")
 
 def tokens_ok(h):
     return "family == .systemSmall ? 14 : 16" in h \
@@ -67,7 +71,7 @@ def ab_ok(h, c, a, ap, fmt=fmt):
     # 淡化对齐/型名 muted 提亮/时间线刷新/
     # 预览示例/待办交互勾选队列认领/新建钮/
     # 大档摘要两行/计数 ExpandCount 语言单位单源。
-    return "Spacer(minLength: 12)" in h \
+    return "Spacer(minLength: 8)" in h \
         and "accent.opacity(0.16)" in h \
         and "in: Capsule())" in h \
         and "size: 22 * scale" not in h \
@@ -91,6 +95,62 @@ def ab_ok(h, c, a, ap, fmt=fmt):
         and c.count("ExpandCount.format(") >= 3 \
         and '"12.3万"' in fmt and '"123.5k"' in fmt
 
+def c_ok(h, c, a, w, wk, core, ffi, bind):
+    # C 档：三源预报（WeatherKit daily/hourly、
+    # 和风 3d/24h、彩云同载荷）+快照高低温/
+    # 逐时存量兼容+天气 A 版式+四型可配置
+    # 真实项+动态字体叠乘钳制。
+    return "dailyForecast" in wk \
+        and "hourlyForecast" in wk \
+        and "conditionKey" in wk \
+        and '"3d"' in w and '"24h"' in w \
+        and "weatherParseQweatherForecast" in w \
+        and "parse_qweather_forecast" in core \
+        and "parse_caiyun_forecast" in core \
+        and "weather_parse_qweather_forecast" in ffi \
+        and "weatherParseQweatherForecast" in bind \
+        and "applyForecast" in w \
+        and "struct WidgetHour" in a \
+        and "decodeIfPresent" in a \
+        and "var hourly: [WidgetHour]" in a \
+        and "s.high = now.high" in c \
+        and "s.hourly = now.hourly" in c \
+        and "hourlyStrip" in h \
+        and "content.high" in h \
+        and "AppIntentConfiguration" in h \
+        and "WidgetConfigurationIntent" in h \
+        and "RecentWidgetConfigIntent" in h \
+        and "TodoWidgetConfigIntent" in h \
+        and "WeatherWidgetConfigIntent" in h \
+        and "e.rowCap = cfg.rows.value" in h \
+        and "e.hideChecked = cfg.hideChecked" in h \
+        and "e.showHourly = cfg.showHourly" in h \
+        and "dynamicTypeSize" in h \
+        and "min(1.35" in h \
+        and "textScale(spec) * dyn" in h
+
+def census_ok(h):
+    # census 令牌关系：内距14/16、页眉槽22
+    # 字形16>型名13、主文15>细节11、行高
+    # 小44/中34/大58、页眉下距10/12/14、
+    # 温度42/46/58、锁屏圆16/17 矩18/15/11。
+    return "family == .systemSmall ? 14 : 16" in h \
+        and "22 * scale" in h \
+        and "size: 16 * scale" in h \
+        and "size: 13 * scale" in h \
+        and "size: 15 * scale" in h \
+        and "size: 11 * scale" in h \
+        and "? 44" in h and "? 34" in h \
+        and ": 58) * scale" in h \
+        and "? 10" in h and "? 12" in h \
+        and ": 14" in h \
+        and "? 42" in h and "? 46" in h \
+        and ": 58) * scale" in h \
+        and "16 * min(scale, 1.15)" in h \
+        and "17 * min(scale, 1.15)" in h \
+        and "18 * min(scale, 1.15)" in h \
+        and "accent.opacity(0.16)" in h
+
 checks = {
   "tokens": tokens_ok(home),
   "fill": fill_ok(home, chan),
@@ -98,6 +158,9 @@ checks = {
   "guide": guide_ok(lang),
   "bare": bare_ok(home),
   "ab": ab_ok(home, chan, attr, app),
+  "c": c_ok(home, chan, attr, wx, wk,
+            corewx, ffi, bind),
+  "census": census_ok(home),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -113,6 +176,17 @@ mutants = [
       "String("), attr, app),
   ab_ok(home.replace("Button(intent:",
       "Button(action:"), chan, attr, app),
+  c_ok(home.replace("AppIntentConfiguration",
+      "StaticConfiguration"), chan, attr, wx,
+      wk, corewx, ffi, bind),
+  c_ok(home.replace("min(1.35", "min(9.99"),
+      chan, attr, wx, wk, corewx, ffi, bind),
+  c_ok(home, chan, attr,
+      wx.replace('"24h"', '"24x"'),
+      wk, corewx, ffi, bind),
+  census_ok(home.replace("? 44", "? 40", 1)),
+  census_ok(home.replace(
+      "size: 16 * scale", "size: 15 * scale", 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]
