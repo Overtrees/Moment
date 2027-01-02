@@ -34,6 +34,7 @@ import { payload as signPayload,
   validateExportTheme as signValidateExportTheme,
   validateIconPack as signValidateIconPack,
   validateBlockLayout as signValidateBlockLayout,
+  validateWidget as signValidateWidget,
   validatePreview as signValidatePreview,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
@@ -337,6 +338,11 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.preview);
   if (prevOf(entry) !== prevOf(manifest))
     out.push("preview");
+  const widOf = (x) => x.widget
+    === undefined ? null
+    : signLayoutCanonical(x.widget);
+  if (widOf(entry) !== widOf(manifest))
+    out.push("widget");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -553,6 +559,11 @@ function contractPayload(manifest, body) {
     + (manifest.preview
       ? "\nprev:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.preview),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.widget
+      ? "\nwid:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.widget),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true
@@ -6280,6 +6291,128 @@ check("Web 宿主可直载且导出一期面",
       && typeof r.grants.net === "boolean"));
 }
 
+// ---------- widget 小组件声明（2027-01-02
+// 开放骨架）----------
+// wid 签名段四面同式（作者工具/Web 宿主/
+// conformance 自有载荷逐字节等、段序
+// live/prev 后 att 前）；作者工具严校验
+// （非法字段/未知源/重 id 拒签）；宿主宽容
+// 降级（非法字段丢弃、未知源丢型、全坏
+// 无效不拒包）；官方示例走 index 镜像+
+// minHost 1.4；篡改声明验签必拒（负对照）。
+{
+  eval(read("rust/apps/web/plugin-host/widget.js"));
+  const W = globalThis.MomentWidget;
+  const decl = { version: 1, kinds: [
+    { id: "daily-weather", title: "今日天气",
+      icon: "cloud.sun.fill", source: "weather",
+      layout: "hero",
+      fields: ["title", "temp", "condition",
+        "high", "low", "hourly"],
+      sizes: ["small", "medium", "large",
+        "accessory"] },
+    { id: "daily-todo", title: "今日待办",
+      icon: "checklist", source: "todo",
+      layout: "list", fields: ["title", "count"] }] };
+  const { publicKey, privateKey } =
+    generateKeyPairSync("ed25519");
+  const der = publicKey.export(
+    { format: "der", type: "spki" });
+  const pubB64 = der.subarray(der.length - 32)
+    .toString("base64");
+  const body = "\n(function(){return 1;})()";
+  const man = { id: "x.widget", name: "widget",
+    version: "1.0.0", apiVersion: "1.4",
+    minHost: "1.4", author: "conformance",
+    tools: ["notes_list"], publicKey: pubB64,
+    preview: { version: 1, source: "weather",
+      layout: "inline" },
+    widget: decl, attachments: true };
+  man.signature = sign(null,
+    signPayload(man, body), privateKey)
+    .toString("base64");
+  const payloadText = signPayload(man, body)
+    .toString("utf8");
+  check("widget wid段四面同式段序prev<wid<att",
+    signPayload(man, body).equals(
+      contractPayload(man, body))
+    && Buffer.from(H.signaturePayload(man, body))
+        .equals(signPayload(man, body))
+    && payloadText.indexOf("\nprev:")
+        < payloadText.indexOf("\nwid:")
+    && payloadText.indexOf("\nwid:")
+        < payloadText.indexOf("\natt:")
+    && signVerify(man, body));
+  const forged = structuredClone(man);
+  forged.widget.kinds[0].title = "篡改";
+  check("widget 篡改声明验签拒（负对照）",
+    !signVerify(forged, body));
+  const stripped = structuredClone(man);
+  delete stripped.widget;
+  check("widget 去声明段验签拒（负对照）",
+    !signVerify(stripped, body));
+  const badDecls = [
+    ["非法字段", { version: 1, kinds: [
+      { id: "a", title: "A", source: "todo",
+        fields: ["temp"] }] }],
+    ["未知源", { version: 1, kinds: [
+      { id: "a", title: "A", source: "rss" }] }],
+    ["未知版式", { version: 1, kinds: [
+      { id: "a", title: "A", source: "todo",
+        layout: "grid" }] }],
+    ["重id", { version: 1, kinds: [
+      { id: "a", title: "A", source: "todo" },
+      { id: "a", title: "B", source: "todo" }] }],
+    ["坏版本", { version: 2, kinds: [
+      { id: "a", title: "A", source: "todo" }] }],
+  ];
+  for (const [name, bad] of badDecls) {
+    let msg = "";
+    try {
+      signValidateWidget({ widget: bad });
+    } catch (e) { msg = e.message; }
+    check(`widget 作者工具严校验 ${name} 拒`,
+      msg === "plugin widget declaration invalid");
+  }
+  const degraded = W.parseDeclaration(
+    { version: 1, kinds: [
+      { id: "a", title: "A", source: "todo",
+        layout: "list",
+        fields: ["title", "temp", "count",
+          "title"] },
+      { id: "b", title: "B", source: "rss" },
+      { id: "a", title: "重", source: "todo" }] });
+  check("widget 宿主宽容降级非法字段丢/未知源丢型/重id丢",
+    degraded && degraded.kinds.length === 1
+    && degraded.kinds[0].fields.join(",")
+      === "title,count");
+  check("widget 全坏声明无效不拒包（负对照）",
+    W.parseDeclaration({ version: 1, kinds: [
+      { id: "b", title: "B", source: "rss" }] })
+      === null
+    && W.parseDeclaration(null) === null);
+  const dailySrc = read(
+    "bridge/plugins/examples/widget-daily.mplugin");
+  const dailyMan = JSON.parse(dailySrc.slice(
+    dailySrc.indexOf("{"),
+    dailySrc.indexOf("\n*/")));
+  const dailyEntry = index.plugins.find(
+    (x) => x.id === dailyMan.id);
+  check("widget 官方示例index镜像+minHost1.4+双型",
+    !!dailyEntry
+    && dailyEntry.minHost === "1.4"
+    && dailyMan.apiVersion === "1.4"
+    && dailyMan.widget.kinds.length === 2
+    && !entryMismatches(dailyEntry, dailyMan)
+        .includes("widget")
+    && W.parseDeclaration(dailyMan.widget)
+        .kinds.length === 2);
+  const dailyForged = structuredClone(dailyEntry);
+  dailyForged.widget.kinds[0].layout = "compact";
+  check("widget index镜像漂移点名（负对照）",
+    entryMismatches(dailyForged, dailyMan)
+      .includes("widget"));
+}
 
 // ── preview 非天气源向量（2027-01-02 线3）──
 // 作者工具严校验源/字段/版式矩阵，Web 宿
@@ -6413,6 +6546,7 @@ check("Web 宿主可直载且导出一期面",
     entryMismatches(pinnedForged, pinnedMan)
       .includes("preview"));
 }
+
 
 console.log(failures === 0
   ? "conformance: ALL PASS"

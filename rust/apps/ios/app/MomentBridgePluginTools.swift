@@ -432,7 +432,7 @@ enum BridgePluginTools {
 }
 
 // ── 样式族单点（set_current/plugins_list
-// 共用）：六族认各 store options 声明有效
+// 共用）：七族认各 store options 声明有效
 // 口径，不另造判定；选择键认各 store
 // selectedId 单源，详情段状态词同账。
 extension BridgePluginTools {
@@ -471,6 +471,11 @@ extension BridgePluginTools {
             .contains(where: { $0.id == item.id }) {
             fams.append("icon")
         }
+        if WidgetDeclStore.options(
+            installed: installed)
+            .contains(where: { $0.id == item.id }) {
+            fams.append("widget")
+        }
         return fams
     }
 
@@ -491,6 +496,8 @@ extension BridgePluginTools {
             return ExportThemeStore.shared.selectedId
         case "icon":
             return IconPackStore.shared.selectedId
+        case "widget":
+            return WidgetDeclStore.shared.selectedId
         default: return nil
         }
     }
@@ -527,6 +534,12 @@ extension BridgePluginTools {
         case "icon":
             IconPackStore.shared.select(
                 id, src: "bridge")
+        case "widget":
+            // 设为当前即发布声明快照填充通用
+            // 槽位（refresh 内 publish 单点）。
+            WidgetDeclStore.shared.select(
+                id, installed: installed,
+                src: "bridge")
         default: break
         }
     }
@@ -551,7 +564,7 @@ extension BridgePluginTools {
 // 插件授权勾选、secret 写入故意不开放
 // （§8.1 矩阵），本面无此 op。
 // uninstall/set_enabled 认 store 单源；
-// set_current 认六族选择键单源（见上）；
+// set_current 认七族选择键单源（见上）；
 // config_set 只认非密字段，整批校验零写
 // 入语义认 ConfigStore.save，secret 键
 // 在场整批拒 plugin_config_secret_ui_

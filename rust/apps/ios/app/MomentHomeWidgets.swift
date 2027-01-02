@@ -23,6 +23,20 @@ struct MomentHomeEntry: TimelineEntry {
     var hideChecked = false
     var showHourly = true
     var showSource = true
+    /// 通用槽位声明填充（widget v1）：当前
+    /// 生效插件声明经 App Group 声明快照下发
+    /// （appex 只读、不执行插件代码）；字段
+    /// 空 = 非槽位型恒全字段现行形态。
+    var widgetTitle = ""
+    var widgetIcon = ""
+    var widgetLayout = ""
+    var widgetFields: [String] = []
+    var widgetSizes: [String] = []
+    var isWidgetSlot: Bool { !widgetLayout.isEmpty }
+    func widgetField(_ f: String) -> Bool {
+        widgetFields.isEmpty
+            || widgetFields.contains(f)
+    }
 }
 
 /// 显示行数配置（最近/置顶/待办共用枚举，
@@ -163,18 +177,22 @@ struct MomentHomeProvider<Intent:
 }
 
 struct MomentHomeWidgetView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) var family
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var entry: MomentHomeEntry
     private var spec: LiveStyleSpec { entry.spec }
-    private var content: WidgetContentSnapshot { entry.content }
+    var content: WidgetContentSnapshot { entry.content }
     private var accent: Color {
         spec.tint == "mono" ? .primary
             : LiveOpStyle.accentColor(spec)
     }
     /// 型图标单源：最近/置顶/待办/天气四型。
     private var kindSymbol: String {
+        if entry.isWidgetSlot,
+           !entry.widgetIcon.isEmpty {
+            return entry.widgetIcon
+        }
         switch content.kind {
         case "pinned": return "pin.fill"
         case "todo": return "checklist"
@@ -351,7 +369,7 @@ struct MomentHomeWidgetView: View {
     /// 系统 DynamicTypeSize（无障碍偏好）叠乘，
     /// 总倍率钳 1.35 防爆版——两偏好同向放大
     /// 不双算失控，档位行高/槽位同乘此值。
-    private var scale: CGFloat {
+    var scale: CGFloat {
         let dyn: CGFloat
         switch dynamicTypeSize {
         case .xSmall: dyn = 0.88
@@ -438,6 +456,7 @@ struct MomentHomeWidgetView: View {
     /// 档显全计数文案；天气温度已是主位、
     /// 页眉不重复计数。
     private var countPill: String {
+        if !entry.widgetField("count") { return "" }
         if content.kind == "weather"
             || content.countLabel.isEmpty {
             return ""
@@ -459,6 +478,10 @@ struct MomentHomeWidgetView: View {
     /// 位置状况上页眉、下方去重）；无数据
     /// 回落型名，其余型认型名。
     private var headerText: String {
+        if entry.isWidgetSlot,
+           !entry.widgetTitle.isEmpty {
+            return entry.widgetTitle
+        }
         if content.kind == "weather" {
             let place = [content.city,
                          content.condition]
@@ -568,7 +591,20 @@ struct MomentHomeWidgetView: View {
             }
             .frame(height: plusDiameter)
             .padding(.bottom, headerGap)
-            if content.kind == "weather",
+            if entry.isWidgetSlot
+                && (entry.widgetLayout == "compact"
+                    || !entry.widgetSizes.isEmpty
+                        && !entry.widgetSizes.contains(
+                            family == .systemSmall
+                                ? "small"
+                                : family == .systemMedium
+                                    ? "medium" : "large")) {
+                compactBody
+            } else if entry.isWidgetSlot
+                && entry.widgetLayout == "hero"
+                && !content.isEmpty {
+                heroBody
+            } else if content.kind == "weather",
                let temp = content.temp {
                 weatherBody(temp)
             } else if content.isEmpty {
@@ -642,7 +678,9 @@ struct MomentHomeWidgetView: View {
                                     .strikethrough(
                                         row.checked)
                                     .lineLimit(1)
-                                if (family == .systemLarge
+                                if entry.widgetField(
+                                        "excerpt"),
+                                   (family == .systemLarge
                                     || (family
                                         == .systemMedium
                                         && shown.count <= 2)),
@@ -660,7 +698,9 @@ struct MomentHomeWidgetView: View {
                                 }
                             }
                             Spacer(minLength: 8)
-                            if family != .systemSmall,
+                            if entry.widgetField(
+                                    "detail"),
+                               family != .systemSmall,
                                content.kind != "pinned",
                                !row.detail.isEmpty {
                                 Text(row.detail)
@@ -766,7 +806,9 @@ struct MomentHomeWidgetView: View {
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing,
                        spacing: 2) {
-                    if let high = content.high,
+                    if entry.widgetField("high")
+                        || entry.widgetField("low"),
+                       let high = content.high,
                        let low = content.low {
                         if family == .systemSmall {
                             Text("↑\(high)°")
@@ -782,6 +824,7 @@ struct MomentHomeWidgetView: View {
                 .lineLimit(1)
             }
             if entry.showHourly,
+               entry.widgetField("hourly"),
                !content.hourly.isEmpty {
                 // 位置状况上页眉后下方去重，
                 // 小/中档逐时锚底填空洞不贴顶
@@ -820,7 +863,7 @@ struct MomentHomeWidgetView: View {
 
     /// 逐时横排：时标/图标/温度三行一列，
     /// 中档 5 时段、大档 6 时段等分填满。
-    private var hourlyStrip: some View {
+    var hourlyStrip: some View {
         let count = family == .systemLarge ? 6 : family == .systemSmall ? 4 : 5
         return HStack(spacing: 0) {
             ForEach(
@@ -934,64 +977,5 @@ struct MomentWeatherWidget: Widget {
             e.showHourly = cfg.showHourly
             e.showSource = cfg.showSource
         }
-    }
-}
-
-/// 待办交互式勾选（2027-01-02 A+B）：
-/// appex 无库写通道，perform 只入 App
-/// Group 指令队列+快照乐观置勾选态+
-/// 时间线重载；主 App 回前台认领经既有
-/// persist 落盘（WidgetContentChannel.
-/// drainTodoCommands），数据一致认认领账。
-struct ToggleTodoWidgetIntent: AppIntent {
-    static var title: LocalizedStringResource =
-        "完成待办"
-    static var openAppWhenRun = false
-
-    @Parameter(title: "笔记")
-    var noteId: String
-    @Parameter(title: "待办块")
-    var blockId: String
-
-    init() {
-        noteId = ""
-        blockId = ""
-    }
-    init(noteId: String, blockId: String) {
-        self.noteId = noteId
-        self.blockId = blockId
-    }
-
-    func perform() async throws
-        -> some IntentResult {
-        WidgetTodoCommand.enqueue(
-            noteId: noteId, blockId: blockId)
-        // 乐观置位：快照行置勾选、计数纯
-        // 整数档递减（紧缩档认主 App 发布
-        // 面校正，不在 appex 另造格式化）。
-        let key = WidgetContentSnapshot
-            .snapshotKey("todo")
-        if let raw = WidgetSnapshotStore.read(key) {
-            var snap = WidgetContentSnapshot
-                .decode(raw, kind: "todo")
-            if let i = snap.rows.firstIndex(
-                where: { $0.blockId == blockId
-                    && !$0.checked }) {
-                snap.rows[i].checked = true
-                let parts = snap.countLabel
-                    .split(separator: " ",
-                           maxSplits: 1)
-                if let head = parts.first,
-                   let n = Int(head), n > 0 {
-                    snap.countLabel = "\(n - 1)"
-                        + (parts.count > 1
-                            ? " \(parts[1])" : "")
-                }
-                WidgetSnapshotStore.write(
-                    key, snap.encoded)
-            }
-        }
-        WidgetCenter.shared.reloadAllTimelines()
-        return .result()
     }
 }

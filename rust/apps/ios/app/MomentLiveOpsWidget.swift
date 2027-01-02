@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 #if canImport(UIKit)
@@ -25,6 +26,8 @@ struct MomentLiveOpsWidgetBundle: WidgetBundle {
         MomentPinnedWidget()
         MomentTodoWidget()
         MomentWeatherWidget()
+        MomentWidgetSlot1()
+        MomentWidgetSlot2()
         #if canImport(ActivityKit)
         MomentLiveOpsWidget()
         #endif
@@ -504,3 +507,384 @@ struct MomentLiveOpsWidget: Widget {
     }
 }
 #endif
+
+// ── 通用槽位型（widget v1，2027-01-02
+// 开放骨架）：iOS 小组件型须编译期登记，
+// 插件型不能动态进图库——宿主预注册两槽
+// 「扩展小组件」进图库小/中/大+锁屏，当前
+// 生效插件声明（App Group 声明快照，主
+// App 发布、此处只读）填充标题/图标/数据
+// 源/版式/字段，内容认既有四型内容快照；
+// 插件代码不进 appex。槽1 认声明首型、
+// 槽2 认次型（仅一型时同认首型不空置）；
+// 无生效声明槽位显空态指路扩展页设为当前。
+struct WidgetSlotDecl {
+    var title = ""
+    var icon = ""
+    var source = ""
+    var layout = ""
+    var fields: [String] = []
+    var sizes: [String] = []
+
+    static func load(slot: Int) -> WidgetSlotDecl? {
+        guard let raw = WidgetSnapshotStore.read(
+                "widget-decl.v1"),
+              let data = raw.data(using: .utf8),
+              let obj = (try? JSONSerialization
+                .jsonObject(with: data))
+                as? [String: Any],
+              let kinds = obj["kinds"]
+                as? [[String: Any]],
+              !kinds.isEmpty
+        else { return nil }
+        let k = kinds[min(slot, kinds.count - 1)]
+        guard let source = k["source"] as? String,
+              ["recent", "pinned", "todo",
+               "weather"].contains(source),
+              let layout = k["layout"] as? String,
+              ["list", "hero", "compact"]
+                .contains(layout)
+        else { return nil }
+        var d = WidgetSlotDecl()
+        d.title = k["title"] as? String ?? ""
+        d.icon = k["icon"] as? String ?? ""
+        d.source = source
+        d.layout = layout
+        d.fields = (k["fields"] as? [Any])?
+            .compactMap { $0 as? String } ?? []
+        d.sizes = (k["sizes"] as? [Any])?
+            .compactMap { $0 as? String } ?? []
+        return d
+    }
+}
+
+/// 槽位图库名/空态五语（appex 不读语言包，
+/// 认系统 Locale 同 typeName 口径）。
+enum WidgetSlotText {
+    static func name(_ slot: Int) -> String {
+        let lang = Locale.current.identifier
+        let base: String
+        if lang.hasPrefix("zh-Hant")
+            || lang.hasPrefix("zh-TW")
+            || lang.hasPrefix("zh-HK") {
+            base = "擴充小工具"
+        } else if lang.hasPrefix("en") {
+            base = "Extension widget"
+        } else if lang.hasPrefix("ja") {
+            base = "拡張ウィジェット"
+        } else if lang.hasPrefix("ko") {
+            base = "확장 위젯"
+        } else {
+            base = "扩展小组件"
+        }
+        return slot == 0 ? base : base + " 2"
+    }
+    static func description() -> String {
+        let lang = Locale.current.identifier
+        if lang.hasPrefix("en") {
+            return "Shows the current extension widget"
+        }
+        if lang.hasPrefix("ja") {
+            return "現在の拡張ウィジェットを表示"
+        }
+        if lang.hasPrefix("ko") {
+            return "현재 확장 위젯 표시"
+        }
+        if lang.hasPrefix("zh-Hant")
+            || lang.hasPrefix("zh-TW")
+            || lang.hasPrefix("zh-HK") {
+            return "顯示目前生效的擴充小工具"
+        }
+        return "显示当前生效的扩展小组件"
+    }
+    static func empty() -> String {
+        let lang = Locale.current.identifier
+        if lang.hasPrefix("en") {
+            return "Set a plugin with a widget "
+                + "declaration as current in "
+                + "Extensions to show it here"
+        }
+        if lang.hasPrefix("ja") {
+            return "拡張機能でウィジェット宣言の"
+                + "あるプラグインを現在に設定すると"
+                + "ここに表示されます"
+        }
+        if lang.hasPrefix("ko") {
+            return "확장에서 위젯 선언이 있는 "
+                + "플러그인을 현재로 설정하면 "
+                + "여기에 표시됩니다"
+        }
+        if lang.hasPrefix("zh-Hant")
+            || lang.hasPrefix("zh-TW")
+            || lang.hasPrefix("zh-HK") {
+            return "在擴充頁將帶小工具宣告的外掛"
+                + "設為目前後，這裡顯示它的內容"
+        }
+        return "在扩展页将带小组件声明的插件"
+            + "设为当前后，这里显示它的内容"
+    }
+    static func action() -> String {
+        let lang = Locale.current.identifier
+        if lang.hasPrefix("en") {
+            return "Open Extensions"
+        }
+        if lang.hasPrefix("ja") {
+            return "拡張機能を開く"
+        }
+        if lang.hasPrefix("ko") {
+            return "확장 열기"
+        }
+        if lang.hasPrefix("zh-Hant")
+            || lang.hasPrefix("zh-TW")
+            || lang.hasPrefix("zh-HK") {
+            return "去擴充頁設定"
+        }
+        return "去扩展页设置"
+    }
+}
+
+struct MomentWidgetSlotProvider: TimelineProvider {
+    let slot: Int
+    private func entry() -> MomentHomeEntry {
+        var e = MomentHomeEntry(date: Date(),
+            spec: WidgetSnapshotStore.read(
+                LiveStyleSpec.snapshotKey)
+                .map(LiveStyleSpec.decode)
+                ?? .fallback)
+        if let decl = WidgetSlotDecl.load(
+            slot: slot) {
+            e.content = WidgetSnapshotStore.read(
+                WidgetContentSnapshot.snapshotKey(
+                    decl.source))
+                .map {
+                    WidgetContentSnapshot.decode(
+                        $0, kind: decl.source)
+                } ?? .fallback(decl.source)
+            e.widgetTitle = decl.title
+            e.widgetIcon = decl.icon
+            e.widgetLayout = decl.layout
+            e.widgetFields = decl.fields
+            e.widgetSizes = decl.sizes
+        } else {
+            var c = WidgetContentSnapshot(
+                kind: "recent")
+            c.heading = WidgetSlotText.name(slot)
+            c.emptyText = WidgetSlotText.empty()
+            c.emptyAction = WidgetSlotText.action()
+            c.emptyLink = "moment://home"
+            e.content = c
+            e.widgetTitle = c.heading
+            e.widgetIcon = "puzzlepiece.extension"
+            e.widgetLayout = "list"
+        }
+        return e
+    }
+    func placeholder(
+        in context: Context
+    ) -> MomentHomeEntry { entry() }
+    func getSnapshot(
+        in context: Context,
+        completion: @escaping (MomentHomeEntry) -> Void
+    ) { completion(entry()) }
+    func getTimeline(
+        in context: Context,
+        completion: @escaping (
+            Timeline<MomentHomeEntry>) -> Void
+    ) {
+        let next = Date().addingTimeInterval(1800)
+        completion(Timeline(
+            entries: [entry()], policy: .after(next)))
+    }
+}
+
+private func slotWidget(
+    _ slot: Int, id: String
+) -> some WidgetConfiguration {
+    StaticConfiguration(
+        kind: id,
+        provider: MomentWidgetSlotProvider(
+            slot: slot)) { entry in
+        MomentHomeWidgetView(entry: entry)
+    }
+    .configurationDisplayName(
+        WidgetSlotText.name(slot))
+    .description(WidgetSlotText.description())
+    .supportedFamilies([
+        .systemSmall, .systemMedium,
+        .systemLarge, .accessoryCircular,
+        .accessoryRectangular,
+        .accessoryInline])
+    .contentMarginsDisabled()
+}
+
+struct MomentWidgetSlot1: Widget {
+    var body: some WidgetConfiguration {
+        slotWidget(0, id: "MomentWidgetSlot1")
+    }
+}
+
+struct MomentWidgetSlot2: Widget {
+    var body: some WidgetConfiguration {
+        slotWidget(1, id: "MomentWidgetSlot2")
+    }
+}
+
+// 槽位版式体（compact/hero，widget v1）：
+// 与四型同令牌同节奏，字段认声明子集。
+extension MomentHomeWidgetView {
+    /// 槽位 compact 版式（widget v1）：
+    /// 主值一行（天气温度/首行标题）+计数/
+    /// 细节次行，字段认声明子集；尺寸未声明
+    /// 档同认此降级不空白。
+    var compactBody: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(content.kind == "weather"
+                    && entry.widgetField("temp")
+                    && content.temp != nil
+                ? "\(content.temp!)°"
+                    + (entry.widgetField("condition")
+                        && !content.condition.isEmpty
+                        ? " " + content.condition : "")
+                : content.title.isEmpty
+                    ? content.emptyText : content.title)
+                .font(.system(
+                    size: (family == .systemSmall
+                        ? 17 : 20) * scale,
+                    weight: .semibold))
+                .lineLimit(2)
+            let sub = [entry.widgetField("count")
+                    ? content.countLabel : "",
+                entry.widgetField("detail")
+                    ? content.rows.first?.detail ?? ""
+                    : ""]
+                .filter { !$0.isEmpty }
+                .joined(separator: " · ")
+            if !sub.isEmpty {
+                Text(sub)
+                    .font(.system(size: 12 * scale))
+                    .foregroundStyle(LiveOpStyle.muted)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity,
+               maxHeight: .infinity,
+               alignment: .leading)
+    }
+
+    /// 槽位 hero 版式：主值大字（天气温度/
+    /// 首行标题）+摘要/细节/计数按声明字段
+    /// 序下排，余行不显。
+    var heroBody: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(content.kind == "weather"
+                    && entry.widgetField("temp")
+                    && content.temp != nil
+                ? "\(content.temp!)°" : content.title)
+                .font(.system(
+                    size: (family == .systemSmall
+                        ? 28 : 34) * scale,
+                    weight: content.kind == "weather"
+                        ? .regular : .semibold))
+                .lineLimit(2)
+            ForEach(entry.widgetFields, id: \.self) {
+                field in
+                let text: String = {
+                    switch field {
+                    case "condition":
+                        return content.condition
+                    case "excerpt":
+                        return content.rows.first?
+                            .excerpt ?? ""
+                    case "detail":
+                        return content.rows.first?
+                            .detail ?? ""
+                    case "count":
+                        return content.countLabel
+                    case "high":
+                        return content.high.map {
+                            "↑\($0)°" } ?? ""
+                    case "low":
+                        return content.low.map {
+                            "↓\($0)°" } ?? ""
+                    default: return ""
+                    }
+                }()
+                if !text.isEmpty {
+                    Text(text)
+                        .font(.system(
+                            size: 13 * scale))
+                        .foregroundStyle(
+                            LiveOpStyle.muted)
+                        .lineLimit(2)
+                }
+            }
+            if entry.widgetField("hourly"),
+               !content.hourly.isEmpty {
+                hourlyStrip
+            }
+        }
+        .frame(maxWidth: .infinity,
+               maxHeight: .infinity,
+               alignment: .topLeading)
+    }
+
+}
+
+/// 待办交互式勾选（2027-01-02 A+B）：
+/// appex 无库写通道，perform 只入 App
+/// Group 指令队列+快照乐观置勾选态+
+/// 时间线重载；主 App 回前台认领经既有
+/// persist 落盘（WidgetContentChannel.
+/// drainTodoCommands），数据一致认认领账。
+struct ToggleTodoWidgetIntent: AppIntent {
+    static var title: LocalizedStringResource =
+        "完成待办"
+    static var openAppWhenRun = false
+
+    @Parameter(title: "笔记")
+    var noteId: String
+    @Parameter(title: "待办块")
+    var blockId: String
+
+    init() {
+        noteId = ""
+        blockId = ""
+    }
+    init(noteId: String, blockId: String) {
+        self.noteId = noteId
+        self.blockId = blockId
+    }
+
+    func perform() async throws
+        -> some IntentResult {
+        WidgetTodoCommand.enqueue(
+            noteId: noteId, blockId: blockId)
+        // 乐观置位：快照行置勾选、计数纯
+        // 整数档递减（紧缩档认主 App 发布
+        // 面校正，不在 appex 另造格式化）。
+        let key = WidgetContentSnapshot
+            .snapshotKey("todo")
+        if let raw = WidgetSnapshotStore.read(key) {
+            var snap = WidgetContentSnapshot
+                .decode(raw, kind: "todo")
+            if let i = snap.rows.firstIndex(
+                where: { $0.blockId == blockId
+                    && !$0.checked }) {
+                snap.rows[i].checked = true
+                let parts = snap.countLabel
+                    .split(separator: " ",
+                           maxSplits: 1)
+                if let head = parts.first,
+                   let n = Int(head), n > 0 {
+                    snap.countLabel = "\(n - 1)"
+                        + (parts.count > 1
+                            ? " \(parts[1])" : "")
+                }
+                WidgetSnapshotStore.write(
+                    key, snap.encoded)
+            }
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}

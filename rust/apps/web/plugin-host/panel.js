@@ -3484,6 +3484,106 @@
         `data-role="theme-detail"`,
         "padding:14px 16px");
     }
+    // 小组件声明详情段（widget v1，同 iOS）：
+    // 仅声明在位显，型清单（标题/源/版式）+
+    // 设为当前单选、当前生效明示、恢复默认清
+    // 键、停用不可选+回落提示；仅安装不生效，
+    // 声明不新增权限，内容只读宿主快照。Web
+    // 无系统小组件面，选择键与 iOS 同字面。
+    function widgetDetailHtml(m, installedId) {
+      const W = global.MomentWidget;
+      if (!W || !installedId) return "";
+      const decl = W.parseDeclaration(m.widget);
+      if (!decl) return "";
+      const options = W.optionsFromInstalled(plugins);
+      const selected = W.loadSelected();
+      const effId = W.effectiveId(selected, options);
+      const isCurrent = effId === installedId;
+      const isSelected = selected === installedId;
+      const rec = plugins[installedId];
+      const enabled = !rec || rec.enabled !== false;
+      const fallen = isSelected
+        && W.isFallenBack(selected, options);
+      const status = isCurrent
+        ? [lt("bridge.widget_current", "当前生效"),
+           "var(--color-success-fg)"]
+        : enabled
+          ? [lt("bridge.widget_not_current",
+                "未设为当前"),
+             "var(--text-secondary)"]
+          : [lt("bridge.widget_disabled", "已停用"),
+             "var(--color-warning-fg)"];
+      const currentName = (options.find(
+        (o) => o.id === effId) || {}).name
+        || lt("bridge.widget_default", "默认");
+      const warn = (text) =>
+        `<div style="font-size:12px;margin-top:10px;
+          color:var(--icon-warn)">
+          ${esc(text)}</div>`;
+      const kinds = decl.kinds.map((k) =>
+        `<div style="font-size:13px;margin-top:6px">
+          <strong>${esc(k.title)}</strong>
+          <span style="color:var(--text-secondary)">
+          ${esc(k.source)} · ${esc(k.layout)}
+          ${k.description
+            ? " · " + esc(k.description) : ""}
+          </span></div>`).join("");
+      return card(
+        `<div style="display:flex;align-items:center;
+            gap:10px">
+          <strong style="flex:1;font-size:16px">
+            ${esc(lt("bridge.widget_title",
+              "小组件"))}</strong>
+          <span style="font-size:12px;font-weight:700;
+            color:${status[1]};
+            background:color-mix(in srgb,
+              ${status[1]} 14%,transparent);
+            border-radius:999px;padding:2px 10px">
+            ${esc(status[0])}</span></div>`
+        + kinds
+        + (fallen
+          ? warn(lt("bridge.widget_fallback",
+              "所选小组件已停用或卸载，已回落默认"))
+          : !enabled
+            ? warn(lt("bridge.widget_enable_to_select",
+                "已停用，启用后可设为当前小组件"))
+            : "")
+        + (!isCurrent
+          ? note(lt("bridge.widget_current_is",
+              "当前生效小组件：{name}")
+              .replace("{name}", currentName))
+          : "")
+        + `<div style="display:flex;gap:12px;
+            margin-top:12px">
+          <button type="button"
+            data-widget-set="${esc(installedId)}"
+            ${isCurrent || !enabled ? "disabled" : ""}
+            aria-pressed="${isCurrent}"
+            style="flex:1;padding:12px;
+              background:var(--color-switch-on);
+              color:var(--color-white);border:0;
+              border-radius:999px;font-weight:700;
+              opacity:${isCurrent || !enabled
+                ? ".45" : "1"}">
+            ${isCurrent ? "✓ " : ""}${esc(lt(
+              "bridge.widget_set_current",
+              "设为当前小组件"))}</button>`
+        + (isSelected
+          ? `<button type="button"
+              data-widget-restore="${esc(installedId)}"
+              style="flex:1;padding:12px;
+                background:var(--card-bg);
+                color:inherit;
+                border:1px solid var(--border-color);
+                border-radius:999px;font-weight:700">
+              ${esc(lt(
+                "bridge.widget_restore_default",
+                "恢复默认"))}</button>`
+          : "")
+        + `</div>`,
+        `data-role="widget-detail"`,
+        "padding:14px 16px");
+    }
     // 横屏对比左列表（同 iOS）：已装样式
     // 插件+默认骨架末行，点行只换预览不
     // 写键；行图标裸图标语义配色、无正方
@@ -4149,6 +4249,7 @@
         + exportThemeDetailHtml(m, installedId)
         + iconPackDetailHtml(m, installedId)
         + blockStyleDetailHtml(m, installedId)
+        + widgetDetailHtml(m, installedId)
         + colHtml("right") + `</div></div></div>`;
     }
     // AI 详情段：独立授权逐 mode 勾选（默
@@ -5237,6 +5338,33 @@
             return;
           BS.saveSelected(null);
           log("plugin block-style select=default"
+            + " src=plugin-panel");
+          rerender();
+        });
+      // 小组件详情段接线：写前复验声明与启用
+      // 态（不信 DOM），恢复默认只清所选键；
+      // 键认 widget.js 单源。
+      colEl.querySelectorAll("[data-widget-set]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.widgetSet;
+          const W = global.MomentWidget;
+          if (!W) return;
+          const rec = plugins[id];
+          if (!rec || rec.enabled === false
+              || !W.parseDeclaration(
+                rec.manifest.widget)) return;
+          W.saveSelected(id);
+          log("plugin widget select=" + id
+            + " src=plugin-panel");
+          rerender();
+        });
+      colEl.querySelectorAll("[data-widget-restore]")
+        .forEach((el) => el.onclick = () => {
+          const id = el.dataset.widgetRestore;
+          const W = global.MomentWidget;
+          if (!W || W.loadSelected() !== id) return;
+          W.saveSelected(null);
+          log("plugin widget select=default"
             + " src=plugin-panel");
           rerender();
         });

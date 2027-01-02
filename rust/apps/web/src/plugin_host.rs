@@ -918,6 +918,7 @@ fn launch(
                       'plugin-export-theme.js',
                       'plugin-icon-pack.js',
                       'plugin-block-layout.js',
+                      'plugin-widget.js',
                       'plugin-panel.js',
                       'plugin-relay-client.js'];
                   const codes = await Promise.all(names.map(

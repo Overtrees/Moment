@@ -367,3 +367,225 @@ struct ThemeDetailSection: View {
             .foregroundStyle(T.warning)
     }
 }
+
+// ── 小组件声明详情宿主注入段（widget v1，
+// 同主题段）：仅已装且 widget 声明有效时
+// 呈现；型清单+设为当前单选写选择键、
+// 恢复默认清键，生效派生认
+// WidgetDeclSelection（停用不可选、已选
+// 停用回落空态并提示、重新启用自动恢复）；
+// 声明不新增权限，内容只读宿主快照。
+extension BridgePluginSectionView {
+    @ViewBuilder
+    func widgetDetailSectionView(
+        _ target: DetailTarget
+    ) -> some View {
+        if case .installed(let pid) = target {
+            WidgetDetailSection(pluginId: pid)
+        }
+    }
+}
+
+struct WidgetDetailSection: View {
+    let pluginId: String
+    @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var pluginStore =
+        BridgePluginStore.shared
+    @ObservedObject private var widgetStore =
+        WidgetDeclStore.shared
+    @ObservedObject private var fontHub = FontHub.shared
+
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var item: BridgePluginInstalled? {
+        pluginStore.installed.first {
+            $0.id == pluginId
+        }
+    }
+    private var decl: BridgePluginWidgetDecl? {
+        guard let item else { return nil }
+        return BridgePluginWidgetSchema
+            .parseDeclaration(
+                raw: item.package.manifest.widgetRaw)
+    }
+    private var options: [WidgetDeclOption] {
+        WidgetDeclStore.options(
+            installed: pluginStore.installed)
+    }
+    private var effectiveId: String? {
+        WidgetDeclSelection.effectiveOption(
+            selected: widgetStore.selectedId,
+            options: options)?.id
+    }
+    private var isCurrent: Bool {
+        effectiveId == pluginId
+    }
+    private var isSelected: Bool {
+        widgetStore.selectedId == pluginId
+    }
+    private var enabled: Bool {
+        item?.enabled ?? false
+    }
+    private var fallenBack: Bool {
+        isSelected && WidgetDeclSelection
+            .isFallenBack(
+                selected: widgetStore.selectedId,
+                options: options)
+    }
+    private var statusText: String {
+        if isCurrent {
+            return Lang.t("bridge.widget_current")
+        }
+        return Lang.t(enabled
+            ? "bridge.widget_not_current"
+            : "bridge.widget_disabled")
+    }
+    private var statusColor: Color {
+        if isCurrent { return T.success }
+        return enabled ? T.textSecondary : T.warning
+    }
+    private var currentName: String {
+        options.first { $0.id == effectiveId }?.name
+            ?? Lang.t("bridge.widget_default")
+    }
+
+    var body: some View {
+        if let decl {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 10) {
+                    Image(systemName: "square.grid.2x2")
+                        .iconToken(.row,
+                                   color: T.iconCreate)
+                    Text(Lang.t("bridge.widget_title"))
+                        .font(FontFactory.font(
+                            size: f16, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    Spacer()
+                    BridgeCapsule(text: statusText,
+                                  color: statusColor)
+                }
+                ForEach(decl.kinds, id: \.id) { kind in
+                    HStack(spacing: 8) {
+                        if !kind.icon.isEmpty {
+                            Image(systemName: kind.icon)
+                                .foregroundStyle(
+                                    T.iconCreate)
+                        }
+                        Text(kind.title)
+                            .font(FontFactory.font(
+                                size: f14,
+                                weight: .bold))
+                            .foregroundStyle(T.textMain)
+                        Text(kind.source + " · "
+                            + kind.layout
+                            + (kind.description.isEmpty
+                                ? ""
+                                : " · "
+                                    + kind.description))
+                            .font(FontFactory.font(
+                                size: f12,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+                if fallenBack {
+                    hint("bridge.widget_fallback")
+                } else if !enabled {
+                    hint("bridge.widget_enable_to_select")
+                }
+                if !isCurrent {
+                    Text(Lang.tf(
+                        "bridge.widget_current_is",
+                        ["name": currentName]))
+                        .font(FontFactory.font(
+                            size: f12,
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                }
+                HStack(spacing: 12) {
+                    Button {
+                        widgetStore.select(
+                            pluginId,
+                            installed:
+                                pluginStore.installed)
+                    } label: {
+                        HStack(spacing: 6) {
+                            if isCurrent {
+                                Image(systemName:
+                                    Icons.checkmark)
+                            }
+                            Text(Lang.t(
+                                "bridge.widget_set_current"))
+                        }
+                        .font(FontFactory.font(
+                            size: f14, weight: .bold))
+                        .foregroundStyle(isCurrent || !enabled
+                            ? T.glassLabelAccent
+                            : T.onAccent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(isCurrent || !enabled
+                            ? T.fillAccent18
+                            : T.switchOn,
+                                    in: Capsule())
+                    }
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
+                    .disabled(isCurrent || !enabled)
+                    .accessibilityIdentifier(
+                        "moment.widget.set-current")
+                    if isSelected {
+                        Button {
+                            widgetStore.select(
+                                nil,
+                                installed:
+                                    pluginStore.installed)
+                        } label: {
+                            Text(Lang.t(
+                                "bridge.widget_restore_default"))
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(
+                                    T.textMain)
+                                .frame(
+                                    maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(
+                                    T.cardBg,
+                                    in: Capsule())
+                                .overlay(Capsule()
+                                    .stroke(T.borderSoft,
+                                            lineWidth: 1))
+                        }
+                        .buttonStyle(PluginPressStyle(
+                            radius: Radius.pill))
+                        .accessibilityIdentifier(
+                            "moment.widget.restore-default")
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .glassCard(radius: Radius.panel)
+        }
+    }
+
+    private func hint(_ key: String) -> some View {
+        Text(Lang.t(key))
+            .font(FontFactory.font(
+                size: f12, weight: .regular))
+            .foregroundStyle(T.warning)
+    }
+}

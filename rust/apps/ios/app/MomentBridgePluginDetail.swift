@@ -216,6 +216,7 @@ extension BridgePluginSectionView {
                     exportThemeDetailSectionView(target)
                     iconPackDetailSectionView(target)
                     blockStyleDetailSectionView(target)
+                    widgetDetailSectionView(target)
                     detailActions(target, data, part: .scroll)
                 }
                 .safeAreaInset(edge: .bottom) {

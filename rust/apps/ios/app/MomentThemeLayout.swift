@@ -357,3 +357,270 @@ enum ThemePalette {
         }
     }
 }
+
+// ── 小组件声明（widget v1，2027-01-02
+// 用户裁定开放骨架）：manifest 纯数据声明
+// 小组件型/内容源/版式/字段，宿主通用解释；
+// 插件代码不进 appex，内容只读宿主数据源
+// 快照（recent/pinned/todo/weather）。iOS
+// 小组件型须编译期登记，插件型不能动态进
+// 图库——宿主预注册通用槽位型进图库，当前
+// 生效插件声明填充（MomentHomeWidgets 槽
+// 位渲染、声明快照经 App Group 发布 appex
+// 只读）。宽容降级永不拒包：未知源/版式丢
+// 该型、非法字段逐个丢弃、全型皆坏声明
+// 无效。生效认样式单源机制：仅安装不生效、
+// 设为当前才生效、跨插件共享明示当前名；
+// 声明不新增权限。与 Web widget.js 同口径。
+struct BridgePluginWidgetKind: Equatable {
+    let id: String
+    let title: String
+    let description: String
+    let icon: String
+    let source: String
+    let layout: String
+    let fields: [String]
+    let sizes: [String]
+}
+
+struct BridgePluginWidgetDecl: Equatable {
+    let kinds: [BridgePluginWidgetKind]
+}
+
+enum BridgePluginWidgetSchema {
+    static let sources = ["recent", "pinned",
+        "todo", "weather"]
+    static let layouts = ["list", "hero",
+        "compact"]
+    static let sizes = ["small", "medium",
+        "large", "accessory"]
+    /// 字段合法组合按 source（子集序认声明
+    /// 序）：笔记源认标题/摘要/细节/计数，
+    /// 待办无摘要，天气认城市标题/温度/
+    /// 状况/高低温/逐时/细节。
+    static func fields(for source: String)
+        -> [String] {
+        switch source {
+        case "recent", "pinned":
+            return ["title", "excerpt",
+                    "detail", "count"]
+        case "todo":
+            return ["title", "detail", "count"]
+        case "weather":
+            return ["title", "temp", "condition",
+                    "high", "low", "hourly",
+                    "detail"]
+        default: return []
+        }
+    }
+    static func defaultFields(for source: String)
+        -> [String] {
+        source == "todo"
+            ? ["title", "count"]
+            : source == "weather"
+                ? ["title", "temp", "condition",
+                   "high", "low", "hourly"]
+                : fields(for: source)
+    }
+    private static func cleanText(
+        _ raw: Any?, max: Int
+    ) -> String? {
+        guard let s = (raw as? String)?
+                .trimmingCharacters(
+                    in: .whitespacesAndNewlines),
+              !s.isEmpty, s.count <= max,
+              s.unicodeScalars.allSatisfy({
+                  $0.value >= 0x20
+                      && $0.value != 0x7f
+              })
+        else { return nil }
+        return s
+    }
+    /// 单型宽容降级（与 Web resolveKind 同式）。
+    static func resolveKind(
+        _ raw: Any?
+    ) -> BridgePluginWidgetKind? {
+        guard let d = raw as? [String: Any],
+              let id = d["id"] as? String,
+              id.count <= 32,
+              let first = id.first,
+              first.isLowercase || first.isNumber,
+              id.allSatisfy({
+                  $0.isLowercase || $0.isNumber
+                      || $0 == "-" || $0 == "_"
+              }),
+              let title = cleanText(
+                  d["title"], max: 40),
+              let source = d["source"] as? String,
+              sources.contains(source)
+        else { return nil }
+        let layout = d["layout"] as? String
+            ?? "list"
+        guard layouts.contains(layout)
+        else { return nil }
+        let iconRaw = d["icon"] as? String ?? ""
+        let icon = !iconRaw.isEmpty
+            && iconRaw.count <= 60
+            && iconRaw.allSatisfy({
+                $0.isLowercase || $0.isNumber
+                    || $0 == "."
+            }) ? iconRaw : ""
+        let allowed = fields(for: source)
+        var fields: [String] = []
+        for item in (d["fields"] as? [Any]) ?? [] {
+            if let f = item as? String,
+               allowed.contains(f),
+               !fields.contains(f) {
+                fields.append(f)
+            }
+        }
+        if fields.isEmpty {
+            fields = defaultFields(for: source)
+        }
+        var sizes: [String] = []
+        for item in (d["sizes"] as? [Any]) ?? [] {
+            if let z = item as? String,
+               Self.sizes.contains(z),
+               !sizes.contains(z) {
+                sizes.append(z)
+            }
+        }
+        if sizes.isEmpty { sizes = Self.sizes }
+        return BridgePluginWidgetKind(
+            id: id, title: title,
+            description: cleanText(
+                d["description"], max: 120) ?? "",
+            icon: icon, source: source,
+            layout: layout, fields: fields,
+            sizes: sizes)
+    }
+    /// 声明有效性：对象+version 1+kinds
+    /// 1...4 且至少一型降级后在位、型 id
+    /// 去重（重 id 后者丢）；余恒 nil。
+    static func parseDeclaration(
+        raw: Any?
+    ) -> BridgePluginWidgetDecl? {
+        guard let d = raw as? [String: Any],
+              (d["version"] as? NSNumber)?
+                .intValue == 1,
+              let list = d["kinds"] as? [Any],
+              !list.isEmpty, list.count <= 4
+        else { return nil }
+        var kinds: [BridgePluginWidgetKind] = []
+        for item in list {
+            if let k = resolveKind(item),
+               !kinds.contains(where: {
+                   $0.id == k.id }) {
+                kinds.append(k)
+            }
+        }
+        return kinds.isEmpty
+            ? nil : BridgePluginWidgetDecl(
+                kinds: kinds)
+    }
+}
+
+/// 已装小组件插件选项（详情段/生效派生共用）。
+struct WidgetDeclOption: Equatable,
+    Identifiable {
+    let id: String
+    let name: String
+    let enabled: Bool
+    let decl: BridgePluginWidgetDecl
+}
+
+enum WidgetDeclSelection {
+    /// 持久化键单源（双端同字面，Web
+    /// widget.js SELECTION_KEY 同值）。
+    static let key =
+        "moment.widget.selectedPluginId.v1"
+    static func effectiveOption(
+        selected: String?,
+        options: [WidgetDeclOption]
+    ) -> WidgetDeclOption? {
+        guard let selected, !selected.isEmpty,
+              let hit = options.first(
+                  where: { $0.id == selected }),
+              hit.enabled
+        else { return nil }
+        return hit
+    }
+    static func isFallenBack(
+        selected: String?,
+        options: [WidgetDeclOption]
+    ) -> Bool {
+        guard let selected, !selected.isEmpty
+        else { return false }
+        return effectiveOption(
+            selected: selected,
+            options: options) == nil
+    }
+}
+
+/// 小组件选择存储单源：选择键认
+/// WidgetDeclSelection.key；生效声明经
+/// WidgetDeclChannel 发布 App Group 声明
+/// 快照（appex 只读填充通用槽位），无生效
+/// 声明发布空快照、槽位显空态指路扩展页。
+final class WidgetDeclStore: ObservableObject {
+    static let shared = WidgetDeclStore()
+    @Published private(set) var selectedId: String?
+    @Published private(set) var effective:
+        WidgetDeclOption?
+
+    private init() {
+        let raw = UserDefaults.standard
+            .string(forKey: WidgetDeclSelection.key)
+        selectedId = (raw?.isEmpty == false)
+            ? raw : nil
+    }
+
+    func select(_ id: String?,
+                installed: [BridgePluginInstalled],
+                src: String = "widget-detail") {
+        selectedId = id
+        if let id {
+            UserDefaults.standard.set(
+                id, forKey: WidgetDeclSelection.key)
+        } else {
+            UserDefaults.standard.removeObject(
+                forKey: WidgetDeclSelection.key)
+        }
+        refresh(installed: installed)
+        DiagLog.shared.log(.trace,
+            "SET widget select="
+            + (id ?? "default")
+            + " src=\(src)")
+    }
+
+    static func options(
+        installed: [BridgePluginInstalled]
+    ) -> [WidgetDeclOption] {
+        installed.compactMap { item in
+            guard let decl = BridgePluginWidgetSchema
+                .parseDeclaration(
+                    raw: item.package.manifest
+                        .widgetRaw)
+            else { return nil }
+            return WidgetDeclOption(
+                id: item.id,
+                name: item.package.manifest.name,
+                enabled: item.enabled, decl: decl)
+        }
+    }
+
+    /// 重派生生效声明并发布快照（仅安装不
+    /// 生效、停用/卸载回落空态；发布认
+    /// WidgetDeclChannel 写后读回对账）。
+    func refresh(
+        installed: [BridgePluginInstalled]
+    ) {
+        let hit = WidgetDeclSelection
+            .effectiveOption(
+                selected: selectedId,
+                options: Self.options(
+                    installed: installed))
+        if hit != effective { effective = hit }
+        WidgetDeclChannel.publish(hit)
+    }
+}

@@ -3,7 +3,7 @@
   "category": "create",
   "page": 1,
   "pageSize": 16,
-  "total": 31,
+  "total": 32,
   "plugins": [
     {
       "apiVersion": "1.0",
@@ -336,20 +336,33 @@
     {
       "id": "app.moment.official.pinned-review",
       "name": "置顶笔记",
-      "version": "1.1.1",
-      "apiVersion": "1.0",
+      "version": "1.2.0",
+      "apiVersion": "1.4",
       "author": "Moment 官方",
       "description": "列出置顶的笔记，以及置顶后超过 90 天没更新的。只查看，不修改。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "publicKey": "GLsQfFmpeo/VOW8WNFixYVyFaCWLYRmg8tnBt1dVp4k=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/pinned-review.mplugin",
-      "sha256": "d77d3f2b502c31873d4eff3f35352774b2a62e51ef0a1bf2ad77e59b47bec75d",
+      "sha256": "ce8707c281acc2809b62ef5284ba2a6f805b79e3476638c86eeaa3f9ae271b51",
       "icon": {
         "symbol": "pin",
         "tint": "create"
       },
+      "preview": {
+        "version": 1,
+        "source": "pinned",
+        "layout": "list",
+        "fields": [
+          "title",
+          "excerpt",
+          "detail",
+          "count"
+        ],
+        "empty": "bridge.widget_pinned_empty"
+      },
+      "minHost": "1.4",
       "nameI18n": {
         "zh-CN": "置顶笔记",
         "zh-TW": "置頂筆記複核",

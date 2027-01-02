@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T14:09:12+00:00",
+  "updatedAt": "2027-01-02T14:10:30+00:00",
   "pageSize": 16,
-  "total": 62,
+  "total": 63,
   "counts": {
-    "all": 62,
+    "all": 63,
     "ops": 14,
     "diag": 6,
-    "create": 31,
+    "create": 32,
     "connector": 11
   },
   "pages": {
@@ -245,7 +245,7 @@
     {
       "id": "app.moment.official.pinned-review",
       "name": "置顶笔记",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "tint": "create",
       "page": 3
     },
@@ -442,6 +442,13 @@
       "id": "app.moment.official.block-style-calm",
       "name": "块样式·素净",
       "version": "1.0.1",
+      "tint": "create",
+      "page": 4
+    },
+    {
+      "id": "app.moment.official.widget-daily",
+      "name": "今日小组件",
+      "version": "1.0.0",
       "tint": "create",
       "page": 4
     },

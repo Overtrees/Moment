@@ -32,7 +32,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 // net 声明校验/规范段认契约单源（NET.md
 // §2），作者工具不另抄判定防三端漂移；
-// 签名段序 ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/prev/att/p3/icon/net2。
+// 签名段序 ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/prev/wid/att/p3/icon/net2。
 import { validateNetDeclaration,
   canonicalNetSegment }
   from "../contract/net-contract.mjs";
@@ -70,7 +70,7 @@ function parse(source) {
 // 规范形；三端同式同回码。schema 哈希 =
 // sha256(规范形 UTF-8) 小写 hex，载荷 cfg 段
 // 在 share 后、att/p3/icon/net2 前（段序
-// ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/prev/att/p3/icon/net2）；
+// ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/prev/wid/att/p3/icon/net2）；
 // 缺省载荷逐字节不变。
 // 可选 min/max/placeholder（2026-12-28 天气
 // 根治，与 iOS/Web 同形）：min/max 仅
@@ -1105,6 +1105,72 @@ function validatePreview(manifest) {
       && typeof raw.retry !== "boolean") bad();
   return raw;
 }
+// ── widget 小组件声明（2027-01-02 开放骨架）──
+// 型/内容源/版式/字段纯数据声明，宿主通用
+// 解释、插件不进 appex 执行；作者工具严校验
+// （宿主宽容降级不适用此处），wid 段规范 JSON
+// 全量哈希绑定，段序 live/prev 后 att 前。
+// 字段合法组合按 source 与双端宿主同表。
+const WIDGET_FIELDS = {
+  recent: ["title", "excerpt", "detail", "count"],
+  pinned: ["title", "excerpt", "detail", "count"],
+  todo: ["title", "detail", "count"],
+  weather: ["title", "temp", "condition",
+    "high", "low", "hourly", "detail"] };
+function validateWidget(manifest) {
+  const bad = () => { throw new Error(
+    "plugin widget declaration invalid"); };
+  const raw = (manifest || {}).widget;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw, ["version", "kinds"])
+      || raw.version !== 1
+      || !Array.isArray(raw.kinds)
+      || !raw.kinds.length || raw.kinds.length > 4)
+    bad();
+  const seen = new Set();
+  for (const k of raw.kinds) {
+    if (!layoutObject(k)
+        || !layoutKeysOnly(k,
+          ["id", "title", "description", "icon",
+            "source", "layout", "fields", "sizes"]))
+      bad();
+    if (typeof k.id !== "string"
+        || !/^[a-z0-9][a-z0-9_-]{0,31}$/.test(k.id)
+        || seen.has(k.id)) bad();
+    seen.add(k.id);
+    const text = (v, max) => typeof v === "string"
+      && v.trim() && [...v.trim()].length <= max
+      && !/[\u0000-\u001f\u007f]/.test(v);
+    if (!text(k.title, 40)) bad();
+    if (k.description !== undefined
+        && !text(k.description, 120)) bad();
+    if (k.icon !== undefined
+        && (typeof k.icon !== "string"
+          || !/^[a-z0-9.]{1,60}$/.test(k.icon)))
+      bad();
+    if (!Object.hasOwn(WIDGET_FIELDS, k.source))
+      bad();
+    if (k.layout !== undefined
+        && !["list", "hero", "compact"]
+          .includes(k.layout)) bad();
+    if (k.fields !== undefined) {
+      if (!Array.isArray(k.fields) || !k.fields.length
+          || new Set(k.fields).size !== k.fields.length
+          || k.fields.some((f) =>
+            !WIDGET_FIELDS[k.source].includes(f)))
+        bad();
+    }
+    if (k.sizes !== undefined) {
+      if (!Array.isArray(k.sizes) || !k.sizes.length
+          || new Set(k.sizes).size !== k.sizes.length
+          || k.sizes.some((z) =>
+            !["small", "medium", "large", "accessory"]
+              .includes(z))) bad();
+    }
+  }
+  return raw;
+}
 // payload = 全载荷（含 cfgL，signature 认
 // 此，唯一签名路）。layout 严格校验，坏声明
 // 不产签名。
@@ -1120,6 +1186,7 @@ function payload(manifest, body) {
   const blockLayout = validateBlockLayout(manifest);
   const liveOps = validateLiveOps(manifest);
   const preview = validatePreview(manifest);
+  const widget = validateWidget(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -1190,6 +1257,11 @@ function payload(manifest, body) {
     + (preview
       ? "\nprev:" + createHash("sha256")
           .update(layoutCanonical(preview), "utf8")
+          .digest("hex")
+      : "")
+    + (widget
+      ? "\nwid:" + createHash("sha256")
+          .update(layoutCanonical(widget), "utf8")
           .digest("hex")
       : "")
     + (manifest.attachments === true
@@ -1264,7 +1336,7 @@ export { parse, payload,
   validateNoteCardLayout,
   validateExportTheme,
   validateIconPack, ICON_PACK_SLOTS,
-  validateBlockLayout,
+  validateBlockLayout, validateWidget,
   validatePreview, PREVIEW_SOURCES,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
@@ -1371,6 +1443,7 @@ if (!isMain) {
     validateExportTheme(manifest);
     validateIconPack(manifest);
     validateBlockLayout(manifest);
+    validateWidget(manifest);
     validatePreview(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {

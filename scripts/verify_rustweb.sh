@@ -5901,6 +5901,86 @@ if fail:
     print("§150 FAIL: " + "; ".join(fail)); sys.exit(1)
 print("✓ §150 本代优先匹配+退役移出激活关键路径+预缓存可中止+横幅三态/SW原标签探针入册")
 PYEOF150
+echo "§184 widget小组件声明骨架（2027-01-02开放：wid签名段live/prev后att前四面同式、宿主API1.4双端、通用槽位型预注册两槽进图库小中大+锁屏、声明快照App Group下发appex只读不执行插件代码、设为当前选择键双端同字面+set_current widget族、作者工具严校验与宿主宽容降级分工）"
+python3 - "$ROOT" <<'PYEOF184'
+import os, sys
+root = sys.argv[1]
+def read(rel):
+    with open(os.path.join(root, rel), encoding="utf-8") as f:
+        return f.read()
+fail = []
+ios_plugin = read("rust/apps/ios/app/MomentBridgePlugin.swift")
+ios_theme = read("rust/apps/ios/app/MomentThemeLayout.swift")
+ios_live = read("rust/apps/ios/app/MomentLiveStyle.swift")
+ios_home = read("rust/apps/ios/app/MomentHomeWidgets.swift")
+ios_widget = read("rust/apps/ios/app/MomentLiveOpsWidget.swift")
+ios_tools = read("rust/apps/ios/app/MomentBridgePluginTools.swift")
+web_host = read("rust/apps/web/plugin-host/host.js")
+web_widget = read("rust/apps/web/plugin-host/widget.js")
+web_panel = read("rust/apps/web/plugin-host/panel.js")
+sign_tool = read("bridge/plugins/sign-plugin.mjs")
+conf = read("bridge/contract/conformance.mjs")
+# wid 段四面在位且段序 prev<wid<att（回潮/去段即红）
+for name, src in [("iOS", ios_plugin), ("Web", web_host),
+                  ("作者工具", sign_tool), ("conformance", conf)]:
+    if "wid:" not in src:
+        fail.append(f"{name} wid签名段缺失")
+    else:
+        seg = src[src.index("prev:"):]
+        if not (seg.index("wid:") < seg.index("att:")):
+            fail.append(f"{name} wid段序不在prev后att前")
+# 宿主 API 1.4 双端同值
+if 'hostApiVersion = "1.4"' not in ios_plugin:
+    fail.append("iOS hostApiVersion 未升1.4")
+if 'apiVersion: "1.4"' not in web_host or 'HOST_VERSION = "1.4"' not in web_host:
+    fail.append("Web apiVersion/HOST_VERSION 未升1.4")
+# 通用槽位型预注册两槽+全档+空态指路
+for token in ["MomentWidgetSlot1", "MomentWidgetSlot2",
+              "MomentWidgetSlot1()", "MomentWidgetSlot2()",
+              "widget-decl.v1"]:
+    if token not in ios_widget:
+        fail.append(f"appex 槽位登记缺 {token}")
+for fam in [".systemSmall", ".systemMedium", ".systemLarge",
+            ".accessoryCircular", ".accessoryRectangular",
+            ".accessoryInline"]:
+    if fam not in ios_widget:
+        fail.append(f"槽位档位缺 {fam}")
+# 声明快照发布单点（主App写、appex只读）
+if "WidgetDeclChannel" not in ios_live or "widget-decl.v1" not in ios_live:
+    fail.append("声明快照发布通道缺失")
+# 选择键双端同字面+set_current widget族
+key = "moment.widget.selectedPluginId.v1"
+if key not in ios_theme or key not in web_widget:
+    fail.append("widget选择键双端字面不一致")
+if '"widget"' not in ios_tools or '"MomentWidget"' not in web_host:
+    fail.append("set_current widget族未接")
+# 详情段双端在位
+if "widgetDetailHtml" not in web_panel:
+    fail.append("Web widget详情段缺失")
+# 字段合法组合表双端同源词（非法字段降级分工认conformance行为锁）
+for src_name, src in [("iOS", ios_theme), ("Web", web_widget)]:
+    for token in ['"recent"', '"pinned"', '"todo"', '"weather"',
+                  '"hero"', '"compact"']:
+        if token not in src:
+            fail.append(f"{src_name} widget值域缺 {token}")
+for token in ["recent:", "pinned:", "todo:", "weather:",
+              '"hero"', '"compact"']:
+    if token not in sign_tool:
+        fail.append(f"作者工具 widget值域缺 {token}")
+# 负对照：去wid段/段序倒置样本必须被判红
+mut = ios_plugin.replace("wid:", "widX:", 1)
+if "wid:" in mut[mut.index("prev:"):mut.index("att:")]:
+    fail.append("负对照去wid段未红")
+mut2 = web_host.replace("wid:", "att:", 1)
+seg2 = mut2[mut2.index("prev:"):]
+if "wid:" in seg2 and seg2.index("wid:") < seg2.index("att:"):
+    fail.append("负对照段序样本未红")
+if fail:
+    print("§184 FAIL: " + "; ".join(fail)); sys.exit(1)
+print("✓ §184 widget声明wid段四面同式段序+API1.4双端+双槽预注册全档+声明快照通道+选择键同字面+set_current族+负对照")
+PYEOF184
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 # --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
 # 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web

@@ -3334,6 +3334,84 @@
       }
     },
     {
+      "id": "app.moment.official.widget-daily",
+      "name": "今日小组件",
+      "version": "1.0.0",
+      "apiVersion": "1.4",
+      "author": "Moment 官方",
+      "description": "今日天气与待办小组件，设为当前后显示在桌面通用槽位。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "mGYgj3qOS/rc9vIHA8OXCzAEYfdjntIi79s8+3EGWW8=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/widget-daily.mplugin",
+      "sha256": "76e79b9f283c387c01edc49ba1b989baaf48c7d320d71fe4c756cf8633e502f5",
+      "icon": {
+        "symbol": "square.grid.2x2",
+        "tint": "create"
+      },
+      "widget": {
+        "version": 1,
+        "kinds": [
+          {
+            "id": "daily-weather",
+            "title": "今日天气",
+            "description": "温度与逐时预报",
+            "icon": "cloud.sun.fill",
+            "source": "weather",
+            "layout": "hero",
+            "fields": [
+              "title",
+              "temp",
+              "condition",
+              "high",
+              "low",
+              "hourly"
+            ],
+            "sizes": [
+              "small",
+              "medium",
+              "large",
+              "accessory"
+            ]
+          },
+          {
+            "id": "daily-todo",
+            "title": "今日待办",
+            "description": "未完成待办一览",
+            "icon": "checklist",
+            "source": "todo",
+            "layout": "list",
+            "fields": [
+              "title",
+              "count"
+            ],
+            "sizes": [
+              "small",
+              "medium",
+              "large",
+              "accessory"
+            ]
+          }
+        ]
+      },
+      "minHost": "1.4",
+      "nameI18n": {
+        "zh-CN": "今日小组件",
+        "zh-TW": "今日小工具",
+        "en-US": "Daily widget",
+        "ja-JP": "今日のウィジェット",
+        "ko-KR": "오늘 위젯"
+      },
+      "descriptionI18n": {
+        "zh-CN": "今日天气与待办小组件，设为当前后显示在桌面通用槽位。",
+        "zh-TW": "今日天氣與待辦小工具，設為目前後顯示在桌面通用槽位。",
+        "en-US": "Today's weather and to-dos widget; set it as current to show in the home-screen slot.",
+        "ja-JP": "今日の天気とタスクのウィジェット。現在に設定するとホーム画面のスロットに表示されます。",
+        "ko-KR": "오늘 날씨와 할 일 위젯. 현재로 설정하면 홈 화면 슬롯에 표시됩니다."
+      }
+    },
+    {
       "id": "app.moment.official.theme-mono",
       "name": "主题·黑白",
       "version": "1.0.0",
@@ -3407,6 +3485,6 @@
       }
     }
   ],
-  "updatedAt": "2027-01-02T14:09:12+00:00",
+  "updatedAt": "2027-01-02T14:10:30+00:00",
   "version": 1
 }

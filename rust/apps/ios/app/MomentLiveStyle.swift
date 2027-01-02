@@ -759,3 +759,66 @@ enum WidgetContentChannel {
             + " src=widget-content")
     }
 }
+
+// ── 小组件声明通道（widget v1，
+// 2027-01-02 开放骨架）：当前生效插件的
+// 降级后声明经 App Group 快照发布 appex
+// （只读填充通用槽位型，插件代码不进
+// appex）；无生效声明发布空对象，槽位显
+// 空态指路扩展页。内容认既有四型内容
+// 快照，声明快照只带型/源/版式/字段。
+enum WidgetDeclChannel {
+    static let snapshotKey = "widget-decl.v1"
+    private static var lastEncoded: String?
+
+    static func encoded(
+        _ option: WidgetDeclOption?
+    ) -> String {
+        guard let option else { return "{}" }
+        let kinds: [[String: Any]] =
+            option.decl.kinds.map { k in
+                ["id": k.id, "title": k.title,
+                 "description": k.description,
+                 "icon": k.icon,
+                 "source": k.source,
+                 "layout": k.layout,
+                 "fields": k.fields,
+                 "sizes": k.sizes]
+            }
+        let obj: [String: Any] = [
+            "pluginId": option.id,
+            "pluginName": option.name,
+            "kinds": kinds]
+        let data = (try? JSONSerialization.data(
+            withJSONObject: obj,
+            options: [.sortedKeys])) ?? Data()
+        return String(data: data, encoding: .utf8)
+            ?? "{}"
+    }
+
+    /// 发布单点：内容不变不重写不重载；写后
+    /// 读回对账才记账，写失败不记账、下拍
+    /// 重试不静默陈旧（同内容通道口径）。
+    static func publish(
+        _ option: WidgetDeclOption?
+    ) {
+        let raw = encoded(option)
+        guard raw != lastEncoded else { return }
+        writeWidgetSnapshot(
+            key: snapshotKey, value: raw)
+        guard WidgetSnapshotStore.read(snapshotKey)
+            == raw else {
+            DiagLog.shared.log(.warn,
+                "OPS widget decl publish writeback"
+                + " mismatch src=widget-decl")
+            return
+        }
+        lastEncoded = raw
+        WidgetCenter.shared.reloadAllTimelines()
+        DiagLog.shared.log(.info,
+            "OPS widget decl publish plugin="
+            + (option?.id ?? "none")
+            + " kinds=\(option?.decl.kinds.count ?? 0)"
+            + " src=widget-decl")
+    }
+}

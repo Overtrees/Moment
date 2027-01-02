@@ -73,6 +73,8 @@ struct BridgePluginManifest: Identifiable {
     var liveOpsHash: String? = nil // 原始 liveOps 规范 JSON 哈希（live 段）
     var preview: BridgePluginPreviewDecl? = nil // 预览声明降级结果，nil 不显预览
     var previewHash: String? = nil // 原始 preview 规范 JSON 哈希（prev 段）
+    var widgetRaw: Any? = nil // 小组件声明原文（widget v1，宽容降级）
+    var widgetHash: String? = nil // 原始 widget 规范 JSON 哈希（wid 段）
     var notify: Bool = false // 通知声明（moment.notify，ntf 段绑定；配对 notify scope 独立勾选才可发）
     /// 三期声明（命令位/触发/AI）：规范形哈希进 p3 段；三面启用段
     /// 已落，features 各认声明∩授权/模块（PHASE3.md）。
@@ -117,10 +119,14 @@ enum BridgePluginPackageParser {
     /// 1.2（2027-01-02）：preview 预览声明
     /// 通用解释器（prev 签名段），天气插件
     /// 1.3.0 minHost 认此版。
+    /// 1.4（2027-01-02）：widget 小组件声明
+    /// 通用解释器（wid 签名段），通用槽位型
+    /// 预注册进图库、声明填充，带声明件
+    /// minHost 认此版。
     /// 插件 apiVersion/minHost 门认此版；旧宿主
     /// 1.0 装新插件靠插件 capability 探针降级
     /// （声明只用旧值域、签名载荷旧式不变）。
-    static let hostApiVersion = "1.3"
+    static let hostApiVersion = "1.4"
     /// 脚本体积上限（内存面硬上限之一）。
     static let maxSourceBytes = 256 * 1024
     /// 插件文件后缀单源（2026-12-26 用户裁定 .mplugin）：导入/链接直装/
@@ -210,6 +216,7 @@ enum BridgePluginPackageParser {
         let liveOpsHash = CardLayoutSchema.layoutHash(raw: dict["liveOps"])
         let previewDecl = BridgePluginPreviewSchema.parse(dict["preview"])
         let previewHash = BridgePluginPreviewSchema.previewHash(raw: dict["preview"])
+        let widgetHash = CardLayoutSchema.layoutHash(raw: dict["widget"])
         // net 声明解析（nil = 不合规，整包拒判定在 config 值域之后按序执行）。
         let netEntries = BridgePluginNet.parse(dict["net"], network: network)
         // 三期声明解析（nil = 不合规，整包拒判定在 config/net 值域之后按序执行）。
@@ -236,6 +243,7 @@ enum BridgePluginPackageParser {
             liveOps: liveOpsDecl ?? BridgePluginLiveOpsDecl(),
             liveOpsHash: liveOpsHash,
             preview: previewDecl, previewHash: previewHash,
+            widgetRaw: dict["widget"], widgetHash: widgetHash,
             notify: (notifyRaw as? Bool) ?? false,
             phase3: phase3Decl ?? BridgePluginPhase3(commands: [], triggers: [], ai: nil),
             author: str("author"),
@@ -422,6 +430,7 @@ enum BridgePluginPackageParser {
             + (m.blockLayoutHash.map { "\nblockL:" + $0 } ?? "")
             + (m.liveOpsHash.map { "\nlive:" + $0 } ?? "")
             + (m.previewHash.map { "\nprev:" + $0 } ?? "")
+            + (m.widgetHash.map { "\nwid:" + $0 } ?? "")
             + (m.attachments ? "\natt:1" : "")
             + (m.notify ? "\nntf:1" : "")
             + (m.phase3.isEmpty ? "" : "\np3:" + m.phase3.schemaHash)
@@ -638,6 +647,11 @@ final class BridgePluginStore: ObservableObject {
         // 启停同经 reload 单点，停用/卸载回落
         // 默认、重新启用恢复所选）。
         IconPackStore.shared.refresh(
+            installed: installed)
+        // 小组件声明生效快照随已装集重派生
+        // 并发布 App Group（装/卸/启停同经
+        // reload 单点，停用/卸载回落空态）。
+        WidgetDeclStore.shared.refresh(
             installed: installed)
     }
 

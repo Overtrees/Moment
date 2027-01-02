@@ -3,7 +3,7 @@
   "category": "create",
   "page": 2,
   "pageSize": 16,
-  "total": 31,
+  "total": 32,
   "plugins": [
     {
       "id": "app.moment.official.card-style-wide",
@@ -1129,6 +1129,84 @@
         "en-US": "Calm block style: neutral callouts, diamond todo markers, plain quotes, tinted code surface, roomy tables. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "素朴なブロックスタイル：中立なコールアウト、菱形タスクマーカー、装飾なしの引用、淡いコード面、ゆったりした表。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
         "ko-KR": "차분한 블록 스타일: 중립 콜아웃, 다이아몬드 할 일 마커, 장식 없는 인용, 옅은 코드 배경, 넉넉한 표. 플러그인 상세에서 현재 스타일로 설정하고, 사용 중지하면 기본값으로 돌아갑니다."
+      }
+    },
+    {
+      "id": "app.moment.official.widget-daily",
+      "name": "今日小组件",
+      "version": "1.0.0",
+      "apiVersion": "1.4",
+      "author": "Moment 官方",
+      "description": "今日天气与待办小组件，设为当前后显示在桌面通用槽位。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "mGYgj3qOS/rc9vIHA8OXCzAEYfdjntIi79s8+3EGWW8=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/widget-daily.mplugin",
+      "sha256": "76e79b9f283c387c01edc49ba1b989baaf48c7d320d71fe4c756cf8633e502f5",
+      "icon": {
+        "symbol": "square.grid.2x2",
+        "tint": "create"
+      },
+      "widget": {
+        "version": 1,
+        "kinds": [
+          {
+            "id": "daily-weather",
+            "title": "今日天气",
+            "description": "温度与逐时预报",
+            "icon": "cloud.sun.fill",
+            "source": "weather",
+            "layout": "hero",
+            "fields": [
+              "title",
+              "temp",
+              "condition",
+              "high",
+              "low",
+              "hourly"
+            ],
+            "sizes": [
+              "small",
+              "medium",
+              "large",
+              "accessory"
+            ]
+          },
+          {
+            "id": "daily-todo",
+            "title": "今日待办",
+            "description": "未完成待办一览",
+            "icon": "checklist",
+            "source": "todo",
+            "layout": "list",
+            "fields": [
+              "title",
+              "count"
+            ],
+            "sizes": [
+              "small",
+              "medium",
+              "large",
+              "accessory"
+            ]
+          }
+        ]
+      },
+      "minHost": "1.4",
+      "nameI18n": {
+        "zh-CN": "今日小组件",
+        "zh-TW": "今日小工具",
+        "en-US": "Daily widget",
+        "ja-JP": "今日のウィジェット",
+        "ko-KR": "오늘 위젯"
+      },
+      "descriptionI18n": {
+        "zh-CN": "今日天气与待办小组件，设为当前后显示在桌面通用槽位。",
+        "zh-TW": "今日天氣與待辦小工具，設為目前後顯示在桌面通用槽位。",
+        "en-US": "Today's weather and to-dos widget; set it as current to show in the home-screen slot.",
+        "ja-JP": "今日の天気とタスクのウィジェット。現在に設定するとホーム画面のスロットに表示されます。",
+        "ko-KR": "오늘 날씨와 할 일 위젯. 현재로 설정하면 홈 화면 슬롯에 표시됩니다."
       }
     },
     {
