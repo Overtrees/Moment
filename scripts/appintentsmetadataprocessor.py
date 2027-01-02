@@ -2,7 +2,11 @@
 # Vendored from apple-cross-toolchain/rules_applecross
 # (toolchain/stubs/appintentsmetadataprocessor.py @ 632f0f9),
 # Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
-# Unmodified except this attribution header. Clean-room
+# Attribution header plus the WidgetConfigurationIntent
+# extension below (2027-01-02, line 2: configuration
+# intents are actions with a Never perform result;
+# AppEnum parameter defaults encode as the case-id
+# string). Clean-room
 # reimplementation of Xcode's appintentsmetadataprocessor
 # --compile-time-extraction for off-Mac (Linux) builds;
 # output content-validated against Xcode 27 processor output
@@ -293,8 +297,21 @@ def _number(text):
     return int(value) if value.is_integer() and abs(value) < 2 ** 53 else value
 
 
-def _default_metadata(value, type_name):
+def _default_metadata(value, type_name, module=None):
     """A default value's literal as an LNValue for typeSpecificMetadata."""
+    if value.get("valueKind") == "Enum":
+        # AppEnum default (widget configuration rows):
+        # the case identifier as a string LNValue, the
+        # same literal form the Shortcuts engine takes
+        # for a linkEnumeration parameter. The case
+        # must be one of the enum's declared cases.
+        if module is None or not module.conforms(type_name, "AppIntents.AppEnum"):
+            unestablished("an enum default of type {}".format(type_name))
+        case = _enum(value)
+        entry = module.by_name.get(type_name) or {}
+        if case not in [c["name"] for c in entry.get("cases", [])]:
+            unestablished("an enum default case {} not in {}".format(case, type_name))
+        return {"string": {"wrapper": case}}
     text = _string(value) if value.get("valueKind") == "RawLiteral" else unestablished("a default other than a literal")
     if type_name == "Swift.Int":
         return {"int": {"wrapper": int(text)}}
@@ -344,7 +361,7 @@ def parameter(module, prop):
     for argument in arguments.get("default", []):
         if not _absent(argument):
             out["capabilities"] = 1
-            metadata.append(("LNValueTypeSpecificMetadataKeyDefaultValue", _default_metadata(argument, base)))
+            metadata.append(("LNValueTypeSpecificMetadataKeyDefaultValue", _default_metadata(argument, base, module)))
     for argument in arguments.get("inclusiveRange", []):
         if not _absent(argument):
             if argument["valueKind"] != "Tuple" or base != "Swift.Int":
@@ -540,6 +557,13 @@ def action(module, entry):
     if "parameterSummary" in props:
         out["actionConfiguration"] = summary(props["parameterSummary"])
     result = [a for a in entry.get("associatedTypeAliases", []) if a["typeAliasName"] == "PerformResult"]
+    if len(result) == 1 and result[0]["substitutedTypeName"] == "Swift.Never":
+        # WidgetConfigurationIntent supplies a throwing
+        # perform() -> Never (parameter-only contract,
+        # Apple docs): no output flags, no output type.
+        if "AppIntents.WidgetConfigurationIntent" not in entry.get("conformances", []):
+            unestablished("a Never perform() result outside WidgetConfigurationIntent")
+        return out
     if len(result) != 1 or not result[0]["substitutedTypeName"].startswith("some "):
         unestablished("a perform() result other than `some IntentResult & ...`")
     for protocol in result[0]["opaqueTypeProtocolRequirements"]:
@@ -974,6 +998,11 @@ def metadata(module_name, entries, version):
                # entity systemProtocolMetadata pair + OpenEntity action
                # metadata reproduced below.
                "AppIntents.IndexedEntity", "AppIntents.OpenIntent", "AppIntents.SystemIntent",
+               # WidgetConfigurationIntent (2027-01-02):
+               # an AppIntent sub-protocol; its action
+               # entry carries parameters/defaults and a
+               # Never perform result (see action()).
+               "AppIntents.WidgetConfigurationIntent",
                # CK: IndexedEntityQuery reindex servicing; capabilities
                # provisional until Xcode 27 harvest (B34-14).
                "AppIntents.IndexedEntityQuery"}

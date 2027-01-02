@@ -343,7 +343,7 @@ fi
 # MomentIOS27.swift；MomentHomeWidgets.swift 为
 # appex 面，其元数据在 appex 段单独生成（见下）。
 # 旧式 \\b 双转义恒不命中、守卫形同虚设，一并修正。
-if grep -lE ': (AppIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
+if grep -lE ': (AppIntent|WidgetConfigurationIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
     "$HERE"/*.swift | grep -vE 'Moment(IOS27|HomeWidgets)\.swift$' | grep -q .; then
   echo "FATAL: AppIntents 声明面迁出 MomentIOS27.swift，元数据抽取面须同步扩" >&2
   exit 1
@@ -583,13 +583,16 @@ with open(sys.argv[2], "wb") as f:
     plistlib.dump(appex_plist, f, fmt=plistlib.FMT_XML)
 PYEOF
 # appex AppIntents 元数据（2027-01-02）：待办勾选
-# ToggleTodoWidgetIntent 声明在
+# ToggleTodoWidgetIntent 与四型配置意图声明在
 # MomentHomeWidgets.swift（appex 面），系统发现认
 # appex 内 Metadata.appintents。const 抽取认
-# HomeWidgets primary + appex 三源同模块。四型
-# 小组件恒静态配置（配置意图元数据形态未建立
-# 前不回潮，见 HomeWidgets Provider 注），故
-# actions 恰 Toggle 一项，漂移即硬停。
+# HomeWidgets primary + appex 三源同模块。
+# processor 已建立 WidgetConfigurationIntent
+# 形态（配置意图入 actions 面、参数枚举与
+# 默认值在位），严格模式生成——relax 留出
+# 配置意图致桌面脱敏占位，不再回潮。actions
+# 恰 Toggle+四配置、enums 恰 WidgetRowCap，
+# 默认值逐项断言，漂移即硬停。
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentHomeWidgets.swift" \
   "$HERE/MomentLiveOpsWidget.swift" \
@@ -600,7 +603,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -o "$OUT/constvalues/homewidgets-const.o"
 printf '%s\n' "$OUT/constvalues/HomeWidgets.swiftconstvalues" \
   > "$OUT/constvalues/appex-list.txt"
-RULES_APPLECROSS_RELAX_APP_INTENTS=1 python3 \
+python3 \
   "$HERE/../../../../scripts/appintentsmetadataprocessor.py" \
   --output "$APPEX" --module-name MomentMain \
   --xcode-version "$SDKVER" \
@@ -609,8 +612,45 @@ RULES_APPLECROSS_RELAX_APP_INTENTS=1 python3 \
 python3 - "$APPEX/Metadata.appintents/extract.actionsdata" <<'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
-assert set(d["actions"]) == {"ToggleTodoWidgetIntent"}, d["actions"].keys()
-print("appex appintents metadata injected (ToggleTodoWidgetIntent)")
+cfg = {"RecentWidgetConfigIntent",
+       "PinnedWidgetConfigIntent",
+       "TodoWidgetConfigIntent",
+       "WeatherWidgetConfigIntent"}
+assert set(d["actions"]) == cfg | {
+    "ToggleTodoWidgetIntent"}, d["actions"].keys()
+assert [e["identifier"] for e in d["enums"]] == \
+    ["WidgetRowCap"], d["enums"]
+assert [c["identifier"]
+        for c in d["enums"][0]["cases"]] == \
+    ["auto", "two", "three", "five"]
+def defaults(aid):
+    out = {}
+    for par in d["actions"][aid]["parameters"]:
+        meta = par["typeSpecificMetadata"]
+        i = meta.index(
+            "LNValueTypeSpecificMetadataKeyDefaultValue")
+        out[par["name"]] = meta[i + 1]
+    return out
+for aid in cfg:
+    a = d["actions"][aid]
+    assert a["isDiscoverable"] is False, aid
+    assert a["outputFlags"] == 0, aid
+for aid in ("RecentWidgetConfigIntent",
+            "PinnedWidgetConfigIntent",
+            "TodoWidgetConfigIntent"):
+    assert defaults(aid)["rows"] == \
+        {"string": {"wrapper": "auto"}}, aid
+    rows = [p for p in d["actions"][aid]["parameters"]
+            if p["name"] == "rows"][0]
+    assert rows["valueType"] == {"linkEnumeration": {
+        "wrapper": {"identifier": "WidgetRowCap"}}}, aid
+assert defaults("TodoWidgetConfigIntent")[
+    "hideChecked"] == {"int": {"wrapper": 0}}
+assert defaults("WeatherWidgetConfigIntent") == {
+    "showHourly": {"int": {"wrapper": 1}},
+    "showSource": {"int": {"wrapper": 1}}}
+print("appex appintents metadata injected "
+      "(Toggle + 4 widget configuration intents, strict)")
 PYEOF
 # 工具在位由头部前置检查硬保证（E-B3），无条件执行。
 "$ENTITLE" embed "$APPEX/MomentLiveOpsWidget" \

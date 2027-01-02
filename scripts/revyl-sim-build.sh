@@ -49,10 +49,31 @@ echo "== AppIntents metadata =="
 # MomentIOS27.swift；MomentHomeWidgets.swift 为
 # appex 面（配置/勾选意图），sim 包无 appex、
 # 其元数据由真机链入 appex，不入主 App 面。
-if grep -lE ': (AppIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
+if grep -lE ': (AppIntent|WidgetConfigurationIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
     "$APP_DIR"/*.swift | grep -vE 'Moment(IOS27|HomeWidgets)\.swift$' | grep -q .; then
   echo "FATAL: AppIntents 声明面迁出 MomentIOS27.swift，元数据抽取面须同步扩" >&2
   exit 1
+fi
+# appex 面分面守卫（2027-01-02 线2）：四型配置
+# 意图+AppIntentConfiguration 恒在 HomeWidgets
+# （sim 包无 appex、其元数据由真机链 10-tail
+# 严格生成入 appex，不入主 App 面）；配置面
+# 回退静态配置或配置意图缺型即硬停，防 sim
+# 绿掩盖真机配置面漂移。
+for cfg in RecentWidgetConfigIntent \
+    PinnedWidgetConfigIntent \
+    TodoWidgetConfigIntent \
+    WeatherWidgetConfigIntent; do
+  grep -q "struct $cfg: WidgetConfigurationIntent" \
+    "$APP_DIR/MomentHomeWidgets.swift" \
+    || { echo "FATAL: appex 配置意图缺 $cfg" >&2; exit 1; }
+done
+grep -q 'AppIntentConfiguration(' \
+  "$APP_DIR/MomentHomeWidgets.swift" \
+  || { echo "FATAL: 四型回退静态配置" >&2; exit 1; }
+if grep -q 'StaticConfiguration(' \
+    "$APP_DIR/MomentHomeWidgets.swift"; then
+  echo "FATAL: 四型回退静态配置" >&2; exit 1
 fi
 mkdir -p "$OUT/conststub" "$OUT/constvalues"
 cp "$ROOT/scripts/appintents_stubs.swift" \

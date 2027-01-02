@@ -27,6 +27,11 @@ ffi = open("../../../crates/ffi/src/lib.rs").read()
 bind = open("../bindings/moment_ffi.swift").read()
 wk = code("MomentBridgePluginConfig.swift")
 layout = code("MomentBridgePluginConfigLayout.swift")
+tail = open("build-app2.d/10-tail.sh").read()
+proc = open("../../../../scripts/"
+            "appintentsmetadataprocessor.py").read()
+sim = open("../../../../scripts/"
+           "revyl-sim-build.sh").read()
 panel = open("../../web/plugin-host/panel.js").read()
 load = code("MomentLibraryLoad.swift")
 lib = open("MomentLibrary.swift").read()
@@ -109,9 +114,9 @@ def c_ok(h, c, a, w, wk, core, ffi, bind):
     # C 档：三源预报（WeatherKit daily/hourly、
     # 和风 3d/24h、彩云同载荷）+快照高低温/
     # 逐时存量兼容+天气 A 版式+动态字体叠乘
-    # 钳制。配置面改判（2027-01-02 真机占位
-    # 条）：配置意图元数据未建立形态时恒静态
-    # 配置，AppIntentConfiguration 回潮即红。
+    # 钳制。配置面改判（2027-01-02 线2 恢复）：
+    # processor 已建立配置意图形态、四型恒
+    # AppIntentConfiguration，静态回潮即红。
     return "dailyForecast" in wk \
         and "hourlyForecast" in wk \
         and "conditionKey" in wk \
@@ -133,10 +138,11 @@ def c_ok(h, c, a, w, wk, core, ffi, bind):
             "func weatherBody")[1].split(
             "hourlyStrip")[0] \
         and "alignment: .trailing" in h \
-        and "StaticConfiguration" in h \
-        and "AppIntentConfiguration" not in h \
-        and "WidgetConfigurationIntent" not in h \
-        and "struct MomentHomeProvider: TimelineProvider" in h \
+        and "AppIntentConfiguration(" in h \
+        and "StaticConfiguration(" not in h \
+        and "WidgetConfigurationIntent" in h \
+        and "AppIntentTimelineProvider" in h \
+        and "enum WidgetRowCap: String, AppEnum" in h \
         and "dynamicTypeSize" in h \
         and "min(1.35" in h \
         and "textScale(spec) * dyn" in h
@@ -336,6 +342,35 @@ def plus_circle_ok(h):
         and 32 + 24*1.05 + 6 + 30*1.05*3 <= 158 \
         and 32 + 26*1.05 + 10 + 54*1.05*5 <= 354
 
+def cfg_ok(h, t, pr, sm):
+    # 四型可配置恢复三面锁（线2）：四配置意图
+    # +默认值消费方在位、processor 认
+    # WidgetConfigurationIntent/Never/枚举默认、
+    # 10-tail 严格生成（无 relax）断言 Toggle+
+    # 四配置+枚举、sim 守卫分面同步。任一面
+    # 回退（静态/relax/缺型）即红。
+    names = ("RecentWidgetConfigIntent",
+             "PinnedWidgetConfigIntent",
+             "TodoWidgetConfigIntent",
+             "WeatherWidgetConfigIntent")
+    return all(("struct " + n
+                + ": WidgetConfigurationIntent") in h
+               for n in names) \
+        and h.count("static var isDiscoverable = false") >= 4 \
+        and "e.rowCap = cfg.rows.value" in h \
+        and "e.hideChecked = cfg.hideChecked" in h \
+        and "e.showHourly = cfg.showHourly" in h \
+        and "e.showSource = cfg.showSource" in h \
+        and "AppIntents.WidgetConfigurationIntent" in pr \
+        and "Swift.Never" in pr \
+        and "an enum default case" in pr \
+        and "RELAX_APP_INTENTS" not in t \
+        and all(n in t for n in names) \
+        and '"ToggleTodoWidgetIntent"' in t \
+        and '"WidgetRowCap"' in t \
+        and all(n in sm for n in names) \
+        and "WidgetConfigurationIntent" in sm
+
 checks = {
   "tokens": tokens_ok(home),
   "fill": fill_ok(home, chan),
@@ -355,6 +390,7 @@ checks = {
   "guidetodo": guide_todo_ok(chan, lib),
   "smallicon": small_icon_ok(home),
   "pluscircle": plus_circle_ok(home),
+  "cfg": cfg_ok(home, tail, proc, sim),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -370,9 +406,19 @@ mutants = [
       "String("), attr, app),
   ab_ok(home.replace("Button(intent:",
       "Button(action:"), chan, attr, app),
-  c_ok(home.replace("StaticConfiguration",
-      "AppIntentConfiguration"), chan, attr, wx,
+  c_ok(home.replace("AppIntentConfiguration(",
+      "StaticConfiguration("), chan, attr, wx,
       wk, corewx, ffi, bind),
+  cfg_ok(home.replace(
+      "struct TodoWidgetConfigIntent", "struct X"),
+      tail, proc, sim),
+  cfg_ok(home, tail + " RELAX_APP_INTENTS",
+      proc, sim),
+  cfg_ok(home, tail,
+      proc.replace("WidgetConfigurationIntent", "X"),
+      sim),
+  cfg_ok(home, tail, proc,
+      sim.replace("WeatherWidgetConfigIntent", "X")),
   c_ok(home.replace("min(1.35", "min(9.99"),
       chan, attr, wx, wk, corewx, ffi, bind),
   c_ok(home, chan, attr,
