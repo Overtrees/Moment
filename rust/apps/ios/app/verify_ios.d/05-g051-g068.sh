@@ -1257,6 +1257,19 @@ else
   bad "LV62-6 动态图标帧接线缺失"
 fi
 
+# LV62-7 桥路径样式适配（2027-01-02 真机展开岛 app 图标+已失败白勾）：
+# 工具族 icon/tint 单点派生、BG 先登记自有后起、start/refresh 同传帧；
+# 终态成败账单源，待命收口/清退副题同认不翻成功。负对照：任一缺失即红。
+if census @f MomentLiveOps.swift 'static func toolStyle(' P \
+   'icon: style.icon, tint: style.tint' P 'noted = true' P \
+   @f MomentContinuedProcessing.swift 'bridgeLastSuccess' P \
+   'coreOk && bridgeLastSuccess' P \
+   'lastSuccess' P; then
+  ok "LV62-7 桥触发样式适配（工具图标帧+登记序+终态成败同账）"
+else
+  bad "LV62-7 桥触发样式适配接线缺失"
+fi
+
 echo "[63] 全面审计批 4 编辑器遗留（fix_audit_batch4_editor.md：B-04/SL-16 校验/B-01/F-13/B-06/M-10/M-09/F-16/B-03）"
 # EB63-1 URL 抑制逐字移植（B-04/m-03）：up-dateSlash 段内含剥前导集 + 大小写不敏感三前缀判；
 # 旧口径两判（前字 : 或 / 抑制、所在词词首 hasPrefix）段内零残留。

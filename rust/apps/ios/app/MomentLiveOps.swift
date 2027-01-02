@@ -633,6 +633,32 @@ final class MomentLiveOps {
 
     var bridgeLiveActive: Bool { bridgeLiveId != nil }
 
+    /// 桥工具样式单点（2027-01-02 真机：桥路
+    /// 径 start 未传 icon、岛面只剩系统面 app
+    /// 图标）：工具族认 kind 图标/分类色，与
+    /// app 内运行同认 LiveOpStyle，样式串认
+    /// currentStyle 随帧下发不变。
+    static func toolStyle(_ label: String)
+        -> (icon: String, tint: String) {
+        let kind: LiveOpKind
+        let tint: String
+        if label.hasPrefix("export") {
+            kind = .export; tint = "connector"
+        } else if label.hasPrefix("plugin") {
+            kind = .plugin; tint = "create"
+        } else if label.hasPrefix("scenario")
+            || label.hasPrefix("diag") {
+            kind = .scenario; tint = "diag"
+        } else if label.hasPrefix("restore")
+            || label.hasPrefix("backup")
+            || label.hasPrefix("import") {
+            kind = .restore; tint = ""
+        } else {
+            kind = .bridge; tint = ""
+        }
+        return (LiveOpStyle.kindSymbol(kind), tint)
+    }
+
     /// 工作开始（三源单点入口：分发器 dispatch /
     /// 场景引擎受理 / UITest 作业受理）：调度裁
     /// 定 start 才真 request（恰一次），refresh
@@ -653,25 +679,42 @@ final class MomentLiveOps {
         // 兼容入参，不再决定岛面文案）。
         let title = Self.toolTitle(label)
         bridgeLiveTitle = title
+        let style = Self.toolStyle(label)
+        var noted = false
         switch bridgeScheduler.workBegan(label: label) {
         case .start:
             stopBridgeIdleTimer()
             bridgeLiveStep = label
+            // 双面序同插件 begin（c3d8 根治桥路
+            // 径漏适配）：BG 系统面先登记、自有
+            // 实况后起成最新活动，岛面认自有
+            // kind 图标/样式，不认系统面 app 图标。
+            MomentContinuedProcessing.shared
+                .noteBridgeTask(
+                    title: title, detail: label,
+                    done: bridgeScheduler.completed,
+                    total: bridgeScheduler.begun,
+                    finished: false)
+            noted = true
             // 按次呈现：进度细节认调度计数
             // （已完成/已发起），不认待命会话。
             if let id = start(
                 kind: .bridge, title: title,
                 step: label,
                 total: bridgeScheduler.begun,
-                detail: detail) {
+                detail: detail,
+                icon: style.icon, tint: style.tint) {
                 bridgeLiveId = id
                 update(id: id, step: label,
                        done: bridgeScheduler.completed,
                        total: bridgeScheduler.begun,
-                       phase: .running)
+                       phase: .running,
+                       icon: style.icon,
+                       tint: style.tint)
                 startBridgeHeartbeat()
                 DiagLog.shared.log(.info,
-                    "BRIDGE live start tool=\(label)")
+                    "BRIDGE live start tool=\(label) "
+                    + "icon=\(style.icon)")
                 DiagLog.shared.flushNow()
             } else {
                 // request 失败（后台 visibility 等）：
@@ -689,16 +732,19 @@ final class MomentLiveOps {
             update(id: bridgeLiveId, step: label,
                    done: bridgeScheduler.completed,
                    total: bridgeScheduler.begun,
-                   phase: .running)
+                   phase: .running,
+                   icon: style.icon, tint: style.tint)
         case .none, .end:
             break
         }
-        MomentContinuedProcessing.shared
-            .noteBridgeTask(
-                title: title, detail: label,
-                done: bridgeScheduler.completed,
-                total: bridgeScheduler.begun,
-                finished: false)
+        if !noted {
+            MomentContinuedProcessing.shared
+                .noteBridgeTask(
+                    title: title, detail: label,
+                    done: bridgeScheduler.completed,
+                    total: bridgeScheduler.begun,
+                    finished: false)
+        }
     }
 
     /// 工作结束（三源单点出口）：只记账不收口；

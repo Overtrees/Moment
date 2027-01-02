@@ -203,6 +203,12 @@ final class MomentContinuedProcessing:
     /// 呈现认 LiveOps 调度计数单源转记于此，
     /// 后台任务页与实况同账）。
     private var bridgeTask: ContinuedSnapshot?
+    /// 桥最近工作成败账（2027-01-02 真机：
+    /// 副题已失败、系统面却白勾——待命会话
+    /// 尾驻恒 finish(success:true) 与工作终
+    /// 态分叉）：终态写账、新工作清账，会话
+    /// 收口与清退副题同认此账不翻成功。
+    private var bridgeLastSuccess = true
     private var bridgeTaskClear: DispatchWorkItem?
     /// 调用触发会话尾驻清退（完成短驻后 60s
     /// 无新调用即收口，岛面不常挂）。
@@ -670,6 +676,7 @@ final class MomentContinuedProcessing:
                 title: title)
         }
         lock.lock()
+        bridgeLastSuccess = finished ? success : true
         bridgeTaskClear?.cancel()
         bridgeTaskClear = nil
         bridgeTask = ContinuedSnapshot(
@@ -742,6 +749,7 @@ final class MomentContinuedProcessing:
         let prog = standby?.progressObj
         let coreDone = standby?.core.done ?? 0
         let coreTotal = standby?.core.total ?? 1
+        let lastSuccess = bridgeLastSuccess
         lock.unlock()
         // 完成短驻消退后副题认终态词、尾驻窗满
         // 会话清退岛面消失（调用触发口径，不回
@@ -749,7 +757,8 @@ final class MomentContinuedProcessing:
         if had {
             let title = hadTitle
                 ?? Lang.t("liveops.bridge_session")
-            let standby = Lang.t("liveops.done")
+            let standby = Lang.t(lastSuccess
+                ? "liveops.done" : "liveops.failed")
             writer?(title, standby)
             DiagLog.shared.log(.info,
                 "CONTINUED island-title "
@@ -818,8 +827,15 @@ final class MomentContinuedProcessing:
                 step: String) {
         lock.lock()
         guard let s = sessions[id],
-              let ok = s.core.finish(success: success)
+              let coreOk = s.core.finish(
+                success: success)
         else { lock.unlock(); return }
+        // 桥待命会话收口认最近工作成败账：
+        // 失败尾驻不以 success 回系统（白勾
+        // 与已失败副题分叉根治），无失败工作
+        // 的过期/清退仍成功不呈任务失败。
+        let ok = s.isBridgeSession
+            ? coreOk && bridgeLastSuccess : coreOk
         s.heartbeat?.cancel()
         let liveId = s.liveId
         let complete = s.complete
