@@ -58,10 +58,10 @@ def icon_ok(h, c, w, g, gv):
         and "w.symbol" in gv
 
 def bare_ok(h):
-    # 图标无圆形包裹（2027-01-02 用户裁定）：
-    # 页眉图标本体 accent 直显，Circle 底衬
-    # 零残留（待办行 circle 字形本体不在此列）。
-    return "in: Circle()" not in h \
+    # 页眉图标无圆形包裹（2027-01-02 裁定）；
+    # 唯一 Circle 底衬是＋圆钮（同日裁定
+    # 重新设计），多一处即图标包裹回潮。
+    return h.count("in: Circle()") == 1 \
         and ".foregroundStyle(headerTint)" in h \
         and "headerTint" in h
 
@@ -155,8 +155,8 @@ def census_ok(h):
         and "size: 11 * scale" in h \
         and "? 33" in h and ": 30) * scale" in h \
         and ": 54) * scale" in h \
-        and "? 6" in h and "? 8" in h \
-        and ": 14" in h \
+        and "? 4" in h and "? 6" in h \
+        and ": 10" in h \
         and "? 36" in h and "? 40" in h \
         and ": 58) * scale" in h \
         and "? 1.15 : 1.05" in h \
@@ -176,15 +176,15 @@ def height_ok(h):
             or "if family == .systemLarge" not in h:
         return False
     s, lh = 1.05, 1.21
-    small = 24 + 20*s + 6 + 36*s*lh + 4 \
+    small = 24 + 22*s + 4 + 36*s*lh + 4 \
         + (11+13)*s*lh + 3
-    medium = 32 + 22*s + 8 + 40*s*lh + 4 \
+    medium = 32 + 24*s + 6 + 40*s*lh + 4 \
         + (11+13)*s*lh + 2
-    large = 32 + 22*s + 14 + 58*s*lh + 6 \
+    large = 32 + 26*s + 10 + 58*s*lh + 6 \
         + (13+18+15)*s*lh + 12 + 11*s*lh
-    rows = (24 + 20*s + 6 + 33*s*3,
-            32 + 22*s + 8 + 30*s*3,
-            32 + 22*s + 14 + 54*s*5)
+    rows = (24 + 22*s + 4 + 33*s*3,
+            32 + 24*s + 6 + 30*s*3,
+            32 + 26*s + 10 + 54*s*5)
     return small <= 158 and medium <= 158 \
         and large <= 354 \
         and rows[0] <= 158 and rows[1] <= 158 \
@@ -210,9 +210,9 @@ def small_ok(h):
         and "shown == 2 ? 42" in h \
         and "shown.count <= 2" in h \
         and 'content.kind != "pinned"' in h \
-        and 24 + 21 + 6 + 33 * 1.05 * 3 <= 158 \
-        and 32 + 23.1 + 8 + 72 * 1.05 <= 158 \
-        and 32 + 23.1 + 8 + 42 * 1.05 * 2 <= 158
+        and 24 + 23.1 + 4 + 33 * 1.05 * 3 <= 158 \
+        and 32 + 25.2 + 6 + 72 * 1.05 <= 158 \
+        and 32 + 25.2 + 6 + 42 * 1.05 * 2 <= 158
 
 def temp_font_ok(h):
     # 大温度系统默认设计+恒常规字重
@@ -313,7 +313,28 @@ def small_icon_ok(h):
             < seg.index('content.kind == "weather"') \
         and "todoToggle(row)" in h \
         and '"moment://new-note"' in h \
-        and 24 + 21 + 6 + 33 * 1.05 * 3 <= 158
+        and 24 + 23.1 + 4 + 33 * 1.05 * 3 <= 158
+
+def plus_circle_ok(h):
+    # ＋圆钮：直径22/24/26认页眉高、自绘
+    # 双圆头条跨度10/11/12条粗1.8/2/2.2
+    # 勿套默认plus、accent淡染圆底整圆热区，
+    # mono经accent回落primary；高度账三档。
+    seg = h.split('"moment://new-note"')[1] \
+        .split("accessibilityLabel")[0]
+    return "var plusDiameter" in h \
+        and "? 22" in h and "? 24 : 26" in h \
+        and "plusGlyphSpan" in seg \
+        and "plusBar" in seg \
+        and seg.count("Capsule()") == 2 \
+        and 'systemName: "plus"' not in h \
+        and "accent.opacity(0.16)" in seg \
+        and "in: Circle())" in seg \
+        and "contentShape(Circle())" in seg \
+        and "frame(height: plusDiameter)" in h \
+        and 24 + 22*1.05 + 4 + 33*1.05*3 <= 158 \
+        and 32 + 24*1.05 + 6 + 30*1.05*3 <= 158 \
+        and 32 + 26*1.05 + 10 + 54*1.05*5 <= 354
 
 checks = {
   "tokens": tokens_ok(home),
@@ -333,6 +354,7 @@ checks = {
   "wxhead": wx_head_ok(home, layout, panel),
   "guidetodo": guide_todo_ok(chan, lib),
   "smallicon": small_icon_ok(home),
+  "pluscircle": plus_circle_ok(home),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -341,7 +363,7 @@ mutants = [
   icon_ok(home.replace("content.weatherSymbol",
       '"cloud.sun.fill"'), chan, wx, grid, gridv),
   guide_ok(lang + "尚未提供"),
-  bare_ok(home + ".background(accent, in: Circle())"),
+  bare_ok(home + ".background(accent, in: Circle()) x in: Circle()"),
   ab_ok(home.replace("policy: .after(next)",
       "policy: .never"), chan, attr, app),
   ab_ok(home, chan.replace("ExpandCount.format(",
@@ -399,6 +421,12 @@ mutants = [
   small_icon_ok(home.replace(
       'if spec.tint == "mono" { return .primary }',
       "", 1)),
+  plus_circle_ok(home.replace(
+      "contentShape(Circle())", "", 1)),
+  plus_circle_ok(home.replace(
+      "? 24 : 26", "? 20 : 22", 1)),
+  plus_circle_ok(home.replace(
+      "Capsule()", 'Image(systemName: "plus")', 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

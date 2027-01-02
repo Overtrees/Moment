@@ -322,10 +322,32 @@ struct MomentHomeWidgetView: View {
         family == .systemSmall ? 12 : 16
     }
     private var headerGap: CGFloat {
-        // census+高度账：页眉下距小10/中8/大14，
-        // 中档 158 高逐项算账后收 4 让逐时。
-        family == .systemSmall ? 6
-            : family == .systemMedium ? 8 : 14
+        // 页眉下距小4/中6/大10：＋圆钮页眉
+        // 高升 22/24/26 后同账收距，行型
+        // 小155.1/中157.7/大352.8 入158/354。
+        family == .systemSmall ? 4
+            : family == .systemMedium ? 6 : 10
+    }
+    /// ＋圆钮（2027-01-02 用户裁定重新设计）：
+    /// 直径小22/中24/大26 认页眉高；字形
+    /// 自绘双圆头条（勿套默认 plus）：跨度
+    /// 10/11/12、条粗1.8/2/2.2 圆端点，
+    /// 与圆钮同心光学居中；accent 淡染底
+    /// 与计数胶囊同族、mono 认黑白。
+    private var plusDiameter: CGFloat {
+        (family == .systemSmall ? 22
+            : family == .systemMedium ? 24 : 26)
+            * scale
+    }
+    private var plusGlyphSpan: CGFloat {
+        (family == .systemSmall ? 10
+            : family == .systemMedium ? 11 : 12)
+            * scale
+    }
+    private var plusBar: CGFloat {
+        (family == .systemSmall ? 1.8
+            : family == .systemMedium ? 2 : 2.2)
+            * scale
     }
     private func rowHeight(_ shown: Int) -> CGFloat {
         // 高度账：小33×3/中30×3/大54×5，
@@ -460,25 +482,34 @@ struct MomentHomeWidgetView: View {
                 }
                 if content.kind == "recent"
                     || content.kind == "pinned" {
-                    // 新建直达（A+B）：页眉＋钮
-                    // 认既有 new-note 深链漏斗。
+                    // 新建直达：页眉＋圆钮认既有
+                    // new-note 深链，整圆为热区。
                     Link(destination: URL(
                         string: "moment://new-note")!) {
-                        Image(systemName: "plus")
-                            .font(.system(
-                                size: 16 * scale,
-                                weight: LiveOpStyle
-                                    .fontWeight(spec)))
-                            .foregroundStyle(accent)
-                            .frame(width: (family == .systemSmall ? 20 : 22) * scale,
-                                   height: (family == .systemSmall ? 20 : 22) * scale)
+                        ZStack {
+                            Capsule()
+                                .frame(
+                                    width: plusGlyphSpan,
+                                    height: plusBar)
+                            Capsule()
+                                .frame(
+                                    width: plusBar,
+                                    height: plusGlyphSpan)
+                        }
+                        .foregroundStyle(accent)
+                            .frame(width: plusDiameter,
+                                   height: plusDiameter)
+                            .background(
+                                accent.opacity(0.16),
+                                in: Circle())
+                            .contentShape(Circle())
                             .widgetAccentable()
                     }
                     .accessibilityLabel(
                         content.heading)
                 }
             }
-            .frame(height: (family == .systemSmall ? 20 : 22) * scale)
+            .frame(height: plusDiameter)
             .padding(.bottom, headerGap)
             if content.kind == "weather",
                let temp = content.temp {
