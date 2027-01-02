@@ -207,7 +207,7 @@ extension EditorView {
             }
         }
         .padding(7)
-        .overlayCard(readable: true)
+        .overlayCard()
     }
 
     /// 卡菜单「编辑」项入口（具名单点，fix_card_
@@ -574,7 +574,7 @@ extension EditorView {
                 }
             }
         }
-        .overlayCard(readable: true)
+        .overlayCard()
     }
 
     /// 斜杠空态（Web .slash-empty-state 口径，J2-F25）：
@@ -601,7 +601,7 @@ extension EditorView {
             }
             .font(FontFactory.font(size: f11, weight: .regular))
             .foregroundStyle(T.glassSubtitle)
-            .opacity(0.75)
+            .opacity(colorScheme == .light ? 1 : 0.75)
             .padding(.top, 8)
         }
         .frame(maxWidth: .infinity)
@@ -632,7 +632,7 @@ extension EditorView {
             .tracking(0.385)
             .textCase(.uppercase)
             .foregroundStyle(
-                T.glassSubtitle.opacity(0.8))
+                T.glassSubtitle.opacity(colorScheme == .light ? 1 : 0.8))
             .padding(.horizontal, 8)
             .padding(.top, 6)
             .padding(.bottom, 4)
@@ -766,7 +766,7 @@ extension EditorView {
                             // 2/6、胶囊 glass-control 底 +
                             // 0.5 glass-control 边。
                             Text(Lang.t("slash.recent_pill"))
-                                .font(FontFactory.font(size: f11, weight: .regular))
+                                .font(FontFactory.font(size: f11, weight: colorScheme == .light ? .semibold : .regular))
                                 .foregroundStyle(T.glassLabel)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -779,7 +779,8 @@ extension EditorView {
                     }
                     if !cmd.sub.isEmpty {
                         slashHlText(cmd.sub, query: query,
-                                    size: f12, weight: .regular,
+                                    size: f12,
+                                    weight: colorScheme == .light ? .semibold : .regular,
                                     color: T.glassSubtitle)
                             .lineLimit(1)
                     }
@@ -788,6 +789,7 @@ extension EditorView {
                 if !cmd.shortcut.isEmpty {
                     Text(cmd.shortcut)
                         .font(.system(size: f11,
+                                      weight: colorScheme == .light ? .semibold : .regular,
                                       design: .monospaced))
                         .foregroundStyle(T.glassSubtitle)
                         .padding(.horizontal, 6)
@@ -799,7 +801,7 @@ extension EditorView {
                         // 面板内丸整体 opacity 0.78
                         // （Web .slash-panel .slash-
                         // shortcut !important，J2-F23）。
-                        .opacity(0.78)
+                        .opacity(colorScheme == .light ? 1 : 0.78)
                 }
             }
             .padding(.horizontal, 9)
@@ -942,7 +944,7 @@ extension EditorView {
         .frame(height: min(
             ui.linkPanelH > 0
                 ? ui.linkPanelH : 180, maxH))
-        .overlayCard(readable: true)
+        .overlayCard()
         .background { panelFrameProbe }
         .onAppear { ui.linkFieldFocused = true }
         .onDisappear { ui.linkFieldFocused = false }

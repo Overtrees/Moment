@@ -1170,18 +1170,20 @@ if census @e GCSEG "$GCSEG" 'let fallbackGlass = control && systemGlass' PF \
 else
   bad "GL80-7 真机玻璃回退显形漂移"
 fi
-# GL80-10 可读浮层底衬（2027-01-02 斜杠菜单叠图片真机图：26+ 裸玻璃无底衬
-# 饱和图透出压次级文）：OverlayCard readable 显式档玻璃下垫
-# overlayReadableScrim 深浅双档，斜杠/链接/卡菜单三面板同认；负对照：
-# 缺省关（钮面裸玻璃不变）、glassSubtitle 浅值旧 #626267 清零。
-if census @e OCSEG7 "$OCSEG7" 'var readable: Bool = false' PF \
-        'T.overlayReadableScrim' PF \
-   && census @f "$TOKENS" 'dynA(0xFFFFFF, 0.62, 0x1C1C1E, 0.62)' PF \
-        'dyn(0x48494F, 0xD8D8DE)' PF 'dyn(0x626267, 0xD8D8DE)' AF \
-   && [ "$(grep -cF '.overlayCard(readable: true)' MomentEditorMenus.swift)" = 3 ]; then
-  ok "GL80-10 可读浮层底衬（readable 档+三面板消费+次级色提档）"
+# GL80-10 浅色文本可读（2027-01-02 斜杠菜单叠图片真机图，用户裁定不做
+# 底衬只动浅色文本、深色正常不动）：glassSubtitle 浅中间档深灰 #3E3E48
+# 与标题拉层级、深 #D8D8DE 不变，斜杠次级文浅色 semibold；负对照：
+# 底衬机制（readable/overlayReadableScrim）零残留、旧浅值 #626267 清零。
+if census @e OCSEG7 "$OCSEG7" 'readable' AF \
+        'overlayReadableScrim' AF \
+   && census @f "$TOKENS" 'dyn(0x3E3E48, 0xD8D8DE)' PF \
+        'dyn(0x626267, 0xD8D8DE)' AF 'overlayReadableScrim' AF \
+   && census @f MomentEditorMenus.swift \
+        'colorScheme == .light' PF '.semibold : .regular' PF \
+        'overlayCard(readable' AF; then
+  ok "GL80-10 浅色文本可读（中间档深灰+浅 semibold+底衬零残留）"
 else
-  bad "GL80-10 可读浮层底衬漂移"
+  bad "GL80-10 浅色文本可读漂移"
 fi
 # GL80-8 可用性判定真实现（fix_ios_glass_realdevice 真根因，用户 2026-12-11 真机日志
 # GLASS branch=composite os 27.2 + ai=os<26）：Linux 链 stub.c 旧阈值桩（major ≤ 17 恒真、

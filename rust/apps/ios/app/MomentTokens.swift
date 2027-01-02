@@ -70,12 +70,15 @@ enum T {
     /// 提；线 4 C2 同面令牌缺口，设置族随批 E 收编）。
     static var glassLabel: Color { dyn(0x48494F, 0xD1D1D6) }
     /// 玻璃面副标题/次级文（2026-12-14 真机图；
-    /// 2027-01-02 斜杠面板叠图片真机图改判）：
-    /// 深色 #D8D8DE、浅色 #48494F（同 glassLabel
-    /// 档）——旧浅值 #626267 压饱和图片底对比
-    /// 不足次级文糊，提一档保可读。
+    /// 2027-01-02 斜杠面板叠图片真机图、用户裁定
+    /// 不做底衬只动浅色文本）：深色 #D8D8DE 不动
+    /// （真机无可读性问题），浅色中间档深灰
+    /// #3E3E48——旧浅值 #626267 压饱和图片底对
+    /// 比不足次级文糊；中间档与标题近黑拉层级、
+    /// 不与标题同色。斜杠次级文浅色另认 semibold
+    /// （MomentEditorMenus，深色字重不变）。
     static var glassSubtitle: Color {
-        dyn(0x48494F, 0xD8D8DE)
+        dyn(0x3E3E48, 0xD8D8DE)
     }
     /// glassSubtitle 的 UIColor 面（308 单宿
     /// 主代码面语言 chip 栅格消费，同值单源）。
@@ -83,7 +86,7 @@ enum T {
         UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(rgb: 0xD8D8DE)
-                : UIColor(rgb: 0x48494F)
+                : UIColor(rgb: 0x3E3E48)
         }
     }
     /// 玻璃标签强调色（Web --glass-label-accent
@@ -279,16 +282,6 @@ enum T {
             ThemeLayoutStore.shared.effective)
         return dynA(0xFFFFFF, a.light,
                     0x1C1C1E, a.dark)
-    }
-    /// 可读浮层底衬（2027-01-02 斜杠菜单叠图
-    /// 片真机图）：26+ 裸系统玻璃无底衬时饱和
-    /// 图片透出压次级文；大面积文本面板玻璃下
-    /// 垫深浅双档罩层（浅白/深黑 0.62）保对比，
-    /// 玻璃边与折射保留。钮面/小浮层不认本档
-    /// （2026-12-28 全弹窗染白回退裁定不重开，
-    /// 本档只经 OverlayCard readable 显式消费）。
-    static var overlayReadableScrim: Color {
-        dynA(0xFFFFFF, 0.62, 0x1C1C1E, 0.62)
     }
     static var glassBorder: Color {
         dynA(0x000000, 0.16, 0xFFFFFF, 0.16)

@@ -1176,9 +1176,9 @@ if census @f "$EVIEWALL" 'func slashPanelWidth' P 'func panelPlacement' P @f "$E
 else
   bad "J20-4 斜杠宽/锚设施缺失"
 fi
-# J20-5 斜杠行形态（F22/F23/F24）：组头 tracking+uppercase、shortcut opacity、最近丸 glassLabel。
+# J20-5 斜杠行形态（F22/F23/F24）：组头 tracking+uppercase、shortcut opacity（2027-01-02 改判：浅色 opacity 1 保可读、深色 0.78 不变）、最近丸 glassLabel。
 # 沿革：拆分 B13 后斜杠行随 EditorView 迁MomentEditorView.swift，四腿改指 $EVIEW。
-if census @f "$EVIEWALL" 'tracking(0.385)' P '.textCase(.uppercase)' P '.opacity(0.78)' P 'T.glassLabel' P; then
+if census @f "$EVIEWALL" 'tracking(0.385)' P '.textCase(.uppercase)' P '? 1 : 0.78)' P 'T.glassLabel' P; then
   ok "J20-5 斜杠组头/快捷键丸/最近丸形态在位"
 else
   bad "J20-5 斜杠行形态缺失"
