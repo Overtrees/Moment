@@ -2189,13 +2189,13 @@ if census @f "$SH" '-primary-file "$HERE/MomentLiveActivity.swift"' P; then
 else
   bad "LA165-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
 fi
-# LA165-5 灵动岛极简三态（改判 2027-01-02 第二版）：展开 center/bottom
-# 徽章+两区、紧凑环+计数、最小环 22 独占；trailing 区零残留。
+# LA165-5 灵动岛历史三态（2027-01-02 用回）：展开四区、紧凑环中心
+# kind 图标+恒计数、最小环 22 独占。
 if census @f MomentLiveOpsWidget.swift 'DynamicIslandExpandedRegion(.center)' PF \
-   'DynamicIslandExpandedRegion(.leading)' PF 'DynamicIslandExpandedRegion(.trailing)' =0F \
+   'DynamicIslandExpandedRegion(.leading)' PF 'DynamicIslandExpandedRegion(.trailing)' PF \
    'DynamicIslandExpandedRegion(.bottom)' PF 'size: 22' PF \
    'Text(liveOpsCount(s))' PF; then
-  ok "LA165-5 灵动岛展开/紧凑/最小极简三态在位"
+  ok "LA165-5 灵动岛展开四区/紧凑/最小历史三态在位"
 else
   bad "LA165-5 灵动岛三态分工漂移"
 fi

@@ -1188,9 +1188,9 @@ if census @f MomentLiveOpsAttributes.swift 'checkmark.circle.fill' =1 'exclamati
 else
   bad "LV62-2 phase 渲染分支缺失"
 fi
-# LV62-3 紧凑/最小极简（改判 2027-01-02 第二版用户敲定，旧环+标题/状态
-# 文案过期）：compactLeading 只环（18）无字、compactTrailing 只计数
-# liveOpsCount 恒非空、minimal 环（22）独占；三面无标题步名绑定。
+# LV62-3 紧凑/最小历史样式（2027-01-02 用户裁定用回之前样式）：
+# compactLeading 环（18）中心 kind 图标无字、compactTrailing 恒计数
+# liveOpsCount、minimal 环（22）独占；负对照标题步名零绑定。
 RING62=$(awk '/private struct LiveOpRing/,/^}/' "$LIVEWIDGET")
 CLEAD62=$(awk '/} compactLeading: {/,/} compactTrailing: {/' "$LIVEWIDGET")
 CTRAIL62=$(awk '/} compactTrailing: {/,/} minimal: {/' "$LIVEWIDGET")
@@ -1223,19 +1223,21 @@ if census @+ =0 'step: "export"' @f "$SRC" @f "$LIBALL" @. @+ =0 'step: "import"
 else
   bad "LV62-4 终态步名接线漂移"
 fi
-# LV62-5 展开极简（改判 2027-01-02 图标恢复：leading 徽章 kind 图标+center
-# 大字标题+一行状态、bottom 单条进度线；leading/trailing 区零残留，
-# 锁屏状态色条+标题+状态+进度线、终态整卡变色。
-CENTER62=$(awk '/DynamicIslandExpandedRegion\(\.center\)/,/DynamicIslandExpandedRegion\(\.bottom\)/' "$LIVEWIDGET")
+# LV62-5 展开四区历史样式（2027-01-02 用户裁定用回）：leading 无框
+# 徽章 kind 图标、center 标题+步名、trailing 计数或阶段图标、bottom
+# 百分比+ETA+详情+进度线；锁屏多层徽章+标题行+步名 ETA+进度。
+LEAD62=$(awk '/DynamicIslandExpandedRegion\(\.leading\)/,/DynamicIslandExpandedRegion\(\.center\)/' "$LIVEWIDGET")
+CENTER62=$(awk '/DynamicIslandExpandedRegion\(\.center\)/,/DynamicIslandExpandedRegion\(\.trailing\)/' "$LIVEWIDGET")
+TRAIL62=$(awk '/DynamicIslandExpandedRegion\(\.trailing\)/,/DynamicIslandExpandedRegion\(\.bottom\)/' "$LIVEWIDGET")
 BOTTOM62=$(awk '/DynamicIslandExpandedRegion\(\.bottom\)/,/} compactLeading: {/' "$LIVEWIDGET")
-if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' =3 \
-   'DynamicIslandExpandedRegion(.leading)' =1 \
-   'DynamicIslandExpandedRegion(.trailing)' =0 \
+if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' =4 \
    'activityBackgroundTint' P 'keylineTint' P \
-   'LiveOpBadge' P 'icon: a.opIcon' P \
-   @t CENTER62 "$CENTER62" 'Text(a.opTitle.isEmpty' PF 'Text(s.stepLabel)' PF \
-   @t BOTTOM62 "$BOTTOM62" 'LiveOpProgressLine(' PF 'etaLabel' =0 'opDetail' =0; then
-  ok "LV62-5 展开徽章+两区极简 + 锁屏徽章成卡"
+   'struct LiveOpBadge' P 'icon: a.opIcon' P \
+   @t LEAD62 "$LEAD62" 'LiveOpBadge(' P 'Text(a.opTitle)' =0 \
+   @t CENTER62 "$CENTER62" 'Text(a.opTitle)' PF 'Text(s.stepLabel)' PF \
+   @t TRAIL62 "$TRAIL62" 'Text("\(s.done)/\(total)")' PF 'resolvedSymbol(' P \
+   @t BOTTOM62 "$BOTTOM62" 's.done * 100 / total' PF 's.etaLabel' PF 'LiveOpProgressLine(' P; then
+  ok "LV62-5 灵动岛展开四区历史样式 + 锁屏多层在位"
 else
   bad "LV62-5 展开成卡形态缺失"
 fi

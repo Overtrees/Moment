@@ -42,11 +42,13 @@ def eta_ok(o, a):
         and "var etaLabel" in a)
 
 def density_ok(w):
-    return ("func liveOpsCount" in w
+    return ("func liveOpsShowsProgress" in w
+        and w.count("liveOpsShowsProgress(s)") >= 3
+        and "func liveOpsCount" in w
         and "Text(liveOpsCount(s))" in w
-        and w.count("DynamicIslandExpandedRegion(") == 3
+        and w.count("DynamicIslandExpandedRegion(") == 4
         and "LiveOpBadge" in w
-        and "etaLabel" not in w)
+        and "s.etaLabel" in w)
 
 def failed_ok(w, app, adv, o):
     return ("background-tasks?failed=1" in w
@@ -74,7 +76,7 @@ mutants = [
   eta_ok(ops.replace(
       "elapsed >= 30", "elapsed >= 0", 1), attrs),
   density_ok(widget.replace(
-      "liveOpsCount", "liveOpsX", 2)),
+      "liveOpsShowsProgress(s)", "true", 3)),
   failed_ok(widget.replace(
       "background-tasks?failed=1",
       "background-tasks", 1), app, adv, ops),
@@ -85,5 +87,5 @@ print(",".join(bad) if bad or not neg_ok
       else "")
 PYEOF
 )
-[ -z "$ord499" ] && ok "CC499 终态驻留60/120+密度+失败直达在位" \
+[ -z "$ord499" ] && ok "CC499 终态驻留30/60+密度+失败直达在位" \
   || bad "CC499 缺项：$ord499"

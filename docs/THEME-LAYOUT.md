@@ -153,13 +153,14 @@ UserDefaults suite 无共享组不可达 appex，
 解析忽略不报错。锁 [495]。
 
 官方特性覆盖账（2027-01-01 审计）：已适配
-灵动岛极简三态（2027-01-02 第二版用户
-敲定：展开 center 大字标题+一行状态/
-bottom 进度线两区、compact 只环+计数无
-字、minimal 环独占；锁屏状态色条+标题+
-状态+进度线；单活动顶替、终态驻留完成
-30s/失败 60s；岛面样式只认主题色/环形/
-终态色三槽，其余 live 字段不入岛面）、keylineTint、锁屏
+灵动岛历史样式三态四区（2027-01-02
+用户裁定在现行基础上用回之前样式：展开
+leading 无框徽章/center 标题+步名/trailing
+计数/bottom 百分比+ETA+进度、compact 环
+中心 kind 图标+恒计数、minimal 环独占；
+锁屏多层徽章+标题行+步名 ETA+进度；
+单活动顶替、登记序、终态驻留完成 30s/
+失败 60s 保留现行）、keylineTint、锁屏
 activityBackgroundTint、widgetURL 深链
 （实况→后台任务、小组件→新建笔记）、
 isStale 陈旧降透明、relevanceScore 按 kind
