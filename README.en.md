@@ -25,8 +25,6 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
-**More than notes**: Moment can also be called by AI and plugins — paired AI reads and writes over an end-to-end encrypted channel, and the official plugin store carries **61** all-official plugins.
-
 <p align="center">
   <img src="./screenshots/iphone-home.jpg?v=20261220" width="240" alt="iPhone Home">
   <img src="./screenshots/duo-home.jpg?v=20261220" width="360" alt="Duo Home">
@@ -39,7 +37,7 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 - **Two platforms, one behavior**: iOS and Web share the same editing rules, and cross-platform paste preserves block structure — headings, todos, quotes, lists, and cards arrive as they were, not flattened into plain text; the Web version runs in the browser and can be added to the home screen.
 - **Integrated with the system**: notes appear in system pull-down search and Spotlight; Shortcuts and Siri (five languages) create and open notes and run plugin triggers; on-device Foundation Models provide summaries where supported, degrading gracefully elsewhere.
 - **Selection follows the system**: tap placement, double-tap word select, triple-tap paragraph select, select-all, and menus follow native iOS behavior; card blocks long-press to drag, text blocks long-press to select.
-- **Extensions and plugins**: paired AI reaches your notes over an end-to-end encrypted channel, and a plugin can only use the intersection of what it declares and what you grant; the official store is all officially signed.
+- **More than notes**: paired AI reads and writes over an end-to-end encrypted channel; plugins only use the intersection of what they declare and what you grant, and the official store carries 61 officially signed plugins.
 - **Locking and data**: lock a single note (an authentication gate with masking, not encryption) — locked notes show only their title and AI and plugins are refused; data stays on this device by default with no cloud sync, ZIP backups move it between devices, and network features appear only when you turn on extensions, weather, or link fetching.
 - **Layout follows the screen**: portrait phones keep the timeline list, wider screens switch to a multi-column card grid, and the editor becomes two-column with enough width.
 
