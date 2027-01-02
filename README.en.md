@@ -102,7 +102,10 @@ Settings is the same on both platforms, laid out in two columns on wide screens.
 
 ### Privacy
 
-Notes stay on this device by default and are never uploaded. Every network feature is one you turn on: weather (location-based lookup), link-card fetching (the link you paste goes to a proxy service), paired AI reading and writing over an end-to-end encrypted channel after you pair an extension (the relay cannot read note bodies), and plugin network requests you grant item by item (off by default, confirmed per request). ZIP backups are currently not client-side encrypted, and note locking is an authentication gate with masking, not content encryption — treat backup files as plaintext. Details: [Data safety](./docs/user/data-safety.en.md).
+- **On-device only**: notes are never uploaded by default.
+- **Network is opt-in**: weather (location lookup), link-card fetching (via a proxy), paired AI read/write (end-to-end encrypted; the relay cannot read note bodies), plugin network (granted per item, off by default, confirmed per request).
+- **Treat backups as plaintext**: ZIP backups have no client-side encryption; note locking is an authentication gate with masking, not content encryption.
+- Details: [Data safety](./docs/user/data-safety.en.md).
 
 ## Quick start
 
