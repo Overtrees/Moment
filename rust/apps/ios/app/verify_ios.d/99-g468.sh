@@ -12,7 +12,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 cont = code("MomentContinuedProcessing.swift")
-live = code("MomentLiveOps.swift")
+live = code("MomentLiveOps.swift") + code("MomentLiveOpsLabels.swift")  # SZ216拆分合读
 
 # 行为模型：镜像 stageLabel + systemSubtitle
 # 判据（阶段词表认 zh 样本，标识形归进行

@@ -17,7 +17,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 widget = code("MomentLiveOpsWidget.swift")
-ops = code("MomentLiveOps.swift")
+ops = code("MomentLiveOps.swift") + code("MomentLiveOpsLabels.swift")  # SZ216拆分合读
 attrs = code("MomentLiveOpsAttributes.swift")
 app = code("MomentApp.swift")
 adv = code("MomentBridgeAdvanced.swift")

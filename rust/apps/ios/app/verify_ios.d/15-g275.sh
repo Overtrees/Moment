@@ -125,7 +125,7 @@ def strip(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-t = strip("MomentEditorTextView.swift")
+t = strip("MomentEditorTextViewTap.swift") + strip("MomentEditorTextView.swift")  # SZ216拆分合读（点按段原序在前）
 checks = {
   "streak_guard": "lastTouchTapCount >= 2" in t
       and "lastTouchTapCount = t.tapCount" in t
