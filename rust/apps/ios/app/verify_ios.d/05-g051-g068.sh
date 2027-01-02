@@ -1172,7 +1172,7 @@ echo "[62] 实况按功能样式设计（impl_liveops_design：kind 图标/色�
 LIVEWIDGET=${LIVEWIDGET:-MomentLiveOpsWidget.swift}
 # LV62-1 样式单点：LiveOpStyle 恰一处；五 kind图标各恰一（映射本体）；五 kind 主题色以kindTint
 # 分支在位。
-if census @f "$LIVEWIDGET" 'enum LiveOpStyle' =1 'wrench.and.screwdriver.fill' =1 'case .scenario: return "checklist"' =1 \
+if census @f MomentLiveOpsAttributes.swift 'enum LiveOpStyle' =1 'wrench.and.screwdriver.fill' =1 'case .scenario: return "checklist"' =1 \
    'square.and.arrow.up.fill' =1 'square.and.arrow.down.fill' =1 'antenna.radiowaves.left.and.right' =1 \
    'case .bridgeOp: return ops' P 'case .scenario: return diag' P 'case .export: return connector' P \
    'case .restore: return plugin' P 'case .bridge: return accentFg' P 'case .plugin: return create' P 'puzzlepiece.extension.fill' =1; then
@@ -1182,20 +1182,21 @@ else
 fi
 # LV62-2 phase 参与渲染：三阶段覆盖图标各恰一、symbol/tint 双函数以 (kind, phase)
 # 入参在位（终态/等待态覆盖 kind 本体的单点）。
-if census @f "$LIVEWIDGET" 'checkmark.circle.fill' =1 'exclamationmark.circle.fill' =1 'pause.circle.fill' \
+if census @f MomentLiveOpsAttributes.swift 'checkmark.circle.fill' =1 'exclamationmark.circle.fill' =1 'pause.circle.fill' \
    =1 'static func symbol(kind: LiveOpKind,' P 'static func tint(kind: LiveOpKind,' P; then
   ok "LV62-2 phase 渲染分支在位（done/failed/waiting 覆盖）"
 else
   bad "LV62-2 phase 渲染分支缺失"
 fi
 # LV62-3 三态分工之紧凑/最小（改判血统 6dd7632d 灵动岛三态逐态适配，旧判据
-# 「Circle() 零残留 + minimal 直显图标」随进度环引入过期）：compactLeading 环
-# （18）+ compactTrailing 三格（有总数计数/终态阶段图标/无总数步名，负对照
+# 「Circle() 零残留 + minimal 直显图标」随进度环引入过期；2027-01-02 真机
+# 紧凑态中间全空改判）：compact 无 center 区，compactLeading 环（18）+标题
+# 文案、compactTrailing 计数/状态文案恒绑（终态亦步名，负对照图标独占与
 # EmptyView 黑缺口零残留）；minimal 环（22）独占无文字面（负对照 Text 零）；
 # 环本体 = 底轨 + trim 进度弧 + 中心样式单点图标，分数认 done/total、终态
-# 满环；Circle 只许活在环段内（段外圆点回潮即破恒等）。图标出口认四面
-# 上下文集派生（徽章/环/展开 trailing/compactTrailing 逐面恰一），新增
-# 图标面不在登记集内即总数恒等破裂。
+# 满环；Circle 只许活在环段内（段外圆点回潮即破恒等）。图标出口认三面
+# 上下文集派生（徽章/环/展开 trailing 逐面恰一），新增图标面不在登记集
+# 内即总数恒等破裂。
 RING62=$(awk '/private struct LiveOpRing/,/^}/' "$LIVEWIDGET")
 CLEAD62=$(awk '/} compactLeading: {/,/} compactTrailing: {/' "$LIVEWIDGET")
 CTRAIL62=$(awk '/} compactTrailing: {/,/} minimal: {/' "$LIVEWIDGET")
@@ -1206,12 +1207,13 @@ ha_circle=$(( $(cntAVF 'Circle()' "$RING62") + $(cntAVF 'Circle()' "$PROG62") ))
 if census @f "$LIVEWIDGET" 'Circle()' "=$ha_circle" 'resolvedSymbol(' "=$ha_symbol" \
    @t RING62 "$RING62" '.trim(from: 0, to: fraction)' PF 'Double(done) / Double(total)' PF \
    'phase == .done' PF 'resolvedSymbol(' P \
-   @t CLEAD62 "$CLEAD62" 'LiveOpProgressMark(' P 'size: 18' PF 'Text(' =0 \
-   @t CTRAIL62 "$CTRAIL62" 'Text("\(s.done)/\(total)")' PF 'Text(s.stepLabel)' PF \
-   'resolvedSymbol(' P 'EmptyView()' =0 \
+   @t CLEAD62 "$CLEAD62" 'LiveOpProgressMark(' P 'size: 18' PF \
+   'a.opTitle.isEmpty' PF 'LiveOpStyle.islandText' PF \
+   @t CTRAIL62 "$CTRAIL62" 'Text("\(s.done)/\(total)")' PF \
+   's.stepLabel.isEmpty' PF 'Image(systemName:' =0 'EmptyView()' =0 \
    @t MIN62 "$MIN62" 'LiveOpProgressMark(' P 'size: 22' PF 'Text(' =0 \
    && [ "$ha_symbol" -gt 1 ] && [ "$ha_circle" -gt 1 ]; then
-  ok "LV62-3 紧凑环+计数/步名、最小环独占（环外圆点与黑缺口零残留）"
+  ok "LV62-3 紧凑环+标题/状态文案、最小环独占（图标独占与黑缺口零残留）"
 else
   bad "LV62-3 minimal/compact 态形态漂移"
 fi

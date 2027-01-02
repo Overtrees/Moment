@@ -16,6 +16,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 widget = code("MomentLiveOpsWidget.swift")
+attrs = code("MomentLiveOpsAttributes.swift")
 ops = code("MomentLiveOps.swift")
 # 岛面闭包段：dynamicIsland 起至文件内
 # 小组件段前，锁屏卡段不在内。
@@ -39,8 +40,8 @@ def dark_ok(w):
         and w.count(".islandDark()") >= 7)
 
 def text_ok(w):
-    return ("static var islandText" in w
-        and "static var islandSecondary" in w
+    return ("static var islandText" in attrs
+        and "static var islandSecondary" in attrs
         and "LiveOpStyle.islandText" in w
         and w.count("islandSecondary") >= 3
         and "Text(a.opTitle)" in w

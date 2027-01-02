@@ -330,8 +330,9 @@ struct MomentLiveOpsWidget: Widget {
             // 灵动岛：展开态三区成卡（leading 徽
             // 章 + 标题、trailing 计数或阶段图标、
             // bottom 步名行 + 进度），治旧版单行
-            // 小字读作空黑条；compact 以图标代长
-            // 标题；minimal 为 kind/阶段图标。
+            // 小字读作空黑条；compact leading 环+
+            // 标题、trailing 计数/状态文案；
+            // minimal 为 kind/阶段图标。
             let a = context.attributes
             let s = context.state
             let spec = LiveStyleSpec.decode(s.style)
@@ -447,14 +448,37 @@ struct MomentLiveOpsWidget: Widget {
                     .islandDark()
                 }
             } compactLeading: {
-                LiveOpProgressMark(
-                    kind: a.opKind, phase: s.phase,
-                    icon: a.opIcon,
-                    tintName: a.opTint,
-                    done: s.done, total: s.total,
-                    size: 18, spec: spec)
-                    .islandDark()
+                // 紧凑态无 center 区（摄像头占位），
+                // 标题必须绑 leading、状态绑
+                // trailing 两侧夹摄像头呈现；旧版
+                // leading 只放环、trailing 终态只
+                // 放阶段图标，标题/步名零绑定，
+                // 真机读作左图标右勾/无、中间全空
+                // 长黑条（2027-01-02 照片三态）。
+                HStack(spacing: 6) {
+                    LiveOpProgressMark(
+                        kind: a.opKind, phase: s.phase,
+                        icon: a.opIcon,
+                        tintName: a.opTint,
+                        done: s.done, total: s.total,
+                        size: 18, spec: spec)
+                    Text(a.opTitle.isEmpty
+                        ? s.stepLabel : a.opTitle)
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(
+                            LiveOpStyle.islandText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: 88,
+                               alignment: .leading)
+                }
+                .islandDark()
             } compactTrailing: {
+                // 状态恒文案：有总数认计数，其余
+                // （含完成/失败/等待终态与无总数
+                // 运行）认步名，步名空回落标题，
+                // 任一态右侧必有可见文字、不留
+                // 图标独占或空占位宽。
                 Group {
                 if liveOpsShowsProgress(s),
                    let total = s.total, total > 0 {
@@ -463,37 +487,15 @@ struct MomentLiveOpsWidget: Widget {
                             .weight(.bold)
                             .monospacedDigit())
                         .foregroundStyle(tint)
-                } else if s.phase != .running {
-                    Image(systemName: LiveOpStyle
-                        .resolvedSymbol(
-                            kind: a.opKind,
-                            phase: s.phase,
-                            icon: a.opIcon,
-                            spec: spec))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(tint)
-                } else if s.stepLabel.isEmpty {
-                    // 步名空（存量活动/异常帧）右侧
-                    // 认阶段图标，不显空文本占位；
-                    // 主 App stageLabel 已单点保非
-                    // 空，此为呈现面同口径兜底。
-                    Image(systemName: LiveOpStyle
-                        .resolvedSymbol(
-                            kind: a.opKind,
-                            phase: s.phase,
-                            icon: a.opIcon,
-                            spec: spec))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(tint)
                 } else {
-                    // 紧凑态无总数运行：右侧显步名
-                    // （旧版 EmptyView 留黑缺口读作
-                    // 未适配）；有总数认计数、终态认
-                    // 阶段图标，三格逐态分工。
-                    Text(s.stepLabel)
+                    Text(s.stepLabel.isEmpty
+                        ? a.opTitle : s.stepLabel)
                         .font(.caption.weight(.bold))
                         .foregroundStyle(tint)
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: 72,
+                               alignment: .trailing)
                 }
                 }
                 .islandDark()

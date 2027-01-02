@@ -154,8 +154,10 @@ UserDefaults suite 无共享组不可达 appex，
 
 官方特性覆盖账（2027-01-01 审计）：已适配
 灵动岛三态四区（展开 leading/center/
-trailing/bottom、compact 环+计数/步名、
-minimal 环）、keylineTint、锁屏
+trailing/bottom、compact 环+标题/计数或
+状态文案（2027-01-02 真机中间全空改判，
+原环+计数/步名标题零绑定）、minimal
+环）、keylineTint、锁屏
 activityBackgroundTint、widgetURL 深链
 （实况→后台任务、小组件→新建笔记）、
 isStale 陈旧降透明、relevanceScore 按 kind
