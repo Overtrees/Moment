@@ -2190,9 +2190,9 @@ else
   bad "LA165-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
 fi
 # LA165-5 灵动岛极简三态（改判 2027-01-02 第二版）：展开 center/bottom
-# 两区、紧凑环+计数、最小环 22 独占；leading/trailing 区零残留。
+# 徽章+两区、紧凑环+计数、最小环 22 独占；trailing 区零残留。
 if census @f MomentLiveOpsWidget.swift 'DynamicIslandExpandedRegion(.center)' PF \
-   'DynamicIslandExpandedRegion(.leading)' =0F 'DynamicIslandExpandedRegion(.trailing)' =0F \
+   'DynamicIslandExpandedRegion(.leading)' PF 'DynamicIslandExpandedRegion(.trailing)' =0F \
    'DynamicIslandExpandedRegion(.bottom)' PF 'size: 22' PF \
    'Text(liveOpsCount(s))' PF; then
   ok "LA165-5 灵动岛展开/紧凑/最小极简三态在位"

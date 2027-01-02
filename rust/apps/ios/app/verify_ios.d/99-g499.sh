@@ -44,8 +44,8 @@ def eta_ok(o, a):
 def density_ok(w):
     return ("func liveOpsCount" in w
         and "Text(liveOpsCount(s))" in w
-        and w.count("DynamicIslandExpandedRegion(") == 2
-        and "LiveOpBadge" not in w
+        and w.count("DynamicIslandExpandedRegion(") == 3
+        and "LiveOpBadge" in w
         and "etaLabel" not in w)
 
 def failed_ok(w, app, adv, o):

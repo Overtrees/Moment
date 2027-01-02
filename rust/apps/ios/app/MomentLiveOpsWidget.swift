@@ -97,6 +97,34 @@ private struct LiveOpRing: View {
     }
 }
 
+/// kind/阶段徽章（历史效果图既定：展开
+/// leading 与锁屏卡认任务 kind 图标，阶段
+/// 覆盖；第二版极简删徽章偏离既定，恢复）。
+private struct LiveOpBadge: View {
+    let kind: LiveOpKind; let phase: LiveOpPhase
+    var icon: String = ""; var tintName: String = ""
+    var size: CGFloat = 34
+    var spec: LiveStyleSpec = .fallback
+    var body: some View {
+        let tint = LiveOpStyle.tint(
+            kind: kind, phase: phase,
+            tint: tintName, spec: spec)
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.3)
+                .fill(tint.opacity(0.18))
+            Image(systemName: LiveOpStyle
+                .resolvedSymbol(kind: kind,
+                    phase: phase, icon: icon,
+                    spec: spec))
+                .font(.system(size: size * 0.5,
+                    weight: .bold))
+                .foregroundStyle(tint)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
 /// 进度形态单点（扩维 progress 档）：ring 环/bar 条/dots 点列，
 /// classic 认现行混合（标记环+线形条）。线形面（锁屏/展开
 /// bottom）与标记面（compact/minimal）同认。
@@ -252,9 +280,9 @@ struct MomentLiveOpsWidget: Widget {
             let spec = LiveStyleSpec.decode(s.style)
             let tint = liveOpsTint(s, spec)
             HStack(alignment: .center, spacing: 12) {
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(tint)
-                    .frame(width: 6)
+                LiveOpBadge(kind: a.opKind,
+                    phase: s.phase, icon: a.opIcon,
+                    tintName: a.opTint, spec: spec)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(a.opTitle.isEmpty
                         ? "Moment" : a.opTitle)
@@ -291,6 +319,14 @@ struct MomentLiveOpsWidget: Widget {
             let spec = LiveStyleSpec.decode(s.style)
             let tint = liveOpsTint(s, spec)
             return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    LiveOpBadge(kind: a.opKind,
+                        phase: s.phase,
+                        icon: a.opIcon,
+                        tintName: a.opTint, size: 30,
+                        spec: spec)
+                        .islandDark()
+                }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading,
                            spacing: 2) {

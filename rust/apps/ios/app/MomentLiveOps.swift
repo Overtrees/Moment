@@ -71,10 +71,10 @@ final class MomentLiveOps {
     static func relevanceScore(
         for kind: LiveOpKind) -> Double {
         switch kind {
-        case .export, .restore: return 60
-        case .plugin: return 55
-        case .scenario, .bridgeOp: return 50
-        case .bridge: return 40
+        case .export, .restore: return 100
+        case .plugin: return 95
+        case .scenario, .bridgeOp: return 90
+        case .bridge: return 85
         }
     }
 
@@ -360,6 +360,7 @@ final class MomentLiveOps {
                 + (total.map(String.init) ?? "-")
                 + " titleEmpty=\(title.isEmpty) "
                 + "stepEmpty=\(step.isEmpty) "
+                + "icon=\(icon.isEmpty ? "-" : icon) "
                 + "style=\(Self.currentStyle) "
                 + "src=liveops")
             return id

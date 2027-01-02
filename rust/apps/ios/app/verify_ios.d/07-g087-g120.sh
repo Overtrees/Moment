@@ -1238,7 +1238,7 @@ fi
 # GS113-2 判外自持（改判 2027-01-02 极简整替：徽章退役、LiveOpStyle
 # 定义在共享 Attributes 文件）：widget 三面结构在位、开屏/Dino 自持。
 if census @f "$LIVEWIDGET" 'struct MomentLiveOpsWidget:' P \
-   'struct LiveOpBadge' =0 'private struct LiveOpRing' P \
+   'private struct LiveOpBadge' P 'private struct LiveOpRing' P \
    @f MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P; then
   ok "GS113-2 判外三类仍自持（widget 环面 / 开屏图标 / DinoView）"
 else

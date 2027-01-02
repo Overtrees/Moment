@@ -603,7 +603,7 @@ fi
 # 同值写入恰三（start/update/end——漏一处即在内容整体替换下回落 0，本线变异负对照实测摘一处恰红，
 # 见报告 §五）。
 if census @f "$LIVEOPS" 'static func relevanceScore(' P \
-   'case .export, .restore: return 60' P 'case .bridge: return 40' P \
+   'case .export, .restore: return 100' P 'case .bridge: return 85' P \
    && [ "$(cntF 'Self.relevanceScore(' "$LIVEOPS")" -gt 2 ] \
    && [ "$(cntF 'context.isStale ? 0.55 : 1' MomentLiveOpsWidget.swift)" -gt 1 ]; then
   ok "LA177-3 relevanceScore kind分档单点 + 三处同源写入 + 陈旧态降透明双面"

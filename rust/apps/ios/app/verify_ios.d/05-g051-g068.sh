@@ -1223,19 +1223,19 @@ if census @+ =0 'step: "export"' @f "$SRC" @f "$LIBALL" @. @+ =0 'step: "import"
 else
   bad "LV62-4 终态步名接线漂移"
 fi
-# LV62-5 展开极简两区（改判 2027-01-02 第二版，旧四区过期）：center
+# LV62-5 展开极简（改判 2027-01-02 图标恢复：leading 徽章 kind 图标+center
 # 大字标题+一行状态、bottom 单条进度线；leading/trailing 区零残留，
 # 锁屏状态色条+标题+状态+进度线、终态整卡变色。
 CENTER62=$(awk '/DynamicIslandExpandedRegion\(\.center\)/,/DynamicIslandExpandedRegion\(\.bottom\)/' "$LIVEWIDGET")
 BOTTOM62=$(awk '/DynamicIslandExpandedRegion\(\.bottom\)/,/} compactLeading: {/' "$LIVEWIDGET")
-if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' =2 \
-   'DynamicIslandExpandedRegion(.leading)' =0 \
+if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' =3 \
+   'DynamicIslandExpandedRegion(.leading)' =1 \
    'DynamicIslandExpandedRegion(.trailing)' =0 \
    'activityBackgroundTint' P 'keylineTint' P \
-   'RoundedRectangle(cornerRadius: 3)' P 'LiveOpBadge' =0 \
+   'LiveOpBadge' P 'icon: a.opIcon' P \
    @t CENTER62 "$CENTER62" 'Text(a.opTitle.isEmpty' PF 'Text(s.stepLabel)' PF \
    @t BOTTOM62 "$BOTTOM62" 'LiveOpProgressLine(' PF 'etaLabel' =0 'opDetail' =0; then
-  ok "LV62-5 展开两区极简 + 锁屏色条成卡"
+  ok "LV62-5 展开徽章+两区极简 + 锁屏徽章成卡"
 else
   bad "LV62-5 展开成卡形态缺失"
 fi

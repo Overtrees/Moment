@@ -226,11 +226,6 @@ final class MomentContinuedProcessing:
         s.onCancel = onCancel
         lock.lock(); sessions[id] = s; lock.unlock()
         bump()
-        // 实况呈现先行（与执行态同源：start 即
-        // running、finish 即终态，不另造文案）。
-        s.liveId = MomentLiveOps.shared.start(
-            kind: kind, title: title, step: subtitle,
-            total: total, icon: icon, tint: tint)
         startHeartbeat(id: id)
         // 开关门控系统面同桥会话：关=不登记持续
         // 处理（系统岛面不挂），执行/心跳/收尾
@@ -246,6 +241,15 @@ final class MomentContinuedProcessing:
                 "CONTINUED skip reason=live-off "
                 + "src=continued")
         }
+        // 自有实况后起（双面竞争根治 2027-01-02
+        // 真机：系统持续处理面 app 图标占岛、
+        // kind 图标从未上岛）：BG 系统面先登记，
+        // 自有 Activity 后 request 成最新活动，
+        // 岛面认自有三态（环中心/徽章 kind 图
+        // 标）；系统面只承后台续跑与取消。
+        s.liveId = MomentLiveOps.shared.start(
+            kind: kind, title: title, step: subtitle,
+            total: total, icon: icon, tint: tint)
         return id
     }
 
