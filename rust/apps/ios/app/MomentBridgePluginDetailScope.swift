@@ -80,14 +80,17 @@ extension BridgePluginSectionView {
     /// 天气 B 版（2027-01-02 用户敲定）：
     /// 联网授权上提配置后独立卡默认展开，
     /// 不埋高级折叠；高级内去 net 行防双呈。
-    /// 授权面仍宿主硬编码不可代勾。
+    /// 授权面仍宿主硬编码不可代勾。单层卡：
+    /// 内段 embedded 去自带卡面、只认外卡
+    /// （318 真机双层嵌套，用户令去除）。
     @ViewBuilder
     func detailAdvancedWithWeatherNet(
         _ item: BridgePluginInstalled) -> some View {
         if item.id == BridgePluginConfigStore
             .weatherPluginId,
            !item.package.manifest.net.isEmpty {
-            BridgePluginNetSection(item: item)
+            BridgePluginNetSection(
+                item: item, embedded: true)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity,

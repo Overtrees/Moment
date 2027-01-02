@@ -115,10 +115,17 @@ def code(p):
 detail = code("MomentBridgePluginDetail.swift") + code("MomentBridgePluginDetailScope.swift")
 store = code("MomentBridgePluginStoreFilter.swift")
 def wiring_ok(detail, store):
+    # 联网独立卡单层：内段 embedded 去自带
+    # 卡面（PluginDetailEmbedded 非内嵌加卡），
+    # 只认调用方外卡；回 embedded 缺省即双层
+    seg = detail[detail.find(
+        "func detailAdvancedWithWeatherNet"):]
     return all([
         "weatherPluginId { return false }" in store,
         "excludeNet: true" in detail,
-        "BridgePluginNetSection(item: item)" in detail,
+        "BridgePluginNetSection(" in seg
+        and "embedded: true" in seg,
+        seg.count(".glassCard(") == 1,
         "plugin_scope_go_grant" in detail,
         "plugin_uninstalled" in detail,
     ])
@@ -126,8 +133,14 @@ mutant = wiring_ok(
     detail, store.replace(
         "weatherPluginId { return false }",
         "weatherPluginId { return true }", 1))
+mutant2 = wiring_ok(
+    "item: item, embedded: false".join(
+        detail.rsplit(
+            "item: item, embedded: true", 1)),
+    store)
 print("" if wiring_ok(detail, store)
-      and not mutant else "detail-wiring")
+      and not mutant and not mutant2
+      else "detail-wiring")
 PYEOF
 )
 [ -z "$ord512b" ] && ok "CC512 Detail接线在位" \
