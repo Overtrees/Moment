@@ -1060,7 +1060,7 @@ else:
 
 # --- D12) 排版规范（硬，2026-12-23 立，DOC-STANDARD 7.10） ---
 # 行为口径：现行层内部册头部齐全（H1/定位/回索引/目录）、
-# 标题无 emoji（README 除外）、图片 alt 非空且宽度在档位内、
+# 标题无 emoji（含 README，2027-01-02 精致化后撤豁免）、图片 alt 非空且宽度在档位内、
 # 提示块定级合法。锁排版行为不锁措辞。
 import unicodedata
 d12_bad = []
@@ -1078,13 +1078,13 @@ for rel in D12_HEAD:
     if (n_h2 >= 2 or n_h3 >= 1) and "本文目录" not in head:
         d12_bad.append(f"{rel} 头部缺本文目录")
 for rel in CUR_LAYER + ["docs/WEB.md"]:
-    if rel in ("README.md", "README.en.md"):
-        continue
     for line in texts[ROOT / rel].splitlines():
         if re.match(r"^#{1,3} ", line) and any(
                 ord(c) >= 0x1F000 or 0x2600 <= ord(c) <= 0x27BF
                 for c in line):
             d12_bad.append(f"{rel} 标题含 emoji：{line[:50]}")
+    if rel in ("README.md", "README.en.md"):
+        continue
     for m in re.finditer(r'<img [^>]*>', texts[ROOT / rel]):
         tag = m.group(0)
         if "img.shields.io" in tag:

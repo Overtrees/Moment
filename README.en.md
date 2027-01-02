@@ -2,9 +2,9 @@
   <img src="./rust/apps/ios/app/icon-src/Assets.xcassets/AppIcon.appiconset/any.png" width="80" alt="Moment">
 </p>
 
-<p align="center">
-  <strong>Moment</strong>
-</p>
+<h1 align="center">Moment</h1>
+
+<p align="center">Open it and write — your data stays yours.</p>
 
 <p align="center">
   <a href="https://github.com/Overtrees/Moment/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/Download%20iOS-2.2.0%20%28326%29-brightgreen?logo=apple&logoColor=white" alt="Download iOS"></a>
@@ -12,7 +12,7 @@
   <a href="./docs/user/guide.en.md"><img src="https://img.shields.io/badge/User-guide-blue?logo=readthedocs&logoColor=white" alt="User guide"></a>
   <a href="./README.md"><img src="https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87%E7%89%88-blue?logo=googletranslate&logoColor=white" alt="中文版"></a>
   <a href="https://github.com/Overtrees/Moment/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?logo=opensourceinitiative&logoColor=white" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/iOS-17%2B-black?logo=apple&logoColor=white" alt="iOS 17+">
+  <img src="https://img.shields.io/badge/iOS-17%2B-blue?logo=apple&logoColor=white" alt="iOS 17+">
   <a href="https://github.com/Overtrees/Moment/commits/main"><img src="https://img.shields.io/github/last-commit/Overtrees/Moment?logo=github&logoColor=white" alt="Last Commit"></a>
 </p>
 
@@ -20,16 +20,16 @@
 
 Sometimes you just want to jot down one sentence, save a picture, or keep a link.
 You don't want to pick a folder first, fight a wall of buttons, or create an account just to take a note.
-**Moment** is built for exactly that: a native iPhone / iPad app (iOS 17 and later) plus a Web version, open it and write, and your data stays yours. Copy and paste between the two keeps block structure — headings, todos, quotes, lists, and cards arrive as they were, not flattened into plain text.
+**Moment** is built for exactly that: a native iPhone / iPad app (iOS 17 and later) plus a Web version. Copy and paste between the two keeps block structure — headings, todos, quotes, lists, and cards arrive as they were, not flattened into plain text.
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
 **More than notes**: Moment can also be called by AI and plugins — paired AI reads and writes over an end-to-end encrypted channel, and the official plugin store carries **61** all-official plugins.
 
-- 🚇 An idea hits you on the subway and you want it down *now*
-- 🎵 You hear a song and want a card to come back to
-- 📋 Meeting points, todos, fragments of inspiration — without switching apps
-- ✨ Everyday scraps, but laid out nicely
+- **On the subway**: an idea hits and you want it down *now*
+- **A song you just heard**: keep a card to come back to
+- **Meetings and todos**: points and fragments of inspiration, without switching apps
+- **Everyday scraps**: captured, and laid out nicely
 
 <p align="center">
   <img src="./screenshots/iphone-home.jpg?v=20261220" width="240" alt="iPhone Home">
@@ -43,41 +43,41 @@ Paste a music link and it becomes a card — the first of many small, thoughtful
 - **Two platforms, one behavior**: iOS and Web share the same editing rules and cross-platform paste preserves block structure; the Web version runs in the browser and can be added to the home screen.
 - **Integrated with the system**: notes appear in system pull-down search and Spotlight; Shortcuts and Siri (five languages) create and open notes and run plugin triggers; on-device Foundation Models provide summaries where supported, degrading gracefully elsewhere.
 - **Selection follows the system**: tap placement, double-tap word select, triple-tap paragraph select, select-all, and menus follow native iOS behavior; card blocks long-press to drag, text blocks long-press to select.
-- **Extensions and plugins**: paired AI reaches your notes over an end-to-end encrypted channel, and a plugin can only use the intersection of what it declares and what you grant; the official store carries 61 plugins.
+- **Extensions and plugins**: paired AI reaches your notes over an end-to-end encrypted channel, and a plugin can only use the intersection of what it declares and what you grant; the official store is all officially signed.
 - **Locking and data**: lock a single note (an authentication gate with masking, not encryption) — locked notes show only their title and AI and plugins are refused; data stays on this device by default with no cloud sync, ZIP backups move it between devices, and network features appear only when you turn on extensions, weather, or link fetching.
 - **Layout follows the screen**: portrait phones keep the timeline list, wider screens switch to a multi-column card grid, and the editor becomes two-column with enough width.
 
 ## Features
 
-### 📝 Write
+### Write
 
-- Paragraphs, headings, todos, quotes, lists, dividers, code blocks, callouts; image-text cards, image cards, galleries, file attachments, and music cards (paste a link or use the slash command)
-- Slash command palette with search and recently used items; Markdown syntax blocks use an edit/render dual state — tap elsewhere to commit the render, tap the render to edit again
-- Markdown auto-rendering: bold, italic, strikethrough, inline code, highlight, math, footnotes, super/subscript; `[[wiki-links]]` are tappable with automatic backlinks; `#tag` shows as blue text in the body and a capsule on cards
-- Centered title capsule, tap to edit; adding or replacing images requires a long press into the card's edit state first (a guard against accidental changes; same for your avatar)
-- Card blocks long-press to pick up and drag to reorder; text and Markdown blocks long-press for native text selection
-- In-page find in the editor: "Find" in the more menu or Cmd/Ctrl+F, with match counts and previous/next jumping
-- Export as Markdown, HTML, or PDF (generated in-app on iOS, via browser print on Web); home multi-select exports in bulk (ZIP or combined, via the system share sheet)
+- **Block types**: paragraphs, headings, todos, quotes, lists, dividers, code blocks, callouts; image-text cards, image cards, galleries, file attachments, and music cards (paste a link or use the slash command)
+- **Slash commands**: palette with search and recently used items; Markdown syntax blocks use an edit/render dual state — tap elsewhere to commit the render, tap the render to edit again
+- **Markdown rendering**: bold, italic, strikethrough, inline code, highlight, math, footnotes, super/subscript; `[[wiki-links]]` are tappable with automatic backlinks; `#tag` shows as blue text in the body and a capsule on cards
+- **Title and images**: centered title capsule, tap to edit; adding or replacing images requires a long press into the card's edit state first (a guard against accidental changes; same for your avatar)
+- **Drag and selection**: card blocks long-press to pick up and drag to reorder; text and Markdown blocks long-press for native text selection
+- **In-page find**: "Find" in the more menu or Cmd/Ctrl+F, with match counts and previous/next jumping
+- **Export**: Markdown, HTML, or PDF (generated in-app on iOS, via browser print on Web); home multi-select exports in bulk (ZIP or combined, via the system share sheet)
 
-### 👀 Read
+### Read
 
-- Home grouped by update time, with pinning and full-text search (Chinese and English alike); swipe left to delete, pin, or lock, long-press for multi-select; locked notes match search by title only until unlocked for the session, when their body joins in
-- Portrait phones keep the timeline list; wider screens switch to a multi-column grid; the editor's two-column mode is tiered by device size (the switch, including independent column scrolling, lives in the editor menu, not in Settings)
-- Image page at full size, double-tap or pinch to zoom, GIFs play automatically
+- **Home and search**: grouped by update time, with pinning and full-text search (Chinese and English alike); swipe left to delete, pin, or lock, long-press for multi-select; locked notes match search by title only until unlocked for the session, when their body joins in
+- **Layout by form**: portrait phones keep the timeline list; wider screens switch to a multi-column grid; the editor's two-column mode is tiered by device size (the switch, including independent column scrolling, lives in the editor menu, not in Settings)
+- **Images**: full-size image page, double-tap or pinch to zoom, GIFs play automatically
 
-### 💾 Store
+### Store
 
-- Notes live only on this device — no sign-up, no cloud sync; note-taking works offline (network features such as weather, link-card fetching, and extension pairing excluded)
-- ZIP backup migration: export via the system share sheet, import via the system file picker, with merge-preview or full-replace on import (rules and risks: [Data safety](./docs/user/data-safety.en.md)); deleted notes land in the recycle bin first, restorable, auto-cleaned after 30 days by default (can be turned off), and auto-cleanup skips locked notes
+- **On-device only**: notes live only on this device — no sign-up, no cloud sync; note-taking works offline (network features such as weather, link-card fetching, and extension pairing excluded)
+- **ZIP backups**: export via the system share sheet, import via the system file picker, with merge-preview or full-replace on import (rules and risks: [Data safety](./docs/user/data-safety.en.md)); deleted notes land in the recycle bin first, restorable, auto-cleaned after 30 days by default (can be turned off), and auto-cleanup skips locked notes
 - **Locking**: lock a note from the editor menu (multi-select locks several with one authentication); first use explains that the title stays visible, leaving re-locks, and it is not encryption; export, share, full backup, and permanent deletion authenticate first when locked notes are involved, and the privacy shield appears only when a locked body is on screen as you background the app — never over Home or Settings
 
-### 🔌 Extensions and plugins
+### Extensions and plugins
 
 - **Connection and grants**: the extensions home shows connection state and permissions on one page (four layers on iOS: view / modify / maintain / UI driving; Web plugins run locally with no pairing and the first three layers); effective permission is always the intersection of a plugin's declarations and your grants, and install, pairing, revocation, config, and confirmation surfaces cannot be driven by UI automation.
 - **61 official store plugins**: auditing and cleanup, templates and summaries, connectors (Telegram, Threads, Weibo, WeChat Official Accounts, RSS, web clipping), plus weather and music share cards — all officially signed; connectors currently prepare content to post or raise the system share sheet rather than posting directly. The offline command queue, background continued processing, and run records each have their place.
 - **Plugin capabilities**: plugin config is rendered natively by the host and secrets live only in on-device secure storage, with scripts seeing only handles; networking is an independent grant, off by default, with exact declared domains and methods and per-request confirmation; plugin commands in four slots (slash / toolbar / note-menu / home), trigger scheduling, in-app AI (on-device first, independent grant off by default), and the author toolchain. Locked notes are unreadable to plugins by default.
 
-### 🎨 Tune
+### Tune
 
 Settings is the same on both platforms, laid out in two columns on wide screens.
 
@@ -86,12 +86,12 @@ Settings is the same on both platforms, laid out in two columns on wide screens.
 - **Weather and guide**: home-screen weather lives in the plugins segment of the extensions page, multiple weather sources switch automatically and the active source is shown; the user guide has four groups plus search and FAQs.
 - **Diagnostic logs**: one log engine, two entries (the app view in Settings, the extension view in the extensions advanced segment), five filter categories, exports always the full set; library status and rescue actions share the page.
 
-### Screenshots
+## Screenshots
 
 <details>
-<summary>iPhone / Duo / iPad / Web screenshot sets</summary>
+<summary><strong>iPhone / Duo / iPad / Web screenshot sets</strong></summary>
 
-| | Home | Settings | Gesture Preview | Music cards | Editor |
+| Form | Home | Settings | Gesture Preview | Music cards | Editor |
 |---|---|---|---|---|---|
 | **iPhone** | <img src="./screenshots/iphone-home.jpg?v=20261220" width="160" alt="iPhone Home"> | <img src="./screenshots/iphone-settings.jpg?v=20261220" width="160" alt="iPhone Settings"> | <img src="./screenshots/iphone-gestures.jpg?v=20261220" width="160" alt="iPhone Gesture Preview"> | <img src="./screenshots/iphone-music.jpg?v=20261220" width="160" alt="iPhone Music cards"> | <img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="160" alt="iPhone Editor"> |
 | **Duo** | <img src="./screenshots/duo-home.jpg?v=20261220" width="160" alt="Duo Home"> | <img src="./screenshots/duo-settings.jpg?v=20261220" width="160" alt="Duo Settings"> | <img src="./screenshots/duo-gestures.jpg?v=20261220" width="160" alt="Duo Gesture Preview"> | <img src="./screenshots/duo-music.jpg?v=20261222" width="160" alt="Duo Music cards"> | <img src="./screenshots/duo-editor-studio.jpg?v=20261220" width="160" alt="Duo Editor"> |
@@ -100,7 +100,7 @@ Settings is the same on both platforms, laid out in two columns on wide screens.
 
 </details>
 
-### Privacy
+## Privacy
 
 - **On-device only**: notes are never uploaded by default.
 - **Network is opt-in**: weather (location lookup), link-card fetching (via a proxy), paired AI read/write (end-to-end encrypted; the relay cannot read note bodies), plugin network (granted per item, off by default, confirmed per request).
@@ -136,7 +136,7 @@ node bridge/plugins/plugin-cli.mjs simulate <plugin.mplugin>
 node bridge/plugins/plugin-cli.mjs publish <plugin.mplugin>
 ```
 
-> Just want to use it, no building: download the IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) and sign it yourself (iOS 17+), or open [canopies-moment.pages.dev](https://canopies-moment.pages.dev) in the browser and add it to the home screen. Data is independent per platform with no cloud sync; migrate via ZIP backups. See the [User guide](./docs/user/guide.en.md), [Data safety](./docs/user/data-safety.en.md), and [Troubleshooting](./docs/user/troubleshooting.en.md).
+> **Just want to use it, no building**: download the IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) and sign it yourself (iOS 17+), or open [canopies-moment.pages.dev](https://canopies-moment.pages.dev) in the browser and add it to the home screen. Data is independent per platform with no cloud sync; migrate via ZIP backups. See the [User guide](./docs/user/guide.en.md), [Data safety](./docs/user/data-safety.en.md), and [Troubleshooting](./docs/user/troubleshooting.en.md).
 
 ## Project details
 
