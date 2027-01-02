@@ -186,7 +186,14 @@ extension ListView {
                     // 天气底部整行（C-A5，Web 宽屏规则）：
                     // 温度左、城况右、同行两端分布；原
                     // 右下两行堆叠为自创形态。
-                    HStack {
+                    HStack(spacing: 6) {
+                        // 动态天气图标与小组件/锁屏
+                        // 同认 Now.symbol 单源。
+                        Image(systemName: w.symbol)
+                            .font(.system(size: f16))
+                            .foregroundStyle(
+                                T.iconWeather)
+                            .accessibilityHidden(true)
                         Text("\(w.temp)°")
                             .font(FontFactory.font(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)

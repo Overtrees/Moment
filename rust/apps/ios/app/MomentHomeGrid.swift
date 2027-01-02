@@ -31,7 +31,17 @@ extension ListView {
                 // 整块不出现（无占位无报错）。
                 if let w = weather.now {
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text("\(w.temp)°")
+                        HStack(spacing: 6) {
+                            // 动态天气图标与小组件/
+                            // 锁屏同认 Now.symbol。
+                            Image(systemName: w.symbol)
+                                .font(.system(
+                                    size: f16))
+                                .foregroundStyle(
+                                    T.iconWeather)
+                                .accessibilityHidden(
+                                    true)
+                            Text("\(w.temp)°")
                             // 温度字重 650（Web
                             // .weather-temp 口径，
                             // 走工厂单点；同卡新建
@@ -42,6 +52,7 @@ extension ListView {
                                 weight: .bold))
                             .tracking(-0.5)
                             .foregroundStyle(T.textMain)
+                        }
                         Text([w.city, w.displayText]
                             .filter { !$0.isEmpty }
                             .joined(separator: " "))

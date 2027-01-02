@@ -203,6 +203,10 @@ struct WidgetContentSnapshot: Codable, Equatable {
     var emptyLink = ""
     var updatedLabel = ""
     var sourceLabel = ""
+    /// 动态天气图标（2027-01-02）：主 App
+    /// 认实际状况派生定格，扩展只渲染；
+    /// 空回落多云不冒充晴。
+    var weatherSymbol = ""
 
     /// 存量快照兼容：新字段缺席回缺省，不因
     /// 升级首启快照旧形态整面回落空态。
@@ -219,7 +223,8 @@ struct WidgetContentSnapshot: Codable, Equatable {
          emptyAction: String = "",
          emptyLink: String = "",
          updatedLabel: String = "",
-         sourceLabel: String = "") {
+         sourceLabel: String = "",
+         weatherSymbol: String = "") {
         self.kind = kind
         self.heading = heading
         self.title = title
@@ -236,6 +241,7 @@ struct WidgetContentSnapshot: Codable, Equatable {
         self.emptyLink = emptyLink
         self.updatedLabel = updatedLabel
         self.sourceLabel = sourceLabel
+        self.weatherSymbol = weatherSymbol
     }
 
     init(from decoder: Decoder) throws {
@@ -274,6 +280,9 @@ struct WidgetContentSnapshot: Codable, Equatable {
             String.self, forKey: .updatedLabel) ?? ""
         sourceLabel = try c.decodeIfPresent(
             String.self, forKey: .sourceLabel) ?? ""
+        weatherSymbol = try c.decodeIfPresent(
+            String.self,
+            forKey: .weatherSymbol) ?? ""
     }
     static let kinds = WidgetSkeleton
         .contentSources

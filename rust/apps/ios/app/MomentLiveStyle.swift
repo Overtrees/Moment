@@ -230,7 +230,7 @@ enum WidgetContentChannel {
             s.emptyAction = Lang.t(
                 "bridge.widget_empty_action_new")
             s.emptyLink = "moment://new-note"
-            s.rows = recent.prefix(4).map {
+            s.rows = recent.prefix(6).map {
                 WidgetRow(title: $0.title,
                     detail: relativeLabel(
                         $0.updatedDate),
@@ -240,7 +240,7 @@ enum WidgetContentChannel {
                 s.title = first.title
                 s.noteId = first.id
                 s.lines = recent.dropFirst()
-                    .prefix(3).map(\.title)
+                    .prefix(5).map(\.title)
             }
         case "pinned":
             s.heading = Lang.t(
@@ -264,7 +264,7 @@ enum WidgetContentChannel {
             s.emptyAction = Lang.t(
                 "bridge.widget_empty_action_pinned")
             s.emptyLink = "moment://home"
-            s.rows = pinned.prefix(4).map {
+            s.rows = pinned.prefix(6).map {
                 WidgetRow(title: $0.title,
                     detail: Lang.t(
                         "bridge.widget_pinned_mark"),
@@ -274,7 +274,7 @@ enum WidgetContentChannel {
                 s.title = first.title
                 s.noteId = first.id
                 s.lines = pinned.dropFirst()
-                    .prefix(3).map(\.title)
+                    .prefix(5).map(\.title)
             }
         case "todo":
             s.heading = Lang.t("bridge.widget_todo")
@@ -295,7 +295,7 @@ enum WidgetContentChannel {
             s.emptyAction = Lang.t(
                 "bridge.widget_empty_action_todo")
             s.emptyLink = "moment://new-note"
-            s.rows = items.prefix(4).map {
+            s.rows = items.prefix(6).map {
                 WidgetRow(title: $0.0,
                     detail: "", noteId: $0.1)
             }
@@ -303,12 +303,12 @@ enum WidgetContentChannel {
                 s.title = first.0
                 s.noteId = first.1
                 s.lines = items.dropFirst()
-                    .prefix(3).map(\.0)
+                    .prefix(5).map(\.0)
             }
-            if items.count > 4 {
+            if items.count > 6 {
                 s.footer = Lang.tf(
                     "bridge.widget_todo_more",
-                    ["n": "\(items.count - 4)"])
+                    ["n": "\(items.count - 6)"])
             }
         case "weather":
             s.heading = Lang.t(
@@ -324,6 +324,7 @@ enum WidgetContentChannel {
                 s.condition = now.displayText
                 s.title = now.city
                 s.countLabel = "\(now.temp)°"
+                s.weatherSymbol = now.symbol
                 if let ts = WeatherService.shared
                     .nowTs {
                     let f = DateFormatter()

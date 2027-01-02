@@ -37,6 +37,120 @@ final class WeatherService: NSObject, ObservableObject,
         var displayText: String {
             condKey.map { Lang.t($0) } ?? text
         }
+        /// 动态天气图标单源（2027-01-02 用户
+        /// 裁定）：与实际状况一致，小组件/
+        /// 锁屏/首页同认此派生。彩云/WeatherKit
+        /// 认 condKey 映射；和风只有本地化文本，
+        /// 认五语关键词；晴/多云分昼夜。未知
+        /// 回落多云不冒充晴。
+        var symbol: String {
+            let hour = Calendar.current
+                .component(.hour, from: Date())
+            let night = hour < 6 || hour >= 19
+            switch condKey {
+            case "weather.cond.clear":
+                return night ? "moon.stars.fill"
+                    : "sun.max.fill"
+            case "weather.cond.partly_cloudy":
+                return night
+                    ? "cloud.moon.fill"
+                    : "cloud.sun.fill"
+            case "weather.cond.cloudy":
+                return "cloud.fill"
+            case "weather.cond.light_rain":
+                return "cloud.drizzle.fill"
+            case "weather.cond.moderate_rain":
+                return "cloud.rain.fill"
+            case "weather.cond.heavy_rain",
+                 "weather.cond.storm_rain":
+                return "cloud.heavyrain.fill"
+            case "weather.cond.thunder_shower":
+                return "cloud.bolt.rain.fill"
+            case "weather.cond.sleet":
+                return "cloud.sleet.fill"
+            case "weather.cond.light_snow",
+                 "weather.cond.moderate_snow":
+                return "cloud.snow.fill"
+            case "weather.cond.heavy_snow",
+                 "weather.cond.storm_snow":
+                return "snowflake"
+            case "weather.cond.hail":
+                return "cloud.hail.fill"
+            case "weather.cond.light_haze",
+                 "weather.cond.moderate_haze",
+                 "weather.cond.heavy_haze",
+                 "weather.cond.fog":
+                return "cloud.fog.fill"
+            case "weather.cond.dust":
+                return "sun.dust.fill"
+            case "weather.cond.wind":
+                return "wind"
+            default:
+                break
+            }
+            let t = text.lowercased()
+            func has(_ keys: [String]) -> Bool {
+                keys.contains { t.contains($0) }
+            }
+            if has(["雷", "thunder", "雷雨",
+                    "천둥"]) {
+                return "cloud.bolt.rain.fill"
+            }
+            if has(["冰雹", "hail", "雹",
+                    "우박"]) {
+                return "cloud.hail.fill"
+            }
+            if has(["雨夹雪", "sleet",
+                    "みぞれ", "진눈깨비"]) {
+                return "cloud.sleet.fill"
+            }
+            if has(["雪", "snow", "눈"]) {
+                return has(["暴", "heavy",
+                            "大雪", "폭설"])
+                    ? "snowflake"
+                    : "cloud.snow.fill"
+            }
+            if has(["暴雨", "大雨", "heavy rain",
+                    "豪雨", "폭우"]) {
+                return "cloud.heavyrain.fill"
+            }
+            if has(["雨", "rain", "drizzle",
+                    "비"]) {
+                return has(["小雨", "毛毛",
+                            "drizzle", "小雨",
+                            "이슬비"])
+                    ? "cloud.drizzle.fill"
+                    : "cloud.rain.fill"
+            }
+            if has(["雾", "霾", "fog", "haze",
+                    "霧", "안개"]) {
+                return "cloud.fog.fill"
+            }
+            if has(["沙尘", "dust", "砂",
+                    "황사"]) {
+                return "sun.dust.fill"
+            }
+            if has(["风", "wind", "風",
+                    "바람"]) {
+                return "wind"
+            }
+            if has(["多云", "partly", "曇り",
+                    "구름 많"]) {
+                return night
+                    ? "cloud.moon.fill"
+                    : "cloud.sun.fill"
+            }
+            if has(["阴", "cloudy", "overcast",
+                    "曇", "흐림"]) {
+                return "cloud.fill"
+            }
+            if has(["晴", "clear", "sunny",
+                    "맑"]) {
+                return night ? "moon.stars.fill"
+                    : "sun.max.fill"
+            }
+            return "cloud.sun.fill"
+        }
     }
 
     @Published var now: Now?

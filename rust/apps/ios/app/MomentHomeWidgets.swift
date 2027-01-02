@@ -79,7 +79,10 @@ struct MomentHomeWidgetView: View {
         switch content.kind {
         case "pinned": return "pin.fill"
         case "todo": return "checklist"
-        case "weather": return "cloud.sun.fill"
+        case "weather":
+            return content.weatherSymbol.isEmpty
+                ? "cloud.sun.fill"
+                : content.weatherSymbol
         default: return "note.text"
         }
     }
@@ -96,24 +99,84 @@ struct MomentHomeWidgetView: View {
         return content.emptyText.isEmpty
             ? content.heading : content.emptyText
     }
+    /// 锁屏主数：天气认温度、其余认计数
+    /// 数字（计数文案主 App 定格，此处只
+    /// 取数不另造文案）。
+    private var mainNumber: String {
+        if content.kind == "weather",
+           let temp = content.temp {
+            return "\(temp)°"
+        }
+        let digits = content.countLabel
+            .filter { $0.isNumber }
+        return digits.isEmpty ? "0" : digits
+    }
+    /// 锁屏矩形主/次行：主行认标题或温度
+    /// 天气，次行认型名与细节/更新时刻。
+    private var rectMain: String {
+        if content.kind == "weather",
+           let temp = content.temp {
+            return "\(temp)° \(content.condition)"
+        }
+        return inlineText
+    }
+    private var rectSub: String {
+        if content.kind == "weather" {
+            return [content.city,
+                    content.updatedLabel]
+                .filter { !$0.isEmpty }
+                .joined(separator: " · ")
+        }
+        let detail = content.rows.first?
+            .detail ?? ""
+        return [content.heading, detail]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
     var body: some View {
         Group {
             switch family {
             case .accessoryCircular:
-                Image(systemName: LiveOpStyle.glyph(
-                    kindSymbol, spec: spec))
-                    .font(.title3.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .widgetAccentable()
-                    .accessibilityLabel(inlineText)
+                VStack(spacing: 2) {
+                    Image(systemName:
+                        LiveOpStyle.glyph(
+                            kindSymbol, spec: spec))
+                        .font(.system(size: 15,
+                            weight: LiveOpStyle
+                                .fontWeight(spec)))
+                    Text(mainNumber)
+                        .font(.system(size: 16,
+                            weight: .semibold))
+                        .lineLimit(1)
+                }
+                .widgetAccentable()
+                .accessibilityLabel(inlineText)
             case .accessoryRectangular:
-                Label(inlineText,
-                      systemImage: LiveOpStyle.glyph(
-                        kindSymbol, spec: spec))
-                    .font(.headline.weight(
-                        LiveOpStyle.fontWeight(spec)))
-                    .lineLimit(2)
-                    .widgetAccentable()
+                HStack(spacing: 8) {
+                    Image(systemName:
+                        LiveOpStyle.glyph(
+                            kindSymbol, spec: spec))
+                        .font(.system(size: 18,
+                            weight: LiveOpStyle
+                                .fontWeight(spec)))
+                    VStack(alignment: .leading,
+                           spacing: 2) {
+                        Text(rectMain)
+                            .font(.system(size: 15,
+                                weight: .semibold))
+                            .lineLimit(1)
+                        if !rectSub.isEmpty {
+                            Text(rectSub)
+                                .font(.system(
+                                    size: 11))
+                                .foregroundStyle(
+                                    .secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                .padding(.horizontal, 4)
+                .widgetAccentable()
             case .accessoryInline:
                 Label(inlineText,
                       systemImage: kindSymbol)
@@ -142,49 +205,90 @@ struct MomentHomeWidgetView: View {
             ?? URL(string: "moment://home"))
     }
 
-    /// 系统族内容面（2027-01-02 优化敲定）：
-    /// 型名粗体主层级+右侧计数，图标降小圆
-    /// 徽章；逐行标题+细节、逐行深链；待办
-    /// 勾选圈、置顶标记、天气时效来源为逐型
-    /// 特征；空态图标+文案+动作句；字号认
-    /// textSize 槽位倍率。
+    /// 系统族内容面（2027-01-02 精细度敲定
+    /// 效果图）：四型同令牌同节奏——内距小
+    /// 14/中大 16、页眉徽章 22/字形 12、
+    /// 型名 13 次级退后、主文 15、细节与
+    /// 计数 11 次级；行高小 40/中 34/大
+    /// 44、分隔线只在行间；小 2 行/中 3
+    /// 行/大 6 行填满；天气温度小 40/中
+    /// 44/大 56 三档恒主位；字号认
+    /// textSize 槽位倍率同乘各令牌。
     private var scale: CGFloat {
         LiveOpStyle.textScale(spec)
     }
+    private var pad: CGFloat {
+        family == .systemSmall ? 14 : 16
+    }
+    private var headerGap: CGFloat {
+        family == .systemSmall ? 12
+            : family == .systemMedium ? 14 : 16
+    }
+    private var rowHeight: CGFloat {
+        (family == .systemSmall ? 40
+            : family == .systemMedium ? 34
+            : 44) * scale
+    }
     private var rowLimit: Int {
-        family == .systemLarge ? 4
-            : family == .systemMedium ? 2 : 1
+        family == .systemLarge ? 6
+            : family == .systemMedium ? 3 : 2
+    }
+    private var tempSize: CGFloat {
+        (family == .systemSmall ? 40
+            : family == .systemMedium ? 44
+            : 56) * scale
+    }
+    /// 页眉计数胶囊文：小档只显数字、中大
+    /// 档显全计数文案；天气温度已是主位、
+    /// 页眉不重复计数。
+    private var countPill: String {
+        if content.kind == "weather"
+            || content.countLabel.isEmpty {
+            return ""
+        }
+        return family == .systemSmall
+            ? mainNumber : content.countLabel
     }
     private var systemBody: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
                 Image(systemName: LiveOpStyle.glyph(
                     kindSymbol, spec: spec))
-                    .font(.system(size: 11 * scale,
+                    .font(.system(size: 12 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
                     .foregroundStyle(.white)
-                    .frame(width: 20 * scale,
-                           height: 20 * scale)
+                    .frame(width: 22 * scale,
+                           height: 22 * scale)
                     .background(accent,
                         in: Circle())
                     .widgetAccentable()
                     .accessibilityHidden(true)
                 Text(content.heading.isEmpty
                      ? "Moment" : content.heading)
-                    .font(.system(size: 15 * scale,
+                    .font(.system(size: 13 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if !content.countLabel.isEmpty {
-                    Text(content.countLabel)
+                if !countPill.isEmpty {
+                    Text(countPill)
                         .font(.system(
-                            size: 12 * scale))
+                            size: 11 * scale,
+                            weight: .semibold))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(
+                            Color.secondary
+                                .opacity(0.12),
+                            in: Capsule())
                 }
             }
+            .frame(height: 22 * scale)
+            .padding(.bottom, headerGap)
             if content.kind == "weather",
                let temp = content.temp {
                 weatherBody(temp)
@@ -197,11 +301,12 @@ struct MomentHomeWidgetView: View {
             if !content.footer.isEmpty,
                family == .systemLarge {
                 Text(content.footer)
-                    .font(.system(size: 12 * scale))
+                    .font(.system(size: 11 * scale))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
         }
+        .padding(pad)
         .frame(maxWidth: .infinity,
                maxHeight: .infinity,
                alignment: .topLeading)
@@ -216,60 +321,73 @@ struct MomentHomeWidgetView: View {
                     WidgetRow(title: $0)
                 }
             : content.rows
-        return ForEach(
-            Array(rows.prefix(rowLimit)
-                .enumerated()),
-            id: \.offset) { _, row in
-            Link(destination:
-                URL(string: row.noteId.isEmpty
-                    ? content.deepLink
-                    : "moment://note/\(row.noteId)")
-                ?? URL(string: "moment://home")!) {
-                HStack(spacing: 6) {
-                    if content.kind == "todo" {
-                        Image(systemName: "circle")
+        let shown = Array(rows.prefix(rowLimit))
+        return VStack(alignment: .leading,
+                      spacing: 0) {
+            ForEach(
+                Array(shown.enumerated()),
+                id: \.offset) { idx, row in
+                if idx > 0 {
+                    Divider()
+                        .padding(.leading,
+                            content.kind == "todo"
+                                ? 23 * scale : 0)
+                }
+                Link(destination:
+                    URL(string: row.noteId.isEmpty
+                        ? content.deepLink
+                        : "moment://note/\(row.noteId)")
+                    ?? URL(string:
+                        "moment://home")!) {
+                    HStack(spacing: 8) {
+                        if content.kind == "todo" {
+                            Image(systemName:
+                                "circle")
+                                .font(.system(
+                                    size: 15 * scale))
+                                .foregroundStyle(
+                                    accent)
+                                .widgetAccentable()
+                        }
+                        Text(row.title)
                             .font(.system(
-                                size: 13 * scale))
-                            .foregroundStyle(accent)
-                            .widgetAccentable()
-                    }
-                    Text(row.title)
-                        .font(.system(
-                            size: 14 * scale,
-                            weight: LiveOpStyle
-                                .fontWeight(spec)))
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    if !row.detail.isEmpty {
-                        Text(row.detail)
-                            .font(.system(
-                                size: 12 * scale))
-                            .foregroundStyle(
-                                .secondary)
+                                size: 15 * scale,
+                                weight: LiveOpStyle
+                                    .fontWeight(spec)))
                             .lineLimit(1)
+                        Spacer(minLength: 8)
+                        if !row.detail.isEmpty {
+                            Text(row.detail)
+                                .font(.system(
+                                    size: 11 * scale))
+                                .foregroundStyle(
+                                    .secondary)
+                                .lineLimit(1)
+                        }
                     }
+                    .frame(height: rowHeight)
                 }
             }
         }
     }
 
     private var emptyBody: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             Image(systemName: LiveOpStyle.glyph(
                 kindSymbol, spec: spec))
-                .font(.system(size: 20 * scale))
+                .font(.system(size: 22 * scale))
                 .foregroundStyle(accent)
                 .widgetAccentable()
                 .accessibilityHidden(true)
             Text(content.emptyText.isEmpty
                  ? content.heading
                  : content.emptyText)
-                .font(.system(size: 14 * scale))
+                .font(.system(size: 13 * scale))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
             if !content.emptyAction.isEmpty {
                 Text(content.emptyAction)
-                    .font(.system(size: 12 * scale,
+                    .font(.system(size: 14 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
                     .foregroundStyle(accent)
@@ -279,38 +397,40 @@ struct MomentHomeWidgetView: View {
         }
     }
 
-    @ViewBuilder
     private func weatherBody(
         _ temp: Int
     ) -> some View {
-        Text([content.city, content.condition]
-            .filter { !$0.isEmpty }
-            .joined(separator: " "))
-            .font(.system(size: 14 * scale,
-                weight: LiveOpStyle
-                    .fontWeight(spec)))
-            .lineLimit(1)
-        if family != .systemSmall,
-           !content.updatedLabel.isEmpty
-            || !content.sourceLabel.isEmpty {
-            HStack(spacing: 6) {
-                if !content.updatedLabel.isEmpty {
-                    Text(content.updatedLabel)
-                }
-                Spacer(minLength: 0)
-                if !content.sourceLabel.isEmpty {
-                    Text(content.sourceLabel)
-                }
-            }
-            .font(.system(size: 12 * scale))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-        }
-        if family == .systemLarge {
+        VStack(alignment: .leading, spacing: 6) {
             Text("\(temp)°")
-                .font(.system(size: 44 * scale,
+                .font(.system(size: tempSize,
                     weight: LiveOpStyle
                         .fontWeight(spec)))
+                .lineLimit(1)
+            Text([content.city, content.condition]
+                .filter { !$0.isEmpty }
+                .joined(separator: " "))
+                .font(.system(size: 15 * scale,
+                    weight: LiveOpStyle
+                        .fontWeight(spec)))
+                .lineLimit(1)
+            if !content.updatedLabel.isEmpty
+                || !content.sourceLabel.isEmpty {
+                HStack(spacing: 6) {
+                    if !content.updatedLabel
+                        .isEmpty {
+                        Text(content.updatedLabel)
+                    }
+                    Spacer(minLength: 0)
+                    if family != .systemSmall,
+                       !content.sourceLabel
+                        .isEmpty {
+                        Text(content.sourceLabel)
+                    }
+                }
+                .font(.system(size: 11 * scale))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
         }
     }
 }
@@ -341,6 +461,9 @@ private func kindWidget(
         .systemLarge, .accessoryCircular,
         .accessoryRectangular,
         .accessoryInline])
+    // 内距认精细度令牌单源（小 14/中大
+    // 16），关系统默认边距防双内距。
+    .contentMarginsDisabled()
 }
 
 struct MomentRecentWidget: Widget {
