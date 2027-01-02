@@ -1174,6 +1174,125 @@ if d14_bad:
 else:
     print("✓ 截图资产清单：目录与清单逐件一致、引用齐全")
 
+# --- D15) 语义过时状态（硬，2027-01-02 立） ---
+# 此前 D1–D14 查链接/索引/release/结构/单源双轨，
+# 不查语义时效：「313 在建」在 324 时点仍挂现行层、
+# CHANGELOG 目录「未发布」锚点无对应节（D1 跳同文件
+# # 锚点）均漏过。D15 锁两条行为不锁措辞：
+#  ① CHANGELOG 本文目录的同文件锚点须有对应标题节；
+#  ② 现行层（CUR_LAYER，CHANGELOG 本身为版本史除外）
+#     出现「<build> 在建/出包中/出包进行中/待判/
+#     真机未判/未装机/未出包/待账号门」且 build 已
+#     过时即红。最新 build 认 CHANGELOG 节标题最大值
+#     （机器真源，不硬编）；新鲜窗 = 最新 build 与前
+#     两包（现行包出包/装机判读、上一包销账收尾均可
+#     合法待判），build < 最新-2 的待判类状态视为
+#     应已销账或被取代、残留即只进不出判红。
+# 豁免：dated 条目行（- [YYYY-MM-DD] 决策史/登记账，
+# 正文不回改）与下表逐条点名的历史登记行；行内已标
+# 「已结/已被…取代」者不判（状态已自明结案）。
+D15_FRESH_MARGIN = 2
+D15_PHRASES = ("在建", "出包进行中", "出包中", "待判",
+               "真机未判", "未装机", "未出包", "待账号门")
+D15_EXEMPT = {
+    # GATES 红族登记表：276 未出包为 2026-12-27 时点
+    # 登记行标题本身，属 dated 登记账、正文不回改。
+    ("docs/GATES.md", 276, "未出包"),
+}
+D15_BUILD = re.compile(r"(?<!\d)([1-9]\d{2})(?!\d)")
+D15_DATED = re.compile(r"^\s*-\s*\[\d{4}-\d{2}-\d{2}\]")
+
+def d15_anchor_bad(text):
+    """CHANGELOG 目录锚点无对应节的锚点清单。"""
+    toc = text.split("本文目录", 1)
+    if len(toc) < 2:
+        return ["（缺本文目录）"]
+    toc = toc[1].split("\n## ", 1)[0]
+    have = slugs(text)
+    return [frag for frag in
+            re.findall(r"\]\(#([^)\s]+)\)", toc)
+            if urllib.parse.unquote(frag).lower() not in have]
+
+def d15_stale_hits(rel, lines, latest):
+    """现行层过时状态命中 [(行号, build, 状态词)]。"""
+    hits = []
+    for i, line in enumerate(lines):
+        phrase = next((w for w in D15_PHRASES if w in line),
+                      None)
+        if not phrase or D15_DATED.match(line):
+            continue
+        if "已结" in line or "已被" in line and "取代" in line:
+            continue
+        # 状态词与 build 可分行（如「313 在建、/真机未判」）：
+        # build 认本行内距状态词最近者，本行无 build 才
+        # 回看上一行（同行多 build 时不串邻账）。
+        pos = line.index(phrase)
+        cands = [(abs(bm.start() - pos), int(bm.group(1)))
+                 for bm in D15_BUILD.finditer(line)]
+        if not cands and i:
+            cands = [(0, int(bm.group(1)))
+                     for bm in D15_BUILD.finditer(lines[i - 1])]
+        if cands:
+            build = min(cands)[1]
+            if build < latest - D15_FRESH_MARGIN \
+                    and (rel, build, phrase) not in D15_EXEMPT:
+                hits.append((i + 1, build, phrase))
+    return hits
+
+# 负对照自证（合成样本锁判定行为，样本 build 相对
+# latest 派生不硬编现行值）：锚点缺节须红、有节须绿；
+# 过时 build 待判须红、新鲜窗内待判须绿、dated
+# 决策史行须绿。任一不符即门禁自身失效判红。
+cl_text = texts[ROOT / "CHANGELOG.md"]
+d15_latest = max(
+    (int(x) for x in re.findall(
+        r"^## .*（(\d{3})）", cl_text, re.M)),
+    default=0)
+d15_self_bad = []
+if not d15_anchor_bad("本文目录\n- [x](#无此节)\n\n## 实节\n"):
+    d15_self_bad.append("负对照：目录锚点无节未判红")
+if d15_anchor_bad("本文目录\n- [x](#实节)\n\n## 实节\n"):
+    d15_self_bad.append("负对照：目录锚点有节误判红")
+_old = d15_latest - D15_FRESH_MARGIN - 1
+if not d15_stale_hits("DESIGN.md",
+                      [f"{_old} 在建"], d15_latest):
+    d15_self_bad.append("负对照：过时 build 在建未判红")
+if d15_stale_hits("DESIGN.md",
+                  [f"{d15_latest} 出包中"], d15_latest):
+    d15_self_bad.append("负对照：新鲜窗 build 出包中误判红")
+if d15_stale_hits("docs/DECISIONS.md",
+                  [f"- [2026-12-22] {_old} 待账号门"],
+                  d15_latest):
+    d15_self_bad.append("负对照：dated 决策史行误判红")
+
+d15_bad = list(d15_self_bad)
+for frag in d15_anchor_bad(cl_text):
+    d15_bad.append(
+        f"CHANGELOG.md 目录锚点 #{frag} 无对应节"
+        f"（删目录行或补节）")
+d15_scanned = 0
+for rel in CUR_LAYER:
+    if rel == "CHANGELOG.md":
+        continue  # 版本史本身，dated 节不回改
+    d15_scanned += 1
+    for ln, build, phrase in d15_stale_hits(
+            rel, texts[ROOT / rel].splitlines(), d15_latest):
+        d15_bad.append(
+            f"{rel}:{ln} 过时状态「{build} {phrase}」"
+            f"（最新 build {d15_latest}，新鲜窗前"
+            f" {D15_FRESH_MARGIN} 包；更新为现行事实或"
+            f"删残留，dated 历史入登记豁免）")
+if d15_bad:
+    for b in d15_bad[:40]:
+        print(f"✗ 语义过时状态：{b}")
+    fail = True
+else:
+    print(f"✓ 语义过时状态：CHANGELOG 目录锚点全有对应节、"
+          f"现行层 {d15_scanned} 份无过时 build 状态残留"
+          f"（最新 build {d15_latest}，新鲜窗前 "
+          f"{D15_FRESH_MARGIN} 包，dated/登记豁免；"
+          f"负对照自证绿）")
+
 if fail:
     print("再生：一键再生计数/清单 → bash scripts/regen_counts.sh（线 AB）")
 sys.exit(1 if fail else 0)
