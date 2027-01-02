@@ -246,7 +246,7 @@ struct BridgeStatusView: View {
                         "bridge.adv_shortcuts"),
                     meta: Lang.t(
                         "bridge.adv_shortcuts_list"),
-                    icon: Icons.shortcuts,
+                    icon: Icons.shortcutsGuide,
                     iconColor: T.iconConnect) {
                     ui.guideAnchor = "shortcuts"
                 }
@@ -254,7 +254,7 @@ struct BridgeStatusView: View {
                 SetRow(
                     title: Lang.t(
                         "bridge.adv_open_shortcuts"),
-                    icon: Icons.shortcuts,
+                    icon: Icons.openShortcutsApp,
                     iconColor: T.accentFg) {
                     if let url = URL(
                         string: "shortcuts://") {

@@ -187,7 +187,13 @@ enum Icons {
     static let pluginDefault = "puzzlepiece.extension.fill"
     // 高级页五组行图标（高级页批；队列行
     // 272 批退役、queue 图标随行删）。
-    static let shortcuts = "bolt"
+    /// 后台任务自动化两行语义分工（2027-01-02
+    /// 用户裁定）：快捷指令行认指令字形、打开
+    /// 快捷指令 App 行认跳外部应用字形，不再
+    /// 同为闪电只靠颜色区分。
+    static let shortcutsGuide = "command"
+    static let openShortcutsApp =
+        "arrow.up.forward.app"
     static let bolt = "bolt"
     static var bell: String {
         IconPackStore.shared.symbol("bell")

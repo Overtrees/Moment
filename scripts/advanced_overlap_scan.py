@@ -15,6 +15,7 @@ hero（高级页无 blocked 横幅）、通知授权态
 """
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -81,6 +82,27 @@ def check(overrides=None, lang_overrides=None):
          "automation group still carries queue row")
     need("BridgeQueueDetailView" in adv,
          "queue detail surface missing")
+
+    # 自动化两行图标语义分工：快捷指令行与
+    # 打开快捷指令 App 行各认专属字形，不再
+    # 同为闪电只靠颜色区分（2027-01-02）。
+    icons = read("MomentIcons.swift", overrides)
+    row_icons = re.findall(
+        r"icon:\s*Icons\.(\w+)", automation)
+    symbol = dict(re.findall(
+        r'static let (\w+)\s*=\s*"([^"]+)"',
+        icons))
+    symbol.update(re.findall(
+        r'static let (\w+)\s*=\s*\n\s*"([^"]+)"',
+        icons))
+    need(row_icons == ["shortcutsGuide",
+                       "openShortcutsApp"]
+         and symbol.get("shortcutsGuide")
+         != symbol.get("openShortcutsApp")
+         and "bolt" not in {
+             symbol.get("shortcutsGuide"),
+             symbol.get("openShortcutsApp")},
+         "automation row icons collide")
 
     # 调用卡唯一：状态组无汇总卡，记录组承
     # 最近调用/失败记录/逐条行。
@@ -202,6 +224,10 @@ def self_test():
                 "    private var notifyGroup"
                 " // meta: authMeta\n",
                 1)}, None),
+        "automation icons collide": (
+            {"MomentBridgeAdvanced.swift": adv.replace(
+                "Icons.openShortcutsApp",
+                "Icons.shortcutsGuide", 1)}, None),
         "guide key back": (
             None,
             {"zh-CN": {**zh,
