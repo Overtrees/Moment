@@ -34,6 +34,9 @@ struct BridgePluginSectionView: View {
     /// 传入同一菜单）；push 时 nil、锤子在
     /// 子页自有页眉，不寄居扩展主眉。
     var embeddedMenu: AnyView? = nil
+    /// 详情权限未授行去授权入口（宿主路由
+    /// 单源，详情 sheet 关后跳权限页）。
+    var onOpenPermissions: (() -> Void)? = nil
     @Binding var page: PluginPage
     private var extTier: ExtensionTier {
         ExtensionTier(containerW: containerW,
@@ -105,6 +108,9 @@ struct BridgePluginSectionView: View {
         @Published var toastText: String?
         @Published var toastOk = true
         @Published var toastRetry: String?
+        /// toast 定时消失任务（新 toast 顶替旧
+        /// 任务，详情 sheet 开时顺延不被遮没）。
+        var toastDismiss: DispatchWorkItem?
         /// 商店分类筛选（认既有 tint 分类）。
         @Published var category = "all"
         /// 筛选卡展开态（日志分类同款）。
@@ -138,7 +144,8 @@ struct BridgePluginSectionView: View {
                 BridgeResultBanner(
                     text: toast, ok: ui.toastOk,
                     retry: ui.toastRetry == nil
-                        ? nil : { retryToast() })
+                        ? nil : { retryToast() },
+                    onClose: { dismissToast() })
                     .padding(.bottom, 12)
             }
             Group {
@@ -372,10 +379,10 @@ struct BridgePluginSectionView: View {
                                 ui.confirmDevMode = true
                             } else {
                                 store.developerMode = false
+                                BridgeHaptics.toggle()
                             }
                         }))
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_devmode"))
                 }
@@ -424,9 +431,9 @@ struct BridgePluginSectionView: View {
                         set: {
                             BridgePluginShare.enabled
                                 = $0
+                            BridgeHaptics.toggle()
                         }))
-                        .labelsHidden()
-                        .tint(T.switchOn)
+                        .momentSwitch()
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_share"))
                 }
@@ -551,22 +558,23 @@ struct BridgePluginSectionView: View {
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PluginPressStyle())
                 Spacer()
                 Toggle("", isOn: Binding(
                     get: { item.enabled },
                     set: {
                         store.setEnabled(item.id, $0)
+                        BridgeHaptics.toggle()
                         if $0, !item.package
                             .needsManualRun {
                             run(item)
                         }
                     }))
-                    .labelsHidden()
-                    .tint(T.switchOn)
-                    .controlSize(.small)
+                    .momentSwitch()
                     .accessibilityLabel(m.name)
             }
             // 可更新行（272 批）：更新执行面
@@ -607,6 +615,8 @@ struct BridgePluginSectionView: View {
                         size: f14, weight: .bold))
                     .foregroundStyle(T.accentFg)
                     .bridgeHitTarget()
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                     .disabled(ui.downloadingId != nil)
                 }
             }
@@ -645,6 +655,9 @@ struct BridgePluginSectionView: View {
                 .font(FontFactory.font(
                     size: f13, weight: .bold))
                 .foregroundStyle(T.warning)
+                .bridgeHitTarget()
+                .buttonStyle(PluginPressStyle(
+                    radius: Radius.pill))
             }
         }
         .padding(12)
@@ -725,6 +738,8 @@ struct BridgePluginSectionView: View {
                 size: f14, weight: .bold))
             .foregroundStyle(T.accentFg)
             .bridgeHitTarget()
+            .buttonStyle(PluginPressStyle(
+                radius: Radius.pill))
             HStack(spacing: 12) {
                 TextField(
                     Lang.t(
@@ -747,6 +762,8 @@ struct BridgePluginSectionView: View {
                     size: f14, weight: .bold))
                 .foregroundStyle(T.accentFg)
                 .bridgeHitTarget()
+                .buttonStyle(PluginPressStyle(
+                    radius: Radius.pill))
                 .disabled(ui.linkLoading
                     || ui.linkText
                         .trimmingCharacters(
@@ -767,14 +784,50 @@ struct BridgePluginSectionView: View {
     }
     /// 结果横幅单点：用户结果走横幅，原始
     /// 详情只留开发者 notice。
+    /// toast 机制单点：呈现即播报+一次触感，
+    /// 定时自动消失（成功短、失败带重试留长），
+    /// 可手动关闭；详情 sheet 开时顺延消失，
+    /// 不在被遮期间过期（详情内行内状态认
+    /// BridgeInlineStatus）。
     func showToast(_ text: String, ok: Bool,
                            retry: String? = nil) {
         ui.toastText = text
         ui.toastOk = ok
         ui.toastRetry = retry
+        FailToast.announce(text)
+        if ok { BridgeHaptics.success() }
+        else { BridgeHaptics.failure() }
+        scheduleToastDismiss(after: ok ? 4 : 8)
+    }
+    private func scheduleToastDismiss(
+        after seconds: Double) {
+        ui.toastDismiss?.cancel()
+        let work = DispatchWorkItem { [weak ui] in
+            guard let ui else { return }
+            if ui.detail != nil {
+                // sheet 遮挡期不消失，顺延复查
+                // 至 sheet 关闭后才计消失。
+                scheduleToastDismiss(after: 2)
+                return
+            }
+            ui.toastText = nil
+            ui.toastRetry = nil
+        }
+        ui.toastDismiss = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + seconds,
+            execute: work)
+    }
+    func dismissToast() {
+        ui.toastDismiss?.cancel()
+        ui.toastDismiss = nil
+        ui.toastText = nil
+        ui.toastRetry = nil
     }
     private func retryToast() {
-        switch ui.toastRetry {
+        let action = ui.toastRetry
+        dismissToast()
+        switch action {
         case "store":
             store.refreshIndex(force: true)
         case "link":
@@ -782,7 +835,6 @@ struct BridgePluginSectionView: View {
         default:
             break
         }
-        ui.toastRetry = nil
     }
     @ViewBuilder
     private func indexRow(
@@ -825,9 +877,12 @@ struct BridgePluginSectionView: View {
                                 .lineLimit(2)
                         }
                     }
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+                    .contentShape(Rectangle())
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PluginPressStyle())
             Spacer()
             // 行尾认 rowBadges 声明表首命中
             // （骨架尾项）：未装=安装动作，
@@ -839,13 +894,21 @@ struct BridgePluginSectionView: View {
                           installed: installed != nil,
                           updatable: updatable) {
                 if badge.kind == .action {
-                    Button(Lang.t(badge.labelKey)) {
+                    // 下载中文案与更新/链接直装同
+                    // 认 plugin_link_downloading，
+                    // 不在下载中仍显「安装」。
+                    Button(Lang.t(
+                        ui.downloadingId == entry.id
+                        ? "bridge.plugin_link_downloading"
+                        : badge.labelKey)) {
                         downloadFromIndex(entry)
                     }
                     .font(FontFactory.font(
                         size: f13, weight: .bold))
                     .foregroundStyle(T.accentFg)
                     .bridgeHitTarget()
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                     .disabled(ui.downloadingId != nil)
                 } else {
                     BridgeCapsule(

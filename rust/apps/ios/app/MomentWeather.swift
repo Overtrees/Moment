@@ -76,23 +76,6 @@ final class WeatherService: NSObject, ObservableObject,
             }
         }
     }
-    var activeProviderLabel: String {
-        let base: String
-        switch activeProvider {
-        case "weatherkit":
-            return Lang.t("settings.weather_provider_weatherkit")
-        case "qweather":
-            base = Lang.t("settings.weather_provider_qweather_fb")
-        case "caiyun":
-            base = Lang.t("settings.weather_provider_caiyun_fb")
-        default:
-            return Lang.t("settings.weather_provider_weatherkit_first")
-        }
-        guard !weatherKitFail.isEmpty else { return base }
-        return base + " · " + Lang.t(
-            "settings.weatherkit_unavailable_"
-            + weatherKitFail)
-    }
     /// 呈现判读面状态源（diag_gaps_fill，home.
     /// view 的 weather/weatherStale/weatherFail
     /// 三键）：最近一趟抓取的终局失败 reason
@@ -100,8 +83,14 @@ final class WeatherService: NSObject, ObservableObject,
     /// 即清）与现数据的取数时刻（新旧按 30 分
     /// 钟缓存窗判）。只记状态不记内容，与
     /// WEATHER 记行族成对判读。
-    private(set) var lastFailReason: String?
-    private(set) var nowTs: Double?
+    @Published private(set) var lastFailReason: String?
+    @Published private(set) var nowTs: Double?
+    /// 上次成功数据快照（天气插件预览卡
+    /// 「暂未获取·上次HH:mm」认此）：失效
+    /// 清呈现不清除快照，预览不闪空；首页
+    /// 卡仍认 now 不冒充现数据。
+    @Published private(set) var lastKnown:
+        (now: Now, ts: Double, provider: String)?
     /// 呈现态派生单点（判读面与 WEATHER present
     /// 记行共用）：有数据 = ok、无数据且有终局
     /// 失败 = failed、无数据且抓取在飞 =
@@ -215,6 +204,9 @@ final class WeatherService: NSObject, ObservableObject,
     var locContinuation:
         CheckedContinuation<(Double, Double)?, Never>?
     var locResumed = false
+    /// 本趟定位是否 5s 超时（与失败分账，
+    /// 表单文案认此；定位扩展写、主类存）。
+    var locTimedOut = false
 
     /// 生效来源（设置主页与天气页共用同一派生，
     /// 避免两处各写一份判据）。
@@ -262,6 +254,24 @@ final class WeatherService: NSObject, ObservableObject,
             return .builtin
         }
         return .none
+    }
+
+    /// 内置 key 在位（自填被拒时状态行
+    /// 「已用内置源」认此，不静默冒充）。
+    static func hasBuiltinKey(_ name: String) -> Bool {
+        !(bundleKeys[name] ?? "").isEmpty
+    }
+    /// 自填 key 正在生效（预览状态行显
+    /// 「你的密钥」）：自填在位且未被拒。
+    func usesCustomKey(_ name: String) -> Bool {
+        Self.keySource(name) == .custom
+            && !customKeyRejected.contains(name)
+    }
+    /// 预览卡重试单点：清官方重试节流后
+    /// 走既有刷新链（缓存/世代守卫不变）。
+    func retryNow() {
+        lastOfficialRetry = 0
+        refreshIfNeeded()
     }
 
     static func key(_ name: String) -> String {
@@ -481,6 +491,7 @@ final class WeatherService: NSObject, ObservableObject,
             // 判读面状态源（diag_gaps_fill）：
             // 缓存命中即有现数据、旧失败账清。
             nowTs = ts
+            lastKnown = (w, ts, provider)
             activeProvider = provider
             lastFailReason = nil
             logPresent()
@@ -639,6 +650,8 @@ final class WeatherService: NSObject, ObservableObject,
                 self.now = w
                 self.nowTs = Date()
                     .timeIntervalSince1970
+                self.lastKnown = (w, self.nowTs!,
+                                  provider)
                 self.activeProvider = provider
                 self.lastFailReason = nil
                 self.logPresent()

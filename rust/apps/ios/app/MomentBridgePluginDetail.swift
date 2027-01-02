@@ -454,6 +454,8 @@ extension BridgePluginSectionView {
                         .foregroundStyle(scopeGranted(
                             pair.element.scope)
                             ? T.success : T.warning)
+                    detailScopeGrantButton(
+                        pair.element.scope)
                 }
                 .padding(.top, 8)
                 Text(pair.element.labels
@@ -529,7 +531,8 @@ extension BridgePluginSectionView {
     /// 无声明段不呈行、全无不呈卡。
     @ViewBuilder
     func detailAdvanced(
-        _ item: BridgePluginInstalled) -> some View {
+        _ item: BridgePluginInstalled,
+        excludeNet: Bool = false) -> some View {
         let m = item.package.manifest
         // 子段序/labelKey/collapsible 认骨架
         // advanced 声明表；无声明段不呈行仍
@@ -537,6 +540,8 @@ extension BridgePluginSectionView {
         let rows = BridgePluginSkeleton
             .advancedSubsections.filter { decl in
                 detailAdvancedVisible(decl.key, m)
+                    && !(excludeNet
+                         && decl.key == "net")
             }
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -776,7 +781,7 @@ extension BridgePluginSectionView {
                    alignment: .leading)
             .glassCard(radius: Radius.panel)
         case "advanced":
-            detailAdvanced(item)
+            detailAdvancedWithWeatherNet(item)
         case "actionBar":
             // 页尾动作行随页面滚动不悬浮：
             // 运行占 7、卸载描边胶囊占 3 同行
@@ -811,7 +816,8 @@ extension BridgePluginSectionView {
                             .overlay(Capsule().stroke(
                                 T.dangerFg, lineWidth: 1))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                     .frame(width:
                         (geo.size.width - 16) * 0.3)
                 }
@@ -844,6 +850,10 @@ extension BridgePluginSectionView {
                     ui.detail = nil
                     store.uninstall(id)
                     ui.confirmUninstallId = nil
+                    showToast(Lang.tf(
+                        "bridge.plugin_uninstalled",
+                        ["name": data.name]),
+                        ok: true)
                 }
                 Button(Lang.t(
                     "bridge.plugin_cancel"),

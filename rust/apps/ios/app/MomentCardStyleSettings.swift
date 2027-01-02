@@ -402,7 +402,8 @@ struct CardStyleDetailSection: View {
                             : T.switchOn,
                             in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                     .disabled(primaryDisabled)
                     .accessibilityIdentifier(
                         "moment.card-style.set-current")
@@ -427,7 +428,8 @@ struct CardStyleDetailSection: View {
                                     .stroke(T.borderSoft,
                                             lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PluginPressStyle(
+                            radius: Radius.pill))
                         .accessibilityIdentifier(
                             "moment.card-style.restore-default")
                     }
@@ -593,7 +595,8 @@ struct CardStyleCompareList: View {
                         lineWidth: 1.5))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PluginPressStyle(
+            radius: Radius.cardS))
         .accessibilityLabel(title + "，" + status)
         .accessibilityAddTraits(
             previewing ? [.isSelected] : [])

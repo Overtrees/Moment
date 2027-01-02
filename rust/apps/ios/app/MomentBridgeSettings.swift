@@ -906,6 +906,7 @@ private func openSub(_ sub: Sub) {
                 containerH: duo.winSize.height,
                 embeddedMenu: embedded
                     ? AnyView(pluginPageMenu) : nil,
+                onOpenPermissions: onOpenPermissions,
                 page: $nav.pluginPage)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)

@@ -2,6 +2,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import CoreLocation
 
 // ── 配置表单（宿主原生渲染）──
 // 字段按声明序；表单挂安全标记 moment.safety.config，界面操控不可驱动。secret 掩码输入，
@@ -27,8 +28,17 @@ struct BridgePluginConfigForm: View {
         @Published var boolDrafts: [String: Bool] = [:]
         @Published var notice: String?
         @Published var noticeOk = true
+        /// notice 行内出路（定位被拒→去设置）。
+        @Published var noticeOpenSettings = false
+        /// notice 世代：成功提示定时消失认此，
+        /// 新提示不被旧计时器误清。
+        var noticeGen = 0
         var locationTried = false
         @Published var locating = false
+        /// 定位成功坐标框短暂高亮。
+        @Published var coordHighlight = false
+        /// secret 清除待确认字段 key。
+        @Published var confirmClearKey: String?
         /// 骨架折叠组展开集（section id）。
         @Published var expandedSections: Set<String> = []
     }
@@ -43,6 +53,14 @@ struct BridgePluginConfigForm: View {
         FontFactory.scaledSize(16, style: .callout) }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // 天气常驻面预览卡（B 版）：认首页
+            // 卡同源 WeatherService 数据，保存
+            // 后自动刷新（store 保存通知单点
+            // 已失效重拉），不依赖手动运行。
+            if manifest.id == BridgePluginConfigStore
+                    .weatherPluginId {
+                WeatherPreviewCard()
+            }
             Text(Lang.t("bridge.plugin_config")).font(FontFactory.font(
                     size: f16, weight: .bold)).foregroundStyle(T.textMain)
             // 配置页行式（2026-12-28 定版）：
@@ -75,8 +93,26 @@ struct BridgePluginConfigForm: View {
                     .foregroundStyle(T.textSecondary)
             }
             if let notice = ui.notice {
-                Text(notice).font(FontFactory.font(size: f13, weight: .regular))
-                    .foregroundStyle(ui.noticeOk ? T.success : T.dangerFg)
+                HStack(spacing: 8) {
+                    Text(notice).font(FontFactory.font(size: f13, weight: .regular))
+                        .foregroundStyle(ui.noticeOk ? T.success : T.dangerFg)
+                    if ui.noticeOpenSettings {
+                        Button(wt(
+                            "bridge.plugin_config_location_open_settings",
+                            "去设置开启")) {
+                            if let url = URL(string:
+                                UIApplication
+                                    .openSettingsURLString) {
+                                UIApplication.shared
+                                    .open(url)
+                            }
+                        }
+                        .font(FontFactory.font(
+                            size: f13, weight: .bold))
+                        .foregroundStyle(T.accentFg)
+                        .frame(minHeight: 44)
+                    }
+                }
             }
             Button { save() } label: {
                 Text(Lang.t("bridge.plugin_config_save"))
@@ -89,6 +125,20 @@ struct BridgePluginConfigForm: View {
                                 in: Capsule())
             }
             .buttonStyle(.plain)
+            .disabled(!isDirty)
+            .opacity(isDirty ? 1 : 0.45)
+            .accessibilityValue(isDirty ? "" : Lang.t(
+                "bridge.plugin_config_saved"))
+            if manifest.id == BridgePluginConfigStore
+                    .weatherPluginId {
+                Text(wt(
+                    "bridge.plugin_config_save_hint_weather",
+                    "保存后立即更新预览与首页天气卡"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .frame(maxWidth: .infinity)
+            }
         }.modifier(PluginDetailEmbedded(embedded: embedded))
         .accessibilityIdentifier("moment.safety.config")
         .onAppear {
@@ -96,12 +146,102 @@ struct BridgePluginConfigForm: View {
             // 进配置页自动读一次坐标预填空
             // 字段（已填不覆盖，手改优先）：
             // 仅当 layout 含 useCurrentLocation
-            // action，或无 layout 且有坐标字段
-            // （现行行为）；layout 无 action 行
-            // 不自动定位。
-            if shouldAutoLocate, !ui.locationTried {
+            // action，或无 layout 且有坐标字段；
+            // 未决定授权不先弹权限窗（B 版），
+            // 已授权才自动预填，点按定位钮才
+            // 请求（钮旁用途小字明示）。
+            if shouldAutoLocate, !ui.locationTried,
+               WeatherService.shared
+                   .locationAuthorized {
                 ui.locationTried = true
                 locate(overwrite: false)
+            }
+        }
+        .confirmationDialog(
+            wt("bridge.plugin_config_clear_confirm",
+               "清除已保存的密钥？保存后生效，保存前可撤销。"),
+            isPresented: Binding(
+                get: { ui.confirmClearKey != nil },
+                set: { if !$0 {
+                    ui.confirmClearKey = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(Lang.t("bridge.plugin_config_clear"),
+                   role: .destructive) {
+                if let key = ui.confirmClearKey {
+                    ui.secretClears.insert(key)
+                    ui.secretDrafts[key] = ""
+                }
+                ui.confirmClearKey = nil
+            }
+            Button(Lang.t("bridge.plugin_cancel"),
+                   role: .cancel) {
+                ui.confirmClearKey = nil
+            }
+        }
+    }
+    /// 草稿与已存比对（保存脏态单点）：
+    /// 任一字段草稿异于已存有效值、secret
+    /// 新填或待清除即脏；保存 reload 后归净。
+    private var isDirty: Bool {
+        for state in ui.states {
+            let field = state.field
+            switch field.type {
+            case .secret:
+                if ui.secretClears.contains(field.key)
+                    || !(ui.secretDrafts[field.key]
+                        ?? "").isEmpty {
+                    return true
+                }
+            case .boolean:
+                var stored = false
+                if case .boolean(let v)? = state.value {
+                    stored = v
+                }
+                if (ui.boolDrafts[field.key] ?? false)
+                    != stored {
+                    return true
+                }
+            case .number:
+                var stored = ""
+                if case .number(let v)? = state.value {
+                    stored = v == v.rounded()
+                        ? String(Int(v)) : String(v)
+                }
+                if (ui.textDrafts[field.key] ?? "")
+                    .trimmingCharacters(
+                        in: .whitespaces) != stored {
+                    return true
+                }
+            case .text, .select:
+                var stored = ""
+                if case .string(let v)? = state.value {
+                    stored = v
+                }
+                if (ui.textDrafts[field.key] ?? "")
+                    != stored {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    /// notice 单点：成功提示定时消失（4s，
+    /// 世代守卫），失败/出路提示留驻待处理。
+    private func showNotice(_ text: String, ok: Bool,
+                            openSettings: Bool = false) {
+        ui.noticeGen += 1
+        let gen = ui.noticeGen
+        ui.notice = text
+        ui.noticeOk = ok
+        ui.noticeOpenSettings = openSettings
+        guard ok else { return }
+        Task { @MainActor in
+            try? await Task.sleep(
+                nanoseconds: 4_000_000_000)
+            if ui.noticeGen == gen {
+                ui.notice = nil
+                ui.noticeOpenSettings = false
             }
         }
     }
@@ -114,37 +254,57 @@ struct BridgePluginConfigForm: View {
         }
         return hasCoordinateField
     }
-    /// 定位钮单源：骨架 action 行认胶囊钮，
-    /// 无 layout 现行纯文本钮渲染不变。
+    /// 定位钮单源（B 版三态）：按下变色
+    /// 微缩+轻触感，定位中转圈+文案防重复
+    /// 点按；未决定授权钮旁用途小字（进页
+    /// 不先弹权限窗，点按才请求）。
     @ViewBuilder private func locationButton(
         capsule: Bool
     ) -> some View {
-        if capsule {
+        VStack(alignment: .leading, spacing: 6) {
             Button {
+                UIImpactFeedbackGenerator(style: .light)
+                    .impactOccurred()
                 locate(overwrite: true)
             } label: {
-                Text(Lang.t(
-                    "bridge.plugin_config_use_location"))
-                    .font(FontFactory.font(
-                        size: f14, weight: .bold))
-                    .foregroundStyle(T.accentFg)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .background(T.fillHoverStrong,
-                                in: Capsule())
+                HStack(spacing: 8) {
+                    if ui.locating {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    Text(ui.locating
+                        ? wt("bridge.plugin_config_locating",
+                             "定位中…")
+                        : Lang.t(
+                            "bridge.plugin_config_use_location"))
+                        .font(FontFactory.font(
+                            size: f14, weight: .bold))
+                        .foregroundStyle(T.accentFg)
+                }
+                .padding(.horizontal, capsule ? 16 : 0)
+                .frame(minHeight: 44)
+                .background(capsule
+                    ? T.fillHoverStrong : Color.clear,
+                    in: Capsule())
+                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LocatePressStyle())
             .disabled(ui.locating)
             .accessibilityLabel(Lang.t(
                 "bridge.plugin_config_use_location"))
-        } else {
-            Button(Lang.t(
-                "bridge.plugin_config_use_location")) {
-                locate(overwrite: true)
+            .accessibilityValue(ui.locating
+                ? wt("bridge.plugin_config_locating",
+                     "定位中…") : "")
+            if WeatherService.shared
+                    .locationAuthorization
+                    == .notDetermined {
+                Text(wt(
+                    "bridge.plugin_config_location_purpose",
+                    "点按后将请求定位权限，仅用于填入坐标"))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
             }
-            .font(FontFactory.font(size: f14, weight: .bold))
-            .foregroundStyle(T.accentFg)
-            .disabled(ui.locating)
         }
     }
     /// 一次性定位预填：直用 app 系统定位
@@ -161,6 +321,7 @@ struct BridgePluginConfigForm: View {
             ui.locating = false
             switch outcome {
             case .coords(let lat, let lon):
+                var filled = false
                 for (key, value) in
                     [("lat", lat), ("lon", lon)]
                 where manifest.config.contains(
@@ -170,26 +331,56 @@ struct BridgePluginConfigForm: View {
                             .isEmpty {
                         ui.textDrafts[key] = String(
                             format: "%.4f", value)
+                        filled = true
                     }
                 }
-            case .denied, .failed:
+                if filled {
+                    // 成功清旧提示、坐标框短暂
+                    // 高亮、成功触感（B 版）。
+                    showNotice(wt(
+                        "bridge.plugin_config_location_filled",
+                        "已填入当前位置，保存后更新"),
+                        ok: true)
+                    UINotificationFeedbackGenerator()
+                        .notificationOccurred(.success)
+                    ui.coordHighlight = true
+                    Task { @MainActor in
+                        try? await Task.sleep(
+                            nanoseconds: 1_600_000_000)
+                        ui.coordHighlight = false
+                    }
+                }
+            case .denied, .restricted, .timeout, .failed:
                 // 已有坐标时自动预填失败不误报
                 // （坐标在位不需手填）；显式点
-                // 定位钮或坐标为空才明示。
+                // 定位钮或坐标为空才明示，四态
+                // 分文案（拒绝给去设置出路）。
                 let hasCoords = ["lat", "lon"].allSatisfy {
                     !(ui.textDrafts[$0] ?? "")
                         .trimmingCharacters(
                             in: .whitespaces).isEmpty
                 }
                 if overwrite || !hasCoords {
-                    var denied = false
-                    if case .denied = outcome {
-                        denied = true
+                    switch outcome {
+                    case .denied:
+                        showNotice(Lang.t(
+                            "bridge.plugin_config_location_denied"),
+                            ok: false, openSettings: true)
+                    case .restricted:
+                        showNotice(wt(
+                            "bridge.plugin_config_location_restricted",
+                            "定位受系统限制，请手动填写坐标。"),
+                            ok: false)
+                    case .timeout:
+                        showNotice(wt(
+                            "bridge.plugin_config_location_timeout",
+                            "定位超时，可再试或手填"),
+                            ok: false)
+                    default:
+                        showNotice(Lang.t(
+                            "bridge.plugin_config_location_failed"),
+                            ok: false)
                     }
-                    ui.notice = Lang.t(denied
-                        ? "bridge.plugin_config_location_denied"
-                        : "bridge.plugin_config_location_failed")
-                    ui.noticeOk = false
                 }
             }
         }
@@ -451,7 +642,9 @@ struct BridgePluginConfigForm: View {
                         || field.isCoordinate
                         ? numericKeyboard(field) : .default)
                     .accessibilityLabel(field.label)
-                    .configInputBox(f14)
+                    .configInputBox(f14, highlight:
+                        field.isCoordinate
+                            && ui.coordHighlight)
             case .textarea:
                 TextField("", text: draftBinding(field.key),
                           prompt: Text(placeholderText(state)),
@@ -506,26 +699,39 @@ struct BridgePluginConfigForm: View {
                         .accessibilityLabel(field.label)
                         .configInputBox(f14)
                     if state.hasValue {
-                        Button(Lang.t("bridge.plugin_config_clear")) {
-                            ui.secretClears.insert(field.key)
-                            ui.secretDrafts[field.key] = ""
-                        }.font(FontFactory.font(size: f13, weight: .regular))
-                        .foregroundStyle(T.dangerFg)
-                        .frame(minHeight: 44)
+                        // 清除先确认、保存前可撤销
+                        // （草稿态清除不落盘）。
+                        if ui.secretClears
+                                .contains(field.key) {
+                            Button(wt(
+                                "bridge.plugin_config_clear_undo",
+                                "撤销清除")) {
+                                ui.secretClears
+                                    .remove(field.key)
+                            }.font(FontFactory.font(size: f13, weight: .regular))
+                            .foregroundStyle(T.accentFg)
+                            .frame(minHeight: 44)
+                        } else {
+                            Button(Lang.t("bridge.plugin_config_clear")) {
+                                ui.confirmClearKey = field.key
+                            }.font(FontFactory.font(size: f13, weight: .regular))
+                            .foregroundStyle(T.dangerFg)
+                            .frame(minHeight: 44)
+                        }
                     }
                 }
-                // 当前生效数据源（312：系统
-                // WeatherKit 默认、和风/彩云兜
-                // 底；认 WeatherService
-                // activeProvider @Published 实
-                // 时更新，配置保存重拉后同拍刷）。
-                if manifest.id == BridgePluginConfigStore
-                        .weatherPluginId,
-                   field.key == "qweatherKey" {
-                    WeatherProviderRow(size: f12)
+                if ui.secretClears.contains(field.key) {
+                    Text(wt(
+                        "bridge.plugin_config_clear_pending",
+                        "将清除，保存后生效"))
+                        .font(FontFactory.font(
+                            size: f12, weight: .regular))
+                        .foregroundStyle(T.warning)
                 }
-                // 天气 key 被服务端拒绝明示
-                // （C-4，旧独立页文案迁此）。
+                // 天气自填 key 状态明示（B 版）：
+                // 生效显「你的密钥」，被拒显
+                // 「密钥无效，已用内置源」不静默
+                // （无内置源如实说暂无可用源）。
                 if manifest.id == BridgePluginConfigStore
                         .weatherPluginId,
                    field.key == "qweatherKey"
@@ -533,10 +739,28 @@ struct BridgePluginConfigForm: View {
                     let provider = field.key == "qweatherKey"
                         ? "qweather" : "caiyun"
                     if weatherService.customKeyRejected.contains(provider) {
-                        Text(Lang.t("settings.weather_custom_rejected"))
+                        Text(WeatherService
+                                .hasBuiltinKey(provider)
+                            || WeatherService.hasBuiltinKey(
+                                provider == "qweather"
+                                    ? "caiyun" : "qweather")
+                            ? wt("settings.weather_custom_rejected_builtin",
+                                 "密钥无效，已用内置源")
+                            : wt("settings.weather_custom_rejected_none",
+                                 "密钥无效，暂无可用数据源"))
                             .font(FontFactory.font(
                                 size: f12, weight: .regular))
                             .foregroundStyle(T.warning)
+                    } else if state.hasValue,
+                              !ui.secretClears
+                                  .contains(field.key) {
+                        Text(wt(
+                            "bridge.weather_preview_custom_key",
+                            "你的密钥"))
+                            .font(FontFactory.font(
+                                size: f12, weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
                     }
                 }
             case .toggle, .menu:
@@ -609,7 +833,7 @@ struct BridgePluginConfigForm: View {
     }
 
     private func reject(_ text: String) {
-        ui.notice = text; ui.noticeOk = false
+        showNotice(text, ok: false)
     }
     private func boundText(_ v: Double) -> String {
         v == v.rounded() && abs(v) < 1e15
@@ -712,13 +936,25 @@ struct BridgePluginConfigForm: View {
         }
         switch BridgePluginConfigStore.save(manifest, values: values) {
         case .success:
-            ui.notice = Lang.t("bridge.plugin_config_saved")
-            ui.noticeOk = true
+            // 保存即刷新：天气认 store 保存
+            // 通知失效重拉（预览+首页卡同源
+            // 自动更新），常驻插件认 onSaved
+            // 自动运行，均不依赖手动运行钮。
+            // 状态行报保存时刻，提示定时消失。
+            let time = WeatherPreviewCard.timeText(
+                Date().timeIntervalSince1970)
+            showNotice(wt(
+                "bridge.plugin_config_saved_at",
+                "已保存 {time}，正在更新")
+                .replacingOccurrences(
+                    of: "{time}", with: time),
+                ok: true)
             reload()
             onSaved?()
         case .failure:
-            ui.notice = Lang.t("bridge.plugin_config_invalid")
-            ui.noticeOk = false
+            showNotice(Lang.t(
+                "bridge.plugin_config_invalid"),
+                ok: false)
         }
     }
 }
@@ -731,7 +967,9 @@ struct BridgePluginConfigForm: View {
 /// 天气两密钥项定因），文本/数字同族
 /// 一并入框防同病。
 private extension View {
-    func configInputBox(_ size: CGFloat) -> some View {
+    func configInputBox(_ size: CGFloat,
+                        highlight: Bool = false)
+        -> some View {
         font(FontFactory.font(size: size, weight: .regular))
             .foregroundStyle(T.textMain)
             .padding(.horizontal, 12)
@@ -746,31 +984,14 @@ private extension View {
                 RoundedRectangle(
                     cornerRadius: Radius.controlS,
                     style: .continuous)
-                    .strokeBorder(T.glassBorder,
-                                  lineWidth: 0.5))
+                    .strokeBorder(highlight
+                        ? T.success : T.glassBorder,
+                        lineWidth: highlight ? 1.5 : 0.5))
+            .animation(.easeOut(duration: 0.25),
+                       value: highlight)
             .contentShape(RoundedRectangle(
                 cornerRadius: Radius.controlS,
                 style: .continuous))
     }
 }
 
-/// 当前生效数据源行（312 独立结构体：
-/// fieldRow 类型检查复杂度隔离，认
-/// WeatherService activeProvider 实时）。
-private struct WeatherProviderRow: View {
-    let size: CGFloat
-    @EnvironmentObject private var langStore: LangStore
-    @ObservedObject private var weatherService =
-        WeatherService.shared
-    var body: some View {
-        HStack(spacing: 0) {
-            Text(Lang.t(
-                "settings.weather_provider_active"))
-            Text(verbatim:
-                weatherService.activeProviderLabel)
-        }
-        .font(FontFactory.font(
-            size: size, weight: .regular))
-        .foregroundStyle(T.textSecondary)
-    }
-}

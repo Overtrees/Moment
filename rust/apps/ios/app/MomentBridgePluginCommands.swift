@@ -340,6 +340,7 @@ Lang.t("bridge.plugin_placement_\($0)")
                         .accessibilityLabel(Lang.t(
                             "bridge.plugin_commands"))
                         .onChange(of: ui.on) { value in
+                            BridgeHaptics.toggle()
                             BridgePluginCommands
                                 .saveGrant(
                                     pluginId:
@@ -500,7 +501,7 @@ extension EditorView {
                     .frame(minHeight: 48)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PluginPressStyle())
                 .accessibilityIdentifier(
                     BridgePluginCommands
                         .safetySurface)
@@ -604,7 +605,8 @@ extension EditorView {
                 .frame(width: slotW)
                 .glassControl(radius: Radius.pill)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
             .accessibilityLabel(
                 entry.command.title + "，"
                 + entry.pluginName)
@@ -638,7 +640,8 @@ extension EditorView {
                     .glassControl(
                         radius: Radius.pill)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
             .accessibilityLabel(
                 entry.command.title + "，"
                 + entry.pluginName)
@@ -737,7 +740,8 @@ struct BridgePluginHomeCommandsView: View {
                             .glassControl(
                                 radius: Radius.pill)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                     .accessibilityLabel(
                         entry.command.title + "，"
                         + entry.pluginName)
@@ -775,7 +779,8 @@ struct BridgePluginHomeCommandsView: View {
                             .glassControl(
                                 radius: Radius.pill)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                         .accessibilityLabel(
                             entry.command.title + "，"
                             + entry.pluginName)

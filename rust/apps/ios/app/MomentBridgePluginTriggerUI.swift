@@ -38,6 +38,13 @@ struct BridgePluginTriggerSection: View {
         BridgePluginTriggerScheduler.shared
     final class TriggerSectionUI: ObservableObject {
         @Published var revision = 0
+        /// 已点运行/忽略的待跑 id（防抖单源：
+        /// 调度器无 @Published，点后行即消失，
+        /// 不等异步账回写才退场、防重复点）。
+        @Published var handled: Set<String> = []
+        /// 最近一次点按结果行（行内反馈）。
+        @Published var resultText: String?
+        @Published var resultOk = true
     }
     @StateObject private var ui = TriggerSectionUI()
 
@@ -87,6 +94,7 @@ struct BridgePluginTriggerSection: View {
                                     nowMs: Date()
                                         .timeIntervalSince1970
                                         * 1000)
+                            BridgeHaptics.toggle()
                             ui.revision += 1
                         }))
                         .momentSwitch()
@@ -148,8 +156,10 @@ struct BridgePluginTriggerSection: View {
                     }
                 }
                 ForEach(BridgePluginTriggerStore
-                    .pending(item.id)) { pending in
-                    HStack {
+                    .pending(item.id).filter {
+                        !ui.handled.contains($0.runId)
+                    }) { pending in
+                    HStack(spacing: 12) {
                         Text(Lang.t(
                             "bridge.plugin_trigger_pending")
                             + "：" + pending.triggerId)
@@ -164,21 +174,60 @@ struct BridgePluginTriggerSection: View {
                         Button(Lang.t(
                             "bridge.plugin_trigger_run_now")
                         ) {
+                            // 防抖：先入 handled 行
+                            // 即消失，再发运行。
+                            ui.handled.insert(
+                                pending.runId)
+                            ui.resultText = Lang.t(
+                                "bridge.plugin_running")
+                                + "：" + pending.triggerId
+                            ui.resultOk = true
+                            BridgeHaptics.success()
                             scheduler.runPending(
                                 pending.runId)
                         }
+                        .font(FontFactory.font(
+                            size: FontFactory.scaledSize(
+                                14, style: .body),
+                            weight: .bold))
+                        .foregroundStyle(T.accentFg)
+                        .bridgeHitTarget()
+                        .buttonStyle(PluginPressStyle(
+                            radius: Radius.pill))
                         .accessibilityIdentifier(
                             "moment.safety.config")
                         Button(Lang.t(
                             "bridge.plugin_trigger_dismiss")
                         ) {
+                            ui.handled.insert(
+                                pending.runId)
+                            ui.resultText = Lang.t(
+                                "bridge.plugin_trigger_dismiss")
+                                + "：" + pending.triggerId
+                            ui.resultOk = true
+                            BridgeHaptics.toggle()
                             scheduler.dismissPending(
                                 pending.runId)
                             ui.revision += 1
                         }
+                        .font(FontFactory.font(
+                            size: FontFactory.scaledSize(
+                                14, style: .body),
+                            weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                        .bridgeHitTarget()
+                        .buttonStyle(PluginPressStyle(
+                            radius: Radius.pill))
                         .accessibilityIdentifier(
                             "moment.safety.config")
                     }
+                }
+                if let result = ui.resultText {
+                    BridgeInlineStatus(
+                        text: result, ok: ui.resultOk,
+                        onClose: {
+                            ui.resultText = nil
+                        })
                 }
                 let ledger = BridgePluginTriggerStore
                     .ledger(item.id).suffix(5)

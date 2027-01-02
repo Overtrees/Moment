@@ -200,6 +200,13 @@ extension BridgePluginPackage {
     /// 保留详情运行钮。判据认声明+正文外发
     /// 面，不认插件 id 名单，新插件同判。
     var needsManualRun: Bool {
+        // 天气宿主常驻面（2027-01-02 用户裁定）：
+        // 安装即生效、改位置/API 保存即刷新预览
+        // 与首页卡，不设手动运行钮；其写日记/
+        // 联网副作用由保存与启用自动运行承接。
+        if manifest.id
+            == BridgePluginConfigStore
+                .weatherPluginId { return false }
         let writeTools: Set<String> = [
             "notes_create", "notes_soft_delete",
             "notes_restore_deleted",

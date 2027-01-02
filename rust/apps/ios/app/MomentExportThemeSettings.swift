@@ -117,16 +117,19 @@ struct ExportThemeDetailSection: View {
                         }
                         .font(FontFactory.font(
                             size: f14, weight: .bold))
-                        .foregroundStyle(T.onAccent)
+                        .foregroundStyle(isCurrent || !owner.enabled
+                            ? T.glassLabelAccent
+                            : T.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(T.switchOn,
+                        .background(isCurrent || !owner.enabled
+                            ? T.fillAccent18
+                            : T.switchOn,
                                     in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                     .disabled(isCurrent || !owner.enabled)
-                    .opacity(isCurrent || !owner.enabled
-                             ? 0.45 : 1)
                     .accessibilityIdentifier(
                         "moment.export-theme.set-current")
                     if isSelected {
@@ -147,7 +150,8 @@ struct ExportThemeDetailSection: View {
                                     .stroke(T.borderSoft,
                                             lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PluginPressStyle(
+                            radius: Radius.pill))
                         .accessibilityIdentifier(
                             "moment.export-theme.restore-default")
                     }

@@ -53,4 +53,49 @@ extension BridgePluginSectionView {
         }
         return groups
     }
+
+    /// 未授给出路：关详情跳权限页授权
+    /// （宿主路由单源回调，2027-01-02）。
+    @ViewBuilder
+    func detailScopeGrantButton(
+        _ scope: String) -> some View {
+        if !scopeGranted(scope),
+           onOpenPermissions != nil {
+            Button {
+                ui.detail = nil
+                onOpenPermissions?()
+            } label: {
+                Text(Lang.t(
+                    "bridge.plugin_scope_go_grant")
+                    + " ›")
+                    .font(FontFactory.font(
+                        size: f13, weight: .bold))
+                    .foregroundStyle(T.accentFg)
+                    .bridgeHitTarget()
+            }
+            .buttonStyle(PluginPressStyle(
+                radius: Radius.pill))
+        }
+    }
+    /// 天气 B 版（2027-01-02 用户敲定）：
+    /// 联网授权上提配置后独立卡默认展开，
+    /// 不埋高级折叠；高级内去 net 行防双呈。
+    /// 授权面仍宿主硬编码不可代勾。
+    @ViewBuilder
+    func detailAdvancedWithWeatherNet(
+        _ item: BridgePluginInstalled) -> some View {
+        if item.id == BridgePluginConfigStore
+            .weatherPluginId,
+           !item.package.manifest.net.isEmpty {
+            BridgePluginNetSection(item: item)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+                .glassCard(radius: Radius.panel)
+            detailAdvanced(item, excludeNet: true)
+        } else {
+            detailAdvanced(item)
+        }
+    }
 }

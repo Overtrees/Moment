@@ -126,6 +126,7 @@ struct BridgePluginAISection: View {
                                     dailyLimit:
                                         grant
                                         .dailyLimit)
+                            BridgeHaptics.toggle()
                             ui.revision += 1
                         }))
                         .momentSwitch()
@@ -164,6 +165,10 @@ struct BridgePluginAISection: View {
                     .accessibilityIdentifier(
                         BridgePluginAIHost
                             .grantSurface)
+                    .accessibilityLabel(Lang.t(
+                        "bridge.plugin_ai_daily_limit"))
+                    .accessibilityValue(
+                        "\(grant.dailyLimit)")
             }
         case "usage":
             Text(Lang.tf(

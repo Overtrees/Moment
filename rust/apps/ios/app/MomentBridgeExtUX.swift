@@ -1,6 +1,7 @@
 // ── Moment 扩展页状态优先共享面（方案 A）：
 // 合成状态/胶囊/横幅/队列/最近调用/详情。
 import SwiftUI
+import UIKit
 /// 合成状态词单点：hero 与设置入口同消费。
 enum BridgeStatusSummary {
     static func scopeName(_ scope: String) -> String {
@@ -90,6 +91,47 @@ extension View {
     }
 }
 
+/// 插件面按下态单源：行面按下变色认
+/// T.pressBg（RowPressStyle 同账）、胶囊/卡
+/// 面微缩认 CardPressStyle 同档，两者合一
+/// 样式整替插件面 .plain（无反馈裸钮退役）；
+/// radius 认被按面形（行 12、胶囊 pill）。
+struct PluginPressStyle: ButtonStyle {
+    var radius: CGFloat = 12
+    func makeBody(
+        configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(configuration.isPressed
+                          ? T.pressBg : Color.clear))
+            .scaleEffect(configuration.isPressed
+                         ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.15),
+                       value: configuration.isPressed)
+    }
+}
+
+/// 插件面轻触感单点（仓内 UIKit generator
+/// 做法，同 DragLift.Haptics 分档）：成功/
+/// 失败认通知档、开关认轻冲击，各动作只
+/// 发一次——成功/失败由 showToast 单点发，
+/// 开关由各开关写者发，不在呈现层重复。
+enum BridgeHaptics {
+    static func success() {
+        UINotificationFeedbackGenerator()
+            .notificationOccurred(.success)
+    }
+    static func failure() {
+        UINotificationFeedbackGenerator()
+            .notificationOccurred(.error)
+    }
+    static func toggle() {
+        UIImpactFeedbackGenerator(style: .light)
+            .impactOccurred()
+    }
+}
+
 /// 详情段内嵌卡面：合并卡/高级卡内去自带
 /// 卡面与内距，独立呈现时认玻璃卡（详情
 /// UX 定版 2026-12-28）。
@@ -110,12 +152,80 @@ struct BridgeResultBanner: View {
     let text: String
     let ok: Bool
     var retry: (() -> Void)? = nil
+    var onClose: (() -> Void)? = nil
     @ObservedObject private var fontHub = FontHub.shared
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
     }
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
+            // 图标+文案合一无障碍元素，重试/关闭
+            // 独立可达（旧整行 combine 吞按钮）。
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: ok
+                    ? Icons.checkmarkCircleFill
+                    : Icons.exclamationmarkTriangleFill)
+                    .foregroundStyle(ok ? T.success
+                                     : T.warning)
+                Text(text)
+                    .font(FontFactory.font(
+                        size: f13, weight: .regular))
+                    .foregroundStyle(T.textMain)
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+            }
+            .accessibilityElement(children: .combine)
+            if let retry {
+                Button(Lang.t(
+                    "bridge.plugin_toast_retry")) {
+                    retry()
+                }
+                .font(FontFactory.font(
+                    size: f13, weight: .bold))
+                .foregroundStyle(T.accentFg)
+                .bridgeHitTarget()
+                .buttonStyle(PluginPressStyle(
+                    radius: Radius.pill))
+            }
+            if let onClose {
+                Button {
+                    onClose()
+                } label: {
+                    Image(systemName: Icons.xmark)
+                        .font(FontFactory.font(
+                            size: f13, weight: .bold))
+                        .foregroundStyle(
+                            T.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PluginPressStyle(
+                    radius: Radius.pill))
+                .accessibilityLabel(Lang.t(
+                    "a11y.watchdog_dismiss"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .glassCard(radius: Radius.panel)
+    }
+}
+
+/// 行内状态行（详情 sheet 内结果反馈复用面，
+/// 不被 sheet 遮）：无卡面、图标+文案分色，
+/// 呈现即无障碍播报（认 FailToast.announce
+/// 单点），可带关闭；定时消失归调用方状态机
+/// （页级 toast 认 showToast 同机制）。
+struct BridgeInlineStatus: View {
+    let text: String
+    let ok: Bool
+    var onClose: (() -> Void)? = nil
+    @ObservedObject private var fontHub = FontHub.shared
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
             Image(systemName: ok
                 ? Icons.checkmarkCircleFill
                 : Icons.exclamationmarkTriangleFill)
@@ -127,21 +237,27 @@ struct BridgeResultBanner: View {
                 .foregroundStyle(T.textMain)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
-            if let retry {
-                Button(Lang.t(
-                    "bridge.plugin_toast_retry")) {
-                    retry()
+            if let onClose {
+                Button {
+                    onClose()
+                } label: {
+                    Image(systemName: Icons.xmark)
+                        .font(FontFactory.font(
+                            size: f13, weight: .bold))
+                        .foregroundStyle(
+                            T.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
-                .font(FontFactory.font(
-                    size: f13, weight: .bold))
-                .foregroundStyle(T.accentFg)
-                .bridgeHitTarget()
+                .buttonStyle(PluginPressStyle(
+                    radius: Radius.pill))
+                .accessibilityLabel(Lang.t(
+                    "a11y.watchdog_dismiss"))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 4)
-        .glassCard(radius: Radius.panel)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children:
+            onClose == nil ? .combine : .contain)
+        .onAppear { FailToast.announce(text) }
     }
 }
 
@@ -483,6 +599,8 @@ extension BridgeSettingsView {
                 .font(FontFactory.font(size: f14, weight: .regular))
                 .foregroundStyle(T.dangerFg)
                 .bridgeHitTarget()
+                .buttonStyle(PluginPressStyle(
+                    radius: Radius.pill))
                 .disabled(bridge.pairConfirming)
                 Spacer()
                 if !wide {
@@ -498,6 +616,8 @@ extension BridgeSettingsView {
                     .font(FontFactory.font(size: f14, weight: .regular))
                     .foregroundStyle(T.accentFg)
                     .bridgeHitTarget()
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                 }
             }
             .accessibilityIdentifier(

@@ -152,16 +152,19 @@ struct ThemeDetailSection: View {
                         }
                         .font(FontFactory.font(
                             size: f14, weight: .bold))
-                        .foregroundStyle(T.onAccent)
+                        .foregroundStyle(isCurrent || !enabled
+                            ? T.glassLabelAccent
+                            : T.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(T.switchOn,
+                        .background(isCurrent || !enabled
+                            ? T.fillAccent18
+                            : T.switchOn,
                                     in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PluginPressStyle(
+                        radius: Radius.pill))
                     .disabled(isCurrent || !enabled)
-                    .opacity(isCurrent || !enabled
-                             ? 0.45 : 1)
                     .accessibilityIdentifier(
                         "moment.theme.set-current")
                     if isSelected {
@@ -188,7 +191,8 @@ struct ThemeDetailSection: View {
                                     .stroke(T.borderSoft,
                                             lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PluginPressStyle(
+                            radius: Radius.pill))
                         .accessibilityIdentifier(
                             "moment.theme.restore-default")
                     }

@@ -775,3 +775,191 @@ extension WeatherService {
         }
     }
 }
+/// ── 天气 B 版预览面（自 ConfigForm 迁入
+/// 守单文件上限，表单消费）──
+/// 新文案查表兜底：语言包键未入仓前
+/// lookup 回键名本身，此时显中文兜底
+/// 不露键名；键入五语包后自动认包文。
+func wt(_ key: String,
+                _ fallback: String) -> String {
+    let s = Lang.t(key)
+    return s == key ? fallback : s
+}
+
+/// 定位钮按下态：变色（压暗）+微缩。
+struct LocatePressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration)
+        -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed
+                ? 0.97 : 1)
+            .brightness(configuration.isPressed
+                ? -0.06 : 0)
+            .animation(.easeOut(duration: 0.12),
+                       value: configuration.isPressed)
+    }
+}
+
+/// 天气预览卡（B 版，宿主注入点=配置
+/// 表单顶部；协调线如需上提详情卡外，
+/// 直搬本组件）：纯色卡一行城市/温度/
+/// 状况（首页卡同源 WeatherService.now，
+/// 失效期认 lastKnown 快照不闪空）+卡底
+/// 状态小字三态用户话，不露鉴权细节、
+/// 兜底不冒充系统源，自填生效带
+/// 「你的密钥」，暂未获取带上次时刻+重试。
+struct WeatherPreviewCard: View {
+    @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var weather =
+        WeatherService.shared
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1) }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout) }
+    private var f28: CGFloat {
+        FontFactory.scaledSize(28, style: .title1) }
+    /// 状态三态派生单点（纯函数，断言
+    /// 认真值表）：system/和风/彩云兜底/
+    /// updated（源不明只报更新）/stale。
+    static func statusKind(provider: String,
+                           hasNow: Bool,
+                           failed: Bool) -> String {
+        guard hasNow, !failed else { return "stale" }
+        switch provider {
+        case "weatherkit": return "system"
+        case "qweather", "caiyun": return provider
+        default: return "updated"
+        }
+    }
+    static func timeText(_ ts: Double) -> String {
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.dateFormat = "HH:mm"
+        return fmt.string(
+            from: Date(timeIntervalSince1970: ts))
+    }
+    var body: some View {
+        let shown = weather.now ?? weather.lastKnown?.now
+        let ts = weather.now != nil
+            ? weather.nowTs : weather.lastKnown?.ts
+        let provider = weather.now != nil
+            ? weather.activeProvider
+            : (weather.lastKnown?.provider ?? "")
+        let kind = Self.statusKind(
+            provider: provider,
+            hasNow: weather.now != nil,
+            failed: weather.lastFailReason != nil)
+        VStack(alignment: .leading, spacing: 8) {
+            if let now = shown {
+                HStack(alignment: .firstTextBaseline,
+                       spacing: 10) {
+                    if !now.city.isEmpty {
+                        Text(now.city)
+                            .font(FontFactory.font(
+                                size: f16,
+                                weight: .bold))
+                            .foregroundStyle(T.textMain)
+                    }
+                    Text(verbatim: "\(now.temp)°")
+                        .font(FontFactory.font(
+                            size: f28, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    if !now.displayText.isEmpty {
+                        Text(now.displayText)
+                            .font(FontFactory.font(
+                                size: f16,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                    }
+                }
+            } else {
+                Text(wt("bridge.weather_preview_empty",
+                        "暂未获取天气"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textSecondary)
+            }
+            HStack(spacing: 8) {
+                Text(statusText(kind: kind, ts: ts,
+                                provider: provider))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                if kind == "stale" {
+                    Button(wt(
+                        "bridge.weather_preview_retry",
+                        "重试")) {
+                        weather.retryNow()
+                    }
+                    .font(FontFactory.font(
+                        size: f12, weight: .bold))
+                    .foregroundStyle(T.accentFg)
+                    .frame(minHeight: 44)
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity,
+               alignment: .leading)
+        .background(T.cardBg, in: RoundedRectangle(
+            cornerRadius: Radius.panel,
+            style: .continuous))
+        .overlay(RoundedRectangle(
+            cornerRadius: Radius.panel,
+            style: .continuous)
+            .strokeBorder(T.glassBorder,
+                          lineWidth: 0.5))
+        .accessibilityElement(children: .combine)
+    }
+    private func statusText(kind: String, ts: Double?,
+                            provider: String) -> String {
+        let time = ts.map(Self.timeText) ?? ""
+        func updated(_ head: String) -> String {
+            var s = head
+            if !time.isEmpty {
+                s += " · " + wt(
+                    "bridge.weather_preview_updated",
+                    "已更新 {time}")
+                    .replacingOccurrences(
+                        of: "{time}", with: time)
+            }
+            if (provider == "qweather"
+                    || provider == "caiyun"),
+               weather.usesCustomKey(provider) {
+                s += " · " + wt(
+                    "bridge.weather_preview_custom_key",
+                    "你的密钥")
+            }
+            return s
+        }
+        switch kind {
+        case "system":
+            return updated(wt(
+                "bridge.weather_preview_system",
+                "系统天气"))
+        case "qweather":
+            return updated(wt(
+                "bridge.weather_preview_qweather",
+                "和风天气（系统源暂不可用）"))
+        case "caiyun":
+            return updated(wt(
+                "bridge.weather_preview_caiyun",
+                "彩云天气（系统源暂不可用）"))
+        case "updated":
+            return updated("").trimmingCharacters(
+                in: CharacterSet(charactersIn: " ·"))
+        default:
+            var s = wt("bridge.weather_preview_stale",
+                       "暂未获取")
+            if !time.isEmpty {
+                s += " · " + wt(
+                    "bridge.weather_preview_last",
+                    "上次 {time}")
+                    .replacingOccurrences(
+                        of: "{time}", with: time)
+            }
+            return s
+        }
+    }
+}

@@ -167,7 +167,7 @@ struct BridgeStatusView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PluginPressStyle())
         .bridgeHitTarget()
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -429,9 +429,11 @@ struct BridgeStatusView: View {
             }
             Spacer()
             Toggle("", isOn: isOn)
-                .labelsHidden()
-                .tint(T.switchOn)
+                .momentSwitch()
                 .accessibilityLabel(title)
+                .onChange(of: isOn.wrappedValue) {
+                    _ in BridgeHaptics.toggle()
+                }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -538,7 +540,7 @@ struct BridgeStatusView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PluginPressStyle())
         .bridgeHitTarget()
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
