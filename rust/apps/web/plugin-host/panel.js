@@ -1177,7 +1177,7 @@
       #mn-plugin-panel .mn-head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;min-width:0}
       #mn-plugin-panel .mn-stepper{flex:none;width:44px;min-width:44px;padding:6px 0}
       #mn-plugin-panel .mn-config-label{font-weight:600}
-      #mn-plugin-panel .mn-preview-card{padding:16px;border:0.5px solid var(--mn-border,#8884);border-radius:16px;margin:8px 0}
+      #mn-plugin-panel .mn-preview-card{padding:16px;border:0.5px solid var(--border-color);border-radius:16px;margin:8px 0}
       #mn-plugin-panel .mn-preview-head{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.65}
       #mn-plugin-panel .mn-preview-main{display:flex;align-items:center;gap:8px}
       #mn-plugin-panel .mn-preview-temp{font-size:40px;font-weight:700;line-height:1.21}

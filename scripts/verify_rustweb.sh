@@ -405,7 +405,13 @@ fi
 # 漂移。DIST 基数=总-津贴2,365,536+3,000，
 # WASM=实测+3,000。
 # 2026-12-31 305汇合本地实测 dist总9,308,940 B、主wasm 4,629,548 B；增量归因插件分页/队列精简/Phosphor锤子/PDF渐变Web面，非编译器漂移。DIST基数=总-津贴2,365,536+3,000，WASM不变（实测低于预算）。
-DIST_BUDGET=6946404
+# 2027-01-02 137e CI 实测（轮53296982102）dist 总
+# 9,730,058 B、主 wasm 4,600,710 B；较305基线
+# +421,118，增量归因插件预览封面1600px高清双图
+# （e428，38+26KB→288+194KB，约+418KB）与
+# preview中卡解释器入panel，非编译器漂移。
+# DIST 基数=总-津贴2,365,536+3,000，WASM不变。
+DIST_BUDGET=7367522
 WASM_BUDGET=4632444
 # 2026-12-27 合并包合并构建 CI 实测（76481dc6
 # rust轮52059842159）：dist 总 8,140,838 B、主
@@ -11028,7 +11034,7 @@ recycle=Path("rust/apps/ios/app/MomentRecycleBin.swift").read_text()
 if "tint: T.accentFg" not in recycle or "tint: T.dangerFg" not in recycle:
     fail.append("回收悬浮钮前景未认提亮档")
 # LiveOps 双值对等主令牌 + 深色对比 + 系统裸色零残留
-live=Path("rust/apps/ios/app/MomentLiveOpsWidget.swift").read_text()
+live=Path("rust/apps/ios/app/MomentLiveOpsWidget.swift").read_text()+Path("rust/apps/ios/app/MomentLiveOpsAttributes.swift").read_text()
 for bare in (".indigo",".purple",".blue",".pink",".teal",".orange",".green",".red",".gray"):
     if bare in live: fail.append("LiveOps系统裸色残留 "+bare)
 for name in ("ops","diag","create","connector","plugin","accentFg","dangerFg","success","muted"):
