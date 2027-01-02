@@ -664,14 +664,16 @@ want_obs = {"EditorView": 1, "EditorHeaderView": 1,
             "HomeMemoCard": 1}  # 272批G：卡面抽 HomeMemoCard 单源（回收复用）自持 FontHub 观察；设置五组重组联系/版本行自持观察（2026-12-27 改判：「关于」行改版本号项、SettingsAboutRow 更名 SettingsVersionRow、观察恰一不变）
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
-WIDGET_ONLY = {"MomentLiveOpsWidget.swift", "MomentHomeWidgets.swift"}
-W = {"MomentLiveOpsWidget.swift", "MomentHomeWidgets.swift", "MomentLiveOpsAttributes.swift"}
+WIDGET_ONLY = {"MomentLiveOpsWidget.swift", "MomentHomeWidgets.swift",
+               "MomentHomeWidgetsBody.swift"}
+W = WIDGET_ONLY | {"MomentLiveOpsAttributes.swift"}
 dir_swift = {f for f in os.listdir(appdir) if f.endswith(".swift")}
 E = (dir_swift - WIDGET_ONLY) | {"moment_ffi.swift"}
 sh = open(sh_path, encoding="utf-8").read()
 parts = sh.split("swift-frontend -frontend -c")
 main_prims = []
 widget_prims = []
+const_prims = []
 for b in parts[1:]:
     # 第六合流改判：遍命令以 -o 收口，尾段脚本
     # 提及（const-values 桩等）不入遍文件集；
@@ -690,6 +692,18 @@ for b in parts[1:]:
     elif files == {"MomentIOS27.swift", "stubs.swift"}:
         if prim != "MomentIOS27.swift":
             fail.append(f"const pass primary={prim}")
+    elif "-const-gather-protocols-file" in b:
+        # appex const 抽取双遍（2027-01-02 收口）：
+        # 输入集恒 appex 四源，primary 恰配置面
+        # HomeWidgets+勾选面 LiveOpsWidget 两件，
+        # 缺一即丢对应 actions 元数据。
+        const_prims.append(prim)
+        files -= set(re.findall(
+            r"([A-Za-z0-9_]+\.swift)constvalues", b))
+        if files != W:
+            fail.append(
+                f"appex const pass primary={prim} input set "
+                f"{sorted(files)} != {sorted(W)}")
     else:
         widget_prims.append(prim)
         if files != W:
@@ -704,6 +718,10 @@ if sorted(main_prims) != sorted(E):
         f"{sorted(p for p in set(main_prims) if main_prims.count(p) > 1)}")
 if sorted(widget_prims) != sorted(W):
     fail.append(f"widget primaries {sorted(widget_prims)} != {sorted(W)}")
+if sorted(const_prims) != ["MomentHomeWidgets.swift",
+                           "MomentLiveOpsWidget.swift"]:
+    fail.append(f"appex const primaries {sorted(const_prims)} "
+                "!= [HomeWidgets, LiveOpsWidget]")
 for f in fail[:4]:
     print("DT46-6:", f)
 if len(fail) > 4:

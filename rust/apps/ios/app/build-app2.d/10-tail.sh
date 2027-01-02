@@ -340,11 +340,13 @@ fi
 # Xcode 27 真 processor 对照等价）。声明面迁出
 # MomentIOS27.swift 或元数据缺项即硬停，不带病出包。
 # 守卫分面（2027-01-02）：主 App 面只认
-# MomentIOS27.swift；MomentHomeWidgets.swift 为
-# appex 面，其元数据在 appex 段单独生成（见下）。
+# MomentIOS27.swift；MomentHomeWidgets.swift
+# （四型配置意图）与 MomentLiveOpsWidget.swift
+# （ToggleTodoWidgetIntent）为 appex 面，
+# 其元数据在 appex 段双 primary 单独生成（见下）。
 # 旧式 \\b 双转义恒不命中、守卫形同虚设，一并修正。
 if grep -lE ': (AppIntent|WidgetConfigurationIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
-    "$HERE"/*.swift | grep -vE 'Moment(IOS27|HomeWidgets)\.swift$' | grep -q .; then
+    "$HERE"/*.swift | grep -vE 'Moment(IOS27|HomeWidgets|LiveOpsWidget)\.swift$' | grep -q .; then
   echo "FATAL: AppIntents 声明面迁出 MomentIOS27.swift，元数据抽取面须同步扩" >&2
   exit 1
 fi
@@ -455,22 +457,33 @@ BUNDLE_WIDGET_EXT=1
 # 恢复与主 App 同 -Osize + strip-all，
 # 实测压缩省约 104KB，锁 506 同批改判）。
 WCOMMON="$COMMON"
-# appex 三源同模块：LiveOpsWidget（Bundle/
-# 灵动岛/锁屏）+ HomeWidgets（主屏四型）+
-# LiveOpsAttributes（共享属性/骨架声明）。
+# appex 四源同模块：LiveOpsWidget（Bundle/
+# 灵动岛/锁屏/槽位/Toggle）+ HomeWidgets
+# （主屏四型/配置意图）+ HomeWidgetsBody
+# （内容体面 extension，2027-01-02 收口
+# 拆分）+ LiveOpsAttributes（共享属性）。
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentLiveOpsWidget.swift" \
   "$HERE/MomentHomeWidgets.swift" \
+  "$HERE/MomentHomeWidgetsBody.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
   $WCOMMON -o "$OUT/liveops_widget.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLiveOpsWidget.swift" \
   -primary-file "$HERE/MomentHomeWidgets.swift" \
+  "$HERE/MomentHomeWidgetsBody.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
   $WCOMMON -o "$OUT/home_widgets.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLiveOpsWidget.swift" \
   "$HERE/MomentHomeWidgets.swift" \
+  -primary-file "$HERE/MomentHomeWidgetsBody.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  $WCOMMON -o "$OUT/home_widgets_body.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$HERE/MomentLiveOpsWidget.swift" \
+  "$HERE/MomentHomeWidgets.swift" \
+  "$HERE/MomentHomeWidgetsBody.swift" \
   -primary-file "$HERE/MomentLiveOpsAttributes.swift" \
   $WCOMMON -o "$OUT/liveops_widget_attr.o"
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
@@ -482,6 +495,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -Wl,-e,_NSExtensionMain \
   -o "$OUT/MomentLiveOpsWidget" \
   "$OUT/liveops_widget.o" "$OUT/home_widgets.o" \
+  "$OUT/home_widgets_body.o" \
   "$OUT/liveops_widget_attr.o" \
   "$OUT/stub.o"
 python3 "$SKILL/scripts/check-macho.py" \
@@ -582,11 +596,15 @@ appex_plist["CFBundleVersion"] = main_plist["CFBundleVersion"]
 with open(sys.argv[2], "wb") as f:
     plistlib.dump(appex_plist, f, fmt=plistlib.FMT_XML)
 PYEOF
-# appex AppIntents 元数据（2027-01-02）：待办勾选
-# ToggleTodoWidgetIntent 与四型配置意图声明在
-# MomentHomeWidgets.swift（appex 面），系统发现认
-# appex 内 Metadata.appintents。const 抽取认
-# HomeWidgets primary + appex 三源同模块。
+# appex AppIntents 元数据（2027-01-02）：四型
+# 配置意图声明在 MomentHomeWidgets.swift、待办
+# 勾选 ToggleTodoWidgetIntent 声明在
+# MomentLiveOpsWidget.swift（同为 appex 面），
+# 系统发现认 appex 内 Metadata.appintents。
+# const 抽取只认 primary 文件，故双遍抽取
+# （HomeWidgets + LiveOpsWidget 各一 primary，
+# 输入集同为 appex 四源）合清单生成；缺任一
+# primary 即丢对应 actions，下方恰集断言硬停。
 # processor 已建立 WidgetConfigurationIntent
 # 形态（配置意图入 actions 面、参数枚举与
 # 默认值在位），严格模式生成——relax 留出
@@ -596,12 +614,23 @@ PYEOF
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentHomeWidgets.swift" \
   "$HERE/MomentLiveOpsWidget.swift" \
+  "$HERE/MomentHomeWidgetsBody.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
   $WCOMMON \
   -const-gather-protocols-file "$HERE/appintents-protocols.json" \
   -emit-const-values-path "$OUT/constvalues/HomeWidgets.swiftconstvalues" \
   -o "$OUT/constvalues/homewidgets-const.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$HERE/MomentHomeWidgets.swift" \
+  -primary-file "$HERE/MomentLiveOpsWidget.swift" \
+  "$HERE/MomentHomeWidgetsBody.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  $WCOMMON \
+  -const-gather-protocols-file "$HERE/appintents-protocols.json" \
+  -emit-const-values-path "$OUT/constvalues/LiveOpsWidget.swiftconstvalues" \
+  -o "$OUT/constvalues/liveopswidget-const.o"
 printf '%s\n' "$OUT/constvalues/HomeWidgets.swiftconstvalues" \
+  "$OUT/constvalues/LiveOpsWidget.swiftconstvalues" \
   > "$OUT/constvalues/appex-list.txt"
 python3 \
   "$HERE/../../../../scripts/appintentsmetadataprocessor.py" \

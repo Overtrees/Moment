@@ -146,7 +146,8 @@ text 空串谓词合法）；secret 字段不得作谓词
 ## 2 preview 预览声明
 
 2027-01-02 定版，weather 源先行；同日续裁
-扩源（见本节末与 §4 分期）。manifest 可选
+扩源 recent/pinned/todo 已合入（分期见 §4，
+随 328 进包）。manifest 可选
 声明插件详情预览的数据源句柄、字段序、
 版式令牌与状态文案键，宿主通用解释器认
 声明渲染宿主快照只读，删天气 id 特判；
@@ -166,23 +167,26 @@ text 空串谓词合法）；secret 字段不得作谓词
 | 键 | 必填 | 值域 |
 |---|---|---|
 | `version` | 是 | 恒 `1` |
-| `source` | 是 | `weather`（现行）；扩源 `recent/pinned/todo` 认 §4 分期 |
-| `layout` | 否 | `inline`（缺省）/`stacked`/`widgetMedium` |
-| `fields` | 否 | 字段子集保序不重复；缺省全字段序（下） |
-| `status` | 否 | 键只许 `system/qweather/caiyun/updated/stale/last/customKey/retry`，值须 `bridge.*` 文案键（≤80） |
-| `empty` | 否 | `bridge.*` 文案键，空态文案 |
-| `retry` | 否 | 布尔，缺省 `true`，失败态是否显重试钮 |
+| `source` | 是 | `weather/recent/pinned/todo` |
+| `layout` | 否 | weather 认 `inline`（缺省）/`stacked`/`widgetMedium`；recent/pinned/todo 认 `list`（缺省）/`hero`/`compact`/`inline`/`stacked`，与 §3 widget 版式同名同义；错配作者工具拒、宿主宽容降级（非天气 `widgetMedium` 降 `list`、天气 `list/hero/compact` 降 `stacked`） |
+| `fields` | 否 | 按源字段集子集保序不重复；缺省序：weather `city/temp/condition/high/low/hourly`、recent/pinned `title/excerpt/detail/count`、todo `checked/title/detail/count` |
+| `status` | 否 | 只认 weather 源（非天气携之工具拒）；键只许 `system/qweather/caiyun/updated/stale/last/customKey/retry`，值须 `bridge.*` 文案键（≤80） |
+| `empty` | 否 | `bridge.*` 文案键，空态文案；缺省 weather 认 `bridge.weather_preview_empty`、笔记源认 `bridge.widget_<source>_empty` |
+| `retry` | 否 | 只认 weather 源（非天气 `true` 工具拒）；布尔，缺省 `true`，失败态是否显重试钮 |
 
 字段集按源分账，跨源字段工具拒、宿主整卡
 不显：weather 源认
 `city/temp/condition/high/low/hourly`；
-扩源后 recent/pinned 认
+recent/pinned 认
 `title/excerpt/detail/count`，todo 认
-`title/detail/count/checked`。`widgetMedium`
+`title/detail/count/checked`（`checked`
+只呈现勾选态、不触发勾选）。`widgetMedium`
 认小组件中卡布局（页眉图标型名更新时刻、
 温度左置、高低温+城市状况右列、逐时 5
-时段横排；笔记源同骨架换字段），
-`inline/stacked` 认字段序单行/纵列。
+时段横排），`list/hero/compact` 认 §3
+同名版式，`inline/stacked` 认字段序
+单行/纵列。值域三面（作者工具严校验、
+iOS/Web 解释器）同表，收口复核一致。
 数据源认宿主快照句柄只读（weather 认天气
 快照、笔记源认小组件快照同源组装），锁定/
 待删篇不入，`checked` 只读呈现不勾选，
@@ -197,7 +201,8 @@ text 空串谓词合法）；secret 字段不得作谓词
 ## 3 widget 小组件声明
 
 2027-01-02 用户裁定小组件开放骨架补齐，
-契约先行（实现分期见 §4）。manifest 可选
+契约与实现已合入（分期见 §4，随 328
+进包，真机图库目视待判）。manifest 可选
 声明小组件型别，宿主以通用槽位型预注册
 进系统图库承载：安装不等于生效，插件详情
 设为当前后槽位型内容才认声明，恢复默认/
@@ -246,9 +251,13 @@ text 空串谓词合法）；secret 字段不得作谓词
 单源，声明不带样式值。
 
 槽位与生效：通用槽位型以固定系统 kind id
-预注册进图库（槽位数与 id 认实现登记，
-声明 `kinds[].id` 不入系统注册面）；未设
-为当前时槽位型呈现内建缺省内容不空白，
+预注册进图库（登记：2 槽，id 恒
+`MomentWidgetSlot1`/`MomentWidgetSlot2`，
+声明 `kinds[].id` 不入系统注册面；槽 1
+认声明首型、槽 2 认次型、仅一型时同认
+首型不空置，声明快照认 App Group
+`widget-decl.v1`）；无生效声明时槽位型
+呈现空态指路扩展页设为当前不空白，
 设为当前后同槽位换声明型别（图库名/描述/
 图标随声明、已添加小组件不失效），选择键
 单源同样式族（`moment.widget.selectedPluginId.v1`，
@@ -280,5 +289,5 @@ API 1.4 标门，带 widget 声明件
 |---|---|---|---|---|
 | configLayout | 已立（本册 §1，2026-12-28 定版规格迁入） | 工具严校验、iOS/Web 解释器、conformance 向量、天气迁移 | 是 | 已随 276 后逐包交付，现行包见 `CONTEXT.md` |
 | preview weather 源 | 已立（本册 §2） | 工具严校验、双端解释器、`prev` 段、索引镜像，天气 1.4.0 minHost 1.3 独立发布 | 是 | 随宿主 API 1.3 包交付，真机判读认 `CONTEXT.md` 现行状态 |
-| preview 扩源（recent/pinned/todo 与新字段） | 先行（本册 §2，2027-01-02） | 实现中：双端解释器新源/新字段、工具值域扩 | 否 | 未进包，随宿主 API 1.4 包 |
-| widget 声明与通用槽位型 | 先行（本册 §3，2027-01-02） | 实现中：`wid` 段、工具严校验、槽位型预注册、设为当前选择键、快照下发 | 否 | 未进包，随宿主 API 1.4 包 |
+| preview 扩源（recent/pinned/todo 与新字段） | 已立（本册 §2，2027-01-02） | 双端解释器新源/新字段（锁定篇不入源、checked 只呈现）、工具严校验值域扩、conformance/CC520 负对照锁，官方置顶笔记 1.2.0 带 pinned preview 走 index | 是 | 未进包，随 328（宿主 API 1.4） |
+| widget 声明与通用槽位型 | 已立（本册 §3，2027-01-02） | `wid` 段四面同式、工具严校验、双通用槽位型（`MomentWidgetSlot1/2`）预注册小中大+锁屏、设为当前选择键与声明快照下发、官方今日小组件 1.0.0 走 index，conformance/§184 负对照锁 | 是 | 未进包，随 328（宿主 API 1.4）；真机图库槽位目视待判 |

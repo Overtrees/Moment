@@ -75,7 +75,7 @@ enum WidgetSnapshotStore {
 
 /// 小组件待办勾选指令队列（2027-01-02
 /// A+B）：appex 无库写通道（数据在主 App
-/// 沙盒、appex 三源），交互式勾选只经 App
+/// 沙盒、appex 四源），交互式勾选只经 App
 /// Group 入队「篇 id|块 id」，主 App 回前台
 /// 认领经既有 persist 落盘；同指令去重，
 /// 认领前快照乐观置勾选态。队列认世代

@@ -64,7 +64,7 @@ def web_ok(p, c, s):
         "m.locked !== true",
         'm.id === "guide"']) \
         and "notePreviewHtml" in p \
-        and "data-preview-source" in p \
+        and p.count("data-preview-source") == 2 \
         and "return previewCardHtml(m);" in p \
         and "PREVIEW_SOURCES" in s \
         and "validatePreview(manifest)" in s
@@ -97,6 +97,9 @@ mutants = [
       "manifest.preview != nil", "false", 1)),
   web_ok(panel, cfgjs.replace(
       "m.locked !== true", "true", 1), sign),
+  web_ok(panel.replace(
+      "data-preview-source", "data-x", 1),
+      cfgjs, sign),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

@@ -1208,7 +1208,8 @@ import re, glob, sys
 files = [f for f in glob.glob("*.swift")
          if f not in ("MomentIcons.swift",
                       "MomentLiveOpsWidget.swift",
-                      "MomentHomeWidgets.swift")]
+                      "MomentHomeWidgets.swift",
+                      "MomentHomeWidgetsBody.swift")]
 direct = []
 fields = []
 for f in files:
@@ -1501,7 +1502,8 @@ for fn in sorted(glob.glob("*.swift")):
     for ln, expr in font_exprs(src):
         residue += 1
         if fn in ("MomentLiveOpsWidget.swift",
-                  "MomentHomeWidgets.swift"):
+                  "MomentHomeWidgets.swift",
+                  "MomentHomeWidgetsBody.swift"):
             _res_cats["widget"] += 1
             continue
         if fn == "MomentTextSize.swift" and ln >= slider_at:

@@ -2,7 +2,9 @@
 # Moment arm64 iOS 模拟器 .app 构建（Revyl 云构建 recipe 内联执行；
 # 本文件为同文留档，config 内嵌同一脚本以免未跟踪文件不上传）。
 # 机制与设备包 build-app2.sh 等价：同源码集（除 widget appex 专属
-# MomentLiveOpsWidget.swift，BUNDLE_WIDGET_EXT=0 口径）、同 Info.plist
+# 三件 MomentLiveOpsWidget/MomentHomeWidgets/
+# MomentHomeWidgetsBody.swift——生产主 App 不链接
+# 此三件、只进 appex，sim 主集同口径排除）、同 Info.plist
 # 键集（自 10-tail.sh heredoc 单源抽取）、同资源清单；差异仅目标
 # 三元组/SDK/签名（模拟器 adhoc + aps entitlements）。
 set -euo pipefail
@@ -46,11 +48,13 @@ echo "== AppIntents metadata =="
 # MemoItem/BlockState）；意图声明面若迁出该文件，下方
 # 守卫硬停，防元数据静默缺项。
 # 守卫分面（2027-01-02）：主 App 声明面只认
-# MomentIOS27.swift；MomentHomeWidgets.swift 为
-# appex 面（配置/勾选意图），sim 包无 appex、
-# 其元数据由真机链入 appex，不入主 App 面。
+# MomentIOS27.swift；MomentHomeWidgets.swift
+# （四型配置意图）与 MomentLiveOpsWidget.swift
+# （ToggleTodoWidgetIntent）为 appex 面，sim
+# 包无 appex、其元数据由真机链双 primary
+# 抽取入 appex，不入主 App 面。
 if grep -lE ': (AppIntent|WidgetConfigurationIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
-    "$APP_DIR"/*.swift | grep -vE 'Moment(IOS27|HomeWidgets)\.swift$' | grep -q .; then
+    "$APP_DIR"/*.swift | grep -vE 'Moment(IOS27|HomeWidgets|LiveOpsWidget)\.swift$' | grep -q .; then
   echo "FATAL: AppIntents 声明面迁出 MomentIOS27.swift，元数据抽取面须同步扩" >&2
   exit 1
 fi
@@ -140,6 +144,8 @@ SOURCES=()
 for f in "$APP_DIR"/*.swift; do
   case "$(basename "$f")" in
     MomentLiveOpsWidget.swift) echo "skip appex-only: $f" ;;
+    MomentHomeWidgets.swift) echo "skip appex-only: $f" ;;
+    MomentHomeWidgetsBody.swift) echo "skip appex-only: $f" ;;
     *) SOURCES+=("$f") ;;
   esac
 done

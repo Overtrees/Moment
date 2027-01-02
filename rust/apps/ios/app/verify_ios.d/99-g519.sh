@@ -13,7 +13,8 @@ def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-home = code("MomentHomeWidgets.swift")
+home = code("MomentHomeWidgets.swift") \
+    + code("MomentHomeWidgetsBody.swift")  # 收口拆分合读
 chan = code("MomentLiveStyle.swift")
 wx = code("MomentWeather.swift") + code("MomentWeatherKeys.swift")  # SZ216拆分合读
 grid = code("MomentHomeGrid.swift")
@@ -382,7 +383,13 @@ def cfg_ok(h, t, pr, sm):
         and '"ToggleTodoWidgetIntent"' in t \
         and '"WidgetRowCap"' in t \
         and all(n in sm for n in names) \
-        and "WidgetConfigurationIntent" in sm
+        and "WidgetConfigurationIntent" in sm \
+        and t.count('-primary-file "$HERE/'
+                    'MomentLiveOpsWidget.swift"') >= 2 \
+        and t.count('-primary-file "$HERE/'
+                    'MomentHomeWidgets.swift"') >= 2 \
+        and sm.count("skip appex-only") == 3 \
+        and "MomentHomeWidgetsBody.swift) echo" in sm
 
 checks = {
   "tokens": tokens_ok(home),
@@ -404,6 +411,11 @@ checks = {
   "smallicon": small_icon_ok(home),
   "pencilcircle": pencil_circle_ok(home),
   "cfg": cfg_ok(home, tail, proc, sim),
+  "caps": all(
+      len(open(p).read().split("\n")) - 1 <= 1000
+      for p in ["MomentHomeWidgets.swift",
+                "MomentHomeWidgetsBody.swift",
+                "MomentLiveOpsWidget.swift"]),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -430,6 +442,12 @@ mutants = [
   cfg_ok(home, tail,
       proc.replace("WidgetConfigurationIntent", "X"),
       sim),
+  cfg_ok(home, tail.replace(
+      '-primary-file "$HERE/MomentLiveOpsWidget.swift"',
+      '-primary-file "$HERE/MomentLiveOpsAttributes.swift"'),
+      proc, sim),
+  cfg_ok(home, tail, proc,
+      sim.replace("skip appex-only", "skip x", 1)),
   cfg_ok(home, tail, proc,
       sim.replace("WeatherWidgetConfigIntent", "X")),
   c_ok(home.replace("min(1.35", "min(9.99"),

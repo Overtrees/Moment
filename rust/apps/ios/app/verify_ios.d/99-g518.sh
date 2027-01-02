@@ -12,7 +12,8 @@ def code(p):
     return "\n".join(
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
-home = code("MomentHomeWidgets.swift")
+home = code("MomentHomeWidgets.swift") \
+    + code("MomentHomeWidgetsBody.swift")  # 收口拆分合读
 attr = code("MomentLiveOpsAttributes.swift")
 chan = code("MomentLiveStyle.swift")
 

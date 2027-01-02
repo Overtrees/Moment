@@ -1,7 +1,10 @@
 #!/bin/bash
 # 判定派发前编译预检（2026-12-28 接入）：以模拟器构建
 # 同款双 -D（MOMENT_SIM_SCREENSHOTS + MOMENT_BRIDGE_TESTS）
-# 对 app 全集（除 widget appex 专属件）+ bindings 跑整模块
+# 对 app 全集（除 widget appex 专属三件
+# LiveOpsWidget/HomeWidgets/HomeWidgetsBody，
+# 与生产主 App 链接集同口径；appex 四源类型检
+# 认 10-tail 编译遍/收口实跑，不在此冒充）+ bindings 跑整模块
 # -typecheck，排队前拦 sim-only/桥测试代码编译红——此类红
 # 生产直编不编入、判定轮付完机位排队才在构建步暴露
 # （252 头先例）。绿不作判定证据、不替代 L1 门（口径见
@@ -61,12 +64,12 @@ guard_flags() {
     return 1
   fi
   skip="$(grep -oE 'Moment[A-Za-z]+\.swift\) echo "skip appex-only' "$REVYL" \
-    | head -1 | sed 's/).*//')"
-  if [ "$skip" != "MomentLiveOpsWidget.swift" ]; then
+    | sed 's/).*//' | sort -u | tr '\n' ' ')"
+  if [ "$skip" != "MomentHomeWidgets.swift MomentHomeWidgetsBody.swift MomentLiveOpsWidget.swift " ]; then
     echo "FATAL: appex 排除件漂移（抽得: ${skip:-空}）" >&2
     return 1
   fi
-  SKIP_FILE="$skip"
+  SKIP_FILES="$skip"
 }
 
 collect_sources() {
@@ -74,7 +77,9 @@ collect_sources() {
   local f
   for f in "$APP_DIR"/*.swift; do
     [ -e "$f" ] || continue
-    [ "$(basename "$f")" = "$SKIP_FILE" ] && continue
+    case " $SKIP_FILES " in
+      *" $(basename "$f") "*) continue ;;
+    esac
     SOURCES+=("$f")
   done
   # 文件数下限防抽空假绿（现行约 310 件；下限只防空跑/

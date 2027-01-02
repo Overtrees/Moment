@@ -2871,7 +2871,8 @@
           + `${esc(status)}</div>`;
       }
       return `<div class="mn-preview-card" `
-        + `data-preview-layout="${esc(d.layout)}">`
+        + `data-preview-layout="${esc(d.layout)}" `
+        + `data-preview-source="${esc(d.source)}">`
         + body + `</div>`;
     }
     function configFormHtml(m) {

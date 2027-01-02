@@ -714,7 +714,7 @@ Diag 页口径双端同规（原生 Diag 页同结构）。
   归组认 updatedAt、置顶认 pinnedAt；编辑
   页内查找轻量版（临时呈现层不写正文，大纲
   登记下批），页眉冻结不改。
-- **小组件开放骨架**（2027-01-02 裁定补齐）：插件以 manifest `widget` 声明小组件型别（source/layout/fields/sizes），宿主通用槽位型预注册进系统图库，安装不等于生效、插件详情设为当前才认声明，恢复默认/停用/卸载回内建四型（最近/置顶/待办/天气图库直选不变）；样式仍认主题插件 live 槽位与宿主令牌，声明不带样式裸值。preview 同批扩 recent/pinned/todo 源，认小组件快照同源只读。字段规格真源 `bridge/contract/DECLARATIONS.md`；分期契约先行、实现中未进包，Web 无小组件面声明忽略、预览同式。
+- **小组件开放骨架**（2027-01-02 裁定补齐）：插件以 manifest `widget` 声明小组件型别（source/layout/fields/sizes），宿主通用槽位型预注册进系统图库，安装不等于生效、插件详情设为当前才认声明，恢复默认/停用/卸载回内建四型（最近/置顶/待办/天气图库直选不变）；样式仍认主题插件 live 槽位与宿主令牌，声明不带样式裸值。preview 同批扩 recent/pinned/todo 源，认小组件快照同源只读。字段规格真源 `bridge/contract/DECLARATIONS.md`；契约与实现已合入未进包、随 328（双通用槽位型 MomentWidgetSlot1/2，真机目视待判），Web 无小组件面声明忽略、预览同式。
 - **子页双列单形态**（2026-12-26 用户裁定，272 批
   S+M 补齐）：谓词单源 MomentSubpageLayout（最小
   列宽 202，分组槽距 28、独立卡槽距 20），手机

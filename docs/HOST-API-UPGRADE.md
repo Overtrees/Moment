@@ -59,8 +59,8 @@
 1. **配置与密钥**：manifest 配置声明、宿主原生渲染、密钥只回句柄供网络与 AI 面注入、配置 schema 哈希进签名载荷。iOS 存 Keychain；Web 存 WebCrypto 并明示同源风险；密钥永不同步。
    - 落地状态：契约段与实现段均已落地（实现段随 276 合批），`capabilities.features.config` 双端回 `true`。规格、门序、回码与负对照认 `bridge/contract/WEB-HOST.md` 二期配置节与天气插件化接口预留节，本册不复述；conformance 实现段向量 + iOS 锁 [369] / Web 锁 §164。
    - 配置骨架 `configLayout`（2026-12-28 定版）：manifest 可选声明布局意图，宿主只认骨架原语渲染、视觉认宿主令牌，插件改分组/顺序/折叠只发新版插件包、不发 app；单签名全载荷退役双签名兼容。字段规格真源认 `bridge/contract/DECLARATIONS.md` §1（字段表/行型/控件与动作白名单/签名段序/降级），本册不复述。落地状态：工具严校验、iOS/Web 解释器、conformance 向量与天气迁移已合入并随 276 后逐包交付（分期账认契约册 §4）。
-   - 插件预览声明 `preview`（2027-01-02 定版）：manifest 可选声明数据源句柄/字段序/版式令牌，宿主通用解释器认声明渲染宿主快照只读，删天气 id 特判。字段规格真源认 `bridge/contract/DECLARATIONS.md` §2。落地状态：weather 源已合入（宿主 API 1.3，天气 1.4.0 以 minHost 1.3 走 index 独立发布）；同日续裁扩源 recent/pinned/todo 与新字段 title/excerpt/detail/count/checked，契约先行、实现中，认宿主 API 1.4 标门，未合入不记已落地。
-   - 小组件声明 `widget`（2027-01-02 用户裁定小组件开放骨架补齐）：manifest 可选声明小组件型别（source/layout/fields/sizes），宿主通用槽位型预注册进图库，设为当前才生效、恢复默认/停用/卸载回内建四型，签名认 `wid` 段。字段规格真源认 `bridge/contract/DECLARATIONS.md` §3。落地状态：契约先行、实现中，宿主 API 1.4 标门，未合入未进包（分期账认契约册 §4）。
+   - 插件预览声明 `preview`（2027-01-02 定版）：manifest 可选声明数据源句柄/字段序/版式令牌，宿主通用解释器认声明渲染宿主快照只读，删天气 id 特判。字段规格真源认 `bridge/contract/DECLARATIONS.md` §2。落地状态：weather 源已合入（宿主 API 1.3，天气 1.4.0 以 minHost 1.3 走 index 独立发布）；同日续裁扩源 recent/pinned/todo 与新字段 title/excerpt/detail/count/checked 已合入（双端解释器认宿主快照只读、锁定篇不入源、checked 只呈现，版式 list/hero/compact 与 widget 同名），认宿主 API 1.4 标门，未进包、随 328。
+   - 小组件声明 `widget`（2027-01-02 用户裁定小组件开放骨架补齐）：manifest 可选声明小组件型别（source/layout/fields/sizes），宿主通用槽位型预注册进图库，设为当前才生效、恢复默认/停用/卸载回内建四型，签名认 `wid` 段。字段规格真源认 `bridge/contract/DECLARATIONS.md` §3。落地状态：契约与实现已合入（双通用槽位型 `MomentWidgetSlot1/2` 预注册小中大+锁屏、设为当前选择键、声明快照 App Group 下发 appex 只读），宿主 API 1.4 标门，未进包、随 328，真机图库目视待判（分期账认契约册 §4）。
 2. **`moment.net`**：精确域名、方法与凭据槽声明，宿主拼 URL 并注入凭据，HTTPS-only，防 SSRF 与重定向换域；独立第五维授权默认关，外发默认确认。先以 Telegram 连接器打样。Web 不经中继代理，CORS 不可达如实标注。契约与落码状态见 [`bridge/contract/NET.md`](../bridge/contract/NET.md)：276 合批四段开关翻开、双端注入 `moment.net.request` + 确认面 + 传输（iOS URLSession/Web fetch），第五维授权默认关逐条目勾选、逐次确认，凭据认配置密钥面；授权勾选 UI 归设置/扩展面属主线，Telegram 直发升级待授权/凭据/重签名同批。
 3. **`moment.share`**：系统分享面，用户手势触发、目标由用户选、后台拒绝；无发布 API 的平台只做分享拉起，不冒充直发。契约与落码状态认 `bridge/contract/WEB-HOST.md` share 节（声明与签名段、门序、回码、配额与双端接线，2026-12-27 二期线 C 落码，276 翻开默认开、插件页本机开关可关），本册不复述规格细节。
 4. **附件句柄**：不透明句柄供网络、AI、分享面消费，字节不进脚本；确需字节时分块传输，写入走 begin/chunk/commit 原子落块。契约与落码状态见 [`bridge/contract/ATTACHMENT-HANDLES.md`](../bridge/contract/ATTACHMENT-HANDLES.md)（双端同形状态机已落、锁定篇默认不可读；276 Web 注入启用：manifest `attachments:true` 声明进签名 att 段、Worker `moment.attachments` 注入、面板钩子接 Rust 真存储（篇属主+锁定复核、commit 原子落块），`features.attachments` 双端认声明∩授权（iOS 注入 2026-12-28 线 K 落地、featureEnabled 已翻 true））。
@@ -113,7 +113,7 @@
 | 插件卸载/启停 | 有 | 无 | 无 | 补桥 `plugins_manage` 同件（uninstall/set_enabled） |
 | 插件配置写（非密） | 有 | 只读 get | 自读 | 补桥 `plugins_manage` config_set，非密字段整批校验零写入语义认 ConfigStore.save |
 | 样式/主题设为当前 | 有 | 有（2027-01-02 补） | 无 | `plugins_manage` set_current：ops+两段、六族按声明分发选择键单源、主题 publish 三面；不走 ui 第四层、不驱动确认面，停用/无声明回码拒 |
-| 小组件型别开放（插件声明 kinds） | 内建四型 | 无 | 无 | 补 manifest `widget` 声明 + 通用槽位型预注册 + set_current 扩 widget 族（设为当前才生效）；契约先行、实现中，规格认 `bridge/contract/DECLARATIONS.md` §3，宿主 API 1.4 |
+| 小组件型别开放（插件声明 kinds） | 内建四型+双通用槽位型 | 无 | 无 | manifest `widget` 声明 + 双通用槽位型（`MomentWidgetSlot1/2`）预注册 + set_current 扩 widget 族（设为当前才生效）已合入、未进包随 328；规格认 `bridge/contract/DECLARATIONS.md` §3，宿主 API 1.4，真机目视待判 |
 | 插件配置写 secret | 有 | 无 | 无 | 故意不开放：密钥类，凭据不经 MCP（设置工具现行口径），secret 只 UI 写入、桥只回 hasValue |
 | 侧载链接/文件导入插件 | 有 | 无 | 无 | 故意不开放：任意代码入境须确认页+指纹（MCP-BRIDGE-UPGRADE §五不开放任意下载加载） |
 | 逐插件授权勾选（net/ai/命令/触发/界面） | 有 | 无 | 无 | 故意不开放：确认面，远程不可自授扩权；授权默认关逐项勾选（§2、DESIGN 安全面宿主硬编码） |
