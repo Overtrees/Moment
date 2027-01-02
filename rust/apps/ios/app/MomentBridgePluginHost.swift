@@ -295,7 +295,8 @@ final class BridgePluginHost: ObservableObject {
 /// moment 注入、调用计数与 deadline 门。
 final class PluginRunSession {
     let package: BridgePluginPackage
-    private let effectiveTools: Set<String>
+    // internal：Call 扩展跨文件认有效工具集。
+    let effectiveTools: Set<String>
     // internal：attachments 扩展跨文件认
     // coordinator.scopes/library 同会话真值。
     let coordinator: BridgeCoordinator
