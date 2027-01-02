@@ -224,7 +224,8 @@ final class BlockStyleStore: ObservableObject {
             }
     }
 
-    func select(_ id: String?) {
+    func select(_ id: String?,
+                src: String = "block-style-detail") {
         selectedId = id
         if let id {
             UserDefaults.standard.set(
@@ -236,7 +237,7 @@ final class BlockStyleStore: ObservableObject {
         DiagLog.shared.log(.trace,
             "SET block-style select="
             + (id ?? "default")
-            + " src=block-style-detail")
+            + " src=\(src)")
         refresh(installed:
             BridgePluginStore.shared.installed)
     }

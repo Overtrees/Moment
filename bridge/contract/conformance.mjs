@@ -5987,8 +5987,8 @@ check("Web 宿主可直载且导出一期面",
     "rust/apps/web/plugin-host/ai.js"));
   const H = globalThis.MomentPluginHost;
   const R = H.REGISTRY;
-  check("缺口补齐 工具总数 69",
-    R.tools.length === 69, String(R.tools.length));
+  check("缺口补齐 工具总数 70",
+    R.tools.length === 70, String(R.tools.length));
   check("ui_drive 四件 hostOnly 且 Web 未实现",
     ["ui_drive_tap", "ui_drive_scroll",
      "ui_drive_input", "ui_drive_compose"]
@@ -6227,6 +6227,37 @@ check("Web 宿主可直载且导出一期面",
   } catch (e) { manageCode = e.code; }
   check("缺口补齐 plugins_manage 未装回 plugin_not_found",
     manageCode === "plugin_not_found");
+  // set_current（样式设为当前）：relay
+  // schema 枚举+current 字段、双端 op 在
+  // 位、未装回 plugin_not_found、缺两段
+  // 令牌拒（负对照，不绕 ops/两段门）。
+  check("set_current relay schema 与双端 op",
+    workerSrc.includes('"set_current"')
+    && workerSrc.includes("plugin_not_style")
+    && read("rust/apps/ios/app/"
+      + "MomentBridgePluginTools.swift")
+      .includes('"set_current"')
+    && read("rust/apps/web/plugin-host/host.js")
+      .includes('"set_current"'));
+  check("set_current 缺两段令牌拒（负对照）",
+    await codeOf("plugins_manage",
+      { op: "set_current", pluginId: "x.none",
+        idempotencyKey: "conf-setcur" })
+      === "confirmation_required");
+  const dryCur = await d.call(hostMan,
+    "plugins_manage",
+    { op: "set_current", pluginId: "x.none",
+      idempotencyKey: "conf-setcur",
+      dryRun: true });
+  let curCode = "ok";
+  try {
+    await d.call(hostMan, "plugins_manage",
+      { op: "set_current", pluginId: "x.none",
+        idempotencyKey: "conf-setcur",
+        actionToken: dryCur.actionToken });
+  } catch (e) { curCode = e.code; }
+  check("set_current 未装回 plugin_not_found",
+    curCode === "plugin_not_found");
   check("缺口补齐 plugins_run 未装回 plugin_not_found",
     await codeOf("plugins_run",
       { pluginId: "x.none" })

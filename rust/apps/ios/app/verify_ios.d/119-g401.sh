@@ -44,10 +44,10 @@ for lang in ["zh-CN", "zh-TW", "en-US",
 new_tools = ["plugins_manage",
     "notes_update_meta", "backup_snapshots_list"]
 checks = {
-  "tool_count_69":
+  "tool_count_70":
       len(re.findall(r'"[a-z0-9_]+",',
           proto.split("toolNames: [String] = [")[1]
-          .split("]")[0])) == 69
+          .split("]")[0])) == 70
       and all(f'"{t}"' in proto for t in new_tools)
       and all(f'name: "{t}"' in relay
               for t in new_tools)
@@ -73,6 +73,19 @@ checks = {
       and "BridgePluginConfigStore.save" in ptools
       and "confirmKeyChange" not in ptools.split(
           "func pluginsManage")[1],
+  "manage_set_current":
+      '"set_current"' in ptools
+      and "plugin_not_style" in ptools
+      and "plugin_disabled" in ptools
+      and "styleFamilies" in ptools
+      and "LiveStyleChannel.publish" in ptools
+      and '"set_current"' in relay
+      and "plugin_not_style" in relay
+      and '"set_current"' in web
+      and "plugin_not_style" in web,
+  "mutation_set_current_red":
+      '"set_current"' not in ptools.replace(
+          '"set_current"', '"set_enabled"'),
   "meta_write_e2e":
       '"notes_update_meta"' in sets
       and '"notes_update_meta"' in crypto

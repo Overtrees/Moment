@@ -540,7 +540,8 @@ final class NoteCardStyleStore:
             }
     }
 
-    func select(_ id: String?) {
+    func select(_ id: String?,
+                src: String = "note-card-style-detail") {
         selectedId = id
         if let id {
             UserDefaults.standard.set(
@@ -556,7 +557,7 @@ final class NoteCardStyleStore:
         DiagLog.shared.log(.trace,
             "SET note-card-style select="
             + (id ?? "default")
-            + " src=note-card-style-detail")
+            + " src=\(src)")
     }
 
     /// 已装样式插件选项：只收声明

@@ -425,7 +425,8 @@ final class ExportThemeStore: ObservableObject {
             ? raw : nil
     }
 
-    func select(_ id: String?) {
+    func select(_ id: String?,
+                src: String = "export-theme-detail") {
         selectedId = id
         if let id {
             UserDefaults.standard.set(
@@ -437,7 +438,7 @@ final class ExportThemeStore: ObservableObject {
         DiagLog.shared.log(.trace,
             "SET export-theme select="
             + (id ?? "default")
-            + " src=export-theme-detail")
+            + " src=\(src)")
     }
 
     /// 已装主题插件选项：只收声明 exportTheme

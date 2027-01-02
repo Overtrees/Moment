@@ -29,7 +29,8 @@ final class CardStyleStore: ObservableObject {
             ? raw : nil
     }
 
-    func select(_ id: String?) {
+    func select(_ id: String?,
+                src: String = "card-style-detail") {
         selectedId = id
         if let id {
             UserDefaults.standard.set(
@@ -41,7 +42,7 @@ final class CardStyleStore: ObservableObject {
         DiagLog.shared.log(.trace,
             "SET card-style select="
             + (id ?? "default")
-            + " src=card-style-detail")
+            + " src=\(src)")
     }
 
     /// 已装样式插件选项：只收声明 cardLayout 且

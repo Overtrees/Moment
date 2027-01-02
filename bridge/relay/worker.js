@@ -783,13 +783,14 @@ const TOOLS = [
   },
   {
     name: "plugins_manage",
-    description: "插件管理（需 ops 维护层 + 两段提交，宿主专属插件不可声明防套娃）：参数 {op:install|update|uninstall|set_enabled|config_set,pluginId,enabled?,values?,idempotencyKey,dryRun?,actionToken?}，先 dryRun=true 取 actionToken。install/update 仅商店索引件（sha256 对账+验签+全字段对账单源），首装无基线不算权限 diff（有效集仍声明∩配对勾选，net/ai/命令/触发/界面授权默认关不随装开启）；更新任一权限面变更回 plugin_permission_diff_confirmation_required、换钥回 plugin_key_change_confirmation_required，均须扩展页 UI 确认桥面不代确认；不在索引回 plugin_not_in_index、已装同版回 plugin_already_installed、降级回 plugin_downgrade_rejected、宿主门未满足回 plugin_host_gate_unmet。config_set 只认非密字段整批校验零写入（values 值 null=清除），secret 键在场整批拒 plugin_config_secret_ui_only（密钥只 UI 写入）。侧载/授权勾选/开发者模式不开放。",
+    description: "插件管理（需 ops 维护层 + 两段提交，宿主专属插件不可声明防套娃）：参数 {op:install|update|uninstall|set_enabled|config_set|set_current,pluginId,enabled?,values?,idempotencyKey,dryRun?,actionToken?}，先 dryRun=true 取 actionToken。install/update 仅商店索引件（sha256 对账+验签+全字段对账单源），首装无基线不算权限 diff（有效集仍声明∩配对勾选，net/ai/命令/触发/界面授权默认关不随装开启）；更新任一权限面变更回 plugin_permission_diff_confirmation_required、换钥回 plugin_key_change_confirmation_required，均须扩展页 UI 确认桥面不代确认；不在索引回 plugin_not_in_index、已装同版回 plugin_already_installed、降级回 plugin_downgrade_rejected、宿主门未满足回 plugin_host_gate_unmet。config_set 只认非密字段整批校验零写入（values 值 null=清除），secret 键在场整批拒 plugin_config_secret_ui_only（密钥只 UI 写入）。set_current 样式/主题插件设为当前（current 缺省 true，false 恢复该族默认；六族 theme/block/noteCard/card/export/icon 按声明分发、选择键单源状态共享，主题族 publish 小组件/岛/锁屏三面；停用件回 plugin_disabled、无样式声明回 plugin_not_style；不走 ui 第四层、不驱动确认面）。侧载/授权勾选/开发者模式不开放。",
     inputSchema: {
       type: "object",
       properties: {
-        op: { type: "string", enum: ["install", "update", "uninstall", "set_enabled", "config_set"] },
+        op: { type: "string", enum: ["install", "update", "uninstall", "set_enabled", "config_set", "set_current"] },
         pluginId: { type: "string", minLength: 1, maxLength: 128 },
         enabled: { type: "boolean" },
+        current: { type: "boolean" },
         values: { type: "object" },
         idempotencyKey: { type: "string" },
         dryRun: { type: "boolean" },

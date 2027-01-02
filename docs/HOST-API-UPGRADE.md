@@ -111,6 +111,7 @@
 | 插件安装/更新（商店索引） | 有 | 无 | 无 | 补桥 `plugins_manage`：仅索引件、ops+两段提交，复用 download/preview/install 单源；权限 diff/换钥回码拒、须 UI 确认 |
 | 插件卸载/启停 | 有 | 无 | 无 | 补桥 `plugins_manage` 同件（uninstall/set_enabled） |
 | 插件配置写（非密） | 有 | 只读 get | 自读 | 补桥 `plugins_manage` config_set，非密字段整批校验零写入语义认 ConfigStore.save |
+| 样式/主题设为当前 | 有 | 有（2027-01-02 补） | 无 | `plugins_manage` set_current：ops+两段、六族按声明分发选择键单源、主题 publish 三面；不走 ui 第四层、不驱动确认面，停用/无声明回码拒 |
 | 插件配置写 secret | 有 | 无 | 无 | 故意不开放：密钥类，凭据不经 MCP（设置工具现行口径），secret 只 UI 写入、桥只回 hasValue |
 | 侧载链接/文件导入插件 | 有 | 无 | 无 | 故意不开放：任意代码入境须确认页+指纹（MCP-BRIDGE-UPGRADE §五不开放任意下载加载） |
 | 逐插件授权勾选（net/ai/命令/触发/界面） | 有 | 无 | 无 | 故意不开放：确认面，远程不可自授扩权；授权默认关逐项勾选（§2、DESIGN 安全面宿主硬编码） |

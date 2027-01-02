@@ -2404,6 +2404,31 @@
         throw err("invalid_params",
           "idempotencyKey required");
     }
+    // 样式族单点（set_current/plugins_list
+    // 共用，与 iOS 同形）：六族认各模块
+    // optionsFromInstalled 声明有效口径，
+    // 选择键认各模块 loadSelected 单源。
+    const STYLE_FAMILIES = [
+      ["theme", "MomentThemeLayout"],
+      ["block", "MomentBlockLayout"],
+      ["noteCard", "MomentNoteCardStyle"],
+      ["card", "MomentCardStyle"],
+      ["export", "MomentExportTheme"],
+      ["icon", "MomentIconPack"],
+    ];
+    function styleFamiliesOf(pluginId, installedMap) {
+      return STYLE_FAMILIES.filter(([, mod]) => {
+        const M = global[mod];
+        return M && M.optionsFromInstalled(
+          installedMap).some((o) => o.id === pluginId);
+      }).map(([fam]) => fam);
+    }
+    function styleSelectedId(fam) {
+      const hit = STYLE_FAMILIES.find(
+        ([f]) => f === fam);
+      const M = hit && global[hit[1]];
+      return M ? M.loadSelected() : null;
+    }
     // 笔记锁定（Memo JSON locked 可选布尔，
     // 访问门非加密）：桥/插件默认不可读锁定
     // 正文，列表只回 id+标题+锁定标记，正文
@@ -3546,6 +3571,13 @@
               net: !!netGrant.net,
               ai: grantedModes.length > 0,
             };
+            const fams = styleFamiliesOf(
+              m.id, installedMap);
+            if (fams.length) row.style = {
+              families: fams,
+              current: fams.filter(
+                (f) => styleSelectedId(f) === m.id),
+            };
             return row;
           });
         // store 行认 slim（id/name/version+
@@ -3710,7 +3742,8 @@
         const op = args.op;
         const pluginId = args.pluginId;
         if (!["install", "update", "uninstall",
-              "set_enabled", "config_set"]
+              "set_enabled", "config_set",
+              "set_current"]
             .includes(op)
             || !pluginId
             || typeof pluginId !== "string")
@@ -3753,6 +3786,46 @@
           saveInstalled();
           return { op, pluginId,
             enabled: args.enabled };
+        }
+        if (op === "set_current") {
+          // 样式/主题设为当前（ops+两段同门，
+          // 不走 ui 第四层）：只写各族选择键
+          // 单源，旧件自动回未设置；主题族
+          // refresh 重派生根属性。current 缺省
+          // true，false=恢复该族默认。
+          if (!existing)
+            throw err("plugin_not_found",
+              "plugin not installed: " + pluginId);
+          const want = args.current === undefined
+            ? true : args.current;
+          if (typeof want !== "boolean")
+            throw err("invalid_params",
+              "current(bool) required");
+          const fams = styleFamiliesOf(
+            pluginId, installed);
+          if (!fams.length)
+            throw err("plugin_not_style",
+              "plugin declares no style family: "
+              + pluginId);
+          if (want && existing.enabled === false)
+            throw err("plugin_disabled",
+              "disabled plugin cannot be current: "
+              + pluginId);
+          for (const fam of fams) {
+            const mod = STYLE_FAMILIES.find(
+              ([f]) => f === fam)[1];
+            global[mod].saveSelected(
+              want ? pluginId : null);
+          }
+          if (fams.includes("theme")
+              && global.MomentThemeLayout)
+            global.MomentThemeLayout.refresh(
+              installed);
+          const selected = {};
+          for (const fam of fams)
+            selected[fam] = styleSelectedId(fam);
+          return { op, pluginId, families: fams,
+            current: want, selected };
         }
         if (op === "config_set") {
           if (!existing)

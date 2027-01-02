@@ -195,7 +195,8 @@ final class ThemeLayoutStore: ObservableObject {
     }
 
     func select(_ id: String?,
-                installed: [BridgePluginInstalled]) {
+                installed: [BridgePluginInstalled],
+                src: String = "theme-detail") {
         selectedId = id
         if let id {
             UserDefaults.standard.set(
@@ -208,7 +209,7 @@ final class ThemeLayoutStore: ObservableObject {
         DiagLog.shared.log(.trace,
             "SET theme-layout select="
             + (id ?? "default")
-            + " src=theme-detail")
+            + " src=\(src)")
     }
 
     /// 已装主题插件选项：只收 themeLayout

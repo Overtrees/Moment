@@ -222,7 +222,8 @@ final class IconPackStore: ObservableObject {
             ? raw : nil
     }
 
-    func select(_ id: String?) {
+    func select(_ id: String?,
+                src: String = "icon-pack-detail") {
         selectedId = id
         if let id {
             UserDefaults.standard.set(
@@ -237,7 +238,7 @@ final class IconPackStore: ObservableObject {
         DiagLog.shared.log(.trace,
             "SET icon-pack select="
             + (id ?? "default")
-            + " src=icon-pack-detail")
+            + " src=\(src)")
     }
 
     /// 已装图标包选项：只收声明 iconPack 且

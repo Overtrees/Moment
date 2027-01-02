@@ -109,6 +109,22 @@ enum BridgePluginTools {
                     "net": netGrant.net,
                     "ai": !aiEffective.isEmpty,
                 ]
+                // 样式族与当前态回读（set_current
+                // 判据面）：族认各 store options 单
+                // 源，current 认选择键单源派生，
+                // 与详情段状态词同账。
+                let fams = styleFamilies(
+                    of: item,
+                    installed: store.installed)
+                if !fams.isEmpty {
+                    row["style"] = [
+                        "families": fams,
+                        "current": fams.filter {
+                            styleSelectedId($0)
+                                == item.id
+                        },
+                    ] as [String: Any]
+                }
                 return row
             }
         // 商店行认 slim 全账（真分页）：id/name/
@@ -415,6 +431,107 @@ enum BridgePluginTools {
     }
 }
 
+// ── 样式族单点（set_current/plugins_list
+// 共用）：六族认各 store options 声明有效
+// 口径，不另造判定；选择键认各 store
+// selectedId 单源，详情段状态词同账。
+extension BridgePluginTools {
+    static func styleFamilies(
+        of item: BridgePluginInstalled,
+        installed: [BridgePluginInstalled]
+    ) -> [String] {
+        var fams: [String] = []
+        if ThemeLayoutStore.options(
+            installed: installed)
+            .contains(where: { $0.id == item.id }) {
+            fams.append("theme")
+        }
+        if BlockStyleStore.options(
+            installed: installed)
+            .contains(where: { $0.id == item.id }) {
+            fams.append("block")
+        }
+        if NoteCardStyleStore.options(
+            installed: installed)
+            .contains(where: { $0.id == item.id }) {
+            fams.append("noteCard")
+        }
+        if CardStyleStore.options(
+            installed: installed)
+            .contains(where: { $0.id == item.id }) {
+            fams.append("card")
+        }
+        if ExportThemeStore.options(
+            installed: installed)
+            .contains(where: { $0.id == item.id }) {
+            fams.append("export")
+        }
+        if IconPackStore.options(
+            installed: installed)
+            .contains(where: { $0.id == item.id }) {
+            fams.append("icon")
+        }
+        return fams
+    }
+
+    static func styleSelectedId(
+        _ family: String
+    ) -> String? {
+        switch family {
+        case "theme":
+            return ThemeLayoutStore.shared.selectedId
+        case "block":
+            return BlockStyleStore.shared.selectedId
+        case "noteCard":
+            return NoteCardStyleStore.shared
+                .selectedId
+        case "card":
+            return CardStyleStore.shared.selectedId
+        case "export":
+            return ExportThemeStore.shared.selectedId
+        case "icon":
+            return IconPackStore.shared.selectedId
+        default: return nil
+        }
+    }
+
+    /// 设为当前/恢复默认分发：只写各族选择
+    /// 键单源（旧件自动回未设置、状态共享），
+    /// 主题族经 refresh 派生并强制 publish
+    /// 三面（小组件快照/时间线/在飞实况），
+    /// 生效规格与缺省同值也不跳过下发。
+    static func styleSelect(
+        family: String, id: String?,
+        installed: [BridgePluginInstalled]
+    ) {
+        switch family {
+        case "theme":
+            ThemeLayoutStore.shared.select(
+                id, installed: installed,
+                src: "bridge")
+            LiveStyleChannel.publish(
+                ThemeLayoutStore.shared
+                    .effectiveLive)
+        case "block":
+            BlockStyleStore.shared.select(
+                id, src: "bridge")
+        case "noteCard":
+            NoteCardStyleStore.shared.select(
+                id, src: "bridge")
+        case "card":
+            CardStyleStore.shared.select(
+                id, src: "bridge")
+        case "export":
+            ExportThemeStore.shared.select(
+                id, src: "bridge")
+        case "icon":
+            IconPackStore.shared.select(
+                id, src: "bridge")
+        default: break
+        }
+    }
+}
+
 // ── plugins_manage 插件管理（2026-12-28
 // 缺口补齐 §8.2）：ops 维护层 + 两段提交
 // （分发器令牌门）+ 宿主专属防套娃。
@@ -434,6 +551,7 @@ enum BridgePluginTools {
 // 插件授权勾选、secret 写入故意不开放
 // （§8.1 矩阵），本面无此 op。
 // uninstall/set_enabled 认 store 单源；
+// set_current 认六族选择键单源（见上）；
 // config_set 只认非密字段，整批校验零写
 // 入语义认 ConfigStore.save，secret 键
 // 在场整批拒 plugin_config_secret_ui_
@@ -456,14 +574,16 @@ extension BridgePluginTools {
         }
         guard let op = args["op"] as? String,
               ["install", "update", "uninstall",
-               "set_enabled", "config_set"]
+               "set_enabled", "config_set",
+               "set_current"]
                 .contains(op),
               let pluginId = args["pluginId"]
                 as? String, !pluginId.isEmpty
         else {
             completion(.failure(.invalidParams(
                 "op (install|update|uninstall|"
-                + "set_enabled|config_set) and "
+                + "set_enabled|config_set|"
+                + "set_current) and "
                 + "pluginId required")))
             return
         }
@@ -528,6 +648,69 @@ extension BridgePluginTools {
                     item.package.manifest.version,
                 "enabled": on.boolValue,
             ]))
+        case "set_current":
+            // 样式/主题设为当前（ops+两段同门，
+            // 不走 ui_drive 第四层、不驱动确认
+            // 面）：只写选择键单源，权限勾选/
+            // secret/侧载仍不开放。current 缺省
+            // true；false=恢复该族默认（只清本
+            // 件所指族选择键）。
+            guard let item = existing else {
+                notFound(); return
+            }
+            let want: Bool
+            if let raw = args["current"] {
+                guard let n = raw as? NSNumber,
+                      String(cString: n.objCType)
+                          == "c"
+                else {
+                    done(.failure(.invalidParams(
+                        "current(bool) required")))
+                    return
+                }
+                want = n.boolValue
+            } else { want = true }
+            let fams = styleFamilies(
+                of: item, installed: store.installed)
+            guard !fams.isEmpty else {
+                done(.failure(BridgeToolError(
+                    code: "plugin_not_style",
+                    message: "plugin declares no "
+                        + "style family: "
+                        + pluginId)))
+                return
+            }
+            if want, !item.enabled {
+                done(.failure(BridgeToolError(
+                    code: "plugin_disabled",
+                    message: "disabled plugin "
+                        + "cannot be current: "
+                        + pluginId)))
+                return
+            }
+            for fam in fams {
+                styleSelect(
+                    family: fam,
+                    id: want ? pluginId : nil,
+                    installed: store.installed)
+            }
+            var selected: [String: Any] = [:]
+            for fam in fams {
+                selected[fam] =
+                    styleSelectedId(fam) ?? NSNull()
+            }
+            var out: [String: Any] = [
+                "op": op, "pluginId": pluginId,
+                "families": fams,
+                "current": want,
+                "selected": selected,
+            ]
+            if fams.contains("theme") {
+                out["liveStyle"] =
+                    ThemeLayoutStore.shared
+                        .effectiveLive.encoded
+            }
+            done(.success(out))
         case "config_set":
             guard let item = existing else {
                 notFound(); return
