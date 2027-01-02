@@ -16,7 +16,7 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 form = code("MomentBridgePluginConfigForm.swift")
 cfg = code("MomentBridgePluginConfig.swift")
-weather = code("MomentWeather.swift")
+weather = code("MomentWeather.swift") + code("MomentWeatherKeys.swift")  # SZ216拆分合读
 loc = code("MomentWeatherLocation.swift")
 
 def preview_ok(c, f, w):

@@ -16,7 +16,7 @@ def code(p):
         ln for ln in open(p).read().splitlines()
         if not ln.strip().startswith("//"))
 fol = code("MomentEditorCaretFollow.swift")
-weather = code("MomentWeather.swift")
+weather = code("MomentWeather.swift") + code("MomentWeatherKeys.swift")  # SZ216拆分合读
 cfg = code("MomentBridgePluginConfig.swift")
 form = code("MomentBridgePluginConfigForm.swift")
 tail = fol.split(

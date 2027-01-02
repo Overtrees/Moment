@@ -42,7 +42,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -147,7 +147,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -253,7 +253,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -359,7 +359,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -465,7 +465,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -570,7 +570,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -676,7 +676,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -783,7 +783,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -890,7 +890,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -997,7 +997,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1104,7 +1104,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1210,7 +1210,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1315,7 +1315,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1421,7 +1421,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1526,7 +1526,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1631,7 +1631,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1736,7 +1736,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1842,7 +1842,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1948,7 +1948,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2054,7 +2054,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2159,7 +2159,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2265,7 +2265,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2371,7 +2371,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2476,7 +2476,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2581,7 +2581,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2687,7 +2687,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2793,7 +2793,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2899,7 +2899,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3005,7 +3005,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3113,7 +3113,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3219,7 +3219,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3325,7 +3325,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3433,7 +3433,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3539,7 +3539,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3644,7 +3644,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3749,7 +3749,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3855,7 +3855,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3961,7 +3961,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4067,7 +4067,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4173,7 +4173,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4277,7 +4277,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4383,7 +4383,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4489,7 +4489,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4596,7 +4596,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentInputLatency.swift" \
@@ -4704,7 +4704,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -4812,7 +4812,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -4920,7 +4920,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -5028,7 +5028,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -5136,7 +5136,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -5243,7 +5243,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5349,7 +5349,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5456,7 +5456,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5561,7 +5561,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5666,7 +5666,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5780,7 +5780,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentExportContext.swift" \
@@ -6100,7 +6100,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentExportContext.swift" \
@@ -6420,7 +6420,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentExportContext.swift" \
@@ -6740,7 +6740,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentExportContext.swift" \
@@ -7060,7 +7060,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentExportContext.swift" \
@@ -7380,7 +7380,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentExportContext.swift" \
@@ -7696,7 +7696,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -7802,7 +7802,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -7906,7 +7906,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -8011,7 +8011,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -8116,7 +8116,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -8221,7 +8221,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -8326,7 +8326,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -8431,7 +8431,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
@@ -8536,7 +8536,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
-  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherLocation.swift" \
+  "$HERE/MomentWeather.swift" "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   \
   "$HERE/MomentSplashHost.swift" \
