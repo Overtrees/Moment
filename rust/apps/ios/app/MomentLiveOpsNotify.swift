@@ -154,11 +154,28 @@ enum MomentNotify {
         /// 缺省：任务/插件/备份随总开关开，
         /// 天气异常默认关（可选开，防噪声）。
         var defaultOn: Bool { self != .weather }
+        // 键字面量单源：rawValue 拼接形态僵尸键
+        // 扫描无法认领，318 误删五语键致后台
+        // 任务页显原始键；字面量供深检 D10 认领。
         var titleKey: String {
-            "notify.cat_" + rawValue
+            switch self {
+            case .task: return "notify.cat_task"
+            case .plugin: return "notify.cat_plugin"
+            case .backup: return "notify.cat_backup"
+            case .weather: return "notify.cat_weather"
+            }
         }
         var noteKey: String {
-            "notify.cat_" + rawValue + "_note"
+            switch self {
+            case .task:
+                return "notify.cat_task_note"
+            case .plugin:
+                return "notify.cat_plugin_note"
+            case .backup:
+                return "notify.cat_backup_note"
+            case .weather:
+                return "notify.cat_weather_note"
+            }
         }
     }
 
