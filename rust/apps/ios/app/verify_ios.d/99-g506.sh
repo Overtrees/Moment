@@ -2,17 +2,21 @@
 # appex 对齐探针 LycheeProbeExt 已证形态
 # （2027-01-01 用户探针图实证权限/签名侧
 # 排除、裁定按探针形态整替）：Bundle 顺序
-# Home 在前、families 只 small/medium、
+# Home 在前、families 小/中/大三档
+# （2027-01-02 骨架裁定改判，316 判别期
+# 只 small/medium 退役）、
 # Provider 认 App Group 快照（入口符号根治
 # 后恢复，2027-01-01 指南）、Info.plist 极简 10 键、
-# entitlements 探针 2 键集（B34-4 同锁）、
+# entitlements 身份两键+AppGroups/keychain
+# 4 键集（319 appex 被签名剥离后恢复，
+# B34-4 同锁）、
 # 链接无 -fapplication-extension 且显式
 # ActivityKit/CloudKit；appex 优化档与符号
 # 面已撤判别变量（2027-01-01 体积清理：
 # 根因定为入口符号，与 -Onone/不 strip 无
 # 关，恢复 -Osize 同主 App + strip-all）。
 # 负对照：任一差异回潮（Live 在前/
-# accessory 族/Provider 零依赖或读钥匙串/
+# accessory 族/large 缺档/Provider 零依赖或读钥匙串/
 # 四要件键/-Onone/不 strip/链接旗）即红。
 echo "[506] appex探针形态整替（负对照：差异回潮即红）"
 ord506=$(python3 - <<'PYEOF'
@@ -39,7 +43,7 @@ def families_ok(w):
     seg = seg[:seg.find("])") + 2]
     return ".systemSmall" in seg \
         and ".systemMedium" in seg \
-        and ".systemLarge" not in seg \
+        and ".systemLarge" in seg \
         and ".accessory" not in seg
 
 def provider_ok(w):
@@ -57,9 +61,20 @@ def info_ok(d):
         "UIDeviceFamily", "LSRequiresIPhoneOS"])
 
 def ent_ok(d):
+    # 319 改判注血统：探针 2 键集在 319
+    # 装机后 appex=absent（签名通道剥离，
+    # 包内与 318 仅版本号差），恢复
+    # application-identifier/team 身份两键
+    # 与主 App 同形态，4 键精确集。
     return set(d) == {
+        "application-identifier",
+        "com.apple.developer.team-identifier",
         "com.apple.security.application-groups",
         "keychain-access-groups"} \
+        and d["application-identifier"] == \
+            "ZP7KP7TN22.app.tiger4240.lychee1720.liveops" \
+        and d["com.apple.developer.team-identifier"] \
+            == "ZP7KP7TN22" \
         and d["com.apple.security.application-groups"] \
             == ["group.3d0bda2f1ae77f4b.1"] \
         and d["keychain-access-groups"] == [

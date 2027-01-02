@@ -144,8 +144,31 @@ struct LiveStyleSpec: Equatable {
 /// 只渲染。锁定篇不入快照（标题亦不外泄至
 /// 主屏），待办只收未勾选。空数据认 emptyText
 /// 空态行，永不空白。
+/// 小组件骨架声明单源（2027-01-02 用户
+/// 裁定骨架默认生效、样式走插件）：内容源
+/// 槽位（默认最近笔记、未选直接可用）、
+/// 样式槽位（插件 themeLayout.live 声明、
+/// index 独立更新不等包、未装恒内建缺省）、
+/// 尺寸档位（小/中/大三档全声明）。设置页
+/// 配置面、appex 声明、内容通道同认此表，
+/// 不另设平行清单。
+enum WidgetSkeleton {
+    static let contentSources = ["recent",
+        "todo", "weather", "newNote"]
+    static let defaultContentSource = "recent"
+    static let styleDeclaration =
+        "themeLayout.live"
+    static let styleSlots = ["accent",
+        "palette", "tint", "background",
+        "glyph", "weight", "progress",
+        "textSize", "finish"]
+    static let families = ["systemSmall",
+        "systemMedium", "systemLarge"]
+}
+
 struct WidgetContentSnapshot: Codable, Equatable {
-    var kind = "newNote"
+    var kind = WidgetSkeleton
+        .defaultContentSource
     var heading = ""
     var title = ""
     var lines: [String] = []
@@ -155,11 +178,12 @@ struct WidgetContentSnapshot: Codable, Equatable {
     var temp: Int? = nil
     var city = ""
     var condition = ""
-    static let kinds = ["recent", "todo",
-                        "weather", "newNote"]
+    static let kinds = WidgetSkeleton
+        .contentSources
     static let snapshotKey = "widget-content.v1"
     static let fallback = WidgetContentSnapshot(
-        kind: "newNote", heading: "Moment",
+        kind: WidgetSkeleton.defaultContentSource,
+        heading: "Moment",
         title: "", lines: [], emptyText: "",
         footer: "", noteId: "", temp: nil,
         city: "", condition: "")

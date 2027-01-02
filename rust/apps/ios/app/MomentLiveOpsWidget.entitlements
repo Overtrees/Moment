@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- 316 判别变量：探针 Ext.entitlements
-     2 键集（AppGroups 仅 .1 组 + keychain
-     指定组），取代 a601 最小化 3 键集；
-     无 application-identifier/team/
-     weatherkit，图库出现后逐项恢复再议。 -->
+<!-- 319 真机实证：appex 探针 2 键集（无
+     application-identifier/team）在 317/318
+     图库可达、319 装机后 appex=absent
+     installed=1，包内 appex 与 318 仅版本号
+     差，签名通道剥离扩展。恢复身份两键与
+     主 App 同形态（app-id 认 .liveops 后缀），
+     AppGroups 仅 .1 组+keychain 指定组不变。 -->
 <plist version="1.0">
 <dict>
+	<key>application-identifier</key>
+	<string>ZP7KP7TN22.app.tiger4240.lychee1720.liveops</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>ZP7KP7TN22</string>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.3d0bda2f1ae77f4b.1</string>

@@ -194,9 +194,12 @@ enum WidgetContentChannel {
     static let kindKey = "moment.widgetContentKind"
     static var selectedKind: String {
         let raw = UserDefaults.standard
-            .string(forKey: kindKey) ?? "recent"
-        return WidgetContentSnapshot.kinds
-            .contains(raw) ? raw : "recent"
+            .string(forKey: kindKey)
+            ?? WidgetSkeleton.defaultContentSource
+        return WidgetSkeleton.contentSources
+            .contains(raw)
+            ? raw : WidgetSkeleton
+                .defaultContentSource
     }
     static func select(
         _ kind: String, library: Library?
@@ -303,6 +306,19 @@ enum WidgetContentChannel {
             ?? "absent"
         let appexVer = appex?.infoDictionary?[
             "CFBundleVersion"] as? String ?? "?"
+        // 319 appex=absent 分责：目录被签名
+        // 通道整剥（dir=0）与目录在位但
+        // Bundle 解析失败（dir=1 appex=absent）
+        // 两面分开，PlugIns 清单同行留痕。
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        let dirOK = fm.fileExists(
+            atPath: appexURL.path,
+            isDirectory: &isDir) && isDir.boolValue
+        let listing = (try? fm.contentsOfDirectory(
+            atPath: plugIns.path))?
+            .sorted().joined(separator: ",")
+            ?? "no-plug-ins"
         WidgetCenter.shared
             .getCurrentConfigurations { result in
             let n = (try? result.get())?.count
@@ -312,6 +328,8 @@ enum WidgetContentChannel {
                 + " main=\(mainId)"
                 + " appex=\(appexId)"
                 + " appexVer=\(appexVer)"
+                + " dir=\(dirOK ? 1 : 0)"
+                + " plugIns=[\(listing)]"
                 + " installed=\(n)"
                 + " src=widget-register")
         }

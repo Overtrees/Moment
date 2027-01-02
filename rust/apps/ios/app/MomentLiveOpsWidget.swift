@@ -978,9 +978,11 @@ struct MomentHomeWidget: Widget {
         }
         .configurationDisplayName("Moment")
         .description("最近笔记 / 今日待办 / 天气 / 新建")
-        // 316 判别变量：families 只认探针
-        // 已证 small/medium，其余后置恢复。
+        // 尺寸档位认骨架声明：小/中/大三档
+        // 全开（large 视图面既有行数档承接；
+        // 316 判别期只 small/medium 已改判）。
         .supportedFamilies([
-            .systemSmall, .systemMedium])
+            .systemSmall, .systemMedium,
+            .systemLarge])
     }
 }

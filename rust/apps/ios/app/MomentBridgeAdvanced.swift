@@ -45,6 +45,8 @@ struct BridgeStatusView: View {
     @StateObject var ui = AdvUI()
     @ObservedObject var bridge = BridgeCoordinator.shared
     @ObservedObject var store = BridgePluginStore.shared
+    @ObservedObject private var themeStore =
+        ThemeLayoutStore.shared
     @ObservedObject var continued =
         MomentContinuedProcessing.shared
     @EnvironmentObject private var langStore: LangStore
@@ -339,9 +341,13 @@ struct BridgeStatusView: View {
                                 .setLiveActivityEnabled($0)
                         }))
                 divider
-                // 小组件内容型选择单源（内容型）：
-                // app 内选型，快照经共享钥匙串下发
-                // appex；不设小组件编辑面双轨。
+                // 小组件骨架配置面（2027-01-02
+                // 裁定）：内容源槽位 app 内选型
+                // （默认最近笔记直接生效）、样式
+                // 槽位认主题插件声明随 index 更新、
+                // 尺寸小/中/大骨架声明；快照经
+                // App Group 下发 appex，不设小
+                // 组件编辑面双轨。
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading,
                            spacing: 4) {
@@ -359,6 +365,17 @@ struct BridgeStatusView: View {
                                 weight: .regular))
                             .foregroundStyle(
                                 T.textSecondary)
+                        Text(Lang.tf(
+                            "bridge.widget_style_note",
+                            ["name":
+                                widgetStyleName]))
+                            .font(FontFactory.font(
+                                size: f12,
+                                weight: .regular))
+                            .foregroundStyle(
+                                T.textSecondary)
+                            .accessibilityIdentifier(
+                                "moment.widget.style")
                     }
                     Spacer()
                     Menu {
@@ -411,6 +428,18 @@ struct BridgeStatusView: View {
             }
             .glassCard(radius: Radius.panel)
         }
+    }
+    /// 骨架样式槽位状态：生效主题插件名，
+    /// 未选/回落恒内建缺省（样式随插件
+    /// index 更新，不等 app 包）。
+    private var widgetStyleName: String {
+        let options = ThemeLayoutStore.options(
+            installed: store.installed)
+        return ThemeLayoutSelection
+            .effectiveOption(
+                selected: themeStore.selectedId,
+                options: options)?.name
+            ?? Lang.t("bridge.theme_default")
     }
     private func toggleRow(
         title: String, note: String, warn: Bool,
