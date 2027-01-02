@@ -50,14 +50,26 @@ enum LiveOpPhase: String, Codable, Hashable {
 enum WidgetSnapshotStore {
     static let suiteName =
         "group.3d0bda2f1ae77f4b.1"
+    /// 跨进程同步（2027-01-02 真机勾选双向
+    /// 不同步定因）：App Group UserDefaults
+    /// 各进程有缓存，appex 写队列/乐观快照、
+    /// 主 App 写发布快照后不 synchronize，
+    /// 对端读到旧缓存——勾选回写与笔记发布
+    /// 两向同断。写后落盘、读前刷缓存。
+    static func syncFromDisk() {
+        CFPreferencesAppSynchronize(
+            suiteName as CFString)
+    }
     static func read(_ key: String) -> String? {
-        UserDefaults(suiteName: suiteName)?
+        syncFromDisk()
+        return UserDefaults(suiteName: suiteName)?
             .string(forKey: key)
     }
     static func write(_ key: String,
                       _ value: String) {
-        UserDefaults(suiteName: suiteName)?
-            .set(value, forKey: key)
+        let d = UserDefaults(suiteName: suiteName)
+        d?.set(value, forKey: key)
+        d?.synchronize()
     }
 }
 
@@ -82,8 +94,10 @@ enum WidgetTodoCommand {
         guard !q.contains(cmd) else { return }
         q.append(cmd)
         d?.set(q, forKey: queueKey)
+        d?.synchronize()
     }
     static func peek() -> [(String, String)] {
+        WidgetSnapshotStore.syncFromDisk()
         let q = UserDefaults(
             suiteName: WidgetSnapshotStore.suiteName)?
             .stringArray(forKey: queueKey) ?? []
@@ -103,6 +117,7 @@ enum WidgetTodoCommand {
             forKey: queueKey) ?? [])
             .filter { $0 != "\(noteId)|\(blockId)" }
         d?.set(q, forKey: queueKey)
+        d?.synchronize()
     }
 }
 

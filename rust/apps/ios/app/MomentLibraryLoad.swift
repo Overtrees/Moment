@@ -437,6 +437,12 @@ extension Library {
                         // 等待与 Spotlight 全量对账的
                         // 触发点（全量镜像已发布）。
                         self.loadSettled = true
+                        // 冷启认领小组件待办勾选
+                        // 队列（scenePhase 冷启不
+                        // 触发、库加载完才可认领）。
+                        WidgetContentChannel
+                            .drainTodoCommands(
+                                library: self)
                         SystemNoteBridge.shared
                             .noteLibraryLoaded(
                                 memos: self.memos)

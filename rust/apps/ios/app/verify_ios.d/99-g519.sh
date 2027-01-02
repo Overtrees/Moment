@@ -26,6 +26,7 @@ corewx = open("../../../crates/core/src/weather.rs").read()
 ffi = open("../../../crates/ffi/src/lib.rs").read()
 bind = open("../bindings/moment_ffi.swift").read()
 wk = code("MomentBridgePluginConfig.swift")
+load = code("MomentLibraryLoad.swift")
 
 def tokens_ok(h):
     return "family == .systemSmall ? 12 : 16" in h \
@@ -236,6 +237,21 @@ def instant_ok(c, w, ap):
         and w.count("publishWeather()") >= 3 \
         and "force: true" in ap
 
+def sync_ok(c, a, ld):
+    # 勾选双向同步（2027-01-02 真机不通）：
+    # App Group 跨进程写后 synchronize、
+    # 读前 CFPreferencesAppSynchronize；
+    # 认领不只认 scenePhase（冷启加载完+
+    # 发布漏斗每拍补认领）；已入队勾选在
+    # 发布面叠加不被覆写回未勾。
+    return a.count("synchronize()") >= 3 \
+        and "CFPreferencesAppSynchronize" in a \
+        and "syncFromDisk()" in a \
+        and "drainTodoCommands(library: library)" in c \
+        and "draining" in c \
+        and "queued.contains" in c \
+        and "drainTodoCommands(" in ld
+
 checks = {
   "tokens": tokens_ok(home),
   "fill": fill_ok(home, chan),
@@ -250,6 +266,7 @@ checks = {
   "instant": instant_ok(chan, wx, app),
   "small": small_ok(home),
   "tempfont": temp_font_ok(home),
+  "sync": sync_ok(chan, attr, load),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -298,6 +315,12 @@ mutants = [
   temp_font_ok(home.replace(
       "? .regular : .semibold",
       "? .regular : .bold", 1)),
+  sync_ok(chan, attr.replace(
+      "CFPreferencesAppSynchronize", "x"), load),
+  sync_ok(chan.replace(
+      "queued.contains", "x.contains"), attr, load),
+  sync_ok(chan, attr, load.replace(
+      "drainTodoCommands(", "x(")),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

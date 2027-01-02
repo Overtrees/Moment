@@ -288,6 +288,14 @@ enum WidgetContentChannel {
             s.emptyText = Lang.t(
                 "bridge.widget_todo_empty")
             var items: [(String, String, String)] = []
+            // 队列叠加（2027-01-02 勾选双向
+            // 同步）：已入队未认领的勾选在发布
+            // 面即视为已勾，防 publish 把 appex
+            // 乐观置位覆写回未勾（回前台认领
+            // 前任何 touchMemos 都会触发）。
+            let queued = Set(
+                WidgetTodoCommand.peek().map {
+                    "\($0.0)|\($0.1)" })
             for memo in visible where !memo.locked {
                 for block in memo.blocks {
                     if block.type == "todo"
@@ -348,6 +356,8 @@ enum WidgetContentChannel {
                     }
                 }
             }
+            items.removeAll {
+                queued.contains("\($0.1)|\($0.2)") }
             s.countLabel = Lang.tf(
                 "bridge.widget_todo_open",
                 ["n": ExpandCount.format(items.count)])
@@ -673,9 +683,25 @@ enum WidgetContentChannel {
     /// 即请求全型时间线重载。force 认退
     /// 后台收口：内容无变也重写+立即重载，
     /// 用户回桌面所见必是末态。
+    /// 认领重入守卫：drain→persist→
+    /// touchMemos→publish 递归只走一层。
+    private static var draining = false
     static func publish(
         library: Library, force: Bool = false
     ) {
+        // 认领触发面（2027-01-02 勾选不通
+        // 定因）：旧面只认 scenePhase 转
+        // active——冷启不触发、转 active 时
+        // 库未加载完 didLoad=false 直接返回
+        // 且无人重试、在席编辑留队后亦无人
+        // 再认领。发布漏斗每拍先认领（队列
+        // 空恒零成本），冷启加载 touch 与
+        // 离席后 touch 自然补认领。
+        if !draining {
+            draining = true
+            drainTodoCommands(library: library)
+            draining = false
+        }
         publishKinds(
             library: library,
             kinds: WidgetSkeleton.contentSources,
