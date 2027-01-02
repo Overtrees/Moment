@@ -26,9 +26,9 @@
 音乐链接贴进去自动变卡片——这种顺手的小惊喜，用着用着还会发现更多。
 
 <p align="center">
-  <img src="./screenshots/iphone-home.jpg?v=20261220" width="240" alt="iPhone 首页">
-  <img src="./screenshots/duo-home.jpg?v=20261220" width="360" alt="Duo 首页">
-  <img src="./screenshots/web-home.jpg" width="360" alt="Web 首页">
+  <img src="./screenshots/iphone-home.jpg?v=20270102" width="240" alt="iPhone 首页">
+  <img src="./screenshots/duo-home.jpg?v=20270102" width="360" alt="Duo 首页">
+  <img src="./screenshots/web-home.jpg?v=20270102" width="360" alt="Web 首页">
 </p>
 
 ## 产品亮点
@@ -87,10 +87,10 @@
 
 | 形态 | 首页 | 设置页 | 手势预览 | 音乐卡 | 编辑页 |
 |---|---|---|---|---|---|
-| **iPhone** | <img src="./screenshots/iphone-home.jpg?v=20261220" width="160" alt="iPhone 首页"> | <img src="./screenshots/iphone-settings.jpg?v=20261220" width="160" alt="iPhone 设置页"> | <img src="./screenshots/iphone-gestures.jpg?v=20261220" width="160" alt="iPhone 手势预览"> | <img src="./screenshots/iphone-music.jpg?v=20261220" width="160" alt="iPhone 音乐卡"> | <img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="160" alt="iPhone 编辑页"> |
-| **Duo** | <img src="./screenshots/duo-home.jpg?v=20261220" width="160" alt="Duo 首页"> | <img src="./screenshots/duo-settings.jpg?v=20261220" width="160" alt="Duo 设置页"> | <img src="./screenshots/duo-gestures.jpg?v=20261220" width="160" alt="Duo 手势预览"> | <img src="./screenshots/duo-music.jpg?v=20261222" width="160" alt="Duo 音乐卡"> | <img src="./screenshots/duo-editor-studio.jpg?v=20261220" width="160" alt="Duo 编辑页"> |
-| **iPad** | <img src="./screenshots/ipad-home.jpg?v=20261220" width="160" alt="iPad 首页"> | <img src="./screenshots/ipad-settings.jpg?v=20261220" width="160" alt="iPad 设置页"> | <img src="./screenshots/ipad-gestures.jpg?v=20261220" width="160" alt="iPad 手势预览"> | <img src="./screenshots/ipad-music.jpg?v=20261222" width="160" alt="iPad 音乐卡"> | <img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="160" alt="iPad 编辑页"> |
-| **Web** | <img src="./screenshots/web-home.jpg" width="160" alt="Web 首页"> | <img src="./screenshots/web-settings.jpg" width="160" alt="Web 设置页"> | <img src="./screenshots/web-gestures.jpg" width="160" alt="Web 手势预览"> | <img src="./screenshots/web-music.jpg" width="160" alt="Web 音乐卡"> | <img src="./screenshots/web-editor-studio.jpg" width="160" alt="Web 编辑页"> |
+| **iPhone** | <img src="./screenshots/iphone-home.jpg?v=20270102" width="160" alt="iPhone 首页"> | <img src="./screenshots/iphone-settings.jpg?v=20270102" width="160" alt="iPhone 设置页"> | <img src="./screenshots/iphone-gestures.jpg?v=20270102" width="160" alt="iPhone 手势预览"> | <img src="./screenshots/iphone-music.jpg?v=20270102" width="160" alt="iPhone 音乐卡"> | <img src="./screenshots/iphone-editor-studio.jpg?v=20270102" width="160" alt="iPhone 编辑页"> |
+| **Duo** | <img src="./screenshots/duo-home.jpg?v=20270102" width="160" alt="Duo 首页"> | <img src="./screenshots/duo-settings.jpg?v=20270102" width="160" alt="Duo 设置页"> | <img src="./screenshots/duo-gestures.jpg?v=20270102" width="160" alt="Duo 手势预览"> | <img src="./screenshots/duo-music.jpg?v=20270102" width="160" alt="Duo 音乐卡"> | <img src="./screenshots/duo-editor-studio.jpg?v=20270102" width="160" alt="Duo 编辑页"> |
+| **iPad** | <img src="./screenshots/ipad-home.jpg?v=20270102" width="160" alt="iPad 首页"> | <img src="./screenshots/ipad-settings.jpg?v=20270102" width="160" alt="iPad 设置页"> | <img src="./screenshots/ipad-gestures.jpg?v=20270102" width="160" alt="iPad 手势预览"> | <img src="./screenshots/ipad-music.jpg?v=20270102" width="160" alt="iPad 音乐卡"> | <img src="./screenshots/ipad-editor-studio.jpg?v=20270102" width="160" alt="iPad 编辑页"> |
+| **Web** | <img src="./screenshots/web-home.jpg?v=20270102" width="160" alt="Web 首页"> | <img src="./screenshots/web-settings.jpg?v=20270102" width="160" alt="Web 设置页"> | <img src="./screenshots/web-gestures.jpg?v=20270102" width="160" alt="Web 手势预览"> | <img src="./screenshots/web-music.jpg?v=20270102" width="160" alt="Web 音乐卡"> | <img src="./screenshots/web-editor-studio.jpg?v=20270102" width="160" alt="Web 编辑页"> |
 
 </details>
 

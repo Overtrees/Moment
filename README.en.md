@@ -26,9 +26,9 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
 <p align="center">
-  <img src="./screenshots/iphone-home.jpg?v=20261220" width="240" alt="iPhone Home">
-  <img src="./screenshots/duo-home.jpg?v=20261220" width="360" alt="Duo Home">
-  <img src="./screenshots/web-home.jpg" width="360" alt="Web Home">
+  <img src="./screenshots/iphone-home.jpg?v=20270102" width="240" alt="iPhone Home">
+  <img src="./screenshots/duo-home.jpg?v=20270102" width="360" alt="Duo Home">
+  <img src="./screenshots/web-home.jpg?v=20270102" width="360" alt="Web Home">
 </p>
 
 ## Highlights
@@ -87,10 +87,10 @@ Settings is the same on both platforms, laid out in two columns on wide screens.
 
 | Form | Home | Settings | Gesture Preview | Music cards | Editor |
 |---|---|---|---|---|---|
-| **iPhone** | <img src="./screenshots/iphone-home.jpg?v=20261220" width="160" alt="iPhone Home"> | <img src="./screenshots/iphone-settings.jpg?v=20261220" width="160" alt="iPhone Settings"> | <img src="./screenshots/iphone-gestures.jpg?v=20261220" width="160" alt="iPhone Gesture Preview"> | <img src="./screenshots/iphone-music.jpg?v=20261220" width="160" alt="iPhone Music cards"> | <img src="./screenshots/iphone-editor-studio.jpg?v=20261220" width="160" alt="iPhone Editor"> |
-| **Duo** | <img src="./screenshots/duo-home.jpg?v=20261220" width="160" alt="Duo Home"> | <img src="./screenshots/duo-settings.jpg?v=20261220" width="160" alt="Duo Settings"> | <img src="./screenshots/duo-gestures.jpg?v=20261220" width="160" alt="Duo Gesture Preview"> | <img src="./screenshots/duo-music.jpg?v=20261222" width="160" alt="Duo Music cards"> | <img src="./screenshots/duo-editor-studio.jpg?v=20261220" width="160" alt="Duo Editor"> |
-| **iPad** | <img src="./screenshots/ipad-home.jpg?v=20261220" width="160" alt="iPad Home"> | <img src="./screenshots/ipad-settings.jpg?v=20261220" width="160" alt="iPad Settings"> | <img src="./screenshots/ipad-gestures.jpg?v=20261220" width="160" alt="iPad Gesture Preview"> | <img src="./screenshots/ipad-music.jpg?v=20261222" width="160" alt="iPad Music cards"> | <img src="./screenshots/ipad-editor-studio.jpg?v=20261220" width="160" alt="iPad Editor"> |
-| **Web** | <img src="./screenshots/web-home.jpg" width="160" alt="Web Home"> | <img src="./screenshots/web-settings.jpg" width="160" alt="Web Settings"> | <img src="./screenshots/web-gestures.jpg" width="160" alt="Web Gesture Preview"> | <img src="./screenshots/web-music.jpg" width="160" alt="Web Music cards"> | <img src="./screenshots/web-editor-studio.jpg" width="160" alt="Web Editor"> |
+| **iPhone** | <img src="./screenshots/iphone-home.jpg?v=20270102" width="160" alt="iPhone Home"> | <img src="./screenshots/iphone-settings.jpg?v=20270102" width="160" alt="iPhone Settings"> | <img src="./screenshots/iphone-gestures.jpg?v=20270102" width="160" alt="iPhone Gesture Preview"> | <img src="./screenshots/iphone-music.jpg?v=20270102" width="160" alt="iPhone Music cards"> | <img src="./screenshots/iphone-editor-studio.jpg?v=20270102" width="160" alt="iPhone Editor"> |
+| **Duo** | <img src="./screenshots/duo-home.jpg?v=20270102" width="160" alt="Duo Home"> | <img src="./screenshots/duo-settings.jpg?v=20270102" width="160" alt="Duo Settings"> | <img src="./screenshots/duo-gestures.jpg?v=20270102" width="160" alt="Duo Gesture Preview"> | <img src="./screenshots/duo-music.jpg?v=20270102" width="160" alt="Duo Music cards"> | <img src="./screenshots/duo-editor-studio.jpg?v=20270102" width="160" alt="Duo Editor"> |
+| **iPad** | <img src="./screenshots/ipad-home.jpg?v=20270102" width="160" alt="iPad Home"> | <img src="./screenshots/ipad-settings.jpg?v=20270102" width="160" alt="iPad Settings"> | <img src="./screenshots/ipad-gestures.jpg?v=20270102" width="160" alt="iPad Gesture Preview"> | <img src="./screenshots/ipad-music.jpg?v=20270102" width="160" alt="iPad Music cards"> | <img src="./screenshots/ipad-editor-studio.jpg?v=20270102" width="160" alt="iPad Editor"> |
+| **Web** | <img src="./screenshots/web-home.jpg?v=20270102" width="160" alt="Web Home"> | <img src="./screenshots/web-settings.jpg?v=20270102" width="160" alt="Web Settings"> | <img src="./screenshots/web-gestures.jpg?v=20270102" width="160" alt="Web Gesture Preview"> | <img src="./screenshots/web-music.jpg?v=20270102" width="160" alt="Web Music cards"> | <img src="./screenshots/web-editor-studio.jpg?v=20270102" width="160" alt="Web Editor"> |
 
 </details>
 

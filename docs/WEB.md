@@ -76,23 +76,23 @@
 
 **首页**
 
-<img src="../screenshots/web-home.jpg?v=20261221" width="360" alt="Web 首页">
+<img src="../screenshots/web-home.jpg?v=20270102" width="360" alt="Web 首页">
 
 **设置页**
 
-<img src="../screenshots/web-settings.jpg?v=20261221" width="360" alt="Web 设置页">
+<img src="../screenshots/web-settings.jpg?v=20270102" width="360" alt="Web 设置页">
 
 **手势预览**
 
-<img src="../screenshots/web-gestures.jpg?v=20261221" width="360" alt="Web 手势预览">
+<img src="../screenshots/web-gestures.jpg?v=20270102" width="360" alt="Web 手势预览">
 
 **音乐卡**
 
-<img src="../screenshots/web-music.jpg?v=20261222" width="360" alt="Web 音乐卡">
+<img src="../screenshots/web-music.jpg?v=20270102" width="360" alt="Web 音乐卡">
 
 **编辑页《阳台小花园手记》**
 
-<img src="../screenshots/web-editor-studio.jpg?v=20261221" width="360" alt="Web 编辑页《阳台小花园手记》">
+<img src="../screenshots/web-editor-studio.jpg?v=20270102" width="360" alt="Web 编辑页《阳台小花园手记》">
 
 </details>
 
