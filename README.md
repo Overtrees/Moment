@@ -109,9 +109,34 @@
 
 ## 快速开始
 
-- **iOS 侧载**：[GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) 下载最新 IPA，用自己的证书签名后安装（iOS 17+）。
-- **Web 部署**：[canopies-moment.pages.dev](https://canopies-moment.pages.dev) 浏览器打开即写，可添加到主屏幕；两端数据独立、无云同步，跨端迁移走 ZIP 备份。
-- **文档**：[使用说明](./docs/user/guide.md)（记录、查找、导出）、[数据安全](./docs/user/data-safety.md)（备份与迁移）、[故障自救](./docs/user/troubleshooting.md)。
+```bash
+git clone https://github.com/Overtrees/Moment.git
+cd Moment
+
+# Rust 核心回归（改核心先跑）
+cd rust && cargo test && cd ..
+
+# Web 构建（产物 rust/apps/web/dist）+ 静态门
+bash rust/apps/web/build.sh
+bash scripts/verify_rustweb.sh
+
+# Web 部署到 Cloudflare Pages（换成自己的项目名）
+python3 scripts/deploy_api.py rust/apps/web/dist <pages-project>
+
+# iOS 静态断言 + 出包（需本地 iOS 工具链，环境见 docs/WORKFLOW.md 第二章）
+bash rust/apps/ios/app/verify_ios.sh
+bash rust/apps/ios/build-ipa.sh
+
+# 文档门（改文档后跑）
+bash scripts/verify_docs.sh
+
+# 插件开发：脚手架 / 模拟 / 发布
+node bridge/plugins/plugin-cli.mjs init <目录>
+node bridge/plugins/plugin-cli.mjs simulate <插件.mplugin>
+node bridge/plugins/plugin-cli.mjs publish <插件.mplugin>
+```
+
+> 只想用、不构建：iOS 从 [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) 下载 IPA 自行签名安装（iOS 17+）；Web 打开 [canopies-moment.pages.dev](https://canopies-moment.pages.dev) 即写、可添加到主屏幕。两端数据独立、无云同步，跨端迁移走 ZIP 备份；上手见[使用说明](./docs/user/guide.md)、[数据安全](./docs/user/data-safety.md)、[故障自救](./docs/user/troubleshooting.md)。
 
 ## 项目细节
 

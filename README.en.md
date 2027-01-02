@@ -109,9 +109,34 @@ Settings is the same on both platforms, laid out in two columns on wide screens.
 
 ## Quick start
 
-- **Sideload iOS**: download the latest IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) and sign it with your own certificate before installing (iOS 17+).
-- **Web deployment**: [canopies-moment.pages.dev](https://canopies-moment.pages.dev) runs in the browser and can be added to the home screen; data is independent per platform with no cloud sync, so migrate between them via ZIP backups.
-- **Docs**: [User guide](./docs/user/guide.en.md) (writing, finding, exporting), [Data safety](./docs/user/data-safety.en.md) (backup and migration), [Troubleshooting](./docs/user/troubleshooting.en.md).
+```bash
+git clone https://github.com/Overtrees/Moment.git
+cd Moment
+
+# Rust core regression (run first when touching the core)
+cd rust && cargo test && cd ..
+
+# Web build (output: rust/apps/web/dist) + static gate
+bash rust/apps/web/build.sh
+bash scripts/verify_rustweb.sh
+
+# Deploy Web to Cloudflare Pages (use your own project name)
+python3 scripts/deploy_api.py rust/apps/web/dist <pages-project>
+
+# iOS static assertions + IPA build (needs a local iOS toolchain; see docs/WORKFLOW.md ch. 2)
+bash rust/apps/ios/app/verify_ios.sh
+bash rust/apps/ios/build-ipa.sh
+
+# Docs gate (after editing docs)
+bash scripts/verify_docs.sh
+
+# Plugin development: scaffold / simulate / publish
+node bridge/plugins/plugin-cli.mjs init <dir>
+node bridge/plugins/plugin-cli.mjs simulate <plugin.mplugin>
+node bridge/plugins/plugin-cli.mjs publish <plugin.mplugin>
+```
+
+> Just want to use it, no building: download the IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) and sign it yourself (iOS 17+), or open [canopies-moment.pages.dev](https://canopies-moment.pages.dev) in the browser and add it to the home screen. Data is independent per platform with no cloud sync; migrate via ZIP backups. See the [User guide](./docs/user/guide.en.md), [Data safety](./docs/user/data-safety.en.md), and [Troubleshooting](./docs/user/troubleshooting.en.md).
 
 ## Project details
 
