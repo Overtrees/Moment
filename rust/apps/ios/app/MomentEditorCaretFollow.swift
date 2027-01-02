@@ -587,12 +587,22 @@ extension EditorView {
                 p = target.maxY
                     - sv.bounds.height
                     + adj.bottom
-            } else if docEndCaret,
+            } else if docEndCaret, ui.kbVisible,
+                      adj.bottom >= max(0,
+                          ui.kbHeight
+                              - Self.windowSafeBottom
+                              - 4),
                       base + sv.bounds.height
                         - adj.bottom
                         - target.maxY
                         > 4 {
-                // 文末过推回拉（316）：target
+                // 文末过推回拉（316）只认键盘
+                // inset 已落账拍：318 真机文末
+                // 新行 caret 拍 adj.bottom 未含
+                // 键盘先回拉下推、inset 落账锚
+                // 定上跳、kb 拍再上推（先下推
+                // 再上推）；未落账等 kb 拍终裁。
+                // target
                 // 底距带底逾 4pt 即精确底对齐
                 // 回拉至需量（below 行数+胶
                 // 囊带），不认过推现位；飞行
@@ -843,8 +853,8 @@ extension EditorTextView {
             from: docStart,
             to: frag.rangeInElement.location)
         let local = locOff - elemStart
-        var best: (dist: CGFloat, center: CGFloat,
-                   rect: CGRect)?
+        var best: (strict: Bool, dist: CGFloat,
+                   center: CGFloat, rect: CGRect)?
         var fallback: (dist: CGFloat,
                        center: CGFloat,
                        rect: CGRect)?
@@ -872,13 +882,25 @@ extension EditorTextView {
             guard local >= cr.location,
                   local <= cr.location + cr.length
             else { continue }
-            if best == nil || dist < best!.dist {
-                best = (dist, center, rect)
+            // 折行界字符同属两行（上行尾界=
+            // 下行首）：严格包含（local<尾界）
+            // 恒优先于尾界命中，不认 super
+            // 距离——换行拍 super 中心滞后旧
+            // 行一帧，距离 tiebreak 致 caret
+            // 旧行/新行跳闪（318 真机行内组
+            // 字自动换行）。距离只在同类内比。
+            let strict = local
+                < cr.location + cr.length
+            if best == nil
+                || (strict && !best!.strict)
+                || (strict == best!.strict
+                    && dist < best!.dist) {
+                best = (strict, dist, center, rect)
             }
         }
-        guard let hit = best ?? fallback
-        else { return nil }
-        return (hit.center, hit.rect)
+        if let best { return (best.center, best.rect) }
+        guard let fallback else { return nil }
+        return (fallback.center, fallback.rect)
     }
 
     /// 同行分片 caret x：选区分片认实际字形

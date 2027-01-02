@@ -230,7 +230,13 @@ checks = [
     and "target.maxY" in cf
     and "lineH * 3" in cf
     and cf.find("docEndCaret,")
-        < cf.find("target.minY\n                < base + revealBandTopInset"),
+        < cf.find("target.minY\n                < base + revealBandTopInset")
+    # 318 文末新行先下推再上推：回拉只认
+    # 键盘 inset 落账拍，未落账不回拉。
+    and "ui.kbVisible" in cf
+    and "adj.bottom >= max(0," in cf
+    and "adj.bottom >= max(0," not in cf.replace(
+        "adj.bottom >= max(0,", "adj.bottom >= 0,"),
     # 系统单账单点（304 改判）：双边差额
     # 入 contentMargins 声明账，命令式
     # contentInset 写与 scrollRect 执行整删

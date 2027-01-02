@@ -25,7 +25,7 @@ def line_owned(s):
     seg = s[i:]
     return ("line.characterRange" in seg
         and "local >= cr.location" in seg
-        and "best ?? fallback" in seg)
+        and "if let best" in seg)
 
 checks = {
   "line_owned": line_owned(follow),
@@ -43,6 +43,11 @@ checks = {
       and "nearestRect(off - 1)" in follow
       and "prev.rect.maxX" in follow
       and "prev.dist <= next!.dist" in follow),
+  # 318 行内组字换行跳闪：折行界严格包含
+  # 优先于尾界命中，不认 super 距离选行。
+  "wrap_strict": (
+      "let strict = local" in follow
+      and "strict && !best!.strict" in follow),
   "scene_wrap": all(k in sim for k in [
       'String(repeating: "wgm", count: 96)',
       "caret-before-atom", "caret-end",
@@ -53,11 +58,13 @@ mutants = [
   line_owned(follow.replace(
       "local >= cr.location", "true")),
   line_owned(follow.replace(
-      "best ?? fallback", "fallback")),
+      "if let best", "fallback")),
   "atMarkedEnd" in tv.replace(
       "atMarkedEnd", "atEnd"),
   "prev.rect.maxX" in follow.replace(
       "prev.rect.maxX", "prev.rect.minX"),
+  "strict && !best!.strict" in follow.replace(
+      "strict && !best!.strict", "dist < 0"),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]
