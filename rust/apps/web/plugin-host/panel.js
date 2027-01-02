@@ -1185,6 +1185,13 @@
       #mn-plugin-panel .mn-preview-hourly{display:flex}
       #mn-plugin-panel .mn-preview-hourly>div{flex:1;text-align:center}
       #mn-plugin-panel .mn-preview-status{font-size:12px;opacity:.65;margin-top:8px}
+      #mn-plugin-panel .mn-preview-row{display:flex;gap:8px;align-items:baseline;padding:5px 0}
+      #mn-plugin-panel .mn-preview-row+.mn-preview-row{border-top:0.5px solid var(--border-color)}
+      #mn-plugin-panel .mn-preview-title{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #mn-plugin-panel .mn-preview-excerpt{font-size:12px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #mn-plugin-panel .mn-preview-detail{margin-left:auto;font-size:12px;opacity:.65;white-space:nowrap}
+      #mn-plugin-panel .mn-preview-hero{font-size:22px;font-weight:700;line-height:1.3}
+      #mn-plugin-panel .mn-preview-count{font-size:12px;font-weight:600;opacity:.65}
       #mn-plugin-panel .mn-config-row{margin-top:10px}
       #mn-plugin-panel .mn-config-inline{margin-top:10px;display:flex;gap:12px;align-items:center}
       #mn-plugin-panel .mn-config-control{display:flex;gap:8px;align-items:center;margin-top:4px}
@@ -2682,21 +2689,120 @@
       return o;
     };
 
-    // preview 声明解释器（双端同式）：认
-    // layout/fields 渲染宿主 weather_cache
-    // 快照只读；Web 缓存无 high/low/hourly
-    // 时该字段缺席不占位。声明坏不显。
+    // preview 声明解释器（双端同式）：声明
+    // 解析认 config.js previewDecl 单源；
+    // weather 认 weather_cache 快照、recent/
+    // pinned/todo 认宿主快照 memos 只读
+    // （锁定篇不入源），字段缺席不占位、
+    // 无数据认空态、声明坏不显不拒包。
+    function notePreviewHtml(d) {
+      const C = global.MomentPluginConfig;
+      const snap = C.previewRows(d.source,
+        (opts.snapshot || {}).memos || []);
+      const heading = lt(
+        "bridge.widget_" + d.source, d.source);
+      const countLabel = tf(lt(
+        d.source === "todo"
+          ? "bridge.widget_todo_open"
+          : "bridge.widget_count_notes",
+        "{n}"), { n: snap.count });
+      const has = (f) => d.fields.includes(f);
+      const detailOf = (row) => row.detail
+        || (d.source === "pinned"
+          ? lt("bridge.widget_pinned_mark", "")
+          : "");
+      const rowHtml = (row) =>
+        `<div class="mn-preview-row">`
+        + (has("checked")
+          ? `<span>${row.checked
+              ? "✓" : "○"}</span>` : "")
+        + `<span style="min-width:0">`
+        + (has("title")
+          ? `<div class="mn-preview-title">`
+            + `${esc(row.title)}</div>` : "")
+        + (has("excerpt") && row.excerpt
+          ? `<div class="mn-preview-excerpt">`
+            + `${esc(row.excerpt)}</div>` : "")
+        + `</span>`
+        + (has("detail") && detailOf(row)
+          ? `<span class="mn-preview-detail">`
+            + `${esc(detailOf(row))}</span>`
+          : "")
+        + `</div>`;
+      let body = "";
+      if (!snap.rows.length) {
+        body = `<div class="mn-preview-head">`
+          + `<span>${esc(heading)}</span></div>`
+          + `<div>${esc(lt(d.empty
+              || ("bridge.widget_" + d.source
+                + "_empty"), ""))}</div>`;
+      } else if (d.layout === "hero") {
+        const first = snap.rows[0];
+        body = `<div class="mn-preview-head">`
+          + `<span>${esc(heading)}</span>`
+          + (has("count")
+            ? `<span class="mn-preview-count" `
+              + `style="margin-left:auto">`
+              + `${esc(countLabel)}</span>` : "")
+          + `</div>`
+          + (has("title")
+            ? `<div class="mn-preview-hero">`
+              + `${esc(first.title)}</div>` : "")
+          + (has("excerpt") && first.excerpt
+            ? `<div class="mn-preview-excerpt">`
+              + `${esc(first.excerpt)}</div>` : "")
+          + snap.rows.slice(1, 4)
+              .map(rowHtml).join("");
+      } else if (d.layout === "compact"
+          || d.layout === "inline") {
+        const first = snap.rows[0];
+        body = `<div class="mn-preview-row">`
+          + (has("checked")
+            ? `<span>${first.checked
+                ? "✓" : "○"}</span>` : "")
+          + (has("title")
+            ? `<span class="mn-preview-title">`
+              + `${esc(first.title)}</span>` : "")
+          + (has("detail") && detailOf(first)
+            ? `<span class="mn-preview-detail">`
+              + `${esc(detailOf(first))}</span>`
+            : "")
+          + (has("count")
+            ? `<span class="mn-preview-count">`
+              + `${esc(countLabel)}</span>` : "")
+          + `</div>`;
+      } else if (d.layout === "stacked") {
+        const first = snap.rows[0];
+        body = [has("count") ? countLabel : "",
+          has("title") ? first.title : "",
+          has("excerpt") ? first.excerpt : "",
+          has("detail") ? detailOf(first) : ""]
+          .filter(Boolean).map(esc)
+          .join("<br>");
+      } else {
+        // list（widgetMedium 非天气降级同此）。
+        body = `<div class="mn-preview-head">`
+          + `<span>${esc(heading)}</span>`
+          + (has("count")
+            ? `<span class="mn-preview-count" `
+              + `style="margin-left:auto">`
+              + `${esc(countLabel)}</span>` : "")
+          + `</div>`
+          + snap.rows.slice(0, 5)
+              .map(rowHtml).join("");
+      }
+      return `<div class="mn-preview-card" `
+        + `data-preview-layout="${esc(d.layout)}" `
+        + `data-preview-source="${esc(d.source)}">`
+        + body + `</div>`;
+    }
     function previewCardHtml(m) {
-      const d = m.preview;
-      if (!d || d.version !== 1
-          || d.source !== "weather"
-          || !["inline", "stacked",
-               "widgetMedium"].includes(d.layout)
-          || !Array.isArray(d.fields)
-          || d.fields.some((f) => !["city",
-              "temp", "condition", "high",
-              "low", "hourly"].includes(f)))
-        return "";
+      const C = global.MomentPluginConfig;
+      const d = C && C.previewDecl
+        ? C.previewDecl(m.preview) : null;
+      if (!d) return "";
+      if (d.source !== "weather")
+        return notePreviewHtml(d);
       let c = {};
       try { c = JSON.parse(localStorage
         .getItem("weather_cache") || "{}"); }
@@ -2784,8 +2890,10 @@
       // 一律 esc 纯文本渲染防注入。
       const sections = C.layoutSections
         ? C.layoutSections(eff) : null;
+      // 无配置字段件带 preview 声明只显预览
+      // 卡（非天气源件同面），无声明回空。
       if (!states.length && !sections)
-        return "";
+        return previewCardHtml(m);
       const hasSecret = states.some(
         (s) => s.type === "secret");
       const stateOf = new Map(

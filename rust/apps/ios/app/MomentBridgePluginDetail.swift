@@ -755,11 +755,10 @@ extension BridgePluginSectionView {
                         .accessibilityLabel(data.name)
                 }
                 .padding(.vertical, 6)
-                // 配置页认 configLayout 声明（同 Web）。
-                if !item.package.manifest
-                    .config.isEmpty
-                    || item.package.manifest
-                        .configLayout != nil {
+                // 配置/preview 声明在位呈表单面（同 Web）。
+                if !item.package.manifest.config.isEmpty
+                    || item.package.manifest.configLayout != nil
+                    || item.package.manifest.preview != nil {
                     detailDivider
                     BridgePluginConfigForm(
                         manifest: item.package

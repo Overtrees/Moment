@@ -781,6 +781,174 @@
     // 本次拉取认旧键兜底不丢功能。
     return legacyWeatherKey(provider);
   }
+  // ── preview 预览声明解释（双端同式）──
+  // 数据源 weather/recent/pinned/todo，宿主
+  // 快照只读、锁定篇不入源、权限不新增；
+  // 声明坏回 null 不显不拒包。版式
+  // list/hero/compact 与 widget 声明同名
+  // 同义；weather 认 inline/stacked/
+  // widgetMedium，非天气 widgetMedium 降级
+  // list、天气 list/hero/compact 降级
+  // stacked（作者工具严拒错配，宿主宽容）。
+  const PREVIEW_FIELDS = {
+    weather: ["city", "temp", "condition",
+      "high", "low", "hourly"],
+    recent: ["title", "excerpt", "detail",
+      "count"],
+    pinned: ["title", "excerpt", "detail",
+      "count"],
+    todo: ["title", "detail",
+      "count", "checked"] };
+  const PREVIEW_LAYOUTS = ["inline", "stacked",
+    "widgetMedium", "list", "hero", "compact"];
+  function previewDecl(raw) {
+    if (!isPlainObj(raw) || raw.version !== 1
+        || !Object.hasOwn(PREVIEW_FIELDS,
+            raw.source)) return null;
+    const keys = ["version", "source", "layout",
+      "fields", "status", "empty", "retry"];
+    if (Object.keys(raw).some(
+        (k) => !keys.includes(k))) return null;
+    const layout = raw.layout === undefined
+      ? (raw.source === "weather"
+          ? "inline" : "list")
+      : raw.layout;
+    if (!PREVIEW_LAYOUTS.includes(layout))
+      return null;
+    let fields = raw.source === "weather"
+      ? [...PREVIEW_FIELDS.weather]
+      : raw.source === "todo"
+        ? ["checked", "title", "detail", "count"]
+        : ["title", "excerpt", "detail", "count"];
+    if (raw.fields !== undefined) {
+      if (!Array.isArray(raw.fields)
+          || !raw.fields.length
+          || new Set(raw.fields).size
+            !== raw.fields.length
+          || raw.fields.some((f) =>
+            !PREVIEW_FIELDS[raw.source]
+              .includes(f))) return null;
+      fields = [...raw.fields];
+    }
+    const langKey = (v) => typeof v === "string"
+      && v.length <= 80
+      && /^bridge\.[A-Za-z0-9_.]+$/.test(v);
+    if (raw.empty !== undefined
+        && !langKey(raw.empty)) return null;
+    const status = {};
+    if (raw.status !== undefined) {
+      if (!isPlainObj(raw.status)) return null;
+      for (const [k, v] of Object.entries(
+          raw.status)) {
+        if (!["system", "qweather", "caiyun",
+              "updated", "stale", "last",
+              "customKey", "retry"].includes(k)
+            || !langKey(v)) return null;
+        status[k] = v;
+      }
+    }
+    if (raw.retry !== undefined
+        && typeof raw.retry !== "boolean")
+      return null;
+    return { source: raw.source, layout, fields,
+      status, retry: raw.retry !== false,
+      empty: raw.empty || null };
+  }
+  // 非天气快照行派生（纯函数）：认宿主快照
+  // memos 只读，待删/锁定篇不入源（锁定篇
+  // 标题不露），种子指南练习待办不入 todo
+  // 源（同 iOS 小组件口径）。count 认全集
+  // 计数、rows 截 6 行（同 iOS 快照发布）。
+  function previewRows(source, memos) {
+    const visible = (Array.isArray(memos)
+      ? memos : []).filter((m) => m
+        && !m.deletedAt && m.locked !== true);
+    const textOf = (nodes) => {
+      const parts = [];
+      const walk = (list) => {
+        for (const n of list || []) {
+          if (typeof n.text === "string")
+            parts.push(n.text);
+          if (n.children) walk(n.children);
+        }
+      };
+      walk(nodes);
+      return parts.join(" ")
+        .replace(/\s+/g, " ").trim();
+    };
+    const excerptOf = (m) => {
+      let s = textOf(m.doc);
+      const title = (m.title || "").trim();
+      if (title && s.startsWith(title))
+        s = s.slice(title.length).trim();
+      return s === title ? "" : s.slice(0, 80);
+    };
+    const byUpdated = (a, b) =>
+      String(b.updatedAt || "")
+        .localeCompare(String(a.updatedAt || ""));
+    if (source === "recent" || source === "pinned") {
+      const list = visible.filter((m) =>
+        source === "recent" || m.pinned === true)
+        .sort(source === "pinned"
+          ? (a, b) => String(b.pinnedAt || "")
+              .localeCompare(
+                String(a.pinnedAt || ""))
+              || byUpdated(a, b)
+          : byUpdated);
+      return { count: list.length,
+        rows: list.slice(0, 6).map((m) => ({
+          title: m.title || "",
+          excerpt: excerptOf(m),
+          detail: source === "recent"
+            ? String(m.updatedAt || "")
+                .slice(0, 10) : "",
+          checked: false })) };
+    }
+    if (source === "todo") {
+      const rows = [];
+      for (const m of visible) {
+        if (m.id === "guide") continue;
+        for (const block of m.doc || []) {
+          if (!block) continue;
+          if (block.type === "todo"
+              && !(block.attrs
+                && block.attrs.checked)) {
+            const title = textOf(block.children);
+            if (title) rows.push({ title,
+              excerpt: "", detail: "",
+              checked: false });
+          } else if (block.type === "paragraph") {
+            for (const line of textOf(
+                block.children).split("\n")) {
+              const t = line.trim();
+              if (t.startsWith("- [ ] ")
+                  && t.slice(6).trim())
+                rows.push({
+                  title: t.slice(6).trim(),
+                  excerpt: "", detail: "",
+                  checked: false });
+            }
+            for (const child of block.children
+                || []) {
+              const atom = child && child._atom;
+              if (atom && atom.type === "todo"
+                  && !(atom.attrs
+                    && atom.attrs.checked)) {
+                const title = textOf(
+                  atom.children);
+                if (title) rows.push({ title,
+                  excerpt: "", detail: "",
+                  checked: false });
+              }
+            }
+          }
+        }
+      }
+      return { count: rows.length,
+        rows: rows.slice(0, 6) };
+    }
+    return { count: 0, rows: [] };
+  }
   global.MomentPluginConfig = {
     MAX_VALUE_BYTES,
     LS_CONFIG_PREFIX, LS_SECRET_PREFIX,
@@ -792,5 +960,6 @@
     resolveCredential, reconcile, clearPlugin,
     migrateLegacyWeatherKeys,
     resolveWeatherSecret,
+    previewDecl, previewRows, PREVIEW_FIELDS,
   };
 })(typeof window !== "undefined" ? window : globalThis);

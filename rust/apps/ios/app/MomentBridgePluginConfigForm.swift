@@ -60,6 +60,10 @@ struct BridgePluginConfigForm: View {
             if let preview = manifest.preview {
                 PluginPreviewCard(decl: preview)
             }
+            // 无配置字段件带 preview 只显预览卡，
+            // 不呈空配置标题与保存钮。
+            if !manifest.config.isEmpty
+                || manifest.configLayout != nil {
             Text(Lang.t("bridge.plugin_config")).font(FontFactory.font(
                     size: f16, weight: .bold)).foregroundStyle(T.textMain)
             // 配置页行式（2026-12-28 定版）：
@@ -126,12 +130,14 @@ struct BridgePluginConfigForm: View {
             .opacity(isDirty ? 1 : 0.45)
             .accessibilityValue(isDirty ? "" : Lang.t(
                 "bridge.plugin_config_saved"))
-            if manifest.preview != nil {
+            if manifest.preview?.source
+                == "weather" {
                 Text(Lang.t("bridge.plugin_config_save_hint_weather"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                     .frame(maxWidth: .infinity)
+            }
             }
         }.modifier(PluginDetailEmbedded(embedded: embedded))
         .accessibilityIdentifier("moment.safety.config")

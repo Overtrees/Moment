@@ -37,7 +37,8 @@ import { buildPages }
   from "./gen-index-pages.mjs";
 import { parse, verifySignature,
   validateConfig, validateConfigLayout,
-  validateIconPack, validatePhase3 }
+  validateIconPack, validatePhase3,
+  validatePreview }
   from "./sign-plugin.mjs";
 import { buildInvocation, confirmPolicyDecision,
   createFakeHost, indexEntry, permissionDiff,
@@ -212,6 +213,7 @@ function cmdSimulate(o) {
   validateConfig(manifest.config);
   validateConfigLayout(manifest);
   validateIconPack(manifest);
+  validatePreview(manifest);
   const p3 = validatePhase3(manifest);
   const kind = o.kind || "manual";
   const now = parseTime(o.now, 1767225600000);
@@ -350,7 +352,13 @@ function cmdPublish(o) {
   validateConfig(manifest.config);
   validateConfigLayout(manifest);
   validateIconPack(manifest);
+  validatePreview(manifest);
   validatePhase3(manifest);
+  // minHost 门形态与 apiVersion 同账（新宿主
+  // 能力件标门，旧宿主明示不装）；形态坏拒发。
+  if (o["min-host"] !== undefined
+      && !/^\d+\.\d+$/.test(o["min-host"]))
+    fail("--min-host 形态须为 主.次，如 1.4");
   if (!manifest.publicKey || !manifest.signature)
     fail("未签名包不进索引：先 sign-plugin.mjs"
       + " sign（私钥不经 argv）");
@@ -376,6 +384,7 @@ function cmdPublish(o) {
   const entry = indexEntry(manifest, {
     description: o.description || "",
     prev: prevEntry,
+    minHost: o["min-host"],
     url: o.url || ("https://raw.githubusercontent"
       + ".com/Overtrees/Moment/main/bridge/"
       + "plugins/examples/" + basename(file)),

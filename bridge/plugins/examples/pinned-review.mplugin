@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.pinned-review","name":"置顶笔记","version":"1.1.1","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"7TTlaqELOIPAf4/wxGycWt3+9GUjbp9f6m3BbIZBiTj1lZ2H4lSvRYuCXWU+CPOVZYZ5QhTUjq/k/I2zcQJSDQ==","icon":{"symbol":"pin","tint":"create"}}
+{"id":"app.moment.official.pinned-review","name":"置顶笔记","version":"1.2.0","apiVersion":"1.4","tools":["notes_list"],"author":"Moment 官方","publicKey":"GLsQfFmpeo/VOW8WNFixYVyFaCWLYRmg8tnBt1dVp4k=","signature":"5KLYHorC5Z7VydcGDFsxKL5kx7XISHJbbKt5GMkgS16DOkUTqZMmN7THV+WbHgnhZDRSsCbJLhY6XMo8xseiCg==","icon":{"symbol":"pin","tint":"create"},"preview":{"version":1,"source":"pinned","layout":"list","fields":["title","excerpt","detail","count"],"empty":"bridge.widget_pinned_empty"}}
 */
 // 官方插件：置顶笔记复核。分页扫描全部笔记
 // （上限 1000 篇），报置顶篇数，并列出置顶

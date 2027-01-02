@@ -7,6 +7,8 @@
 // 行 src=skeleton（logOnce 同键首行，防
 // SwiftUI body 重演刷屏；异常必记不吞）。
 
+import SwiftUI
+
 /// 详情动作面模式：已装/商店/待装确认。
 enum BridgePluginDetailMode: String {
     case installed, store, pending
@@ -311,5 +313,205 @@ enum BridgePluginSkeleton {
                 + "surface=\(surface) "
                 + "version=\(skeletonVersion) "
                 + "src=skeleton")
+    }
+}
+
+// ── preview 非天气源解释器（2027-01-02
+// 线3）：recent/pinned/todo 认小组件内容
+// 快照（App Group，主 App 发布、此处只
+// 读）渲染，锁定篇发布面已排除不露标题、
+// 权限不新增、勾选态只呈现不触发。版式
+// list/hero/compact 与 widget 声明同名
+// 同义，widgetMedium 非天气降级 list；
+// 无数据认空态（声明 empty 优先、缺省认
+// 快照空态文案），快照缺失回空态不崩。
+extension PluginPreviewCard {
+    private var noteSnapshot: WidgetContentSnapshot {
+        WidgetSnapshotStore.read(
+            WidgetContentSnapshot
+                .snapshotKey(decl.source))
+            .map { WidgetContentSnapshot.decode(
+                $0, kind: decl.source) }
+            ?? .fallback(decl.source)
+    }
+    private func noteHas(_ field: String) -> Bool {
+        decl.fields.contains(field)
+    }
+    @ViewBuilder
+    private func noteRow(
+        _ row: WidgetRow
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline,
+               spacing: 8) {
+            if noteHas("checked") {
+                Image(systemName: row.checked
+                    ? "checkmark.circle.fill"
+                    : "circle")
+                    .font(FontFactory.font(
+                        size: FontFactory.scaledSize(
+                            15, style: .callout),
+                        weight: .regular))
+                    .foregroundStyle(row.checked
+                        ? T.accentFg
+                        : T.textSecondary)
+            }
+            VStack(alignment: .leading,
+                   spacing: 2) {
+                if noteHas("title") {
+                    Text(row.title)
+                        .font(FontFactory.font(
+                            size: FontFactory
+                                .scaledSize(
+                                    15,
+                                    style: .callout),
+                            weight: .semibold))
+                        .foregroundStyle(
+                            row.checked
+                                ? T.textSecondary
+                                : T.textMain)
+                        .strikethrough(row.checked)
+                        .lineLimit(1)
+                }
+                if noteHas("excerpt"),
+                   !row.excerpt.isEmpty {
+                    Text(row.excerpt)
+                        .font(FontFactory.font(
+                            size: FontFactory
+                                .scaledSize(
+                                    12,
+                                    style: .caption1),
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            if noteHas("detail"),
+               !row.detail.isEmpty {
+                Text(row.detail)
+                    .font(FontFactory.font(
+                        size: FontFactory.scaledSize(
+                            12, style: .caption1),
+                        weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.vertical, 5)
+    }
+    @ViewBuilder
+    private func noteHead(
+        _ snap: WidgetContentSnapshot
+    ) -> some View {
+        HStack(spacing: 8) {
+            Text(snap.heading.isEmpty
+                ? Lang.t("bridge.widget_"
+                    + decl.source)
+                : snap.heading)
+                .font(FontFactory.font(
+                    size: FontFactory.scaledSize(
+                        12, style: .caption1),
+                    weight: .semibold))
+                .foregroundStyle(T.textSecondary)
+            Spacer(minLength: 0)
+            if noteHas("count"),
+               !snap.countLabel.isEmpty {
+                Text(snap.countLabel)
+                    .font(FontFactory.font(
+                        size: FontFactory.scaledSize(
+                            12, style: .caption1),
+                        weight: .semibold))
+                    .foregroundStyle(T.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+    var notePreviewBody: some View {
+        let snap = noteSnapshot
+        return VStack(alignment: .leading,
+                      spacing: 8) {
+            if snap.rows.isEmpty {
+                noteHead(snap)
+                Text(decl.emptyExplicit
+                    || snap.emptyText.isEmpty
+                    ? Lang.t(decl.emptyKey)
+                    : snap.emptyText)
+                    .font(FontFactory.font(
+                        size: FontFactory.scaledSize(
+                            16, style: .callout),
+                        weight: .bold))
+                    .foregroundStyle(T.textSecondary)
+            } else if decl.layout == "hero" {
+                noteHead(snap)
+                if noteHas("title") {
+                    Text(snap.rows[0].title)
+                        .font(FontFactory.font(
+                            size: FontFactory
+                                .scaledSize(
+                                    22, style: .title2),
+                            weight: .bold))
+                        .foregroundStyle(T.textMain)
+                        .lineLimit(2)
+                }
+                if noteHas("excerpt"),
+                   !snap.rows[0].excerpt.isEmpty {
+                    Text(snap.rows[0].excerpt)
+                        .font(FontFactory.font(
+                            size: FontFactory
+                                .scaledSize(
+                                    12,
+                                    style: .caption1),
+                            weight: .regular))
+                        .foregroundStyle(
+                            T.textSecondary)
+                        .lineLimit(2)
+                }
+                ForEach(Array(snap.rows
+                    .dropFirst().prefix(3)
+                    .enumerated()),
+                        id: \.offset) { _, row in
+                    noteRow(row)
+                }
+            } else if decl.layout == "compact"
+                || decl.layout == "inline" {
+                noteRow(snap.rows[0])
+                if noteHas("count"),
+                   !snap.countLabel.isEmpty {
+                    Text(snap.countLabel)
+                        .font(FontFactory.font(
+                            size: FontFactory
+                                .scaledSize(
+                                    12,
+                                    style: .caption1),
+                            weight: .semibold))
+                        .foregroundStyle(
+                            T.textSecondary)
+                }
+            } else if decl.layout == "stacked" {
+                noteHead(snap)
+                noteRow(snap.rows[0])
+            } else {
+                // list（widgetMedium 降级同此）。
+                noteHead(snap)
+                ForEach(Array(snap.rows.prefix(5)
+                    .enumerated()),
+                        id: \.offset) { _, row in
+                    noteRow(row)
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity,
+               alignment: .leading)
+        .background(T.cardBg, in: RoundedRectangle(
+            cornerRadius: Radius.panel,
+            style: .continuous))
+        .overlay(RoundedRectangle(
+            cornerRadius: Radius.panel,
+            style: .continuous)
+            .strokeBorder(T.glassBorder,
+                          lineWidth: 0.5))
+        .accessibilityElement(children: .combine)
     }
 }

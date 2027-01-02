@@ -545,7 +545,13 @@ enum BridgePluginConfigLayoutSchema {
 // 通用解释器渲染，删天气 id 特判。无声明
 // 不显预览；声明坏宽容降级不显、永不拒包；
 // prev 段绑定原始规范 JSON 全量。数据认宿
-// 主快照句柄只读，插件不带样式裸值。
+// 主快照句柄只读，插件不带样式裸值。数据
+// 源扩 recent/pinned/todo（认小组件内容快
+// 照只读、锁定篇不入源、权限不新增），字
+// 段 title/excerpt/detail/count、checked
+// 只认 todo；版式 list/hero/compact 与
+// widget 声明同名同义。字段跨源/未知令牌
+// 整声明降级不显（作者工具严拒错配）。
 import SwiftUI
 
 struct BridgePluginPreviewDecl {
@@ -554,16 +560,26 @@ struct BridgePluginPreviewDecl {
     let fields: [String]
     let statusKeys: [String: String]
     let emptyKey: String
+    var emptyExplicit = false
     let retry: Bool
 }
 
 enum BridgePluginPreviewSchema {
-    static let knownSources: Set<String> = ["weather"]
-    static let knownFields: Set<String> = [
-        "city", "temp", "condition",
-        "high", "low", "hourly"]
+    static let knownSources: Set<String> = [
+        "weather", "recent", "pinned", "todo"]
+    static let fieldsBySource:
+        [String: Set<String>] = [
+        "weather": ["city", "temp", "condition",
+            "high", "low", "hourly"],
+        "recent": ["title", "excerpt",
+            "detail", "count"],
+        "pinned": ["title", "excerpt",
+            "detail", "count"],
+        "todo": ["title", "detail",
+            "count", "checked"]]
     static let knownLayouts: Set<String> = [
-        "inline", "stacked", "widgetMedium"]
+        "inline", "stacked", "widgetMedium",
+        "list", "hero", "compact"]
     static let knownStatus: Set<String> = [
         "system", "qweather", "caiyun", "updated",
         "stale", "last", "customKey", "retry"]
@@ -600,18 +616,26 @@ enum BridgePluginPreviewSchema {
               knownSources.contains(source)
         else { return nil }
         let layout = obj["layout"] as? String
-            ?? "inline"
-        guard knownLayouts.contains(layout)
+            ?? (source == "weather"
+                ? "inline" : "list")
+        guard knownLayouts.contains(layout),
+              let allowed = fieldsBySource[source]
         else { return nil }
-        var fields = ["city", "temp", "condition",
-        "high", "low", "hourly"]
+        var fields = source == "weather"
+            ? ["city", "temp", "condition",
+               "high", "low", "hourly"]
+            : source == "todo"
+                ? ["checked", "title",
+                   "detail", "count"]
+                : ["title", "excerpt",
+                   "detail", "count"]
         if let rawFields = obj["fields"] {
             guard let list = rawFields as? [Any]
             else { return nil }
             fields = []
             for item in list {
                 guard let f = item as? String,
-                      knownFields.contains(f),
+                      allowed.contains(f),
                       !fields.contains(f)
                 else { return nil }
                 fields.append(f)
@@ -630,11 +654,15 @@ enum BridgePluginPreviewSchema {
                 statusKeys[kind] = key
             }
         }
-        var emptyKey = "bridge.weather_preview_empty"
+        var emptyKey = source == "weather"
+            ? "bridge.weather_preview_empty"
+            : "bridge.widget_\(source)_empty"
+        var emptyExplicit = false
         if let rawEmpty = obj["empty"] {
             guard let key = langKey(rawEmpty)
             else { return nil }
             emptyKey = key
+            emptyExplicit = true
         }
         var retry = true
         if let rawRetry = obj["retry"] {
@@ -647,7 +675,9 @@ enum BridgePluginPreviewSchema {
         return BridgePluginPreviewDecl(
             source: source, layout: layout,
             fields: fields, statusKeys: statusKeys,
-            emptyKey: emptyKey, retry: retry)
+            emptyKey: emptyKey,
+            emptyExplicit: emptyExplicit,
+            retry: retry)
     }
 }
 
@@ -830,6 +860,13 @@ struct PluginPreviewCard: View {
         }
     }
     var body: some View {
+        if decl.source != "weather" {
+            notePreviewBody
+        } else {
+            weatherBody
+        }
+    }
+    private var weatherBody: some View {
         let shown = weather.now
             ?? weather.lastKnown?.now
         let ts = weather.now != nil

@@ -34,6 +34,7 @@ import { payload as signPayload,
   validateExportTheme as signValidateExportTheme,
   validateIconPack as signValidateIconPack,
   validateBlockLayout as signValidateBlockLayout,
+  validatePreview as signValidatePreview,
   validateConfigLayout as signValidateLayout,
   layoutCanonical as signLayoutCanonical,
   validatePhase3 as signValidatePhase3,
@@ -6277,6 +6278,140 @@ check("Web 宿主可直载且导出一期面",
       && r.ai && Array.isArray(r.ai.declaredModes)
       && r.grants
       && typeof r.grants.net === "boolean"));
+}
+
+
+// ── preview 非天气源向量（2027-01-02 线3）──
+// 作者工具严校验源/字段/版式矩阵，Web 宿
+// 主 previewDecl/previewRows 实跑：锁定篇
+// 不入源、指南练习待办不入 todo、坏声明
+// 降级 null 不拒包。负对照：跨源字段/错
+// 配版式/status 携非天气必拒。
+{
+  const okDecls = [
+    { version: 1, source: "recent",
+      layout: "list",
+      fields: ["title", "excerpt", "detail",
+        "count"] },
+    { version: 1, source: "pinned",
+      layout: "hero", fields: ["title",
+        "excerpt", "count"] },
+    { version: 1, source: "todo",
+      layout: "compact",
+      fields: ["checked", "title", "count"] },
+    { version: 1, source: "weather",
+      layout: "widgetMedium",
+      fields: ["temp", "city"] },
+    { version: 1, source: "recent" },
+  ];
+  check("preview 作者工具非天气源声明过",
+    okDecls.every((d) => {
+      try {
+        return signValidatePreview(
+          { preview: d }) === d;
+      } catch (_) { return false; }
+    }));
+  const badDecls = [
+    ["跨源字段", { version: 1, source: "recent",
+      fields: ["temp"] }],
+    ["checked非todo", { version: 1,
+      source: "pinned", fields: ["checked"] }],
+    ["天气list版式", { version: 1,
+      source: "weather", layout: "list" }],
+    ["非天气widgetMedium", { version: 1,
+      source: "todo", layout: "widgetMedium" }],
+    ["非天气status", { version: 1,
+      source: "recent",
+      status: { updated: "bridge.x" } }],
+    ["非天气retry", { version: 1,
+      source: "recent", retry: true }],
+    ["未知源", { version: 1, source: "rss" }],
+    ["字段重复", { version: 1, source: "todo",
+      fields: ["title", "title"] }],
+  ];
+  for (const [name, bad] of badDecls) {
+    let msg = "";
+    try {
+      signValidatePreview({ preview: bad });
+    } catch (e) { msg = e.message; }
+    check(`preview 作者工具严校验 ${name} 拒`,
+      msg === "plugin preview declaration invalid");
+  }
+  (0, eval)(read(
+    "rust/apps/web/plugin-host/config.js"));
+  const PC = globalThis.MomentPluginConfig;
+  const memos = [
+    { id: "a", title: "甲篇", pinned: true,
+      pinnedAt: "2027-01-02T00:00:00Z",
+      updatedAt: "2027-01-01T00:00:00Z",
+      doc: [{ type: "paragraph",
+        children: [{ text: "甲篇正文摘要" }] },
+        { type: "todo", attrs: { checked: false },
+          children: [{ text: "买牛奶" }] },
+        { type: "todo", attrs: { checked: true },
+          children: [{ text: "已完成项" }] }] },
+    { id: "b", title: "锁定篇", pinned: true,
+      locked: true,
+      updatedAt: "2027-01-03T00:00:00Z",
+      doc: [{ type: "todo",
+        attrs: { checked: false },
+        children: [{ text: "锁定待办" }] }] },
+    { id: "guide", title: "指南",
+      updatedAt: "2027-01-04T00:00:00Z",
+      doc: [{ type: "todo",
+        attrs: { checked: false },
+        children: [{ text: "练习待办" }] }] },
+    { id: "c", title: "乙篇",
+      updatedAt: "2027-01-05T00:00:00Z",
+      doc: [{ type: "paragraph",
+        children: [{ text: "- [ ] 写周报" }] }] },
+  ];
+  const recent = PC.previewRows("recent", memos);
+  const pinned = PC.previewRows("pinned", memos);
+  const todo = PC.previewRows("todo", memos);
+  check("preview Web recent锁定不入源/序认更新",
+    recent.count === 3
+    && recent.rows[0].title === "乙篇"
+    && !JSON.stringify(recent).includes("锁定"));
+  check("preview Web pinned只认置顶未锁",
+    pinned.count === 1
+    && pinned.rows[0].title === "甲篇"
+    && pinned.rows[0].excerpt.includes("正文"));
+  check("preview Web todo未勾三形态/指南锁定排除",
+    todo.count === 2
+    && todo.rows.map((r) => r.title).join(",")
+      === "买牛奶,写周报"
+    && todo.rows.every((r) => !r.checked));
+  check("preview Web 坏声明降级null/缺省版式字段",
+    PC.previewDecl({ version: 1, source: "rss" })
+      === null
+    && PC.previewDecl({ version: 1,
+        source: "recent",
+        fields: ["temp"] }) === null
+    && PC.previewDecl({ version: 1,
+        source: "todo" }).layout === "list"
+    && PC.previewDecl({ version: 1,
+        source: "todo" }).fields
+        .includes("checked"));
+  const pinnedSrc = read(
+    "bridge/plugins/examples/pinned-review.mplugin");
+  const pinnedMan = JSON.parse(pinnedSrc.slice(
+    pinnedSrc.indexOf("{"),
+    pinnedSrc.indexOf("\n*/")));
+  const pinnedEntry = index.plugins.find(
+    (x) => x.id === pinnedMan.id);
+  check("preview 官方置顶件index镜像+minHost1.4",
+    !!pinnedEntry
+    && pinnedMan.preview.source === "pinned"
+    && pinnedMan.apiVersion === "1.4"
+    && pinnedEntry.minHost === "1.4"
+    && !entryMismatches(pinnedEntry, pinnedMan)
+        .includes("preview"));
+  const pinnedForged = structuredClone(pinnedEntry);
+  pinnedForged.preview.layout = "compact";
+  check("preview index镜像漂移点名（负对照）",
+    entryMismatches(pinnedForged, pinnedMan)
+      .includes("preview"));
 }
 
 console.log(failures === 0

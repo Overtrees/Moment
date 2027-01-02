@@ -1035,6 +1035,31 @@ function validateLiveOps(manifest) {
 // 插件声明数据源句柄/字段序/版式令牌/状态
 // 文案键，宿主通用解释器渲染；prev 段规范
 // JSON 全量哈希绑定，段序 live 后 att 前。
+// 数据源扩 recent/pinned/todo（宿主快照只
+// 读、锁定篇不入源、权限不新增）：字段认
+// title/excerpt/detail/count，checked 只认
+// todo 勾选态；版式 list/hero/compact 与
+// widget 声明同名同义，weather 认既有
+// inline/stacked/widgetMedium。status/retry
+// 只认 weather（取数状态面），非天气携之拒。
+const PREVIEW_SOURCES = {
+  weather: {
+    fields: ["city", "temp", "condition",
+      "high", "low", "hourly"],
+    layouts: ["inline", "stacked", "widgetMedium"] },
+  recent: {
+    fields: ["title", "excerpt", "detail", "count"],
+    layouts: ["inline", "stacked", "list",
+      "hero", "compact"] },
+  pinned: {
+    fields: ["title", "excerpt", "detail", "count"],
+    layouts: ["inline", "stacked", "list",
+      "hero", "compact"] },
+  todo: {
+    fields: ["title", "detail",
+      "count", "checked"],
+    layouts: ["inline", "stacked", "list",
+      "hero", "compact"] } };
 function validatePreview(manifest) {
   const bad = () => { throw new Error(
     "plugin preview declaration invalid"); };
@@ -1045,10 +1070,11 @@ function validatePreview(manifest) {
         ["version", "source", "layout",
           "fields", "status", "empty", "retry"])
       || raw.version !== 1
-      || raw.source !== "weather") bad();
+      || !Object.hasOwn(PREVIEW_SOURCES,
+          raw.source)) bad();
+  const spec = PREVIEW_SOURCES[raw.source];
   if (raw.layout !== undefined
-      && !["inline", "stacked", "widgetMedium"]
-        .includes(raw.layout))
+      && !spec.layouts.includes(raw.layout))
     bad();
   if (raw.fields !== undefined) {
     if (!Array.isArray(raw.fields)
@@ -1056,10 +1082,11 @@ function validatePreview(manifest) {
         || new Set(raw.fields).size
           !== raw.fields.length
         || raw.fields.some((f) =>
-          !["city", "temp", "condition",
-              "high", "low", "hourly"]
-            .includes(f))) bad();
+          !spec.fields.includes(f))) bad();
   }
+  if (raw.source !== "weather"
+      && (raw.status !== undefined
+        || raw.retry === true)) bad();
   const langKey = (v) => typeof v === "string"
     && v.length <= 80
     && /^bridge\.[A-Za-z0-9_.]+$/.test(v);
@@ -1238,6 +1265,7 @@ export { parse, payload,
   validateExportTheme,
   validateIconPack, ICON_PACK_SLOTS,
   validateBlockLayout,
+  validatePreview, PREVIEW_SOURCES,
   layoutCanonical, validateNet,
   validatePhase3, phase3Canonical };
 const isMain = process.argv[1]
@@ -1343,6 +1371,7 @@ if (!isMain) {
     validateExportTheme(manifest);
     validateIconPack(manifest);
     validateBlockLayout(manifest);
+    validatePreview(manifest);
     p3 = validatePhase3(manifest);
   } catch (e) {
     console.error("declarations INVALID: "
