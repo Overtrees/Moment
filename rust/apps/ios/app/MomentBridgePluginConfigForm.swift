@@ -57,9 +57,8 @@ struct BridgePluginConfigForm: View {
             // 卡同源 WeatherService 数据，保存
             // 后自动刷新（store 保存通知单点
             // 已失效重拉），不依赖手动运行。
-            if manifest.id == BridgePluginConfigStore
-                    .weatherPluginId {
-                WeatherPreviewCard()
+            if let preview = manifest.preview {
+                PluginPreviewCard(decl: preview)
             }
             Text(Lang.t("bridge.plugin_config")).font(FontFactory.font(
                     size: f16, weight: .bold)).foregroundStyle(T.textMain)
@@ -127,8 +126,7 @@ struct BridgePluginConfigForm: View {
             .opacity(isDirty ? 1 : 0.45)
             .accessibilityValue(isDirty ? "" : Lang.t(
                 "bridge.plugin_config_saved"))
-            if manifest.id == BridgePluginConfigStore
-                    .weatherPluginId {
+            if manifest.preview != nil {
                 Text(Lang.t("bridge.plugin_config_save_hint_weather"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
@@ -918,7 +916,7 @@ struct BridgePluginConfigForm: View {
             // 自动更新），常驻插件认 onSaved
             // 自动运行，均不依赖手动运行钮。
             // 状态行报保存时刻，提示定时消失。
-            let time = WeatherPreviewCard.timeText(
+            let time = PluginPreviewCard.timeText(
                 Date().timeIntervalSince1970)
             showNotice(Lang.t("bridge.plugin_config_saved_at")
                 .replacingOccurrences(

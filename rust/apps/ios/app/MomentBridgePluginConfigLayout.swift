@@ -538,3 +538,290 @@ enum BridgePluginConfigLayoutSchema {
         return out
     }
 }
+
+// ── 插件预览声明（preview v1，2027-01-02
+// 用户裁定改插件声明）：manifest 声明数据
+// 源句柄/字段序/版式令牌/状态文案键，宿主
+// 通用解释器渲染，删天气 id 特判。无声明
+// 不显预览；声明坏宽容降级不显、永不拒包；
+// prev 段绑定原始规范 JSON 全量。数据认宿
+// 主快照句柄只读，插件不带样式裸值。
+import SwiftUI
+
+struct BridgePluginPreviewDecl {
+    let source: String
+    let layout: String
+    let fields: [String]
+    let statusKeys: [String: String]
+    let emptyKey: String
+    let retry: Bool
+}
+
+enum BridgePluginPreviewSchema {
+    static let knownSources: Set<String> = ["weather"]
+    static let knownFields: Set<String> = [
+        "city", "temp", "condition"]
+    static let knownLayouts: Set<String> = [
+        "inline", "stacked"]
+    static let knownStatus: Set<String> = [
+        "system", "qweather", "caiyun", "updated",
+        "stale", "last", "customKey", "retry"]
+    static func previewHash(raw: Any?) -> String? {
+        guard let raw, !(raw is NSNull),
+              let canonical =
+                BridgePluginConfigLayoutSchema
+                    .canonicalJSON(raw)
+        else { return nil }
+        return BridgeHash.sha256Hex(
+            Data(canonical.utf8))
+    }
+    private static func langKey(_ raw: Any?)
+        -> String? {
+        guard let s = raw as? String,
+              s.hasPrefix("bridge."),
+              s.count <= 80,
+              s.allSatisfy({ $0.isLetter
+                  || $0.isNumber || $0 == "."
+                  || $0 == "_" })
+        else { return nil }
+        return s
+    }
+    static func parse(_ raw: Any?)
+        -> BridgePluginPreviewDecl? {
+        guard let obj = raw as? [String: Any],
+              Set(obj.keys).isSubset(of: [
+                "version", "source", "layout",
+                "fields", "status", "empty",
+                "retry"]),
+              (obj["version"] as? NSNumber)?
+                .intValue == 1,
+              let source = obj["source"] as? String,
+              knownSources.contains(source)
+        else { return nil }
+        let layout = obj["layout"] as? String
+            ?? "inline"
+        guard knownLayouts.contains(layout)
+        else { return nil }
+        var fields = ["city", "temp", "condition"]
+        if let rawFields = obj["fields"] {
+            guard let list = rawFields as? [Any]
+            else { return nil }
+            fields = []
+            for item in list {
+                guard let f = item as? String,
+                      knownFields.contains(f),
+                      !fields.contains(f)
+                else { return nil }
+                fields.append(f)
+            }
+            guard !fields.isEmpty else { return nil }
+        }
+        var statusKeys: [String: String] = [:]
+        if let rawStatus = obj["status"] {
+            guard let table =
+                    rawStatus as? [String: Any]
+            else { return nil }
+            for (kind, value) in table {
+                guard knownStatus.contains(kind),
+                      let key = langKey(value)
+                else { return nil }
+                statusKeys[kind] = key
+            }
+        }
+        var emptyKey = "bridge.weather_preview_empty"
+        if let rawEmpty = obj["empty"] {
+            guard let key = langKey(rawEmpty)
+            else { return nil }
+            emptyKey = key
+        }
+        var retry = true
+        if let rawRetry = obj["retry"] {
+            guard let value =
+                    BridgePluginConfigSchema
+                        .jsonBool(rawRetry)
+            else { return nil }
+            retry = value
+        }
+        return BridgePluginPreviewDecl(
+            source: source, layout: layout,
+            fields: fields, statusKeys: statusKeys,
+            emptyKey: emptyKey, retry: retry)
+    }
+}
+
+/// 通用预览解释器：认声明字段序/版式/状态
+/// 文案键渲染宿主快照（weather 源认
+/// WeatherService.now/lastKnown 只读），
+/// 状态三态派生纯函数断言认真值表。
+struct PluginPreviewCard: View {
+    let decl: BridgePluginPreviewDecl
+    @EnvironmentObject private var langStore: LangStore
+    @ObservedObject private var weather =
+        WeatherService.shared
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1) }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout) }
+    private var f28: CGFloat {
+        FontFactory.scaledSize(28, style: .title1) }
+    static func statusKind(provider: String,
+                           hasNow: Bool,
+                           failed: Bool) -> String {
+        guard hasNow, !failed else { return "stale" }
+        switch provider {
+        case "weatherkit": return "system"
+        case "qweather", "caiyun": return provider
+        default: return "updated"
+        }
+    }
+    static func timeText(_ ts: Double) -> String {
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.dateFormat = "HH:mm"
+        return fmt.string(
+            from: Date(timeIntervalSince1970: ts))
+    }
+    private func key(_ kind: String,
+                     _ fallback: String) -> String {
+        decl.statusKeys[kind] ?? fallback
+    }
+    @ViewBuilder
+    private func fieldView(_ field: String,
+                           now: WeatherService.Now)
+        -> some View {
+        switch field {
+        case "city":
+            if !now.city.isEmpty {
+                Text(now.city)
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+            }
+        case "temp":
+            Text(verbatim: "\(now.temp)°")
+                .font(FontFactory.font(
+                    size: f28, weight: .bold))
+                .foregroundStyle(T.textMain)
+        default:
+            if !now.displayText.isEmpty {
+                Text(now.displayText)
+                    .font(FontFactory.font(
+                        size: f16, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+            }
+        }
+    }
+    var body: some View {
+        let shown = weather.now
+            ?? weather.lastKnown?.now
+        let ts = weather.now != nil
+            ? weather.nowTs : weather.lastKnown?.ts
+        let provider = weather.now != nil
+            ? weather.activeProvider
+            : (weather.lastKnown?.provider ?? "")
+        let kind = Self.statusKind(
+            provider: provider,
+            hasNow: weather.now != nil,
+            failed: weather.lastFailReason != nil)
+        VStack(alignment: .leading, spacing: 8) {
+            if let now = shown {
+                if decl.layout == "stacked" {
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        ForEach(decl.fields,
+                                id: \.self) {
+                            fieldView($0, now: now)
+                        }
+                    }
+                } else {
+                    HStack(
+                        alignment: .firstTextBaseline,
+                        spacing: 10) {
+                        ForEach(decl.fields,
+                                id: \.self) {
+                            fieldView($0, now: now)
+                        }
+                    }
+                }
+            } else {
+                Text(Lang.t(decl.emptyKey))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textSecondary)
+            }
+            HStack(spacing: 8) {
+                Text(statusText(kind: kind, ts: ts,
+                                provider: provider))
+                    .font(FontFactory.font(
+                        size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                if kind == "stale", decl.retry {
+                    Button(Lang.t(key("retry",
+                        "bridge.weather_preview_retry"))) {
+                        weather.retryNow()
+                    }
+                    .font(FontFactory.font(
+                        size: f12, weight: .bold))
+                    .foregroundStyle(T.accentFg)
+                    .frame(minHeight: 44)
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity,
+               alignment: .leading)
+        .background(T.cardBg, in: RoundedRectangle(
+            cornerRadius: Radius.panel,
+            style: .continuous))
+        .overlay(RoundedRectangle(
+            cornerRadius: Radius.panel,
+            style: .continuous)
+            .strokeBorder(T.glassBorder,
+                          lineWidth: 0.5))
+        .accessibilityElement(children: .combine)
+    }
+    private func statusText(kind: String, ts: Double?,
+                            provider: String) -> String {
+        let time = ts.map(Self.timeText) ?? ""
+        func updated(_ head: String) -> String {
+            var s = head
+            if !time.isEmpty {
+                s += " · " + Lang.t(key("updated",
+                    "bridge.weather_preview_updated"))
+                    .replacingOccurrences(
+                        of: "{time}", with: time)
+            }
+            if (provider == "qweather"
+                    || provider == "caiyun"),
+               weather.usesCustomKey(provider) {
+                s += " · " + Lang.t(key("customKey",
+                    "bridge.weather_preview_custom_key"))
+            }
+            return s
+        }
+        switch kind {
+        case "system":
+            return updated(Lang.t(key("system",
+                "bridge.weather_preview_system")))
+        case "qweather":
+            return updated(Lang.t(key("qweather",
+                "bridge.weather_preview_qweather")))
+        case "caiyun":
+            return updated(Lang.t(key("caiyun",
+                "bridge.weather_preview_caiyun")))
+        case "updated":
+            return updated("").trimmingCharacters(
+                in: CharacterSet(charactersIn: " ·"))
+        default:
+            var s = Lang.t(key("stale",
+                "bridge.weather_preview_stale"))
+            if !time.isEmpty {
+                s += " · " + Lang.t(key("last",
+                    "bridge.weather_preview_last"))
+                    .replacingOccurrences(
+                        of: "{time}", with: time)
+            }
+            return s
+        }
+    }
+}

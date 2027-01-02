@@ -32,7 +32,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 // net 声明校验/规范段认契约单源（NET.md
 // §2），作者工具不另抄判定防三端漂移；
-// 签名段序 ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/att/p3/icon/net2。
+// 签名段序 ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/prev/att/p3/icon/net2。
 import { validateNetDeclaration,
   canonicalNetSegment }
   from "../contract/net-contract.mjs";
@@ -70,7 +70,7 @@ function parse(source) {
 // 规范形；三端同式同回码。schema 哈希 =
 // sha256(规范形 UTF-8) 小写 hex，载荷 cfg 段
 // 在 share 后、att/p3/icon/net2 前（段序
-// ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/att/p3/icon/net2）；
+// ui/net/share/cfg/cfgL/cardL/themeL/noteL/expT/iconP/blockL/live/prev/att/p3/icon/net2）；
 // 缺省载荷逐字节不变。
 // 可选 min/max/placeholder（2026-12-28 天气
 // 根治，与 iOS/Web 同形）：min/max 仅
@@ -1030,6 +1030,52 @@ function validateLiveOps(manifest) {
       !== (raw.tint === undefined)) bad();
   return raw;
 }
+
+// ── preview 预览声明（2027-01-02）──
+// 插件声明数据源句柄/字段序/版式令牌/状态
+// 文案键，宿主通用解释器渲染；prev 段规范
+// JSON 全量哈希绑定，段序 live 后 att 前。
+function validatePreview(manifest) {
+  const bad = () => { throw new Error(
+    "plugin preview declaration invalid"); };
+  const raw = (manifest || {}).preview;
+  if (raw === undefined || raw === null) return null;
+  if (!layoutObject(raw)
+      || !layoutKeysOnly(raw,
+        ["version", "source", "layout",
+          "fields", "status", "empty", "retry"])
+      || raw.version !== 1
+      || raw.source !== "weather") bad();
+  if (raw.layout !== undefined
+      && !["inline", "stacked"].includes(raw.layout))
+    bad();
+  if (raw.fields !== undefined) {
+    if (!Array.isArray(raw.fields)
+        || !raw.fields.length
+        || new Set(raw.fields).size
+          !== raw.fields.length
+        || raw.fields.some((f) =>
+          !["city", "temp", "condition"]
+            .includes(f))) bad();
+  }
+  const langKey = (v) => typeof v === "string"
+    && v.length <= 80
+    && /^bridge\.[A-Za-z0-9_.]+$/.test(v);
+  if (raw.status !== undefined) {
+    if (!layoutObject(raw.status)) bad();
+    for (const [k, v] of Object.entries(raw.status)) {
+      if (!["system", "qweather", "caiyun",
+            "updated", "stale", "last",
+            "customKey", "retry"].includes(k)
+          || !langKey(v)) bad();
+    }
+  }
+  if (raw.empty !== undefined && !langKey(raw.empty))
+    bad();
+  if (raw.retry !== undefined
+      && typeof raw.retry !== "boolean") bad();
+  return raw;
+}
 // payload = 全载荷（含 cfgL，signature 认
 // 此，唯一签名路）。layout 严格校验，坏声明
 // 不产签名。
@@ -1044,6 +1090,7 @@ function payload(manifest, body) {
   const iconPack = validateIconPack(manifest);
   const blockLayout = validateBlockLayout(manifest);
   const liveOps = validateLiveOps(manifest);
+  const preview = validatePreview(manifest);
   const netEntries = validateNet(manifest);
   const phase3Rows = phase3Canonical(
     validatePhase3(manifest));
@@ -1109,6 +1156,11 @@ function payload(manifest, body) {
     + (liveOps
       ? "\nlive:" + createHash("sha256")
           .update(layoutCanonical(liveOps), "utf8")
+          .digest("hex")
+      : "")
+    + (preview
+      ? "\nprev:" + createHash("sha256")
+          .update(layoutCanonical(preview), "utf8")
           .digest("hex")
       : "")
     + (manifest.attachments === true

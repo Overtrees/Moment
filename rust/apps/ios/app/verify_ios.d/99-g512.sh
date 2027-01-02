@@ -15,7 +15,7 @@ def code(p):
         ln for ln in open(p).read().split("\n")
         if not ln.lstrip().startswith("//"))
 form = code("MomentBridgePluginConfigForm.swift")
-cfg = code("MomentBridgePluginConfig.swift")
+cfg = code("MomentBridgePluginConfig.swift") + code("MomentBridgePluginConfigLayout.swift")
 weather = code("MomentWeather.swift") + code("MomentWeatherKeys.swift")  # SZ216拆分合读
 loc = code("MomentWeatherLocation.swift")
 
@@ -27,14 +27,14 @@ def preview_ok(c, f, w):
         'case "qweather", "caiyun": return provider',
         'guard hasNow, !failed else { return "stale" }',
         'default: return "updated"']) \
-        and "weather.now ?? weather.lastKnown?.now" in c \
+        and "weather.lastKnown?.now" in c \
         and "weather.retryNow()" in c \
         and "bridge.weather_preview_system" in c \
         and "bridge.weather_preview_qweather" in c \
         and "bridge.weather_preview_stale" in c and "bridge.weather_preview_last" in c \
         and "bridge.weather_preview_custom_key" in c \
-        and "401" not in c[c.find("struct WeatherPreviewCard"):] \
-        and "WeatherPreviewCard()" in f \
+        and "401" not in c[c.find("struct PluginPreviewCard"):] \
+        and "PluginPreviewCard(decl: preview)" in f and "manifest.preview" in f and "weatherPluginId" not in f.split("PluginPreviewCard")[0].rsplit("VStack",1)[-1] \
         and "var lastKnown" in w \
         and "func retryNow()" in w \
         and "func usesCustomKey" in w
@@ -95,6 +95,9 @@ mutants = [
   save_ok(form.replace(".disabled(!isDirty)", "", 1)),
   locate_ok(form, loc.replace(
       "case timeout", "case failed2", 1), cfg),
+  preview_ok(cfg, form.replace(
+      "PluginPreviewCard(decl: preview)",
+      "WeatherPreviewCard()", 1), weather),
   secret_ok(form.replace(
       "settings.weather_custom_rejected_builtin", "x", 1)),
 ]

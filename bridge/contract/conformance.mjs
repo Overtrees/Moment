@@ -331,6 +331,11 @@ function entryMismatches(entry, manifest) {
     : signLayoutCanonical(x.liveOps);
   if (liveOf(entry) !== liveOf(manifest))
     out.push("liveOps");
+  const prevOf = (x) => x.preview
+    === undefined ? null
+    : signLayoutCanonical(x.preview);
+  if (prevOf(entry) !== prevOf(manifest))
+    out.push("preview");
   // 三期声明对账认规范形（条目侧不承载
   // config，只查槽名形态）。
   const rowsOf = (x, prefix, isEntry) => {
@@ -542,6 +547,11 @@ function contractPayload(manifest, body) {
     + (manifest.liveOps
       ? "\nlive:" + createHash("sha256")
           .update(layoutCanonicalOwn(manifest.liveOps),
+            "utf8").digest("hex")
+      : "")
+    + (manifest.preview
+      ? "\nprev:" + createHash("sha256")
+          .update(layoutCanonicalOwn(manifest.preview),
             "utf8").digest("hex")
       : "")
     + (manifest.attachments === true
@@ -3685,9 +3695,9 @@ check("Web 宿主可直载且导出一期面",
     weatherLayoutEntry);
   weatherLayoutForged.configLayout.sections[0].title
     = "别处";
-  check("configLayout 天气1.2.2三组五语对账",
-    weatherLayoutMan.version === "1.2.2"
-    && weatherLayoutEntry.version === "1.2.2"
+  check("configLayout 天气1.3.0三组五语对账",
+    weatherLayoutMan.version === "1.3.0"
+    && weatherLayoutEntry.version === "1.3.0"
     && signLayoutCanonical(
         signValidateLayout(weatherLayoutMan))
       === signLayoutCanonical(
@@ -3839,7 +3849,7 @@ check("Web 宿主可直载且导出一期面",
   const webPayloadAt = webSrc
     .indexOf("function signaturePayload");
   const webPayloadSeg = webSrc.slice(webPayloadAt,
-    webPayloadAt + 3000);
+    webPayloadAt + 3600);
   const webNetAt = webPayloadSeg.indexOf('"\\nnet:"');
   const webIconAt = webPayloadSeg.indexOf('"\\nicon=');
   check("Web cfg 段静态对账（net 后 icon 前）",
@@ -5288,7 +5298,7 @@ check("Web 宿主可直载且导出一期面",
   const webPayloadAt = webSrc
     .indexOf("function signaturePayload");
   const webPayloadSeg = webSrc.slice(webPayloadAt,
-    webPayloadAt + 3000);
+    webPayloadAt + 3600);
   const webCfgAt = webPayloadSeg.indexOf('"\\ncfg:"');
   const webP3At = webPayloadSeg.indexOf('"\\np3:"');
   const webIconAt = webPayloadSeg.indexOf('"\\nicon=');
