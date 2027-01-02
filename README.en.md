@@ -109,9 +109,9 @@ Settings is the same on both platforms, laid out in two columns on wide screens.
 
 ## Quick start
 
-- **Install iOS**: download the latest IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) and install after signing it yourself (iOS 17 or later).
-- **Open Web**: [canopies-moment.pages.dev](https://canopies-moment.pages.dev) in the browser, addable to the home screen; the two platforms' data are independent, move between them with ZIP backups.
-- **Get going**: [User guide](./docs/user/guide.en.md), [Data safety](./docs/user/data-safety.en.md), [Troubleshooting](./docs/user/troubleshooting.en.md).
+- **Sideload iOS**: download the latest IPA from [GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) and sign it with your own certificate before installing (iOS 17+).
+- **Web deployment**: [canopies-moment.pages.dev](https://canopies-moment.pages.dev) runs in the browser and can be added to the home screen; data is independent per platform with no cloud sync, so migrate between them via ZIP backups.
+- **Docs**: [User guide](./docs/user/guide.en.md) (writing, finding, exporting), [Data safety](./docs/user/data-safety.en.md) (backup and migration), [Troubleshooting](./docs/user/troubleshooting.en.md).
 
 ## For developers
 

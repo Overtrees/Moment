@@ -109,9 +109,9 @@
 
 ## 快速开始
 
-- **装 iOS**：[GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) 下载最新版 IPA，自行签名后安装（iOS 17 及以上）。
-- **开 Web**：[canopies-moment.pages.dev](https://canopies-moment.pages.dev) 浏览器打开即写，可添加到主屏幕；两端数据彼此独立，跨端搬运走 ZIP 备份。
-- **上手**：[使用说明](./docs/user/guide.md)（怎么记、怎么找、怎么导出）、[数据安全](./docs/user/data-safety.md)（备份与迁移）、[故障自救](./docs/user/troubleshooting.md)。
+- **iOS 侧载**：[GitHub Releases](https://github.com/Overtrees/Moment/releases/tag/v2.2.0) 下载最新 IPA，用自己的证书签名后安装（iOS 17+）。
+- **Web 部署**：[canopies-moment.pages.dev](https://canopies-moment.pages.dev) 浏览器打开即写，可添加到主屏幕；两端数据独立、无云同步，跨端迁移走 ZIP 备份。
+- **文档**：[使用说明](./docs/user/guide.md)（记录、查找、导出）、[数据安全](./docs/user/data-safety.md)（备份与迁移）、[故障自救](./docs/user/troubleshooting.md)。
 
 ## 开发者入口
 
