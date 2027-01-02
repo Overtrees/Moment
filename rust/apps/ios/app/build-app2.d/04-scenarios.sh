@@ -338,7 +338,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentInputLatency.swift" \
-  -primary-file "$HERE/MomentLiveOpsLabels.swift"  \
+  -primary-file "$HERE/MomentLiveOpsLabels.swift" "$HERE/MomentLiveOps.swift"  \
   "$HERE/MomentContinuedProcessing.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentTreeWait.swift" \

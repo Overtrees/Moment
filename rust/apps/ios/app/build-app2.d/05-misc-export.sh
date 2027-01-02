@@ -1648,7 +1648,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
   "$HERE/MomentInputLatency.swift" \
-  -primary-file "$HERE/MomentWeatherKeys.swift"  "$HERE/MomentWeatherLocation.swift" \
+  -primary-file "$HERE/MomentWeatherKeys.swift" "$HERE/MomentWeather.swift"  "$HERE/MomentWeatherLocation.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \

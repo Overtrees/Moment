@@ -600,7 +600,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" "$HERE/MomentEditorUI.swift" "$HERE/MomentEditorScrollRestore.swift" \
   "$HERE/MomentEditorModel.swift" "$HERE/MomentEditorModelTrace.swift" \
   "$HERE/MomentInputLatency.swift" \
-  -primary-file "$HERE/MomentEditorTextViewTap.swift"  "$HERE/MomentEditorText.swift" "$HERE/MomentEditorHashtag.swift" \
+  -primary-file "$HERE/MomentEditorTextViewTap.swift" "$HERE/MomentEditorTextView.swift"  "$HERE/MomentEditorText.swift" "$HERE/MomentEditorHashtag.swift" \
   "$HERE/MomentIcons.swift" "$HERE/MomentPermIcons.swift" \
   "$HERE/MomentIconPack.swift" \
   "$HERE/MomentImageViews.swift" \
