@@ -688,7 +688,7 @@ D7_PHRASES = [
     ("复刻消费方校验", "R39", "DEVELOPMENT"),
     ("等待有界", "R49", "DEVELOPMENT"),
     ("MERGE GATE PASS", "R50", "DEVELOPMENT"),
-    ("采样双条件", "R53", "DEVELOPMENT"),
+    ("采样双条件", "R59", "DEVELOPMENT"),
     ("序位事实", "R54", "DEVELOPMENT"),
     ("判别景", "R55", "DEVELOPMENT"),
     ("确含本版所称", "R56", "DEVELOPMENT"),

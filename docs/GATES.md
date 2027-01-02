@@ -117,7 +117,7 @@ verify_ios [6]。
   通过只算参考。
 - 单例纪律正文见 `DEVELOPMENT.md` 一.28（R38）。
 
-### 4.6 CI 假红登记册
+### 4.6 判定门与 CI 假红登记册
 
 每假红景登记机制类、根治状态、归属线与期限。注册表
 `scripts/sim_scenes.tsv` 的 quarantine 列与本册同步：

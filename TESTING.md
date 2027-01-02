@@ -1,6 +1,6 @@
 # Moment Rust Web 回归测试矩阵
 
-适用面【分治 · Web】（Web 专属）：Web 回归矩阵与场景口径；唯一例外为三节「桥景清单与调用法」（原生测试面调用法，分层口径真源在 `DEVELOPMENT.md` 三章、iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四章）。
+适用面【分治 · Web】（Web 专属）：Web 回归矩阵与场景口径；唯一例外为三节「桥景清单与调用法」（原生测试面调用法，分层口径真源在 `DEVELOPMENT.md` 三章、iOS 测试与出包质量门见 [`docs/GATES.md`](./docs/GATES.md) 四章）。
 
 > 文档索引：[DOCS.md](docs/DOCS.md)
 
@@ -23,7 +23,7 @@
 全套入口：`bash tests/run_all_tests.sh`（本地构建+起服务+全套冒烟+专用探针；
 `bash tests/run_all_tests.sh --live` 对线上地址跑全套冒烟与探针）。
 仅跨层大改（壳、SW、默认存储、编辑器架构）或明确要求时使用。
-iOS 测试与出包质量门见 [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第四章。
+iOS 测试与出包质量门见 [`docs/GATES.md`](./docs/GATES.md) 四章。
 任一 ✗ 或脚本异常 → 总结为 SOME SUITES FAILED 并以非零码退出。
 
 执行机位以 `DEVELOPMENT.md` 三与 `docs/WORKFLOW.md` 2.1/2.2 为准；矩阵中「box」指已退役旧云机，历史登记不回改。

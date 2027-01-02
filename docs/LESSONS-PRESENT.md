@@ -1,5 +1,6 @@
 # Moment 教训沉淀 · 呈现与导出（LESSONS-PRESENT.md）
 
+> 编号口径：本册 35–50 与 LESSONS 35–39 同号异条，引用须带册名（PRESENT 第 N 条），防溯源混淆。
 教训沉淀 6.6（节号不变）；6.1–6.5 见 `docs/LESSONS.md`，6.7 见 `docs/LESSONS-THEMES.md`。
 
 > 文档索引：[DOCS.md](DOCS.md)

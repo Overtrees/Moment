@@ -58,6 +58,7 @@
 - [`docs/CONTINUED-PROCESSING.md`](./CONTINUED-PROCESSING.md)【iOS · 持续处理与实况呈现】
 - [`docs/EDITOR-COVERAGE-CENSUS.md`](./EDITOR-COVERAGE-CENSUS.md)【双端 · 编辑面覆盖普查】
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md)、[`SECURITY.md`](../SECURITY.md)【双端 · 社区健康】
+- `bridge/contract/`（WEB-HOST/PHASE3/NET/ATTACHMENT-HANDLES）【双端 · 宿主 API 契约】、`bridge/plugins/INDEX.md`【分发规范】、`bridge/plugins/OFFICIAL.md`【官方件账】
 - [`docs/DOCS.md`](./DOCS.md)【双端】
 
 ## 二、按主题查阅
@@ -72,7 +73,7 @@
 
 ### 阶段回顾
 
-- [`docs/archive/retrospect.md`](./archive/retrospect.md) — 六期阶段回顾合册（2026-11-21→12-19）：事实脊柱、定案口径与未闭环清单；正文不回改，现行状态以 `CONTEXT.md` 为准。
+- [`docs/archive/retrospect.md`](./archive/retrospect.md) — 阶段回顾精简条目（2026-11-21→12-19）；正文不回改，现行状态以 `CONTEXT.md` 为准。
 
 ### 主题链
 
@@ -81,7 +82,7 @@
 - **MD 双态与菜单**：`v0.9.md` 双态整批与逐项普查；现行口径 `DESIGN.md` 四。
 - **游程呈现**：`v0.9.md`；教训 `docs/LESSONS-PRESENT.md` 六章 35–37。
 - **导出保真**：`v0.9.md`、`v1.3.md`、`v1.4.md`；现行口径 `DESIGN.md` 一、五。
-- **工具栏与键盘**：`release-0.9.md`、`v1.3.md`；机制全账 `docs/CHAINS-DIAG.md` 8.18/8.19，红线 R53/R54。
+- **工具栏与键盘**：`release-0.9.md`、`v1.3.md`；机制全账 `docs/CHAINS-DIAG.md` 8.18/8.19，红线 R59/R54。
 - **重构波次与数据面**：`docs/archive/retrospect.md` 二节；现行口径 `DEVELOPMENT.md` 二、`ARCHITECTURE.md` 三。
 - **行内原子与物化身份**：回顾三节；现行口径 `docs/LESSONS-THEMES.md` 六·物化身份保真。
 - **搜索与大屏形态**：`v1.0.md`、`v1.1.md`；现行口径 `DESIGN.md` 四、五。
@@ -106,11 +107,11 @@ SQLite 接入演进与版本配对见 [`ARCHITECTURE.md`](../ARCHITECTURE.md) �
 
 原版参照见 `v0.9.md`（证据层）；现行口径见 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（13 份）与 docs/archive/（26 份）
+## 三、历史归档：docs/reports/（12 份）与 docs/archive/（26 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `docs/DOC-STANDARD.md` 第七章 7.7）；`scripts/verify_docs.sh` 的 D3 对本节计数与链接形态逐字对账。
 
-- 证据层 reports 13 份（版本合并文档）：逐件名录见 [`docs/reports/INDEX.md`](./reports/INDEX.md)。
+- 证据层 reports 12 份（版本合并文档）：逐件名录见 [`docs/reports/INDEX.md`](./reports/INDEX.md)。
 - 归档层 archive 26 份（主题合并文档）：逐件名录见 [`docs/archive/INDEX.md`](./archive/INDEX.md)。现行口径以根规范为准，本层只作证据回溯。
 
 ## 处置账
