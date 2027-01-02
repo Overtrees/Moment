@@ -1252,7 +1252,7 @@ fi
 if census @f MomentLiveOpsAttributes.swift 'var icon: String = ""' P 'var tint: String = ""' P \
    @f MomentLiveOps.swift 'iconFlip' P 'icon: s.icon, tint: s.tint' P \
    @f MomentBridgePluginHost.swift 'let liveIcon' P 'icon: liveIcon, tint: liveTint' P \
-   @f MomentContinuedProcessing.swift 'icon: liveIcon' P \
+   @f MomentContinuedProcessing.swift 'face=bg' =0 \
    @f "$LIVEWIDGET" 's.icon.isEmpty ? a.opIcon : s.icon' P 'icon: icon,' P; then
   ok "LV62-6 运行插件图标动态帧适配（切换即换、缺省回落 kind）"
 else
@@ -1263,7 +1263,7 @@ fi
 # 工具族 icon/tint 单点派生、BG 先登记自有后起、start/refresh 同传帧；
 # 终态成败账单源，待命收口/清退副题同认不翻成功。负对照：任一缺失即红。
 if census @f MomentLiveOps.swift 'static func toolStyle(' P \
-   'icon: style.icon, tint: style.tint' P 'noted = true' P \
+   'face=bg' P 'noted = true' P \
    @f MomentContinuedProcessing.swift 'bridgeLastSuccess' P \
    'coreOk && bridgeLastSuccess' P \
    'lastSuccess' P; then
@@ -1276,10 +1276,10 @@ fi
 # 退役——bridgeLiveDetail 全仓零、appex 零渲染 opDetail，锁屏右侧
 # 认计数；②失败标题归因——调度 firstFailedLabel 单源、ended 传
 # 工具名、动态标题帧 title 入 ContentState 且锁屏/展开同认；
-# ③④双面分工（2027-01-02 官方/社区验证改判 4f53f105b）：
-# updateTitle 呈现写者认 hasActive 门控（恰 2 处 note/clear），
-# Progress 执行账恒写不门控（progress/note/clear/heartbeat
-# 四面 completedUnitCount 恒写、liveId 门控零残留）；终态
+# ③④单面呈现（2027-01-02 真机双卡改判）：持续/桥任务
+# 单认 BG 系统面，Continued/LiveOps 桥路零自有 start、
+# updateTitle 恒写（hasActive 门控零残留），Progress
+# 执行账恒写（四面 completedUnitCount）；终态
 # success 填满再回执（core 只成功填满+finish/bind 填满），
 # 失败不填满。紧凑态认自有环+计数非空（LV62-3 同锁）。
 # 负对照：Progress 被门控/失败填满/任一回退即红。
@@ -1290,14 +1290,14 @@ if census @+ =0 'bridgeLiveDetail' @f "$LIBALL" @. \
    'title: s.title' P \
    @f MomentBridgeTools.swift 'label: name' P \
    @f MomentContinuedProcessing.swift \
-   'MomentLiveOps.shared.hasActive' =2 \
+   'MomentLiveOps.shared.hasActive' =0 'MomentLiveOps.shared.start' =0 \
    'if success { done = total }' P \
    'prog?.completedUnitCount = Int64(d)' =2 \
    'finished && success' P \
    'prog?.completedUnitCount = Int64(progTotal)' P \
    'task.progress.completedUnitCount' P \
    'liveId == nil' =0 'liveId != nil' =0; then
-  ok "LV62-8 锁屏去哈希+失败标题归因+updateTitle门控/Progress恒写/成功填满"
+  ok "LV62-8 锁屏去哈希+失败标题归因+单面BG/Progress恒写/成功填满"
 else
   bad "LV62-8 锁屏/紧凑四点接线缺失或回退"
 fi

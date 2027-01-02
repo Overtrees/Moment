@@ -567,10 +567,13 @@ final class MomentLiveOps {
         case .start:
             stopBridgeIdleTimer()
             bridgeLiveStep = label
-            // 双面序同插件 begin（c3d8 根治桥路
-            // 径漏适配）：BG 系统面先登记、自有
-            // 实况后起成最新活动，岛面认自有
-            // kind 图标/样式，不认系统面 app 图标。
+            // 单面呈现（2027-01-02 真机双卡根
+            // 治）：桥工作呈现单认 BG 待命会话
+            // 系统面（noteBridgeTask 驱动标题/
+            // 副题/计数），不再另起自有桥
+            // Activity——两张独立活动锁屏双卡、
+            // 岛面仲裁只认一张，写者门控治不了
+            // 双卡本体。调度计数/静默窗不变。
             MomentContinuedProcessing.shared
                 .noteBridgeTask(
                     title: title, detail: label,
@@ -578,44 +581,13 @@ final class MomentLiveOps {
                     total: bridgeScheduler.begun,
                     finished: false)
             noted = true
-            // 按次呈现：进度细节认调度计数
-            // （已完成/已发起），不认待命会话。
-            if let id = start(
-                kind: .bridge, title: title,
-                step: label,
-                total: bridgeScheduler.begun,
-                icon: style.icon, tint: style.tint) {
-                bridgeLiveId = id
-                update(id: id, step: label,
-                       done: bridgeScheduler.completed,
-                       total: bridgeScheduler.begun,
-                       phase: .running,
-                       icon: style.icon,
-                       tint: style.tint, title: title)
-                startBridgeHeartbeat()
-                DiagLog.shared.log(.info,
-                    "BRIDGE live start tool=\(label) "
-                    + "icon=\(style.icon)")
-                DiagLog.shared.flushNow()
-            } else {
-                // request 失败（后台 visibility 等）：
-                // 只摘活动在位账，计数/在飞保留——
-                // 本对工作照常 ended 收口、后台任务
-                // 页快照照常完成清退，下个工作重试
-                // start。旧整机回滚清计数致快照
-                // 0/1 永挂（2026-12-30 真机 300）。
-                bridgeScheduler.activityUnavailable()
-                DiagLog.shared.log(.info,
-                    "BRIDGE live unavailable src=liveops")
-            }
+            DiagLog.shared.log(.info,
+                "BRIDGE live start tool=\(label) "
+                + "icon=\(style.icon) face=bg")
+            DiagLog.shared.flushNow()
         case .refresh:
             bridgeLiveStep = label
-            update(id: bridgeLiveId, step: label,
-                   done: bridgeScheduler.completed,
-                   total: bridgeScheduler.begun,
-                   phase: .running,
-                   icon: style.icon, tint: style.tint,
-                   title: title)
+            _ = style
         case .none, .end:
             break
         }

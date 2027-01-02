@@ -98,8 +98,10 @@ def ab_ok(h, c, a, ap, fmt=fmt):
 def c_ok(h, c, a, w, wk, core, ffi, bind):
     # C 档：三源预报（WeatherKit daily/hourly、
     # 和风 3d/24h、彩云同载荷）+快照高低温/
-    # 逐时存量兼容+天气 A 版式+四型可配置
-    # 真实项+动态字体叠乘钳制。
+    # 逐时存量兼容+天气 A 版式+动态字体叠乘
+    # 钳制。配置面改判（2027-01-02 真机占位
+    # 条）：配置意图元数据未建立形态时恒静态
+    # 配置，AppIntentConfiguration 回潮即红。
     return "dailyForecast" in wk \
         and "hourlyForecast" in wk \
         and "conditionKey" in wk \
@@ -121,14 +123,10 @@ def c_ok(h, c, a, w, wk, core, ffi, bind):
             "func weatherBody")[1].split(
             "hourlyStrip")[0] \
         and "alignment: .trailing" in h \
-        and "AppIntentConfiguration" in h \
-        and "WidgetConfigurationIntent" in h \
-        and "RecentWidgetConfigIntent" in h \
-        and "TodoWidgetConfigIntent" in h \
-        and "WeatherWidgetConfigIntent" in h \
-        and "e.rowCap = cfg.rows.value" in h \
-        and "e.hideChecked = cfg.hideChecked" in h \
-        and "e.showHourly = cfg.showHourly" in h \
+        and "StaticConfiguration" in h \
+        and "AppIntentConfiguration" not in h \
+        and "WidgetConfigurationIntent" not in h \
+        and "struct MomentHomeProvider: TimelineProvider" in h \
         and "dynamicTypeSize" in h \
         and "min(1.35" in h \
         and "textScale(spec) * dyn" in h
@@ -208,8 +206,8 @@ mutants = [
       "String("), attr, app),
   ab_ok(home.replace("Button(intent:",
       "Button(action:"), chan, attr, app),
-  c_ok(home.replace("AppIntentConfiguration",
-      "StaticConfiguration"), chan, attr, wx,
+  c_ok(home.replace("StaticConfiguration",
+      "AppIntentConfiguration"), chan, attr, wx,
       wk, corewx, ffi, bind),
   c_ok(home.replace("min(1.35", "min(9.99"),
       chan, attr, wx, wk, corewx, ffi, bind),

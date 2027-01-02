@@ -8,7 +8,7 @@ iOS 26 `BGContinuedProcessingTask` 接入（2026-12-26 裁定）：MCP 长操作
 - 进度：插件认调用计数/配额，长操作与桥会话认心跳推进（90% 封顶，终态满格）；心跳步进认总量比例（每拍约 0.2%，2026-12-30 真机判读后改），同拍 bump 行内快照并调 `MomentLiveOps.update` 驱动灵动岛/锁屏进度（只写系统 Progress 时实况 done 恒停 0）；无进度更新的任务会被系统过期回收，心跳 2s 驱动。
 - 取消/过期：`expirationHandler` 单点断执行面——插件 session 取消置位，后续 `moment.call`/`moment.ui` 全拒 `plugin_cancelled`；实况 aborted 收口；取消后 finish 不翻成功（纯核心 `ContinuedCore`，锁 [316]）。过期前主动续期：登记后 10min（观测过期 13–17min）正常收口+续登记新会话（Diag `CONTINUED standby-renew`，续登记被拒降级队列、岛面呈完成不呈失败）；过期回 success 不覆盖系统失败呈现，故不靠过期收口冒充正常（2026-12-30 真机判读）。
 - 完成：`setTaskCompleted` + 实况终态 + 后台完成通知（尊重桥通知偏好）同源恰一次。
-- 双面写者门控（2027-01-02 官方文档+社区验证）：BG 系统面与自有 ActivityKit 实况是两张独立活动，公开 API 无抑制/自定义呈现口；自有实况在位时 BG 只门控 `updateTitle` 呈现写者，`Progress` 恒写真计数推进（不报进度会被系统判停滞终止），成功终态填满 Progress 再 `setTaskCompleted`、失败不填满冒充。
+- 单面呈现（2027-01-02 真机双卡根治）：BG 系统面与自有 ActivityKit 实况是两张独立活动，公开 API 无抑制口，写者门控治不了锁屏双卡；持续/桥任务呈现单认 BG 系统面（`updateTitle` 恒写标题/副题、`Progress` 恒写真计数，成功终态填满再 `setTaskCompleted`、失败不填满），自有实况只承无 BG 登记任务（备份/UITest）。代价：插件/桥岛面认系统样式，liveOps 图标/样式声明不消费。
 
 ## 呈现（2026-12-30 用户定版按次）
 

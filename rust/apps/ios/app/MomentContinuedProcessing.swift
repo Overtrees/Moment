@@ -254,15 +254,17 @@ final class MomentContinuedProcessing:
                 "CONTINUED skip reason=live-off "
                 + "src=continued")
         }
-        // 自有实况后起（双面竞争根治 2027-01-02
-        // 真机：系统持续处理面 app 图标占岛、
-        // kind 图标从未上岛）：BG 系统面先登记，
-        // 自有 Activity 后 request 成最新活动，
-        // 岛面认自有三态（环中心/徽章 kind 图
-        // 标）；系统面只承后台续跑与取消。
-        s.liveId = MomentLiveOps.shared.start(
-            kind: kind, title: title, step: subtitle,
-            total: total, icon: icon, tint: tint)
+        // 单面呈现（2027-01-02 真机双卡根治）：
+        // BGContinuedProcessingTask 提交即由系统
+        // 自起一张 Live Activity，公开 API 无抑
+        // 制口；再起自有 Activity 即锁屏双卡同
+        // 显（天气插件运行两张实证）、岛面仲裁
+        // 亦只认一张。持续任务呈现单认 BG 系统
+        // 面（标题/副题/Progress/取消），不再起
+        // 自有实况；自有实况只承无 BG 登记的任
+        // 务（备份/UITest）。icon/tint 声明保留
+        // 账面、系统面不消费，不假装适配。
+        _ = (icon, tint)
         return id
     }
 
@@ -626,18 +628,18 @@ final class MomentContinuedProcessing:
         let d = s.core.done, t = s.core.total
         if let icon { s.icon = icon }
         if let tint { s.tint = tint }
-        let liveId = s.liveId, prog = s.progressObj
-        let liveIcon = s.icon, liveTint = s.tint
+        let prog = s.progressObj
+        let writer = s.updateTitle
+        let title = s.title
         lock.unlock()
-        // Progress 恒写不门控（官方：progress
-        // 经 ProgressReporting 驱动、minimal
-        // progress 任务优先终止；自有实况在位
-        // 也不静默，静默只认 updateTitle）。
+        // 单面写者：Progress 恒写真计数（官方：
+        // minimal progress 优先终止），副题认
+        // 阶段名+计数同拍写系统面——只写
+        // Progress 不写副题则锁屏副题恒登记初值。
         prog?.totalUnitCount = Int64(t)
         prog?.completedUnitCount = Int64(d)
-        MomentLiveOps.shared.update(
-            id: liveId, step: step, done: d, total: t,
-            icon: liveIcon, tint: liveTint)
+        writer?(title, Self.systemSubtitle(
+            step + " \(d)/\(t)"))
         bump()
     }
 
@@ -729,18 +731,12 @@ final class MomentContinuedProcessing:
             subtitle = Lang.t(
                 "liveops.bridge_standby")
         }
-        // 双面分工（2027-01-02 官方/社区验证
-        // 修正 4f53f105b）：系统以 Live
-        // Activity 显 title/subtitle、progress
-        // 经 ProgressReporting 驱动且 minimal
-        // progress 优先终止——updateTitle 是
-        // 呈现写者，自有实况在位时静默防 BG
-        // 面顶占紧凑/锁屏；Progress 是执行账
-        // 恒写真计数推进，不门控。终态成功
-        // 填满（未满显 Failed），失败不填满。
-        if !MomentLiveOps.shared.hasActive {
-            writer?(title, subtitle)
-        }
+        // 单面写者（2027-01-02 双卡根治）：
+        // 桥呈现单认 BG 系统面，updateTitle
+        // 恒写标题/副题、Progress 恒写真计数；
+        // 终态成功填满（未满显 Failed），失败
+        // 不填满。
+        writer?(title, subtitle)
         prog?.totalUnitCount = Int64(max(total, 1))
         prog?.completedUnitCount = finished && success
             ? Int64(max(total, 1)) : Int64(done)
@@ -784,12 +780,9 @@ final class MomentContinuedProcessing:
                 ?? Lang.t("liveops.bridge_session")
             let standby = Lang.t(lastSuccess
                 ? "liveops.done" : "liveops.failed")
-            // 同 noteBridgeTask 分工：updateTitle
-            // 认 hasActive 门控，Progress 恒写；
-            // 成功填满、失败保留真计数。
-            if !MomentLiveOps.shared.hasActive {
-                writer?(title, standby)
-            }
+            // 同 noteBridgeTask 单面写者：成功
+            // 填满、失败保留真计数。
+            writer?(title, standby)
             prog?.totalUnitCount = Int64(coreTotal)
             prog?.completedUnitCount = lastSuccess
                 ? Int64(coreTotal) : Int64(coreDone)
@@ -901,6 +894,9 @@ final class MomentContinuedProcessing:
             prog?.totalUnitCount = Int64(progTotal)
             prog?.completedUnitCount = Int64(progTotal)
         }
+        // 终态副题同账：系统面收口前认完成/失
+        // 败词，不留运行态副题与终态卡分叉。
+        s.updateTitle?(title, Self.systemSubtitle(step))
         if let complete {
             complete(ok)
         } else {

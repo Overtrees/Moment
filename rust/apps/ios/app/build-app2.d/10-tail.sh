@@ -583,14 +583,13 @@ with open(sys.argv[2], "wb") as f:
     plistlib.dump(appex_plist, f, fmt=plistlib.FMT_XML)
 PYEOF
 # appex AppIntents 元数据（2027-01-02）：待办勾选
-# ToggleTodoWidgetIntent 与四型配置意图声明在
+# ToggleTodoWidgetIntent 声明在
 # MomentHomeWidgets.swift（appex 面），系统发现认
-# appex 内 Metadata.appintents，此前缺失。const
-# 抽取认 HomeWidgets primary + appex 三源同模块；
-# 入仓 processor 严格模式未建立
-# WidgetConfigurationIntent 形态，relax 模式只产
-# Toggle 一项并明示警告，四型配置元数据待
-# processor 扩展或 Mac 链收割（真机配置面未验）。
+# appex 内 Metadata.appintents。const 抽取认
+# HomeWidgets primary + appex 三源同模块。四型
+# 小组件恒静态配置（配置意图元数据形态未建立
+# 前不回潮，见 HomeWidgets Provider 注），故
+# actions 恰 Toggle 一项，漂移即硬停。
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentHomeWidgets.swift" \
   "$HERE/MomentLiveOpsWidget.swift" \
@@ -610,7 +609,7 @@ RULES_APPLECROSS_RELAX_APP_INTENTS=1 python3 \
 python3 - "$APPEX/Metadata.appintents/extract.actionsdata" <<'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
-assert "ToggleTodoWidgetIntent" in d["actions"], d["actions"].keys()
+assert set(d["actions"]) == {"ToggleTodoWidgetIntent"}, d["actions"].keys()
 print("appex appintents metadata injected (ToggleTodoWidgetIntent)")
 PYEOF
 # 工具在位由头部前置检查硬保证（E-B3），无条件执行。

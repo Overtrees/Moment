@@ -16,73 +16,13 @@ struct MomentHomeEntry: TimelineEntry {
     let date: Date
     var spec: LiveStyleSpec = .fallback
     var content: WidgetContentSnapshot = .fallback
-    /// 图库配置定格（C 档可配置）：行数上限
-    /// 0=认档位自动、待办隐藏已勾选、天气
-    /// 逐时/来源显隐。只做有真实消费方的项。
+    /// 显示定格缺省（配置面待元数据形态，
+    /// 见 Provider 注）：行数认档位自动、
+    /// 待办显已勾选、天气逐时/来源显。
     var rowCap = 0
     var hideChecked = false
     var showHourly = true
     var showSource = true
-}
-
-/// 显示行数配置（最近/置顶/待办共用枚举，
-/// 消费方 rowLimit 取档位上限与配置小者）。
-enum WidgetRowCap: String, AppEnum {
-    case auto, two, three, five
-    static var typeDisplayRepresentation:
-        TypeDisplayRepresentation = "显示行数"
-    static var caseDisplayRepresentations:
-        [WidgetRowCap: DisplayRepresentation] = [
-            .auto: "自动", .two: "2 行",
-            .three: "3 行", .five: "5 行",
-        ]
-    var value: Int {
-        switch self {
-        case .auto: return 0
-        case .two: return 2
-        case .three: return 3
-        case .five: return 5
-        }
-    }
-}
-
-struct RecentWidgetConfigIntent:
-    WidgetConfigurationIntent {
-    static var title: LocalizedStringResource =
-        "最近笔记"
-    @Parameter(title: "显示行数",
-               default: .auto)
-    var rows: WidgetRowCap
-}
-struct PinnedWidgetConfigIntent:
-    WidgetConfigurationIntent {
-    static var title: LocalizedStringResource =
-        "置顶笔记"
-    @Parameter(title: "显示行数",
-               default: .auto)
-    var rows: WidgetRowCap
-}
-struct TodoWidgetConfigIntent:
-    WidgetConfigurationIntent {
-    static var title: LocalizedStringResource =
-        "今日待办"
-    @Parameter(title: "显示行数",
-               default: .auto)
-    var rows: WidgetRowCap
-    @Parameter(title: "隐藏已完成",
-               default: false)
-    var hideChecked: Bool
-}
-struct WeatherWidgetConfigIntent:
-    WidgetConfigurationIntent {
-    static var title: LocalizedStringResource =
-        "天气"
-    @Parameter(title: "显示逐时预报",
-               default: true)
-    var showHourly: Bool
-    @Parameter(title: "显示数据来源",
-               default: true)
-    var showSource: Bool
 }
 
 /// 样式/内容读通道：App Group 快照（主 App
@@ -114,15 +54,16 @@ private func homeEntry(
         content: widgetContentFromSnapshot(kind))
 }
 
-// Provider 认 App Group 快照+图库配置
-// （C 档 AppIntentConfiguration，四型各认
-// 真实配置项，入口符号根治后恢复功能面）。
-struct MomentHomeProvider<Intent:
-    WidgetConfigurationIntent>:
-    AppIntentTimelineProvider {
+// Provider 认 App Group 快照。静态配置
+// （2027-01-02 真机根治）：AppIntentConfiguration
+// 的四型配置意图元数据入仓 processor 未建立
+// 形态、relax 生成将其留出，系统无法实例化
+// 配置意图、时间线永不交付，桌面恒显系统
+// 脱敏占位条。配置面待 processor 扩展或 Mac
+// 链收割元数据形态后再恢复，不以占位条换
+// 配置。待办勾选意图元数据已生成不受影响。
+struct MomentHomeProvider: TimelineProvider {
     let kind: String
-    let configure: (Intent, inout MomentHomeEntry)
-        -> Void
     func placeholder(
         in context: Context
     ) -> MomentHomeEntry {
@@ -131,20 +72,19 @@ struct MomentHomeProvider<Intent:
             spec: liveStyleFromSnapshot(),
             content: .preview(kind))
     }
-    func snapshot(
-        for configuration: Intent,
-        in context: Context
-    ) async -> MomentHomeEntry {
-        var e = context.isPreview
+    func getSnapshot(
+        in context: Context,
+        completion: @escaping (MomentHomeEntry) -> Void
+    ) {
+        completion(context.isPreview
             ? placeholder(in: context)
-            : homeEntry(kind)
-        configure(configuration, &e)
-        return e
+            : homeEntry(kind))
     }
-    func timeline(
-        for configuration: Intent,
-        in context: Context
-    ) async -> Timeline<MomentHomeEntry> {
+    func getTimeline(
+        in context: Context,
+        completion: @escaping (
+            Timeline<MomentHomeEntry>) -> Void
+    ) {
         // 时间线刷新（A+B）：天气约 30 分钟、
         // 其余认整点，相对时间/日期不冻结；
         // 快照仍主 App 写、此处只读重渲染。
@@ -159,10 +99,9 @@ struct MomentHomeProvider<Intent:
                 matchingPolicy: .nextTime)
                 ?? now.addingTimeInterval(3600)
         }
-        var e = homeEntry(kind)
-        configure(configuration, &e)
-        return Timeline(entries: [e],
-                        policy: .after(next))
+        completion(Timeline(
+            entries: [homeEntry(kind)],
+            policy: .after(next)))
     }
 }
 
@@ -786,17 +725,12 @@ struct MomentHomeWidgetView: View {
 /// 存量 kind 标识。尺寸认骨架声明小/中/大
 /// +锁屏 accessory 三档（2027-01-02 优化
 /// 声明，呈现代码同批在位不留死面）。
-private func kindWidget<Intent:
-    WidgetConfigurationIntent>(
-    _ kind: String, id: String,
-    intent: Intent.Type,
-    configure: @escaping (Intent,
-        inout MomentHomeEntry) -> Void
+private func kindWidget(
+    _ kind: String, id: String
 ) -> some WidgetConfiguration {
-    AppIntentConfiguration(
-        kind: id, intent: intent,
-        provider: MomentHomeProvider(
-            kind: kind, configure: configure)) {
+    StaticConfiguration(
+        kind: id,
+        provider: MomentHomeProvider(kind: kind)) {
         entry in
         MomentHomeWidgetView(entry: entry)
     }
@@ -819,45 +753,26 @@ private func kindWidget<Intent:
 
 struct MomentRecentWidget: Widget {
     var body: some WidgetConfiguration {
-        kindWidget("recent",
-            id: "MomentHomeWidget",
-            intent: RecentWidgetConfigIntent.self) {
-            cfg, e in e.rowCap = cfg.rows.value
-        }
+        kindWidget("recent", id: "MomentHomeWidget")
     }
 }
 
 struct MomentPinnedWidget: Widget {
     var body: some WidgetConfiguration {
-        kindWidget("pinned",
-            id: "MomentPinnedWidget",
-            intent: PinnedWidgetConfigIntent.self) {
-            cfg, e in e.rowCap = cfg.rows.value
-        }
+        kindWidget("pinned", id: "MomentPinnedWidget")
     }
 }
 
 struct MomentTodoWidget: Widget {
     var body: some WidgetConfiguration {
-        kindWidget("todo",
-            id: "MomentTodoWidget",
-            intent: TodoWidgetConfigIntent.self) {
-            cfg, e in
-            e.rowCap = cfg.rows.value
-            e.hideChecked = cfg.hideChecked
-        }
+        kindWidget("todo", id: "MomentTodoWidget")
     }
 }
 
 struct MomentWeatherWidget: Widget {
     var body: some WidgetConfiguration {
         kindWidget("weather",
-            id: "MomentWeatherWidget",
-            intent: WeatherWidgetConfigIntent.self) {
-            cfg, e in
-            e.showHourly = cfg.showHourly
-            e.showSource = cfg.showSource
-        }
+                   id: "MomentWeatherWidget")
     }
 }
 
