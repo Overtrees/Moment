@@ -45,8 +45,12 @@ echo "== AppIntents metadata =="
 # （实体/意图声明面与真身同文，桩只补 Diag/Library/
 # MemoItem/BlockState）；意图声明面若迁出该文件，下方
 # 守卫硬停，防元数据静默缺项。
+# 守卫分面（2027-01-02）：主 App 声明面只认
+# MomentIOS27.swift；MomentHomeWidgets.swift 为
+# appex 面（配置/勾选意图），sim 包无 appex、
+# 其元数据由真机链入 appex，不入主 App 面。
 if grep -lE ': (AppIntent|AppEntity|AppEnum|AppShortcutsProvider|EntityQuery|EntityStringQuery|IndexedEntity)\b' \
-    "$APP_DIR"/*.swift | grep -v 'MomentIOS27.swift$' | grep -q .; then
+    "$APP_DIR"/*.swift | grep -vE 'Moment(IOS27|HomeWidgets)\.swift$' | grep -q .; then
   echo "FATAL: AppIntents 声明面迁出 MomentIOS27.swift，元数据抽取面须同步扩" >&2
   exit 1
 fi
