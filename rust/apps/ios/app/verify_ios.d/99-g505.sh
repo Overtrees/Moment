@@ -33,6 +33,16 @@ checks = {
       and "func caretLineX(" in follow
       and "selectionRects(for: tr)" in follow
       and "caret line-fix" in tv),
+  # 317 标题原子左侧组字：选区在 marked 末
+  # 而 caret 绘行首——组字末位行归属锚前
+  # 字、x 前字同行认右界（下字原子折下行
+  # 左界即下行行首）。
+  "marked_end_anchor": (
+      "atMarkedEnd" in tv
+      and "offset: -1" in tv
+      and "nearestRect(off - 1)" in follow
+      and "prev.rect.maxX" in follow
+      and "prev.dist <= next!.dist" in follow),
   "scene_wrap": all(k in sim for k in [
       'String(repeating: "wgm", count: 96)',
       "caret-before-atom", "caret-end",
@@ -44,6 +54,10 @@ mutants = [
       "local >= cr.location", "true")),
   line_owned(follow.replace(
       "best ?? fallback", "fallback")),
+  "atMarkedEnd" in tv.replace(
+      "atMarkedEnd", "atEnd"),
+  "prev.rect.maxX" in follow.replace(
+      "prev.rect.maxX", "prev.rect.minX"),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

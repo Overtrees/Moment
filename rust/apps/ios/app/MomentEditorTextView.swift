@@ -411,13 +411,31 @@ final class EditorTextView: UITextView, UIGestureRecognizerDelegate {
         // 字形中心锚（308）；315 末折行混排
         // super 行归属吸附上一行（x/y 同错），
         // 中心不在所在行帧内时 x 认同行分片。
+        // 组字末位（317 真机标题原子左侧组
+        // 字）：选区恒在 marked 末（compose-
+        // geo/marked-align 零行），错在绘制几
+        // 何——行归属认下一字（原子折下行）时
+        // caret 绘下行/行首。组字 caret 恒跟
+        // marked 末字：行归属锚前字、x 恒认
+        // 同行分片，不认 super 亲和。
+        let markedEnd = markedTextRange.map {
+            offset(from: beginningOfDocument,
+                   to: $0.end)
+        }
+        let atMarkedEnd = markedEnd == caretOff
+            && caretOff > 0
+        let anchorPos = atMarkedEnd
+            ? (self.position(from: position,
+                             offset: -1) ?? position)
+            : position
         let superMidY = r.midY
         if let geo = caretLineGeometry(
-            for: position, near: superMidY,
+            for: anchorPos, near: superMidY,
             font: font) {
             let center = geo.center
             r.origin.y = center - r.height / 2
-            if superMidY < geo.lineRect.minY
+            if atMarkedEnd
+                || superMidY < geo.lineRect.minY
                 || superMidY > geo.lineRect.maxY,
                let x = caretLineX(
                 for: position, centerY: center) {

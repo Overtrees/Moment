@@ -468,12 +468,20 @@ extension EditorView {
         // （末块且光标在宿主文末）：文内
         // 点按带内行不回拉、不 yank 到带
         // 底，手动滚开守卫在前同界。
+        // 317 文末空白点按新建行：新空段光
+        // 标在宿主文末但会话块/段账落定拍
+        // pos 可差分隔符位、target 近内容
+        // 底同认文末（留白三行过推未回拉）。
         let docEndCaret =
             idx == editor.blocks.count - 1
-            && tv.offset(
+            && (tv.offset(
                 from: tv.beginningOfDocument,
                 to: pos)
                 >= tv.textStorage.length - 1
+                || (sv.contentSize.height > 0
+                    && target.maxY
+                        >= sv.contentSize.height
+                            - lineH * 3))
         let overShoot = sv.contentOffset.y
             + sv.bounds.height - adj.bottom
             - target.maxY
@@ -573,11 +581,7 @@ extension EditorView {
             // 带顶认内账（312：顶 margin 退
             // 声明账防布局推挤，见
             // revealMarginTop 注）。
-            if target.minY
-                < base + revealBandTopInset {
-                p = target.minY
-                    - revealBandTopInset
-            } else if target.maxY > base
+            if target.maxY > base
                         + sv.bounds.height
                         - adj.bottom {
                 p = target.maxY
@@ -597,6 +601,13 @@ extension EditorView {
                 p = target.maxY
                     - sv.bounds.height
                     + adj.bottom
+            } else if target.minY
+                < base + revealBandTopInset {
+                // 带顶分支后置：文末过推 target
+                // 顶越带顶时旧序先认顶对齐、回
+                // 拉永不达（317 新行留白三行）。
+                p = target.minY
+                    - revealBandTopInset
             }
             return min(max(p, -adj.top),
                        maxOffset)
@@ -872,9 +883,12 @@ extension EditorTextView {
 
     /// 同行分片 caret x：选区分片认实际字形
     /// 帧（长按选原子实证同行），super 行归
-    /// 属错行时 x 认本点不认 super。文末认末
-    /// 格分片右界，余认本格分片左界；多分片
-    /// 取中心距行中心最近者。
+    /// 属错行时 x 认本点不认 super。前后字
+    /// 谁的分片中心距行中心近认谁：前字同
+    /// 行认其右界（组字末位邻原子折下行，
+    /// 下字左界是下行行首、317 真机绘行
+    /// 首），下字同行认其左界（行首 caret
+    /// 前字在上行）；多分片取最近者。
     func caretLineX(
         for position: UITextPosition,
         centerY: CGFloat) -> CGFloat? {
@@ -883,24 +897,39 @@ extension EditorTextView {
         let len = textStorage.length
         guard len > 0, off >= 0, off <= len
         else { return nil }
-        let range = off < len
-            ? NSRange(location: off, length: 1)
-            : NSRange(location: len - 1, length: 1)
-        guard let p0 = self.position(
-                from: beginningOfDocument,
-                offset: range.location),
-              let p1 = self.position(
-                from: beginningOfDocument,
-                offset: range.location + range.length),
-              let tr = textRange(from: p0, to: p1)
-        else { return nil }
-        let rects = selectionRects(for: tr)
-            .map(\.rect)
-            .filter { !$0.isNull && $0.width > 0 }
-        guard let rect = rects.min(by: {
-            abs($0.midY - centerY)
-                < abs($1.midY - centerY)
-        }) else { return nil }
-        return off < len ? rect.minX : rect.maxX
+        func nearestRect(
+            _ loc: Int) -> (rect: CGRect,
+                            dist: CGFloat)? {
+            guard loc >= 0, loc < len,
+                  let p0 = self.position(
+                    from: beginningOfDocument,
+                    offset: loc),
+                  let p1 = self.position(
+                    from: beginningOfDocument,
+                    offset: loc + 1),
+                  let tr = textRange(
+                    from: p0, to: p1)
+            else { return nil }
+            return selectionRects(for: tr)
+                .map(\.rect)
+                .filter {
+                    !$0.isNull && $0.width > 0
+                }
+                .min(by: {
+                    abs($0.midY - centerY)
+                        < abs($1.midY - centerY)
+                })
+                .map {
+                    ($0, abs($0.midY - centerY))
+                }
+        }
+        let prev = nearestRect(off - 1)
+        let next = nearestRect(off)
+        if let prev,
+           next == nil || prev.dist <= next!.dist {
+            return prev.rect.maxX
+        }
+        if let next { return next.rect.minX }
+        return prev?.rect.maxX
     }
 }

@@ -145,7 +145,36 @@ def docend_pullback():
     if 478 - (399 - (pulled - base)) != 66:
         return False
     # 幂等：落点再裁决不回拉不震荡
-    return predict(pulled, t_max, True) == pulled
+    if predict(pulled, t_max, True) != pulled:
+        return False
+    # 317 文末新行留白三行：过推 target
+    # 顶越带顶，旧序顶对齐先行回拉永不
+    # 达（负对照），新序文末回拉先于带顶
+    def predict_order(base, t_min, t_max,
+                      doc_end, doc_end_first):
+        band_bottom = base + 852 - 407
+        if t_max > band_bottom:
+            return t_max - 852 + 407
+        branches = [
+            (doc_end
+             and band_bottom - t_max > 4,
+             t_max - 852 + 407),
+            (t_min < base + 59, t_min - 59),
+        ]
+        if not doc_end_first:
+            branches.reverse()
+        for hit, p in branches:
+            if hit:
+                return p
+        return base
+    base2, t_min2, t_max2 = 2000, 2000 + 30, 2000 + 346
+    if predict_order(base2, t_min2, t_max2,
+                     True, False) == \
+            predict_order(base2, t_min2, t_max2,
+                          True, True):
+        return False
+    return predict_order(base2, t_min2, t_max2,
+                         True, True) == t_max2 - 852 + 407
 
 def old_patch_lands():
     # 负对照：旧顶缺口扩张+旧 adj 账，
@@ -197,7 +226,11 @@ checks = [
     and "docEndCaret" in cf
     and "overShoot" in cf
     and "docEnd=" in cf
-    and "idx == editor.blocks.count - 1" in cf,
+    and "idx == editor.blocks.count - 1" in cf
+    and "target.maxY" in cf
+    and "lineH * 3" in cf
+    and cf.find("docEndCaret,")
+        < cf.find("target.minY\n                < base + revealBandTopInset"),
     # 系统单账单点（304 改判）：双边差额
     # 入 contentMargins 声明账，命令式
     # contentInset 写与 scrollRect 执行整删
