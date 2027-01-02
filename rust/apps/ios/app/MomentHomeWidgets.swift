@@ -316,12 +316,12 @@ struct MomentHomeWidgetView: View {
                    LiveOpStyle.textScale(spec) * dyn))
     }
     private var pad: CGFloat {
-        family == .systemSmall ? 14 : 16
+        family == .systemSmall ? 12 : 16
     }
     private var headerGap: CGFloat {
         // census+高度账：页眉下距小10/中8/大14，
         // 中档 158 高逐项算账后收 4 让逐时。
-        family == .systemSmall ? 10
+        family == .systemSmall ? 6
             : family == .systemMedium ? 8 : 14
     }
     private var rowHeight: CGFloat {
@@ -331,13 +331,13 @@ struct MomentHomeWidgetView: View {
         // scale 上限 1.05 时三档均不超
         // 158/158/354（旧中34/大58 在
         // 158/354 口径下本就溢出）。
-        (family == .systemSmall ? 44
+        (family == .systemSmall ? 33
             : family == .systemMedium ? 30
             : 54) * scale
     }
     private var rowLimit: Int {
         let familyCap = family == .systemLarge ? 5
-            : family == .systemMedium ? 3 : 2
+            : family == .systemMedium ? 3 : 3
         // 配置行数只收窄不扩档（防爆版）。
         return entry.rowCap > 0
             ? min(familyCap, entry.rowCap)
@@ -345,7 +345,7 @@ struct MomentHomeWidgetView: View {
     }
     private var tempSize: CGFloat {
         // 高度账温度档：小38/中40/大58。
-        (family == .systemSmall ? 38
+        (family == .systemSmall ? 36
             : family == .systemMedium ? 40
             : 58) * scale
     }
@@ -373,8 +373,8 @@ struct MomentHomeWidgetView: View {
                         weight: LiveOpStyle
                             .fontWeight(spec)))
                     .foregroundStyle(headerTint)
-                    .frame(width: 22 * scale,
-                           height: 22 * scale)
+                    .frame(width: (family == .systemSmall ? 20 : 22) * scale,
+                           height: (family == .systemSmall ? 20 : 22) * scale)
                     .widgetAccentable()
                     .accessibilityHidden(true)
                 Text(content.heading.isEmpty
@@ -387,7 +387,7 @@ struct MomentHomeWidgetView: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if content.kind == "weather",
-                   family == .systemMedium,
+                   family != .systemLarge,
                    !content.updatedLabel.isEmpty {
                     // 中档底行让逐时，更新时刻
                     // 并入页眉右（来源中档不显）。
@@ -426,15 +426,15 @@ struct MomentHomeWidgetView: View {
                                 weight: LiveOpStyle
                                     .fontWeight(spec)))
                             .foregroundStyle(accent)
-                            .frame(width: 22 * scale,
-                                   height: 22 * scale)
+                            .frame(width: (family == .systemSmall ? 20 : 22) * scale,
+                                   height: (family == .systemSmall ? 20 : 22) * scale)
                             .widgetAccentable()
                     }
                     .accessibilityLabel(
                         content.heading)
                 }
             }
-            .frame(height: 22 * scale)
+            .frame(height: (family == .systemSmall ? 20 : 22) * scale)
             .padding(.bottom, headerGap)
             if content.kind == "weather",
                let temp = content.temp {
@@ -500,7 +500,7 @@ struct MomentHomeWidgetView: View {
                                    spacing: 2) {
                                 Text(row.title)
                                     .font(.system(
-                                        size: 15 * scale,
+                                        size: (family == .systemSmall ? 14 : 15) * scale,
                                         weight: LiveOpStyle
                                             .fontWeight(spec)))
                                     .foregroundStyle(
@@ -521,7 +521,8 @@ struct MomentHomeWidgetView: View {
                                 }
                             }
                             Spacer(minLength: 8)
-                            if !row.detail.isEmpty {
+                            if family != .systemSmall,
+                               !row.detail.isEmpty {
                                 Text(row.detail)
                                     .font(.system(
                                         size: 11 * scale))
@@ -587,6 +588,9 @@ struct MomentHomeWidgetView: View {
                     .lineLimit(1)
             }
         }
+        .frame(maxWidth: .infinity,
+               maxHeight: .infinity,
+               alignment: .leading)
     }
 
     private func weatherBody(
@@ -639,13 +643,12 @@ struct MomentHomeWidgetView: View {
                       content.condition]
                     .filter { !$0.isEmpty }
                     .joined(separator: " "))
-                    .font(.system(size: 15 * scale,
+                    .font(.system(size: 14 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
                     .lineLimit(1)
             }
             if entry.showHourly,
-               family != .systemSmall,
                !content.hourly.isEmpty {
                 if family == .systemLarge {
                     Spacer(minLength: 8)
@@ -657,7 +660,7 @@ struct MomentHomeWidgetView: View {
             if family != .systemMedium {
                 Spacer(minLength: 8)
             }
-            if family != .systemMedium,
+            if family == .systemLarge,
                !content.updatedLabel.isEmpty
                 || (family == .systemLarge
                     && entry.showSource
@@ -684,7 +687,7 @@ struct MomentHomeWidgetView: View {
     /// 逐时横排：时标/图标/温度三行一列，
     /// 中档 5 时段、大档 6 时段等分填满。
     private var hourlyStrip: some View {
-        let count = family == .systemLarge ? 6 : 5
+        let count = family == .systemLarge ? 6 : family == .systemSmall ? 4 : 5
         return HStack(spacing: 0) {
             ForEach(
                 Array(content.hourly

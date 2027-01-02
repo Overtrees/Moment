@@ -28,17 +28,17 @@ bind = open("../bindings/moment_ffi.swift").read()
 wk = code("MomentBridgePluginConfig.swift")
 
 def tokens_ok(h):
-    return "family == .systemSmall ? 14 : 16" in h \
+    return "family == .systemSmall ? 12 : 16" in h \
         and "contentMarginsDisabled()" in h \
         and "size: 13 * scale" in h \
         and "size: 15 * scale" in h \
         and "size: 11 * scale" in h \
-        and "22 * scale" in h \
+        and "? 20 : 22) * scale" in h \
         and "Divider()" in h \
         and "frame(height: rowHeight)" in h
 
 def fill_ok(h, c):
-    return "? 5" in h and "? 3 : 2" in h \
+    return "? 5" in h and "? 3 : 3" in h \
         and "prefix(6)" in c \
         and "tempSize" in h \
         and "mainNumber" in h \
@@ -143,17 +143,17 @@ def census_ok(h):
     # 小44/中30/大54、页眉下距10/8/14、
     # 温度38/40/58、scale系统族钳1.05、
     # 锁屏圆16/17 矩18/15/11。
-    return "family == .systemSmall ? 14 : 16" in h \
-        and "22 * scale" in h \
+    return "family == .systemSmall ? 12 : 16" in h \
+        and "? 20 : 22) * scale" in h \
         and "size: 16 * scale" in h \
         and "size: 13 * scale" in h \
         and "size: 15 * scale" in h \
         and "size: 11 * scale" in h \
-        and "? 44" in h and "? 30" in h \
+        and "? 33" in h and "? 30" in h \
         and ": 54) * scale" in h \
-        and "? 10" in h and "? 8" in h \
+        and "? 6" in h and "? 8" in h \
         and ": 14" in h \
-        and "? 38" in h and "? 40" in h \
+        and "? 36" in h and "? 40" in h \
         and ": 58) * scale" in h \
         and "? 1.15 : 1.05" in h \
         and "16 * min(scale, 1.15)" in h \
@@ -166,25 +166,35 @@ def height_ok(h):
     # 上限1.05）：中档旧堆叠约244>158 为
     # 溢出根源；新账三档均入158/158/354，
     # 行型同账。令牌回潮即模型超高。
-    if "? 38" not in h or "? 40" not in h \
+    if "? 36" not in h or "? 40" not in h \
             or "? 1.15 : 1.05" not in h \
             or "family != .systemMedium" not in h \
             or "if family == .systemLarge" not in h:
         return False
     s, lh = 1.05, 1.21
-    small = 28 + 22*s + 10 + 38*s*lh + 4 \
-        + 15*s*lh + 4 + 11*s*lh
+    small = 24 + 20*s + 6 + 36*s*lh + 4 \
+        + 14*s*lh + 4 + (11+13)*s*lh + 3
     medium = 32 + 22*s + 8 + 40*s*lh + 4 \
         + (11+13)*s*lh + 2
     large = 32 + 22*s + 14 + 58*s*lh + 6 \
         + (13+18+15)*s*lh + 12 + 11*s*lh
-    rows = (28 + 22*s + 10 + 44*s*2,
+    rows = (24 + 20*s + 6 + 33*s*3,
             32 + 22*s + 8 + 30*s*3,
             32 + 22*s + 14 + 54*s*5)
     return small <= 158 and medium <= 158 \
         and large <= 354 \
         and rows[0] <= 158 and rows[1] <= 158 \
         and rows[2] <= 354
+
+def small_ok(h):
+    # 小档四型158账：行型3行33藏detail标题14，
+    # 天气36+逐时4列，空态填满居中。
+    return "? 12 : 16" in h and "? 33" in h \
+        and "? 3 : 3" in h \
+        and "family == .systemSmall ? 14 : 15" in h \
+        and "family != .systemSmall" in h \
+        and "family == .systemSmall ? 4 : 5" in h \
+        and "maxHeight: .infinity" in h
 
 def instant_ok(c, w, ap):
     # 操作后立即更新四型全是：发布单点
@@ -211,6 +221,7 @@ checks = {
   "census": census_ok(home),
   "height": height_ok(home),
   "instant": instant_ok(chan, wx, app),
+  "small": small_ok(home),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -234,7 +245,7 @@ mutants = [
   c_ok(home, chan, attr,
       wx.replace('"24h"', '"24x"'),
       wk, corewx, ffi, bind),
-  census_ok(home.replace("? 44", "? 40", 1)),
+  census_ok(home.replace("? 33", "? 44", 1)),
   census_ok(home.replace(
       "size: 16 * scale", "size: 15 * scale", 1)),
   c_ok(home.replace("alignment: .trailing",
@@ -247,6 +258,7 @@ mutants = [
   instant_ok(chan.replace(
       "requestReload(force: force)", ""),
       wx, app),
+  small_ok(home.replace("? 33", "? 44", 1)),
   instant_ok(chan,
       wx.replace("publishWeather()", "x()"),
       app),
