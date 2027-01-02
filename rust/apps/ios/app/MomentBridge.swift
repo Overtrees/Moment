@@ -237,19 +237,6 @@ final class BridgeCoordinator: ObservableObject {
             }
         }
     }
-    /// 桥实况呈现短记（设备指纹首尾组，供锁屏面
-    /// 区分配对轮次；只放公开寻址信息）：调度壳
-    /// 层起条时由工作钩子调用方经此取用——呈现定
-    /// 格随首个实际调用走，不再有连接态定格面。
-    var bridgeLiveDetail: String {
-        guard let fp = deviceFingerprint else {
-            return ""
-        }
-        let groups = fp.split(separator: " ")
-        guard let first = groups.first,
-              let last = groups.last else { return "" }
-        return "\(first)…\(last)"
-    }
     // ── 启动与开关 ──
     func start(library: Library) {
         guard !started else { return }

@@ -334,7 +334,7 @@ final class MomentLiveOps {
             done: 0,
             total: total, updatedAt: Date(),
             style: Self.currentStyle,
-            icon: icon, tint: tint)
+            icon: icon, tint: tint, title: title)
         do {
             // 请求走 ActivityContent 形态单点（原
             // 16.1 contentState 旧式随部署目标
@@ -382,14 +382,17 @@ final class MomentLiveOps {
     /// 步进更新（5s 节流合并；phase 翻转立即发）。
     func update(id: String?, step: String, done: Int,
                 total: Int?, phase: LiveOpPhase = .running,
-                icon: String? = nil, tint: String? = nil) {
+                icon: String? = nil, tint: String? = nil,
+                title: String? = nil) {
         guard let id, var s = sessions[id] else { return }
         // 动态适配：切换插件随帧换图标不重建，
         // nil 不动、空串回落 kind，变化不节流。
         let iconFlip = (icon != nil && icon != s.icon)
             || (tint != nil && tint != s.tint)
+            || (title != nil && title != s.title)
         if let icon { s.icon = icon }
         if let tint { s.tint = tint }
+        if let title, !title.isEmpty { s.title = title }
         sessions[id] = s
         let frame = (phase: phase, step: step, done: done,
                      total: total)
@@ -445,7 +448,8 @@ final class MomentLiveOps {
                     done: frame.done,
                     total: frame.total)
                 : "",
-            icon: s.icon, tint: s.tint)
+            icon: s.icon, tint: s.tint,
+            title: s.title)
         Task {
             for activity in Activity<
                 OpsActivityAttributes
@@ -494,7 +498,8 @@ final class MomentLiveOps {
             total: s.lastSentState?.total,
             updatedAt: Date(),
             style: Self.currentStyle,
-            icon: s.icon, tint: s.tint)
+            icon: s.icon, tint: s.tint,
+            title: s.title)
         let dismissal: ActivityUIDismissalPolicy =
             immediate ? .immediate
             : linger.map {
@@ -663,15 +668,13 @@ final class MomentLiveOps {
     /// 场景引擎受理 / UITest 作业受理）：调度裁
     /// 定 start 才真 request（恰一次），refresh
     /// 只步进刷新步名（不重建、不闪烁）。
-    /// title/detail 由调用方以当前语言包与指纹
-    /// 短记定格（与设置页同源），本段不加工。
-    func bridgeWorkBegan(label: String, title: String,
-                         detail: String) {
+    /// 呈现面不带内部标识：设备指纹短记旧路
+    /// 已退役，锁屏/岛面只显用户话标题与计数。
+    func bridgeWorkBegan(label: String, title: String) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
                 self?.bridgeWorkBegan(
-                    label: label, title: title,
-                    detail: detail)
+                    label: label, title: title)
             }
             return
         }
@@ -702,7 +705,6 @@ final class MomentLiveOps {
                 kind: .bridge, title: title,
                 step: label,
                 total: bridgeScheduler.begun,
-                detail: detail,
                 icon: style.icon, tint: style.tint) {
                 bridgeLiveId = id
                 update(id: id, step: label,
@@ -710,7 +712,7 @@ final class MomentLiveOps {
                        total: bridgeScheduler.begun,
                        phase: .running,
                        icon: style.icon,
-                       tint: style.tint)
+                       tint: style.tint, title: title)
                 startBridgeHeartbeat()
                 DiagLog.shared.log(.info,
                     "BRIDGE live start tool=\(label) "
@@ -733,7 +735,8 @@ final class MomentLiveOps {
                    done: bridgeScheduler.completed,
                    total: bridgeScheduler.begun,
                    phase: .running,
-                   icon: style.icon, tint: style.tint)
+                   icon: style.icon, tint: style.tint,
+                   title: title)
         case .none, .end:
             break
         }
@@ -750,10 +753,12 @@ final class MomentLiveOps {
     /// 工作结束（三源单点出口）：只记账不收口；
     /// 在飞归零且活动在位时起 1s tick 巡检静默
     /// 窗（突发工作串的间隙在窗内合并）。
-    func bridgeWorkEnded(success: Bool = true) {
+    func bridgeWorkEnded(success: Bool = true,
+                         label: String = "") {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
-                self?.bridgeWorkEnded(success: success)
+                self?.bridgeWorkEnded(
+                    success: success, label: label)
             }
             return
         }
@@ -765,11 +770,23 @@ final class MomentLiveOps {
             return
         }
         _ = bridgeScheduler.workEnded(
-            now: Date(), success: success)
+            now: Date(), success: success,
+            label: label)
         // 按次进度/完成态：部分结束刷计数，归零
         // 转完成/失败态提示（phase 翻转不节流），
         // 静默窗到期消退不挂着；下次同理调起。
         let terminal = bridgeScheduler.isCompleted
+        // 终态标题归因：失败认首个失败步用户话，
+        // 不拿末步/成功步顶替（2027-01-02 真机
+        // 「查看 App 状态/已失败」误导根治）。
+        let presentTitle = terminal
+            && bridgeScheduler.isFailed
+            && !bridgeScheduler
+                .firstFailedLabel.isEmpty
+            ? Self.toolTitle(
+                bridgeScheduler.firstFailedLabel)
+            : bridgeLiveTitle
+        if terminal { bridgeLiveTitle = presentTitle }
         update(
             id: bridgeLiveId,
             step: terminal
@@ -781,12 +798,13 @@ final class MomentLiveOps {
             phase: terminal
                 ? (bridgeScheduler.isFailed
                     ? .failed : .done)
-                : .running)
+                : .running,
+            title: presentTitle)
         MomentContinuedProcessing.shared
             .noteBridgeTask(
-                title: bridgeLiveTitle.isEmpty
+                title: presentTitle.isEmpty
                     ? Self.toolTitle(bridgeLiveStep)
-                    : bridgeLiveTitle,
+                    : presentTitle,
                 detail: bridgeLiveStep,
                 done: bridgeScheduler.completed,
                 total: bridgeScheduler.begun,

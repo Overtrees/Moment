@@ -326,9 +326,7 @@ final class BridgeScenarioEngine {
         // 身的一瞬。
         MomentLiveOps.shared.bridgeWorkBegan(
             label: "scenario:\(descriptor.id)",
-            title: Lang.t("liveops.bridge_session"),
-            detail: BridgeCoordinator.shared
-                .bridgeLiveDetail)
+            title: Lang.t("liveops.bridge_session"))
         execute(run: run, ctx: ctx,
                 steps: BridgeScenarios.mainSteps(
                     for: descriptor.id),
@@ -740,9 +738,7 @@ final class BridgeScenarioEngine {
         // 出口与之成对。
         MomentLiveOps.shared.bridgeWorkBegan(
             label: "scenario:\(desc.id)",
-            title: Lang.t("liveops.bridge_session"),
-            detail: BridgeCoordinator.shared
-                .bridgeLiveDetail)
+            title: Lang.t("liveops.bridge_session"))
         execute(run: run, ctx: ctx,
                 steps: BridgeScenarios.resumeSteps(
                     for: desc.id),

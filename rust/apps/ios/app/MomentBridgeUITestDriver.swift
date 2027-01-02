@@ -745,9 +745,7 @@ final class UITestDriver {
         // 作业全程而非 uitest_run 调用的一瞬。
         MomentLiveOps.shared.bridgeWorkBegan(
             label: "uitest:\(scenario)",
-            title: Lang.t("liveops.bridge_session"),
-            detail: BridgeCoordinator.shared
-                .bridgeLiveDetail)
+            title: Lang.t("liveops.bridge_session"))
         setup(job: job, library: library, def: def)
         return .success(runId)
     }

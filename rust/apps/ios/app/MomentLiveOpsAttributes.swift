@@ -445,6 +445,12 @@ struct OpsActivityAttributes: ActivityAttributes {
         /// 定格，再空回落 kind 图标。tint 同式。
         var icon: String = ""
         var tint: String = ""
+        /// 动态标题（2027-01-02 真机：聚合终态
+        /// failed 却显成功步标题）：属性 opTitle
+        /// 启动定格不可改，呈现标题认帧 title
+        /// （运行认当前工作、失败认首个失败步），
+        /// 空回落 opTitle。锁屏/展开同认。
+        var title: String = ""
     }
 
     /// 操作类别（bridge-op / scenario / export /
@@ -452,9 +458,10 @@ struct OpsActivityAttributes: ActivityAttributes {
     var opKind: LiveOpKind
     /// 标题：start 时由 App 以当前语言包文案定格。
     var opTitle: String
-    /// 静态细节短记（可空）：桥会话放设备指纹短记
-    /// （首尾组），供锁屏面区分配对轮次；只放公开
-    /// 寻址信息，绝不放密钥/令牌类凭据。操作类恒空。
+    /// 静态细节短记：恒空保留字段兼容存量活动
+    /// Codable 形态。旧桥会话设备指纹短记已退
+    /// 役（2027-01-02 真机锁屏露内部哈希），
+    /// 呈现面永不渲染此字段。
     var opDetail: String = ""
     /// 插件特性图标（manifest icon 同源定格）：
     /// symbol 名 + 分类色名，空 = kind 本体。

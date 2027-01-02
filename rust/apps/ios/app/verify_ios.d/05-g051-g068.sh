@@ -1225,7 +1225,9 @@ else
 fi
 # LV62-5 展开四区历史样式（2027-01-02 用户裁定用回）：leading 无框
 # 徽章 kind 图标、center 标题+步名、trailing 计数或阶段图标、bottom
-# 百分比+ETA+详情+进度线；锁屏多层徽章+标题行+步名 ETA+进度。
+# 百分比+ETA+进度线；锁屏多层徽章+标题行+步名 ETA+进度。
+# 改判血统（2027-01-02 LV62-8）：center/锁屏标题认动态帧 title
+# （失败归因），opTitle 只作回落；详情指纹短记退役不再渲染。
 LEAD62=$(awk '/DynamicIslandExpandedRegion\(\.leading\)/,/DynamicIslandExpandedRegion\(\.center\)/' "$LIVEWIDGET")
 CENTER62=$(awk '/DynamicIslandExpandedRegion\(\.center\)/,/DynamicIslandExpandedRegion\(\.trailing\)/' "$LIVEWIDGET")
 TRAIL62=$(awk '/DynamicIslandExpandedRegion\(\.trailing\)/,/DynamicIslandExpandedRegion\(\.bottom\)/' "$LIVEWIDGET")
@@ -1234,7 +1236,7 @@ if census @f "$LIVEWIDGET" 'DynamicIslandExpandedRegion(' =4 \
    'activityBackgroundTint' P 'keylineTint' P \
    'struct LiveOpBadge' P 'icon: icon,' P \
    @t LEAD62 "$LEAD62" 'LiveOpBadge(' P 'Text(a.opTitle)' =0 \
-   @t CENTER62 "$CENTER62" 'Text(a.opTitle)' PF 'Text(s.stepLabel)' PF \
+   @t CENTER62 "$CENTER62" 's.title.isEmpty' PF 'Text(s.stepLabel)' PF \
    @t TRAIL62 "$TRAIL62" 'Text("\(s.done)/\(total)")' PF 'resolvedSymbol(' P \
    @t BOTTOM62 "$BOTTOM62" 's.done * 100 / total' PF 's.etaLabel' PF 'LiveOpProgressLine(' P; then
   ok "LV62-5 灵动岛展开四区历史样式 + 锁屏多层在位"
@@ -1268,6 +1270,26 @@ if census @f MomentLiveOps.swift 'static func toolStyle(' P \
   ok "LV62-7 桥触发样式适配（工具图标帧+登记序+终态成败同账）"
 else
   bad "LV62-7 桥触发样式适配接线缺失"
+fi
+
+# LV62-8 锁屏/紧凑四点根治（2027-01-02 323 真机照片）：①指纹短记
+# 退役——bridgeLiveDetail 全仓零、appex 零渲染 opDetail，锁屏右侧
+# 认计数；②失败标题归因——调度 firstFailedLabel 单源、ended 传
+# 工具名、动态标题帧 title 入 ContentState 且锁屏/展开同认；
+# ③④双面竞争——自有实况在位时 BG 系统面呈现写者静默
+# （hasActive 门控 writer/Progress），紧凑态认自有环+计数非空
+# （LV62-3 同锁）。负对照：任一回退即红。
+if census @+ =0 'bridgeLiveDetail' @f "$LIBALL" @. \
+   @f "$LIVEWIDGET" 'Text(a.opDetail)' =0 's.title.isEmpty' P \
+   @f MomentLiveActivity.swift 'firstFailedLabel' P \
+   @f MomentLiveOps.swift 'firstFailedLabel' P 'title: presentTitle' P \
+   'title: s.title' P \
+   @f MomentBridgeTools.swift 'label: name' P \
+   @f MomentContinuedProcessing.swift \
+   'MomentLiveOps.shared.hasActive' P; then
+  ok "LV62-8 锁屏去哈希+失败标题归因+BG面写者门控（紧凑认自有环计数）"
+else
+  bad "LV62-8 锁屏/紧凑四点接线缺失或回退"
 fi
 
 echo "[63] 全面审计批 4 编辑器遗留（fix_audit_batch4_editor.md：B-04/SL-16 校验/B-01/F-13/B-06/M-10/M-09/F-16/B-03）"

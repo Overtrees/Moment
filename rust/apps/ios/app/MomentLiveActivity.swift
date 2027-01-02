@@ -73,6 +73,10 @@ struct BridgeLiveScheduler {
     /// 本次呈现失败计数（失败态判据：归零且有
     /// 失败显失败提示，同短驻消退不挂着）。
     private(set) var failed = 0
+    /// 本轮首个失败步标签（终态标题归因单源：
+    /// 聚合 failed 标题认失败步，不拿末步/成功
+    /// 步顶替；新一轮与收口清零）。
+    private(set) var firstFailedLabel = ""
     /// 完成态：在飞归零且有完成计数（静默窗内
     /// 显完成/失败提示，窗到消退不挂着）。不认
     /// active：计数与活动在位解耦——request
@@ -131,6 +135,7 @@ struct BridgeLiveScheduler {
             // isCompleted 注）。
             begun = inFlight
             failed = 0
+            firstFailedLabel = ""
         }
         inFlight += 1
         begun += 1
@@ -155,12 +160,18 @@ struct BridgeLiveScheduler {
     /// 工作结束：只记账不收口——收口由 tick 在
     /// 静默窗到期时下达（合并口径见文件头）。
     mutating func workEnded(now: Date,
-                            success: Bool = true)
+                            success: Bool = true,
+                            label: String = "")
         -> BridgeLiveCommand {
         if inFlight > 0 {
             inFlight -= 1
             completed += 1
-            if !success { failed += 1 }
+            if !success {
+                failed += 1
+                if firstFailedLabel.isEmpty {
+                    firstFailedLabel = label
+                }
+            }
         }
         if inFlight == 0 && completed > 0 {
             lastWorkEndAt = now
@@ -188,6 +199,7 @@ struct BridgeLiveScheduler {
         begun = 0
         completed = 0
         failed = 0
+        firstFailedLabel = ""
         lastWorkEndAt = nil
         return wasActive
             ? .end(reason: .idleTimeout) : .none
@@ -209,6 +221,7 @@ struct BridgeLiveScheduler {
         begun = 0
         completed = 0
         failed = 0
+        firstFailedLabel = ""
         lastWorkEndAt = nil
         return .end(reason: .sessionEnd)
     }

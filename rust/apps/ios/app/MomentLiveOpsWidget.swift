@@ -284,19 +284,15 @@ struct MomentLiveOpsWidget: Widget {
                         alignment: .firstTextBaseline,
                         spacing: 8
                     ) {
-                        Text(a.opTitle)
+                        Text(s.title.isEmpty
+                            ? a.opTitle : s.title)
                             .font(.system(size: 17
                                 * LiveOpStyle
                                     .textScale(spec),
                                 weight: .bold))
                             .lineLimit(1)
                         Spacer(minLength: 4)
-                        if !a.opDetail.isEmpty {
-                            Text(a.opDetail)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        } else if liveOpsShowsProgress(s),
+                        if liveOpsShowsProgress(s),
                                   let total = s.total,
                                   total > 0 {
                             Text("\(s.done)/\(total)")
@@ -380,7 +376,8 @@ struct MomentLiveOpsWidget: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading,
                            spacing: 2) {
-                        Text(a.opTitle)
+                        Text(s.title.isEmpty
+                            ? a.opTitle : s.title)
                             .font(.system(size: 15
                                 * LiveOpStyle
                                     .textScale(spec),
@@ -443,15 +440,6 @@ struct MomentLiveOpsWidget: Widget {
                                             .islandSecondary)
                             }
                             Spacer(minLength: 4)
-                            if !a.opDetail.isEmpty {
-                                Text(a.opDetail)
-                                    .font(.caption2
-                                        .monospaced())
-                                    .foregroundStyle(
-                                        LiveOpStyle
-                                            .islandSecondary)
-                                    .lineLimit(1)
-                            }
                         }
                         // bottom 区恒有进度内容：旧条件
                         // 终态无总数（或桥类）整区只剩

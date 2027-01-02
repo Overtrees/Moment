@@ -111,8 +111,7 @@ final class BridgeDispatcher {
         if presentIsland {
             MomentLiveOps.shared.bridgeWorkBegan(
                 label: name,
-                title: MomentLiveOps.toolTitle(name),
-                detail: coordinator.bridgeLiveDetail)
+                title: MomentLiveOps.toolTitle(name))
         }
         func done(_ result: [String: Any], code: String) {
             if let queueId {
@@ -141,7 +140,7 @@ final class BridgeDispatcher {
                             .contains(name))
             if presentIsland {
                 MomentLiveOps.shared.bridgeWorkEnded(
-                    success: presentOk)
+                    success: presentOk, label: name)
             }
             if let liveOpId {
                 MomentContinuedProcessing.shared.finish(

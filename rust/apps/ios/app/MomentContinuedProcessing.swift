@@ -619,8 +619,10 @@ final class MomentContinuedProcessing:
         let liveId = s.liveId, prog = s.progressObj
         let liveIcon = s.icon, liveTint = s.tint
         lock.unlock()
-        prog?.totalUnitCount = Int64(t)
-        prog?.completedUnitCount = Int64(d)
+        if liveId == nil {
+            prog?.totalUnitCount = Int64(t)
+            prog?.completedUnitCount = Int64(d)
+        }
         MomentLiveOps.shared.update(
             id: liveId, step: step, done: d, total: t,
             icon: liveIcon, tint: liveTint)
@@ -715,10 +717,19 @@ final class MomentContinuedProcessing:
             subtitle = Lang.t(
                 "liveops.bridge_standby")
         }
-        writer?(title, subtitle)
-        prog?.totalUnitCount =
-            Int64(max(total, 1))
-        prog?.completedUnitCount = Int64(done)
+        // 双面竞争根治（2027-01-02 真机紧凑态
+        // app 图标空态+锁屏 app 图标卡）：BG 系
+        // 统面无自定义图标/紧凑内容，每拍
+        // updateTitle/Progress 都会把它顶成岛面
+        // 占用者。自有实况在位时 BG 只承执行/
+        // 取消、呈现写者静默；自有不在位（后台
+        // visibility 等）才由 BG 面兜底呈现。
+        if !MomentLiveOps.shared.hasActive {
+            writer?(title, subtitle)
+            prog?.totalUnitCount =
+                Int64(max(total, 1))
+            prog?.completedUnitCount = Int64(done)
+        }
         DiagLog.shared.log(.info,
             "CONTINUED island-title "
             + "title=\(title) sub=\(subtitle) "
@@ -759,15 +770,17 @@ final class MomentContinuedProcessing:
                 ?? Lang.t("liveops.bridge_session")
             let standby = Lang.t(lastSuccess
                 ? "liveops.done" : "liveops.failed")
-            writer?(title, standby)
+            if !MomentLiveOps.shared.hasActive {
+                writer?(title, standby)
+                prog?.totalUnitCount =
+                    Int64(coreTotal)
+                prog?.completedUnitCount =
+                    Int64(coreDone)
+            }
             DiagLog.shared.log(.info,
                 "CONTINUED island-title "
                 + "title=\(title) sub=\(standby) "
                 + "src=continued")
-            prog?.totalUnitCount =
-                Int64(coreTotal)
-            prog?.completedUnitCount =
-                Int64(coreDone)
             bump()
         }
     }
@@ -791,8 +804,12 @@ final class MomentContinuedProcessing:
             // 桥按次任务在位时待命面 Progress 认
             // 真实计数（noteBridgeTask 写者），
             // 心跳 86400 账不覆写打穿分数。
-            let prog = (s.isBridgeSession
+            let prog = ((s.isBridgeSession
                 && self.bridgeTask != nil)
+                || s.liveId != nil
+                || (s.isBridgeSession
+                    && MomentLiveOps.shared
+                        .hasActive))
                 ? nil : s.progressObj
             let liveId = s.liveId, step = s.step
             let liveIcon = s.icon, liveTint = s.tint
