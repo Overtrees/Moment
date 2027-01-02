@@ -48,10 +48,15 @@ def order_ok(w):
 def families_ok(w):
     seg = w[w.find(".supportedFamilies"):]
     seg = seg[:seg.find("])") + 2]
+    # 2027-01-02 优化改判：锁屏 accessory
+    # 三档声明（呈现代码在位、用户敲定），
+    # 316 判别期无 accessory 口径退役。
     return ".systemSmall" in seg \
         and ".systemMedium" in seg \
         and ".systemLarge" in seg \
-        and ".accessory" not in seg
+        and ".accessoryCircular" in seg \
+        and ".accessoryRectangular" in seg \
+        and ".accessoryInline" in seg
 
 def provider_ok(w):
     seg = w[w.find("struct MomentHomeProvider"):]
@@ -107,8 +112,7 @@ checks = {
 }
 mutants = [
   families_ok(home.replace(
-      ".systemLarge])",
-      ".systemLarge, .accessoryInline])", 1)),
+      ".accessoryInline])", "])", 1)),
   provider_ok(home.replace(
       "homeEntry(kind)", "MomentHomeEntry(date: Date())")),
   build_ok(tail.replace(

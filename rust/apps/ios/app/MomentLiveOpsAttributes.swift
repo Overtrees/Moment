@@ -167,7 +167,18 @@ enum WidgetSkeleton {
         "glyph", "weight", "progress",
         "textSize", "finish"]
     static let families = ["systemSmall",
-        "systemMedium", "systemLarge"]
+        "systemMedium", "systemLarge",
+        "accessoryCircular",
+        "accessoryRectangular", "accessoryInline"]
+}
+
+/// 小组件逐行内容（2027-01-02 优化敲定）：
+/// 标题+右侧细节（相对时间/置顶标记）+逐行
+/// 深链篇 id，中/大档逐行直达不认整卡单链。
+struct WidgetRow: Codable, Equatable {
+    var title = ""
+    var detail = ""
+    var noteId = ""
 }
 
 struct WidgetContentSnapshot: Codable, Equatable {
@@ -182,6 +193,88 @@ struct WidgetContentSnapshot: Codable, Equatable {
     var temp: Int? = nil
     var city = ""
     var condition = ""
+    /// 优化面（2027-01-02）：逐行行集、标题行
+    /// 右侧计数文案（篇数/未完成数/温度）、
+    /// 空态动作句与动作深链、天气更新时刻与
+    /// 来源文案。文案主 App 定格，扩展只渲染。
+    var rows: [WidgetRow] = []
+    var countLabel = ""
+    var emptyAction = ""
+    var emptyLink = ""
+    var updatedLabel = ""
+    var sourceLabel = ""
+
+    /// 存量快照兼容：新字段缺席回缺省，不因
+    /// 升级首启快照旧形态整面回落空态。
+    init(kind: String = WidgetSkeleton
+            .defaultContentSource,
+         heading: String = "", title: String = "",
+         lines: [String] = [],
+         emptyText: String = "",
+         footer: String = "", noteId: String = "",
+         temp: Int? = nil, city: String = "",
+         condition: String = "",
+         rows: [WidgetRow] = [],
+         countLabel: String = "",
+         emptyAction: String = "",
+         emptyLink: String = "",
+         updatedLabel: String = "",
+         sourceLabel: String = "") {
+        self.kind = kind
+        self.heading = heading
+        self.title = title
+        self.lines = lines
+        self.emptyText = emptyText
+        self.footer = footer
+        self.noteId = noteId
+        self.temp = temp
+        self.city = city
+        self.condition = condition
+        self.rows = rows
+        self.countLabel = countLabel
+        self.emptyAction = emptyAction
+        self.emptyLink = emptyLink
+        self.updatedLabel = updatedLabel
+        self.sourceLabel = sourceLabel
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(
+            keyedBy: CodingKeys.self)
+        kind = try c.decodeIfPresent(
+            String.self, forKey: .kind)
+            ?? WidgetSkeleton.defaultContentSource
+        heading = try c.decodeIfPresent(
+            String.self, forKey: .heading) ?? ""
+        title = try c.decodeIfPresent(
+            String.self, forKey: .title) ?? ""
+        lines = try c.decodeIfPresent(
+            [String].self, forKey: .lines) ?? []
+        emptyText = try c.decodeIfPresent(
+            String.self, forKey: .emptyText) ?? ""
+        footer = try c.decodeIfPresent(
+            String.self, forKey: .footer) ?? ""
+        noteId = try c.decodeIfPresent(
+            String.self, forKey: .noteId) ?? ""
+        temp = try c.decodeIfPresent(
+            Int.self, forKey: .temp)
+        city = try c.decodeIfPresent(
+            String.self, forKey: .city) ?? ""
+        condition = try c.decodeIfPresent(
+            String.self, forKey: .condition) ?? ""
+        rows = try c.decodeIfPresent(
+            [WidgetRow].self, forKey: .rows) ?? []
+        countLabel = try c.decodeIfPresent(
+            String.self, forKey: .countLabel) ?? ""
+        emptyAction = try c.decodeIfPresent(
+            String.self, forKey: .emptyAction) ?? ""
+        emptyLink = try c.decodeIfPresent(
+            String.self, forKey: .emptyLink) ?? ""
+        updatedLabel = try c.decodeIfPresent(
+            String.self, forKey: .updatedLabel) ?? ""
+        sourceLabel = try c.decodeIfPresent(
+            String.self, forKey: .sourceLabel) ?? ""
+    }
     static let kinds = WidgetSkeleton
         .contentSources
     /// 型别快照键单源：四型各一份快照，
@@ -195,12 +288,76 @@ struct WidgetContentSnapshot: Codable, Equatable {
     static func typeName(
         _ kind: String
     ) -> String {
-        switch kind {
-        case "pinned": return "置顶笔记"
-        case "todo": return "今日待办"
-        case "weather": return "天气"
-        default: return "最近笔记"
+        // 图库名五语（2027-01-02 优化）：appex
+        // 不读语言包，认系统 Locale 语言前缀选
+        // 表；zh-Hant 认繁体、未知回简体。
+        let lang = Locale.current.identifier
+        let table: [String: String]
+        if lang.hasPrefix("zh-Hant")
+            || lang.hasPrefix("zh-TW")
+            || lang.hasPrefix("zh-HK") {
+            table = ["pinned": "置頂筆記",
+                "todo": "今日待辦",
+                "weather": "天氣",
+                "recent": "最近筆記"]
+        } else if lang.hasPrefix("en") {
+            table = ["pinned": "Pinned notes",
+                "todo": "Today's to-dos",
+                "weather": "Weather",
+                "recent": "Recent notes"]
+        } else if lang.hasPrefix("ja") {
+            table = ["pinned": "ピン留めノート",
+                "todo": "今日のタスク",
+                "weather": "天気",
+                "recent": "最近のノート"]
+        } else if lang.hasPrefix("ko") {
+            table = ["pinned": "고정 노트",
+                "todo": "오늘 할 일",
+                "weather": "날씨",
+                "recent": "최근 노트"]
+        } else {
+            table = ["pinned": "置顶笔记",
+                "todo": "今日待办",
+                "weather": "天气",
+                "recent": "最近笔记"]
         }
+        return table[kind] ?? table["recent"]!
+    }
+    /// 图库描述五语同表（逐型对应实际型）。
+    static func typeDescription(
+        _ kind: String
+    ) -> String {
+        let lang = Locale.current.identifier
+        let table: [String: String]
+        if lang.hasPrefix("zh-Hant")
+            || lang.hasPrefix("zh-TW")
+            || lang.hasPrefix("zh-HK") {
+            table = ["pinned": "顯示置頂的筆記",
+                "todo": "顯示未完成的待辦",
+                "weather": "顯示目前天氣",
+                "recent": "顯示最近編輯的筆記"]
+        } else if lang.hasPrefix("en") {
+            table = ["pinned": "Shows pinned notes",
+                "todo": "Shows open to-dos",
+                "weather": "Shows current weather",
+                "recent": "Shows recently edited notes"]
+        } else if lang.hasPrefix("ja") {
+            table = ["pinned": "ピン留めノートを表示",
+                "todo": "未完了のタスクを表示",
+                "weather": "現在の天気を表示",
+                "recent": "最近編集したノートを表示"]
+        } else if lang.hasPrefix("ko") {
+            table = ["pinned": "고정 노트 표시",
+                "todo": "미완료 할 일 표시",
+                "weather": "현재 날씨 표시",
+                "recent": "최근 편집한 노트 표시"]
+        } else {
+            table = ["pinned": "显示置顶的笔记",
+                "todo": "显示未完成的待办",
+                "weather": "显示当前天气",
+                "recent": "显示最近编辑的笔记"]
+        }
+        return table[kind] ?? table["recent"]!
     }
     static func fallback(
         _ kind: String
@@ -221,6 +378,11 @@ struct WidgetContentSnapshot: Codable, Equatable {
     /// 点按深链单源：最近/置顶/待办直达篇、
     /// 天气回首页；无篇 id 回首页。
     var deepLink: String {
+        // 空态整卡认动作深链（新建/回首页），
+        // 不落无动作首页冒充引导。
+        if isEmpty, !emptyLink.isEmpty {
+            return emptyLink
+        }
         switch kind {
         case "recent", "pinned", "todo":
             return noteId.isEmpty
@@ -537,6 +699,24 @@ enum LiveOpStyle {
 
     /// 锁屏卡背景淡染不透明度档（tinted =
     /// 现行 0.5、plain 无染、deep 深染）。
+    /// 小组件底色（2027-01-02 优化）：认 app
+    /// 根色令牌明暗双值（ThemePalette.
+    /// rootBackground 同值复刻，档位认样式
+    /// palette 同名档），不再强调色淡染叠系统
+    /// 底；deep 档根色上叠强调淡染加深。
+    static func widgetRoot(
+        _ spec: LiveStyleSpec
+    ) -> Color {
+        switch spec.palette {
+        case "warm": return dyn(0xF3EAD9, 0x171310)
+        case "inkGreen":
+            return dyn(0xDCE8DF, 0x0B1512)
+        case "deepSpace":
+            return dyn(0xDDE1F2, 0x070812)
+        default: return dyn(0xDAE3F0, 0x000000)
+        }
+    }
+
     static func backgroundOpacity(
         _ spec: LiveStyleSpec
     ) -> Double {

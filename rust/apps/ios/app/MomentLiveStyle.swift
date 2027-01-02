@@ -194,6 +194,19 @@ enum LiveStyleChannel {
 enum WidgetContentChannel {
     /// 快照组装单源：小组件下发与插件详情
     /// 预览同认此函数，所见即所得。
+    /// 相对时间文案（小组件行细节）：认当前
+    /// 语言 Locale，发布时定格。
+    private static func relativeLabel(
+        _ date: Date
+    ) -> String {
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(
+            identifier: LangStore.shared.code)
+        f.unitsStyle = .short
+        return f.localizedString(
+            for: date, relativeTo: Date())
+    }
+
     static func snapshot(
         library: Library?, kind: String
     ) -> WidgetContentSnapshot {
@@ -211,6 +224,18 @@ enum WidgetContentChannel {
                 .sorted {
                     $0.updatedDate > $1.updatedDate
                 }
+            s.countLabel = Lang.tf(
+                "bridge.widget_count_notes",
+                ["n": "\(recent.count)"])
+            s.emptyAction = Lang.t(
+                "bridge.widget_empty_action_new")
+            s.emptyLink = "moment://new-note"
+            s.rows = recent.prefix(4).map {
+                WidgetRow(title: $0.title,
+                    detail: relativeLabel(
+                        $0.updatedDate),
+                    noteId: $0.id)
+            }
             if let first = recent.first {
                 s.title = first.title
                 s.noteId = first.id
@@ -233,6 +258,18 @@ enum WidgetContentChannel {
                         : $0.updatedDate
                             > $1.updatedDate
                 }
+            s.countLabel = Lang.tf(
+                "bridge.widget_count_notes",
+                ["n": "\(pinned.count)"])
+            s.emptyAction = Lang.t(
+                "bridge.widget_empty_action_pinned")
+            s.emptyLink = "moment://home"
+            s.rows = pinned.prefix(4).map {
+                WidgetRow(title: $0.title,
+                    detail: Lang.t(
+                        "bridge.widget_pinned_mark"),
+                    noteId: $0.id)
+            }
             if let first = pinned.first {
                 s.title = first.title
                 s.noteId = first.id
@@ -252,6 +289,16 @@ enum WidgetContentChannel {
                     items.append((block.text, memo.id))
                 }
             }
+            s.countLabel = Lang.tf(
+                "bridge.widget_todo_open",
+                ["n": "\(items.count)"])
+            s.emptyAction = Lang.t(
+                "bridge.widget_empty_action_todo")
+            s.emptyLink = "moment://new-note"
+            s.rows = items.prefix(4).map {
+                WidgetRow(title: $0.0,
+                    detail: "", noteId: $0.1)
+            }
             if let first = items.first {
                 s.title = first.0
                 s.noteId = first.1
@@ -268,11 +315,40 @@ enum WidgetContentChannel {
                 "bridge.widget_weather")
             s.emptyText = Lang.t(
                 "bridge.widget_weather_empty")
+            s.emptyAction = Lang.t(
+                "bridge.widget_empty_action_weather")
+            s.emptyLink = "moment://home"
             if let now = WeatherService.shared.now {
                 s.temp = now.temp
                 s.city = now.city
                 s.condition = now.displayText
                 s.title = now.city
+                s.countLabel = "\(now.temp)°"
+                if let ts = WeatherService.shared
+                    .nowTs {
+                    let f = DateFormatter()
+                    f.locale = Locale(identifier:
+                        LangStore.shared.code)
+                    f.dateFormat = "HH:mm"
+                    s.updatedLabel = Lang.tf(
+                        "bridge.widget_updated",
+                        ["time": f.string(from:
+                            Date(timeIntervalSince1970:
+                                ts))])
+                }
+                switch WeatherService.shared
+                    .activeProvider {
+                case "qweather":
+                    s.sourceLabel = Lang.t(
+                        "bridge.widget_source_qweather")
+                case "caiyun":
+                    s.sourceLabel = Lang.t(
+                        "bridge.widget_source_caiyun")
+                case "weatherkit":
+                    s.sourceLabel = Lang.t(
+                        "bridge.widget_source_weatherkit")
+                default: break
+                }
             }
         default:
             s.heading = WidgetContentSnapshot

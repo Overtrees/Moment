@@ -47,7 +47,7 @@ def gallery_ok(b, h):
                 for w in WIDGETS) \
         and all(n in h or n in attr
                 for n in NAMES) \
-        and all(d in h for d in DESCS) \
+        and all(d in h or d in attr for d in DESCS) \
         and "configurationDisplayName" in h \
         and "typeName(kind)" in h \
         and "最近笔记 / 今日待办" not in h
@@ -87,8 +87,8 @@ mutants = [
   gallery_ok(bundle.replace(
       "MomentPinnedWidget()", "", 1), home),
   gallery_ok(bundle, home.replace(
-      "显示置顶的笔记",
-      "最近笔记 / 今日待办 / 天气 / 新建", 1)),
+      "typeDescription(kind)",
+      '"最近笔记 / 今日待办 / 天气 / 新建"', 1)),
   settings_ok(adv + '\n"moment.widget.kind"'),
   families_ok(home.replace(
       ".systemLarge", ".systemSmall", 1)),
