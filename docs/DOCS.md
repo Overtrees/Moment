@@ -54,7 +54,7 @@
 - [`docs/AI-ORCHESTRATION.md`](./AI-ORCHESTRATION.md)【双端 · AI 编排层契约】
 - [`docs/SOCIAL-PLATFORMS.md`](./SOCIAL-PLATFORMS.md)【双端 · 社交平台接入盘点】
 - [`docs/UI-DRIVE-DESIGN.md`](./UI-DRIVE-DESIGN.md)【iOS · 界面操控第四层权限设计】
-- [`docs/BLOCK-LAYOUT.md`](./BLOCK-LAYOUT.md)、[`docs/CARD-LAYOUT.md`](./CARD-LAYOUT.md)、[`docs/CARD-LAYOUT-HOSTS.md`](./CARD-LAYOUT-HOSTS.md)、[`docs/NOTE-CARD-LAYOUT.md`](./NOTE-CARD-LAYOUT.md)、[`docs/THEME-LAYOUT.md`](./THEME-LAYOUT.md)、[`docs/ICON-PACK.md`](./ICON-PACK.md)、[`docs/EXPORT-THEME.md`](./EXPORT-THEME.md)【双端 · 样式插件声明规格】
+- [`docs/STYLE-DECLARATION.md`](./STYLE-DECLARATION.md)【双端 · 样式声明公共模板（七册公共单源）】、[`docs/BLOCK-LAYOUT.md`](./BLOCK-LAYOUT.md)、[`docs/CARD-LAYOUT.md`](./CARD-LAYOUT.md)、[`docs/CARD-LAYOUT-HOSTS.md`](./CARD-LAYOUT-HOSTS.md)、[`docs/NOTE-CARD-LAYOUT.md`](./NOTE-CARD-LAYOUT.md)、[`docs/THEME-LAYOUT.md`](./THEME-LAYOUT.md)、[`docs/ICON-PACK.md`](./ICON-PACK.md)、[`docs/EXPORT-THEME.md`](./EXPORT-THEME.md)【双端 · 样式插件声明规格】
 - [`docs/CONTINUED-PROCESSING.md`](./CONTINUED-PROCESSING.md)【iOS · 持续处理与实况呈现】
 - [`docs/EDITOR-COVERAGE-CENSUS.md`](./EDITOR-COVERAGE-CENSUS.md)【双端 · 编辑面覆盖普查】
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md)、[`SECURITY.md`](../SECURITY.md)【双端 · 社区健康】
