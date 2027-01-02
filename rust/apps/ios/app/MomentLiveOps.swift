@@ -17,7 +17,7 @@ import UserNotifications
 // （BridgeLiveScheduler），连接/心跳不启动不续
 // 命，末次工作结束静默窗收口、终态驻留消退。
 // 节制：步进 5s 合并、终态/phase 翻转不节流、
-// staleDate +10min、完成驻留 60s/失败 120s。
+// staleDate +10min、完成驻留 30s/失败 60s。
 // Diag：OPS live start/update/end/skip/grace。
 
 enum LiveOpResult {
@@ -78,12 +78,12 @@ final class MomentLiveOps {
         }
     }
 
-    /// 终态驻留时长单源：完成 60s、失败 120s
+    /// 终态驻留时长单源：完成 30s、失败 60s
     /// （失败须留足点按直达详情的窗口）。桥与
     /// 操作类同认，开关关/启动清扫仍 immediate。
     static func lingerSeconds(
         for result: LiveOpResult) -> TimeInterval {
-        result == .ok ? 60 : 120
+        result == .ok ? 30 : 60
     }
 
     /// 失败深链待消费标记：失败态点按以
@@ -302,6 +302,20 @@ final class MomentLiveOps {
             }
             return nil
         }
+        // 单活动制（第二版极简 2027-01-02）：
+        // 新任务直接顶替全部旧活动，不并存不
+        // 排队；桥活动被顶替同步清调度账。
+        for oldId in Array(sessions.keys) {
+            if oldId == bridgeLiveId {
+                bridgeLiveId = nil
+                _ = bridgeScheduler.externalEnded()
+                stopBridgeIdleTimer()
+                stopBridgeHeartbeat()
+            }
+            end(id: oldId, result: .ok,
+                step: Lang.t("liveops.done"),
+                immediate: true)
+        }
         #if canImport(ActivityKit)
         // 标题恒非空单点：空标题使展开 center
         // 区空白占位，归「后台任务」通用名。
@@ -442,8 +456,8 @@ final class MomentLiveOps {
             + " src=liveops")
     }
 
-    /// 终态收口（不节流）：完成驻留 60s、失败
-    /// 120s 后消退（lingerSeconds 单源，锁屏
+    /// 终态收口（不节流）：完成驻留 30s、失败
+    /// 60s 后消退（lingerSeconds 单源，锁屏
     /// 卡与岛面终态留足目视/点按窗口）。linger
     /// 非空时覆盖消退时长。immediate 时以
     /// .immediate 即刻消退（仅开关关/启动清扫：
@@ -831,7 +845,7 @@ final class MomentLiveOps {
     }
 
     /// 桥实况收口单点：终态驻留认
-    /// lingerSeconds（完成 60s/失败 120s，
+    /// lingerSeconds（完成 30s/失败 60s，
     /// 锁屏卡留足目视窗口；避开 end 后终态
     /// 默认可滞留至多 4h 的系统口径），Diag
     /// 记原因并 flushNow 出节流面。

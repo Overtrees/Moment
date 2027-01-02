@@ -1235,14 +1235,12 @@ if [ "$GS113CODE" = 0 ]; then
 else
   bad "GS113-1b 消费面仍有散落符号字面量（见上 GS113 行）"
 fi
-# GS113-2 判外三类仍自持：widget 的 LiveOp Style.symbol/kindSymbol 定义与五处消费仍在widget
-# 文件内（扩展单独编译、不可引主 App文件）；开屏 NativeFailureSplashIcon 与
-if census @f "$LIVEWIDGET" 'static func symbol(kind' =1 \
-   'struct LiveOpBadge' P 'struct MomentLiveOpsWidget:' P \
-   @f MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P \
-   && [ "$(cntF 'LiveOpStyle.symbol(' "$LIVEWIDGET")" -eq $(( $(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') + $(awk '/struct MomentLiveOpsWidget:/,0' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(') )) ] \
-   && [ "$(awk '/private struct LiveOpBadge/,/struct MomentLiveOpsWidget:/' "$LIVEWIDGET" | grep -cF 'LiveOpStyle.symbol(')" -ge 1 ]; then
-  ok "GS113-2 判外三类仍自持（widget LiveOpStyle / 开屏图标 / DinoView）"
+# GS113-2 判外自持（改判 2027-01-02 极简整替：徽章退役、LiveOpStyle
+# 定义在共享 Attributes 文件）：widget 三面结构在位、开屏/Dino 自持。
+if census @f "$LIVEWIDGET" 'struct MomentLiveOpsWidget:' P \
+   'struct LiveOpBadge' =0 'private struct LiveOpRing' P \
+   @f MomentSplash.swift 'struct NativeFailureSplashIcon' P @f "$HOMEALL" 'struct DinoView' P; then
+  ok "GS113-2 判外三类仍自持（widget 环面 / 开屏图标 / DinoView）"
 else
   bad "GS113-2 判外自持漂移"
 fi

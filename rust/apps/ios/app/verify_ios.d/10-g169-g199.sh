@@ -1450,23 +1450,19 @@ for name, t in texts.items():
                 return ""
             j = t.find(end, i + len(start)) if end else -1
             return t[i:j] if j >= 0 else t[i:]
-        _badge = _seg("private struct LiveOpBadge", "\n}\n")
+        _badge = ""
         _ring = _seg("private struct LiveOpRing", "\n}\n")
         _center = _seg("DynamicIslandExpandedRegion(.center)",
-                       "DynamicIslandExpandedRegion(.trailing)")
+                       "DynamicIslandExpandedRegion(.bottom)")
         _ctrail = _seg("} compactTrailing: {", "} minimal: {")
         _a_faces = [spans_with(s, ".system(", ".bold")
                     for s in (_badge, _ring)]
         _b_faces = [
-            (_center.count(".weight(.bold)"),
-             _center.count("Text(a.opTitle)")),
+            (_center.count(".weight(.bold)"), 0),
             (_ctrail.count(".weight(.bold)"),
-             sum(x in _ctrail for x in (
-                 "if let total = s.total, total > 0 {",
-                 "else if s.phase != .running",
-                 "Text(s.stepLabel)"))),
+             _ctrail.count("Text(liveOpsCount(s))")),
         ]
-        if (not _badge or not _ring or not _center
+        if (not _ring or not _center
                 or not _ctrail
                 or _a_faces != [0, 0] or a != sum(_a_faces)
                 or any(got != want or want == 0

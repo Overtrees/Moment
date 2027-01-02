@@ -24,7 +24,7 @@ adv = code("MomentBridgeAdvanced.swift")
 
 def linger_ok(o):
     return ("static func lingerSeconds" in o
-        and "result == .ok ? 60 : 120" in o
+        and "result == .ok ? 30 : 60" in o
         and "Self.lingerSeconds(" in o
         and "addingTimeInterval(15)" not in o
         and "linger=" in o)
@@ -42,9 +42,11 @@ def eta_ok(o, a):
         and "var etaLabel" in a)
 
 def density_ok(w):
-    return ("func liveOpsShowsProgress" in w
-        and w.count("liveOpsShowsProgress(s)") >= 4
-        and "s.etaLabel" in w)
+    return ("func liveOpsCount" in w
+        and "Text(liveOpsCount(s))" in w
+        and w.count("DynamicIslandExpandedRegion(") == 2
+        and "LiveOpBadge" not in w
+        and "etaLabel" not in w)
 
 def failed_ok(w, app, adv, o):
     return ("background-tasks?failed=1" in w
@@ -63,7 +65,7 @@ checks = {
 }
 mutants = [
   linger_ok(ops.replace(
-      "result == .ok ? 60 : 120",
+      "result == .ok ? 30 : 60",
       "result == .ok ? 15 : 15", 1)),
   bridge_ok(ops.replace(
       "step: Lang.t(failed",
@@ -72,7 +74,7 @@ mutants = [
   eta_ok(ops.replace(
       "elapsed >= 30", "elapsed >= 0", 1), attrs),
   density_ok(widget.replace(
-      "liveOpsShowsProgress(s)", "true", 3)),
+      "liveOpsCount", "liveOpsX", 2)),
   failed_ok(widget.replace(
       "background-tasks?failed=1",
       "background-tasks", 1), app, adv, ops),

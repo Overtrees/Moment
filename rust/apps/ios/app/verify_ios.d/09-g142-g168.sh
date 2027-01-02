@@ -2189,15 +2189,13 @@ if census @f "$SH" '-primary-file "$HERE/MomentLiveActivity.swift"' P; then
 else
   bad "LA165-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
 fi
-# LA165-5 灵动岛三态逐态适配（2026-12-30 用户裁定不一刀切）：展开态四区
-# （leading 徽章/center 标题+步名/trailing 计数/bottom 进度+百分比）、
-# 紧凑态环+计数或步名（无总数运行不留 EmptyView 黑缺口，负对照）、
-# 最小态环 22 独占分形。锁分工标记不锁像素。
+# LA165-5 灵动岛极简三态（改判 2027-01-02 第二版）：展开 center/bottom
+# 两区、紧凑环+计数、最小环 22 独占；leading/trailing 区零残留。
 if census @f MomentLiveOpsWidget.swift 'DynamicIslandExpandedRegion(.center)' PF \
-   'DynamicIslandExpandedRegion(.leading)' PF 'DynamicIslandExpandedRegion(.trailing)' PF \
+   'DynamicIslandExpandedRegion(.leading)' =0F 'DynamicIslandExpandedRegion(.trailing)' =0F \
    'DynamicIslandExpandedRegion(.bottom)' PF 'size: 22' PF \
-   '紧凑态无总数运行' PF; then
-  ok "LA165-5 灵动岛展开/紧凑/最小三态逐态分工在位"
+   'Text(liveOpsCount(s))' PF; then
+  ok "LA165-5 灵动岛展开/紧凑/最小极简三态在位"
 else
   bad "LA165-5 灵动岛三态分工漂移"
 fi
