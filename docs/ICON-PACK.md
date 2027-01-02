@@ -1,11 +1,12 @@
 # 图标包（iconPack v1）
 
-2026-12-31 美观插件扩围线 5/6：插件以纯数据声明按语义槽位替换
-SF Symbol 与 tint 档，宿主渲染；不收 SVG/路径/裸色值，插件不能
-自绘图标。照 cardLayout 的签名/校验/镜像/conformance/选择键/回落
-口径（docs/CARD-LAYOUT.md）。
+2026-12-31 美观插件扩围线 5/6：插件按语义槽位
+替换 SF Symbol 与 tint 档，宿主渲染；不收 SVG/
+路径/裸色值，插件不能自绘图标。公共规矩见
+[STYLE-DECLARATION.md](./STYLE-DECLARATION.md)，
+本册只留图标差异。
 
-## 声明（manifest.iconPack，纯数据无脚本）
+## 声明（manifest.iconPack）
 
 ```json
 {"version":1,"slots":{
@@ -55,7 +56,7 @@ SF Symbol 与 tint 档，宿主渲染；不收 SVG/路径/裸色值，插件不�
 - 权限四层字形、笔记锁定面、删除/危险钮、callout 警告族恒
   宿主硬编码，不认 iconPack。
 
-## 宿主渲染与回落
+## 宿主渲染与回落差异
 
 - iOS：符号替换认 `Icons` 单源——30 槽对应常量改认生效声明
   派生，全部既有消费面同认；声明符号在系统不存在
@@ -66,26 +67,18 @@ SF Symbol 与 tint 档，宿主渲染；不收 SVG/路径/裸色值，插件不�
   cardLayout 口径），`Icon` 单源按槽位换宿主字形并认 tint 档；
   声明符号无宿主字形映射时回落该槽默认字形（tint 仍生效）。
   插件只给 SF Symbol 名，字形路径恒宿主自有，不收插件 SVG。
-- 选择只认选择键 `moment.iconPack.selectedPluginId.v1` 所指且
-  已装、启用、声明有效的件；仅安装不生效。停用/卸载/声明失效
-  纯派生回落默认，重新启用自动恢复所选。选择存宿主设置，
-  不写笔记数据。详情宿主注入段（预览 30 槽+设为当前/恢复
-  默认）双端同构，商店未装不可选。
+- 详情宿主注入段（预览 30 槽+设为当前/恢复默认）双端同构，
+  商店未装不可选。
 
-## 签名与工具
+## 签名与工具差异
 
-- `iconPack` 在位时签名载荷在 cardL 后追加
-  `\niconP:<sha256(规范 JSON)>`（绑定全量含未知字段；段序
-  ui/net/share/cfg/cfgL/cardL/iconP/att/p3/icon/net2），
-  存量包载荷逐字节不变。
-- 作者工具严格校验（validate 拒未知槽位/禁替换槽/危险字形/
-  未知键/坏 symbol/坏 tint/超限/坏版本）；宿主宽容降级：
-  坏版本整表默认、坏槽逐槽丢弃、坏 tint 回不改色，
-  永不拒包不白屏。
-- 索引条目镜像 `iconPack`（publish 产出），conformance 与双端
-  宿主对账认规范 JSON 相等，一侧缺席即漂移。
-- conformance 向量：`bridge/contract/icon-pack-vectors.json`，
-  宿主宽容参考解析与工具严格面同判，iOS/Web 宿主同向量。
+- 签名段序 ui/net/share/cfg/cfgL/cardL/iconP/
+  att/p3/icon/net2（段名见公共模板登记表）。
+- 作者工具严拒未知槽位/禁替换槽/危险字形/坏
+  symbol/坏 tint/超限；宿主坏槽逐槽丢弃、坏
+  tint 回不改色（余同公共模板）。
+- 索引镜像 iconPack/configLayout；向量 iOS/Web
+  宿主同判。
 
 ## 官方件
 
@@ -93,6 +86,4 @@ SF Symbol 与 tint 档，宿主渲染；不收 SVG/路径/裸色值，插件不�
   实心变体+tint 档。
 - 图标包·描线（`app.moment.official.icon-pack-outline`）：30 槽
   描线变体+tint 档。
-- 两件纯声明（只读 notes_list 占位不调用，同卡片样式件口径），
-  新钥签名、私钥丢弃，索引镜像 iconPack/configLayout。
-  改槽位只发插件新版走索引独立发布，不等 app 新版。
+- 两件纯声明（只读 notes_list 占位不调用，同卡片样式件口径）。
