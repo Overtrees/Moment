@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.stale-batch-cleanup","name":"陈旧笔记批量清理","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_soft_delete"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"820GGxGWshEJT/i8noo68HeN1Bq5UH8t2elFk95bMDRp1t4enKWUE4zU8DuDVdzFu3weww8U7e3qDJdlkVhjCw==","icon":{"symbol":"clock.arrow.circlepath","tint":"ops"}}
+{"id":"app.moment.official.stale-batch-cleanup","name":"旧笔记清理","version":"1.1.1","apiVersion":"1.0","tools":["notes_list","notes_soft_delete"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"cLYy31RUh6he9F+Q0yYYdEgeCXf0v9241GJir+y+V7fwhKXwKhXE5OVUYu7sDEYc/Clu+0lano3hPxlaE+5ADA==","icon":{"symbol":"clock.arrow.circlepath","tint":"ops"}}
 */
 // 官方插件：分页扫描至多 1000 篇，候选为
 // 未置顶、标题非空、updatedAt 距今超 180 天

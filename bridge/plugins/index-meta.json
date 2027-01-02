@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T04:45:08+00:00",
+  "updatedAt": "2027-01-02T08:55:20+00:00",
   "pageSize": 16,
   "total": 61,
   "counts": {
@@ -27,8 +27,8 @@
     },
     {
       "id": "app.moment.official.tag-audit",
-      "name": "标签审计",
-      "version": "1.2.0",
+      "name": "标签统计",
+      "version": "1.2.1",
       "tint": "ops",
       "page": 1
     },
@@ -48,8 +48,8 @@
     },
     {
       "id": "app.moment.official.data-audit",
-      "name": "数据审计",
-      "version": "1.2.0",
+      "name": "数据检查",
+      "version": "1.2.1",
       "tint": "diag",
       "page": 1
     },
@@ -62,8 +62,8 @@
     },
     {
       "id": "app.moment.official.diag-linkage",
-      "name": "诊断联动",
-      "version": "1.2.0",
+      "name": "问题诊断",
+      "version": "1.2.1",
       "tint": "diag",
       "page": 1
     },
@@ -104,8 +104,8 @@
     },
     {
       "id": "app.moment.official.attachment-orphan-cleanup",
-      "name": "附件孤儿检查",
-      "version": "1.2.0",
+      "name": "附件检查",
+      "version": "1.2.1",
       "tint": "ops",
       "page": 1
     },
@@ -153,15 +153,15 @@
     },
     {
       "id": "app.moment.official.telegram-channel",
-      "name": "Telegram 频道连接器",
-      "version": "1.1.0",
+      "name": "Telegram 频道",
+      "version": "1.1.1",
       "tint": "connector",
       "page": 2
     },
     {
       "id": "app.moment.official.threads-publish",
-      "name": "Threads 发布连接器",
-      "version": "1.1.0",
+      "name": "Threads 发布",
+      "version": "1.1.1",
       "tint": "connector",
       "page": 2
     },
@@ -174,15 +174,15 @@
     },
     {
       "id": "app.moment.official.wikilink-suggest",
-      "name": "双链补全建议",
-      "version": "1.1.0",
+      "name": "链接建议",
+      "version": "1.1.1",
       "tint": "create",
       "page": 2
     },
     {
       "id": "app.moment.official.overdue-todos",
-      "name": "过期待办扫描",
-      "version": "1.1.0",
+      "name": "过期待办",
+      "version": "1.1.1",
       "tint": "ops",
       "page": 2
     },
@@ -209,22 +209,22 @@
     },
     {
       "id": "app.moment.official.stale-batch-cleanup",
-      "name": "陈旧笔记批量清理",
-      "version": "1.1.0",
+      "name": "旧笔记清理",
+      "version": "1.1.1",
       "tint": "ops",
       "page": 2
     },
     {
       "id": "app.moment.official.language-inventory",
-      "name": "语言分布盘点",
-      "version": "1.1.0",
+      "name": "语言统计",
+      "version": "1.1.1",
       "tint": "create",
       "page": 2
     },
     {
       "id": "app.moment.official.recycle-inventory",
-      "name": "回收站容量盘点",
-      "version": "1.1.0",
+      "name": "回收站统计",
+      "version": "1.1.1",
       "tint": "ops",
       "page": 2
     },
@@ -237,15 +237,15 @@
     },
     {
       "id": "app.moment.official.title-normalize",
-      "name": "无标题笔记盘点",
-      "version": "1.1.0",
+      "name": "无标题笔记",
+      "version": "1.1.1",
       "tint": "ops",
       "page": 2
     },
     {
       "id": "app.moment.official.pinned-review",
-      "name": "置顶笔记复核",
-      "version": "1.1.0",
+      "name": "置顶笔记",
+      "version": "1.1.1",
       "tint": "create",
       "page": 3
     },
@@ -258,15 +258,15 @@
     },
     {
       "id": "app.moment.official.link-inventory",
-      "name": "外链盘点",
-      "version": "1.1.0",
+      "name": "外链统计",
+      "version": "1.1.1",
       "tint": "connector",
       "page": 3
     },
     {
       "id": "app.moment.official.attachment-heavy",
-      "name": "附件大户盘点",
-      "version": "1.1.0",
+      "name": "附件排行",
+      "version": "1.1.1",
       "tint": "ops",
       "page": 3
     },
@@ -279,169 +279,169 @@
     },
     {
       "id": "app.moment.official.sync-inventory",
-      "name": "同步状态盘点",
-      "version": "1.1.0",
+      "name": "同步状态",
+      "version": "1.1.1",
       "tint": "diag",
       "page": 3
     },
     {
       "id": "app.moment.official.search-index-health",
-      "name": "搜索索引健康",
-      "version": "1.1.0",
+      "name": "搜索检查",
+      "version": "1.1.1",
       "tint": "diag",
       "page": 3
     },
     {
       "id": "app.moment.official.rss-subscribe",
-      "name": "RSS 订阅连接器",
-      "version": "1.1.0",
+      "name": "RSS 订阅",
+      "version": "1.1.1",
       "tint": "connector",
       "page": 3
     },
     {
       "id": "app.moment.official.web-clip",
-      "name": "网页剪藏连接器",
-      "version": "1.1.0",
+      "name": "网页剪藏",
+      "version": "1.1.1",
       "tint": "connector",
       "page": 3
     },
     {
       "id": "app.moment.official.input-selftest",
-      "name": "输入态自检",
-      "version": "1.2.1",
+      "name": "输入检查",
+      "version": "1.2.2",
       "tint": "diag",
       "page": 3
     },
     {
       "id": "app.moment.official.card-style-square",
       "name": "卡片样式·方图",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "tint": "create",
       "page": 3
     },
     {
       "id": "app.moment.official.card-style-classic",
       "name": "卡片样式·经典",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "tint": "create",
       "page": 3
     },
     {
       "id": "app.moment.official.card-style-compact",
       "name": "卡片样式·紧凑",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "tint": "create",
       "page": 3
     },
     {
       "id": "app.moment.official.card-style-overlay",
       "name": "卡片样式·叠字",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "tint": "create",
       "page": 3
     },
     {
       "id": "app.moment.official.card-style-wide",
       "name": "卡片样式·宽图",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "tint": "create",
       "page": 3
     },
     {
       "id": "app.moment.official.theme-classic-blue",
       "name": "主题·经典蓝",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 3
     },
     {
       "id": "app.moment.official.theme-warm-paper",
       "name": "主题·暖纸",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.theme-ink-green",
       "name": "主题·墨绿",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.theme-deep-space",
       "name": "主题·深空",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.note-card-style-compact",
       "name": "首页样式·紧凑",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.note-card-style-roomy",
       "name": "首页样式·舒展",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.note-card-style-square",
       "name": "首页样式·方图",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.export-theme-sepia",
       "name": "导出主题·纸感",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.export-theme-ink",
       "name": "导出主题·墨色",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.export-theme-forest",
       "name": "导出主题·林间",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.icon-pack-filled",
       "name": "图标包·实心",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.icon-pack-outline",
       "name": "图标包·描线",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "connector",
       "page": 4
     },
     {
       "id": "app.moment.official.block-style-vivid",
       "name": "块样式·鲜明",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     },
     {
       "id": "app.moment.official.block-style-calm",
       "name": "块样式·素净",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "tint": "create",
       "page": 4
     }

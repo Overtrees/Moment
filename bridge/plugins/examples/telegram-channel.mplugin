@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.telegram-channel","name":"Telegram 频道连接器","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"fhWlFEbeHaa9kScSWLplY3qLqNboFI0E4MsmgqW3Vod1R6pp3UpQ7Ftgdoh+Wjv4d/j/JVswc9Vu5VPWHNaZDA==","icon":{"symbol":"paperplane","tint":"connector"}}
+{"id":"app.moment.official.telegram-channel","name":"Telegram 频道","version":"1.1.1","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"x9ITn9pUPX5nmnt0oAF50NnDiWEv3edmk/OlxkU93vnLd4Q8TDj3U2UAroG/UVgMos+27/cmllHB5+kpSwF7Bg==","icon":{"symbol":"paperplane","tint":"connector"}}
 */
 // 官方连接器打样：Telegram 频道。取最近一篇
 // 导出 Markdown 截频道消息上限 4096，经用户

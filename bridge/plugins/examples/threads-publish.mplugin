@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.threads-publish","name":"Threads 发布连接器","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"1IY88jd4aS6tF9QJbDXd4TseY2cp+eRz6IP3DlRxfhHxSMNz2nfo1Yhk+vW7fYDPK12QyhpIpvgwxhrwNrX9AQ==","icon":{"symbol":"bubble.left.and.bubble.right","tint":"connector"}}
+{"id":"app.moment.official.threads-publish","name":"Threads 发布","version":"1.1.1","apiVersion":"1.0","tools":["notes_list","export_note"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"l/ujMZC1McO1CKQYf6FQyl5wrWhARIa0ANPY4rQh1AKIZGmWIwftAVoP9UCatCne+s21XecnrbPWUex0LYyJDQ==","icon":{"symbol":"bubble.left.and.bubble.right","tint":"connector"}}
 */
 // 官方连接器打样：Threads 发布。取最近一篇
 // 导出 Markdown 截 Threads 上限 500 字，经

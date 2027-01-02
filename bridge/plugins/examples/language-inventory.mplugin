@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.language-inventory","name":"语言分布盘点","version":"1.1.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"xIuSYA7KtLFwLK402/DrA0rYJdzbN1wmFxzILGmPXg30PG231yJ+tkB6IiiOHzicGhrXO4veqiZ3OLU6yT34Dw==","icon":{"symbol":"globe","tint":"create"}}
+{"id":"app.moment.official.language-inventory","name":"语言统计","version":"1.1.1","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"gPHhLB80EvaSPxiJmdA8Ro1l0xToF/RQRc+jB8fg68x7c1aiNsSAQYkDHbmq5J3qhwtWeXkqrPv69o0dJLSBDQ==","icon":{"symbol":"globe","tint":"create"}}
 */
 // 官方插件：只读盘点。摘要面分页扫至多
 // 1000 篇，按 updatedAt 取最近 100 篇，逐篇

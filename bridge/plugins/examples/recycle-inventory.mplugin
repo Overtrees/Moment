@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.recycle-inventory","name":"回收站容量盘点","version":"1.1.0","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"p3qTIQOOHe/x8oTKwOnkpqp5ug147qWlPKZptfSvH3JEuARQ2VGHArdeG3IMEJZT83ch69FLweQt61Vwa4nEAQ==","icon":{"symbol":"trash","tint":"ops"}}
+{"id":"app.moment.official.recycle-inventory","name":"回收站统计","version":"1.1.1","apiVersion":"1.0","tools":["notes_list"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"rN3iNlPRC+FtISf9/d3smKqSnsbfUAwaLggDS8zMcOhkxboO2LdmPtu1K3Ll6114rGCHPjdVYUwFz1wd55rcAA==","icon":{"symbol":"trash","tint":"ops"}}
 */
 // 官方插件：只读盘点。includeDeleted 分页扫
 // 至多 1000 篇，以 deletedAt 分回收站与在库，

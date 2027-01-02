@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.input-selftest","name":"输入态自检","version":"1.2.1","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","notes_list","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_update_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"gEyPOUjRZFIs4z8K4bsptpb0Ke0G5a/dhe+ztKvGEdU=","signature":"YpVQydfPp0EHsL0H+sQzp9eM7p4Jx5LQeCkQ/Sg/J7ApzXmo1PXoOSAE1yz/DlNSgN9t4QkBlF4ItR22w38BBw==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
+{"id":"app.moment.official.input-selftest","name":"输入检查","version":"1.2.2","apiVersion":"1.1","tools":["app_state","notes_create","notes_get","notes_list","editor_open","editor_get_state","editor_focus_block","editor_insert_block","editor_update_block","editor_save_now","notes_soft_delete","diag_stream_snapshot"],"uiDrive":["input"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"96QCmSvqw9H8DquWFqABGwunuwyKsfoikOyyk5SXMuTnHW2b7hBkY3t1o50PGN48yC7Pp0P/sT1ahGdf/PsHAQ==","icon":{"symbol":"cursorarrow.rays","tint":"diag"}}
 */
 // 官方诊断插件：输入态自检 1.2.1。半拟真
 // 组字模拟（宿主 API 1.1 / 282 宿主）：

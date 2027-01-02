@@ -268,25 +268,25 @@
       }
     },
     {
+      "id": "app.moment.official.wikilink-suggest",
+      "name": "链接建议",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最多 50 篇笔记，找出提到其他笔记标题却还没加链接的地方。只查看，不修改。",
-      "id": "app.moment.official.wikilink-suggest",
-      "name": "双链补全建议",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "a6211a2020dd7389d449401306647a1c3e1516f72eb2f737fbfe015f32966724",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wikilink-suggest.mplugin",
-      "version": "1.1.0",
+      "sha256": "b60a86f3320536c73f83c688c559665b2e8db062b4d49e325a9817588b37515d",
       "icon": {
         "symbol": "link",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "双链补全建议",
+        "zh-CN": "链接建议",
         "zh-TW": "雙鏈補全建議",
         "en-US": "Wiki-link Suggestions",
         "ja-JP": "双方向リンク提案",
@@ -301,25 +301,25 @@
       }
     },
     {
+      "id": "app.moment.official.language-inventory",
+      "name": "语言统计",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计最近 100 篇笔记主要用中文、日文、韩文还是英文。只查看，不修改。",
-      "id": "app.moment.official.language-inventory",
-      "name": "语言分布盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "67561c0450cb8b7f6ece10d958169f68636a95dc83e7fec0280c8c273a8c1e66",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/language-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "d6df56bc12f3b9517fc43d8679bad8c59accfdd3c3a1129782b27a6a606752e6",
       "icon": {
         "symbol": "globe",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "语言分布盘点",
+        "zh-CN": "语言统计",
         "zh-TW": "語言分布盤點",
         "en-US": "Language Inventory",
         "ja-JP": "言語分布",
@@ -334,24 +334,24 @@
       }
     },
     {
+      "id": "app.moment.official.pinned-review",
+      "name": "置顶笔记",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "列出置顶的笔记，以及置顶后超过 90 天没更新的。只查看，不修改。",
-      "id": "app.moment.official.pinned-review",
-      "name": "置顶笔记复核",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "d8d1c34b31920856592c6f662a4f2e0c271588507b670749a1e42128ef70dc15",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/pinned-review.mplugin",
-      "version": "1.1.0",
+      "sha256": "d77d3f2b502c31873d4eff3f35352774b2a62e51ef0a1bf2ad77e59b47bec75d",
       "icon": {
         "symbol": "pin",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "置顶笔记复核",
+        "zh-CN": "置顶笔记",
         "zh-TW": "置頂筆記複核",
         "en-US": "Pinned Note Review",
         "ja-JP": "ピン留め確認",
@@ -401,16 +401,16 @@
     {
       "id": "app.moment.official.card-style-square",
       "name": "卡片样式·方图",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "音乐卡方图封面、链接卡左缩略横排。只改卡片样式，停用即恢复默认。",
+      "description": "音乐卡用方形封面，链接卡封面在左。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "DqoEiob0rDnqlfgf2RFhBW+qN8cd9ihpea1jle/TTtI=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-square.mplugin",
-      "sha256": "ecef049fea1a56a94b89a7f42cb381a4a5fe87e8959f6c9634d620ac7ebf64fe",
+      "sha256": "4966f9f74b2c58adb0215c0aea265743d00b614900ab46206158eebf15d6d70e",
       "icon": {
         "symbol": "square.on.square",
         "tint": "create"
@@ -431,13 +431,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -516,7 +516,7 @@
         "ko-KR": "카드 스타일 · 정사각형"
       },
       "descriptionI18n": {
-        "zh-CN": "音乐卡方图封面、链接卡左缩略横排。只改卡片样式，停用即恢复默认。",
+        "zh-CN": "音乐卡用方形封面，链接卡封面在左。停用后恢复默认。",
         "zh-TW": "音樂卡方圖封面、連結卡左縮略橫排。只改卡片樣式，停用即恢復預設。",
         "en-US": "Square covers for music cards, thumbnail rows for link cards. Style only; disable to restore defaults.",
         "ja-JP": "音楽カードは正方形カバー、リンクカードは横並び。スタイルのみ、無効化で既定に戻ります。",
@@ -526,16 +526,16 @@
     {
       "id": "app.moment.official.card-style-classic",
       "name": "卡片样式·经典",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "封面在左、标题在右，带来源标签。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "uD0D7Q6Z4t6t5z0w+9wImT8AEioS3Wi8U0JnN72Xn1w=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-classic.mplugin",
-      "sha256": "651ffd928979c355fb984d0a2ca7e1e0dcc4a936d913e7dd4f003b12fe0dc4f5",
+      "sha256": "eb4eeef5bbe9673fa0747b22e2c3119fed4c0f16ff4e270fdbbe2b89fb37dffc",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
@@ -556,13 +556,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -618,7 +618,7 @@
         "ko-KR": "카드 스타일 · 클래식"
       },
       "descriptionI18n": {
-        "zh-CN": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "封面在左、标题在右，带来源标签。停用后恢复默认。",
         "zh-TW": "經典橫排卡片樣式：封面與標題並排、來源徽章。在插件詳情裡設為目前樣式，停用即回復預設。",
         "en-US": "Classic row card style: cover beside the title with a source badge. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "クラシックな横並びカードスタイル。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
@@ -628,16 +628,16 @@
     {
       "id": "app.moment.official.card-style-compact",
       "name": "卡片样式·紧凑",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "紧凑无封面卡片样式：标题与作者单行区、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "不显示封面，只显示标题和作者。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "y2dpgO+u6blpvh3u7kr0ukqO1yDD1FyZsUKaHJFsaIQ=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-compact.mplugin",
-      "sha256": "fe3998b27bb1fa603393f338b039043fc490af59cf58bfd5010d879d061b1f84",
+      "sha256": "9b656e69cee95a8f8f752c50335dc565d08d164f3050a9fd17ac1a5e3ab3d0b0",
       "icon": {
         "symbol": "rectangle.compress.vertical",
         "tint": "create"
@@ -658,13 +658,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -719,7 +719,7 @@
         "ko-KR": "카드 스타일 · 컴팩트"
       },
       "descriptionI18n": {
-        "zh-CN": "紧凑无封面卡片样式：标题与作者单行区、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "不显示封面，只显示标题和作者。停用后恢复默认。",
         "zh-TW": "緊湊無封面卡片樣式：標題與作者單行區、來源隱藏。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "Compact coverless card style: title and author only, source hidden. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "カバーなしのコンパクトなカードスタイル：タイトルと作者のみ、ソース非表示。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
@@ -729,16 +729,16 @@
     {
       "id": "app.moment.official.card-style-overlay",
       "name": "卡片样式·叠字",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "封面叠字卡片样式：标题与作者压封面底部、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "标题和作者显示在封面底部。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "PE/Sv9sQXErwaRWtOXjvFNn6skf5EF+OAw32RpA8pbY=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-overlay.mplugin",
-      "sha256": "7c8227e1771066e05f508d06ed54aa218d4878e9be21faeaa6646a15afc028cc",
+      "sha256": "7034294194205e01578a4cde60c0ade30fbb43ce211be5ea6b2a09927be42f0a",
       "icon": {
         "symbol": "photo.on.rectangle.angled",
         "tint": "create"
@@ -759,13 +759,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -820,7 +820,7 @@
         "ko-KR": "카드 스타일 · 오버레이"
       },
       "descriptionI18n": {
-        "zh-CN": "封面叠字卡片样式：标题与作者压封面底部、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "标题和作者显示在封面底部。停用后恢复默认。",
         "zh-TW": "封面疊字卡片樣式：標題與作者壓封面底部、來源隱藏。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "Overlay card style: title and author over the cover bottom, source hidden. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "カバー下部にタイトルと作者を重ねるカードスタイル、ソース非表示。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",

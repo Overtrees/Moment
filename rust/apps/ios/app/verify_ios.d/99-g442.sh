@@ -50,8 +50,26 @@ LANGKEYS = ["bridge.card_style_title",
     "bridge.card_style_restore_default",
     "bridge.card_style_enable_to_select",
     "bridge.card_style_current_is"]
+def jpeg_size(p):
+    d = open(p, "rb").read()
+    i = 2
+    while i < len(d) - 9:
+        if d[i] != 0xFF:
+            i += 1
+            continue
+        m = d[i + 1]
+        if m in (0xC0, 0xC1, 0xC2):
+            h = int.from_bytes(d[i + 5:i + 7], "big")
+            w = int.from_bytes(d[i + 7:i + 9], "big")
+            return (w, h)
+        i += 2 + int.from_bytes(d[i + 2:i + 4], "big")
+    return (0, 0)
+COVER_SIZES = [jpeg_size("../../web/plugin-host/"
+    + n) for n in ("card-cover-music.jpg",
+    "card-cover-link.jpg")]
 def judge(core, view, bset, detail, web, panel,
-          phase3, official, index_text, layout):
+          phase3, official, index_text, layout,
+          cover_sizes=COVER_SIZES):
     try:
         man = json.loads(official[
             official.index("{"):official.index("*/")]
@@ -192,7 +210,11 @@ def judge(core, view, bset, detail, web, panel,
               .split("func detailHeader")[1]
               .split("func detailKV")[0]
           and "IconCategory" in view
-          and "catDot" in panel,
+          and "catDot" in panel
+          # 高清锁：方图面约340pt@3x需1020px，
+          # 源图宽≥1400高≥900防低清放大糊
+          and all(w >= 1400 and h >= 900
+              for w, h in cover_sizes),
       # 封面不叠类型图标（2026-12-31 用户
       # 裁定来源项已体现，改判血统：玻璃圆
       # 徽章整退）：iOS 叠层只绘来源胶囊、
@@ -278,7 +300,9 @@ for i, add in [
     m[i] = m[i] + add
     mutants.append(tuple(m))
 checks["neg_mutants_red"] = all(
-    not all(judge(*m).values()) for m in mutants)
+    not all(judge(*m).values()) for m in mutants) \
+    and not judge(*srcs, cover_sizes=[(640, 427),
+        (640, 427)])["cover_photo_icon"]
 bad = [k for k, v in checks.items() if not v]
 print(",".join(bad))
 PYEOF

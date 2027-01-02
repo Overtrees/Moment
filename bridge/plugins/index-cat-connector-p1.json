@@ -39,25 +39,25 @@
       }
     },
     {
+      "id": "app.moment.official.telegram-channel",
+      "name": "Telegram 频道",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
-      "id": "app.moment.official.telegram-channel",
-      "name": "Telegram 频道连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "64e9f8e007963af43ab040c05e2fa9c31c48ed2d0603965ae9eb216db68a4d12",
       "tools": [
         "notes_list",
         "export_note"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/telegram-channel.mplugin",
-      "version": "1.1.0",
+      "sha256": "a9313ed033b7899d56ed2fd30f1f44d173255c7511b1c74e1496362b4ab3d43e",
       "icon": {
         "symbol": "paperplane",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "Telegram 频道连接器",
+        "zh-CN": "Telegram 频道",
         "zh-TW": "Telegram 頻道連接器",
         "en-US": "Telegram Channel Connector",
         "ja-JP": "Telegramチャンネル連携",
@@ -72,25 +72,25 @@
       }
     },
     {
+      "id": "app.moment.official.threads-publish",
+      "name": "Threads 发布",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
-      "id": "app.moment.official.threads-publish",
-      "name": "Threads 发布连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "f83df1fcf5fdd3ba96e1c6e84abdba07f566f69be22a21fa67e8d3d2e2b87f14",
       "tools": [
         "notes_list",
         "export_note"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/threads-publish.mplugin",
-      "version": "1.1.0",
+      "sha256": "4607589d4f5a1fb042ef3ee5532c2c3ec2b5bf046208a20a70482498e2e8f397",
       "icon": {
         "symbol": "bubble.left.and.bubble.right",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "Threads 发布连接器",
+        "zh-CN": "Threads 发布",
         "zh-TW": "Threads 發布連接器",
         "en-US": "Threads Publisher Connector",
         "ja-JP": "Threads投稿連携",
@@ -370,25 +370,25 @@
       }
     },
     {
+      "id": "app.moment.official.link-inventory",
+      "name": "外链统计",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计最近 100 篇笔记里的外链来自哪些网站。只查看，不打开链接。",
-      "id": "app.moment.official.link-inventory",
-      "name": "外链盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "ca87522eb55469a4ebe6f9166633f49fb9f87211ecab495a5c5ed5f99252cf2b",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/link-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "0f7a101595de6d81f74e17be7ec15350ba7e98382f0be760b89888afec84d3b5",
       "icon": {
         "symbol": "link",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "外链盘点",
+        "zh-CN": "外链统计",
         "zh-TW": "外鏈盤點",
         "en-US": "External Link Inventory",
         "ja-JP": "外部リンク一覧",
@@ -403,24 +403,32 @@
       }
     },
     {
+      "id": "app.moment.official.rss-subscribe",
+      "name": "RSS 订阅",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "保存 RSS 订阅地址，并建一篇订阅笔记。目前只登记地址，不抓取文章。",
-      "id": "app.moment.official.rss-subscribe",
-      "name": "RSS 订阅连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "89f6cf30dceb310c4d27393f72f514975e6e7ab825a7edcbc3532311ac1f011c",
       "tools": [
         "notes_create"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/rss-subscribe.mplugin",
-      "version": "1.1.0",
+      "sha256": "e38bb05bcdda6a91e5e7ecf7b453eb29d8af4e1818831e9d0216b76d544f48af",
       "icon": {
         "symbol": "dot.radiowaves.up.forward",
         "tint": "connector"
       },
+      "config": [
+        {
+          "key": "feed_url",
+          "type": "text",
+          "label": "RSS 订阅地址（https）",
+          "required": true
+        }
+      ],
       "nameI18n": {
-        "zh-CN": "RSS 订阅连接器",
+        "zh-CN": "RSS 订阅",
         "zh-TW": "RSS 訂閱連接器",
         "en-US": "RSS Subscription Connector",
         "ja-JP": "RSS購読連携",
@@ -432,35 +440,35 @@
         "en-US": "Saves an RSS feed address and creates a subscription note. For now it only records the address and does not fetch articles.",
         "ja-JP": "RSS フィードのアドレスを保存し、購読ノートを作成します。現在はアドレスを記録するだけで記事は取得しません。",
         "ko-KR": "RSS 구독 주소를 저장하고 구독 노트를 만듭니다. 지금은 주소만 기록하며 글은 가져오지 않습니다."
-      },
-      "config": [
-        {
-          "key": "feed_url",
-          "type": "text",
-          "label": "RSS 订阅地址（https）",
-          "required": true
-        }
-      ]
+      }
     },
     {
+      "id": "app.moment.official.web-clip",
+      "name": "网页剪藏",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "保存网页地址，并建一篇剪藏笔记。目前只登记地址，不抓取正文。",
-      "id": "app.moment.official.web-clip",
-      "name": "网页剪藏连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "089730505333d4423d45dd05575dbffaec2d6c53967497e875f1c90007fe2d35",
       "tools": [
         "notes_create"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/web-clip.mplugin",
-      "version": "1.1.0",
+      "sha256": "2f75b55c1f4376a7f4749fb98e324754603df2b777a0ecbfbdecf997d5aa9ad3",
       "icon": {
         "symbol": "scissors",
         "tint": "connector"
       },
+      "config": [
+        {
+          "key": "page_url",
+          "type": "text",
+          "label": "网页地址（https）",
+          "required": true
+        }
+      ],
       "nameI18n": {
-        "zh-CN": "网页剪藏连接器",
+        "zh-CN": "网页剪藏",
         "zh-TW": "網頁剪藏連接器",
         "en-US": "Web Clip Connector",
         "ja-JP": "Webクリップ連携",
@@ -472,29 +480,21 @@
         "en-US": "Saves a web page address and creates a clipping note. For now it only records the address and does not fetch the page text.",
         "ja-JP": "ウェブページのアドレスを保存し、クリッピングノートを作成します。現在はアドレスを記録するだけで本文は取得しません。",
         "ko-KR": "웹페이지 주소를 저장하고 스크랩 노트를 만듭니다. 지금은 주소만 기록하며 본문은 가져오지 않습니다."
-      },
-      "config": [
-        {
-          "key": "page_url",
-          "type": "text",
-          "label": "网页地址（https）",
-          "required": true
-        }
-      ]
+      }
     },
     {
       "id": "app.moment.official.icon-pack-outline",
       "name": "图标包·描线",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+      "description": "把常用图标换成描线样式。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "CqD6H2MpXqRqXwBf9aR37Jif0zEGsiOEeUCL+UyNMBI=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/icon-pack-outline.mplugin",
-      "sha256": "5d143d438a64206ac8029d6758a15377e4bf653d1bccda3f4f7a9b408c11f0bb",
+      "sha256": "6dd08cb3a7533a11a62031959874f5e6cac97f02a8c06a99031d2de9b7ba1ce8",
       "icon": {
         "symbol": "paintpalette",
         "tint": "connector"
@@ -515,13 +515,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前图标包」即可使用。停用或卸载后恢复默认图标。",
                 "textI18n": {
-                  "zh-CN": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方圖示包段點「設為目前圖示包」即可套用；停用或解除安裝後自動回復預設圖示。鎖定、權限與危險圖示不替換。改圖示只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current icon pack” below to apply it. Disabling or removing it restores default icons. Lock, permission and danger icons are never replaced.",
-                  "ja-JP": "下のアイコンパック欄で「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 아이콘 팩 영역에서 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다. 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前图标包」即可使用。停用或卸载后恢复默认图标。",
+                  "zh-TW": "點下方「設為目前圖示包」即可使用。停用或解除安裝後恢復預設圖示。",
+                  "en-US": "Tap “Use as current icon pack” below to apply. Disabling or removing it restores the default icons.",
+                  "ja-JP": "下の「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다."
                 }
               }
             ]
@@ -662,7 +662,7 @@
         "ko-KR": "아이콘 팩 · 외곽선"
       },
       "descriptionI18n": {
-        "zh-CN": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+        "zh-CN": "把常用图标换成描线样式。停用后恢复默认。",
         "zh-TW": "描線圖示包：30 個語意槽位描線變體與中性 tint 檔。在插件詳情裡設為目前圖示包，停用即回復預設；鎖定、權限與危險圖示不替換。",
         "en-US": "Outline icon pack: outline variants and neutral tint tiers for 30 semantic slots. Set it as the current icon pack in the plugin details; disabling restores defaults. Lock, permission and danger icons are never replaced.",
         "ja-JP": "線画アイコンパック：30 の意味スロットに線画バリアントと中性 tint 階層。プラグイン詳細で現在のアイコンパックに設定でき、無効化するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。",

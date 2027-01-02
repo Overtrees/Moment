@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.data-audit","name":"数据审计","version":"1.2.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"sdX7RMe2pk5XuAn1dIU8QReZVU8yfM6Nt8zgDZyGvcVSY2WEEuf9y09qmDim+CRo6dv7KKrFnZys25t1APyDCw==","icon":{"symbol":"tablecells.badge.ellipsis","tint":"diag"}}
+{"id":"app.moment.official.data-audit","name":"数据检查","version":"1.2.1","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"RAP3iE9ZoqPjlsDzFX7l3opt3UPh0OehNC8uPLTNpARnC4vpD9Q6vvvZV7hZlQpI5moNtVOKQqQgrR8ciP0UDg==","icon":{"symbol":"tablecells.badge.ellipsis","tint":"diag"}}
 */
 // 官方运维插件：只读审计。摘要面扫至 1000
 // 篇查重复 id、时间戳异常（零值/未来/创建

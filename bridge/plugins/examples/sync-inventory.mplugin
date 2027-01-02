@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.sync-inventory","name":"同步状态盘点","version":"1.1.0","apiVersion":"1.0","tools":["bridge_status","app_state","notes_list"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"+5MHThMdQtAGkdBUaKSjdiYj9RUOAICnQgSr9nWYI/Jv2jBPjlmsq7dfzTQh88n/zz4ULOhab5Ig1Z4sRcQIAQ==","icon":{"symbol":"arrow.triangle.2.circlepath","tint":"diag"}}
+{"id":"app.moment.official.sync-inventory","name":"同步状态","version":"1.1.1","apiVersion":"1.0","tools":["bridge_status","app_state","notes_list"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"GZIU0u1O1ZYQdbXCPKIZMNbM232Nidh9lq8evhmhNboTV3ewgObFYeKEeX7xjCRlVs5JbaR8oi4fEKm3xR8rBQ==","icon":{"symbol":"arrow.triangle.2.circlepath","tint":"diag"}}
 */
 // 官方诊断插件：同步状态盘点。汇总连接链路
 // 态、配对与授权层、库计数对账、待删集、

@@ -34,24 +34,24 @@
       }
     },
     {
+      "id": "app.moment.official.tag-audit",
+      "name": "标签统计",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
-      "id": "app.moment.official.tag-audit",
-      "name": "标签审计",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "6f4782c1675e0cf316f4611c760d9eeb139ef10b33fac6a6699740689ade4783",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.mplugin",
-      "version": "1.2.0",
+      "sha256": "8275e1e2bc3d6b2ad2b8e49e8195b673af6804894bf14136d1a5c07cbc495eb6",
       "icon": {
         "symbol": "chart.bar.doc.horizontal",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "标签审计",
+        "zh-CN": "标签统计",
         "zh-TW": "標籤審計",
         "en-US": "Tag Audit",
         "ja-JP": "タグ監査",
@@ -134,25 +134,25 @@
       }
     },
     {
+      "id": "app.moment.official.data-audit",
+      "name": "数据检查",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
-      "id": "app.moment.official.data-audit",
-      "name": "数据审计",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "355212d8ccbea9c1f8c1e1147a72110bdca2e6124ff5564183f8ade62ed8cdab",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.mplugin",
-      "version": "1.2.0",
+      "sha256": "65782b247732149c1712280e470e900c755b27bae7517c0fba26994dc526f70c",
       "icon": {
         "symbol": "tablecells.badge.ellipsis",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "数据审计",
+        "zh-CN": "数据检查",
         "zh-TW": "資料審計",
         "en-US": "Data Audit",
         "ja-JP": "データ監査",
@@ -201,26 +201,26 @@
       }
     },
     {
+      "id": "app.moment.official.diag-linkage",
+      "name": "问题诊断",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
-      "id": "app.moment.official.diag-linkage",
-      "name": "诊断联动",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "bda5c90361d310a8284e2400a6a41e36be0abc9776cee8c79b18a1c3442e9303",
       "tools": [
         "diag_stream_snapshot",
         "bridge_status",
         "app_state"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.mplugin",
-      "version": "1.2.0",
+      "sha256": "22436c5371065bd7d7ad992559db5767309a599aa54b3dad620cb1e53327d8c8",
       "icon": {
         "symbol": "waveform.path.ecg",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "诊断联动",
+        "zh-CN": "问题诊断",
         "zh-TW": "診斷聯動",
         "en-US": "Diagnostics Link",
         "ja-JP": "診断連携",
@@ -397,25 +397,25 @@
       }
     },
     {
+      "id": "app.moment.official.attachment-orphan-cleanup",
+      "name": "附件检查",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
-      "id": "app.moment.official.attachment-orphan-cleanup",
-      "name": "附件孤儿检查",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "c733a5741e5a70820f745d15808172f181340cb33d45c7cedf28d992c3f1c4f3",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-orphan-cleanup.mplugin",
-      "version": "1.2.0",
+      "sha256": "21446b47d3ce9408bf4c940d5540d9d98ecb54a1a2839bb4e18addc618d4dcbd",
       "icon": {
         "symbol": "photo.on.rectangle.angled",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "附件孤儿检查",
+        "zh-CN": "附件检查",
         "zh-TW": "附件孤兒檢查",
         "en-US": "Orphan Attachment Check",
         "ja-JP": "孤立添付チェック",
@@ -627,25 +627,25 @@
       }
     },
     {
+      "id": "app.moment.official.telegram-channel",
+      "name": "Telegram 频道",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
-      "id": "app.moment.official.telegram-channel",
-      "name": "Telegram 频道连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "64e9f8e007963af43ab040c05e2fa9c31c48ed2d0603965ae9eb216db68a4d12",
       "tools": [
         "notes_list",
         "export_note"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/telegram-channel.mplugin",
-      "version": "1.1.0",
+      "sha256": "a9313ed033b7899d56ed2fd30f1f44d173255c7511b1c74e1496362b4ab3d43e",
       "icon": {
         "symbol": "paperplane",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "Telegram 频道连接器",
+        "zh-CN": "Telegram 频道",
         "zh-TW": "Telegram 頻道連接器",
         "en-US": "Telegram Channel Connector",
         "ja-JP": "Telegramチャンネル連携",
@@ -660,25 +660,25 @@
       }
     },
     {
+      "id": "app.moment.official.threads-publish",
+      "name": "Threads 发布",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
-      "id": "app.moment.official.threads-publish",
-      "name": "Threads 发布连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "f83df1fcf5fdd3ba96e1c6e84abdba07f566f69be22a21fa67e8d3d2e2b87f14",
       "tools": [
         "notes_list",
         "export_note"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/threads-publish.mplugin",
-      "version": "1.1.0",
+      "sha256": "4607589d4f5a1fb042ef3ee5532c2c3ec2b5bf046208a20a70482498e2e8f397",
       "icon": {
         "symbol": "bubble.left.and.bubble.right",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "Threads 发布连接器",
+        "zh-CN": "Threads 发布",
         "zh-TW": "Threads 發布連接器",
         "en-US": "Threads Publisher Connector",
         "ja-JP": "Threads投稿連携",
@@ -726,25 +726,25 @@
       }
     },
     {
+      "id": "app.moment.official.wikilink-suggest",
+      "name": "链接建议",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最多 50 篇笔记，找出提到其他笔记标题却还没加链接的地方。只查看，不修改。",
-      "id": "app.moment.official.wikilink-suggest",
-      "name": "双链补全建议",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "a6211a2020dd7389d449401306647a1c3e1516f72eb2f737fbfe015f32966724",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wikilink-suggest.mplugin",
-      "version": "1.1.0",
+      "sha256": "b60a86f3320536c73f83c688c559665b2e8db062b4d49e325a9817588b37515d",
       "icon": {
         "symbol": "link",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "双链补全建议",
+        "zh-CN": "链接建议",
         "zh-TW": "雙鏈補全建議",
         "en-US": "Wiki-link Suggestions",
         "ja-JP": "双方向リンク提案",
@@ -759,25 +759,25 @@
       }
     },
     {
+      "id": "app.moment.official.overdue-todos",
+      "name": "过期待办",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
-      "id": "app.moment.official.overdue-todos",
-      "name": "过期待办扫描",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "14cae612aaf7689c39b1e9503381c46343c08e13ee3dc09466efc78db8a0c142",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/overdue-todos.mplugin",
-      "version": "1.1.0",
+      "sha256": "4cbb1e92f2592a1cbbbbba22967a26440d774b352344e6d54e131f751007316e",
       "icon": {
         "symbol": "calendar.badge.exclamationmark",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "过期待办扫描",
+        "zh-CN": "过期待办",
         "zh-TW": "逾期待辦掃描",
         "en-US": "Overdue Todos Scan",
         "ja-JP": "期限切れタスク走査",
@@ -895,25 +895,25 @@
       }
     },
     {
+      "id": "app.moment.official.stale-batch-cleanup",
+      "name": "旧笔记清理",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
-      "id": "app.moment.official.stale-batch-cleanup",
-      "name": "陈旧笔记批量清理",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "40e42d6a39d6e7ee1db911b6cd7964f018baaae7bae63ae33becceb66e6e60dc",
       "tools": [
         "notes_list",
         "notes_soft_delete"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/stale-batch-cleanup.mplugin",
-      "version": "1.1.0",
+      "sha256": "d517a5bea4381f5e081ee00dc7b1b751d806896a0786a0247885e72d9b03f604",
       "icon": {
         "symbol": "clock.arrow.circlepath",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "陈旧笔记批量清理",
+        "zh-CN": "旧笔记清理",
         "zh-TW": "陳舊筆記批量清理",
         "en-US": "Stale Note Cleanup",
         "ja-JP": "古いノート一括整理",
@@ -928,25 +928,25 @@
       }
     },
     {
+      "id": "app.moment.official.language-inventory",
+      "name": "语言统计",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计最近 100 篇笔记主要用中文、日文、韩文还是英文。只查看，不修改。",
-      "id": "app.moment.official.language-inventory",
-      "name": "语言分布盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "67561c0450cb8b7f6ece10d958169f68636a95dc83e7fec0280c8c273a8c1e66",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/language-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "d6df56bc12f3b9517fc43d8679bad8c59accfdd3c3a1129782b27a6a606752e6",
       "icon": {
         "symbol": "globe",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "语言分布盘点",
+        "zh-CN": "语言统计",
         "zh-TW": "語言分布盤點",
         "en-US": "Language Inventory",
         "ja-JP": "言語分布",
@@ -961,24 +961,24 @@
       }
     },
     {
+      "id": "app.moment.official.recycle-inventory",
+      "name": "回收站统计",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
-      "id": "app.moment.official.recycle-inventory",
-      "name": "回收站容量盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "ce921a908984802883da29da369fc6e3b1ae6fafabcdeca7c880a1949f6465a4",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "60fb5b98714035e7013617006476678d521efd9b57c8c6b188ff5a97df34af52",
       "icon": {
         "symbol": "trash",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "回收站容量盘点",
+        "zh-CN": "回收站统计",
         "zh-TW": "回收站容量盤點",
         "en-US": "Trash Inventory",
         "ja-JP": "ゴミ箱容量",
@@ -1155,24 +1155,24 @@
       }
     },
     {
+      "id": "app.moment.official.title-normalize",
+      "name": "无标题笔记",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
-      "id": "app.moment.official.title-normalize",
-      "name": "无标题笔记盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "b3a923a616d3abb5e843990aca4c5492f25717be637df427ce3fbc0ee5cee297",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/title-normalize.mplugin",
-      "version": "1.1.0",
+      "sha256": "4d5252cc1ae385fa8cf78d35ea7400b434bfc7f5d3d07ea068a9d87cc8935dbd",
       "icon": {
         "symbol": "textformat",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "无标题笔记盘点",
+        "zh-CN": "无标题笔记",
         "zh-TW": "無標題筆記盤點",
         "en-US": "Untitled Note Inventory",
         "ja-JP": "無題ノート一覧",
@@ -1187,24 +1187,24 @@
       }
     },
     {
+      "id": "app.moment.official.pinned-review",
+      "name": "置顶笔记",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "列出置顶的笔记，以及置顶后超过 90 天没更新的。只查看，不修改。",
-      "id": "app.moment.official.pinned-review",
-      "name": "置顶笔记复核",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "d8d1c34b31920856592c6f662a4f2e0c271588507b670749a1e42128ef70dc15",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/pinned-review.mplugin",
-      "version": "1.1.0",
+      "sha256": "d77d3f2b502c31873d4eff3f35352774b2a62e51ef0a1bf2ad77e59b47bec75d",
       "icon": {
         "symbol": "pin",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "置顶笔记复核",
+        "zh-CN": "置顶笔记",
         "zh-TW": "置頂筆記複核",
         "en-US": "Pinned Note Review",
         "ja-JP": "ピン留め確認",
@@ -1252,25 +1252,25 @@
       }
     },
     {
+      "id": "app.moment.official.link-inventory",
+      "name": "外链统计",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计最近 100 篇笔记里的外链来自哪些网站。只查看，不打开链接。",
-      "id": "app.moment.official.link-inventory",
-      "name": "外链盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "ca87522eb55469a4ebe6f9166633f49fb9f87211ecab495a5c5ed5f99252cf2b",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/link-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "0f7a101595de6d81f74e17be7ec15350ba7e98382f0be760b89888afec84d3b5",
       "icon": {
         "symbol": "link",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "外链盘点",
+        "zh-CN": "外链统计",
         "zh-TW": "外鏈盤點",
         "en-US": "External Link Inventory",
         "ja-JP": "外部リンク一覧",
@@ -1285,25 +1285,25 @@
       }
     },
     {
+      "id": "app.moment.official.attachment-heavy",
+      "name": "附件排行",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "按附件多少给最近 100 篇笔记排名，列出附件最多的笔记。只查看，不删除。",
-      "id": "app.moment.official.attachment-heavy",
-      "name": "附件大户盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "a7d82e061c9758d9d4cd90a790b7e57084577c8d20a1048e94d006c88647dd08",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-heavy.mplugin",
-      "version": "1.1.0",
+      "sha256": "ba0edbf59daed22428355ba8f984c34dae3fc057fd0f1913037c00e92c896fff",
       "icon": {
         "symbol": "paperclip",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "附件大户盘点",
+        "zh-CN": "附件排行",
         "zh-TW": "附件大戶盤點",
         "en-US": "Heavy Attachment Inventory",
         "ja-JP": "添付の多いノート一覧",
@@ -1359,26 +1359,26 @@
       ]
     },
     {
+      "id": "app.moment.official.sync-inventory",
+      "name": "同步状态",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查连接、配对授权和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
-      "id": "app.moment.official.sync-inventory",
-      "name": "同步状态盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "8573a429b462c3931a1d5849ea154c66a042d5ab2ad462788338ebd27de16f13",
       "tools": [
         "bridge_status",
         "app_state",
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/sync-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "31def068d8e5b8f17e41f949be24d912e24738f446905fcfec3b2bc31b8ce12e",
       "icon": {
         "symbol": "arrow.triangle.2.circlepath",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "同步状态盘点",
+        "zh-CN": "同步状态",
         "zh-TW": "同步狀態盤點",
         "en-US": "Sync Status Inventory",
         "ja-JP": "同期状態一覧",
@@ -1393,25 +1393,25 @@
       }
     },
     {
+      "id": "app.moment.official.search-index-health",
+      "name": "搜索检查",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "用标题里的词实际搜索，确认笔记都能被搜到。只查看，不修改。",
-      "id": "app.moment.official.search-index-health",
-      "name": "搜索索引健康",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "5fcf175fd619745b23cc81e9eecc0b262145a6ea485be47dc52b673ed2e45209",
       "tools": [
         "notes_list",
         "notes_search"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/search-index-health.mplugin",
-      "version": "1.1.0",
+      "sha256": "f7fbe973f437d76446b31a39f8cce2d994d1b8d38a21720ecd7923b81c9c0361",
       "icon": {
         "symbol": "magnifyingglass",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "搜索索引健康",
+        "zh-CN": "搜索检查",
         "zh-TW": "搜尋索引健康",
         "en-US": "Search Index Health",
         "ja-JP": "検索インデックス健全性",
@@ -1426,24 +1426,32 @@
       }
     },
     {
+      "id": "app.moment.official.rss-subscribe",
+      "name": "RSS 订阅",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "保存 RSS 订阅地址，并建一篇订阅笔记。目前只登记地址，不抓取文章。",
-      "id": "app.moment.official.rss-subscribe",
-      "name": "RSS 订阅连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "89f6cf30dceb310c4d27393f72f514975e6e7ab825a7edcbc3532311ac1f011c",
       "tools": [
         "notes_create"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/rss-subscribe.mplugin",
-      "version": "1.1.0",
+      "sha256": "e38bb05bcdda6a91e5e7ecf7b453eb29d8af4e1818831e9d0216b76d544f48af",
       "icon": {
         "symbol": "dot.radiowaves.up.forward",
         "tint": "connector"
       },
+      "config": [
+        {
+          "key": "feed_url",
+          "type": "text",
+          "label": "RSS 订阅地址（https）",
+          "required": true
+        }
+      ],
       "nameI18n": {
-        "zh-CN": "RSS 订阅连接器",
+        "zh-CN": "RSS 订阅",
         "zh-TW": "RSS 訂閱連接器",
         "en-US": "RSS Subscription Connector",
         "ja-JP": "RSS購読連携",
@@ -1455,35 +1463,35 @@
         "en-US": "Saves an RSS feed address and creates a subscription note. For now it only records the address and does not fetch articles.",
         "ja-JP": "RSS フィードのアドレスを保存し、購読ノートを作成します。現在はアドレスを記録するだけで記事は取得しません。",
         "ko-KR": "RSS 구독 주소를 저장하고 구독 노트를 만듭니다. 지금은 주소만 기록하며 글은 가져오지 않습니다."
-      },
-      "config": [
-        {
-          "key": "feed_url",
-          "type": "text",
-          "label": "RSS 订阅地址（https）",
-          "required": true
-        }
-      ]
+      }
     },
     {
+      "id": "app.moment.official.web-clip",
+      "name": "网页剪藏",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "保存网页地址，并建一篇剪藏笔记。目前只登记地址，不抓取正文。",
-      "id": "app.moment.official.web-clip",
-      "name": "网页剪藏连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "089730505333d4423d45dd05575dbffaec2d6c53967497e875f1c90007fe2d35",
       "tools": [
         "notes_create"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/web-clip.mplugin",
-      "version": "1.1.0",
+      "sha256": "2f75b55c1f4376a7f4749fb98e324754603df2b777a0ecbfbdecf997d5aa9ad3",
       "icon": {
         "symbol": "scissors",
         "tint": "connector"
       },
+      "config": [
+        {
+          "key": "page_url",
+          "type": "text",
+          "label": "网页地址（https）",
+          "required": true
+        }
+      ],
       "nameI18n": {
-        "zh-CN": "网页剪藏连接器",
+        "zh-CN": "网页剪藏",
         "zh-TW": "網頁剪藏連接器",
         "en-US": "Web Clip Connector",
         "ja-JP": "Webクリップ連携",
@@ -1495,23 +1503,15 @@
         "en-US": "Saves a web page address and creates a clipping note. For now it only records the address and does not fetch the page text.",
         "ja-JP": "ウェブページのアドレスを保存し、クリッピングノートを作成します。現在はアドレスを記録するだけで本文は取得しません。",
         "ko-KR": "웹페이지 주소를 저장하고 스크랩 노트를 만듭니다. 지금은 주소만 기록하며 본문은 가져오지 않습니다."
-      },
-      "config": [
-        {
-          "key": "page_url",
-          "type": "text",
-          "label": "网页地址（https）",
-          "required": true
-        }
-      ]
+      }
     },
     {
       "id": "app.moment.official.input-selftest",
-      "name": "输入态自检",
-      "version": "1.2.1",
+      "name": "输入检查",
+      "version": "1.2.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "一键半拟真自检输入与光标：模拟组字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置并在时限内跑完清理测试篇；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+      "description": "检查输入和光标是否正常，会建测试笔记并自动清理。",
       "tools": [
         "app_state",
         "notes_create",
@@ -1526,9 +1526,9 @@
         "notes_soft_delete",
         "diag_stream_snapshot"
       ],
-      "publicKey": "gEyPOUjRZFIs4z8K4bsptpb0Ke0G5a/dhe+ztKvGEdU=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/input-selftest.mplugin",
-      "sha256": "bb76acad8fcb45e10c7684fcbfc877a496e68e30ff9983113c9998830ccbed50",
+      "sha256": "0e51f5d1a9804a1cce4d4138d9f45347f5823ff8456a046714ae9ad3f8d874e3",
       "icon": {
         "symbol": "cursorarrow.rays",
         "tint": "diag"
@@ -1538,14 +1538,14 @@
       ],
       "minHost": "1.1",
       "nameI18n": {
-        "zh-CN": "输入态自检",
+        "zh-CN": "输入检查",
         "zh-TW": "輸入態自檢",
         "en-US": "Input Self-Test",
         "ja-JP": "入力セルフテスト",
         "ko-KR": "입력 상태 자가 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "一键半拟真自检输入与光标：模拟组字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置并在时限内跑完清理测试篇；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+        "zh-CN": "检查输入和光标是否正常，会建测试笔记并自动清理。",
         "zh-TW": "一鍵半擬真自檢輸入與游標：模擬組字逐字增長、超長組字多折行、換行上推不抖、定位下方留行與快速連選上屏，逐格核對游標位置；不等價真輸入法，真機手打仍列手工清單。舊版 App 跳過組字項、其餘照跑。",
         "en-US": "One-tap semi-real input and caret self-test: simulates composing growth, extra-long multi-fold composing, jitter-free line-fold push-up, two-line reveal reserve and rapid candidate commits, checking caret position per case. Not equivalent to a real IME; on-device typing stays on the manual checklist. Older app versions skip compose cases.",
         "ja-JP": "入力とカーソルのワンタップ半擬似自己診断：変換の逐字成長・超長変換の多段折り返し・折り返し押し上げの安定性・位置決め下2行確保・高速候補確定をシミュレーションし、項目ごとにカーソル位置を確認します。実 IME と等価ではなく、実機入力は手動チェックリストに残ります。旧版アプリでは変換項目をスキップします。",
@@ -1555,16 +1555,16 @@
     {
       "id": "app.moment.official.card-style-square",
       "name": "卡片样式·方图",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "音乐卡方图封面、链接卡左缩略横排。只改卡片样式，停用即恢复默认。",
+      "description": "音乐卡用方形封面，链接卡封面在左。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "DqoEiob0rDnqlfgf2RFhBW+qN8cd9ihpea1jle/TTtI=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-square.mplugin",
-      "sha256": "ecef049fea1a56a94b89a7f42cb381a4a5fe87e8959f6c9634d620ac7ebf64fe",
+      "sha256": "4966f9f74b2c58adb0215c0aea265743d00b614900ab46206158eebf15d6d70e",
       "icon": {
         "symbol": "square.on.square",
         "tint": "create"
@@ -1585,13 +1585,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -1670,7 +1670,7 @@
         "ko-KR": "카드 스타일 · 정사각형"
       },
       "descriptionI18n": {
-        "zh-CN": "音乐卡方图封面、链接卡左缩略横排。只改卡片样式，停用即恢复默认。",
+        "zh-CN": "音乐卡用方形封面，链接卡封面在左。停用后恢复默认。",
         "zh-TW": "音樂卡方圖封面、連結卡左縮略橫排。只改卡片樣式，停用即恢復預設。",
         "en-US": "Square covers for music cards, thumbnail rows for link cards. Style only; disable to restore defaults.",
         "ja-JP": "音楽カードは正方形カバー、リンクカードは横並び。スタイルのみ、無効化で既定に戻ります。",
@@ -1680,16 +1680,16 @@
     {
       "id": "app.moment.official.card-style-classic",
       "name": "卡片样式·经典",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "封面在左、标题在右，带来源标签。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "uD0D7Q6Z4t6t5z0w+9wImT8AEioS3Wi8U0JnN72Xn1w=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-classic.mplugin",
-      "sha256": "651ffd928979c355fb984d0a2ca7e1e0dcc4a936d913e7dd4f003b12fe0dc4f5",
+      "sha256": "eb4eeef5bbe9673fa0747b22e2c3119fed4c0f16ff4e270fdbbe2b89fb37dffc",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
@@ -1710,13 +1710,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -1772,7 +1772,7 @@
         "ko-KR": "카드 스타일 · 클래식"
       },
       "descriptionI18n": {
-        "zh-CN": "经典横排卡片样式：封面与标题并排、来源徽章。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "封面在左、标题在右，带来源标签。停用后恢复默认。",
         "zh-TW": "經典橫排卡片樣式：封面與標題並排、來源徽章。在插件詳情裡設為目前樣式，停用即回復預設。",
         "en-US": "Classic row card style: cover beside the title with a source badge. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "クラシックな横並びカードスタイル。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
@@ -1782,16 +1782,16 @@
     {
       "id": "app.moment.official.card-style-compact",
       "name": "卡片样式·紧凑",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "紧凑无封面卡片样式：标题与作者单行区、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "不显示封面，只显示标题和作者。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "y2dpgO+u6blpvh3u7kr0ukqO1yDD1FyZsUKaHJFsaIQ=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-compact.mplugin",
-      "sha256": "fe3998b27bb1fa603393f338b039043fc490af59cf58bfd5010d879d061b1f84",
+      "sha256": "9b656e69cee95a8f8f752c50335dc565d08d164f3050a9fd17ac1a5e3ab3d0b0",
       "icon": {
         "symbol": "rectangle.compress.vertical",
         "tint": "create"
@@ -1812,13 +1812,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -1873,7 +1873,7 @@
         "ko-KR": "카드 스타일 · 컴팩트"
       },
       "descriptionI18n": {
-        "zh-CN": "紧凑无封面卡片样式：标题与作者单行区、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "不显示封面，只显示标题和作者。停用后恢复默认。",
         "zh-TW": "緊湊無封面卡片樣式：標題與作者單行區、來源隱藏。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "Compact coverless card style: title and author only, source hidden. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "カバーなしのコンパクトなカードスタイル：タイトルと作者のみ、ソース非表示。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
@@ -1883,16 +1883,16 @@
     {
       "id": "app.moment.official.card-style-overlay",
       "name": "卡片样式·叠字",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "封面叠字卡片样式：标题与作者压封面底部、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "标题和作者显示在封面底部。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "PE/Sv9sQXErwaRWtOXjvFNn6skf5EF+OAw32RpA8pbY=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-overlay.mplugin",
-      "sha256": "7c8227e1771066e05f508d06ed54aa218d4878e9be21faeaa6646a15afc028cc",
+      "sha256": "7034294194205e01578a4cde60c0ade30fbb43ce211be5ea6b2a09927be42f0a",
       "icon": {
         "symbol": "photo.on.rectangle.angled",
         "tint": "create"
@@ -1913,13 +1913,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -1974,7 +1974,7 @@
         "ko-KR": "카드 스타일 · 오버레이"
       },
       "descriptionI18n": {
-        "zh-CN": "封面叠字卡片样式：标题与作者压封面底部、来源隐藏。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "标题和作者显示在封面底部。停用后恢复默认。",
         "zh-TW": "封面疊字卡片樣式：標題與作者壓封面底部、來源隱藏。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "Overlay card style: title and author over the cover bottom, source hidden. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "カバー下部にタイトルと作者を重ねるカードスタイル、ソース非表示。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
@@ -1984,16 +1984,16 @@
     {
       "id": "app.moment.official.card-style-wide",
       "name": "卡片样式·宽图",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "16:9 宽图卡片样式：顶图加文区、来源在文区尾。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "封面在上、文字在下，宽图显示。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "kcrr3nFq51SQdLz5cfnlUWxN3RhcRtviDBIlTdFR+mg=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/card-style-wide.mplugin",
-      "sha256": "9d3ea620d549b393d126c3cb7f5746beed5c10762f33bfe32169e50e3fe77dbb",
+      "sha256": "a8d6d856c79666ca169b3d50fa1921ee8a4a6c4ab95e7317e9662c3e5b7feae2",
       "icon": {
         "symbol": "rectangle.ratio.16.to.9",
         "tint": "create"
@@ -2014,13 +2014,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -2075,7 +2075,7 @@
         "ko-KR": "카드 스타일 · 와이드"
       },
       "descriptionI18n": {
-        "zh-CN": "16:9 宽图卡片样式：顶图加文区、来源在文区尾。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "封面在上、文字在下，宽图显示。停用后恢复默认。",
         "zh-TW": "16:9 寬圖卡片樣式：頂圖加文區、來源在文區尾。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "16:9 wide-cover card style: top cover plus text area, source at the text tail. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "16:9 ワイドカバーのカードスタイル：上部カバーとテキスト、ソースは末尾。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
@@ -2083,52 +2083,59 @@
       }
     },
     {
+      "id": "app.moment.official.theme-classic-blue",
+      "name": "主题·经典蓝",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "configLayout": {
-        "sections": [
-          {
-            "id": "theme",
-            "rows": [
-              {
-                "row": "note",
-                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                "textI18n": {
-                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
-                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
-                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
-                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
-                }
-              }
-            ],
-            "title": "主题说明",
-            "titleI18n": {
-              "en-US": "About this theme",
-              "ja-JP": "テーマについて",
-              "ko-KR": "테마 안내",
-              "zh-CN": "主题说明",
-              "zh-TW": "主題說明"
-            }
-          }
-        ],
-        "version": 1
-      },
-      "description": "经典蓝主题：现行默认配色。在插件详情里设为当前主题，停用即回落默认。",
-      "descriptionI18n": {
-        "en-US": "Classic blue theme: the current default palette. Set it as the current theme in the plugin detail; disabling restores the default.",
-        "ja-JP": "テーマ·クラシックブルー。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
-        "ko-KR": "테마·클래식 블루. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
-        "zh-CN": "经典蓝主题：现行默认配色。在插件详情里设为当前主题，停用即回落默认。",
-        "zh-TW": "经典蓝主題：现行默认配色。在插件详情里設為目前主題，停用即回復預設。"
-      },
+      "description": "默认的蓝色外观。停用后恢复默认。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-classic-blue.mplugin",
+      "sha256": "7618e5281fe1e595f1080aac37771ba4fb9c605d56bb48a9e27e64f07b7273c8",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
       },
-      "id": "app.moment.official.theme-classic-blue",
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "themeLayout": {
+        "version": 1,
+        "accent": "classicBlue",
+        "rootBackground": "mistBlue",
+        "glass": "standard",
+        "iconPalette": "classic"
+      },
       "minHost": "1.1",
-      "name": "主题·经典蓝",
       "nameI18n": {
         "en-US": "Theme · Classic Blue",
         "ja-JP": "テーマ·クラシックブルー",
@@ -2136,68 +2143,68 @@
         "zh-CN": "主题·经典蓝",
         "zh-TW": "主題·經典藍"
       },
-      "publicKey": "kQm6ui75Cs7oKL0yvDPN7D8OTxjgMv8hIImSFg7+ICE=",
-      "sha256": "f33702307b29a5f4cc2f090eafd5dc881f302d4b9fd8037bd0d560a7d90fbd9f",
-      "themeLayout": {
-        "accent": "classicBlue",
-        "glass": "standard",
-        "iconPalette": "classic",
-        "rootBackground": "mistBlue",
-        "version": 1
-      },
+      "descriptionI18n": {
+        "en-US": "Classic blue theme: the current default palette. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·クラシックブルー。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·클래식 블루. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "默认的蓝色外观。停用后恢复默认。",
+        "zh-TW": "经典蓝主題：现行默认配色。在插件详情里設為目前主題，停用即回復預設。"
+      }
+    },
+    {
+      "id": "app.moment.official.theme-warm-paper",
+      "name": "主题·暖纸",
+      "version": "1.0.1",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "暖黄色调，纸感背景。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-classic-blue.mplugin",
-      "version": "1.0.0"
-    },
-    {
-      "apiVersion": "1.1",
-      "author": "Moment 官方",
-      "configLayout": {
-        "sections": [
-          {
-            "id": "theme",
-            "rows": [
-              {
-                "row": "note",
-                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                "textI18n": {
-                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
-                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
-                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
-                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
-                }
-              }
-            ],
-            "title": "主题说明",
-            "titleI18n": {
-              "en-US": "About this theme",
-              "ja-JP": "テーマについて",
-              "ko-KR": "테마 안내",
-              "zh-CN": "主题说明",
-              "zh-TW": "主題說明"
-            }
-          }
-        ],
-        "version": 1
-      },
-      "description": "暖纸主题：暖琥珀强调、暖纸底、磨砂玻璃。在插件详情里设为当前主题，停用即回落默认。",
-      "descriptionI18n": {
-        "en-US": "Warm paper theme: amber accent, warm paper background, frosted glass. Set it as the current theme in the plugin detail; disabling restores the default.",
-        "ja-JP": "テーマ·ウォームペーパー。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
-        "ko-KR": "테마·웜 페이퍼. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
-        "zh-CN": "暖纸主题：暖琥珀强调、暖纸底、磨砂玻璃。在插件详情里设为当前主题，停用即回落默认。",
-        "zh-TW": "暖纸主題：暖琥珀强调、暖纸底、磨砂玻璃。在插件详情里設為目前主題，停用即回復預設。"
-      },
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-warm-paper.mplugin",
+      "sha256": "24b6aaa77202b1a21a394ed475bb8a1d3a21899aa2361c25d5cd40a0707875f4",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
       },
-      "id": "app.moment.official.theme-warm-paper",
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "themeLayout": {
+        "version": 1,
+        "accent": "warmAmber",
+        "rootBackground": "warmPaper",
+        "glass": "frosted",
+        "iconPalette": "warm"
+      },
       "minHost": "1.1",
-      "name": "主题·暖纸",
       "nameI18n": {
         "en-US": "Theme · Warm Paper",
         "ja-JP": "テーマ·ウォームペーパー",
@@ -2205,68 +2212,68 @@
         "zh-CN": "主题·暖纸",
         "zh-TW": "主題·暖紙"
       },
-      "publicKey": "vMeHYQfxeO7vj3CKiR3ioj2LFuDF8l5nLCRvl6uX5oo=",
-      "sha256": "320128098ee16faf0260432b922e3b925c434c883356d2e23f5503e6cfe45aaf",
-      "themeLayout": {
-        "accent": "warmAmber",
-        "glass": "frosted",
-        "iconPalette": "warm",
-        "rootBackground": "warmPaper",
-        "version": 1
-      },
+      "descriptionI18n": {
+        "en-US": "Warm paper theme: amber accent, warm paper background, frosted glass. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·ウォームペーパー。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·웜 페이퍼. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "暖黄色调，纸感背景。停用后恢复默认。",
+        "zh-TW": "暖纸主題：暖琥珀强调、暖纸底、磨砂玻璃。在插件详情里設為目前主題，停用即回復預設。"
+      }
+    },
+    {
+      "id": "app.moment.official.theme-ink-green",
+      "name": "主题·墨绿",
+      "version": "1.0.1",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "墨绿色调，清淡背景。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-warm-paper.mplugin",
-      "version": "1.0.0"
-    },
-    {
-      "apiVersion": "1.1",
-      "author": "Moment 官方",
-      "configLayout": {
-        "sections": [
-          {
-            "id": "theme",
-            "rows": [
-              {
-                "row": "note",
-                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                "textI18n": {
-                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
-                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
-                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
-                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
-                }
-              }
-            ],
-            "title": "主题说明",
-            "titleI18n": {
-              "en-US": "About this theme",
-              "ja-JP": "テーマについて",
-              "ko-KR": "테마 안내",
-              "zh-CN": "主题说明",
-              "zh-TW": "主題說明"
-            }
-          }
-        ],
-        "version": 1
-      },
-      "description": "墨绿主题：墨绿强调、青雾底、墨绿色板。在插件详情里设为当前主题，停用即回落默认。",
-      "descriptionI18n": {
-        "en-US": "Ink green theme: deep green accent, mist background, green icon palette. Set it as the current theme in the plugin detail; disabling restores the default.",
-        "ja-JP": "テーマ·インクグリーン。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
-        "ko-KR": "테마·잉크 그린. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
-        "zh-CN": "墨绿主题：墨绿强调、青雾底、墨绿色板。在插件详情里设为当前主题，停用即回落默认。",
-        "zh-TW": "墨绿主題：墨绿强调、青雾底、墨绿色板。在插件详情里設為目前主題，停用即回復預設。"
-      },
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-ink-green.mplugin",
+      "sha256": "ba3e94ba85b10cfbd7a3f3657ee3b19123953e311efe29d47db95b62db369e0a",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
       },
-      "id": "app.moment.official.theme-ink-green",
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "themeLayout": {
+        "version": 1,
+        "accent": "inkGreen",
+        "rootBackground": "inkMist",
+        "glass": "standard",
+        "iconPalette": "inkGreen"
+      },
       "minHost": "1.1",
-      "name": "主题·墨绿",
       "nameI18n": {
         "en-US": "Theme · Ink Green",
         "ja-JP": "テーマ·インクグリーン",
@@ -2274,68 +2281,68 @@
         "zh-CN": "主题·墨绿",
         "zh-TW": "主題·墨綠"
       },
-      "publicKey": "Kag0uHS+yeXtlSsuWti8He+KyUNA3gofvoYXMEdmvEM=",
-      "sha256": "0527843a449db5f6ecdc8d410ffd429a2a9730ab37834edd687d005975d6b611",
-      "themeLayout": {
-        "accent": "inkGreen",
-        "glass": "standard",
-        "iconPalette": "inkGreen",
-        "rootBackground": "inkMist",
-        "version": 1
-      },
+      "descriptionI18n": {
+        "en-US": "Ink green theme: deep green accent, mist background, green icon palette. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·インクグリーン。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·잉크 그린. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "墨绿色调，清淡背景。停用后恢复默认。",
+        "zh-TW": "墨绿主題：墨绿强调、青雾底、墨绿色板。在插件详情里設為目前主題，停用即回復預設。"
+      }
+    },
+    {
+      "id": "app.moment.official.theme-deep-space",
+      "name": "主题·深空",
+      "version": "1.0.1",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "紫色调，深色背景。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-ink-green.mplugin",
-      "version": "1.0.0"
-    },
-    {
-      "apiVersion": "1.1",
-      "author": "Moment 官方",
-      "configLayout": {
-        "sections": [
-          {
-            "id": "theme",
-            "rows": [
-              {
-                "row": "note",
-                "text": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                "textI18n": {
-                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling restores the default.",
-                  "ja-JP": "下のテーマ欄で「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。",
-                  "ko-KR": "아래 테마 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다.",
-                  "zh-CN": "在下方主题段点「设为当前主题」即可应用；仅安装不改变外观，停用或卸载自动回落默认。",
-                  "zh-TW": "在下方主題段點「設為目前主題」即可套用；僅安裝不改變外觀，停用或解除安裝自動回復預設。"
-                }
-              }
-            ],
-            "title": "主题说明",
-            "titleI18n": {
-              "en-US": "About this theme",
-              "ja-JP": "テーマについて",
-              "ko-KR": "테마 안내",
-              "zh-CN": "主题说明",
-              "zh-TW": "主題說明"
-            }
-          }
-        ],
-        "version": 1
-      },
-      "description": "深空主题：深空紫强调、深空底、清透玻璃。在插件详情里设为当前主题，停用即回落默认。",
-      "descriptionI18n": {
-        "en-US": "Deep space theme: violet accent, deep background, clear glass. Set it as the current theme in the plugin detail; disabling restores the default.",
-        "ja-JP": "テーマ·ディープスペース。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
-        "ko-KR": "테마·딥 스페이스. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
-        "zh-CN": "深空主题：深空紫强调、深空底、清透玻璃。在插件详情里设为当前主题，停用即回落默认。",
-        "zh-TW": "深空主題：深空紫强调、深空底、清透玻璃。在插件详情里設為目前主題，停用即回復預設。"
-      },
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-deep-space.mplugin",
+      "sha256": "f40703d9c33b4ecb0008e3307f080efde42de518f19e524b678c10c69c585834",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
       },
-      "id": "app.moment.official.theme-deep-space",
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "themeLayout": {
+        "version": 1,
+        "accent": "deepViolet",
+        "rootBackground": "deepSpace",
+        "glass": "clear",
+        "iconPalette": "deepSpace"
+      },
       "minHost": "1.1",
-      "name": "主题·深空",
       "nameI18n": {
         "en-US": "Theme · Deep Space",
         "ja-JP": "テーマ·ディープスペース",
@@ -2343,34 +2350,27 @@
         "zh-CN": "主题·深空",
         "zh-TW": "主題·深空"
       },
-      "publicKey": "vxcTsX6dwbDexAVg3GswfXmuxzJb2DtyN5C9NFp5sO4=",
-      "sha256": "faab51aaea4a38ee0533360b661f8989c89a3379575a954c9bbb547a35211789",
-      "themeLayout": {
-        "accent": "deepViolet",
-        "glass": "clear",
-        "iconPalette": "deepSpace",
-        "rootBackground": "deepSpace",
-        "version": 1
-      },
-      "tools": [
-        "notes_list"
-      ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-deep-space.mplugin",
-      "version": "1.0.0"
+      "descriptionI18n": {
+        "en-US": "Deep space theme: violet accent, deep background, clear glass. Set it as the current theme in the plugin detail; disabling restores the default.",
+        "ja-JP": "テーマ·ディープスペース。プラグイン詳細で現在のテーマに設定でき、無効化でデフォルトに戻ります。",
+        "ko-KR": "테마·딥 스페이스. 플러그인 상세에서 현재 테마로 설정하고, 비활성화하면 기본으로 돌아갑니다.",
+        "zh-CN": "紫色调，深色背景。停用后恢复默认。",
+        "zh-TW": "深空主題：深空紫强调、深空底、清透玻璃。在插件详情里設為目前主題，停用即回復預設。"
+      }
     },
     {
       "id": "app.moment.official.note-card-style-compact",
       "name": "首页样式·紧凑",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "紧凑的首页笔记卡：小圆角、密排、宽封面，不显示时间和摘要与置顶圆点。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "首页卡片更紧凑，不显示时间和摘要。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "9S5V2gXoLIDPC2+DN0Eds2o4MYs+DNIG6Lf20XGKbtA=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/note-card-style-compact.mplugin",
-      "sha256": "0b1c137078761fb307ce66c26da53adbb06e9b1071a61c148582a83c0d99f680",
+      "sha256": "24419694553442cb820769cf739702ca79e161316d57354f5f1e7eb3144df8b9",
       "icon": {
         "symbol": "list.bullet",
         "tint": "create"
@@ -2391,13 +2391,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方首页卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方首页卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方首頁卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the home card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のホームカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 홈 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -2421,7 +2421,7 @@
         "ko-KR": "홈 스타일 · 컴팩트"
       },
       "descriptionI18n": {
-        "zh-CN": "紧凑的首页笔记卡：小圆角、密排、宽封面，不显示时间和摘要与置顶圆点。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "首页卡片更紧凑，不显示时间和摘要。停用后恢复默认。",
         "zh-TW": "緊湊的首頁筆記卡：小圓角、密排、寬封面，不顯示時間和摘要與置頂圓點。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "Compact home note cards: tighter corners and padding, wide covers, no time, summary, or pin dot. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "コンパクトなホームノートカード：小さめの角丸と余白、ワイドカバー、時刻・要約・ピン留めドット非表示。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
@@ -2431,16 +2431,16 @@
     {
       "id": "app.moment.official.note-card-style-roomy",
       "name": "首页样式·舒展",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "舒展的首页笔记卡：大内距、标题最多两行、置顶圆点在标题行尾。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "首页卡片更宽松，标题最多两行。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "34/GcOrGPmzA4GzFFyyHP3f4hRH2YQkitYMTGxrdisk=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/note-card-style-roomy.mplugin",
-      "sha256": "1049bdc0404a95bedb60a2bdc92919a108cfee260f974e31f4033bd30d2a3547",
+      "sha256": "fa7cb377094576e5da4581d4fd926669e416ffa1c8b88443fbf6b16451ae5f8d",
       "icon": {
         "symbol": "rectangle.expand.vertical",
         "tint": "create"
@@ -2461,13 +2461,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方首页卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方首页卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方首頁卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the home card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のホームカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 홈 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -2491,7 +2491,7 @@
         "ko-KR": "홈 스타일 · 여유"
       },
       "descriptionI18n": {
-        "zh-CN": "舒展的首页笔记卡：大内距、标题最多两行、置顶圆点在标题行尾。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "首页卡片更宽松，标题最多两行。停用后恢复默认。",
         "zh-TW": "舒展的首頁筆記卡：大內距、標題最多兩行、置頂圓點在標題行尾。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "Roomy home note cards: generous padding, titles up to two lines, pin dot at the end of the title row. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "ゆったりしたホームノートカード：広い余白、タイトル最大2行、ピン留めドットはタイトル行末。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
@@ -2501,16 +2501,16 @@
     {
       "id": "app.moment.official.note-card-style-square",
       "name": "首页样式·方图",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "方图封面的首页笔记卡：小圆角、标题最多三行、置顶圆点在卡片右上角。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "首页卡片用方形封面，标题最多三行。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "f8RqZKSsK8PBo7J2DmjlzJ9vzuYTwMEb8wbXn1tfbcs=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/note-card-style-square.mplugin",
-      "sha256": "8792eda1ba139871121624bc8c69d9e286ffe3a39da908832bef09adb14cfa9e",
+      "sha256": "1a3ae0c77d00aeef32e8b250e3d1835d24693bc9e0afbff8e872094795598b9d",
       "icon": {
         "symbol": "photo",
         "tint": "create"
@@ -2531,13 +2531,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方首页卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方首页卡片样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方首頁卡片樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the home card style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のホームカードスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 홈 카드 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -2561,7 +2561,7 @@
         "ko-KR": "홈 스타일 · 정사각 커버"
       },
       "descriptionI18n": {
-        "zh-CN": "方图封面的首页笔记卡：小圆角、标题最多三行、置顶圆点在卡片右上角。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "首页卡片用方形封面，标题最多三行。停用后恢复默认。",
         "zh-TW": "方圖封面的首頁筆記卡：小圓角、標題最多三行、置頂圓點在卡片右上角。在插件詳情裡設為目前樣式，停用即回落預設。",
         "en-US": "Square-cover home note cards: small corners, titles up to three lines, pin dot in the card's top-right corner. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "正方形カバーのホームノートカード：小さめの角丸、タイトル最大3行、ピン留めドットはカード右上。プラグイン詳細で現在のスタイルに設定でき、無効化で既定に戻ります。",
@@ -2569,58 +2569,58 @@
       }
     },
     {
+      "id": "app.moment.official.export-theme-sepia",
+      "name": "导出主题·纸感",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "configLayout": {
-        "sections": [
-          {
-            "id": "theme",
-            "rows": [
-              {
-                "row": "note",
-                "text": "在下方导出主题段点「设为当前主题」即可应用；停用或卸载后自动回落默认。改主题只更新本插件，不用等 app 新版。",
-                "textI18n": {
-                  "en-US": "Tap “Use as current theme” below to apply it. Disabling or removing restores the default. Updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下の欄で「現在のテーマに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다. 업데이트는 이 플러그인만으로 됩니다.",
-                  "zh-CN": "在下方导出主题段点「设为当前主题」即可应用；停用或卸载后自动回落默认。改主题只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方匯出主題段點「設為目前主題」即可套用；停用或解除安裝後自動回復預設。改主題只更新本插件，不用等 app 新版。"
-                }
-              }
-            ],
-            "title": "主题说明",
-            "titleI18n": {
-              "en-US": "About this theme",
-              "ja-JP": "テーマについて",
-              "ko-KR": "테마 안내",
-              "zh-CN": "主题说明",
-              "zh-TW": "主題說明"
-            }
-          }
-        ],
-        "version": 1
-      },
-      "description": "纸感导出主题：暖纸色板、宽页边距，HTML/PDF 同认。在插件详情里设为当前主题，停用即回落默认。",
-      "descriptionI18n": {
-        "en-US": "Sepia export theme: warm paper palette and wide margins for HTML/PDF. Set it as the current theme in the plugin details; disabling restores the default.",
-        "ja-JP": "セピア書き出しテーマ：暖かい紙色と広い余白を HTML/PDF に適用。詳細で現在のテーマに設定し、無効化でデフォルトに戻ります。",
-        "ko-KR": "세피아 내보내기 테마: 따뜻한 종이 색상과 넓은 여백을 HTML/PDF에 적용합니다. 상세에서 현재 테마로 설정하고, 사용 중지하면 기본값으로 돌아갑니다.",
-        "zh-CN": "纸感导出主题：暖纸色板、宽页边距，HTML/PDF 同认。在插件详情里设为当前主题，停用即回落默认。",
-        "zh-TW": "紙感匯出主題：暖紙色板、寬頁邊距，HTML/PDF 同認。在外掛詳情裡設為目前主題，停用即回復預設。"
-      },
-      "exportTheme": {
-        "margin": "wide",
-        "palette": "sepia",
-        "typeScale": "regular",
-        "version": 1
-      },
+      "description": "导出为暖纸色，页边距较宽。停用后恢复默认。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-theme-sepia.mplugin",
+      "sha256": "a1f8c7575dbf5654c0c880de3770503a4f22fd78b47bd943436334be64167966",
       "icon": {
         "symbol": "doc.richtext",
         "tint": "create"
       },
-      "id": "app.moment.official.export-theme-sepia",
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "exportTheme": {
+        "version": 1,
+        "palette": "sepia",
+        "typeScale": "regular",
+        "margin": "wide"
+      },
       "minHost": "1.1",
-      "name": "导出主题·纸感",
       "nameI18n": {
         "en-US": "Export Theme · Sepia",
         "ja-JP": "書き出しテーマ・セピア",
@@ -2628,67 +2628,67 @@
         "zh-CN": "导出主题·纸感",
         "zh-TW": "匯出主題·紙感"
       },
-      "publicKey": "gW97iysGZF5WRqNq46aBkvYYDpw5rX0BxoxGI/kN3ns=",
-      "sha256": "4820cb682f4d11c9afd5e9f100f1e937afb1ffb97d56cec0ca533e87ac9f19eb",
+      "descriptionI18n": {
+        "en-US": "Sepia export theme: warm paper palette and wide margins for HTML/PDF. Set it as the current theme in the plugin details; disabling restores the default.",
+        "ja-JP": "セピア書き出しテーマ：暖かい紙色と広い余白を HTML/PDF に適用。詳細で現在のテーマに設定し、無効化でデフォルトに戻ります。",
+        "ko-KR": "세피아 내보내기 테마: 따뜻한 종이 색상과 넓은 여백을 HTML/PDF에 적용합니다. 상세에서 현재 테마로 설정하고, 사용 중지하면 기본값으로 돌아갑니다.",
+        "zh-CN": "导出为暖纸色，页边距较宽。停用后恢复默认。",
+        "zh-TW": "紙感匯出主題：暖紙色板、寬頁邊距，HTML/PDF 同認。在外掛詳情裡設為目前主題，停用即回復預設。"
+      }
+    },
+    {
+      "id": "app.moment.official.export-theme-ink",
+      "name": "导出主题·墨色",
+      "version": "1.0.1",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "导出为黑白墨蓝，字号较大。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-theme-sepia.mplugin",
-      "version": "1.0.0"
-    },
-    {
-      "apiVersion": "1.1",
-      "author": "Moment 官方",
-      "configLayout": {
-        "sections": [
-          {
-            "id": "theme",
-            "rows": [
-              {
-                "row": "note",
-                "text": "在下方导出主题段点「设为当前主题」即可应用；停用或卸载后自动回落默认。改主题只更新本插件，不用等 app 新版。",
-                "textI18n": {
-                  "en-US": "Tap “Use as current theme” below to apply it. Disabling or removing restores the default. Updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下の欄で「現在のテーマに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다. 업데이트는 이 플러그인만으로 됩니다.",
-                  "zh-CN": "在下方导出主题段点「设为当前主题」即可应用；停用或卸载后自动回落默认。改主题只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方匯出主題段點「設為目前主題」即可套用；停用或解除安裝後自動回復預設。改主題只更新本插件，不用等 app 新版。"
-                }
-              }
-            ],
-            "title": "主题说明",
-            "titleI18n": {
-              "en-US": "About this theme",
-              "ja-JP": "テーマについて",
-              "ko-KR": "테마 안내",
-              "zh-CN": "主题说明",
-              "zh-TW": "主題說明"
-            }
-          }
-        ],
-        "version": 1
-      },
-      "description": "墨色导出主题：黑白墨蓝、大字阶，HTML/PDF 同认。在插件详情里设为当前主题，停用即回落默认。",
-      "descriptionI18n": {
-        "en-US": "Ink export theme: monochrome ink-blue palette and larger type for HTML/PDF. Set it as the current theme in the plugin details; disabling restores the default.",
-        "ja-JP": "インク書き出しテーマ：モノクロと墨青、大きめの文字を HTML/PDF に適用。詳細で現在のテーマに設定し、無効化でデフォルトに戻ります。",
-        "ko-KR": "잉크 내보내기 테마: 흑백 잉크 블루와 큰 글자를 HTML/PDF에 적용합니다. 상세에서 현재 테마로 설정하고, 사용 중지하면 기본값으로 돌아갑니다.",
-        "zh-CN": "墨色导出主题：黑白墨蓝、大字阶，HTML/PDF 同认。在插件详情里设为当前主题，停用即回落默认。",
-        "zh-TW": "墨色匯出主題：黑白墨藍、大字階，HTML/PDF 同認。在外掛詳情裡設為目前主題，停用即回復預設。"
-      },
-      "exportTheme": {
-        "margin": "regular",
-        "palette": "ink",
-        "typeScale": "large",
-        "version": 1
-      },
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-theme-ink.mplugin",
+      "sha256": "ed285bbb4dd03295f55cd584ae4683f1cdfa36f47cacb22c7a6b73ad37f8d492",
       "icon": {
         "symbol": "doc.richtext",
         "tint": "create"
       },
-      "id": "app.moment.official.export-theme-ink",
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "exportTheme": {
+        "version": 1,
+        "palette": "ink",
+        "typeScale": "large",
+        "margin": "regular"
+      },
       "minHost": "1.1",
-      "name": "导出主题·墨色",
       "nameI18n": {
         "en-US": "Export Theme · Ink",
         "ja-JP": "書き出しテーマ・インク",
@@ -2696,67 +2696,67 @@
         "zh-CN": "导出主题·墨色",
         "zh-TW": "匯出主題·墨色"
       },
-      "publicKey": "sdi8CJyNuHizgxCkWfudsDiGQ+DXtznsssfNocDMYsE=",
-      "sha256": "6bcf22a02950c0688282b83afbfadc56394916111f9d30b0407d5fed420a5fed",
+      "descriptionI18n": {
+        "en-US": "Ink export theme: monochrome ink-blue palette and larger type for HTML/PDF. Set it as the current theme in the plugin details; disabling restores the default.",
+        "ja-JP": "インク書き出しテーマ：モノクロと墨青、大きめの文字を HTML/PDF に適用。詳細で現在のテーマに設定し、無効化でデフォルトに戻ります。",
+        "ko-KR": "잉크 내보내기 테마: 흑백 잉크 블루와 큰 글자를 HTML/PDF에 적용합니다. 상세에서 현재 테마로 설정하고, 사용 중지하면 기본값으로 돌아갑니다.",
+        "zh-CN": "导出为黑白墨蓝，字号较大。停用后恢复默认。",
+        "zh-TW": "墨色匯出主題：黑白墨藍、大字階，HTML/PDF 同認。在外掛詳情裡設為目前主題，停用即回復預設。"
+      }
+    },
+    {
+      "id": "app.moment.official.export-theme-forest",
+      "name": "导出主题·林间",
+      "version": "1.0.1",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "导出为清新绿色，排版紧凑。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-theme-ink.mplugin",
-      "version": "1.0.0"
-    },
-    {
-      "apiVersion": "1.1",
-      "author": "Moment 官方",
-      "configLayout": {
-        "sections": [
-          {
-            "id": "theme",
-            "rows": [
-              {
-                "row": "note",
-                "text": "在下方导出主题段点「设为当前主题」即可应用；停用或卸载后自动回落默认。改主题只更新本插件，不用等 app 新版。",
-                "textI18n": {
-                  "en-US": "Tap “Use as current theme” below to apply it. Disabling or removing restores the default. Updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下の欄で「現在のテーマに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 영역에서 ‘현재 테마로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다. 업데이트는 이 플러그인만으로 됩니다.",
-                  "zh-CN": "在下方导出主题段点「设为当前主题」即可应用；停用或卸载后自动回落默认。改主题只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方匯出主題段點「設為目前主題」即可套用；停用或解除安裝後自動回復預設。改主題只更新本插件，不用等 app 新版。"
-                }
-              }
-            ],
-            "title": "主题说明",
-            "titleI18n": {
-              "en-US": "About this theme",
-              "ja-JP": "テーマについて",
-              "ko-KR": "테마 안내",
-              "zh-CN": "主题说明",
-              "zh-TW": "主題說明"
-            }
-          }
-        ],
-        "version": 1
-      },
-      "description": "林间导出主题：森绿清新、紧凑字阶与窄边距，HTML/PDF 同认。在插件详情里设为当前主题，停用即回落默认。",
-      "descriptionI18n": {
-        "en-US": "Forest export theme: fresh green palette, compact type and narrow margins for HTML/PDF. Set it as the current theme in the plugin details; disabling restores the default.",
-        "ja-JP": "フォレスト書き出しテーマ：森の緑、コンパクトな文字と狭い余白を HTML/PDF に適用。詳細で現在のテーマに設定し、無効化でデフォルトに戻ります。",
-        "ko-KR": "포레스트 내보내기 테마: 숲 녹색, 컴팩트한 글자와 좁은 여백을 HTML/PDF에 적용합니다. 상세에서 현재 테마로 설정하고, 사용 중지하면 기본값으로 돌아갑니다.",
-        "zh-CN": "林间导出主题：森绿清新、紧凑字阶与窄边距，HTML/PDF 同认。在插件详情里设为当前主题，停用即回落默认。",
-        "zh-TW": "林間匯出主題：森綠清新、緊湊字階與窄邊距，HTML/PDF 同認。在外掛詳情裡設為目前主題，停用即回復預設。"
-      },
-      "exportTheme": {
-        "margin": "narrow",
-        "palette": "forest",
-        "typeScale": "compact",
-        "version": 1
-      },
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-theme-forest.mplugin",
+      "sha256": "7325402e20e6cd00be7d738a6bd91ab301e0b6f386ff81f09f4c03fb17171590",
       "icon": {
         "symbol": "doc.richtext",
         "tint": "create"
       },
-      "id": "app.moment.official.export-theme-forest",
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "exportTheme": {
+        "version": 1,
+        "palette": "forest",
+        "typeScale": "compact",
+        "margin": "narrow"
+      },
       "minHost": "1.1",
-      "name": "导出主题·林间",
       "nameI18n": {
         "en-US": "Export Theme · Forest",
         "ja-JP": "書き出しテーマ・フォレスト",
@@ -2764,27 +2764,27 @@
         "zh-CN": "导出主题·林间",
         "zh-TW": "匯出主題·林間"
       },
-      "publicKey": "h3Eve2i69mZmkrFWg7Jzm5XkCV+fD3MD7Mysefe+l+U=",
-      "sha256": "71c33b895c9ff5decad06972fc666ff763b912f49b62758c43f295bf61593e09",
-      "tools": [
-        "notes_list"
-      ],
-      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/export-theme-forest.mplugin",
-      "version": "1.0.0"
+      "descriptionI18n": {
+        "en-US": "Forest export theme: fresh green palette, compact type and narrow margins for HTML/PDF. Set it as the current theme in the plugin details; disabling restores the default.",
+        "ja-JP": "フォレスト書き出しテーマ：森の緑、コンパクトな文字と狭い余白を HTML/PDF に適用。詳細で現在のテーマに設定し、無効化でデフォルトに戻ります。",
+        "ko-KR": "포레스트 내보내기 테마: 숲 녹색, 컴팩트한 글자와 좁은 여백을 HTML/PDF에 적용합니다. 상세에서 현재 테마로 설정하고, 사용 중지하면 기본값으로 돌아갑니다.",
+        "zh-CN": "导出为清新绿色，排版紧凑。停用后恢复默认。",
+        "zh-TW": "林間匯出主題：森綠清新、緊湊字階與窄邊距，HTML/PDF 同認。在外掛詳情裡設為目前主題，停用即回復預設。"
+      }
     },
     {
       "id": "app.moment.official.icon-pack-filled",
       "name": "图标包·实心",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "实心图标包：30 个语义槽位实心变体与 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+      "description": "把常用图标换成实心样式。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "n907FzWE22kAWvzEscJbWxKXFlYFoxVKasw5DgOH/E8=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/icon-pack-filled.mplugin",
-      "sha256": "cb89829b8eeb94b4456bc28f56f65b1f1da2866337b866a3c8cd4131184f03f3",
+      "sha256": "9b52d66b59c8858c5a43e31e1fe4c044e9c72e431e05a5de8999b409467fedc0",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
@@ -2805,13 +2805,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前图标包」即可使用。停用或卸载后恢复默认图标。",
                 "textI18n": {
-                  "zh-CN": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方圖示包段點「設為目前圖示包」即可套用；停用或解除安裝後自動回復預設圖示。鎖定、權限與危險圖示不替換。改圖示只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current icon pack” below to apply it. Disabling or removing it restores default icons. Lock, permission and danger icons are never replaced.",
-                  "ja-JP": "下のアイコンパック欄で「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 아이콘 팩 영역에서 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다. 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前图标包」即可使用。停用或卸载后恢复默认图标。",
+                  "zh-TW": "點下方「設為目前圖示包」即可使用。停用或解除安裝後恢復預設圖示。",
+                  "en-US": "Tap “Use as current icon pack” below to apply. Disabling or removing it restores the default icons.",
+                  "ja-JP": "下の「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다."
                 }
               }
             ]
@@ -2952,7 +2952,7 @@
         "ko-KR": "아이콘 팩 · 채움"
       },
       "descriptionI18n": {
-        "zh-CN": "实心图标包：30 个语义槽位实心变体与 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+        "zh-CN": "把常用图标换成实心样式。停用后恢复默认。",
         "zh-TW": "實心圖示包：30 個語意槽位實心變體與 tint 檔。在插件詳情裡設為目前圖示包，停用即回復預設；鎖定、權限與危險圖示不替換。",
         "en-US": "Filled icon pack: filled variants and tint tiers for 30 semantic slots. Set it as the current icon pack in the plugin details; disabling restores defaults. Lock, permission and danger icons are never replaced.",
         "ja-JP": "塗りアイコンパック：30 の意味スロットに塗りバリアントと tint 階層。プラグイン詳細で現在のアイコンパックに設定でき、無効化するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。",
@@ -2962,16 +2962,16 @@
     {
       "id": "app.moment.official.icon-pack-outline",
       "name": "图标包·描线",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+      "description": "把常用图标换成描线样式。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "CqD6H2MpXqRqXwBf9aR37Jif0zEGsiOEeUCL+UyNMBI=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/icon-pack-outline.mplugin",
-      "sha256": "5d143d438a64206ac8029d6758a15377e4bf653d1bccda3f4f7a9b408c11f0bb",
+      "sha256": "6dd08cb3a7533a11a62031959874f5e6cac97f02a8c06a99031d2de9b7ba1ce8",
       "icon": {
         "symbol": "paintpalette",
         "tint": "connector"
@@ -2992,13 +2992,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前图标包」即可使用。停用或卸载后恢复默认图标。",
                 "textI18n": {
-                  "zh-CN": "在下方图标包段点「设为当前图标包」即可应用；停用或卸载后自动回落默认图标。锁定、权限与危险图标不替换。改图标只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方圖示包段點「設為目前圖示包」即可套用；停用或解除安裝後自動回復預設圖示。鎖定、權限與危險圖示不替換。改圖示只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current icon pack” below to apply it. Disabling or removing it restores default icons. Lock, permission and danger icons are never replaced.",
-                  "ja-JP": "下のアイコンパック欄で「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 아이콘 팩 영역에서 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다. 잠금, 권한, 위험 아이콘은 교체하지 않습니다. 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前图标包」即可使用。停用或卸载后恢复默认图标。",
+                  "zh-TW": "點下方「設為目前圖示包」即可使用。停用或解除安裝後恢復預設圖示。",
+                  "en-US": "Tap “Use as current icon pack” below to apply. Disabling or removing it restores the default icons.",
+                  "ja-JP": "下の「現在のアイコンパックに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 아이콘 팩으로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 아이콘으로 돌아갑니다."
                 }
               }
             ]
@@ -3139,7 +3139,7 @@
         "ko-KR": "아이콘 팩 · 외곽선"
       },
       "descriptionI18n": {
-        "zh-CN": "描线图标包：30 个语义槽位描线变体与中性 tint 档。在插件详情里设为当前图标包，停用即回落默认；锁定、权限与危险图标不替换。",
+        "zh-CN": "把常用图标换成描线样式。停用后恢复默认。",
         "zh-TW": "描線圖示包：30 個語意槽位描線變體與中性 tint 檔。在插件詳情裡設為目前圖示包，停用即回復預設；鎖定、權限與危險圖示不替換。",
         "en-US": "Outline icon pack: outline variants and neutral tint tiers for 30 semantic slots. Set it as the current icon pack in the plugin details; disabling restores defaults. Lock, permission and danger icons are never replaced.",
         "ja-JP": "線画アイコンパック：30 の意味スロットに線画バリアントと中性 tint 階層。プラグイン詳細で現在のアイコンパックに設定でき、無効化するとデフォルトに戻ります。ロック・権限・危険アイコンは置き換えません。",
@@ -3149,16 +3149,16 @@
     {
       "id": "app.moment.official.block-style-vivid",
       "name": "块样式·鲜明",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "鲜明块样式：提示块加深色档、方形待办标记、引用左边线、代码深底、紧凑表格。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "提示、待办、引用和代码颜色更鲜明。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "8tpRz+SJlVTfeZXX/N5q50Uyy2NeAKruYnDuWoQ/KXY=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/block-style-vivid.mplugin",
-      "sha256": "6b421716e2c9b351605450cbf8f6d2508587b18d78a5674d381511433aef0ca7",
+      "sha256": "3f9c814d4650e03ad2e869d2a6f971741a6c83dba16ca7874194bec6fc8d90df",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
@@ -3179,13 +3179,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方塊樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the block style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のブロックスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 블록 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -3213,7 +3213,7 @@
         "ko-KR": "블록 스타일 · 선명"
       },
       "descriptionI18n": {
-        "zh-CN": "鲜明块样式：提示块加深色档、方形待办标记、引用左边线、代码深底、紧凑表格。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "提示、待办、引用和代码颜色更鲜明。停用后恢复默认。",
         "zh-TW": "鮮明區塊樣式：提示區塊加深色檔、方形待辦標記、引用左邊線、程式碼深底、緊湊表格。在插件詳情裡設為目前樣式，停用即回復預設。",
         "en-US": "Vivid block style: deeper callout tones, square todo markers, quote side bar, contrast code surface, compact tables. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "鮮明なブロックスタイル：コールアウトの色を深め、四角いタスクマーカー、引用の左バー、コントラストのコード面、コンパクトな表。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
@@ -3223,16 +3223,16 @@
     {
       "id": "app.moment.official.block-style-calm",
       "name": "块样式·素净",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "素净块样式：提示块中性面、菱形待办标记、引用无边饰、代码淡染底、宽松表格。在插件详情里设为当前样式，停用即回落默认。",
+      "description": "提示、待办、引用和代码更素净。停用后恢复默认。",
       "tools": [
         "notes_list"
       ],
-      "publicKey": "0cKUZwCoe5JKpOpdaetzCmixpNXB34dQdk2agkod0YQ=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/block-style-calm.mplugin",
-      "sha256": "f681cc4eeec3533cc7f26893961b7aedd4d8bf17fdfbbd0fdd6ac3a3589ff8c9",
+      "sha256": "7ff51fe20957eb73ec53d408075e38782f47edd31c754052678d0855dfc4b13c",
       "icon": {
         "symbol": "paintpalette",
         "tint": "create"
@@ -3253,13 +3253,13 @@
             "rows": [
               {
                 "row": "note",
-                "text": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
+                "text": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
                 "textI18n": {
-                  "zh-CN": "在下方块样式段点「设为当前样式」即可应用；停用或卸载后自动回落默认样式。改样式只更新本插件，不用等 app 新版。",
-                  "zh-TW": "在下方塊樣式段點「設為目前樣式」即可套用；停用或解除安裝後自動回復預設樣式。改樣式只更新本插件，不用等 app 新版。",
-                  "en-US": "Tap “Use as current style” in the block style section below to apply it. Disabling or removing the plugin restores the default style. Style updates ship with this plugin, no app update needed.",
-                  "ja-JP": "下のブロックスタイル欄で「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。スタイル更新は本プラグインのみで完結します。",
-                  "ko-KR": "아래 블록 스타일 영역에서 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본 스타일로 돌아갑니다. 스타일 업데이트는 이 플러그인만으로 됩니다."
+                  "zh-CN": "点下方「设为当前样式」即可使用。停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前樣式」即可使用。停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current style” below to apply. Disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のスタイルに設定」をタップすると適用されます。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 스타일로 설정’을 누르면 적용됩니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
                 }
               }
             ]
@@ -3287,7 +3287,7 @@
         "ko-KR": "블록 스타일 · 차분"
       },
       "descriptionI18n": {
-        "zh-CN": "素净块样式：提示块中性面、菱形待办标记、引用无边饰、代码淡染底、宽松表格。在插件详情里设为当前样式，停用即回落默认。",
+        "zh-CN": "提示、待办、引用和代码更素净。停用后恢复默认。",
         "zh-TW": "素淨區塊樣式：提示區塊中性面、菱形待辦標記、引用無邊飾、程式碼淡染底、寬鬆表格。在插件詳情裡設為目前樣式，停用即回復預設。",
         "en-US": "Calm block style: neutral callouts, diamond todo markers, plain quotes, tinted code surface, roomy tables. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "素朴なブロックスタイル：中立なコールアウト、菱形タスクマーカー、装飾なしの引用、淡いコード面、ゆったりした表。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
@@ -3295,6 +3295,6 @@
       }
     }
   ],
-  "updatedAt": "2026-12-31T04:45:08+00:00",
+  "updatedAt": "2027-01-02T08:55:20+00:00",
   "version": 1
 }

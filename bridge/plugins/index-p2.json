@@ -104,25 +104,25 @@
       }
     },
     {
+      "id": "app.moment.official.telegram-channel",
+      "name": "Telegram 频道",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "把最近一篇笔记整理成适合 Telegram 频道发布的内容，确认后生成，不会直接发送。",
-      "id": "app.moment.official.telegram-channel",
-      "name": "Telegram 频道连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "64e9f8e007963af43ab040c05e2fa9c31c48ed2d0603965ae9eb216db68a4d12",
       "tools": [
         "notes_list",
         "export_note"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/telegram-channel.mplugin",
-      "version": "1.1.0",
+      "sha256": "a9313ed033b7899d56ed2fd30f1f44d173255c7511b1c74e1496362b4ab3d43e",
       "icon": {
         "symbol": "paperplane",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "Telegram 频道连接器",
+        "zh-CN": "Telegram 频道",
         "zh-TW": "Telegram 頻道連接器",
         "en-US": "Telegram Channel Connector",
         "ja-JP": "Telegramチャンネル連携",
@@ -137,25 +137,25 @@
       }
     },
     {
+      "id": "app.moment.official.threads-publish",
+      "name": "Threads 发布",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "把最近一篇笔记整理成适合 Threads 发布的内容，最多 500 字，确认后生成，不会直接发布。",
-      "id": "app.moment.official.threads-publish",
-      "name": "Threads 发布连接器",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "f83df1fcf5fdd3ba96e1c6e84abdba07f566f69be22a21fa67e8d3d2e2b87f14",
       "tools": [
         "notes_list",
         "export_note"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/threads-publish.mplugin",
-      "version": "1.1.0",
+      "sha256": "4607589d4f5a1fb042ef3ee5532c2c3ec2b5bf046208a20a70482498e2e8f397",
       "icon": {
         "symbol": "bubble.left.and.bubble.right",
         "tint": "connector"
       },
       "nameI18n": {
-        "zh-CN": "Threads 发布连接器",
+        "zh-CN": "Threads 发布",
         "zh-TW": "Threads 發布連接器",
         "en-US": "Threads Publisher Connector",
         "ja-JP": "Threads投稿連携",
@@ -203,25 +203,25 @@
       }
     },
     {
+      "id": "app.moment.official.wikilink-suggest",
+      "name": "链接建议",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最多 50 篇笔记，找出提到其他笔记标题却还没加链接的地方。只查看，不修改。",
-      "id": "app.moment.official.wikilink-suggest",
-      "name": "双链补全建议",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "a6211a2020dd7389d449401306647a1c3e1516f72eb2f737fbfe015f32966724",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/wikilink-suggest.mplugin",
-      "version": "1.1.0",
+      "sha256": "b60a86f3320536c73f83c688c559665b2e8db062b4d49e325a9817588b37515d",
       "icon": {
         "symbol": "link",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "双链补全建议",
+        "zh-CN": "链接建议",
         "zh-TW": "雙鏈補全建議",
         "en-US": "Wiki-link Suggestions",
         "ja-JP": "双方向リンク提案",
@@ -236,25 +236,25 @@
       }
     },
     {
+      "id": "app.moment.official.overdue-todos",
+      "name": "过期待办",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最近 50 篇笔记里没完成的待办，列出已经过期和很久没动的。只查看，不修改。",
-      "id": "app.moment.official.overdue-todos",
-      "name": "过期待办扫描",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "14cae612aaf7689c39b1e9503381c46343c08e13ee3dc09466efc78db8a0c142",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/overdue-todos.mplugin",
-      "version": "1.1.0",
+      "sha256": "4cbb1e92f2592a1cbbbbba22967a26440d774b352344e6d54e131f751007316e",
       "icon": {
         "symbol": "calendar.badge.exclamationmark",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "过期待办扫描",
+        "zh-CN": "过期待办",
         "zh-TW": "逾期待辦掃描",
         "en-US": "Overdue Todos Scan",
         "ja-JP": "期限切れタスク走査",
@@ -372,25 +372,25 @@
       }
     },
     {
+      "id": "app.moment.official.stale-batch-cleanup",
+      "name": "旧笔记清理",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "找出没置顶且超过 180 天没更新的笔记，预览确认后移入回收站，可以恢复。一次最多 50 篇。",
-      "id": "app.moment.official.stale-batch-cleanup",
-      "name": "陈旧笔记批量清理",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "40e42d6a39d6e7ee1db911b6cd7964f018baaae7bae63ae33becceb66e6e60dc",
       "tools": [
         "notes_list",
         "notes_soft_delete"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/stale-batch-cleanup.mplugin",
-      "version": "1.1.0",
+      "sha256": "d517a5bea4381f5e081ee00dc7b1b751d806896a0786a0247885e72d9b03f604",
       "icon": {
         "symbol": "clock.arrow.circlepath",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "陈旧笔记批量清理",
+        "zh-CN": "旧笔记清理",
         "zh-TW": "陳舊筆記批量清理",
         "en-US": "Stale Note Cleanup",
         "ja-JP": "古いノート一括整理",
@@ -405,25 +405,25 @@
       }
     },
     {
+      "id": "app.moment.official.language-inventory",
+      "name": "语言统计",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计最近 100 篇笔记主要用中文、日文、韩文还是英文。只查看，不修改。",
-      "id": "app.moment.official.language-inventory",
-      "name": "语言分布盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "67561c0450cb8b7f6ece10d958169f68636a95dc83e7fec0280c8c273a8c1e66",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/language-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "d6df56bc12f3b9517fc43d8679bad8c59accfdd3c3a1129782b27a6a606752e6",
       "icon": {
         "symbol": "globe",
         "tint": "create"
       },
       "nameI18n": {
-        "zh-CN": "语言分布盘点",
+        "zh-CN": "语言统计",
         "zh-TW": "語言分布盤點",
         "en-US": "Language Inventory",
         "ja-JP": "言語分布",
@@ -438,24 +438,24 @@
       }
     },
     {
+      "id": "app.moment.official.recycle-inventory",
+      "name": "回收站统计",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计回收站里有多少篇笔记、多少内容，以及最早和最近删除的时间。只查看，不修改。",
-      "id": "app.moment.official.recycle-inventory",
-      "name": "回收站容量盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "ce921a908984802883da29da369fc6e3b1ae6fafabcdeca7c880a1949f6465a4",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/recycle-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "60fb5b98714035e7013617006476678d521efd9b57c8c6b188ff5a97df34af52",
       "icon": {
         "symbol": "trash",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "回收站容量盘点",
+        "zh-CN": "回收站统计",
         "zh-TW": "回收站容量盤點",
         "en-US": "Trash Inventory",
         "ja-JP": "ゴミ箱容量",
@@ -632,24 +632,24 @@
       }
     },
     {
+      "id": "app.moment.official.title-normalize",
+      "name": "无标题笔记",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "在最多 1000 篇里列出没标题、标题太长或只有符号的笔记，方便你逐篇改好。只查看，不修改。",
-      "id": "app.moment.official.title-normalize",
-      "name": "无标题笔记盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "b3a923a616d3abb5e843990aca4c5492f25717be637df427ce3fbc0ee5cee297",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/title-normalize.mplugin",
-      "version": "1.1.0",
+      "sha256": "4d5252cc1ae385fa8cf78d35ea7400b434bfc7f5d3d07ea068a9d87cc8935dbd",
       "icon": {
         "symbol": "textformat",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "无标题笔记盘点",
+        "zh-CN": "无标题笔记",
         "zh-TW": "無標題筆記盤點",
         "en-US": "Untitled Note Inventory",
         "ja-JP": "無題ノート一覧",

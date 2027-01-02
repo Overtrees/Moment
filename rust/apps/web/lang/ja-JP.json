@@ -1360,5 +1360,7 @@
   "intent.phrase.create.17": "${applicationName}でメモを作成して",
   "intent.phrase.create.18": "${applicationName}を使ってメモを作成",
   "intent.phrase.create.19": "${applicationName}アプリで新しいメモを作成",
-  "intent.phrase.create.20": "${applicationName}でメモして"
+  "intent.phrase.create.20": "${applicationName}でメモして",
+  "guide.widget_title": "ウィジェットの追加方法は？",
+  "guide.widget_body": "4種類のウィジェットを追加できます。\n1. ホーム画面を長押しし、ウィジェットを追加して Moment を検索。\n2. 最近のメモ、固定メモ、今日のタスク、天気から選べます。\n3. 小・中・大の3サイズ。\n4. ロック画面にも追加できます。\n見つからない場合：Moment を一度開いて再試行。"
 }

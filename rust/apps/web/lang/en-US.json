@@ -1360,5 +1360,7 @@
   "intent.phrase.create.17": "Please create a note in ${applicationName}",
   "intent.phrase.create.18": "Use ${applicationName} to create a note",
   "intent.phrase.create.19": "Create a new note with ${applicationName}",
-  "intent.phrase.create.20": "${applicationName} take a note"
+  "intent.phrase.create.20": "${applicationName} take a note",
+  "guide.widget_title": "How do I add widgets?",
+  "guide.widget_body": "Four widgets, shown automatically once added.\n1. Long-press the Home Screen, tap add widget, search Moment.\n2. Choose recent notes, pinned notes, today's to-dos, or weather.\n3. Each comes in small, medium, and large.\n4. Lock Screen widgets are available too.\nIf missing: open Moment once and try again."
 }

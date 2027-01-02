@@ -1,5 +1,5 @@
 /* moment-plugin
-{"id":"app.moment.official.attachment-orphan-cleanup","name":"附件孤儿检查","version":"1.2.0","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=","signature":"g289qQqe+2n1w6XLHSkaUbQHgP3DbLGtp/QyEoL9RsIn4/K95Ueq86++Tj/oWUJXOMKYwQ2xcMwWG4cCSQB1CA==","icon":{"symbol":"photo.on.rectangle.angled","tint":"ops"}}
+{"id":"app.moment.official.attachment-orphan-cleanup","name":"附件检查","version":"1.2.1","apiVersion":"1.0","tools":["notes_list","notes_get"],"author":"Moment 官方","publicKey":"vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=","signature":"toOLQvvtMbQPgpn8O+RGg8sxrFt74NQw0PUxbVSEZvWDyYYXmvJhRP9rtqikhWD8ef7+7OV9uPPW0lNgvr2nDA==","icon":{"symbol":"photo.on.rectangle.angled","tint":"ops"}}
 */
 // 官方运维插件：附件孤儿检查。工具面无附件
 // 删除能力，本插件只列孤儿嫌疑清单（原子块

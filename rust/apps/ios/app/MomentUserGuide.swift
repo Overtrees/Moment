@@ -115,6 +115,11 @@ enum GuideSkeleton {
                   icon: Icons.cloudSun,
                   bodyKey: "guide.weather_body",
                   action: "weather", tone: .weather),
+            .init(kind: "entry", id: "widget",
+                  titleKey: "guide.widget_title",
+                  icon: Icons.rectangleSplit2x1,
+                  bodyKey: "guide.widget_body",
+                  tone: .plugin),
         ]),
         .init(titleKey: "guide.g3_title",
               subKey: "guide.g3_sub", blocks: [

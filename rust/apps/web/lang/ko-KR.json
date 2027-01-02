@@ -1360,5 +1360,7 @@
   "intent.phrase.create.17": "${applicationName}에서 메모 만들어줘",
   "intent.phrase.create.18": "${applicationName}로 새 메모 만들기",
   "intent.phrase.create.19": "${applicationName} 앱으로 메모 만들기",
-  "intent.phrase.create.20": "${applicationName} 메모해줘"
+  "intent.phrase.create.20": "${applicationName} 메모해줘",
+  "guide.widget_title": "위젯은 어떻게 추가하나요?",
+  "guide.widget_body": "네 가지 위젯을 추가할 수 있습니다.\n1. 홈 화면을 길게 눌러 위젯 추가에서 Moment를 검색하세요.\n2. 최근 노트, 고정 노트, 오늘 할 일, 날씨 중 선택하세요.\n3. 작음·중간·큼 세 가지 크기입니다.\n4. 잠금 화면에도 추가할 수 있습니다.\n안 보이면 Moment를 한 번 열고 다시 시도하세요."
 }

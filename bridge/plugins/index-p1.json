@@ -38,24 +38,24 @@
       }
     },
     {
+      "id": "app.moment.official.tag-audit",
+      "name": "标签统计",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "统计最多 1000 篇笔记的标签使用情况，列出没加标签的篇数和只用过一次的标签。只查看，不修改。",
-      "id": "app.moment.official.tag-audit",
-      "name": "标签审计",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "6f4782c1675e0cf316f4611c760d9eeb139ef10b33fac6a6699740689ade4783",
       "tools": [
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/tag-audit.mplugin",
-      "version": "1.2.0",
+      "sha256": "8275e1e2bc3d6b2ad2b8e49e8195b673af6804894bf14136d1a5c07cbc495eb6",
       "icon": {
         "symbol": "chart.bar.doc.horizontal",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "标签审计",
+        "zh-CN": "标签统计",
         "zh-TW": "標籤審計",
         "en-US": "Tag Audit",
         "ja-JP": "タグ監査",
@@ -138,25 +138,25 @@
       }
     },
     {
+      "id": "app.moment.official.data-audit",
+      "name": "数据检查",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
-      "id": "app.moment.official.data-audit",
-      "name": "数据审计",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "355212d8ccbea9c1f8c1e1147a72110bdca2e6124ff5564183f8ade62ed8cdab",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.mplugin",
-      "version": "1.2.0",
+      "sha256": "65782b247732149c1712280e470e900c755b27bae7517c0fba26994dc526f70c",
       "icon": {
         "symbol": "tablecells.badge.ellipsis",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "数据审计",
+        "zh-CN": "数据检查",
         "zh-TW": "資料審計",
         "en-US": "Data Audit",
         "ja-JP": "データ監査",
@@ -205,26 +205,26 @@
       }
     },
     {
+      "id": "app.moment.official.diag-linkage",
+      "name": "问题诊断",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
-      "id": "app.moment.official.diag-linkage",
-      "name": "诊断联动",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "bda5c90361d310a8284e2400a6a41e36be0abc9776cee8c79b18a1c3442e9303",
       "tools": [
         "diag_stream_snapshot",
         "bridge_status",
         "app_state"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.mplugin",
-      "version": "1.2.0",
+      "sha256": "22436c5371065bd7d7ad992559db5767309a599aa54b3dad620cb1e53327d8c8",
       "icon": {
         "symbol": "waveform.path.ecg",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "诊断联动",
+        "zh-CN": "问题诊断",
         "zh-TW": "診斷聯動",
         "en-US": "Diagnostics Link",
         "ja-JP": "診断連携",
@@ -401,25 +401,25 @@
       }
     },
     {
+      "id": "app.moment.official.attachment-orphan-cleanup",
+      "name": "附件检查",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最近 50 篇笔记的附件是否还在，列出找不到文件的附件。只查看，不删除。",
-      "id": "app.moment.official.attachment-orphan-cleanup",
-      "name": "附件孤儿检查",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "c733a5741e5a70820f745d15808172f181340cb33d45c7cedf28d992c3f1c4f3",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/attachment-orphan-cleanup.mplugin",
-      "version": "1.2.0",
+      "sha256": "21446b47d3ce9408bf4c940d5540d9d98ecb54a1a2839bb4e18addc618d4dcbd",
       "icon": {
         "symbol": "photo.on.rectangle.angled",
         "tint": "ops"
       },
       "nameI18n": {
-        "zh-CN": "附件孤儿检查",
+        "zh-CN": "附件检查",
         "zh-TW": "附件孤兒檢查",
         "en-US": "Orphan Attachment Check",
         "ja-JP": "孤立添付チェック",

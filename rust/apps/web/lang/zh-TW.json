@@ -1360,5 +1360,7 @@
   "intent.phrase.create.17": "請在 ${applicationName} 裡新增筆記",
   "intent.phrase.create.18": "幫我在 ${applicationName} 新增筆記",
   "intent.phrase.create.19": "用 ${applicationName} App 新增筆記",
-  "intent.phrase.create.20": "${applicationName} 記一篇筆記"
+  "intent.phrase.create.20": "${applicationName} 記一篇筆記",
+  "guide.widget_title": "怎樣添加小工具？",
+  "guide.widget_body": "四種小工具，添加後自動顯示。\n1. 長按主畫面，點添加小工具，搜尋 Moment。\n2. 可選最近筆記、置頂筆記、今日待辦和天氣。\n3. 每種都有小、中、大三檔。\n4. 鎖定畫面也可添加。\n不行時：搜不到，先打開一次 Moment 再試。"
 }

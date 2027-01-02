@@ -41,25 +41,25 @@
       }
     },
     {
+      "id": "app.moment.official.data-audit",
+      "name": "数据检查",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查最多 1000 篇笔记有没有重复、时间不对、空内容，或附件找不到原文件。只出报告，不修改。",
-      "id": "app.moment.official.data-audit",
-      "name": "数据审计",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "355212d8ccbea9c1f8c1e1147a72110bdca2e6124ff5564183f8ade62ed8cdab",
       "tools": [
         "notes_list",
         "notes_get"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/data-audit.mplugin",
-      "version": "1.2.0",
+      "sha256": "65782b247732149c1712280e470e900c755b27bae7517c0fba26994dc526f70c",
       "icon": {
         "symbol": "tablecells.badge.ellipsis",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "数据审计",
+        "zh-CN": "数据检查",
         "zh-TW": "資料審計",
         "en-US": "Data Audit",
         "ja-JP": "データ監査",
@@ -74,26 +74,26 @@
       }
     },
     {
+      "id": "app.moment.official.diag-linkage",
+      "name": "问题诊断",
+      "version": "1.2.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "汇总最近的异常记录、版本和授权状态，方便排查问题。只查看，需要维护权限。",
-      "id": "app.moment.official.diag-linkage",
-      "name": "诊断联动",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "bda5c90361d310a8284e2400a6a41e36be0abc9776cee8c79b18a1c3442e9303",
       "tools": [
         "diag_stream_snapshot",
         "bridge_status",
         "app_state"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/diag-linkage.mplugin",
-      "version": "1.2.0",
+      "sha256": "22436c5371065bd7d7ad992559db5767309a599aa54b3dad620cb1e53327d8c8",
       "icon": {
         "symbol": "waveform.path.ecg",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "诊断联动",
+        "zh-CN": "问题诊断",
         "zh-TW": "診斷聯動",
         "en-US": "Diagnostics Link",
         "ja-JP": "診断連携",
@@ -108,26 +108,26 @@
       }
     },
     {
+      "id": "app.moment.official.sync-inventory",
+      "name": "同步状态",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "检查连接、配对授权和笔记数量是否正常，有问题逐项列出。只查看，不修改。",
-      "id": "app.moment.official.sync-inventory",
-      "name": "同步状态盘点",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "8573a429b462c3931a1d5849ea154c66a042d5ab2ad462788338ebd27de16f13",
       "tools": [
         "bridge_status",
         "app_state",
         "notes_list"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/sync-inventory.mplugin",
-      "version": "1.1.0",
+      "sha256": "31def068d8e5b8f17e41f949be24d912e24738f446905fcfec3b2bc31b8ce12e",
       "icon": {
         "symbol": "arrow.triangle.2.circlepath",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "同步状态盘点",
+        "zh-CN": "同步状态",
         "zh-TW": "同步狀態盤點",
         "en-US": "Sync Status Inventory",
         "ja-JP": "同期状態一覧",
@@ -142,25 +142,25 @@
       }
     },
     {
+      "id": "app.moment.official.search-index-health",
+      "name": "搜索检查",
+      "version": "1.1.1",
       "apiVersion": "1.0",
       "author": "Moment 官方",
       "description": "用标题里的词实际搜索，确认笔记都能被搜到。只查看，不修改。",
-      "id": "app.moment.official.search-index-health",
-      "name": "搜索索引健康",
-      "publicKey": "2VFEvRbanDXcjIzFgTMSdN1BugcVxNCS4I6dK6gq2o8=",
-      "sha256": "5fcf175fd619745b23cc81e9eecc0b262145a6ea485be47dc52b673ed2e45209",
       "tools": [
         "notes_list",
         "notes_search"
       ],
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/search-index-health.mplugin",
-      "version": "1.1.0",
+      "sha256": "f7fbe973f437d76446b31a39f8cce2d994d1b8d38a21720ecd7923b81c9c0361",
       "icon": {
         "symbol": "magnifyingglass",
         "tint": "diag"
       },
       "nameI18n": {
-        "zh-CN": "搜索索引健康",
+        "zh-CN": "搜索检查",
         "zh-TW": "搜尋索引健康",
         "en-US": "Search Index Health",
         "ja-JP": "検索インデックス健全性",
@@ -176,11 +176,11 @@
     },
     {
       "id": "app.moment.official.input-selftest",
-      "name": "输入态自检",
-      "version": "1.2.1",
+      "name": "输入检查",
+      "version": "1.2.2",
       "apiVersion": "1.1",
       "author": "Moment 官方",
-      "description": "一键半拟真自检输入与光标：模拟组字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置并在时限内跑完清理测试篇；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+      "description": "检查输入和光标是否正常，会建测试笔记并自动清理。",
       "tools": [
         "app_state",
         "notes_create",
@@ -195,9 +195,9 @@
         "notes_soft_delete",
         "diag_stream_snapshot"
       ],
-      "publicKey": "gEyPOUjRZFIs4z8K4bsptpb0Ke0G5a/dhe+ztKvGEdU=",
+      "publicKey": "vjwbbmuQlnzDhJ6U85JIDNc/pnt3kIg7tXV/sTgEr4g=",
       "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/input-selftest.mplugin",
-      "sha256": "bb76acad8fcb45e10c7684fcbfc877a496e68e30ff9983113c9998830ccbed50",
+      "sha256": "0e51f5d1a9804a1cce4d4138d9f45347f5823ff8456a046714ae9ad3f8d874e3",
       "icon": {
         "symbol": "cursorarrow.rays",
         "tint": "diag"
@@ -207,14 +207,14 @@
       ],
       "minHost": "1.1",
       "nameI18n": {
-        "zh-CN": "输入态自检",
+        "zh-CN": "输入检查",
         "zh-TW": "輸入態自檢",
         "en-US": "Input Self-Test",
         "ja-JP": "入力セルフテスト",
         "ko-KR": "입력 상태 자가 점검"
       },
       "descriptionI18n": {
-        "zh-CN": "一键半拟真自检输入与光标：模拟组字增长、超长组字多折行、换行上推不抖、定位下方留行与快速连选上屏，逐格核对光标位置并在时限内跑完清理测试篇；不等价真输入法，真机手打仍列手工清单。旧版 App 跳过组字项、其余照跑。",
+        "zh-CN": "检查输入和光标是否正常，会建测试笔记并自动清理。",
         "zh-TW": "一鍵半擬真自檢輸入與游標：模擬組字逐字增長、超長組字多折行、換行上推不抖、定位下方留行與快速連選上屏，逐格核對游標位置；不等價真輸入法，真機手打仍列手工清單。舊版 App 跳過組字項、其餘照跑。",
         "en-US": "One-tap semi-real input and caret self-test: simulates composing growth, extra-long multi-fold composing, jitter-free line-fold push-up, two-line reveal reserve and rapid candidate commits, checking caret position per case. Not equivalent to a real IME; on-device typing stays on the manual checklist. Older app versions skip compose cases.",
         "ja-JP": "入力とカーソルのワンタップ半擬似自己診断：変換の逐字成長・超長変換の多段折り返し・折り返し押し上げの安定性・位置決め下2行確保・高速候補確定をシミュレーションし、項目ごとにカーソル位置を確認します。実 IME と等価ではなく、実機入力は手動チェックリストに残ります。旧版アプリでは変換項目をスキップします。",
