@@ -713,6 +713,29 @@ final class RunCoordinator: NSObject,
         }
         let caret = runMap.locate(
             tv.selectedRange.location)
+        // 待办语法区钳制（evidence7：字面语法
+        // 段点按落 "- [ ] " 前缀内、组字提交
+        // 破语法成 "- [测 ]"；原子段无此面）。
+        // 折叠光标 local 1..<6 snap 至语法后
+        // 正文首；local=0 为段首导航位不钳，
+        // 非折叠选区为有意选语法不钳。写选区
+        // 触发回调重入以 local=6 收敛会话归
+        // 属，本拍早退不拿旧 caret 继续处理。
+        if let caret, tv.selectedRange.length == 0,
+           caret.local > 0, caret.local < 6,
+           caret.block.text.hasPrefix("- [ ] ")
+               || caret.block.text.hasPrefix("- [x] ")
+               || caret.block.text.hasPrefix("- [X] "),
+           let snapped = runMap.offset(
+               blockId: caret.block.id, local: 6) {
+            DiagLog.shared.log(.info,
+                "EDIT todo-syntax clamp "
+                + "local=\(caret.local)->6 "
+                + "src=editor-run")
+            tv.selectedRange = NSRange(
+                location: snapped, length: 0)
+            return
+        }
         if let caret {
             // navBlockId 随光标归属保鲜（长按否决
             // 点与按键钩的块读面）。
