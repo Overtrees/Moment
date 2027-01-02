@@ -207,7 +207,7 @@ struct MomentHomeWidgetView: View {
 
     /// 系统族内容面（2027-01-02 精细度敲定
     /// 效果图）：四型同令牌同节奏——内距小
-    /// 14/中大 16、页眉徽章 22/字形 12、
+    /// 14/中大 16、页眉图标槽 22/字形 15 无包裹、
     /// 型名 13 次级退后、主文 15、细节与
     /// 计数 11 次级；行高小 40/中 34/大
     /// 44、分隔线只在行间；小 2 行/中 3
@@ -252,16 +252,18 @@ struct MomentHomeWidgetView: View {
     private var systemBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
+                // 图标本体直显不包裹（2027-01-02
+                // 用户裁定桌面小组件图标不用圆形
+                // 包裹）：accent 本体色、槽位保
+                // 22 对齐，字形放大补层级。
                 Image(systemName: LiveOpStyle.glyph(
                     kindSymbol, spec: spec))
-                    .font(.system(size: 12 * scale,
+                    .font(.system(size: 15 * scale,
                         weight: LiveOpStyle
                             .fontWeight(spec)))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(accent)
                     .frame(width: 22 * scale,
                            height: 22 * scale)
-                    .background(accent,
-                        in: Circle())
                     .widgetAccentable()
                     .accessibilityHidden(true)
                 Text(content.heading.isEmpty

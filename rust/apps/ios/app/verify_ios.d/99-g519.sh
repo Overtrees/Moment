@@ -46,6 +46,13 @@ def icon_ok(h, c, w, g, gv):
         and "w.symbol" in g \
         and "w.symbol" in gv
 
+def bare_ok(h):
+    # 图标无圆形包裹（2027-01-02 用户裁定）：
+    # 页眉图标本体 accent 直显，Circle 底衬
+    # 零残留（待办行 circle 字形本体不在此列）。
+    return "in: Circle()" not in h \
+        and ".foregroundStyle(accent)" in h
+
 def guide_ok(l):
     return "尚未提供" not in l \
         and "计划中的独立第五层" not in l
@@ -55,6 +62,7 @@ checks = {
   "fill": fill_ok(home, chan),
   "icon": icon_ok(home, chan, wx, grid, gridv),
   "guide": guide_ok(lang),
+  "bare": bare_ok(home),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -63,6 +71,7 @@ mutants = [
   icon_ok(home.replace("content.weatherSymbol",
       '"cloud.sun.fill"'), chan, wx, grid, gridv),
   guide_ok(lang + "尚未提供"),
+  bare_ok(home + ".background(accent, in: Circle())"),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]
