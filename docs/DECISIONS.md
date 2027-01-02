@@ -41,7 +41,7 @@
 - [2026-12-27] 宿主 API 二期（配置/密钥、net、share、附件）与三期（命令位 slash、触发调度、AI 端侧/BYOK、作者工具链）实现合入 main，随 276 合批；276 后续已随逐包交付（判读账见 reports/v2.2.md）。正文：`docs/HOST-API-UPGRADE.md` 1/4/5。取代：无。
 - [2026-12-27] 并行线锁号先到保号、后到顺延，引用同批改齐注血统；多树同检 main 由守卫脚本三模式拦截，不靠约定。正文：`docs/LESSONS-THEMES.md` 101/102、`docs/WORKFLOW.md` 3.1。取代：无。
 - [2026-12-28] 天气收为官方插件单一入口、坐标/单位/密钥归插件配置。正文：`CONTEXT.md` 当前状态。取代：独立天气页口径。
-- [2026-12-28] 配置骨架 configLayout 定版与单签名全载荷（退役双签名兼容）。正文：`docs/HOST-API-UPGRADE.md` 4.1。取代：双签名兼容口径。
+- [2026-12-28] 配置骨架 configLayout 定版与单签名全载荷（退役双签名兼容）。正文：`bridge/contract/DECLARATIONS.md` §1（规格自 HOST 册迁入契约，2027-01-02）。取代：双签名兼容口径。
 - [2026-12-28] 宿主缺口普查补齐（plugins_manage、notes_update_meta、backup_snapshots_list 与扩既有四处、故意不开放十二项）。正文：`docs/HOST-API-UPGRADE.md` 8。取代：无。
 - [2026-12-30] 系统行为整替 1+2：主线回退 292 形态保留能用项、隔离线单独攻整篇单宿主（A）。正文：`CONTEXT.md` 当前状态、`ARCHITECTURE.md` 四。取代：整替七线并行进主线口径。
 - [2026-12-30] 点击定位留白手机 1 行、大屏 2 行，组字态恒 1 行。正文：`DESIGN.md` 四。取代：全形态下方 2 行口径。
@@ -59,5 +59,6 @@
 - [2027-01-01] 岛面开发者面：插件 liveOps 声明段（严校验+live 签名段）、样式 progress/textSize/finish 扩维、live_style_check 三面自检。正文：`docs/MCP-BRIDGE-UPGRADE.md` 十六节与 `docs/THEME-LAYOUT.md` 岛面样式节。取代：无。
 - [2027-01-01] 推送认本地通知分发单点（总开关/分类/前台三门、点按深链入系统面漏斗）；插件通知认 manifest.notify 声明∩配对 notify 独立勾选；远程 APNs 现行侧载签名不开（仅 development 声明、无 token 注册与服务端），自有账号后另线。正文：`CHANGELOG.md` 未发布段。取代：无。
 - [2027-01-02] 小组件全型进图库（最近/置顶/待办/天气四型各独立 Widget、小/中/大三档、默认生效，名称描述逐型对应；删后台任务页「小组件内容」选型，样式仍走主题插件）。正文：`docs/THEME-LAYOUT.md` 岛面样式节。取代：app 内内容源选择单源形态。
-- [2027-01-02] 插件预览声明 preview 定版（宿主通用解释器认声明渲染快照句柄、删天气 id 特判、宿主 API 1.2）。正文：`docs/HOST-API-UPGRADE.md` 4.1。取代：天气 id 特判预览口径。
+- [2027-01-02] 插件预览声明 preview 定版（宿主通用解释器认声明渲染快照句柄、删天气 id 特判、宿主 API 1.3）。正文：`bridge/contract/DECLARATIONS.md` §2。取代：天气 id 特判预览口径。
 - [2027-01-02] BG 系统面与自有实况双面写者门控（只门控标题写者、Progress 恒写真计数）。正文：`docs/CONTINUED-PROCESSING.md`。取代：无。
+- [2027-01-02] 小组件开放骨架补齐（manifest.widget 声明 kinds、通用槽位型预注册进图库设为当前才生效、preview 扩 recent/pinned/todo 源与 title/excerpt/detail/count/checked 字段、宿主 API 1.4、wid 签名段；configLayout/preview/widget 字段规格真源入契约册）。正文：`bridge/contract/DECLARATIONS.md`。取代：preview 仅 weather 源、configLayout 规格暂存 HOST 册口径。

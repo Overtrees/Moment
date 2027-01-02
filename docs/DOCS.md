@@ -24,7 +24,7 @@
 | 诊断 | `DEVELOPMENT.md` 一.2、`docs/CHAINS.md` 8.3、`docs/CHAINS-DIAG.md` 8.20、`docs/LESSONS.md`、`docs/LESSONS-PRESENT.md`、`docs/LESSONS-THEMES.md` 对应节 |
 | 新增呈现面登记 | `docs/REGISTRY_CHECKLIST.md`（组版前硬门见 `DEVELOPMENT.md` R50） |
 | 扩展与插件 | `docs/HOST-API-UPGRADE.md`、`docs/MCP-BRIDGE-UPGRADE.md`、`docs/UI-DRIVE-DESIGN.md`、`docs/PLUGIN-PROCESS-ISOLATION.md` |
-| 宿主契约 | `bridge/contract/WEB-HOST.md`、`bridge/contract/PHASE3.md`、`bridge/contract/NET.md`、`bridge/contract/ATTACHMENT-HANDLES.md` |
+| 宿主契约 | `bridge/contract/WEB-HOST.md`、`bridge/contract/PHASE3.md`、`bridge/contract/NET.md`、`bridge/contract/ATTACHMENT-HANDLES.md`、`bridge/contract/DECLARATIONS.md`（configLayout/preview/widget 声明） |
 | 插件分发与官方件 | `bridge/plugins/INDEX.md`、`bridge/plugins/OFFICIAL.md` |
 | AI 编排与社交接入 | `docs/AI-ORCHESTRATION.md`、`docs/SOCIAL-PLATFORMS.md` |
 | 样式插件声明 | `docs/STYLE-DECLARATION.md`（公共单源）、`docs/BLOCK-LAYOUT.md`、`docs/CARD-LAYOUT.md`、`docs/CARD-LAYOUT.md`、`docs/NOTE-CARD-LAYOUT.md`、`docs/THEME-LAYOUT.md`、`docs/ICON-PACK.md`、`docs/EXPORT-THEME.md` |
