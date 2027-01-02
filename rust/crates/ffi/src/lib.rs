@@ -3197,6 +3197,9 @@ mod tests {
                 "kind": "ok", "temp": -12,
                 "condKey": "weather.cond.light_snow",
                 "condition": "",
+                "forecast": {
+                    "high": null, "low": null, "hourly": [],
+                },
             }),
             "彩云 trim + Math.round 裁定例"
         );
