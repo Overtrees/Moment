@@ -46,6 +46,10 @@ LOCALIZABLE = [
      "intent.phrase.create.13"),
     ("Jot a note in ${applicationName}",
      "intent.phrase.create.14"),
+    ("Open ${applicationName} app and create a note",
+     "intent.phrase.create.15"),
+    ("Create a note in the ${applicationName} app",
+     "intent.phrase.create.16"),
     ("View notes in ${applicationName}",
      "intent.phrase.open.5"),
     ("Look at notes in ${applicationName}",
@@ -194,6 +198,10 @@ APPSHORTCUTS = [
      "intent.phrase.create.13"),
     ("Jot a note in ${applicationName}",
      "intent.phrase.create.14"),
+    ("Open ${applicationName} app and create a note",
+     "intent.phrase.create.15"),
+    ("Create a note in the ${applicationName} app",
+     "intent.phrase.create.16"),
     ("View notes in ${applicationName}",
      "intent.phrase.open.5"),
     ("Look at notes in ${applicationName}",
@@ -316,6 +324,12 @@ def check(packs):
         in zh_create, "zh 新建短语缺打开变体"
     assert "${applicationName} 新建笔记" \
         in zh_create, "zh 新建短语缺应用名首变体"
+    # App 后缀变体（321 真机：「打开 Moment App
+    # 新建笔记」多 App 一词精确匹配落空、回不
+    # 支持；siriEntitlement=1/auth=granted 证
+    # 签名未剥、登记在位，缺口只在短语面）。
+    assert "打开 ${applicationName} App 新建笔记" \
+        in zh_create, "zh 新建短语缺 App 后缀变体"
     en_create = " ".join(
         packs["en"][jk] for _, jk in APPSHORTCUTS
         if jk.startswith("intent.phrase.create"))

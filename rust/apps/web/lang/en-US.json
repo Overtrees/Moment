@@ -1323,5 +1323,7 @@
   "settings.weather_custom_rejected_builtin": "Key invalid; using built-in source",
   "settings.weather_custom_rejected_none": "Key invalid; no data source available",
   "bridge.plugin_uninstalled": "Uninstalled {name}",
-  "bridge.plugin_scope_go_grant": "Grant"
+  "bridge.plugin_scope_go_grant": "Grant",
+  "intent.phrase.create.15": "Open ${applicationName} app and create a note",
+  "intent.phrase.create.16": "Create a note in the ${applicationName} app"
 }

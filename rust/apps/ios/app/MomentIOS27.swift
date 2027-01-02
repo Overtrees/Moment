@@ -868,6 +868,8 @@ struct MomentShortcuts: AppShortcutsProvider {
                 "Write a note in \(.applicationName)", "Start a note in \(.applicationName)",
                 "Open \(.applicationName) and write a note", "\(.applicationName) create note",
                 "Take notes with \(.applicationName)", "Jot a note in \(.applicationName)",
+                "Open \(.applicationName) app and create a note",
+                "Create a note in the \(.applicationName) app",
             ], shortTitle: "Create Note",
             systemImageName: "square.and.pencil")
         AppShortcut(

@@ -1323,5 +1323,7 @@
   "settings.weather_custom_rejected_builtin": "키가 유효하지 않아 내장 소스를 사용 중",
   "settings.weather_custom_rejected_none": "키가 유효하지 않고 사용 가능한 소스가 없습니다",
   "bridge.plugin_uninstalled": "{name} 제거됨",
-  "bridge.plugin_scope_go_grant": "권한 부여"
+  "bridge.plugin_scope_go_grant": "권한 부여",
+  "intent.phrase.create.15": "${applicationName} 앱 열고 메모 만들기",
+  "intent.phrase.create.16": "${applicationName} 앱에서 메모 만들기"
 }

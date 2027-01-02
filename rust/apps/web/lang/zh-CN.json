@@ -1323,5 +1323,7 @@
   "settings.weather_custom_rejected_builtin": "密钥无效，已用内置源",
   "settings.weather_custom_rejected_none": "密钥无效，暂无可用数据源",
   "bridge.plugin_uninstalled": "已卸载 {name}",
-  "bridge.plugin_scope_go_grant": "去授权"
+  "bridge.plugin_scope_go_grant": "去授权",
+  "intent.phrase.create.15": "打开 ${applicationName} App 新建笔记",
+  "intent.phrase.create.16": "在 ${applicationName} App 里新建笔记"
 }

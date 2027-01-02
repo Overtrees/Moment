@@ -1323,5 +1323,7 @@
   "settings.weather_custom_rejected_builtin": "金鑰無效，已用內建源",
   "settings.weather_custom_rejected_none": "金鑰無效，暫無可用資料源",
   "bridge.plugin_uninstalled": "已解除安裝 {name}",
-  "bridge.plugin_scope_go_grant": "去授權"
+  "bridge.plugin_scope_go_grant": "去授權",
+  "intent.phrase.create.15": "打開 ${applicationName} App 新增筆記",
+  "intent.phrase.create.16": "在 ${applicationName} App 裡新增筆記"
 }
