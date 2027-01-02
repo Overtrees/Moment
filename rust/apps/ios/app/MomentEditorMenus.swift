@@ -207,7 +207,7 @@ extension EditorView {
             }
         }
         .padding(7)
-        .overlayCard()
+        .overlayCard(readable: true)
     }
 
     /// 卡菜单「编辑」项入口（具名单点，fix_card_
@@ -574,7 +574,7 @@ extension EditorView {
                 }
             }
         }
-        .overlayCard()
+        .overlayCard(readable: true)
     }
 
     /// 斜杠空态（Web .slash-empty-state 口径，J2-F25）：
@@ -942,7 +942,7 @@ extension EditorView {
         .frame(height: min(
             ui.linkPanelH > 0
                 ? ui.linkPanelH : 180, maxH))
-        .overlayCard()
+        .overlayCard(readable: true)
         .background { panelFrameProbe }
         .onAppear { ui.linkFieldFocused = true }
         .onDisappear { ui.linkFieldFocused = false }

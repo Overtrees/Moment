@@ -1170,6 +1170,19 @@ if census @e GCSEG "$GCSEG" 'let fallbackGlass = control && systemGlass' PF \
 else
   bad "GL80-7 真机玻璃回退显形漂移"
 fi
+# GL80-10 可读浮层底衬（2027-01-02 斜杠菜单叠图片真机图：26+ 裸玻璃无底衬
+# 饱和图透出压次级文）：OverlayCard readable 显式档玻璃下垫
+# overlayReadableScrim 深浅双档，斜杠/链接/卡菜单三面板同认；负对照：
+# 缺省关（钮面裸玻璃不变）、glassSubtitle 浅值旧 #626267 清零。
+if census @e OCSEG7 "$OCSEG7" 'var readable: Bool = false' PF \
+        'T.overlayReadableScrim' PF \
+   && census @f "$TOKENS" 'dynA(0xFFFFFF, 0.62, 0x1C1C1E, 0.62)' PF \
+        'dyn(0x48494F, 0xD8D8DE)' PF 'dyn(0x626267, 0xD8D8DE)' AF \
+   && [ "$(grep -cF '.overlayCard(readable: true)' MomentEditorMenus.swift)" = 3 ]; then
+  ok "GL80-10 可读浮层底衬（readable 档+三面板消费+次级色提档）"
+else
+  bad "GL80-10 可读浮层底衬漂移"
+fi
 # GL80-8 可用性判定真实现（fix_ios_glass_realdevice 真根因，用户 2026-12-11 真机日志
 # GLASS branch=composite os 27.2 + ai=os<26）：Linux 链 stub.c 旧阈值桩（major ≤ 17 恒真、
 # 其余恒假）遮蔽 compiler-rt __isPlatformVersionAtLeast，致一切 #available(iOS 26) 真机恒假。

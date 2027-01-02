@@ -329,6 +329,11 @@ struct OverlayCard: ViewModifier {
     var radius: CGFloat = Radius.cardS
     var tint: Color? = nil
     var interactive: Bool = false
+    // readable：大面积文本面板（斜杠/链接/卡
+    // 菜单）玻璃下垫 overlayReadableScrim 底
+    // 衬保次级文对比（2027-01-02 真机图）；
+    // 缺省关，钮面与小浮层裸玻璃不变。
+    var readable: Bool = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency)
     private var reduceTransparency
@@ -351,12 +356,26 @@ struct OverlayCard: ViewModifier {
             // glassEffect 不裁内容，超帧内容（面板
             // 按钮行）曾溢出卡面底缘外呈现。
             if radius >= Radius.pill {
-                content.glassEffect(glass, in: Capsule())
+                content
+                    .background {
+                        if readable {
+                            Capsule().fill(
+                                T.overlayReadableScrim)
+                        }
+                    }
+                    .glassEffect(glass, in: Capsule())
                     .clipShape(Capsule())
             } else {
                 let shape = RoundedRectangle(
                     cornerRadius: radius, style: .continuous)
-                content.glassEffect(glass, in: shape)
+                content
+                    .background {
+                        if readable {
+                            shape.fill(
+                                T.overlayReadableScrim)
+                        }
+                    }
+                    .glassEffect(glass, in: shape)
                     .clipShape(shape)
             }
         } else if reduceTransparency {
@@ -418,8 +437,10 @@ struct GlassCircleBadge: ViewModifier {
 }
 
 extension View {
-    func overlayCard(radius: CGFloat = Radius.cardS) -> some View {
-        modifier(OverlayCard(radius: radius))
+    func overlayCard(radius: CGFloat = Radius.cardS,
+                     readable: Bool = false) -> some View {
+        modifier(OverlayCard(radius: radius,
+                             readable: readable))
     }
     /// 弹窗钮玻璃单点：tint 主钮调性、nil 中性取消。
     func dialogButtonGlass(tint: Color? = nil) -> some View {

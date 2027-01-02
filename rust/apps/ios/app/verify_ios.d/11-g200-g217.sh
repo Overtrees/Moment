@@ -9043,7 +9043,7 @@ tok = (src.get("MomentTokens.swift", "") + src.get("MomentGlass.swift", ""))
 problems = []
 def need(name, cond):
     if not cond: problems.append(name)
-need("GLASSSUB-1 token-values", "dyn(0x626267, 0xD8D8DE)" in tok and "var glassSubtitle" in tok)
+need("GLASSSUB-1 token-values", "dyn(0x48494F, 0xD8D8DE)" in tok and "var glassSubtitle" in tok)
 need("GLASSSUB-2 light-no-regress", "dyn(0x626267, 0x98989D)" in tok)
 consumers = ["MomentEditorHeader.swift","MomentHomeHeader.swift","MomentEditorMenus.swift",
  "MomentEditorViewPanels.swift","MomentEditorFindBar.swift","MomentExportPanel.swift","MomentSettingsBackup.swift","MomentRecycleBin.swift",
