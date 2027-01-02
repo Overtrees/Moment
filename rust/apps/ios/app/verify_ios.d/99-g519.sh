@@ -291,6 +291,30 @@ def guide_todo_ok(c, lb):
         and 'memo.id != "guide"' in seg \
         and c.count('memo.id != "guide"') == 1
 
+def small_icon_ok(h):
+    # 小档图标减法+上色三层（2027-01-02
+    # 评估落码）：小档最近/置顶/待办撤页眉
+    # 图标（27pt 给型名/计数），天气图标/
+    # 待办圈/＋钮保留，中大档保留；天气
+    # headerTint 认 mono 回落 primary，
+    # 状况色不留彩色例外。高度账不变
+    # （页眉高认 frame 20/22 不认图标）。
+    seg = h.split("var headerTint")[1] \
+        .split("var inlineText")[0]
+    return "var showHeaderIcon" in h \
+        and "family != .systemSmall" in h \
+        and 'content.kind == "weather"' in h.split(
+            "var showHeaderIcon")[1].split(
+            "systemBody")[0] \
+        and "if showHeaderIcon {" in h \
+        and 'spec.tint == "mono"' in seg \
+        and "return .primary" in seg \
+        and seg.index('spec.tint == "mono"') \
+            < seg.index('content.kind == "weather"') \
+        and "todoToggle(row)" in h \
+        and '"moment://new-note"' in h \
+        and 24 + 21 + 6 + 33 * 1.05 * 3 <= 158
+
 checks = {
   "tokens": tokens_ok(home),
   "fill": fill_ok(home, chan),
@@ -308,6 +332,7 @@ checks = {
   "sync": sync_ok(chan, attr, load),
   "wxhead": wx_head_ok(home, layout, panel),
   "guidetodo": guide_todo_ok(chan, lib),
+  "smallicon": small_icon_ok(home),
 }
 mutants = [
   tokens_ok(home.replace(
@@ -369,6 +394,11 @@ mutants = [
       "place || lt(", "lt(", 1)),
   guide_todo_ok(chan.replace(
       'memo.id != "guide"', "true", 1), lib),
+  small_icon_ok(home.replace(
+      "if showHeaderIcon {", "if true {", 1)),
+  small_icon_ok(home.replace(
+      'if spec.tint == "mono" { return .primary }',
+      "", 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

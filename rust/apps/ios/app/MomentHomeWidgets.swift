@@ -130,8 +130,11 @@ struct MomentHomeWidgetView: View {
     }
     /// 页眉图标色单源：天气认状况色（晴琥珀/
     /// 雨蓝/雪冰蓝/雷紫/阴灰，认动态图标字形
-    /// 派生不另存字段），其余三型认 accent。
+    /// 派生不另存字段），其余三型认 accent；
+    /// mono 档全型回落 primary 黑白（天气
+    /// 状况色同账，不留彩色例外）。
     private var headerTint: Color {
+        if spec.tint == "mono" { return .primary }
         guard content.kind == "weather" else {
             return accent
         }
@@ -362,7 +365,7 @@ struct MomentHomeWidgetView: View {
         }
         // 小档页眉减法（2027-01-02 真机照片
         // 型名/胶囊双截断）：最近/置顶小档
-        // 只留图标+型名+新建钮，计数让位；
+        // 只留型名+新建钮，计数让位；
         // 待办无新建钮，计数纯数字保留。
         if family == .systemSmall,
            content.kind == "recent"
@@ -387,23 +390,36 @@ struct MomentHomeWidgetView: View {
         return content.heading.isEmpty
             ? "Moment" : content.heading
     }
+    /// 页眉型图标显隐（2027-01-02 评估落码）：
+    /// 小档最近/置顶/待办撤图标（槽+距 27pt
+    /// 约内区宽 20%，型名已表意，宽给型名/
+    /// 计数不截断）；天气图标带状况色扫视
+    /// 价值高三档保留；中/大档宽裕全保留。
+    /// 待办圈/＋钮功能件不在此列恒保留。
+    private var showHeaderIcon: Bool {
+        family != .systemSmall
+            || content.kind == "weather"
+    }
     private var systemBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
                 // 图标本体直显不包裹（2027-01-02
                 // 用户裁定桌面小组件图标不用圆形
                 // 包裹）：accent 本体色、槽位保
-                // 22 对齐，字形放大补层级。
-                Image(systemName: LiveOpStyle.glyph(
-                    kindSymbol, spec: spec))
-                    .font(.system(size: 16 * scale,
-                        weight: LiveOpStyle
-                            .fontWeight(spec)))
-                    .foregroundStyle(headerTint)
-                    .frame(width: (family == .systemSmall ? 20 : 22) * scale,
-                           height: (family == .systemSmall ? 20 : 22) * scale)
-                    .widgetAccentable()
-                    .accessibilityHidden(true)
+                // 22 对齐，字形放大补层级。小档
+                // 三型撤图标认 showHeaderIcon。
+                if showHeaderIcon {
+                    Image(systemName: LiveOpStyle.glyph(
+                        kindSymbol, spec: spec))
+                        .font(.system(size: 16 * scale,
+                            weight: LiveOpStyle
+                                .fontWeight(spec)))
+                        .foregroundStyle(headerTint)
+                        .frame(width: (family == .systemSmall ? 20 : 22) * scale,
+                               height: (family == .systemSmall ? 20 : 22) * scale)
+                        .widgetAccentable()
+                        .accessibilityHidden(true)
+                }
                 Text(headerText)
                     .font(.system(size: 13 * scale,
                         weight: LiveOpStyle
