@@ -860,12 +860,15 @@ struct PluginPreviewCard: View {
         }
     }
     var body: some View {
-        if decl.source != "weather" {
-            notePreviewBody
-        } else {
-            weatherBody
+        Group {
+            if decl.source != "weather" {
+                notePreviewBody
+            } else {
+                weatherBody
+            }
         }
     }
+    @ViewBuilder
     private var weatherBody: some View {
         let shown = weather.now
             ?? weather.lastKnown?.now
