@@ -957,7 +957,7 @@ for c in codes:
               "settings.weather_show",
               "settings.weather_hide"):
         if k in pack: sys.exit(1)
-    if "settings.weather_custom_rejected" not in pack:
+    if "settings.weather_custom_rejected_builtin" not in pack:
         sys.exit(1)
 sys.exit(0)
 PYEOF

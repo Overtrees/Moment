@@ -10,6 +10,7 @@ ja-JP:aria.footnote
 ja-JP:aria.footnotes
 ja-JP:bg.title
 ja-JP:bridge.call_ok
+ja-JP:bridge.cap_notify
 ja-JP:bridge.notify
 ja-JP:bridge.plugin_ai_title
 ja-JP:bridge.plugin_author
@@ -60,6 +61,7 @@ zh-TW:bridge.call_ok
 zh-TW:bridge.call_source_ai
 zh-TW:bridge.calls_show_less
 zh-TW:bridge.cap_edit
+zh-TW:bridge.cap_notify
 zh-TW:bridge.cap_view
 zh-TW:bridge.card_style_disabled
 zh-TW:bridge.export_theme_disabled
@@ -79,6 +81,7 @@ zh-TW:bridge.plugin_cat_all
 zh-TW:bridge.plugin_commands
 zh-TW:bridge.plugin_config_clear
 zh-TW:bridge.plugin_config_example
+zh-TW:bridge.plugin_config_locating
 zh-TW:bridge.plugin_config_required
 zh-TW:bridge.plugin_index_update
 zh-TW:bridge.plugin_index_update_available
@@ -93,6 +96,8 @@ zh-TW:bridge.queue_dead
 zh-TW:bridge.queue_done
 zh-TW:bridge.theme_disabled
 zh-TW:bridge.uidrive_stop
+zh-TW:bridge.weather_preview_last
+zh-TW:bridge.weather_preview_updated
 zh-TW:callout.caution
 zh-TW:callout.important
 zh-TW:callout.note

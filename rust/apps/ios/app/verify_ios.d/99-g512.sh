@@ -29,10 +29,10 @@ def preview_ok(c, f, w):
         'default: return "updated"']) \
         and "weather.now ?? weather.lastKnown?.now" in c \
         and "weather.retryNow()" in c \
-        and "系统天气" in c \
-        and "和风天气（系统源暂不可用）" in c \
-        and "暂未获取" in c and "上次 {time}" in c \
-        and "你的密钥" in c \
+        and "bridge.weather_preview_system" in c \
+        and "bridge.weather_preview_qweather" in c \
+        and "bridge.weather_preview_stale" in c and "bridge.weather_preview_last" in c \
+        and "bridge.weather_preview_custom_key" in c \
         and "401" not in c[c.find("struct WeatherPreviewCard"):] \
         and "WeatherPreviewCard()" in f \
         and "var lastKnown" in w \
@@ -42,8 +42,8 @@ def preview_ok(c, f, w):
 def save_ok(f):
     return "private var isDirty: Bool" in f \
         and ".disabled(!isDirty)" in f \
-        and "已保存 {time}，正在更新" in f \
-        and "保存后立即更新预览与首页天气卡" in f \
+        and "bridge.plugin_config_saved_at" in f \
+        and "bridge.plugin_config_save_hint_weather" in f \
         and "noticeGen" in f
 
 def locate_ok(f, l, c):
@@ -52,13 +52,13 @@ def locate_ok(f, l, c):
         "locTimedOut ? .timeout : .failed",
         "var locationAuthorized: Bool"]) \
         and "locationAuthorized" in f \
-        and "定位中…" in f \
+        and "bridge.plugin_config_locating" in f \
         and ".accessibilityValue(ui.locating" in f \
-        and "已填入当前位置，保存后更新" in f \
-        and "定位超时，可再试或手填" in f \
-        and "定位受系统限制" in f \
+        and "bridge.plugin_config_location_filled" in f \
+        and "bridge.plugin_config_location_timeout" in f \
+        and "bridge.plugin_config_location_restricted" in f \
         and "openSettingsURLString" in f \
-        and "去设置开启" in f \
+        and "bridge.plugin_config_location_open_settings" in f \
         and "coordHighlight" in f \
         and "UIImpactFeedbackGenerator" in f \
         and "UINotificationFeedbackGenerator" in f \
@@ -68,8 +68,8 @@ def locate_ok(f, l, c):
 def secret_ok(f):
     return ".confirmationDialog(" in f \
         and "ui.confirmClearKey = field.key" in f \
-        and "撤销清除" in f \
-        and "密钥无效，已用内置源" in f \
+        and "bridge.plugin_config_clear_undo" in f \
+        and "settings.weather_custom_rejected_builtin" in f \
         and "hasBuiltinKey" in f
 
 def caps_ok():
@@ -96,7 +96,7 @@ mutants = [
   locate_ok(form, loc.replace(
       "case timeout", "case failed2", 1), cfg),
   secret_ok(form.replace(
-      "密钥无效，已用内置源", "已设置", 1)),
+      "settings.weather_custom_rejected_builtin", "x", 1)),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]

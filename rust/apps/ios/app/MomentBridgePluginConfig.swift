@@ -777,15 +777,6 @@ extension WeatherService {
 }
 /// ── 天气 B 版预览面（自 ConfigForm 迁入
 /// 守单文件上限，表单消费）──
-/// 新文案查表兜底：语言包键未入仓前
-/// lookup 回键名本身，此时显中文兜底
-/// 不露键名；键入五语包后自动认包文。
-func wt(_ key: String,
-                _ fallback: String) -> String {
-    let s = Lang.t(key)
-    return s == key ? fallback : s
-}
-
 /// 定位钮按下态：变色（压暗）+微缩。
 struct LocatePressStyle: ButtonStyle {
     func makeBody(configuration: Configuration)
@@ -874,8 +865,7 @@ struct WeatherPreviewCard: View {
                     }
                 }
             } else {
-                Text(wt("bridge.weather_preview_empty",
-                        "暂未获取天气"))
+                Text(Lang.t("bridge.weather_preview_empty"))
                     .font(FontFactory.font(
                         size: f16, weight: .bold))
                     .foregroundStyle(T.textSecondary)
@@ -887,9 +877,7 @@ struct WeatherPreviewCard: View {
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                 if kind == "stale" {
-                    Button(wt(
-                        "bridge.weather_preview_retry",
-                        "重试")) {
+                    Button(Lang.t("bridge.weather_preview_retry")) {
                         weather.retryNow()
                     }
                     .font(FontFactory.font(
@@ -918,44 +906,31 @@ struct WeatherPreviewCard: View {
         func updated(_ head: String) -> String {
             var s = head
             if !time.isEmpty {
-                s += " · " + wt(
-                    "bridge.weather_preview_updated",
-                    "已更新 {time}")
+                s += " · " + Lang.t("bridge.weather_preview_updated")
                     .replacingOccurrences(
                         of: "{time}", with: time)
             }
             if (provider == "qweather"
                     || provider == "caiyun"),
                weather.usesCustomKey(provider) {
-                s += " · " + wt(
-                    "bridge.weather_preview_custom_key",
-                    "你的密钥")
+                s += " · " + Lang.t("bridge.weather_preview_custom_key")
             }
             return s
         }
         switch kind {
         case "system":
-            return updated(wt(
-                "bridge.weather_preview_system",
-                "系统天气"))
+            return updated(Lang.t("bridge.weather_preview_system"))
         case "qweather":
-            return updated(wt(
-                "bridge.weather_preview_qweather",
-                "和风天气（系统源暂不可用）"))
+            return updated(Lang.t("bridge.weather_preview_qweather"))
         case "caiyun":
-            return updated(wt(
-                "bridge.weather_preview_caiyun",
-                "彩云天气（系统源暂不可用）"))
+            return updated(Lang.t("bridge.weather_preview_caiyun"))
         case "updated":
             return updated("").trimmingCharacters(
                 in: CharacterSet(charactersIn: " ·"))
         default:
-            var s = wt("bridge.weather_preview_stale",
-                       "暂未获取")
+            var s = Lang.t("bridge.weather_preview_stale")
             if !time.isEmpty {
-                s += " · " + wt(
-                    "bridge.weather_preview_last",
-                    "上次 {time}")
+                s += " · " + Lang.t("bridge.weather_preview_last")
                     .replacingOccurrences(
                         of: "{time}", with: time)
             }

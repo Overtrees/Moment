@@ -97,9 +97,7 @@ struct BridgePluginConfigForm: View {
                     Text(notice).font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(ui.noticeOk ? T.success : T.dangerFg)
                     if ui.noticeOpenSettings {
-                        Button(wt(
-                            "bridge.plugin_config_location_open_settings",
-                            "去设置开启")) {
+                        Button(Lang.t("bridge.plugin_config_location_open_settings")) {
                             if let url = URL(string:
                                 UIApplication
                                     .openSettingsURLString) {
@@ -131,9 +129,7 @@ struct BridgePluginConfigForm: View {
                 "bridge.plugin_config_saved"))
             if manifest.id == BridgePluginConfigStore
                     .weatherPluginId {
-                Text(wt(
-                    "bridge.plugin_config_save_hint_weather",
-                    "保存后立即更新预览与首页天气卡"))
+                Text(Lang.t("bridge.plugin_config_save_hint_weather"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
@@ -158,8 +154,7 @@ struct BridgePluginConfigForm: View {
             }
         }
         .confirmationDialog(
-            wt("bridge.plugin_config_clear_confirm",
-               "清除已保存的密钥？保存后生效，保存前可撤销。"),
+            Lang.t("bridge.plugin_config_clear_confirm"),
             isPresented: Binding(
                 get: { ui.confirmClearKey != nil },
                 set: { if !$0 {
@@ -273,8 +268,7 @@ struct BridgePluginConfigForm: View {
                             .controlSize(.small)
                     }
                     Text(ui.locating
-                        ? wt("bridge.plugin_config_locating",
-                             "定位中…")
+                        ? Lang.t("bridge.plugin_config_locating")
                         : Lang.t(
                             "bridge.plugin_config_use_location"))
                         .font(FontFactory.font(
@@ -293,14 +287,11 @@ struct BridgePluginConfigForm: View {
             .accessibilityLabel(Lang.t(
                 "bridge.plugin_config_use_location"))
             .accessibilityValue(ui.locating
-                ? wt("bridge.plugin_config_locating",
-                     "定位中…") : "")
+                ? Lang.t("bridge.plugin_config_locating") : "")
             if WeatherService.shared
                     .locationAuthorization
                     == .notDetermined {
-                Text(wt(
-                    "bridge.plugin_config_location_purpose",
-                    "点按后将请求定位权限，仅用于填入坐标"))
+                Text(Lang.t("bridge.plugin_config_location_purpose"))
                     .font(FontFactory.font(
                         size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
@@ -337,9 +328,7 @@ struct BridgePluginConfigForm: View {
                 if filled {
                     // 成功清旧提示、坐标框短暂
                     // 高亮、成功触感（B 版）。
-                    showNotice(wt(
-                        "bridge.plugin_config_location_filled",
-                        "已填入当前位置，保存后更新"),
+                    showNotice(Lang.t("bridge.plugin_config_location_filled"),
                         ok: true)
                     UINotificationFeedbackGenerator()
                         .notificationOccurred(.success)
@@ -367,14 +356,10 @@ struct BridgePluginConfigForm: View {
                             "bridge.plugin_config_location_denied"),
                             ok: false, openSettings: true)
                     case .restricted:
-                        showNotice(wt(
-                            "bridge.plugin_config_location_restricted",
-                            "定位受系统限制，请手动填写坐标。"),
+                        showNotice(Lang.t("bridge.plugin_config_location_restricted"),
                             ok: false)
                     case .timeout:
-                        showNotice(wt(
-                            "bridge.plugin_config_location_timeout",
-                            "定位超时，可再试或手填"),
+                        showNotice(Lang.t("bridge.plugin_config_location_timeout"),
                             ok: false)
                     default:
                         showNotice(Lang.t(
@@ -703,9 +688,7 @@ struct BridgePluginConfigForm: View {
                         // （草稿态清除不落盘）。
                         if ui.secretClears
                                 .contains(field.key) {
-                            Button(wt(
-                                "bridge.plugin_config_clear_undo",
-                                "撤销清除")) {
+                            Button(Lang.t("bridge.plugin_config_clear_undo")) {
                                 ui.secretClears
                                     .remove(field.key)
                             }.font(FontFactory.font(size: f13, weight: .regular))
@@ -721,9 +704,7 @@ struct BridgePluginConfigForm: View {
                     }
                 }
                 if ui.secretClears.contains(field.key) {
-                    Text(wt(
-                        "bridge.plugin_config_clear_pending",
-                        "将清除，保存后生效"))
+                    Text(Lang.t("bridge.plugin_config_clear_pending"))
                         .font(FontFactory.font(
                             size: f12, weight: .regular))
                         .foregroundStyle(T.warning)
@@ -744,19 +725,15 @@ struct BridgePluginConfigForm: View {
                             || WeatherService.hasBuiltinKey(
                                 provider == "qweather"
                                     ? "caiyun" : "qweather")
-                            ? wt("settings.weather_custom_rejected_builtin",
-                                 "密钥无效，已用内置源")
-                            : wt("settings.weather_custom_rejected_none",
-                                 "密钥无效，暂无可用数据源"))
+                            ? Lang.t("settings.weather_custom_rejected_builtin")
+                            : Lang.t("settings.weather_custom_rejected_none"))
                             .font(FontFactory.font(
                                 size: f12, weight: .regular))
                             .foregroundStyle(T.warning)
                     } else if state.hasValue,
                               !ui.secretClears
                                   .contains(field.key) {
-                        Text(wt(
-                            "bridge.weather_preview_custom_key",
-                            "你的密钥"))
+                        Text(Lang.t("bridge.weather_preview_custom_key"))
                             .font(FontFactory.font(
                                 size: f12, weight: .regular))
                             .foregroundStyle(
@@ -943,9 +920,7 @@ struct BridgePluginConfigForm: View {
             // 状态行报保存时刻，提示定时消失。
             let time = WeatherPreviewCard.timeText(
                 Date().timeIntervalSince1970)
-            showNotice(wt(
-                "bridge.plugin_config_saved_at",
-                "已保存 {time}，正在更新")
+            showNotice(Lang.t("bridge.plugin_config_saved_at")
                 .replacingOccurrences(
                     of: "{time}", with: time),
                 ok: true)
