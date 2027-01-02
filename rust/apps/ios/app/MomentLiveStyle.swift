@@ -320,6 +320,32 @@ enum WidgetContentChannel {
                                 "\(block.id)#\(i)"))
                         }
                     }
+                    // 混排原子待办（直接文本同行
+                    // 原子块）：runs _atom 认
+                    // canonical todo 未勾，块 id
+                    // 带 @原子id 供回写。
+                    for run in block.runs {
+                        guard let atom = run["_atom"]
+                            as? [String: Any],
+                            BlockKind
+                                .canonicalAtomType(atom)
+                                == "todo",
+                            !BlockState
+                                .atomChecked(atom)
+                        else { continue }
+                        let title = BlockState
+                            .atomBodyText(atom)
+                            .trimmingCharacters(
+                                in: .whitespaces)
+                        guard !title.isEmpty,
+                            let aid = atom["id"]
+                                as? String,
+                            !aid.isEmpty
+                        else { continue }
+                        items.append((title,
+                            memo.id,
+                            "\(block.id)@\(aid)"))
+                    }
                 }
             }
             s.countLabel = Lang.tf(
@@ -478,7 +504,12 @@ enum WidgetContentChannel {
                 kept += 1
                 continue
             }
-            let mdParts = blockId.split(
+            let atomParts = blockId.split(
+                separator: "@", maxSplits: 1)
+            let atomId = atomParts.count == 2
+                ? String(atomParts[1]) : nil
+            let mdParts = String(
+                atomParts.first ?? "").split(
                 separator: "#", maxSplits: 1)
             let rawBlockId = String(
                 mdParts.first ?? "")
@@ -496,7 +527,42 @@ enum WidgetContentChannel {
                 dropped += 1
                 continue
             }
-            if let mdLine {
+            if let atomId {
+                // 混排原子回写：runs _atom
+                // attrs.checked=true，persist
+                // flushedNode 带回 children。
+                guard let ri = block.runs
+                    .firstIndex(where: {
+                        let a = $0["_atom"]
+                            as? [String: Any]
+                        return a?["id"] as? String
+                            == atomId
+                            && a.map {
+                                BlockKind
+                                    .canonicalAtomType($0)
+                            } == "todo"
+                            && a.map {
+                                !BlockState
+                                    .atomChecked($0)
+                            } == true
+                    }),
+                    var atom = block.runs[ri]["_atom"]
+                        as? [String: Any]
+                else {
+                    WidgetTodoCommand.remove(
+                        noteId: noteId,
+                        blockId: blockId)
+                    dropped += 1
+                    continue
+                }
+                var attrs = atom["attrs"]
+                    as? [String: Any] ?? [:]
+                attrs["checked"] = true
+                atom["attrs"] = attrs
+                block.runs[ri]["_atom"] = atom
+                block.invalidateMdCache()
+                block.nodeVersion += 1
+            } else if let mdLine {
                 // MD 段勾选回写：该行 - [ ]
                 // 改 - [x]，children 同步。
                 var lines = block.text.components(

@@ -95,6 +95,9 @@ def ab_ok(h, c, a, ap, fmt=fmt):
         and 'hasPrefix("- [ ] ")' in c \
         and '"\\(block.id)#\\(i)"' in c \
         and '"- [x] "' in c \
+        and 'canonicalAtomType(atom)' in c \
+        and '"\\(block.id)@\\(aid)"' in c \
+        and 'block.runs[ri]["_atom"] = atom' in c \
         and c.count("ExpandCount.format(") >= 3 \
         and '"12.3万"' in fmt and '"123.5k"' in fmt
 
