@@ -630,48 +630,53 @@ struct MomentHomeWidgetView: View {
     private func weatherBody(
         _ temp: Int
     ) -> some View {
-        // 方案 A 重排（2027-01-02 用户指不协调
-        // 有点空+C 档数据）：温度+大状况图标成
-        // 组、高低温行、城市状况、逐时横排
+        // 去大图标重排（2027-01-02 用户裁定右
+        // 边大状况图标不要，页眉小图标与动态
+        // 状况色保留）：温度+城市状况左列、高
+        // 低温右列两行对齐温度块、逐时横排
         // （中/大）、更新/来源锚底，留白只在
         // 逐时与底行之间一处。
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 8) {
-                Text("\(temp)°")
-                    .font(.system(size: tempSize,
-                        weight: LiveOpStyle
-                            .fontWeight(spec)))
-                    .lineLimit(1)
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading,
+                       spacing: 6) {
+                    Text("\(temp)°")
+                        .font(.system(size: tempSize,
+                            weight: LiveOpStyle
+                                .fontWeight(spec)))
+                        .lineLimit(1)
+                    Text([content.city,
+                          content.condition]
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " "))
+                        .font(.system(
+                            size: 15 * scale,
+                            weight: LiveOpStyle
+                                .fontWeight(spec)))
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
-                Image(systemName: LiveOpStyle.glyph(
-                    kindSymbol, spec: spec))
-                    .font(.system(
-                        size: (family == .systemSmall
-                            ? 34
-                            : family == .systemMedium
-                                ? 40 : 52) * scale))
-                    .foregroundStyle(headerTint)
-                    .widgetAccentable()
-                    .accessibilityHidden(true)
-            }
-            if let high = content.high,
-               let low = content.low {
-                Text("↑\(high)°  ↓\(low)°")
+                if let high = content.high,
+                   let low = content.low {
+                    VStack(alignment: .trailing,
+                           spacing: 6) {
+                        Text("↑\(high)°")
+                        Text("↓\(low)°")
+                    }
                     .font(.system(size: 13 * scale,
                         weight: .semibold))
-                    .foregroundStyle(LiveOpStyle.muted)
+                    .foregroundStyle(
+                        LiveOpStyle.muted)
                     .lineLimit(1)
+                    .padding(.top, 6)
+                }
             }
-            Text([content.city, content.condition]
-                .filter { !$0.isEmpty }
-                .joined(separator: " "))
-                .font(.system(size: 15 * scale,
-                    weight: LiveOpStyle
-                        .fontWeight(spec)))
-                .lineLimit(1)
             if entry.showHourly,
                family != .systemSmall,
                !content.hourly.isEmpty {
+                if family == .systemLarge {
+                    Spacer(minLength: 8)
+                }
                 hourlyStrip
                     .padding(.top, 6)
             }
@@ -710,19 +715,25 @@ struct MomentHomeWidgetView: View {
                 VStack(spacing: 3) {
                     Text(h.label)
                         .font(.system(
-                            size: 11 * scale))
+                            size: (family
+                                == .systemLarge
+                                ? 13 : 11) * scale))
                         .foregroundStyle(
                             LiveOpStyle.muted)
                     Image(systemName:
                         LiveOpStyle.glyph(
                             h.symbol, spec: spec))
                         .font(.system(
-                            size: 15 * scale))
+                            size: (family
+                                == .systemLarge
+                                ? 18 : 15) * scale))
                         .foregroundStyle(headerTint)
                         .widgetAccentable()
                     Text("\(h.temp)°")
                         .font(.system(
-                            size: 13 * scale,
+                            size: (family
+                                == .systemLarge
+                                ? 15 : 13) * scale,
                             weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)

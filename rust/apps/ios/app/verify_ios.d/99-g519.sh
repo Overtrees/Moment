@@ -15,7 +15,7 @@ def code(p):
         if not ln.lstrip().startswith("//"))
 home = code("MomentHomeWidgets.swift")
 chan = code("MomentLiveStyle.swift")
-wx = code("MomentWeather.swift")
+wx = code("MomentWeather.swift") + code("MomentWeatherKeys.swift")  # SZ216拆分合读
 grid = code("MomentHomeGrid.swift")
 gridv = code("MomentHomeGridView.swift")
 lang = open("../../web/lang/zh-CN.json").read()
@@ -117,6 +117,10 @@ def c_ok(h, c, a, w, wk, core, ffi, bind):
         and "s.hourly = now.hourly" in c \
         and "hourlyStrip" in h \
         and "content.high" in h \
+        and "? 34" not in h.split(
+            "func weatherBody")[1].split(
+            "hourlyStrip")[0] \
+        and "alignment: .trailing" in h \
         and "AppIntentConfiguration" in h \
         and "WidgetConfigurationIntent" in h \
         and "RecentWidgetConfigIntent" in h \
@@ -187,6 +191,9 @@ mutants = [
   census_ok(home.replace("? 44", "? 40", 1)),
   census_ok(home.replace(
       "size: 16 * scale", "size: 15 * scale", 1)),
+  c_ok(home.replace("alignment: .trailing",
+      "alignment: .leading", 1), chan, attr, wx,
+      wk, corewx, ffi, bind),
 ]
 neg_ok = not any(mutants)
 bad = [k for k, v in checks.items() if not v]
