@@ -2,7 +2,7 @@
   "version": 1,
   "page": 4,
   "pageSize": 16,
-  "total": 61,
+  "total": 62,
   "plugins": [
     {
       "id": "app.moment.official.theme-warm-paper",
@@ -1145,6 +1145,79 @@
         "en-US": "Calm block style: neutral callouts, diamond todo markers, plain quotes, tinted code surface, roomy tables. Set it as the current style in the plugin details; disabling restores the default.",
         "ja-JP": "素朴なブロックスタイル：中立なコールアウト、菱形タスクマーカー、装飾なしの引用、淡いコード面、ゆったりした表。プラグイン詳細で現在のスタイルに設定でき、無効化するとデフォルトに戻ります。",
         "ko-KR": "차분한 블록 스타일: 중립 콜아웃, 다이아몬드 할 일 마커, 장식 없는 인용, 옅은 코드 배경, 넉넉한 표. 플러그인 상세에서 현재 스타일로 설정하고, 사용 중지하면 기본값으로 돌아갑니다."
+      }
+    },
+    {
+      "id": "app.moment.official.theme-mono",
+      "name": "主题·黑白",
+      "version": "1.0.0",
+      "apiVersion": "1.1",
+      "author": "Moment 官方",
+      "description": "小组件与实况黑白显示，应用内外观不变。停用后恢复默认。",
+      "tools": [
+        "notes_list"
+      ],
+      "publicKey": "XdffpjYdjxRDzauK8M2jomssobyBtJulDZt0vLIEmYU=",
+      "url": "https://raw.githubusercontent.com/Overtrees/Moment/main/bridge/plugins/examples/theme-mono.mplugin",
+      "sha256": "2f857661d3fe46a517788d65a767facc169da1bd3f96c8896cbe3e4cf9b9006a",
+      "icon": {
+        "symbol": "paintpalette",
+        "tint": "create"
+      },
+      "configLayout": {
+        "version": 1,
+        "sections": [
+          {
+            "id": "theme",
+            "title": "主题说明",
+            "titleI18n": {
+              "zh-CN": "主题说明",
+              "zh-TW": "主題說明",
+              "en-US": "About this theme",
+              "ja-JP": "テーマについて",
+              "ko-KR": "테마 안내"
+            },
+            "rows": [
+              {
+                "row": "note",
+                "text": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                "textI18n": {
+                  "zh-CN": "点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。",
+                  "zh-TW": "點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。",
+                  "en-US": "Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.",
+                  "ja-JP": "下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。",
+                  "ko-KR": "아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "themeLayout": {
+        "version": 1,
+        "accent": "classicBlue",
+        "rootBackground": "mistBlue",
+        "glass": "standard",
+        "iconPalette": "classic",
+        "live": {
+          "tint": "mono",
+          "background": "plain"
+        }
+      },
+      "minHost": "1.1",
+      "nameI18n": {
+        "en-US": "Theme · Mono",
+        "ja-JP": "テーマ·モノクロ",
+        "ko-KR": "테마·흑백",
+        "zh-CN": "主题·黑白",
+        "zh-TW": "主題·黑白"
+      },
+      "descriptionI18n": {
+        "en-US": "Black-and-white widgets and live activities; in-app appearance unchanged. Disabling restores the default.",
+        "ja-JP": "ウィジェットとライブアクティビティをモノクロに。アプリ内の外観は変わりません。無効化でデフォルトに戻ります。",
+        "ko-KR": "위젯과 실시간 현황을 흑백으로 표시합니다. 앱 내 외관은 그대로이며, 사용 중지하면 기본값으로 돌아갑니다.",
+        "zh-CN": "小组件与实况黑白显示，应用内外观不变。停用后恢复默认。",
+        "zh-TW": "小工具與即時動態黑白顯示，應用程式內外觀不變。停用後恢復預設。"
       }
     }
   ]

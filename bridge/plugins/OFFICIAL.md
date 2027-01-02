@@ -478,3 +478,18 @@ updatedAt 同步（47 件不变）；换钥更新须
 640px 低清换 1600px 高清（CC442 分辨率锁）。
 使用指南补小组件条目、Siri 短句、天气保存
 即更新，删术语段。
+2027-01-02 主题·黑白 1.0.0
+（`app.moment.official.theme-mono`）：
+主题令牌认缺省档（classicBlue/mistBlue/
+standard/classic，app 内外观不变），
+themeLayout.live 声明 tint=mono、
+background=plain，其余 live 字段认缺省；
+设为当前主题后小组件四型与锁屏实况/
+灵动岛运行态黑白，终态绿/红语义色不变，
+停用/卸载回落默认。索引六十二件，条目
+镜像 themeLayout/configLayout 与五语展示
+（publish 产出、conformance 对账），
+minHost=1.1。新钥签名、私钥签完即丢弃
+不入仓；索引推送即生效不等出包。诚实
+边界同主题件：tools 只读声明 notes_list
+但脚本不调用、不读笔记。

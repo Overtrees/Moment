@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T12:11:49+00:00",
+  "updatedAt": "2027-01-02T14:09:12+00:00",
   "pageSize": 16,
-  "total": 61,
+  "total": 62,
   "counts": {
-    "all": 61,
+    "all": 62,
     "ops": 14,
     "diag": 6,
-    "create": 30,
+    "create": 31,
     "connector": 11
   },
   "pages": {
@@ -442,6 +442,13 @@
       "id": "app.moment.official.block-style-calm",
       "name": "块样式·素净",
       "version": "1.0.1",
+      "tint": "create",
+      "page": 4
+    },
+    {
+      "id": "app.moment.official.theme-mono",
+      "name": "主题·黑白",
+      "version": "1.0.0",
       "tint": "create",
       "page": 4
     }

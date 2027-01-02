@@ -1,0 +1,19 @@
+/* moment-plugin
+{"id":"app.moment.official.theme-mono","name":"主题·黑白","version":"1.0.0","apiVersion":"1.1","tools":["notes_list"],"author":"Moment 官方","publicKey":"XdffpjYdjxRDzauK8M2jomssobyBtJulDZt0vLIEmYU=","signature":"Q8bp9ZfjCUd9GGAj1vAAcCBjCQrwcNwC6pQhNzcBZQNZK7MA82n8Cs/T0i1YNcZBlgVNp8fCtbuJL82zLmDNCw==","icon":{"symbol":"paintpalette","tint":"create"},"configLayout":{"version":1,"sections":[{"id":"theme","title":"主题说明","titleI18n":{"zh-CN":"主题说明","zh-TW":"主題說明","en-US":"About this theme","ja-JP":"テーマについて","ko-KR":"테마 안내"},"rows":[{"row":"note","text":"点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。","textI18n":{"zh-CN":"点下方「设为当前主题」即可使用。只安装不会改变外观，停用或卸载后恢复默认。","zh-TW":"點下方「設為目前主題」即可使用。只安裝不會改變外觀，停用或解除安裝後恢復預設。","en-US":"Tap “Use as current theme” below to apply. Installing alone changes nothing; disabling or removing it restores the default.","ja-JP":"下の「現在のテーマに設定」をタップすると適用されます。インストールだけでは変わりません。無効化・削除するとデフォルトに戻ります。","ko-KR":"아래 ‘현재 테마로 설정’을 누르면 적용됩니다. 설치만으로는 바뀌지 않습니다. 사용 중지하거나 삭제하면 기본값으로 돌아갑니다."}}]}]},"themeLayout":{"version":1,"accent":"classicBlue","rootBackground":"mistBlue","glass":"standard","iconPalette":"classic","live":{"tint":"mono","background":"plain"}}}
+*/
+// 官方主题·黑白（声明型）：主题令牌认缺省
+// 档（app 内外观不变），themeLayout.live
+// tint=mono/background=plain 使小组件四型
+// 与锁屏实况/灵动岛运行态黑白；其余 live
+// 字段认缺省。仅安装不生效，详情设为当前
+// 主题才生效，停用/卸载回落默认。诚实
+// 边界：宿主 manifest 校验要求 tools 非空，
+// 故声明只读 notes_list，脚本不调用。
+(function () {
+  return {
+    ready: true,
+    kind: "theme",
+    theme: "theme-mono",
+    note: "在插件详情的主题段设为当前主题"
+  };
+})();
